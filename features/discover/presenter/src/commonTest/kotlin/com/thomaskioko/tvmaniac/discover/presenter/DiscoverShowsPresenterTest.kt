@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.discover.presenter
 
+import app.cash.turbine.Event
 import app.cash.turbine.test
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
@@ -166,6 +167,52 @@ class DiscoverShowsPresenterTest {
             state.isEmpty shouldBe false
             state.isLoading shouldBe false
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should not show the empty view given each section has stored shows`() = runTest {
+        setCatalogData(showList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val states = cancelAndConsumeRemainingEvents()
+                .filterIsInstance<Event.Item<DiscoverViewState>>()
+                .map { it.value }
+            states.filter { it.isEmpty } shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `should show the loader given the stored shows are not read yet`() = runTest {
+        setCatalogData(showList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            // Initial state, before the section presenters report
+            skipItems(1)
+
+            val state = awaitItem()
+            state.isLoading shouldBe true
+            state.isEmpty shouldBe false
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should end on the empty view given the first load finished with nothing to show`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.isRefreshing shouldBe false
+            state.isLoading shouldBe false
+            state.isEmpty shouldBe true
+            cancelAndConsumeRemainingEvents()
         }
     }
 
