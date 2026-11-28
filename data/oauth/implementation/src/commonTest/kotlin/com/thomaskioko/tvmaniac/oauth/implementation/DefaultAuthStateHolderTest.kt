@@ -439,7 +439,7 @@ internal class DefaultAuthStateHolderTest {
         }
 
     @Test
-    fun `should wait for the stored logins given the store has not answered`() = runTest(testDispatcher) {
+    fun `should wait for the stored logins given the Trakt login is not read yet`() = runTest(testDispatcher) {
         authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
         val gatedStore = GatedAuthStore(authStore)
         gatedStore.hold(SyncProviderSource.TRAKT)
@@ -456,7 +456,7 @@ internal class DefaultAuthStateHolderTest {
     }
 
     @Test
-    fun `should read the Simkl login after the Trakt login given the Trakt store is slow`() =
+    fun `should read the Simkl login after the Trakt login given the Trakt login is slow to read`() =
         runTest(testDispatcher) {
             authStore.save(SyncProviderSource.TRAKT, signedIn("trakt-stored"))
             authStore.save(SyncProviderSource.SIMKL, signedIn("simkl-stored"))

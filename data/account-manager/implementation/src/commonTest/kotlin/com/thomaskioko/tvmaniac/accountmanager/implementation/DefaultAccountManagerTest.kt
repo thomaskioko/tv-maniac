@@ -159,7 +159,7 @@ class DefaultAccountManagerTest {
     }
 
     @Test
-    fun `should wait for the stored logins given the auth state holder has not read them`() = runTest {
+    fun `should wait for the stored logins given they are not read yet`() = runTest {
         authStateHolder.setStoredLoginsRead(false)
 
         val waiting = async { accountManager.awaitStoredLogins() }
