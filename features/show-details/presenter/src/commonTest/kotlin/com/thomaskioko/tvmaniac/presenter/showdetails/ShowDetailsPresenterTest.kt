@@ -25,6 +25,7 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
+import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.ScheduleEpisodeNotificationsInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInteractor
@@ -280,7 +281,6 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             forceRefresh = forceRefresh,
             navigator = navigator,
             notificationRationale = notificationRationale,
-            followedShowsRepository = followedShowsRepository,
             followShowInteractor = FollowShowInteractor(
                 followedShowsRepository = followedShowsRepository,
                 libraryRepository = FakeLibraryRepository(),
@@ -290,6 +290,11 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                     watchProviderRepository = watchProvidersRepository,
                     dispatchers = dispatchers,
                 ),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+            ),
+            unfollowShowInteractor = UnfollowShowInteractor(
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             showDetailsInteractor = ShowDetailsInteractor(

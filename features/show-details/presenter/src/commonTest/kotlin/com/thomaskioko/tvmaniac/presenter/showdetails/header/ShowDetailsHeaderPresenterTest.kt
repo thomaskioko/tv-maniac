@@ -25,6 +25,7 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.ScheduleEpisodeNotificationsInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInteractor
@@ -89,6 +90,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     private val seasonDetailsRepository = FakeSeasonDetailsRepository()
     private val watchProvidersRepository = FakeWatchProviderRepository()
     private val followedShowsRepository = FakeFollowedShowsRepository()
+    private val libraryRepository = FakeLibraryRepository()
     private val ratingsRepository = FakeRatingsRepository()
     private val episodeRepository = FakeEpisodeRepository()
     private val datastoreRepository = FakeDatastoreRepository()
@@ -155,6 +157,17 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceUntilIdle()
 
         followedShowsRepository.removedShowIds shouldContainExactly listOf(SHOW_ID)
+    }
+
+    @Test
+    fun `should upload the removal given the user unfollows the show`() = runTest {
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(ShowDetailsFollowClicked(isInLibrary = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 1
     }
 
     @Test
@@ -474,16 +487,20 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             forceRefresh = forceRefresh,
             navigator = navigator,
             notificationRationale = notificationRationale,
-            followedShowsRepository = followedShowsRepository,
             followShowInteractor = FollowShowInteractor(
                 followedShowsRepository = followedShowsRepository,
-                libraryRepository = FakeLibraryRepository(),
+                libraryRepository = libraryRepository,
                 syncShowMetadataInteractor = SyncShowMetadataInteractor(
                     showDetailsRepository = showDetailsRepository,
                     seasonDetailsRepository = seasonDetailsRepository,
                     watchProviderRepository = watchProvidersRepository,
                     dispatchers = dispatchers,
                 ),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+            ),
+            unfollowShowInteractor = UnfollowShowInteractor(
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = libraryRepository,
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             showDetailsInteractor = ShowDetailsInteractor(

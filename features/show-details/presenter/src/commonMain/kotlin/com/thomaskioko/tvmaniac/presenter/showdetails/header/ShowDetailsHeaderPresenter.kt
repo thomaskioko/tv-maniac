@@ -19,6 +19,7 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.ScheduleEpisodeNotificationsInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInteractor
@@ -31,7 +32,6 @@ import com.thomaskioko.tvmaniac.domain.showdetails.FollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowDetailsInteractor
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
-import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
@@ -67,8 +67,8 @@ public class ShowDetailsHeaderPresenter internal constructor(
     @Assisted private val forceRefresh: Boolean,
     private val navigator: Navigator,
     private val notificationRationale: NotificationRationale,
-    private val followedShowsRepository: FollowedShowsRepository,
     private val followShowInteractor: FollowShowInteractor,
+    private val unfollowShowInteractor: UnfollowShowInteractor,
     private val showDetailsInteractor: ShowDetailsInteractor,
     private val refreshCommunityRatingInteractor: RefreshCommunityRatingInteractor,
     observableShowDetailsInteractor: ObservableShowDetailsInteractor,
@@ -195,7 +195,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private fun onFollowClicked(isInLibrary: Boolean) {
         coroutineScope.launch {
             if (isInLibrary) {
-                followedShowsRepository.removeFollowedShow(showId)
+                unfollowShowInteractor.executeSync(showId)
                 notificationManager.cancelNotificationsForShow(showId)
             } else {
                 followShowInteractor(FollowShowInteractor.Param(showId = showId))
