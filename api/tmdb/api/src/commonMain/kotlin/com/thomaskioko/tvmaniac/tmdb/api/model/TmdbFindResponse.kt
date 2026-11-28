@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 public data class TmdbFindResponse(
-    @SerialName("tv_results") val tvResults: List<TmdbFindTvResult> = emptyList(),
+    @SerialName("tv_results") val tvResults: List<TmdbFindTvResult>,
 )
 
 @Serializable

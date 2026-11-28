@@ -5,8 +5,6 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
-import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
-import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.library.LibraryRemoteDataSource
 import com.thomaskioko.tvmaniac.data.library.model.LibrarySortOption
@@ -57,7 +55,7 @@ public class LibraryStore(
         coroutineScope {
             val source = activeSource()
                 ?: throw AuthenticationException("No active sync provider")
-            source.getWatchlist()
+            val lookups = source.getWatchlist()
                 .getOrThrow()
                 .map { watchlistShow ->
                     async {
@@ -68,7 +66,7 @@ public class LibraryStore(
                             providerShowId = watchlistShow.providerShowId,
                             provider = watchlistShow.provider,
                         )
-                        when (outcome) {
+                        val resolvedShow = when (outcome) {
                             is ShowResolveOutcome.Resolved -> {
                                 val resolvedTmdbId = outcome.tmdbId
                                 when (val tmdb = tmdbDataSource.getShowDetails(resolvedTmdbId)) {
@@ -92,20 +90,23 @@ public class LibraryStore(
                                     )
                                 }
                             }
-                            is ShowResolveOutcome.Skipped -> null
-                            is ShowResolveOutcome.Failed -> throw SyncException(
-                                SyncError.Unknown(message = "Could not match ${watchlistShow.title} to a TMDB show."),
-                            )
+                            is ShowResolveOutcome.Skipped,
+                            is ShowResolveOutcome.Failed,
+                            -> null
                         }
+                        outcome to resolvedShow
                     }
                 }
                 .awaitAll()
-                .filterNotNull()
+            LibraryPull(
+                shows = lookups.mapNotNull { (_, resolvedShow) -> resolvedShow },
+                isComplete = lookups.none { (outcome, _) -> outcome is ShowResolveOutcome.Failed },
+            )
         }
     },
     sourceOfTruth = SourceOfTruth.of(
         reader = { _: LibrarySortOption -> followedShowsDao.entriesObservable() },
-        writer = { _: LibrarySortOption, response: List<ResolvedFollowedShow> ->
+        writer = { _: LibrarySortOption, (response, isComplete): LibraryPull ->
             transactionRunner {
                 val currentEntries = followedShowsDao.entriesWithNoPendingAction()
                 val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
@@ -124,22 +125,26 @@ public class LibraryStore(
                     }
                 }
 
-                currentEntries.forEach { localEntry ->
-                    if (localEntry.showId !in networkTmdbIds) {
-                        followedShowsDao.deleteById(localEntry.id)
+                if (isComplete) {
+                    currentEntries.forEach { localEntry ->
+                        if (localEntry.showId !in networkTmdbIds) {
+                            followedShowsDao.deleteById(localEntry.id)
+                        }
                     }
                 }
             }
 
-            requestManagerRepository.upsert(
-                entityId = LIBRARY_SYNC.requestId,
-                requestType = LIBRARY_SYNC.name,
-            )
+            if (isComplete) {
+                requestManagerRepository.upsert(
+                    entityId = LIBRARY_SYNC.requestId,
+                    requestType = LIBRARY_SYNC.name,
+                )
 
-            syncRepository.markSyncedTo(
-                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
-                activityType = SHOWS_WATCHLISTED,
-            )
+                syncRepository.markSyncedTo(
+                    consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
+                    activityType = SHOWS_WATCHLISTED,
+                )
+            }
         },
         delete = { _: LibrarySortOption -> },
         deleteAll = { },
@@ -157,6 +162,11 @@ public class LibraryStore(
         }
     },
 ).build()
+
+private data class LibraryPull(
+    val shows: List<ResolvedFollowedShow>,
+    val isComplete: Boolean,
+)
 
 private data class ResolvedFollowedShow(
     val tmdbId: Long,

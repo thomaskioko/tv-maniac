@@ -274,6 +274,61 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should save the other shows given the imdb lookup for one show fails`() = runTest(testDispatcher) {
+        val store = buildStore { simklSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertFollowedShow(tmdbId = UNLISTED_TMDB_ID)
+        fakeTmdbShowsSource.setFindShowByExternalId(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "Server error"),
+        )
+        fakeTmdbDetailsSource.setDefaultShowDetails(
+            ApiResponse.Success(
+                buildMinimalTmdbDetailsResponse(
+                    id = OTHER_TMDB_ID.toInt(),
+                    name = OTHER_SHOW_TITLE,
+                    posterPath = null,
+                    backdropPath = null,
+                ),
+            ),
+        )
+        simklSource.setWatchlist(
+            listOf(
+                RemoteFollowedShow(
+                    tmdbId = null,
+                    imdbId = IMDB_ID,
+                    providerShowId = SIMKL_ID,
+                    provider = SyncProviderSource.SIMKL,
+                    title = SHOW_TITLE,
+                    year = 2021,
+                    followedAt = FOLLOWED_AT,
+                ),
+                RemoteFollowedShow(
+                    tmdbId = OTHER_TMDB_ID,
+                    imdbId = null,
+                    providerShowId = OTHER_SIMKL_ID,
+                    provider = SyncProviderSource.SIMKL,
+                    title = OTHER_SHOW_TITLE,
+                    year = 2022,
+                    followedAt = FOLLOWED_AT,
+                ),
+            ),
+        )
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(OTHER_TMDB_ID)).executeAsOneOrNull().shouldNotBeNull()
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull()
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull()
+        followedShowsDao.entryWithTmdbId(UNLISTED_TMDB_ID).shouldNotBeNull()
+        fakeRequestManager.upsertCalled shouldBe false
+        fakeActivitySync.markSyncedToCalls() shouldBe emptyList()
+    }
+
+    @Test
     fun `should not attach trakt external id given simkl show resolved via tmdb id`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
         simklSource.setWatchlist(
@@ -437,9 +492,13 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
     private companion object {
         private const val TMDB_ID = 42L
+        private const val OTHER_TMDB_ID = 43L
+        private const val UNLISTED_TMDB_ID = 44L
         private const val TRAKT_ID = 1001L
+        private const val OTHER_SIMKL_ID = "583437"
         private const val SIMKL_ID = "583436"
         private const val IMDB_ID = "tt1234567"
+        private const val OTHER_SHOW_TITLE = "Other Show"
         private const val SHOW_TITLE = "Test Show"
         private val FOLLOWED_AT = Instant.parse("2025-03-01T00:00:00Z")
         private val LOCAL_FOLLOWED_AT = Instant.parse("2025-01-01T00:00:00Z")
