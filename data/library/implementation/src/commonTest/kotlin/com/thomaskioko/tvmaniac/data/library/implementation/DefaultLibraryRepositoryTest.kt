@@ -155,15 +155,15 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should log not found error given upload response has not found shows`() = runTest(testDispatcher) {
+    fun `should report the rejected follow given the provider does not find a followed show`() = runTest(testDispatcher) {
         fakeRemoteSource.setAddResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 1)))
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
 
         fakeSyncObserver.errors.test {
             repository.syncPendingFollowedShows()
 
-            val error = awaitItem().shouldBeInstanceOf<SyncStateError.BackgroundSyncFailed>()
-            error.operationId shouldBe "LibraryRepository:upload"
+            val error = awaitItem().shouldBeInstanceOf<SyncStateError.FollowRejected>()
+            error.showCount shouldBe 1
             val syncError = error.cause.shouldBeInstanceOf<SyncException>().syncError
             syncError.shouldBeInstanceOf<SyncError.Permanent.NotFound>()
         }
