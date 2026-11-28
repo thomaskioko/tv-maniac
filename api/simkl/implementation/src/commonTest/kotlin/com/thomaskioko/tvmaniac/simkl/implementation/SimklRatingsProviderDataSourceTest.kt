@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.simkl.api.model.SimklShowSummaryResponse
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklUserRatedShow
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklUserRatingsResponse
 import com.thomaskioko.tvmaniac.simkl.testing.FakeSimklRatingsRemoteDataSource
+import com.thomaskioko.tvmaniac.simkl.testing.FakeSimklShowsRemoteDataSource
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -24,7 +25,8 @@ import kotlin.test.Test
 class SimklRatingsProviderDataSourceTest {
 
     private val remoteDataSource = FakeSimklRatingsRemoteDataSource()
-    private val source = SimklRatingsSyncProviderDataSource(remoteDataSource)
+    private val showsRemoteDataSource = FakeSimklShowsRemoteDataSource()
+    private val source = SimklRatingsSyncProviderDataSource(remoteDataSource, showsRemoteDataSource)
 
     @Test
     fun `should return the user rating for the matching simkl id`() = runTest {
@@ -40,6 +42,13 @@ class SimklRatingsProviderDataSourceTest {
         )
 
         source.getShowUserRating(providerShowId = 20).getOrThrow() shouldBe 9
+    }
+
+    @Test
+    fun `should return the simkl id given simkl knows the tmdb id`() = runTest {
+        showsRemoteDataSource.setSimklIdResponse(ApiResponse.Success(17465L))
+
+        source.findProviderShowId(tmdbId = 1399).getOrThrow() shouldBe 17465L
     }
 
     @Test

@@ -45,6 +45,7 @@ public class RatingsStore(
             ?: throw AuthenticationException("No active sync provider")
         val provider = source.provider
         val providerShowId = resolveProviderShowId(showId, provider, database)
+            ?: lookUpProviderShowId(showId, source, database, dispatchers)
             ?: throw AuthenticationException("No $provider show id for show $showId")
 
         FetchedProviderRating(
@@ -112,3 +113,22 @@ private fun resolveProviderShowId(
     .externalIdForShow(showId = Id(showId), provider = provider.toDbProvider())
     .executeAsOneOrNull()
     ?.toLongOrNull()
+
+private suspend fun lookUpProviderShowId(
+    showId: Long,
+    source: RatingsRemoteDataSource,
+    database: TvManiacDatabase,
+    dispatchers: AppCoroutineDispatchers,
+): Long? {
+    val tmdbId = database.tvShowQueries.tmdbIdForLocalShowId(Id(showId)).executeAsOneOrNull()?.id ?: return null
+    val providerShowId = source.findProviderShowId(tmdbId).getOrThrow() ?: return null
+
+    withContext(dispatchers.databaseWrite) {
+        database.tvshowExternalIdQueries.insert(
+            showId = Id(showId),
+            provider = source.provider.toDbProvider(),
+            externalId = providerShowId.toString(),
+        )
+    }
+    return providerShowId
+}

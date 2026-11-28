@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.data.ratings.api.CommunityRating
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
 import com.thomaskioko.tvmaniac.data.ratings.api.RemoteShowRating
 import com.thomaskioko.tvmaniac.simkl.api.SimklRatingsRemoteDataSource
+import com.thomaskioko.tvmaniac.simkl.api.SimklShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklRatingIdItem
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklRatingItem
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklRatingsRequest
@@ -20,6 +21,7 @@ import dev.zacsweers.metro.SingleIn
 @ContributesIntoSet(AppScope::class)
 public class SimklRatingsSyncProviderDataSource(
     private val remoteDataSource: SimklRatingsRemoteDataSource,
+    private val showsRemoteDataSource: SimklShowsRemoteDataSource,
 ) : RatingsRemoteDataSource {
 
     override val provider: SyncProviderSource = SyncProviderSource.SIMKL
@@ -72,6 +74,9 @@ public class SimklRatingsSyncProviderDataSource(
         remoteDataSource.getUserShowRatings().map { response ->
             response.shows.firstOrNull { it.show.ids.simkl == providerShowId }?.userRating
         }
+
+    override suspend fun findProviderShowId(tmdbId: Long): ApiResponse<Long?> =
+        showsRemoteDataSource.findSimklId(tmdbId)
 
     override suspend fun getShowUserRatings(): ApiResponse<List<RemoteShowRating>> =
         remoteDataSource.getUserShowRatings().map { response ->

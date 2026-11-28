@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -113,14 +114,39 @@ internal class RatingsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should throw given show has no provider id for the active provider`() = runTest(testDispatcher) {
+    fun `should save the simkl id and the community rating given the show has no simkl id and simkl knows the show`() =
+        runTest(testDispatcher) {
+            val showId = addShow(tmdbId = TMDB_ID)
+            remoteDataSource.provider = SyncProviderSource.SIMKL
+            remoteDataSource.setProviderShowIdResponse(ApiResponse.Success(SIMKL_ID.toLong()))
+            remoteDataSource.setCommunityRatingResponse(ApiResponse.Success(CommunityRating(rating = 7.2, votes = 42)))
+            val store = buildStore()
+
+            store.stream(StoreReadRequest.fresh(showId.id)).test {
+                awaitItem()
+                awaitItem()
+                cancelAndConsumeRemainingEvents()
+            }
+
+            remoteDataSource.lastFindProviderShowIdTmdbId shouldBe TMDB_ID
+            database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull() shouldBe SIMKL_ID
+            val row = database.tvshowProviderMetaQueries.providerRating(showId, Provider.SIMKL).executeAsOneOrNull()
+            row.shouldNotBeNull()
+            row.rating shouldBe 7.2
+            row.vote_count shouldBe 42
+        }
+
+    @Test
+    fun `should throw given simkl does not know the show`() = runTest(testDispatcher) {
         val showId = addShow(tmdbId = TMDB_ID)
         remoteDataSource.provider = SyncProviderSource.SIMKL
+        remoteDataSource.setProviderShowIdResponse(ApiResponse.Success(null))
         val store = buildStore()
 
         assertFailsWith<AuthenticationException> {
             store.get(showId.id)
         }
+        database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull().shouldBeNull()
     }
 
     @Test
