@@ -467,6 +467,13 @@ public object Endpoints {
             override val errorFixture: String = "simkl/search/tv/error.json"
         }
 
+        public object SearchById : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/search/id"
+            override val successFixture: String = "simkl/search/id/success.json"
+            override val errorFixture: String = "simkl/search/id/error.json"
+        }
+
         /**
          * `GET /tv/{simklId}?extended=full` — show summary, community rating comes from
          * `body.ratings.simkl`. Shares its path shape with no other endpoint in this catalog.
@@ -526,6 +533,7 @@ public object Endpoints {
             SyncAllItems,
             SyncActivities,
             SyncHistory,
+            SearchById,
             ShowSummary,
             CalendarTvFeed,
             SyncRatingsAdd,
@@ -628,6 +636,7 @@ public object Endpoints {
         Simkl.SyncActivities,
         Simkl.SyncHistory,
         Simkl.Search,
+        Simkl.SearchById,
         Simkl.ShowSummary,
         Simkl.SyncRatingsAdd,
         Simkl.SyncRatingsRemove,

@@ -5,4 +5,5 @@ import com.thomaskioko.tvmaniac.simkl.api.model.SimklSearchShowResponse
 
 public interface SimklShowsRemoteDataSource {
     public suspend fun searchShows(query: String, limit: Int): ApiResponse<List<SimklSearchShowResponse>>
+    public suspend fun findSimklId(tmdbId: Long): ApiResponse<Long?>
 }
