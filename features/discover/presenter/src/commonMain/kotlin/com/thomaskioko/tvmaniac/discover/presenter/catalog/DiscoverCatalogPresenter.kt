@@ -34,14 +34,12 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
@@ -72,7 +70,6 @@ public class DiscoverCatalogPresenter internal constructor(
     private val topRatedLoadingState = ObservableLoadingCounter()
     private val genreLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
-    private val _state = MutableStateFlow(DiscoverCatalogState())
 
     init {
         observeTrendingShowsInteractor(Unit)
@@ -93,17 +90,13 @@ public class DiscoverCatalogPresenter internal constructor(
         observePopularShowsInteractor.flow,
         observeTopRatedShowsInteractor.flow,
         uiMessageManager.message,
-        _state,
         datastoreRepository.observeHiddenDiscoverSections(),
     ) { trendingUpdating, upcomingUpdating, popularUpdating, topRatedUpdating,
-        trending, upcoming, popular, topRated, message, currentState, hiddenSections,
+        trending, upcoming, popular, topRated, message, hiddenSections,
         ->
-        val isLoading = trendingUpdating || upcomingUpdating || popularUpdating || topRatedUpdating
-        val hasData = trending.isNotEmpty() || upcoming.isNotEmpty() ||
-            popular.isNotEmpty() || topRated.isNotEmpty()
-        currentState.copy(
-            isInitial = currentState.isInitial && !isLoading && !hasData && message == null,
-            loading = isLoading,
+        DiscoverCatalogState(
+            isInitial = false,
+            loading = trendingUpdating || upcomingUpdating || popularUpdating || topRatedUpdating,
             trendingShows = trending.toShowList(),
             upcomingShows = upcoming.toShowList(),
             popularShows = popular.toShowList(),
@@ -121,7 +114,7 @@ public class DiscoverCatalogPresenter internal constructor(
     }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),
-        initialValue = _state.value,
+        initialValue = DiscoverCatalogState(),
     )
 
     public val stateValue: Value<DiscoverCatalogState> = state.asValue(coroutineScope)
@@ -157,7 +150,6 @@ public class DiscoverCatalogPresenter internal constructor(
     }
 
     private fun fetchShows(forceRefresh: Boolean = false) {
-        _state.update { it.copy(isInitial = false) }
         coroutineScope.launch {
             genreShowsInteractor(forceRefresh)
                 .collectStatus(genreLoadingState, logger, uiMessageManager, "Genres", errorToStringMapper)
