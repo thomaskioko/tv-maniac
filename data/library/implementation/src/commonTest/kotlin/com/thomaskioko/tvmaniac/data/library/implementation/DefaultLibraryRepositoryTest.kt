@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
@@ -171,6 +172,16 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
     }
 
+    @Test
+    fun `should send the simkl id given a pending removal of a show with a simkl id`() = runTest(testDispatcher) {
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+        insertSimklId(tmdbId = TMDB_ID, simklId = SIMKL_ID)
+
+        repository.syncPendingFollowedShows()
+
+        fakeRemoteSource.removedShows().flatten().map { it.simklId } shouldBe listOf(SIMKL_ID)
+    }
+
     private fun insertFollowedShow(tmdbId: Long, pendingAction: PendingAction) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
@@ -198,8 +209,18 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         )
     }
 
+    private fun insertSimklId(tmdbId: Long, simklId: Long) {
+        val showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne()
+        database.tvshowExternalIdQueries.insert(
+            showId = showId,
+            provider = Provider.SIMKL,
+            externalId = simklId.toString(),
+        )
+    }
+
     private companion object {
         private const val TMDB_ID = 42L
+        private const val SIMKL_ID = 7007L
         private const val TRAKT_ID = 1001L
         private const val SHOW_TITLE = "Test Show"
         private val FOLLOWED_AT = Instant.parse("2025-03-01T00:00:00Z")
