@@ -20,7 +20,6 @@ import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
@@ -46,7 +44,6 @@ public class DiscoverFeaturedPresenter(
     private val coroutineScope = coroutineScope()
     private val loadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
-    private val _state = MutableStateFlow(DiscoverFeaturedState())
 
     init {
         observeFeaturedShowsInteractor(Unit)
@@ -58,10 +55,9 @@ public class DiscoverFeaturedPresenter(
         loadingState.observable,
         observeFeaturedShowsInteractor.flow,
         uiMessageManager.message,
-        _state,
-    ) { isLoading, shows, message, currentState ->
-        currentState.copy(
-            isInitial = currentState.isInitial && !isLoading && shows.isEmpty() && message == null,
+    ) { isLoading, shows, message ->
+        DiscoverFeaturedState(
+            isInitial = false,
             loading = isLoading,
             featuredShows = shows.toShowList(),
             message = message,
@@ -69,7 +65,7 @@ public class DiscoverFeaturedPresenter(
     }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),
-        initialValue = _state.value,
+        initialValue = DiscoverFeaturedState(),
     )
 
     public val stateValue: Value<DiscoverFeaturedState> = state.asValue(coroutineScope)
@@ -101,7 +97,6 @@ public class DiscoverFeaturedPresenter(
     }
 
     private fun fetchFeaturedShows(forceRefresh: Boolean = false) {
-        _state.update { it.copy(isInitial = false) }
         coroutineScope.launch {
             featuredShowsInteractor(forceRefresh)
                 .collectStatus(loadingState, logger, uiMessageManager, "Featured Shows", errorToStringMapper)

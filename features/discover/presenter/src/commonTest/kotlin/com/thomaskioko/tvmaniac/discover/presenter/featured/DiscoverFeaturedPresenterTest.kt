@@ -72,6 +72,23 @@ class DiscoverFeaturedPresenterTest {
     }
 
     @Test
+    fun `should keep refreshing given the stored shows are not read yet`() = runTest {
+        featuredShowsRepository.setFeaturedShows(showList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            val initial = awaitItem()
+            initial.isInitial shouldBe true
+            initial.isRefreshing shouldBe true
+
+            val loaded = awaitItem()
+            loaded.isInitial shouldBe false
+            loaded.featuredShows shouldBe expectedShows()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should navigate to show details when featured show is clicked`() = runTest {
         val testNavigator = TestNavigator()
         val presenter = buildPresenter(navigator = testNavigator)

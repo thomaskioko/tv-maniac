@@ -92,6 +92,23 @@ class DiscoverCatalogPresenterTest {
     }
 
     @Test
+    fun `should keep refreshing given the stored shows are not read yet`() = runTest {
+        trendingShowsRepository.setTrendingShows(showList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            val initial = awaitItem()
+            initial.isInitial shouldBe true
+            initial.isRefreshing shouldBe true
+
+            val loaded = awaitItem()
+            loaded.isInitial shouldBe false
+            loaded.trendingShows shouldBe expectedShows()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should emit rail shows and titles when repositories have data`() = runTest {
         val presenter = buildPresenter()
 
