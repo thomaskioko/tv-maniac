@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.i18n
 
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey.EpisodeCount
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey.SyncFollowRejected
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey.WatchedEpisodesCount
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.CdShowPosterImage
 import com.thomaskioko.tvmaniac.i18n.util.BaseResourceTests
@@ -56,6 +57,21 @@ class MokoLocalizerTest : BaseResourceTests() {
             val result = localizer.getPlural(WatchedEpisodesCount, quantity, quantity, showName)
 
             result shouldBe expected
+        }
+    }
+
+    @Test
+    fun `should return the rejected follow message given one and many shows`() {
+        val quantities = listOf(1, 2)
+        val expectedResults = listOf(
+            "Trakt couldn't add 1 show to your watchlist.",
+            "Trakt couldn't add 2 shows to your watchlist.",
+        )
+
+        quantities.zip(expectedResults).forEach { (quantity, expected) ->
+            val message = localizer.getPlural(SyncFollowRejected, quantity, "Trakt", quantity)
+
+            message shouldBe expected
         }
     }
 }

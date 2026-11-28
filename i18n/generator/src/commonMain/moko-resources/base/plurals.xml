@@ -76,4 +76,8 @@
         <item quantity="one">%d ep.</item>
         <item quantity="other">%d eps.</item>
     </plurals>
+    <plurals name="sync_follow_rejected">
+        <item quantity="one">%s couldn\'t add %d show to your watchlist.</item>
+        <item quantity="other">%s couldn\'t add %d shows to your watchlist.</item>
+    </plurals>
 </resources>

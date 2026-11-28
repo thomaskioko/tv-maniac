@@ -80,4 +80,8 @@
         <item quantity="one">%d ép.</item>
         <item quantity="other">%d ép.</item>
     </plurals>
+    <plurals name="sync_follow_rejected">
+        <item quantity="one">%s n\'a pas pu ajouter %d série à ta liste de suivi.</item>
+        <item quantity="other">%s n\'a pas pu ajouter %d séries à ta liste de suivi.</item>
+    </plurals>
 </resources>
