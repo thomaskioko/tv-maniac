@@ -4,6 +4,8 @@ import com.thomaskioko.trakt.service.implementation.TraktAuthGuard
 import com.thomaskioko.trakt.service.implementation.loadJson
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.IsAuthenticated
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktAddRemoveShowFromListResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktAddShowToListResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktUserResponse
 import io.kotest.matchers.shouldBe
@@ -263,6 +265,42 @@ class DefaultTraktListRemoteDataSourceTest {
         capturedPath shouldBe "/sync/watchlist/remove"
         capturedBody shouldContain "404"
         capturedBody shouldContain "505"
+    }
+
+    @Test
+    fun `should return the not found count given trakt does not find a followed show`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = """{"added":{"shows":0},"existing":{"shows":0},"not_found":{"shows":[{"ids":{"tmdb":123}}]},""" +
+                    """"list":{"item_count":0,"updated_at":"2026-01-01T00:00:00Z"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val dataSource = createDataSource(engine)
+
+        val response = dataSource.addShowsToWatchList(shows = listOf(TraktShowIds(tmdbId = 123L)))
+
+        val success = response.shouldBeInstanceOf<ApiResponse.Success<TraktAddShowToListResponse>>()
+        success.body.notFound.shows.size shouldBe 1
+    }
+
+    @Test
+    fun `should return the not found count given trakt does not find a removed show`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = """{"deleted":{"shows":0},"not_found":{"shows":[{"ids":{"tmdb":123}}]},""" +
+                    """"list":{"item_count":0,"updated_at":"2026-01-01T00:00:00Z"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val dataSource = createDataSource(engine)
+
+        val response = dataSource.removeShowsFromWatchList(shows = listOf(TraktShowIds(tmdbId = 123L)))
+
+        val success = response.shouldBeInstanceOf<ApiResponse.Success<TraktAddRemoveShowFromListResponse>>()
+        success.body.notFound.shows.size shouldBe 1
     }
 
     @Test

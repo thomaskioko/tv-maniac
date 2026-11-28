@@ -14,8 +14,8 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktDeletedShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktExistingShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktFollowedShowResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktListResponse
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktNotFoundShows
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktNotFoundShowsResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktShow
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowIds
 import com.thomaskioko.tvmaniac.trakt.testing.FakeTraktListRemoteDataSource
 import io.kotest.matchers.shouldBe
@@ -141,15 +141,19 @@ private fun followedShow(
     ),
 )
 
+private fun notFoundShows(count: Int): TraktNotFoundShowsResponse = TraktNotFoundShowsResponse(
+    shows = List(count) { TraktShow(ids = TraktShowIds(traktId = it.toLong(), tmdbId = it.toLong())) },
+)
+
 private fun addResponse(notFound: Int): TraktAddShowToListResponse = TraktAddShowToListResponse(
     added = TraktAddedShowsResponse(shows = 0),
     existing = TraktExistingShowsResponse(shows = 0),
-    notFound = TraktNotFoundShowsResponse(shows = List(notFound) { TraktNotFoundShows(trakt = it, tmdb = it) }),
+    notFound = notFoundShows(notFound),
     list = TraktListResponse(itemCount = 0, updateAdd = ""),
 )
 
 private fun removeResponse(notFound: Int): TraktAddRemoveShowFromListResponse = TraktAddRemoveShowFromListResponse(
     deleted = TraktDeletedShowsResponse(shows = 0),
-    notFound = TraktNotFoundShowsResponse(shows = List(notFound) { TraktNotFoundShows(trakt = it, tmdb = it) }),
+    notFound = notFoundShows(notFound),
     list = TraktListResponse(itemCount = 0, updateAdd = ""),
 )

@@ -23,17 +23,11 @@ public data class TraktExistingShowsResponse(
 
 @Serializable
 public data class TraktNotFoundShowsResponse(
-    @SerialName("shows") val shows: List<TraktNotFoundShows>,
+    @SerialName("shows") val shows: List<TraktShow>,
 )
 
 @Serializable
 public data class TraktListResponse(
     @SerialName("item_count") val itemCount: Int,
     @SerialName("updated_at") val updateAdd: String,
-)
-
-@Serializable
-public data class TraktNotFoundShows(
-    @SerialName("trakt") val trakt: Int,
-    @SerialName("tmdb") val tmdb: Int,
 )
