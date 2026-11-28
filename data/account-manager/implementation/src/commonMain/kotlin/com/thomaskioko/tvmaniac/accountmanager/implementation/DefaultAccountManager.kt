@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.core.base.coroutines.CoroutineCrashUtil
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.onEach
 @ContributesBinding(AppScope::class)
 public class DefaultAccountManager(
     private val repositories: Map<SyncProviderSource, AccountAuthRepository>,
+    private val authStateHolder: AuthStateHolder,
     dispatchers: AppCoroutineDispatchers,
 ) : AccountManager {
 
@@ -94,6 +96,10 @@ public class DefaultAccountManager(
             return selected
         }
         return SyncProviderSource.entries.firstOrNull { repositories[it]?.isLoggedIn() == true }
+    }
+
+    override suspend fun awaitStoredLogins() {
+        authStateHolder.awaitStoredLogins()
     }
 
     override suspend fun logout(provider: SyncProviderSource) {

@@ -13,6 +13,8 @@ public interface AccountManager {
 
     public fun getActiveProvider(): SyncProviderSource?
 
+    public suspend fun awaitStoredLogins()
+
     public suspend fun logout(provider: SyncProviderSource)
 
     public suspend fun setActive(provider: SyncProviderSource)

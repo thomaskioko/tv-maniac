@@ -27,6 +27,7 @@ public class NotificationTasksInitializer(
             notificationManager.value.clearStaleNotifications()
         }
         coroutineScope.launch {
+            accountManager.value.awaitStoredLogins()
             combine(
                 accountManager.value.isConnected,
                 datastoreRepository.value.observeEpisodeNotificationsEnabled(),

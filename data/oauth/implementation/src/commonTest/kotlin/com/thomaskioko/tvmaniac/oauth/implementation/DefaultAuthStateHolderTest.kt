@@ -401,7 +401,7 @@ internal class DefaultAuthStateHolderTest {
         }
 
     @Test
-    fun `should emit logged in first given the stored login is read after the state is observed`() =
+    fun `should emit logged out first given the stored login is read after the state is observed`() =
         runTest(testDispatcher) {
             authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
             val gatedStore = GatedAuthStore(authStore)
@@ -409,8 +409,7 @@ internal class DefaultAuthStateHolderTest {
             val holder = holder(gatedStore)
 
             holder.state(SyncProviderSource.TRAKT).test {
-                runCurrent()
-                expectNoEvents()
+                awaitItem() shouldBe AccountAuthState.LOGGED_OUT
 
                 gatedStore.release()
                 runCurrent()
@@ -421,7 +420,7 @@ internal class DefaultAuthStateHolderTest {
         }
 
     @Test
-    fun `should emit the stored login first given it is read after the login is observed`() =
+    fun `should emit no login first given the stored login is read after the login is observed`() =
         runTest(testDispatcher) {
             authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
             val gatedStore = GatedAuthStore(authStore)
@@ -429,8 +428,7 @@ internal class DefaultAuthStateHolderTest {
             val holder = holder(gatedStore)
 
             holder.authState(SyncProviderSource.TRAKT).test {
-                runCurrent()
-                expectNoEvents()
+                awaitItem().shouldBeNull()
 
                 gatedStore.release()
                 runCurrent()
@@ -441,18 +439,65 @@ internal class DefaultAuthStateHolderTest {
         }
 
     @Test
-    fun `should emit logged out given the stored login cannot be read`() = runTest(testDispatcher) {
-        val failures = mutableListOf<Throwable>()
-        CoroutineCrashUtil.setUncaughtException { failures.add(it) }
-        val holder = holder(UnreadableAuthStore(authStore, SyncProviderSource.TRAKT))
+    fun `should wait for the stored logins given the store has not answered`() = runTest(testDispatcher) {
+        authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
+        val gatedStore = GatedAuthStore(authStore)
+        gatedStore.hold(SyncProviderSource.TRAKT)
+        val holder = holder(gatedStore)
 
-        holder.state(SyncProviderSource.TRAKT).test {
-            awaitItem() shouldBe AccountAuthState.LOGGED_OUT
-            cancel()
+        val waiting = async { holder.awaitStoredLogins() }
+        runCurrent()
+        waiting.isCompleted shouldBe false
+
+        gatedStore.release()
+        runCurrent()
+        waiting.isCompleted shouldBe true
+        holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe true
+    }
+
+    @Test
+    fun `should read the Simkl login after the Trakt login given the Trakt store is slow`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.TRAKT, signedIn("trakt-stored"))
+            authStore.save(SyncProviderSource.SIMKL, signedIn("simkl-stored"))
+            val gatedStore = GatedAuthStore(authStore)
+            gatedStore.hold(SyncProviderSource.TRAKT)
+            val holder = holder(gatedStore)
+
+            runCurrent()
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe false
+
+            gatedStore.release()
+            holder.awaitStoredLogins()
+
+            holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe true
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe true
         }
 
-        CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
-        failures.single().message shouldBe "keychain locked"
+    @Test
+    fun `should finish waiting for the stored logins given the stored login cannot be read`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.SIMKL, signedIn("simkl-stored"))
+            val failures = mutableListOf<Throwable>()
+            CoroutineCrashUtil.setUncaughtException { failures.add(it) }
+            val holder = holder(UnreadableAuthStore(authStore, SyncProviderSource.TRAKT))
+
+            holder.awaitStoredLogins()
+
+            CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
+            failures.single().message shouldBe "keychain locked"
+            holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe false
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe true
+        }
+
+    @Test
+    fun `should finish waiting for the stored logins given no login is stored`() = runTest(testDispatcher) {
+        val holder = holder()
+
+        holder.awaitStoredLogins()
+
+        holder.state(SyncProviderSource.TRAKT).first() shouldBe AccountAuthState.LOGGED_OUT
+        holder.state(SyncProviderSource.SIMKL).first() shouldBe AccountAuthState.LOGGED_OUT
     }
 
     @Test
@@ -462,10 +507,9 @@ internal class DefaultAuthStateHolderTest {
             CoroutineCrashUtil.setUncaughtException { }
             val holder = holder(UnreadableAuthStore(authStore, SyncProviderSource.TRAKT))
 
-            holder.state(SyncProviderSource.SIMKL).test {
-                awaitItem() shouldBe AccountAuthState.LOGGED_IN
-                cancel()
-            }
+            holder.awaitStoredLogins()
+
+            holder.state(SyncProviderSource.SIMKL).first() shouldBe AccountAuthState.LOGGED_IN
 
             CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
         }

@@ -19,6 +19,7 @@ public class TokenRefreshInitializer(
 
     public fun init() {
         scope.launch {
+            accountManager.awaitStoredLogins()
             accountManager.activeProvider
                 .distinctUntilChanged()
                 .collectLatest { provider ->

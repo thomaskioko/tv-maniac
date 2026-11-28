@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -59,30 +59,26 @@ public class DefaultAuthStateHolder(
         var cachedLogin: CachedLogin? = null
         val refreshMutex = Mutex()
         val stateMutex = Mutex()
-        val storedLoginRead = CompletableDeferred<Unit>()
     }
 
     private val states: Map<SyncProviderSource, ProviderState> =
         SyncProviderSource.entries.associateWith { ProviderState() }
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io + CoroutineCrashUtil.handler)
+    private val storedLoginsRead = CompletableDeferred<Unit>()
 
     init {
-        states.keys.forEach { provider ->
-            scope.launch {
-                val entry = entry(provider)
-                try {
-                    entry.stateMutex.withLock {
-                        authStore.get(provider)?.also { cache(provider, it) }
-                    }
-                } finally {
-                    entry.storedLoginRead.complete(Unit)
+        scope.launch {
+            supervisorScope {
+                states.keys.forEach { provider ->
+                    launch { readStoredLogin(provider) }.join()
                 }
             }
+            storedLoginsRead.complete(Unit)
         }
     }
 
     override fun state(provider: SyncProviderSource): Flow<AccountAuthState> =
-        authState(provider).map { state ->
+        entry(provider).authState.map { state ->
             if (state?.isAuthorized == true) {
                 AccountAuthState.LOGGED_IN
             } else {
@@ -90,16 +86,17 @@ public class DefaultAuthStateHolder(
             }
         }
 
-    override fun authState(provider: SyncProviderSource): Flow<AuthState?> {
-        val entry = entry(provider)
-        return entry.authState.onStart { entry.storedLoginRead.await() }
-    }
+    override fun authState(provider: SyncProviderSource): Flow<AuthState?> = entry(provider).authState
 
     override fun authError(provider: SyncProviderSource): Flow<AuthError?> = entry(provider).authError
 
     override fun loginEvents(provider: SyncProviderSource): SharedFlow<Unit> = entry(provider).loginEvents.asSharedFlow()
 
     override fun isLoggedIn(provider: SyncProviderSource): Boolean = entry(provider).authState.value?.isAuthorized == true
+
+    override suspend fun awaitStoredLogins() {
+        storedLoginsRead.await()
+    }
 
     override suspend fun getAuthState(provider: SyncProviderSource): AuthState? {
         val entry = entry(provider)
@@ -180,6 +177,12 @@ public class DefaultAuthStateHolder(
     }
 
     private fun entry(provider: SyncProviderSource): ProviderState = states.getValue(provider)
+
+    private suspend fun readStoredLogin(provider: SyncProviderSource) {
+        entry(provider).stateMutex.withLock {
+            authStore.get(provider)?.also { cache(provider, it) }
+        }
+    }
 
     private fun cache(provider: SyncProviderSource, authState: AuthState) {
         val entry = entry(provider)

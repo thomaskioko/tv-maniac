@@ -12,16 +12,22 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 public class FakeAuthStateHolder : AuthStateHolder {
     private val authStates = MutableStateFlow<Map<SyncProviderSource, AuthState>>(emptyMap())
     private val authErrors = MutableStateFlow<Map<SyncProviderSource, AuthError>>(emptyMap())
     private val loginEvents = MutableSharedFlow<Unit>()
+    private val storedLoginsRead = MutableStateFlow(true)
     private var refreshResult: TokenRefreshResult = TokenRefreshResult.NotLoggedIn
 
     public fun setAuthState(provider: SyncProviderSource, state: AuthState?) {
         authStates.value = if (state == null) authStates.value - provider else authStates.value + (provider to state)
+    }
+
+    public fun setStoredLoginsRead(isRead: Boolean) {
+        storedLoginsRead.value = isRead
     }
 
     public fun setRefreshResult(result: TokenRefreshResult) {
@@ -38,6 +44,10 @@ public class FakeAuthStateHolder : AuthStateHolder {
     override fun loginEvents(provider: SyncProviderSource): SharedFlow<Unit> = loginEvents.asSharedFlow()
 
     override fun isLoggedIn(provider: SyncProviderSource): Boolean = provider in authStates.value
+
+    override suspend fun awaitStoredLogins() {
+        storedLoginsRead.first { it }
+    }
 
     override suspend fun getAuthState(provider: SyncProviderSource): AuthState? = authStates.value[provider]
 
