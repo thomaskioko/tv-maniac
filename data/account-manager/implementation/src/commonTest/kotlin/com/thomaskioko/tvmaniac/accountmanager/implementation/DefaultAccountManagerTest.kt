@@ -7,9 +7,12 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountAuthRepository
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.oauth.testing.FakeAuthStateHolder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -25,8 +28,10 @@ class DefaultAccountManagerTest {
     )
 
     private val traktRepository = FakeAccountAuthRepository(SyncProviderSource.TRAKT)
+    private val authStateHolder = FakeAuthStateHolder()
     private val accountManager = DefaultAccountManager(
         repositories = mapOf(SyncProviderSource.TRAKT to traktRepository),
+        authStateHolder = authStateHolder,
         dispatchers = dispatchers,
     )
 
@@ -74,6 +79,7 @@ class DefaultAccountManagerTest {
                 SyncProviderSource.SIMKL to simklRepository,
                 SyncProviderSource.TRAKT to traktRepository,
             ),
+            authStateHolder = authStateHolder,
             dispatchers = dispatchers,
         )
 
@@ -150,5 +156,18 @@ class DefaultAccountManagerTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should wait for the stored logins given they are not read yet`() = runTest {
+        authStateHolder.setStoredLoginsRead(false)
+
+        val waiting = async { accountManager.awaitStoredLogins() }
+        runCurrent()
+        waiting.isCompleted shouldBe false
+
+        authStateHolder.setStoredLoginsRead(true)
+        runCurrent()
+        waiting.isCompleted shouldBe true
     }
 }

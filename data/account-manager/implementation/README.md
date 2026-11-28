@@ -23,6 +23,10 @@ graph TB
     direction TB
     :data:database:sqldelight[sqldelight]:::multiplatform
   end
+  subgraph :data:oauth
+    direction TB
+    :data:oauth:api[api]:::multiplatform
+  end
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
@@ -30,7 +34,9 @@ graph TB
   :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
+  :data:account-manager:implementation --> :data:oauth:api
   :data:database:sqldelight --> :core:logger:api
+  :data:oauth:api --> :data:account-manager:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

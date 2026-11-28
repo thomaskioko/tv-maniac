@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.oauth.implementation
 
 import app.cash.turbine.test
+import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
+import com.thomaskioko.tvmaniac.core.base.coroutines.CoroutineCrashUtil
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -398,6 +400,120 @@ internal class DefaultAuthStateHolderTest {
             holder.authError(SyncProviderSource.TRAKT).first().shouldBeNull()
         }
 
+    @Test
+    fun `should emit logged out first given the stored login is read after the state is observed`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
+            val gatedStore = GatedAuthStore(authStore)
+            gatedStore.hold(SyncProviderSource.TRAKT)
+            val holder = holder(gatedStore)
+
+            holder.state(SyncProviderSource.TRAKT).test {
+                awaitItem() shouldBe AccountAuthState.LOGGED_OUT
+
+                gatedStore.release()
+                runCurrent()
+
+                awaitItem() shouldBe AccountAuthState.LOGGED_IN
+                cancel()
+            }
+        }
+
+    @Test
+    fun `should emit no login first given the stored login is read after the login is observed`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
+            val gatedStore = GatedAuthStore(authStore)
+            gatedStore.hold(SyncProviderSource.TRAKT)
+            val holder = holder(gatedStore)
+
+            holder.authState(SyncProviderSource.TRAKT).test {
+                awaitItem().shouldBeNull()
+
+                gatedStore.release()
+                runCurrent()
+
+                awaitItem().shouldNotBeNull().accessToken shouldBe "stored"
+                cancel()
+            }
+        }
+
+    @Test
+    fun `should wait for the stored logins given the Trakt login is not read yet`() = runTest(testDispatcher) {
+        authStore.save(SyncProviderSource.TRAKT, signedIn("stored"))
+        val gatedStore = GatedAuthStore(authStore)
+        gatedStore.hold(SyncProviderSource.TRAKT)
+        val holder = holder(gatedStore)
+
+        val waiting = async { holder.awaitStoredLogins() }
+        runCurrent()
+        waiting.isCompleted shouldBe false
+
+        gatedStore.release()
+        runCurrent()
+        waiting.isCompleted shouldBe true
+        holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe true
+    }
+
+    @Test
+    fun `should read the Simkl login after the Trakt login given the Trakt login is slow to read`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.TRAKT, signedIn("trakt-stored"))
+            authStore.save(SyncProviderSource.SIMKL, signedIn("simkl-stored"))
+            val gatedStore = GatedAuthStore(authStore)
+            gatedStore.hold(SyncProviderSource.TRAKT)
+            val holder = holder(gatedStore)
+
+            runCurrent()
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe false
+
+            gatedStore.release()
+            holder.awaitStoredLogins()
+
+            holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe true
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe true
+        }
+
+    @Test
+    fun `should finish waiting for the stored logins given the stored login cannot be read`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.SIMKL, signedIn("simkl-stored"))
+            val failures = mutableListOf<Throwable>()
+            CoroutineCrashUtil.setUncaughtException { failures.add(it) }
+            val holder = holder(UnreadableAuthStore(authStore, SyncProviderSource.TRAKT))
+
+            holder.awaitStoredLogins()
+
+            CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
+            failures.single().message shouldBe "keychain locked"
+            holder.isLoggedIn(SyncProviderSource.TRAKT) shouldBe false
+            holder.isLoggedIn(SyncProviderSource.SIMKL) shouldBe true
+        }
+
+    @Test
+    fun `should finish waiting for the stored logins given no login is stored`() = runTest(testDispatcher) {
+        val holder = holder()
+
+        holder.awaitStoredLogins()
+
+        holder.state(SyncProviderSource.TRAKT).first() shouldBe AccountAuthState.LOGGED_OUT
+        holder.state(SyncProviderSource.SIMKL).first() shouldBe AccountAuthState.LOGGED_OUT
+    }
+
+    @Test
+    fun `should emit logged in given the stored login of another provider cannot be read`() =
+        runTest(testDispatcher) {
+            authStore.save(SyncProviderSource.SIMKL, signedIn("stored"))
+            CoroutineCrashUtil.setUncaughtException { }
+            val holder = holder(UnreadableAuthStore(authStore, SyncProviderSource.TRAKT))
+
+            holder.awaitStoredLogins()
+
+            holder.state(SyncProviderSource.SIMKL).first() shouldBe AccountAuthState.LOGGED_IN
+
+            CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
+        }
+
     private fun signedIn(accessToken: String) = AuthState(
         accessToken = accessToken,
         refreshToken = "refresh",
@@ -454,5 +570,23 @@ private class GatedTokenRefreshAction(private val result: RefreshTokenResult) : 
     override suspend fun invoke(currentState: AuthState): RefreshTokenResult {
         gate.await()
         return result
+    }
+}
+
+private class UnreadableAuthStore(
+    private val delegate: FakeAuthStore,
+    private val unreadableProvider: SyncProviderSource,
+) : AuthStore {
+    override suspend fun get(provider: SyncProviderSource): AuthState? {
+        if (provider == unreadableProvider) error("keychain locked")
+        return delegate.get(provider)
+    }
+
+    override suspend fun save(provider: SyncProviderSource, state: AuthState) {
+        delegate.save(provider, state)
+    }
+
+    override suspend fun clear(provider: SyncProviderSource) {
+        delegate.clear(provider)
     }
 }

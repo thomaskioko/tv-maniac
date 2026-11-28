@@ -184,4 +184,20 @@ internal class SyncTasksInitializerTest {
 
         scheduler.getCancelledIds() shouldBe listOf(LibrarySyncWorker.WORKER_NAME)
     }
+
+    @Test
+    fun `should not cancel the library sync given the stored login is read after the app starts`() = runTest(testDispatcher) {
+        datastoreRepository.setBackgroundSyncEnabled(true)
+        accountManager.setStoredLoginsRead(false)
+
+        buildInitializer().init()
+        runCurrent()
+
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        accountManager.setStoredLoginsRead(true)
+        runCurrent()
+
+        scheduler.getScheduledRequests().single().id shouldBe LibrarySyncWorker.WORKER_NAME
+        scheduler.getCancelledIds().shouldBeEmpty()
+    }
 }

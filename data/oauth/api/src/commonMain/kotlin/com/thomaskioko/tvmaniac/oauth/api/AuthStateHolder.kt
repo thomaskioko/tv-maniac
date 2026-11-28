@@ -20,6 +20,7 @@ public interface AuthStateHolder {
     public fun authError(provider: SyncProviderSource): Flow<AuthError?>
     public fun loginEvents(provider: SyncProviderSource): SharedFlow<Unit>
     public fun isLoggedIn(provider: SyncProviderSource): Boolean
+    public suspend fun awaitStoredLogins()
     public suspend fun getAuthState(provider: SyncProviderSource): AuthState?
     public suspend fun saveTokens(
         provider: SyncProviderSource,

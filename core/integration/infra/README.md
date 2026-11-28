@@ -467,6 +467,7 @@ graph TB
   :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
+  :data:account-manager:implementation --> :data:oauth:api
   :data:backup:implementation --> :core:appconfig:api
   :data:backup:implementation --> :core:base
   :data:backup:implementation --> :core:logger:api

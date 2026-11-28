@@ -13,6 +13,7 @@ kotlin {
                 api(projects.data.accountManager.api)
                 api(libs.coroutines.core)
                 api(projects.core.base)
+                api(projects.data.oauth.api)
             }
         }
 
@@ -20,6 +21,7 @@ kotlin {
             dependencies {
                 implementation(libs.bundles.unittest)
                 implementation(projects.data.accountManager.testing)
+                implementation(projects.data.oauth.testing)
             }
         }
     }

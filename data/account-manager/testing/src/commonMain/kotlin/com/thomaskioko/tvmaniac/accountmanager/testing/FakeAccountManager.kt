@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 public class FakeAccountManager : AccountManager {
@@ -19,6 +20,7 @@ public class FakeAccountManager : AccountManager {
     private val _accounts = MutableStateFlow<List<ConnectedAccount>>(emptyList())
     private val _authError = MutableStateFlow<AuthError?>(null)
     private val _activeAuthState = MutableStateFlow<AuthState?>(null)
+    private val storedLoginsRead = MutableStateFlow(true)
     private var refreshOutcome: TokenRefreshResult = TokenRefreshResult.NotLoggedIn
 
     public var lastLogoutProvider: SyncProviderSource? = null
@@ -44,6 +46,10 @@ public class FakeAccountManager : AccountManager {
         _activeAuthState.value = authState
     }
 
+    public fun setStoredLoginsRead(isRead: Boolean) {
+        storedLoginsRead.value = isRead
+    }
+
     public fun setRefreshOutcome(outcome: TokenRefreshResult) {
         refreshOutcome = outcome
     }
@@ -57,6 +63,10 @@ public class FakeAccountManager : AccountManager {
     override val activeAuthState: Flow<AuthState?> = _activeAuthState
 
     override fun getActiveProvider(): SyncProviderSource? = _activeProvider.value
+
+    override suspend fun awaitStoredLogins() {
+        storedLoginsRead.first { it }
+    }
 
     override suspend fun logout(provider: SyncProviderSource) {
         lastLogoutProvider = provider

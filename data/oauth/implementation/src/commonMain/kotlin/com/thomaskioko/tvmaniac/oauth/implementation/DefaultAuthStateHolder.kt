@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -62,14 +64,16 @@ public class DefaultAuthStateHolder(
     private val states: Map<SyncProviderSource, ProviderState> =
         SyncProviderSource.entries.associateWith { ProviderState() }
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io + CoroutineCrashUtil.handler)
+    private val storedLoginsRead = CompletableDeferred<Unit>()
 
     init {
         scope.launch {
-            states.keys.forEach { provider ->
-                entry(provider).stateMutex.withLock {
-                    authStore.get(provider)?.also { cache(provider, it) }
+            supervisorScope {
+                states.keys.forEach { provider ->
+                    launch { readStoredLogin(provider) }.join()
                 }
             }
+            storedLoginsRead.complete(Unit)
         }
     }
 
@@ -89,6 +93,10 @@ public class DefaultAuthStateHolder(
     override fun loginEvents(provider: SyncProviderSource): SharedFlow<Unit> = entry(provider).loginEvents.asSharedFlow()
 
     override fun isLoggedIn(provider: SyncProviderSource): Boolean = entry(provider).authState.value?.isAuthorized == true
+
+    override suspend fun awaitStoredLogins() {
+        storedLoginsRead.await()
+    }
 
     override suspend fun getAuthState(provider: SyncProviderSource): AuthState? {
         val entry = entry(provider)
@@ -169,6 +177,12 @@ public class DefaultAuthStateHolder(
     }
 
     private fun entry(provider: SyncProviderSource): ProviderState = states.getValue(provider)
+
+    private suspend fun readStoredLogin(provider: SyncProviderSource) {
+        entry(provider).stateMutex.withLock {
+            authStore.get(provider)?.also { cache(provider, it) }
+        }
+    }
 
     private fun cache(provider: SyncProviderSource, authState: AuthState) {
         val entry = entry(provider)

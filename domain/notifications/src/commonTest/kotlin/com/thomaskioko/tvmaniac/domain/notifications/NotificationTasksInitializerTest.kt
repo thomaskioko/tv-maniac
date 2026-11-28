@@ -104,6 +104,25 @@ class NotificationTasksInitializerTest {
         scheduler.getScheduledRequests() shouldBe emptyList()
     }
 
+    @Test
+    fun `should not cancel the episode notifications given the stored login is read after the app starts`() =
+        runTest(testDispatcher) {
+            datastoreRepository.setEpisodeNotificationsEnabled(true)
+            accountManager.setStoredLoginsRead(false)
+
+            startInitializer()
+            testScheduler.advanceUntilIdle()
+            notificationManager.addPendingNotification(pendingNotification())
+
+            accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+            accountManager.setStoredLoginsRead(true)
+            testScheduler.advanceUntilIdle()
+
+            scheduler.getScheduledRequests().single().id shouldBe EpisodeNotificationWorker.WORKER_NAME
+            scheduler.getCancelledIds() shouldBe emptyList()
+            notificationManager.getScheduledNotifications().keys shouldBe setOf(101L)
+        }
+
     private fun pendingNotification() = EpisodeNotification(
         id = 101,
         showId = 1,

@@ -31,5 +31,13 @@ kotlin {
                 api(libs.coroutines.core)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
+                implementation(projects.core.tasks.testing)
+                implementation(projects.data.accountManager.testing)
+            }
+        }
     }
 }
