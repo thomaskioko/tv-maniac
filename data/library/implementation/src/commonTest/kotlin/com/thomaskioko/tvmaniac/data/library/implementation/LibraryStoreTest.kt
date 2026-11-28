@@ -340,6 +340,23 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should save the show details given the library pull lists a show the user unfollowed`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+        traktSource.setWatchlist(listOf(watchlistShow()))
+        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
     fun `should save the show as followed given the library pull lists a show with a pending upload`() = runTest(testDispatcher) {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
@@ -370,6 +387,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.followedAt shouldBe FOLLOWED_AT
         database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
 
@@ -411,7 +429,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             FollowedShowEntry(
                 showId = tmdbId,
                 tmdbId = tmdbId,
-                followedAt = FOLLOWED_AT,
+                followedAt = LOCAL_FOLLOWED_AT,
                 pendingAction = pendingAction,
             ),
         )
@@ -424,6 +442,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         private const val IMDB_ID = "tt1234567"
         private const val SHOW_TITLE = "Test Show"
         private val FOLLOWED_AT = Instant.parse("2025-03-01T00:00:00Z")
+        private val LOCAL_FOLLOWED_AT = Instant.parse("2025-01-01T00:00:00Z")
     }
 }
 
