@@ -277,10 +277,9 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     fun `should save the other shows given the imdb lookup for one show fails`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
         insertFollowedShow(tmdbId = TMDB_ID)
-        insertFollowedShow(tmdbId = UNLISTED_TMDB_ID, traktId = UNLISTED_TRAKT_ID)
+        insertFollowedShow(tmdbId = UNLISTED_TMDB_ID)
         fakeTmdbShowsSource.setFindShowByExternalId(
-            externalId = IMDB_ID,
-            response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "Server error"),
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "Server error"),
         )
         fakeTmdbDetailsSource.setDefaultShowDetails(
             ApiResponse.Success(
@@ -378,7 +377,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         traktExternalId.shouldBeNull()
     }
 
-    private fun insertFollowedShow(tmdbId: Long, traktId: Long = TRAKT_ID) {
+    private fun insertFollowedShow(tmdbId: Long) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
             name = SHOW_TITLE,
@@ -394,7 +393,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             poster_path = null,
             backdrop_path = null,
         )
-        showIdForTraktId(traktId = traktId, tmdbId = tmdbId)
+        showIdForTraktId(traktId = TRAKT_ID, tmdbId = tmdbId)
         followedShowsDao.upsert(
             FollowedShowEntry(
                 showId = tmdbId,
@@ -410,12 +409,11 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         private const val OTHER_TMDB_ID = 43L
         private const val UNLISTED_TMDB_ID = 44L
         private const val TRAKT_ID = 1001L
-        private const val UNLISTED_TRAKT_ID = 1002L
         private const val OTHER_SIMKL_ID = "583437"
         private const val SIMKL_ID = "583436"
         private const val IMDB_ID = "tt1234567"
-        private const val SHOW_TITLE = "Test Show"
         private const val OTHER_SHOW_TITLE = "Other Show"
+        private const val SHOW_TITLE = "Test Show"
         private val FOLLOWED_AT = Instant.parse("2025-03-01T00:00:00Z")
     }
 }
