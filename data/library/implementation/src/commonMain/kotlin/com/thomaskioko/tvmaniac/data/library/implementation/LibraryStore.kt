@@ -108,6 +108,7 @@ public class LibraryStore(
         writer = { _: LibrarySortOption, response: List<ResolvedFollowedShow> ->
             transactionRunner {
                 val currentEntries = followedShowsDao.entriesWithNoPendingAction()
+                val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
                 val networkTmdbIds = response.map { it.tmdbId }.toSet()
 
                 response.forEach { item ->
@@ -118,7 +119,9 @@ public class LibraryStore(
                         ),
                     )
 
-                    val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
+                    if (item.tmdbId !in unfollowedTmdbIds) {
+                        val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
+                    }
                 }
 
                 currentEntries.forEach { localEntry ->

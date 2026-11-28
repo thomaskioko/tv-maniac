@@ -81,6 +81,8 @@ public class StartWatchingWatchlistStore(
         reader = { _: Unit -> followedShowsDao.entriesObservable() },
         writer = { _: Unit, response: List<PlanToWatchWithImages> ->
             transactionRunner {
+                val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
+
                 response.forEach { item ->
                     tvShowsDao.upsertMerging(
                         item.toShowToPersist(
@@ -89,7 +91,9 @@ public class StartWatchingWatchlistStore(
                         ),
                     )
 
-                    val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
+                    if (item.resolvedTmdbId !in unfollowedTmdbIds) {
+                        val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
+                    }
                 }
             }
 

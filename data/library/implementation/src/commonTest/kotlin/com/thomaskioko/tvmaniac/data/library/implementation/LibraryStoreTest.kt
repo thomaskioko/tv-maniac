@@ -322,7 +322,93 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         traktExternalId.shouldBeNull()
     }
 
-    private fun insertFollowedShow(tmdbId: Long) {
+    @Test
+    fun `should keep the unfollow given the library pull lists a show the user unfollowed`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+        traktSource.setWatchlist(listOf(watchlistShow()))
+        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
+        database.followedShowsQueries.followedShows().executeAsList() shouldBe emptyList()
+    }
+
+    @Test
+    fun `should save the show details given the library pull lists a show the user unfollowed`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+        traktSource.setWatchlist(listOf(watchlistShow()))
+        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
+    fun `should save the show as followed given the library pull lists a show with a pending upload`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+        traktSource.setWatchlist(listOf(watchlistShow()))
+        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
+    }
+
+    @Test
+    fun `should save the show as followed given the library pull lists a followed show`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.NOTHING)
+        traktSource.setWatchlist(listOf(watchlistShow()))
+        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.followedAt shouldBe FOLLOWED_AT
+        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
+    }
+
+    private fun watchlistShow(): RemoteFollowedShow = RemoteFollowedShow(
+        tmdbId = TMDB_ID,
+        imdbId = IMDB_ID,
+        providerShowId = TRAKT_ID.toString(),
+        provider = SyncProviderSource.TRAKT,
+        title = SHOW_TITLE,
+        year = 2022,
+        followedAt = FOLLOWED_AT,
+    )
+
+    private fun minimalTmdbDetails(): TmdbShowDetailsResponse = buildMinimalTmdbDetailsResponse(
+        id = TMDB_ID.toInt(),
+        name = SHOW_TITLE,
+        posterPath = null,
+        backdropPath = null,
+    )
+
+    private fun insertFollowedShow(tmdbId: Long, pendingAction: PendingAction = PendingAction.NOTHING) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
             name = SHOW_TITLE,
@@ -343,8 +429,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             FollowedShowEntry(
                 showId = tmdbId,
                 tmdbId = tmdbId,
-                followedAt = FOLLOWED_AT,
-                pendingAction = PendingAction.NOTHING,
+                followedAt = LOCAL_FOLLOWED_AT,
+                pendingAction = pendingAction,
             ),
         )
     }
@@ -356,6 +442,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         private const val IMDB_ID = "tt1234567"
         private const val SHOW_TITLE = "Test Show"
         private val FOLLOWED_AT = Instant.parse("2025-03-01T00:00:00Z")
+        private val LOCAL_FOLLOWED_AT = Instant.parse("2025-01-01T00:00:00Z")
     }
 }
 
