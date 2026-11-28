@@ -119,6 +119,7 @@ graph TB
   subgraph :domain
     direction TB
     :domain:episode[episode]:::multiplatform
+    :domain:followedshows[followedshows]:::multiplatform
     :domain:lists[lists]:::multiplatform
     :domain:notifications[notifications]:::multiplatform
     :domain:ratings[ratings]:::multiplatform
@@ -219,6 +220,9 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:followedshows --> :core:base
+  :domain:followedshows --> :data:followedshows:api
+  :domain:followedshows --> :data:library:api
   :domain:lists --> :core:base
   :domain:lists --> :data:account-manager:api
   :domain:lists --> :data:lists:api
@@ -285,10 +289,10 @@ graph TB
   :features:show-details:presenter --> :data:account-manager:api
   :features:show-details:presenter --> :data:datastore:api
   :features:show-details:presenter --> :data:episode:api
-  :features:show-details:presenter --> :data:followedshows:api
   :features:show-details:presenter --> :data:rewatch:api
   :features:show-details:presenter --> :data:seasondetails:api
   :features:show-details:presenter --> :domain:episode
+  :features:show-details:presenter --> :domain:followedshows
   :features:show-details:presenter --> :domain:lists
   :features:show-details:presenter --> :domain:notifications
   :features:show-details:presenter --> :domain:ratings
