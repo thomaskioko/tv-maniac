@@ -7,6 +7,7 @@ public data class FollowedShowEntry(
     val showId: Long,
     val tmdbId: Long? = null,
     val traktId: Long? = null,
+    val simklId: Long? = null,
     val followedAt: Instant,
     val pendingAction: PendingAction = PendingAction.NOTHING,
 )

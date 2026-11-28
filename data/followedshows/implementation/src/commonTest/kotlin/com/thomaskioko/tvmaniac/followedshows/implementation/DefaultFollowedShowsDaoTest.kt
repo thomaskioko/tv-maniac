@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
@@ -481,6 +482,47 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
         val entries = dao.entriesWithDeletePendingAction()
 
         entries.map { it.showId } shouldBe listOf(4L)
+    }
+
+    @Test
+    fun `should return the simkl id of a pending upload given the show has a simkl id`() {
+        insertSimklId(tmdbId = 1L, simklId = 7001L)
+        dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.UPLOAD,
+            ),
+        )
+
+        val entries = dao.entriesWithUploadPendingAction()
+
+        entries.map { it.simklId } shouldBe listOf(7001L)
+    }
+
+    @Test
+    fun `should return the simkl id of a pending removal given the show has a simkl id`() {
+        insertSimklId(tmdbId = 1L, simklId = 7001L)
+        dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.DELETE,
+            ),
+        )
+
+        val entries = dao.entriesWithDeletePendingAction()
+
+        entries.map { it.simklId } shouldBe listOf(7001L)
+    }
+
+    private fun insertSimklId(tmdbId: Long, simklId: Long) {
+        val showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne()
+        database.tvshowExternalIdQueries.insert(
+            showId = showId,
+            provider = Provider.SIMKL,
+            externalId = simklId.toString(),
+        )
     }
 
     private fun insertRestoredShow(tmdbId: Long) {

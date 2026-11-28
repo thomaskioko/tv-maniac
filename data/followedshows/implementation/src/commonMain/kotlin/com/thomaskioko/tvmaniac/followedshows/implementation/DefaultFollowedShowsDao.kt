@@ -132,6 +132,7 @@ public class DefaultFollowedShowsDao(
                     showId = it.tmdb_id.id,
                     tmdbId = it.tmdb_id.id,
                     traktId = it.trakt_id,
+                    simklId = it.simkl_id,
                     followedAt = it.followed_at,
                     pendingAction = it.pending_action,
                 )
@@ -147,6 +148,7 @@ public class DefaultFollowedShowsDao(
                     showId = it.tmdb_id.id,
                     tmdbId = it.tmdb_id.id,
                     traktId = it.trakt_id,
+                    simklId = it.simkl_id,
                     followedAt = it.followed_at,
                     pendingAction = it.pending_action,
                 )
@@ -190,11 +192,13 @@ public class DefaultFollowedShowsDao(
         followedAt: Long,
         pendingAction: String,
         traktId: Long? = null,
+        simklId: Long? = null,
     ): FollowedShowEntry = FollowedShowEntry(
         id = followedId,
         showId = showId,
         tmdbId = tmdbId,
         traktId = traktId,
+        simklId = simklId,
         followedAt = Instant.fromEpochMilliseconds(followedAt),
         pendingAction = PendingAction.fromValue(pendingAction),
     )
