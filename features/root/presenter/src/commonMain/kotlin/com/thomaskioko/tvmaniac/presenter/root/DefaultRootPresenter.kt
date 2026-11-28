@@ -163,8 +163,8 @@ public class DefaultRootPresenter(
                         syncErrorMessages.emitMessage(
                             UiMessage(
                                 message = localizer.getPlural(
-                                    PluralsResourceKey.SyncFollowRejected,
-                                    error.showCount,
+                                    key = PluralsResourceKey.SyncFollowRejected,
+                                    quantity = error.showCount,
                                     provider.displayName,
                                     error.showCount,
                                 ),

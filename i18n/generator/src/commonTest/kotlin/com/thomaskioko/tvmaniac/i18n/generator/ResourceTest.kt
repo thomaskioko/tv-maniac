@@ -58,7 +58,7 @@ internal class ResourceTest : BaseLocalizerTest() {
         )
 
         quantities.zip(expectedResults).forEach { (quantity, expected) ->
-            val message = SyncFollowRejected.getPlural(quantity, "Trakt", quantity)
+            val message = SyncFollowRejected.getPlural(quantity = quantity, "Trakt", quantity)
 
             message shouldBe expected
         }

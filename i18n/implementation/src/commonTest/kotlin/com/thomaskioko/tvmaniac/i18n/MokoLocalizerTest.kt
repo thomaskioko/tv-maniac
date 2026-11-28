@@ -69,7 +69,7 @@ class MokoLocalizerTest : BaseResourceTests() {
         )
 
         quantities.zip(expectedResults).forEach { (quantity, expected) ->
-            val message = localizer.getPlural(SyncFollowRejected, quantity, "Trakt", quantity)
+            val message = localizer.getPlural(key = SyncFollowRejected, quantity = quantity, "Trakt", quantity)
 
             message shouldBe expected
         }

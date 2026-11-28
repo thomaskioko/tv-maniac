@@ -509,7 +509,7 @@ abstract class DefaultRootPresenterTest {
 
                 val emitted = awaitItem()
                 emitted.message shouldBe PluralsResourceKey.SyncFollowRejected.getPlural(
-                    1,
+                    quantity = 1,
                     SyncProviderSource.SIMKL.displayName,
                     1,
                 )
