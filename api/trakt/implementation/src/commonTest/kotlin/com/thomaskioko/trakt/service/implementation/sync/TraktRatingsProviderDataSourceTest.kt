@@ -30,6 +30,11 @@ class TraktRatingsProviderDataSourceTest {
     }
 
     @Test
+    fun `should return no id given a tmdb id`() = runTest {
+        source.findProviderShowId(tmdbId = 1399).getOrThrow().shouldBeNull()
+    }
+
+    @Test
     fun `should return the user rating for the matching trakt id`() = runTest {
         remoteDataSource.setUserShowRatingsResponse(
             ApiResponse.Success(

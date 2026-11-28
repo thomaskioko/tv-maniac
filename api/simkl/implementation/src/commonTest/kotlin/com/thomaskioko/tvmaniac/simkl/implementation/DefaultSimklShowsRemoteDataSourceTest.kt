@@ -87,6 +87,53 @@ internal class DefaultSimklShowsRemoteDataSourceTest {
         show.ids.simklId shouldBe 39687L
         show.ids.tmdb shouldBe "1396"
     }
+
+    @Test
+    fun `should return the simkl id given simkl knows the tmdb id`() = runTest {
+        var capturedMethod: HttpMethod? = null
+        var capturedPath: String? = null
+        var capturedAuthHeader: String? = null
+        var capturedTmdbParam: String? = null
+        var capturedTypeParam: String? = null
+        val engine = MockEngine { request ->
+            capturedMethod = request.method
+            capturedPath = request.url.encodedPath
+            capturedAuthHeader = request.headers[HttpHeaders.Authorization]
+            capturedTmdbParam = request.url.parameters["tmdb"]
+            capturedTypeParam = request.url.parameters["type"]
+            respond(
+                content = SIMKL_SEARCH_BY_ID_RESPONSE,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val dataSource = createDataSource(engine)
+
+        val response = dataSource.findSimklId(tmdbId = 1399)
+
+        capturedMethod shouldBe HttpMethod.Get
+        capturedPath shouldBe "/search/id"
+        capturedAuthHeader.shouldBeNull()
+        capturedTmdbParam shouldBe "1399"
+        capturedTypeParam shouldBe "show"
+        response.shouldBeInstanceOf<ApiResponse.Success<Long?>>().body shouldBe 17465L
+    }
+
+    @Test
+    fun `should return no simkl id given simkl does not know the tmdb id`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "[]",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val dataSource = createDataSource(engine)
+
+        val response = dataSource.findSimklId(tmdbId = 1)
+
+        response.shouldBeInstanceOf<ApiResponse.Success<Long?>>().body.shouldBeNull()
+    }
 }
 
 private val SIMKL_SEARCH_RESPONSE = """
@@ -102,6 +149,23 @@ private val SIMKL_SEARCH_RESPONSE = """
       "imdb": "tt0903747",
       "tvdb": "81189"
     }
+  }
+]
+""".trimIndent()
+
+private val SIMKL_SEARCH_BY_ID_RESPONSE = """
+[
+  {
+    "type": "tv",
+    "title": "Game of Thrones",
+    "poster": "57/5742576cd8f59fcb0",
+    "year": 2011,
+    "status": "ended",
+    "ids": {
+      "simkl": 17465,
+      "slug": "game-of-thrones"
+    },
+    "total_episodes": 73
   }
 ]
 """.trimIndent()
