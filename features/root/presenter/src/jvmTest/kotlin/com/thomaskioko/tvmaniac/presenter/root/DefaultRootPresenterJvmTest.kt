@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnection
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.theme.Theme
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.testing.di.TestGraph
 import dev.zacsweers.metro.createGraphFactory
@@ -32,6 +33,9 @@ internal class DefaultRootPresenterJvmTest : DefaultRootPresenterTest() {
 
     override val internetConnectionChecker: FakeInternetConnectionChecker
         get() = testComponent.fakeInternetConnectionChecker
+
+    override val authStateHolder: AuthStateHolder
+        get() = testComponent.authStateHolder
 
     @Test
     fun `should keep liquid glass disabled given the flag is at its default`() = runTest(testDispatcher) {
