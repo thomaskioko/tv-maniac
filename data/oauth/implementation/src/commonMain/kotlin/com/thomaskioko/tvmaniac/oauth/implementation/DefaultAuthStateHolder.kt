@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -57,6 +59,7 @@ public class DefaultAuthStateHolder(
         var cachedLogin: CachedLogin? = null
         val refreshMutex = Mutex()
         val stateMutex = Mutex()
+        val storedLoginRead = CompletableDeferred<Unit>()
     }
 
     private val states: Map<SyncProviderSource, ProviderState> =
@@ -64,17 +67,22 @@ public class DefaultAuthStateHolder(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io + CoroutineCrashUtil.handler)
 
     init {
-        scope.launch {
-            states.keys.forEach { provider ->
-                entry(provider).stateMutex.withLock {
-                    authStore.get(provider)?.also { cache(provider, it) }
+        states.keys.forEach { provider ->
+            scope.launch {
+                val entry = entry(provider)
+                try {
+                    entry.stateMutex.withLock {
+                        authStore.get(provider)?.also { cache(provider, it) }
+                    }
+                } finally {
+                    entry.storedLoginRead.complete(Unit)
                 }
             }
         }
     }
 
     override fun state(provider: SyncProviderSource): Flow<AccountAuthState> =
-        entry(provider).authState.map { state ->
+        authState(provider).map { state ->
             if (state?.isAuthorized == true) {
                 AccountAuthState.LOGGED_IN
             } else {
@@ -82,7 +90,10 @@ public class DefaultAuthStateHolder(
             }
         }
 
-    override fun authState(provider: SyncProviderSource): Flow<AuthState?> = entry(provider).authState
+    override fun authState(provider: SyncProviderSource): Flow<AuthState?> {
+        val entry = entry(provider)
+        return entry.authState.onStart { entry.storedLoginRead.await() }
+    }
 
     override fun authError(provider: SyncProviderSource): Flow<AuthError?> = entry(provider).authError
 
