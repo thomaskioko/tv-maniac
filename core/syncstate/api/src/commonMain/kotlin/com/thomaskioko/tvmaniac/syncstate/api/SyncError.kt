@@ -27,4 +27,9 @@ public sealed interface SyncError {
         public val message: String,
         override val cause: Throwable,
     ) : SyncError
+
+    public data class FollowRejected(
+        public val showCount: Int,
+        override val cause: Throwable,
+    ) : SyncError
 }

@@ -77,6 +77,7 @@ public class DefaultSyncObserver(
             is SyncError.MarkUnwatchedFailed -> "mark-unwatched"
             is SyncError.BatchMarkFailed -> "batch-mark"
             is SyncError.AccountLimitExceeded -> "account-limit"
+            is SyncError.FollowRejected -> "follow-rejected"
         }
 
     private suspend fun increment() {
