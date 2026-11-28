@@ -9,6 +9,7 @@ import com.thomaskioko.root.nav.NotificationRationale
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
+import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asStateFlow
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -33,6 +34,7 @@ import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.NavDestination
@@ -155,10 +157,21 @@ public class DefaultRootPresenter(
 
         coroutineScope.launch {
             syncObserver.errors.collect { error ->
-                if (error is SyncStateError.AccountLimitExceeded) {
-                    uiState.update { it.copy(accountLimitErrorOccurred = true) }
-                } else {
-                    syncErrorMessages.emitMessage(
+                when (error) {
+                    is SyncStateError.AccountLimitExceeded -> uiState.update { it.copy(accountLimitErrorOccurred = true) }
+                    is SyncStateError.FollowRejected -> accountManager.getActiveProvider()?.let { provider ->
+                        syncErrorMessages.emitMessage(
+                            UiMessage(
+                                message = localizer.getPlural(
+                                    key = PluralsResourceKey.SyncFollowRejected,
+                                    quantity = error.showCount,
+                                    provider.displayName,
+                                    error.showCount,
+                                ),
+                            ),
+                        )
+                    }
+                    else -> syncErrorMessages.emitMessage(
                         UiMessage(message = localizer.getString(StringResourceKey.SyncFailedWillRetry)),
                     )
                 }

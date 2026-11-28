@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.theme.Theme
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeRemoteConfigBridge
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.testing.di.TestGraph
 import dev.zacsweers.metro.createGraphFactory
@@ -37,6 +38,9 @@ internal class DefaultRootPresenterIosTest : DefaultRootPresenterTest() {
 
     override val internetConnectionChecker: FakeInternetConnectionChecker
         get() = testGraph.fakeInternetConnectionChecker
+
+    override val authStateHolder: AuthStateHolder
+        get() = testGraph.authStateHolder
 
     @Test
     fun `should enable liquid glass given the flag is turned on`() = runTest(testDispatcher) {

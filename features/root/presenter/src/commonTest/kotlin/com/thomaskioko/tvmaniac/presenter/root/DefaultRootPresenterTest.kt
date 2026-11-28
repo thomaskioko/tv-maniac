@@ -8,16 +8,21 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.testing.util.getPlural
 import com.thomaskioko.tvmaniac.i18n.testing.util.getString
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.RootChild
+import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastType
@@ -54,6 +59,7 @@ abstract class DefaultRootPresenterTest {
     abstract val navigator: Navigator
     abstract val syncObserver: SyncObserver
     abstract val internetConnectionChecker: FakeInternetConnectionChecker
+    abstract val authStateHolder: AuthStateHolder
 
     private val lifecycle = LifecycleRegistry()
     protected val testDispatcher: TestDispatcher = StandardTestDispatcher()
@@ -485,6 +491,46 @@ abstract class DefaultRootPresenterTest {
             errorToast.persistent shouldBe false
         }
     }
+
+    @Test
+    fun `should show the rejected follow message given the provider does not find a followed show`() =
+        runTest(testDispatcher) {
+            authStateHolder.saveTokens(
+                provider = SyncProviderSource.SIMKL,
+                accessToken = "access-token",
+                refreshToken = "refresh-token",
+                expiresAtSeconds = 4_102_444_800,
+            )
+
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+
+                val emitted = awaitItem()
+                emitted.message shouldBe PluralsResourceKey.SyncFollowRejected.getPlural(
+                    quantity = 1,
+                    SyncProviderSource.SIMKL.displayName,
+                    1,
+                )
+                emitted.type shouldBe ToastType.Error
+                emitted.persistent shouldBe false
+            }
+        }
+
+    @Test
+    fun `should show no toast given no provider is signed in when a follow is rejected`() =
+        runTest(testDispatcher) {
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+                runCurrent()
+
+                expectNoEvents()
+                presenter.toastState.value shouldBe ToastState()
+            }
+        }
 
     @Test
     fun `should show account limit banner given limit error occurs`() = runTest(testDispatcher) {

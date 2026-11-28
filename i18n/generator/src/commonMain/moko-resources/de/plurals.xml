@@ -76,4 +76,8 @@
         <item quantity="one">%d Ep.</item>
         <item quantity="other">%d Ep.</item>
     </plurals>
+    <plurals name="sync_follow_rejected">
+        <item quantity="one">%s konnte %d Sendung nicht zu deiner Merkliste hinzufügen.</item>
+        <item quantity="other">%s konnte %d Sendungen nicht zu deiner Merkliste hinzufügen.</item>
+    </plurals>
 </resources>

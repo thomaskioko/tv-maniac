@@ -209,8 +209,8 @@ public class DefaultLibraryRepository(
                 if (notFoundCount > 0) {
                     logger.error(TAG, "Provider rejected $notFoundCount ids on upload (not_found)")
                     syncObserver.log(
-                        SyncStateError.BackgroundSyncFailed(
-                            operationId = "$TAG:upload",
+                        SyncStateError.FollowRejected(
+                            showCount = notFoundCount,
                             cause = SyncException(
                                 SyncError.Permanent.NotFound(message = "$notFoundCount shows could not be synced to your account."),
                             ),

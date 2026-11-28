@@ -133,6 +133,17 @@ internal class DefaultSyncObserverTest {
     }
 
     @Test
+    fun `should record a logged error with the sync key given a rejected follow`() = runTest {
+        val cause = IllegalStateException("not found")
+
+        underTest.log(SyncError.FollowRejected(showCount = 1, cause = cause))
+
+        logger.recordedErrors shouldHaveSize 1
+        logger.recordedErrors.first().throwable shouldBe cause
+        logger.recordedErrors.first().keys shouldBe mapOf(CrashReportKeys.SYNC to "follow-rejected")
+    }
+
+    @Test
     fun `should write a breadcrumb only given an account limit error`() = runTest {
         underTest.log(SyncError.AccountLimitExceeded(message = "limit", cause = IllegalStateException("limit")))
 
