@@ -12,8 +12,14 @@ public class FakeTmdbShowsNetworkDataSource(
         ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowsNetworkDataSource: getShowCredits not configured"),
 ) : TmdbShowsNetworkDataSource {
 
+    private val findShowByExternalIdResponses = mutableMapOf<String, ApiResponse<Long?>>()
+
     public fun setFindShowByExternalId(response: ApiResponse<Long?>) {
         findShowByExternalIdResponse = response
+    }
+
+    public fun setFindShowByExternalId(externalId: String, response: ApiResponse<Long?>) {
+        findShowByExternalIdResponses[externalId] = response
     }
 
     public fun setShowCredits(response: ApiResponse<CreditsResponse>) {
@@ -72,5 +78,5 @@ public class FakeTmdbShowsNetworkDataSource(
     override suspend fun findShowByExternalId(
         externalId: String,
         source: String,
-    ): ApiResponse<Long?> = findShowByExternalIdResponse
+    ): ApiResponse<Long?> = findShowByExternalIdResponses[externalId] ?: findShowByExternalIdResponse
 }
