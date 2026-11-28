@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.featureflags.RemoteConfigBridge
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlagLocalStore
 import com.thomaskioko.tvmaniac.navigation.NavDestination
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.oauth.api.OAuthLauncher
 import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
@@ -21,6 +22,7 @@ import dev.zacsweers.metro.Provides
 public interface TestGraph {
     public val datastoreRepository: DatastoreRepository
     public val oAuthLauncher: OAuthLauncher
+    public val authStateHolder: AuthStateHolder
     public val navigator: Navigator
     public val rootPresenterFactory: RootPresenter.Factory
     public val navDestinations: Set<NavDestination<*>>
