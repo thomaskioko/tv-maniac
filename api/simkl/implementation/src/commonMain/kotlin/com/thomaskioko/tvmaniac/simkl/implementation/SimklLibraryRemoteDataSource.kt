@@ -48,7 +48,7 @@ public class SimklLibraryRemoteDataSource(
             SimklAddToListRequest(
                 shows = shows.map {
                     SimklListShow(
-                        ids = SimklShowIds(tmdb = it.tmdbId.toString()),
+                        ids = SimklShowIds(simkl = it.simklId, tmdb = it.tmdbId.toString()),
                         to = status,
                     )
                 },

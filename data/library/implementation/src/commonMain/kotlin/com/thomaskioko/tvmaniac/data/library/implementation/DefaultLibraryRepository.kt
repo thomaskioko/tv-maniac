@@ -316,4 +316,5 @@ public class DefaultLibraryRepository(
 private fun FollowedShowEntry.toWatchlistShowIds(): WatchlistShowIds = WatchlistShowIds(
     tmdbId = showId,
     traktId = traktId,
+    simklId = simklId,
 )

@@ -62,24 +62,30 @@ entriesWithUploadPendingAction:
 SELECT
     followed_shows.id AS followed_id,
     show_trakt.trakt_id,
+    CAST(simkl_external_id.external_id AS INTEGER) AS simkl_id,
     tvshow.tmdb_id AS tmdb_id,
     followed_shows.followed_at,
     followed_shows.pending_action
 FROM followed_shows
 INNER JOIN tvshow ON tvshow.id = followed_shows.show_id
 LEFT JOIN show_trakt ON show_trakt.show_id = followed_shows.show_id
+LEFT JOIN tvshow_external_id AS simkl_external_id
+    ON simkl_external_id.show_id = followed_shows.show_id AND simkl_external_id.provider = 'SIMKL'
 WHERE followed_shows.pending_action = 'UPLOAD';
 
 entriesWithDeletePendingAction:
 SELECT
     followed_shows.id AS followed_id,
     show_trakt.trakt_id,
+    CAST(simkl_external_id.external_id AS INTEGER) AS simkl_id,
     tvshow.tmdb_id AS tmdb_id,
     followed_shows.followed_at,
     followed_shows.pending_action
 FROM followed_shows
 INNER JOIN tvshow ON tvshow.id = followed_shows.show_id
 LEFT JOIN show_trakt ON show_trakt.show_id = followed_shows.show_id
+LEFT JOIN tvshow_external_id AS simkl_external_id
+    ON simkl_external_id.show_id = followed_shows.show_id AND simkl_external_id.provider = 'SIMKL'
 WHERE followed_shows.pending_action = 'DELETE';
 
 upsert:

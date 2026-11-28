@@ -37,6 +37,17 @@ internal class SimklLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun `should send the simkl id given the show has a simkl id`() = runTest {
+        syncRemoteDataSource.setAddToListResponse(ApiResponse.Success(addToListResponse(notFound = 0)))
+
+        source.addToWatchlist(listOf(WatchlistShowIds(tmdbId = 1396, simklId = 17465)))
+
+        val request = syncRemoteDataSource.lastAddedToList.shouldNotBeNull()
+        request.shows.map { it.ids.simkl } shouldBe listOf(17465L)
+        request.shows.map { it.ids.tmdb } shouldBe listOf("1396")
+    }
+
+    @Test
     fun `should send every followed show in one request given several are pending`() = runTest {
         syncRemoteDataSource.setAddToListResponse(ApiResponse.Success(addToListResponse(notFound = 0)))
 
