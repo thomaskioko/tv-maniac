@@ -17,6 +17,8 @@ public class FakeRatingsRemoteDataSource : RatingsRemoteDataSource {
     public var lastRemoveShowRatingTmdbId: Long? = null
         private set
     private var communityRatingResponse: ApiResponse<CommunityRating> = ApiResponse.Success(CommunityRating(rating = 0.0, votes = 0))
+    public var lastCommunityRatingProviderShowId: Long? = null
+        private set
     private var providerShowIdResponse: ApiResponse<Long?> = ApiResponse.Success(null)
     public var lastFindProviderShowIdTmdbId: Long? = null
         private set
@@ -77,7 +79,10 @@ public class FakeRatingsRemoteDataSource : RatingsRemoteDataSource {
         return removeShowRatingResponse
     }
 
-    override suspend fun getShowCommunityRating(providerShowId: Long): ApiResponse<CommunityRating> = communityRatingResponse
+    override suspend fun getShowCommunityRating(providerShowId: Long): ApiResponse<CommunityRating> {
+        lastCommunityRatingProviderShowId = providerShowId
+        return communityRatingResponse
+    }
 
     override suspend fun getShowUserRating(providerShowId: Long): ApiResponse<Int?> = userRatingResponse
 

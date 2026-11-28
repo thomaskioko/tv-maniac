@@ -45,7 +45,7 @@ public class RatingsStore(
             ?: throw AuthenticationException("No active sync provider")
         val provider = source.provider
         val providerShowId = resolveProviderShowId(showId, provider, database)
-            ?: lookUpProviderShowId(showId, source, database, dispatchers)
+            ?: lookUpProviderShowId(showId = showId, source = source, database = database, dispatchers = dispatchers)
             ?: throw AuthenticationException("No $provider show id for show $showId")
 
         FetchedProviderRating(

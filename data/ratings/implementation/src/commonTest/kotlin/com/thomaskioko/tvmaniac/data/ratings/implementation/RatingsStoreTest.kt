@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.data.ratings.implementation
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.data.ratings.api.CommunityRating
@@ -129,6 +130,7 @@ internal class RatingsStoreTest : BaseDatabaseTest() {
             }
 
             remoteDataSource.lastFindProviderShowIdTmdbId shouldBe TMDB_ID
+            remoteDataSource.lastCommunityRatingProviderShowId shouldBe SIMKL_ID.toLong()
             database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull() shouldBe SIMKL_ID
             val row = database.tvshowProviderMetaQueries.providerRating(showId, Provider.SIMKL).executeAsOneOrNull()
             row.shouldNotBeNull()
@@ -146,6 +148,21 @@ internal class RatingsStoreTest : BaseDatabaseTest() {
         assertFailsWith<AuthenticationException> {
             store.get(showId.id)
         }
+        database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull().shouldBeNull()
+    }
+
+    @Test
+    fun `should throw the network error given the simkl id lookup fails`() = runTest(testDispatcher) {
+        val showId = addShow(tmdbId = TMDB_ID)
+        remoteDataSource.provider = SyncProviderSource.SIMKL
+        remoteDataSource.setProviderShowIdResponse(ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout))
+        val store = buildStore()
+
+        val error = assertFailsWith<ApiNetworkException> {
+            store.get(showId.id)
+        }
+
+        error.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
         database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull().shouldBeNull()
     }
 

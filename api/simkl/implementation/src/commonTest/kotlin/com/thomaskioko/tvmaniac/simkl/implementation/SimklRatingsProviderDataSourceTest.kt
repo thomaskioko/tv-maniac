@@ -49,6 +49,7 @@ class SimklRatingsProviderDataSourceTest {
         showsRemoteDataSource.setSimklIdResponse(ApiResponse.Success(17465L))
 
         source.findProviderShowId(tmdbId = 1399).getOrThrow() shouldBe 17465L
+        showsRemoteDataSource.lastFindSimklIdTmdbId shouldBe 1399L
     }
 
     @Test
