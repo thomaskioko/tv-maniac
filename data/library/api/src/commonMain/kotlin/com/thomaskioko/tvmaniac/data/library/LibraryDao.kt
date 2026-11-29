@@ -8,4 +8,6 @@ public interface LibraryDao {
     public fun observeLibrary(followedOnly: Boolean): Flow<List<LibraryShows>>
 
     public fun searchLibrary(query: String): Flow<List<LibraryShows>>
+
+    public suspend fun hasWatchedEpisode(tmdbId: Long): Boolean
 }

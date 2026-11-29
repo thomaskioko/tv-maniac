@@ -16,15 +16,15 @@ public class FakeLibraryRemoteDataSource : LibraryRemoteDataSource {
         ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
     private var removeResponse: ApiResponse<WatchlistSyncResult> =
         ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
-    private var removesShow: Boolean = false
+    private var isRemovingShow: Boolean = false
     private val addedShows = mutableListOf<List<WatchlistShowIds>>()
     private val removedShows = mutableListOf<List<WatchlistShowIds>>()
 
-    override val removesShowWhenEpisodeWatched: Boolean
-        get() = removesShow
+    override val isRemovingShowWhenEpisodeWatched: Boolean
+        get() = isRemovingShow
 
-    public fun setRemovesShowWhenEpisodeWatched(removesShowWhenEpisodeWatched: Boolean) {
-        removesShow = removesShowWhenEpisodeWatched
+    public fun setRemovingShowWhenEpisodeWatched(isRemoving: Boolean) {
+        isRemovingShow = isRemoving
     }
 
     public fun setWatchlist(shows: List<RemoteFollowedShow>) {

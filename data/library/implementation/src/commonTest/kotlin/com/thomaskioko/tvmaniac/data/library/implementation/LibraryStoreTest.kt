@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.data.library.LibraryDao
 import com.thomaskioko.tvmaniac.data.library.LibraryRemoteDataSource
 import com.thomaskioko.tvmaniac.data.library.model.LibrarySortOption
 import com.thomaskioko.tvmaniac.data.library.model.RemoteFollowedShow
@@ -15,8 +16,6 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
-import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
-import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -25,6 +24,8 @@ import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerReposit
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultShowReconciler
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncTypes
+import com.thomaskioko.tvmaniac.syncactivity.api.model.ActivityType
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.NetworksResponse
@@ -69,11 +70,11 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
     private lateinit var tvShowsDao: TvShowsDao
     private lateinit var followedShowsDao: FollowedShowsDao
-    private lateinit var watchedEpisodeDao: WatchedEpisodeDao
+    private lateinit var libraryDao: LibraryDao
     private lateinit var showReconciler: DefaultShowReconciler
 
-    private val traktSource = FakeLibrarySource(provider = SyncProviderSource.TRAKT, removesShowWhenEpisodeWatched = true)
-    private val simklSource = FakeLibrarySource(provider = SyncProviderSource.SIMKL, removesShowWhenEpisodeWatched = false)
+    private val traktSource = FakeLibrarySource(provider = SyncProviderSource.TRAKT, isRemovingShowWhenEpisodeWatched = true)
+    private val simklSource = FakeLibrarySource(provider = SyncProviderSource.SIMKL, isRemovingShowWhenEpisodeWatched = false)
     private val transactionRunner = ImmediateTransactionRunner()
 
     @BeforeTest
@@ -85,9 +86,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             showIdResolver = showIdResolver,
             dispatchers = dispatchers,
         )
-        watchedEpisodeDao = DefaultWatchedEpisodeDao(
+        libraryDao = DefaultLibraryDao(
             database = database,
-            showIdResolver = showIdResolver,
             dispatchers = dispatchers,
             dateTimeProvider = FakeDateTimeProvider(),
         )
@@ -102,7 +102,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         activeSource = activeSource,
         tmdbDataSource = fakeTmdbDetailsSource,
         followedShowsDao = followedShowsDao,
-        watchedEpisodeDao = watchedEpisodeDao,
+        libraryDao = libraryDao,
         tvShowsDao = tvShowsDao,
         requestManagerRepository = fakeRequestManager,
         syncRepository = fakeActivitySync,
@@ -532,6 +532,55 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
     }
 
+    @Test
+    fun `should keep the followed shows given the trakt library pull does not list them and the watched history is not imported`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertFollowedShow(tmdbId = OTHER_TMDB_ID)
+        insertWatchedEpisode(tmdbId = OTHER_TMDB_ID, pendingAction = "DELETE")
+        fakeActivitySync.setRemoteTimestamp(ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull()
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull()
+    }
+
+    @Test
+    fun `should delete the followed show given the trakt library pull does not list it and the watched history is imported`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        fakeActivitySync.setRemoteTimestamp(ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
+        fakeActivitySync.setCheckpoint(ActivitySyncTypes.BULK_WATCHED_EPISODES, ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should delete the followed show given the simkl library pull does not list it and the watched history is not imported`() = runTest(testDispatcher) {
+        val store = buildStore { simklSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        fakeActivitySync.setRemoteTimestamp(ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
     private fun watchlistShow(): RemoteFollowedShow = RemoteFollowedShow(
         tmdbId = TMDB_ID,
         imdbId = IMDB_ID,
@@ -608,7 +657,7 @@ private class ImmediateTransactionRunner : DatabaseTransactionRunner {
 
 private class FakeLibrarySource(
     override val provider: SyncProviderSource,
-    override val removesShowWhenEpisodeWatched: Boolean,
+    override val isRemovingShowWhenEpisodeWatched: Boolean,
 ) : LibraryRemoteDataSource {
 
     private var watchlistShows: List<RemoteFollowedShow> = emptyList()

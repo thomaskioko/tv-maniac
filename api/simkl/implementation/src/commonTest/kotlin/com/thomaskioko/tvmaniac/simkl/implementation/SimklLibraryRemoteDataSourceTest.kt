@@ -51,8 +51,8 @@ internal class SimklLibraryRemoteDataSourceTest {
     }
 
     @Test
-    fun `should not remove a show from the list given an episode is watched`() {
-        source.removesShowWhenEpisodeWatched shouldBe false
+    fun `should report that simkl keeps a show on its list given an episode is watched`() {
+        source.isRemovingShowWhenEpisodeWatched shouldBe false
     }
 
     @Test

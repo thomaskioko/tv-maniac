@@ -34,8 +34,10 @@ request that removes a show from the watchlist and keeps its watch history:
 `hold`, and `completed` lists, so a show in the `dropped` list is not in the library.
 
 Trakt takes a show off the watchlist when the user watches one episode of it. Simkl keeps the show on
-its list. `LibraryRemoteDataSource.removesShowWhenEpisodeWatched` tells `LibraryStore` which case it
-has. When the value is true, a complete pull does not delete a follow that has a watched episode.
+its list. `LibraryRemoteDataSource.isRemovingShowWhenEpisodeWatched` tells `LibraryStore` which case it
+has. When the value is true, a complete pull keeps a follow that the watchlist does not list in two cases:
+the show has a watched episode in a regular season, or the watched episode history of the account is not
+imported yet. A watched special, and an episode with a pending delete, do not count as watched.
 
 ## Store Pattern
 

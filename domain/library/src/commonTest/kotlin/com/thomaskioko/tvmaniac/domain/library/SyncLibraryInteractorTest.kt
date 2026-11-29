@@ -111,6 +111,15 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should not sync the library given the watched episode sync fails`() = runTest(testDispatcher) {
+        watchedEpisodeSyncRepository.setSyncAllError(IllegalStateException("sync failed"))
+
+        runCatching { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true)) }
+
+        syncSteps shouldBe listOf("watched episodes")
+    }
+
+    @Test
     fun `should skip sync given no active account`() = runTest(testDispatcher) {
         accountManager.setActiveProvider(null)
         followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))

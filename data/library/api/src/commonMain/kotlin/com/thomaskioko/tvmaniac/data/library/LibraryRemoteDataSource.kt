@@ -8,7 +8,7 @@ import com.thomaskioko.tvmaniac.data.library.model.WatchlistSyncResult
 
 public interface LibraryRemoteDataSource : SyncProvider {
 
-    public val removesShowWhenEpisodeWatched: Boolean
+    public val isRemovingShowWhenEpisodeWatched: Boolean
 
     public suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>>
 

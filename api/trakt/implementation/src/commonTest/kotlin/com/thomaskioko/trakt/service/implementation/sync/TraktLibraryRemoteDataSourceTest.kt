@@ -35,8 +35,8 @@ class TraktLibraryRemoteDataSourceTest {
     }
 
     @Test
-    fun `should remove a show from the watchlist given an episode is watched`() {
-        source.removesShowWhenEpisodeWatched shouldBe true
+    fun `should report that trakt removes a show from the watchlist given an episode is watched`() {
+        source.isRemovingShowWhenEpisodeWatched shouldBe true
     }
 
     @Test

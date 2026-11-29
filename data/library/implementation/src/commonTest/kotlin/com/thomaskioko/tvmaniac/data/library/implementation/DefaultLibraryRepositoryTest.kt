@@ -23,7 +23,6 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.db.Watch_providers
-import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -90,16 +89,16 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         val requestManager = FakeRequestManagerRepository(initialRequestValid = false)
         val transactionRunner = DbTransactionRunner(database)
         val formatterUtil = FakeFormatterUtil()
+        val libraryDao = DefaultLibraryDao(
+            database = database,
+            dispatchers = dispatchers,
+            dateTimeProvider = FakeDateTimeProvider(),
+        )
         val libraryStore = LibraryStore(
             activeSource = { activeSource },
             tmdbDataSource = FakeTmdbShowDetailsNetworkDataSource(),
             followedShowsDao = followedShowsDao,
-            watchedEpisodeDao = DefaultWatchedEpisodeDao(
-                database = database,
-                showIdResolver = showIdResolver,
-                dispatchers = dispatchers,
-                dateTimeProvider = FakeDateTimeProvider(),
-            ),
+            libraryDao = libraryDao,
             tvShowsDao = tvShowsDao,
             requestManagerRepository = requestManager,
             syncRepository = FakeActivitySyncRepository(),
@@ -113,11 +112,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             dispatchers = dispatchers,
         )
         repository = DefaultLibraryRepository(
-            libraryDao = DefaultLibraryDao(
-                database = database,
-                dispatchers = dispatchers,
-                dateTimeProvider = FakeDateTimeProvider(),
-            ),
+            libraryDao = libraryDao,
             watchProviderDao = EmptyWatchProviderDao(),
             libraryStore = libraryStore,
             datastoreRepository = FakeDatastoreRepository(),
@@ -255,7 +250,7 @@ private class GatedLibrarySource(
 
     override val provider: SyncProviderSource = SyncProviderSource.TRAKT
 
-    override val removesShowWhenEpisodeWatched: Boolean = true
+    override val isRemovingShowWhenEpisodeWatched: Boolean = true
 
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> {
         entered.complete(Unit)

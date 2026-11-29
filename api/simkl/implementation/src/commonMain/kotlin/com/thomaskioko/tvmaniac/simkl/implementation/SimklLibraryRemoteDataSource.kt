@@ -26,7 +26,7 @@ public class SimklLibraryRemoteDataSource(
 
     override val provider: SyncProviderSource = SyncProviderSource.SIMKL
 
-    override val removesShowWhenEpisodeWatched: Boolean = false
+    override val isRemovingShowWhenEpisodeWatched: Boolean = false
 
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> =
         syncRemoteDataSource.getAllWatchedShows()
