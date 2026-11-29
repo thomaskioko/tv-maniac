@@ -32,4 +32,9 @@ public sealed interface SyncError {
         public val showCount: Int,
         override val cause: Throwable,
     ) : SyncError
+
+    public data class ListShowRejected(
+        public val showCount: Int,
+        override val cause: Throwable,
+    ) : SyncError
 }
