@@ -316,30 +316,46 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should not follow the show given the user unfollowed it while the start watching pull waited for the provider`() =
+    fun `should keep the show unfollowed given the unfollow upload finishes during the start watching pull`() =
         runTest(testDispatcher) {
             insertFollowedShow(pendingAction = PendingAction.DELETE)
-            val source = FakeStartWatchingRemoteDataSource(
-                provider = SyncProviderSource.TRAKT,
-                planToWatchResponse = ApiResponse.Success(listOf(planToWatchShow())),
-            )
-            source.setStepWhileAnswering { followedShowsDao.deleteByShowId(TMDB_ID) }
-            fakeTmdbDetailsSource.setDefaultShowDetails(
-                ApiResponse.Success(
-                    buildTmdbDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_TITLE, posterPath = null, backdropPath = null),
-                ),
-            )
-            val store = buildStore { source }
 
-            store.stream(StoreReadRequest.fresh(Unit)).test {
-                awaitItem()
-                awaitItem()
-                cancelAndConsumeRemainingEvents()
-            }
+            pullWhileFollowRowIsDeleted()
 
             followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
             database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
         }
+
+    @Test
+    fun `should keep the show unfollowed given the library pull removes it during the start watching pull`() =
+        runTest(testDispatcher) {
+            insertFollowedShow(pendingAction = PendingAction.NOTHING)
+
+            pullWhileFollowRowIsDeleted()
+
+            followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
+            database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+        }
+
+    private suspend fun pullWhileFollowRowIsDeleted() {
+        val source = FakeStartWatchingRemoteDataSource(
+            provider = SyncProviderSource.TRAKT,
+            planToWatchResponse = ApiResponse.Success(listOf(planToWatchShow())),
+        )
+        source.setStepWhileAnswering { followedShowsDao.deleteByShowId(TMDB_ID) }
+        fakeTmdbDetailsSource.setDefaultShowDetails(
+            ApiResponse.Success(
+                buildTmdbDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_TITLE, posterPath = null, backdropPath = null),
+            ),
+        )
+        val store = buildStore { source }
+
+        store.stream(StoreReadRequest.fresh(Unit)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
 
     @Test
     fun `should follow the show given the show had no follow row before the start watching pull`() = runTest(testDispatcher) {
