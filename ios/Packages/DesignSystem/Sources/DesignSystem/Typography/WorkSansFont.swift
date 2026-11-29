@@ -61,8 +61,7 @@ public enum WorkSansFontRegistrar {
             return
         }
         var error: Unmanaged<CFError>?
-        guard !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) else { return }
-        guard let cfError = error?.takeRetainedValue() else { return }
+        guard !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error), let cfError = error?.takeRetainedValue() else { return }
         // kCTFontManagerErrorAlreadyRegistered (105) is benign on re-entry across bundles.
         if CFErrorGetCode(cfError) != 105 {
             logger

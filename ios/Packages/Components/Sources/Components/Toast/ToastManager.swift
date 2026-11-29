@@ -35,7 +35,9 @@ public final class ToastManager {
     public func dismiss() {
         dismissalTask?.cancel()
         dismissalTask = nil
+        let closedToast = toast
         toast = nil
+        closedToast?.onDismiss?()
     }
 
     public func showError(title: String, message: String) {
