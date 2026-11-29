@@ -17,6 +17,7 @@ import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
 import com.thomaskioko.tvmaniac.startwatching.api.RemotePlanToWatchShow
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingRemoteDataSource
+import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRemoteDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.NetworksResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
@@ -313,6 +314,55 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.followedAt shouldBe FOLLOWED_AT
         database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
+
+    @Test
+    fun `should not follow the show given the user unfollowed it while the start watching pull waited for the provider`() =
+        runTest(testDispatcher) {
+            insertFollowedShow(pendingAction = PendingAction.DELETE)
+            val source = FakeStartWatchingRemoteDataSource(
+                provider = SyncProviderSource.TRAKT,
+                planToWatchResponse = ApiResponse.Success(listOf(planToWatchShow())),
+            )
+            source.setStepWhileAnswering { followedShowsDao.deleteByShowId(TMDB_ID) }
+            fakeTmdbDetailsSource.setDefaultShowDetails(
+                ApiResponse.Success(
+                    buildTmdbDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_TITLE, posterPath = null, backdropPath = null),
+                ),
+            )
+            val store = buildStore { source }
+
+            store.stream(StoreReadRequest.fresh(Unit)).test {
+                awaitItem()
+                awaitItem()
+                cancelAndConsumeRemainingEvents()
+            }
+
+            followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
+            database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+        }
+
+    @Test
+    fun `should follow the show given the show had no follow row before the start watching pull`() = runTest(testDispatcher) {
+        val store = buildStore { sourceWithPlanToWatchShow() }
+
+        store.stream(StoreReadRequest.fresh(Unit)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    private fun planToWatchShow() = RemotePlanToWatchShow(
+        tmdbId = TMDB_ID,
+        imdbId = IMDB_ID,
+        providerShowId = TRAKT_ID.toString(),
+        provider = SyncProviderSource.TRAKT,
+        title = SHOW_TITLE,
+        year = 2022,
+        followedAt = FOLLOWED_AT,
+    )
 
     private fun sourceWithPlanToWatchShow(): FakeStartWatchingSource {
         val source = FakeStartWatchingSource(provider = SyncProviderSource.TRAKT)

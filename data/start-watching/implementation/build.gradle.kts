@@ -36,6 +36,7 @@ kotlin {
                 implementation(projects.data.followedshows.implementation)
                 implementation(projects.data.requestManager.testing)
                 implementation(projects.data.shows.implementation)
+                implementation(projects.data.startWatching.testing)
             }
         }
     }

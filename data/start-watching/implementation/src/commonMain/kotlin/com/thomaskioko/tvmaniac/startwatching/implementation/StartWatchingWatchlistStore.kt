@@ -48,7 +48,8 @@ public class StartWatchingWatchlistStore(
         coroutineScope {
             val source = activeSource()
                 ?: throw AuthenticationException("No active sync provider")
-            source.getPlanToWatch()
+            val followedShowIdsBeforeRequest = followedShowsDao.entries().map { it.showId }.toSet()
+            val shows = source.getPlanToWatch()
                 .getOrThrow()
                 .mapNotNull { show ->
                     val tmdbId = show.tmdbId ?: return@mapNotNull null
@@ -75,13 +76,15 @@ public class StartWatchingWatchlistStore(
                     }
                 }
                 .awaitAll()
+            StartWatchingPull(shows = shows, followedShowIdsBeforeRequest = followedShowIdsBeforeRequest)
         }
     },
     sourceOfTruth = SourceOfTruth.of(
         reader = { _: Unit -> followedShowsDao.entriesObservable() },
-        writer = { _: Unit, response: List<PlanToWatchWithImages> ->
+        writer = { _: Unit, (response, followedShowIdsBeforeRequest): StartWatchingPull ->
             transactionRunner {
                 val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
+                val removedDuringPullTmdbIds = followedShowIdsBeforeRequest - followedShowsDao.entries().map { it.showId }.toSet()
 
                 response.forEach { item ->
                     tvShowsDao.upsertMerging(
@@ -91,7 +94,7 @@ public class StartWatchingWatchlistStore(
                         ),
                     )
 
-                    if (item.resolvedTmdbId !in unfollowedTmdbIds) {
+                    if (item.resolvedTmdbId !in unfollowedTmdbIds && item.resolvedTmdbId !in removedDuringPullTmdbIds) {
                         val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
                     }
                 }
@@ -118,6 +121,11 @@ public class StartWatchingWatchlistStore(
         }
     },
 ).build()
+
+private data class StartWatchingPull(
+    val shows: List<PlanToWatchWithImages>,
+    val followedShowIdsBeforeRequest: Set<Long>,
+)
 
 private data class PlanToWatchWithImages(
     val show: RemotePlanToWatchShow,
