@@ -6,16 +6,20 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig.pagingConfig
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.lists.api.ListDao
 import com.thomaskioko.tvmaniac.lists.api.ListRepository
 import com.thomaskioko.tvmaniac.lists.api.ListShowDao
+import com.thomaskioko.tvmaniac.lists.api.ListShowEntry
 import com.thomaskioko.tvmaniac.lists.api.ListShowItem
 import com.thomaskioko.tvmaniac.lists.api.UserList
 import com.thomaskioko.tvmaniac.lists.api.UserListEntity
 import com.thomaskioko.tvmaniac.shows.api.ShowTraktIdResolver
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
+import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.trakt.api.TraktListRemoteDataSource
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -40,6 +45,7 @@ public class DefaultListRepository(
     private val tvShowsDao: TvShowsDao,
     private val traktIdResolver: ShowTraktIdResolver,
     private val dateTimeProvider: DateTimeProvider,
+    private val syncObserver: SyncObserver,
     private val dispatchers: AppCoroutineDispatchers,
 ) : ListRepository {
 
@@ -278,31 +284,45 @@ public class DefaultListRepository(
 
         traktIdResolver.resolveMissingTraktIds(pending.map { it.tmdbId }.distinct())
 
+        val rejectedCount = pushListItems(slug = slug, pending = pending)
+        if (rejectedCount > 0) {
+            syncObserver.log(
+                SyncStateError.ListShowRejected(
+                    showCount = rejectedCount,
+                    cause = SyncException(
+                        SyncError.Permanent.NotFound(message = "$rejectedCount shows could not be added to your list."),
+                    ),
+                ),
+            )
+        }
+    }
+
+    private suspend fun pushListItems(slug: String, pending: List<ListShowEntry>): Int {
+        var rejectedCount = 0
         for (entry in pending) {
             val listTraktId = listDao.getTraktId(entry.listId) ?: continue
             val showTraktId = tvShowsDao.getTraktIdByTmdbId(entry.tmdbId) ?: continue
 
-            val response = if (entry.pendingAction == PendingAction.DELETE.value) {
-                traktListRemoteDataSource.removeShowFromList(slug, listTraktId, showTraktId)
+            if (entry.pendingAction == PendingAction.DELETE.value) {
+                when (traktListRemoteDataSource.removeShowFromList(slug, listTraktId, showTraktId)) {
+                    is ApiResponse.Success -> listShowDao.deleteByListIdAndTmdbId(listId = entry.listId, tmdbId = entry.tmdbId)
+                    else -> return rejectedCount
+                }
             } else {
-                traktListRemoteDataSource.addShowToList(slug, listTraktId, showTraktId)
-            }
-
-            when (response) {
-                is ApiResponse.Success -> {
-                    if (entry.pendingAction == PendingAction.DELETE.value) {
-                        listShowDao.deleteByListIdAndTmdbId(listId = entry.listId, tmdbId = entry.tmdbId)
-                    } else {
+                when (val response = traktListRemoteDataSource.addShowToList(slug, listTraktId, showTraktId)) {
+                    is ApiResponse.Success -> {
+                        rejectedCount += response.body.notFound.shows.size
                         listShowDao.updatePendingAction(
                             listId = entry.listId,
                             tmdbId = entry.tmdbId,
                             pendingAction = PendingAction.NOTHING.value,
                         )
                     }
+                    else -> return rejectedCount
                 }
-                else -> return
             }
         }
+        return rejectedCount
     }
 
     override suspend fun countPendingListShows(): Long = listShowDao.countPendingActions()
