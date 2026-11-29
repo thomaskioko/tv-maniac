@@ -468,6 +468,36 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should report the rejected show and clear the pending mark given Trakt does not find the added show`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addList(listId = 1L)
+        remoteDataSource.addToListResponseByShowId = mapOf(10L to rejectedAddResponse(traktId = 10L))
+
+        fakeSyncObserver.errors.test {
+            repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
+    fun `should report no rejected show given Trakt adds the show to the list`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addList(listId = 1L)
+
+        fakeSyncObserver.errors.test {
+            repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
     fun `should delete junction entry and call remote with trakt id given show is removed from list`() = runTest {
         addShow(tmdbId = 100L, traktId = 10L)
         addList(listId = 1L)

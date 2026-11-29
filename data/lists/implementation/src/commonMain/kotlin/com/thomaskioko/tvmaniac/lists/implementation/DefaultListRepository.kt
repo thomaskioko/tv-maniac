@@ -178,25 +178,33 @@ public class DefaultListRepository(
             traktIdResolver.resolveMissingTraktIds(listOf(showId))
             val showTraktId = tvShowsDao.getTraktIdByTmdbId(showId) ?: return@withListsLock
 
-            val response = if (isCurrentlyInList) {
-                traktListRemoteDataSource.removeShowFromList(traktSlug, listTraktId, showTraktId)
+            if (isCurrentlyInList) {
+                val response = traktListRemoteDataSource.removeShowFromList(
+                    userSlug = traktSlug,
+                    listId = listTraktId,
+                    showId = showTraktId,
+                )
+                when (response) {
+                    is ApiResponse.Success -> listShowDao.deleteByListIdAndTmdbId(listId = listId, tmdbId = showId)
+                    else -> Unit
+                }
             } else {
-                traktListRemoteDataSource.addShowToList(traktSlug, listTraktId, showTraktId)
-            }
-
-            when (response) {
-                is ApiResponse.Success -> {
-                    if (isCurrentlyInList) {
-                        listShowDao.deleteByListIdAndTmdbId(listId = listId, tmdbId = showId)
-                    } else {
+                val response = traktListRemoteDataSource.addShowToList(
+                    userSlug = traktSlug,
+                    listId = listTraktId,
+                    showId = showTraktId,
+                )
+                when (response) {
+                    is ApiResponse.Success -> {
+                        logRejectedShows(rejectedCount = response.body.notFound.shows.size)
                         listShowDao.updatePendingAction(
                             listId = listId,
                             tmdbId = showId,
                             pendingAction = PendingAction.NOTHING.value,
                         )
                     }
+                    else -> Unit
                 }
-                else -> Unit
             }
         }
     }
@@ -284,7 +292,10 @@ public class DefaultListRepository(
 
         traktIdResolver.resolveMissingTraktIds(pending.map { it.tmdbId }.distinct())
 
-        val rejectedCount = pushListItems(slug = slug, pending = pending)
+        logRejectedShows(rejectedCount = pushListItems(slug = slug, pending = pending))
+    }
+
+    private suspend fun logRejectedShows(rejectedCount: Int) {
         if (rejectedCount > 0) {
             syncObserver.log(
                 SyncStateError.ListShowRejected(
