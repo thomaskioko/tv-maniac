@@ -561,6 +561,7 @@ graph TB
   :data:library:implementation --> :data:shows:api
   :data:library:implementation --> :data:sync-activity:api
   :data:library:implementation --> :data:watchproviders:api
+  :data:lists:api --> :data:account-manager:api
   :data:logout:implementation --> :core:base
   :data:logout:implementation --> :data:database:sqldelight
   :data:logout:implementation --> :data:logout:api
@@ -888,6 +889,7 @@ graph TB
   :i18n:implementation -.-> :core:network-util:api
   :i18n:implementation -.-> :data:account-manager:api
   :i18n:implementation -.-> :data:backup:api
+  :i18n:implementation -.-> :data:lists:api
   :i18n:implementation --> :i18n:api
   :navigation:implementation --> :core:base
   :navigation:implementation -.-> :features:home:nav
