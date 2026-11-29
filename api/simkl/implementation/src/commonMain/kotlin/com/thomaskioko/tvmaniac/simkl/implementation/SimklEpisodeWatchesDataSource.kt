@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.episodes.api.EpisodeWatchesDataSource
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowBatch
+import com.thomaskioko.tvmaniac.episodes.api.WatchedShowsPage
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.simkl.api.SimklSyncRemoteDataSource
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklHistoryEpisode
@@ -29,13 +30,13 @@ public class SimklEpisodeWatchesDataSource(
 
     override val provider: SyncProviderSource = SyncProviderSource.SIMKL
 
-    override suspend fun getAllWatchedShows(page: Int, limit: Int): List<WatchedShowBatch> {
+    override suspend fun getAllWatchedShows(page: Int, limit: Int): WatchedShowsPage<WatchedShowBatch> {
         return when (val response = syncRemoteDataSource.getAllWatchedShows()) {
             is ApiResponse.Success -> {
                 val batches = response.body.shows.map { it.toBatch() }
-                if (page == 1) batches else emptyList()
+                WatchedShowsPage(shows = if (page == 1) batches else emptyList(), pageCount = 1)
             }
-            is ApiResponse.Unauthenticated -> emptyList()
+            is ApiResponse.Unauthenticated -> WatchedShowsPage(shows = emptyList(), pageCount = 1)
             is ApiResponse.Error -> throw BulkSimklWatchedShowsFetchException("Simkl bulk watched-shows fetch failed")
         }
     }

@@ -13,6 +13,7 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowBatch
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowMetadata
+import com.thomaskioko.tvmaniac.episodes.api.WatchedShowsPage
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultEpisodesDao
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -359,7 +360,7 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should drop bulk sync batch given show resolution fails`() = runTest {
+    fun `should keep the checkpoint and throw given the TMDB lookup of a show fails`() = runTest {
         val failingRepository = DefaultWatchedEpisodeSyncRepository(
             dao = dao,
             episodesDao = DefaultEpisodesDao(
@@ -384,9 +385,103 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
             instant = kotlin.time.Clock.System.now(),
         )
 
-        failingRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        shouldThrow<IllegalStateException> {
+            failingRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        }
 
         database.watchedEpisodesQueries.getWatchedEpisodes(showId).executeAsList().size shouldBe 0
+        syncRepository.markSyncedToCalls().size shouldBe 0
+    }
+
+    @Test
+    fun `should move the checkpoint given a show is not on TMDB`() = runTest {
+        recordingDataSource.batchesToReturn = listOf(
+            watchedBatch(tmdbId = SHOW_ID).copy(tmdbId = null),
+        )
+        requestManagerRepository.requestValid = false
+        syncRepository.setRemoteTimestamp(
+            activityType = ActivityType.EPISODES_WATCHED,
+            instant = kotlin.time.Clock.System.now(),
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        syncRepository.markSyncedToCalls().size shouldBe 1
+    }
+
+    @Test
+    fun `should import the shows on the next page given the first page lost a show in the mapping`() = runTest {
+        val otherShowId = addAnotherShow(tmdbId = THIRD_SHOW_ID, traktId = THIRD_SHOW_TRAKT_ID)
+        recordingDataSource.pagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(99) { watchedBatch(tmdbId = SHOW_ID, episodeNumbers = emptyList()) },
+                providerShowCount = 100,
+                pageCount = 2,
+            ),
+            2 to WatchedShowsPage(shows = listOf(watchedBatch(tmdbId = THIRD_SHOW_ID)), pageCount = 2),
+        )
+        startImport()
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        readRow(seasonNumber = 1L, episodeNumber = 1L, forShowId = otherShowId).shouldNotBeNull()
+    }
+
+    @Test
+    fun `should request the next page given no page count and a full page before the mapping`() = runTest {
+        recordingDataSource.pagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(99) { watchedBatch(tmdbId = SHOW_ID, episodeNumbers = emptyList()) },
+                providerShowCount = 100,
+            ),
+        )
+        startImport()
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        recordingDataSource.getAllWatchedShowsCalls shouldContainExactly listOf(1, 2)
+    }
+
+    @Test
+    fun `should not request the next page given no page count and fewer shows than the limit`() = runTest {
+        recordingDataSource.pagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(50) { watchedBatch(tmdbId = SHOW_ID, episodeNumbers = emptyList()) },
+                providerShowCount = 99,
+            ),
+        )
+        startImport()
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        recordingDataSource.getAllWatchedShowsCalls shouldContainExactly listOf(1)
+    }
+
+    @Test
+    fun `should not request a page after the last page given a full last page`() = runTest {
+        recordingDataSource.pagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(100) { watchedBatch(tmdbId = SHOW_ID, episodeNumbers = emptyList()) },
+                pageCount = 1,
+            ),
+        )
+        startImport()
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        recordingDataSource.getAllWatchedShowsCalls shouldContainExactly listOf(1)
+    }
+
+    @Test
+    fun `should stop at an empty page given Trakt names more pages`() = runTest {
+        recordingDataSource.pagesToReturn = mapOf(
+            1 to WatchedShowsPage(shows = emptyList<WatchedShowBatch>(), pageCount = 5),
+        )
+        startImport()
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        recordingDataSource.getAllWatchedShowsCalls shouldContainExactly listOf(1)
     }
 
     @Test
@@ -785,6 +880,7 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
         private const val THIRD_SHOW_TRAKT_ID = 502L
         private const val SIMKL_SHOW_ID = 583436L
         private const val PAST_MILLIS = 1_600_000_000_000L
+        private const val OTHER_SHOW_TMDB_ID = 9_999L
     }
 
     @Test
@@ -861,6 +957,88 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
 
         database.tvShowQueries.tvshowByTmdbId(Id(SHOW_ID)).executeAsOne().year shouldBe "2016"
     }
+
+    @Test
+    fun `should read the metadata of the next page given the first page lost a show in the mapping`() = runTest(testDispatcher) {
+        addShow()
+        recordingDataSource.batchesToReturn = listOf(watchedBatch(tmdbId = SHOW_ID))
+        recordingDataSource.metadataPagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(99) { WatchedShowMetadata(tmdbId = OTHER_SHOW_TMDB_ID, runtimeMinutes = 30) },
+                providerShowCount = 100,
+                pageCount = 2,
+            ),
+            2 to WatchedShowsPage(
+                shows = listOf(WatchedShowMetadata(tmdbId = SHOW_ID, runtimeMinutes = 47)),
+                pageCount = 2,
+            ),
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        advanceUntilIdle()
+
+        recordingDataSource.metadataRequestPages shouldContainExactly listOf(1, 2)
+        database.tvShowQueries.tvshowByTmdbId(Id(SHOW_ID)).executeAsOne().runtime shouldBe 47L
+    }
+
+    @Test
+    fun `should not read metadata after the last page given a full last page`() = runTest(testDispatcher) {
+        addShow()
+        recordingDataSource.batchesToReturn = listOf(watchedBatch(tmdbId = SHOW_ID))
+        recordingDataSource.metadataPagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(100) { WatchedShowMetadata(tmdbId = OTHER_SHOW_TMDB_ID, runtimeMinutes = 30) },
+                pageCount = 1,
+            ),
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        advanceUntilIdle()
+
+        recordingDataSource.metadataRequestPages shouldContainExactly listOf(1)
+    }
+
+    @Test
+    fun `should read the metadata of the next page given no page count and a full page before the mapping`() = runTest(testDispatcher) {
+        addShow()
+        recordingDataSource.batchesToReturn = listOf(watchedBatch(tmdbId = SHOW_ID))
+        recordingDataSource.metadataPagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(99) { WatchedShowMetadata(tmdbId = OTHER_SHOW_TMDB_ID, runtimeMinutes = 30) },
+                providerShowCount = 100,
+            ),
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        advanceUntilIdle()
+
+        recordingDataSource.metadataRequestPages shouldContainExactly listOf(1, 2)
+    }
+
+    @Test
+    fun `should not read metadata of the next page given no page count and fewer shows than the limit`() = runTest(testDispatcher) {
+        addShow()
+        recordingDataSource.batchesToReturn = listOf(watchedBatch(tmdbId = SHOW_ID))
+        recordingDataSource.metadataPagesToReturn = mapOf(
+            1 to WatchedShowsPage(
+                shows = List(50) { WatchedShowMetadata(tmdbId = OTHER_SHOW_TMDB_ID, runtimeMinutes = 30) },
+                providerShowCount = 99,
+            ),
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncAllWatchedEpisodes(forceRefresh = true)
+        advanceUntilIdle()
+
+        recordingDataSource.metadataRequestPages shouldContainExactly listOf(1)
+    }
+
+    private fun startImport() {
+        requestManagerRepository.requestValid = false
+        syncRepository.setRemoteTimestamp(
+            activityType = ActivityType.EPISODES_WATCHED,
+            instant = kotlin.time.Clock.System.now(),
+        )
+    }
 }
 
 private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
@@ -886,14 +1064,17 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
     var showWatchesToReturn: List<WatchedEpisodeEntry> = emptyList()
     var batchesToReturn: List<WatchedShowBatch> = emptyList()
     var metadataToReturn: List<WatchedShowMetadata> = emptyList()
+    var pagesToReturn: Map<Int, WatchedShowsPage<WatchedShowBatch>> = emptyMap()
+    var metadataPagesToReturn: Map<Int, WatchedShowsPage<WatchedShowMetadata>> = emptyMap()
 
     private val _metadataRequestPages = mutableListOf<Int>()
     val metadataRequestPages: List<Int> get() = _metadataRequestPages.toList()
 
-    override suspend fun getWatchedShowMetadata(page: Int, limit: Int): List<WatchedShowMetadata> {
+    override suspend fun getWatchedShowMetadata(page: Int, limit: Int): WatchedShowsPage<WatchedShowMetadata> {
         _metadataRequestPages += page
+        metadataPagesToReturn[page]?.let { return it }
         val offset = (page - 1) * limit
-        return metadataToReturn.drop(offset).take(limit)
+        return WatchedShowsPage(shows = metadataToReturn.drop(offset).take(limit))
     }
 
     override suspend fun getShowEpisodeWatches(showId: Long): List<WatchedEpisodeEntry> {
@@ -901,10 +1082,11 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
         return showWatchesToReturn
     }
 
-    override suspend fun getAllWatchedShows(page: Int, limit: Int): List<WatchedShowBatch> {
+    override suspend fun getAllWatchedShows(page: Int, limit: Int): WatchedShowsPage<WatchedShowBatch> {
         _getAllWatchedShowsCalls += page
+        pagesToReturn[page]?.let { return it }
         val offset = (page - 1) * limit
-        return batchesToReturn.drop(offset).take(limit)
+        return WatchedShowsPage(shows = batchesToReturn.drop(offset).take(limit))
     }
 
     override suspend fun addEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> {
@@ -974,9 +1156,9 @@ private class SimklEpisodeWatchesDataSourceStub : EpisodeWatchesDataSource {
 
     override suspend fun getShowEpisodeWatches(showId: Long): List<WatchedEpisodeEntry> = emptyList()
 
-    override suspend fun getAllWatchedShows(page: Int, limit: Int): List<WatchedShowBatch> {
+    override suspend fun getAllWatchedShows(page: Int, limit: Int): WatchedShowsPage<WatchedShowBatch> {
         val offset = (page - 1) * limit
-        return batchesToReturn.drop(offset).take(limit)
+        return WatchedShowsPage(shows = batchesToReturn.drop(offset).take(limit), pageCount = 1)
     }
 
     override suspend fun addEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> = entries

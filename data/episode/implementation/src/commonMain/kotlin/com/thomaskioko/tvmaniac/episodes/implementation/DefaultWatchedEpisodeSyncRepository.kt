@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowBatch
+import com.thomaskioko.tvmaniac.episodes.api.WatchedShowsPage
 import com.thomaskioko.tvmaniac.shows.api.ShowReconciler
 import com.thomaskioko.tvmaniac.shows.api.ShowResolveOutcome
 import com.thomaskioko.tvmaniac.shows.api.traktGenreName
@@ -196,10 +197,10 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         while (true) {
             currentCoroutineContext().ensureActive()
-            val batches = source.getAllWatchedShows(page = page, limit = PAGE_LIMIT)
-            if (batches.isEmpty()) break
+            val watchedShowsPage = source.getAllWatchedShows(page = page, limit = PAGE_LIMIT)
+            if (watchedShowsPage.providerShowCount == 0) break
 
-            batches.forEach { batch ->
+            watchedShowsPage.shows.forEach { batch ->
                 currentCoroutineContext().ensureActive()
                 try {
                     upsertBatch(batch, includeSpecials)
@@ -213,7 +214,7 @@ public class DefaultWatchedEpisodeSyncRepository(
                 totalShows++
             }
 
-            if (batches.size < PAGE_LIMIT) break
+            if (watchedShowsPage.isLastPage(page)) break
             page++
         }
 
@@ -237,10 +238,10 @@ public class DefaultWatchedEpisodeSyncRepository(
         var updated = 0
         while (true) {
             currentCoroutineContext().ensureActive()
-            val metadata = source.getWatchedShowMetadata(page = page, limit = PAGE_LIMIT)
-            if (metadata.isEmpty()) break
+            val metadataPage = source.getWatchedShowMetadata(page = page, limit = PAGE_LIMIT)
+            if (metadataPage.providerShowCount == 0) break
 
-            metadata.forEach { show ->
+            metadataPage.shows.forEach { show ->
                 dao.updateShowMetadata(
                     tmdbId = show.tmdbId,
                     runtime = show.runtimeMinutes,
@@ -248,9 +249,9 @@ public class DefaultWatchedEpisodeSyncRepository(
                     genres = show.genres?.map(::traktGenreName),
                 )
             }
-            updated += metadata.size
+            updated += metadataPage.shows.size
 
-            if (metadata.size < PAGE_LIMIT) break
+            if (metadataPage.isLastPage(page)) break
             page++
         }
         logger.debug(TAG, "Stored metadata for $updated show(s)")
@@ -270,9 +271,8 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         val tmdbId = when (outcome) {
             is ShowResolveOutcome.Resolved -> outcome.tmdbId
-            is ShowResolveOutcome.Skipped,
-            is ShowResolveOutcome.Failed,
-            -> return
+            is ShowResolveOutcome.Skipped -> return
+            is ShowResolveOutcome.Failed -> error("Could not resolve show ${batch.title ?: batch.tmdbId} on TMDB")
         }
 
         if (batch.runtime != null || batch.year != null) {
@@ -346,6 +346,9 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         logger.debug(TAG, "Synced ${remoteWatches.size} episode watches for show $showId")
     }
+
+    private fun WatchedShowsPage<*>.isLastPage(page: Int): Boolean =
+        pageCount?.let { page >= it } ?: (providerShowCount < PAGE_LIMIT)
 
     private companion object {
         private const val TAG = "WatchedEpisodeSyncRepository"

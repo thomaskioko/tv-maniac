@@ -24,7 +24,10 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
 ): ApiResponse<T> =
     try {
         val response = request { block() }
-        ApiResponse.Success(response.body())
+        ApiResponse.Success(
+            body = response.body(),
+            pageCount = response.headers["X-Pagination-Page-Count"]?.toIntOrNull(),
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (e: NoInternetException) {

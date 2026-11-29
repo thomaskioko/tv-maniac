@@ -37,7 +37,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should request extended progress and map seasons and episodes given watched shows returned`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Success(listOf(BREAKING_BAD)))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         fakeSync.watchedShowsExtended(1) shouldBe "progress"
         batches shouldHaveSize 1
@@ -57,10 +57,39 @@ internal class TraktEpisodeWatchesDataSourceTest {
     }
 
     @Test
+    fun `should return the page count and the number of shows Trakt sent given the mapping removes a show`() = runTest {
+        fakeSync.setWatchedShows(ApiResponse.Success(listOf(BREAKING_BAD, SHOW_WITHOUT_SEASONS), pageCount = 3))
+
+        val page = dataSource.getAllWatchedShows(page = 1, limit = 100)
+
+        page.shows shouldHaveSize 1
+        page.providerShowCount shouldBe 2
+        page.pageCount shouldBe 3
+    }
+
+    @Test
+    fun `should return no page count given the response has no page count`() = runTest {
+        fakeSync.setWatchedShows(ApiResponse.Success(listOf(BREAKING_BAD)))
+
+        dataSource.getAllWatchedShows(page = 1, limit = 100).pageCount.shouldBeNull()
+    }
+
+    @Test
+    fun `should return the page count given the metadata response has a show with no TMDB id`() = runTest {
+        fakeSync.setWatchedShows(ApiResponse.Success(listOf(SHOW_WITHOUT_TMDB_ID), pageCount = 2))
+
+        val page = dataSource.getWatchedShowMetadata(page = 1, limit = 100)
+
+        page.shows.shouldBeEmpty()
+        page.providerShowCount shouldBe 1
+        page.pageCount shouldBe 2
+    }
+
+    @Test
     fun `should return empty list given getAllWatchedShows returns unauthenticated`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Unauthenticated)
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches.shouldBeEmpty()
     }
@@ -78,7 +107,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should skip episodes with null last_watched_at given show has episodes missing timestamps`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Success(listOf(SHOW_WITH_NULL_WATCHED_AT)))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches shouldHaveSize 1
         batches.first().episodes.shouldBeEmpty()
@@ -88,7 +117,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should drop show given seasons are null`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Success(listOf(SHOW_WITHOUT_SEASONS)))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches.shouldBeEmpty()
     }
@@ -193,7 +222,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should read back as the unknown sentinel given a pulled timestamp sits at the epoch`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Success(listOf(SHOW_WITH_EPOCH_WATCHED_AT)))
 
-        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).single().episodes.single()
+        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).shows.single().episodes.single()
 
         episode.watchedAt shouldBe WatchedDate.UNKNOWN
     }
@@ -202,7 +231,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should keep the pulled timestamp given a watch predates the year 2000`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Success(listOf(SHOW_WATCHED_IN_1999)))
 
-        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).single().episodes.single()
+        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).shows.single().episodes.single()
 
         episode.watchedAt shouldBe Instant.parse("1999-06-15T20:00:00.000Z")
     }
@@ -298,6 +327,15 @@ private val SHOW_WITHOUT_SEASONS = TraktWatchedShowResponse(
     show = TraktShowResponse(
         title = "No Seasons Show",
         ids = ShowIds(trakt = 100, tmdb = 200),
+    ),
+    seasons = null,
+)
+
+private val SHOW_WITHOUT_TMDB_ID = TraktWatchedShowResponse(
+    plays = 1,
+    show = TraktShowResponse(
+        title = "No TMDB Show",
+        ids = ShowIds(trakt = 101),
     ),
     seasons = null,
 )
