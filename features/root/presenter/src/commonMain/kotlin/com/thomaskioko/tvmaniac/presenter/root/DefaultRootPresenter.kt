@@ -171,6 +171,18 @@ public class DefaultRootPresenter(
                             ),
                         )
                     }
+                    is SyncStateError.ListShowRejected -> accountManager.getActiveProvider()?.let { provider ->
+                        syncErrorMessages.emitMessage(
+                            UiMessage(
+                                message = localizer.getPlural(
+                                    key = PluralsResourceKey.SyncListShowRejected,
+                                    quantity = error.showCount,
+                                    provider.displayName,
+                                    error.showCount,
+                                ),
+                            ),
+                        )
+                    }
                     else -> syncErrorMessages.emitMessage(
                         UiMessage(message = localizer.getString(StringResourceKey.SyncFailedWillRetry)),
                     )

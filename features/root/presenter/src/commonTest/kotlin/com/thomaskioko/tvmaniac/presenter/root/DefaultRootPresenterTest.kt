@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
+import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
@@ -33,6 +34,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.trailers.nav.TrailersRoute
+import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
@@ -60,6 +62,7 @@ abstract class DefaultRootPresenterTest {
     abstract val syncObserver: SyncObserver
     abstract val internetConnectionChecker: FakeInternetConnectionChecker
     abstract val authStateHolder: AuthStateHolder
+    abstract val fakeTraktAuthRepository: FakeTraktAuthRepository
 
     private val lifecycle = LifecycleRegistry()
     protected val testDispatcher: TestDispatcher = StandardTestDispatcher()
@@ -525,6 +528,41 @@ abstract class DefaultRootPresenterTest {
                 awaitItem() shouldBe ToastState()
 
                 syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+                runCurrent()
+
+                expectNoEvents()
+                presenter.toastState.value shouldBe ToastState()
+            }
+        }
+
+    @Test
+    fun `should show the rejected list show message given Trakt does not add two shows to a list`() =
+        runTest(testDispatcher) {
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.ListShowRejected(showCount = 2, cause = RuntimeException("boom")))
+
+                val emitted = awaitItem()
+                emitted.message shouldBe PluralsResourceKey.SyncListShowRejected.getPlural(
+                    quantity = 2,
+                    SyncProviderSource.TRAKT.displayName,
+                    2,
+                )
+                emitted.type shouldBe ToastType.Error
+                emitted.persistent shouldBe false
+            }
+        }
+
+    @Test
+    fun `should show no toast given no provider is signed in when a list show is rejected`() =
+        runTest(testDispatcher) {
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.ListShowRejected(showCount = 2, cause = RuntimeException("boom")))
                 runCurrent()
 
                 expectNoEvents()
