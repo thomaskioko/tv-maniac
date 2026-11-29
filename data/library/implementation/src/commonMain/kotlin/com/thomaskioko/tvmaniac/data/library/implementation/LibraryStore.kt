@@ -113,13 +113,13 @@ public class LibraryStore(
         writer = { _: LibrarySortOption, (response, isComplete, isRemovingShowWhenEpisodeWatched): LibraryPull ->
             val networkTmdbIds = response.map { it.tmdbId }.toSet()
             val tmdbIdsToKeep = if (isComplete && isRemovingShowWhenEpisodeWatched) {
-                val isWatchedHistoryBehind = syncRepository.isAheadOf(
+                val isAwaitingWatchedHistory = syncRepository.isAheadOf(
                     consumerId = ActivitySyncTypes.BULK_WATCHED_EPISODES,
                     activityType = EPISODES_WATCHED,
                 )
                 followedShowsDao.entriesWithNoPendingAction()
                     .map { it.showId }
-                    .filter { it !in networkTmdbIds && (isWatchedHistoryBehind || libraryDao.hasWatchedEpisode(it)) }
+                    .filter { it !in networkTmdbIds && (isAwaitingWatchedHistory || libraryDao.hasWatchedEpisode(it)) }
                     .toSet()
             } else {
                 emptySet()

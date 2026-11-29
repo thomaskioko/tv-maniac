@@ -555,7 +555,11 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID)
         fakeActivitySync.setRemoteTimestamp(ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
-        fakeActivitySync.setCheckpoint(ActivitySyncTypes.BULK_WATCHED_EPISODES, ActivityType.EPISODES_WATCHED, FOLLOWED_AT)
+        fakeActivitySync.setCheckpoint(
+            consumerId = ActivitySyncTypes.BULK_WATCHED_EPISODES,
+            activityType = ActivityType.EPISODES_WATCHED,
+            instant = FOLLOWED_AT,
+        )
 
         store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
             awaitItem()
