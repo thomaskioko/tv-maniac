@@ -304,12 +304,22 @@ public class DefaultListRepository(
             val showTraktId = tvShowsDao.getTraktIdByTmdbId(entry.tmdbId) ?: continue
 
             if (entry.pendingAction == PendingAction.DELETE.value) {
-                when (traktListRemoteDataSource.removeShowFromList(slug, listTraktId, showTraktId)) {
+                val response = traktListRemoteDataSource.removeShowFromList(
+                    userSlug = slug,
+                    listId = listTraktId,
+                    showId = showTraktId,
+                )
+                when (response) {
                     is ApiResponse.Success -> listShowDao.deleteByListIdAndTmdbId(listId = entry.listId, tmdbId = entry.tmdbId)
                     else -> return rejectedCount
                 }
             } else {
-                when (val response = traktListRemoteDataSource.addShowToList(slug, listTraktId, showTraktId)) {
+                val response = traktListRemoteDataSource.addShowToList(
+                    userSlug = slug,
+                    listId = listTraktId,
+                    showId = showTraktId,
+                )
+                when (response) {
                     is ApiResponse.Success -> {
                         rejectedCount += response.body.notFound.shows.size
                         listShowDao.updatePendingAction(
