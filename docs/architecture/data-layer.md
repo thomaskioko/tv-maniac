@@ -26,9 +26,12 @@ contributes its own implementation from `api/trakt/implementation` or `api/simkl
 caller asks for the interface and never learns which account is connected. `LibraryRemoteDataSource`
 is the clearest example.
 
-A provider that cannot do something still implements the interface. `SimklLibraryRemoteDataSource`
-returns success without calling anything for removals, because Simkl's only removal endpoint deletes
-watch history and ratings along with the list entry.
+A provider that has no request for an operation still implements the interface. Simkl has no
+request that removes a show from the watchlist and keeps its watch history:
+`POST /sync/history/remove` also deletes the watch history. So
+`SimklLibraryRemoteDataSource.removeFromWatchlist` moves the show to the `dropped` list with
+`POST /sync/add-to-list`. `getWatchlist` keeps only the shows in the `plantowatch`, `watching`, and
+`hold` lists, so a show in the `dropped` list is not in the library.
 
 ## Store Pattern
 
