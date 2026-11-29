@@ -86,7 +86,7 @@ internal class TraktEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should return empty list given getAllWatchedShows returns unauthenticated`() = runTest {
+    fun `should return a page with no shows given Trakt is not signed in`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Unauthenticated)
 
         val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows

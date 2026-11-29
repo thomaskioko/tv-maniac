@@ -23,7 +23,7 @@ public class FakeEpisodeWatchesDataSource : EpisodeWatchesDataSource {
         providerShowCount: Int = metadata.size,
         pageCount: Int? = null,
     ) {
-        showMetadataPages[page] = WatchedShowsPage(metadata, providerShowCount, pageCount)
+        showMetadataPages[page] = WatchedShowsPage(shows = metadata, providerShowCount = providerShowCount, pageCount = pageCount)
     }
 
     public fun metadataRequestPages(): List<Int> = metadataRequestPages.toList()
@@ -43,7 +43,7 @@ public class FakeEpisodeWatchesDataSource : EpisodeWatchesDataSource {
         providerShowCount: Int = batches.size,
         pageCount: Int? = null,
     ) {
-        allWatchedShowsPages[page] = WatchedShowsPage(batches, providerShowCount, pageCount)
+        allWatchedShowsPages[page] = WatchedShowsPage(shows = batches, providerShowCount = providerShowCount, pageCount = pageCount)
     }
 
     public fun setAllWatchedShowsError(error: Throwable?) {

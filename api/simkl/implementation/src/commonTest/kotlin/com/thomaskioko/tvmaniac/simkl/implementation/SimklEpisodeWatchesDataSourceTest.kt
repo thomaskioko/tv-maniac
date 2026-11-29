@@ -52,7 +52,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should return empty list given getAllWatchedShows is called with page greater than one`() = runTest {
+    fun `should return a page with no shows given the second page is requested`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE))
 
         val batches = dataSource.getAllWatchedShows(page = 2, limit = 100).shows
@@ -61,7 +61,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should return empty list given getAllWatchedShows returns unauthenticated`() = runTest {
+    fun `should return a page with no shows given Simkl is not signed in`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Unauthenticated)
 
         val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
