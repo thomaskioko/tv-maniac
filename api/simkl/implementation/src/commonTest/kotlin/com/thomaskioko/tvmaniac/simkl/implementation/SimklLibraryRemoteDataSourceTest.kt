@@ -2,12 +2,15 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.data.library.model.RemoteFollowedShow
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistShowIds
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistSyncResult
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklAddToListResponse
+import com.thomaskioko.tvmaniac.simkl.api.model.SimklAllItemsResponse
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklNotFoundBucket
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklShowEntry
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklShowIds
+import com.thomaskioko.tvmaniac.simkl.api.model.SimklWatchedShow
 import com.thomaskioko.tvmaniac.simkl.testing.FakeSimklSyncRemoteDataSource
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -23,6 +26,33 @@ internal class SimklLibraryRemoteDataSourceTest {
     @Test
     fun `should report simkl as its provider`() {
         source.provider shouldBe SyncProviderSource.SIMKL
+    }
+
+    @Test
+    fun `should follow the shows in plan to watch watching hold and completed given the lists`() = runTest {
+        syncRemoteDataSource.setAllWatchedShows(
+            ApiResponse.Success(
+                SimklAllItemsResponse(
+                    shows = listOf(
+                        watchedShow(tmdbId = "1", status = "plantowatch"),
+                        watchedShow(tmdbId = "2", status = "watching"),
+                        watchedShow(tmdbId = "3", status = "hold"),
+                        watchedShow(tmdbId = "4", status = "completed"),
+                        watchedShow(tmdbId = "5", status = "dropped"),
+                    ),
+                ),
+            ),
+        )
+
+        val watchlistResponse = source.getWatchlist()
+
+        val success = watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<List<RemoteFollowedShow>>>()
+        success.body.map { it.tmdbId } shouldBe listOf(1L, 2L, 3L, 4L)
+    }
+
+    @Test
+    fun `should report that simkl keeps a show on its list given an episode is watched`() {
+        source.isRemovingShowWhenEpisodeWatched shouldBe false
     }
 
     @Test
@@ -97,4 +127,9 @@ private fun addToListResponse(notFound: Int): SimklAddToListResponse = SimklAddT
     notFound = SimklNotFoundBucket(
         shows = List(notFound) { SimklShowEntry(ids = SimklShowIds(tmdb = it.toString())) },
     ),
+)
+
+private fun watchedShow(tmdbId: String, status: String): SimklWatchedShow = SimklWatchedShow(
+    status = status,
+    show = SimklShowEntry(ids = SimklShowIds(tmdb = tmdbId)),
 )

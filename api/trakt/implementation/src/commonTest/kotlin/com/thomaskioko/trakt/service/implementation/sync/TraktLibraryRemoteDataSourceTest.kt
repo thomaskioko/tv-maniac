@@ -35,6 +35,11 @@ class TraktLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun `should report that trakt removes a show from the watchlist given an episode is watched`() {
+        source.isRemovingShowWhenEpisodeWatched shouldBe true
+    }
+
+    @Test
     fun `should map followed shows to watchlist shows given successful response`() = runTest {
         remoteDataSource.setWatchList(
             ApiResponse.Success(

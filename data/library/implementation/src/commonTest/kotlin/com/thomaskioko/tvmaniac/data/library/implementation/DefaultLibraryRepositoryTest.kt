@@ -89,10 +89,16 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         val requestManager = FakeRequestManagerRepository(initialRequestValid = false)
         val transactionRunner = DbTransactionRunner(database)
         val formatterUtil = FakeFormatterUtil()
+        val libraryDao = DefaultLibraryDao(
+            database = database,
+            dispatchers = dispatchers,
+            dateTimeProvider = FakeDateTimeProvider(),
+        )
         val libraryStore = LibraryStore(
             activeSource = { activeSource },
             tmdbDataSource = FakeTmdbShowDetailsNetworkDataSource(),
             followedShowsDao = followedShowsDao,
+            libraryDao = libraryDao,
             tvShowsDao = tvShowsDao,
             requestManagerRepository = requestManager,
             syncRepository = FakeActivitySyncRepository(),
@@ -106,11 +112,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             dispatchers = dispatchers,
         )
         repository = DefaultLibraryRepository(
-            libraryDao = DefaultLibraryDao(
-                database = database,
-                dispatchers = dispatchers,
-                dateTimeProvider = FakeDateTimeProvider(),
-            ),
+            libraryDao = libraryDao,
             watchProviderDao = EmptyWatchProviderDao(),
             libraryStore = libraryStore,
             datastoreRepository = FakeDatastoreRepository(),
@@ -247,6 +249,8 @@ private class GatedLibrarySource(
 ) : LibraryRemoteDataSource {
 
     override val provider: SyncProviderSource = SyncProviderSource.TRAKT
+
+    override val isRemovingShowWhenEpisodeWatched: Boolean = true
 
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> {
         entered.complete(Unit)

@@ -26,6 +26,8 @@ public class SimklLibraryRemoteDataSource(
 
     override val provider: SyncProviderSource = SyncProviderSource.SIMKL
 
+    override val isRemovingShowWhenEpisodeWatched: Boolean = false
+
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> =
         syncRemoteDataSource.getAllWatchedShows()
             .map { response ->
@@ -58,7 +60,7 @@ public class SimklLibraryRemoteDataSource(
         }
 
     private companion object {
-        private val TRACKED_STATUSES = setOf("plantowatch", "watching", "hold")
+        private val TRACKED_STATUSES = setOf("plantowatch", "watching", "hold", "completed")
     }
 }
 
