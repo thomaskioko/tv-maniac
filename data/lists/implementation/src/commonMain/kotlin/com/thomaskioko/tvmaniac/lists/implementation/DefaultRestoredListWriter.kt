@@ -7,11 +7,14 @@ import com.thomaskioko.tvmaniac.data.backup.api.model.BackupList
 import com.thomaskioko.tvmaniac.data.user.api.UserRepository
 import com.thomaskioko.tvmaniac.lists.api.ListDao
 import com.thomaskioko.tvmaniac.lists.api.ListRepository
+import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import com.thomaskioko.tvmaniac.shows.api.ShowTraktIdResolver
+import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.first
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -22,6 +25,7 @@ public class DefaultRestoredListWriter(
     private val activeProviderFeatures: () -> ProviderFeatures,
     private val traktIdResolver: ShowTraktIdResolver,
     private val logger: Logger,
+    private val syncObserver: SyncObserver,
 ) : RestoredListWriter {
 
     override suspend fun restoreLists(lists: List<BackupList>): Int {
@@ -54,12 +58,16 @@ public class DefaultRestoredListWriter(
 
     private suspend fun addMembers(traktSlug: String?, listId: Long, list: BackupList) {
         list.shows.forEach { show ->
-            listRepository.toggleShowInList(
-                listId = listId,
-                showId = show.tmdbId,
-                isCurrentlyInList = false,
-                traktSlug = traktSlug,
-            )
+            try {
+                listRepository.toggleShowInList(
+                    listId = listId,
+                    showId = show.tmdbId,
+                    isCurrentlyInList = false,
+                    traktSlug = traktSlug,
+                )
+            } catch (rejected: ListShowRejectedException) {
+                syncObserver.log(SyncStateError.ListShowRejected(showCount = rejected.showCount, cause = rejected))
+            }
         }
     }
 

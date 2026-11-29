@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.lists.implementation
 
 import androidx.paging.Pager
 import androidx.paging.PagingData
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
@@ -15,6 +16,7 @@ import com.thomaskioko.tvmaniac.lists.api.ListRepository
 import com.thomaskioko.tvmaniac.lists.api.ListShowDao
 import com.thomaskioko.tvmaniac.lists.api.ListShowEntry
 import com.thomaskioko.tvmaniac.lists.api.ListShowItem
+import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import com.thomaskioko.tvmaniac.lists.api.UserList
 import com.thomaskioko.tvmaniac.lists.api.UserListEntity
 import com.thomaskioko.tvmaniac.shows.api.ShowTraktIdResolver
@@ -196,12 +198,15 @@ public class DefaultListRepository(
                 )
                 when (response) {
                     is ApiResponse.Success -> {
-                        logRejectedShows(rejectedCount = response.body.notFound.shows.size)
                         listShowDao.updatePendingAction(
                             listId = listId,
                             tmdbId = showId,
                             pendingAction = PendingAction.NOTHING.value,
                         )
+                        val rejectedCount = response.body.notFound.shows.size
+                        if (rejectedCount > 0) {
+                            throw ListShowRejectedException(showCount = rejectedCount, provider = SyncProviderSource.TRAKT)
+                        }
                     }
                     else -> Unit
                 }

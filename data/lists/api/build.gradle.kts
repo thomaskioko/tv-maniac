@@ -8,6 +8,7 @@ kotlin {
             dependencies {
                 api(libs.androidx.paging.common)
                 api(libs.coroutines.core)
+                api(projects.data.accountManager.api)
             }
         }
     }
