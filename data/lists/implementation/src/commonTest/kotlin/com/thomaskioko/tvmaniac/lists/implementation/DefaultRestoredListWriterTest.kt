@@ -124,6 +124,31 @@ internal class DefaultRestoredListWriterTest {
     }
 
     @Test
+    fun `should add the next show of the list given Trakt does not find the first show`() = runTest {
+        listDao.createOnUpsertOf(name = LIST_NAME, id = LIST_ID)
+        listRepository.setToggleErrorForShow(
+            showId = BREAKING_BAD_TMDB_ID,
+            error = ListShowRejectedException(showCount = 1, provider = SyncProviderSource.TRAKT),
+        )
+        val backupList = BackupList(
+            name = LIST_NAME,
+            shows = listOf(
+                BackupListShow(tmdbId = BREAKING_BAD_TMDB_ID, listedAt = LISTED_AT),
+                BackupListShow(tmdbId = BETTER_CALL_SAUL_TMDB_ID, listedAt = LISTED_AT),
+            ),
+        )
+
+        syncObserver.errors.test {
+            val restored = writer.restoreLists(listOf(backupList))
+
+            restored shouldBe 1
+            listRepository.toggledShows() shouldBe listOf(LIST_ID to BETTER_CALL_SAUL_TMDB_ID)
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `should restore nothing given the file carries no lists`() = runTest {
         val restored = writer.restoreLists(emptyList())
 
@@ -215,6 +240,7 @@ internal class DefaultRestoredListWriterTest {
         private const val LIST_NAME = "Comfort watches"
         private const val LIST_ID = 42L
         private const val BREAKING_BAD_TMDB_ID = 1396L
+        private const val BETTER_CALL_SAUL_TMDB_ID = 60059L
         private const val LISTED_AT = "2026-01-01T00:00:00Z"
     }
 }

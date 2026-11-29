@@ -26,6 +26,7 @@ public class FakeListRepository : ListRepository {
     private var toggleGate: CompletableDeferred<Unit>? = null
     private var observeError: Throwable? = null
     private var toggleError: Throwable? = null
+    private val toggleErrorsByShowId = mutableMapOf<Long, Throwable>()
     private var tmdbIdsMissingPoster: List<Long> = emptyList()
 
     public var fetchUserListsInvocations: Int = 0
@@ -87,6 +88,10 @@ public class FakeListRepository : ListRepository {
         toggleError = error
     }
 
+    public fun setToggleErrorForShow(showId: Long, error: Throwable) {
+        toggleErrorsByShowId[showId] = error
+    }
+
     public fun setListsForShow(lists: List<UserList>) {
         listsWithMembershipFlow.value = lists
     }
@@ -140,6 +145,7 @@ public class FakeListRepository : ListRepository {
 
     override suspend fun toggleShowInList(listId: Long, showId: Long, isCurrentlyInList: Boolean, traktSlug: String?) {
         toggleError?.let { throw it }
+        toggleErrorsByShowId[showId]?.let { throw it }
         toggleShowInListInvocations += 1
         lastToggleTraktSlug = traktSlug
         toggledShows += listId to showId
