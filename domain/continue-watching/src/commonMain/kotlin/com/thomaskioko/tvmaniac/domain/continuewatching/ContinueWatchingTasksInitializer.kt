@@ -66,6 +66,7 @@ public class ContinueWatchingTasksInitializer(
 
     private fun observeContinueWatchingSync() {
         coroutineScope.launch {
+            accountManager.awaitStoredLogins()
             syncEnabled
                 .collect { shouldSync ->
                     if (shouldSync) {
@@ -81,6 +82,7 @@ public class ContinueWatchingTasksInitializer(
 
     private fun observeReconnectSync() {
         coroutineScope.launch {
+            accountManager.awaitStoredLogins()
             syncEnabled
                 .flatMapLatest { enabled ->
                     if (enabled) internetConnectionChecker.observeReconnection() else emptyFlow()
