@@ -10,5 +10,14 @@ public class FakeStartWatchingRemoteDataSource(
     private val planToWatchResponse: ApiResponse<List<RemotePlanToWatchShow>> = ApiResponse.Success(emptyList()),
 ) : StartWatchingRemoteDataSource {
 
-    override suspend fun getPlanToWatch(): ApiResponse<List<RemotePlanToWatchShow>> = planToWatchResponse
+    private var stepWhileAnswering: suspend () -> Unit = {}
+
+    public fun setStepWhileAnswering(step: suspend () -> Unit) {
+        stepWhileAnswering = step
+    }
+
+    override suspend fun getPlanToWatch(): ApiResponse<List<RemotePlanToWatchShow>> {
+        stepWhileAnswering()
+        return planToWatchResponse
+    }
 }
