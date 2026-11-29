@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepositor
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -194,6 +195,48 @@ internal class ContinueWatchingTasksInitializerTest {
             ContinueWatchingSyncWorker.WORKER_NAME,
             PendingUploadsWorker.WORKER_NAME,
         )
+    }
+
+    @Test
+    fun `should start no reconnect sync given the stored logins are not read yet`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        accountManager.setStoredLoginsRead(false)
+        datastoreRepository.setBackgroundSyncEnabled(true)
+
+        buildInitializer().init()
+        runCurrent()
+
+        triggerReconnect()
+
+        pendingSyncRepository.syncPendingCallCount() shouldBe 0
+        watchedEpisodeSyncRepository.syncAllInvocations().shouldBeEmpty()
+
+        accountManager.setStoredLoginsRead(true)
+        runCurrent()
+
+        triggerReconnect()
+
+        pendingSyncRepository.syncPendingCallCount() shouldBe 1
+        watchedEpisodeSyncRepository.syncAllInvocations() shouldBe listOf(false)
+    }
+
+    @Test
+    fun `should keep the periodic workers scheduled given the stored login is read after the app starts`() = runTest(testDispatcher) {
+        accountManager.setStoredLoginsRead(false)
+        datastoreRepository.setBackgroundSyncEnabled(true)
+
+        buildInitializer().init()
+        runCurrent()
+
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        accountManager.setStoredLoginsRead(true)
+        runCurrent()
+
+        scheduler.getScheduledRequests().map { it.id } shouldContainExactlyInAnyOrder listOf(
+            ContinueWatchingSyncWorker.WORKER_NAME,
+            PendingUploadsWorker.WORKER_NAME,
+        )
+        scheduler.getCancelledIds().shouldBeEmpty()
     }
 
     @Test
