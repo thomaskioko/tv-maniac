@@ -24,9 +24,9 @@ public class AppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
 
     private static var isDebugBuild: Bool {
         #if DEBUG
-            return true
+            true
         #else
-            return false
+            false
         #endif
     }
 
