@@ -65,63 +65,79 @@ public class SyncLibraryInteractor(
                     SyncActivityInteractor.Param(forceRefresh = params.forceRefresh),
                 )
 
-                watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
+                val historyImportError = runCatching {
+                    watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
+                }.exceptionOrNull()
+                if (historyImportError is CancellationException) throw historyImportError
 
-                logger.debug(TAG, "Syncing library watchlist")
-                libraryRepository.syncLibrary(params.forceRefresh)
-
-                rewatchRepository.syncRewatchSessions()
-
-                val watchlistChanged = params.forceRefresh ||
-                    syncRepository.isAheadOf(
-                        consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
-                        activityType = ActivityType.SHOWS_WATCHLISTED,
-                    )
-                if (watchlistChanged) {
-                    val followedShows = followedShowsRepository.getFollowedShows()
-                    logger.debug(TAG, "Syncing ${followedShows.size} followed shows")
-
-                    for (show in followedShows) {
-                        ensureActive()
-                        if (accountManager.getActiveProvider() == null) {
-                            logger.debug(TAG, "Stopping metadata fan-out - account logged out")
-                            break
-                        }
-                        val result = runCatching {
-                            if (showMetadataSyncHelper.shouldSync(show.showId)) {
-                                syncShowMetadataInteractor.executeSync(
-                                    SyncShowMetadataInteractor.Param(
-                                        showId = show.showId,
-                                        forceRefresh = params.isUserInitiated,
-                                        refreshLatestSeason = showMetadataSyncHelper.shouldRefreshLatestSeason(show.showId),
-                                    ),
-                                )
-                            } else {
-                                logger.debug(TAG, "Skipping metadata sync for ended show ${show.showId}")
-                            }
-                        }
-                        val failure = result.exceptionOrNull() ?: continue
-                        if (failure is CancellationException) throw failure
-
-                        logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
-                        syncObserver.log(SyncError.BackgroundSyncFailed(TAG, failure))
-
-                        if (failure.toSyncError() is NetworkSyncError.Retryable) {
-                            logger.warning(TAG, "Backing off metadata fan-out after retryable failure on ${show.showId}")
-                            break
-                        }
-                    }
-                } else {
-                    logger.debug(TAG, "Metadata fan-out skipped — watchlist activity unchanged")
+                try {
+                    syncLibraryAndShowDetails(params, isHistoryImported = historyImportError == null)
+                } catch (error: Throwable) {
+                    historyImportError?.let { syncObserver.log(SyncError.BackgroundSyncFailed(TAG, it)) }
+                    throw error
                 }
 
-                backfillMissingGenres()
+                historyImportError?.let { throw it }
 
                 logger.debug(TAG, "Library sync complete")
             }
         }
 
         datastoreRepository.setLastSyncTimestamp(dateTimeProvider.nowMillis())
+    }
+
+    private suspend fun syncLibraryAndShowDetails(params: Param, isHistoryImported: Boolean) {
+        logger.debug(TAG, "Syncing library watchlist")
+        libraryRepository.syncLibrary(params.forceRefresh)
+
+        if (isHistoryImported) {
+            rewatchRepository.syncRewatchSessions()
+        }
+
+        val watchlistChanged = params.forceRefresh ||
+            syncRepository.isAheadOf(
+                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
+                activityType = ActivityType.SHOWS_WATCHLISTED,
+            )
+        if (watchlistChanged) {
+            val followedShows = followedShowsRepository.getFollowedShows()
+            logger.debug(TAG, "Syncing ${followedShows.size} followed shows")
+
+            for (show in followedShows) {
+                currentCoroutineContext().ensureActive()
+                if (accountManager.getActiveProvider() == null) {
+                    logger.debug(TAG, "Stopping metadata fan-out - account logged out")
+                    break
+                }
+                val result = runCatching {
+                    if (showMetadataSyncHelper.shouldSync(show.showId)) {
+                        syncShowMetadataInteractor.executeSync(
+                            SyncShowMetadataInteractor.Param(
+                                showId = show.showId,
+                                forceRefresh = params.isUserInitiated,
+                                refreshLatestSeason = showMetadataSyncHelper.shouldRefreshLatestSeason(show.showId),
+                            ),
+                        )
+                    } else {
+                        logger.debug(TAG, "Skipping metadata sync for ended show ${show.showId}")
+                    }
+                }
+                val failure = result.exceptionOrNull() ?: continue
+                if (failure is CancellationException) throw failure
+
+                logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
+                syncObserver.log(SyncError.BackgroundSyncFailed(TAG, failure))
+
+                if (failure.toSyncError() is NetworkSyncError.Retryable) {
+                    logger.warning(TAG, "Backing off metadata fan-out after retryable failure on ${show.showId}")
+                    break
+                }
+            }
+        } else {
+            logger.debug(TAG, "Metadata fan-out skipped — watchlist activity unchanged")
+        }
+
+        backfillMissingGenres()
     }
 
     private suspend fun backfillMissingGenres() {

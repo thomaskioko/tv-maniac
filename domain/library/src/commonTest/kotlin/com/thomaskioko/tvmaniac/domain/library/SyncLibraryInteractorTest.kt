@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepositor
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.assertions.throwables.shouldThrow
@@ -56,10 +57,11 @@ class SyncLibraryInteractorTest {
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val rewatchRepository = FakeRewatchRepository()
     private val syncSteps = mutableListOf<String>()
+    private var libraryFails: Throwable? = null
 
     private val interactor = SyncLibraryInteractor(
         accountManager = accountManager,
-        libraryRepository = LibraryStepRecorder(FakeLibraryRepository(), syncSteps),
+        libraryRepository = LibraryStepRecorder(FakeLibraryRepository(), syncSteps) { libraryFails },
         followedShowsRepository = followedShowsRepository,
         syncActivityInteractor = SyncActivityInteractor(
             traktActivityRepository = FakeTraktActivityRepository(),
@@ -111,12 +113,68 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
-    fun `should not sync the library given the watched episode sync fails`() = runTest(testDispatcher) {
+    fun `should sync the library given the watched episode sync fails`() = runTest(testDispatcher) {
         watchedEpisodeSyncRepository.setSyncAllError(IllegalStateException("sync failed"))
 
         runCatching { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true)) }
 
+        syncSteps shouldBe listOf("watched episodes", "library")
+    }
+
+    @Test
+    fun `should sync the show details and genres given the watched episode sync fails`() = runTest(testDispatcher) {
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
+        watchedEpisodeSyncRepository.setWatchedShowsMissingGenres(listOf(11L))
+        watchedEpisodeSyncRepository.setSyncAllError(IllegalStateException("sync failed"))
+
+        runCatching { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true)) }
+
+        showDetailsRepository.fetchInvocations().map { it.id } shouldContainAll listOf(7L, 11L)
+    }
+
+    @Test
+    fun `should throw the watched episode sync error given the later steps ran`() = runTest(testDispatcher) {
+        watchedEpisodeSyncRepository.setSyncAllError(IllegalStateException("sync failed"))
+
+        val error = shouldThrow<IllegalStateException> {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+        }
+
+        error.message shouldBe "sync failed"
+        syncSteps shouldBe listOf("watched episodes", "library")
+    }
+
+    @Test
+    fun `should throw the library sync error and log the watched episode sync error given both fail`() = runTest(testDispatcher) {
+        val watchedEpisodeError = IllegalStateException("sync failed")
+        val libraryError = IllegalArgumentException("library failed")
+        watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)
+        libraryFails = libraryError
+
+        syncObserver.errors.test {
+            val error = shouldThrow<IllegalArgumentException> {
+                interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+            }
+
+            error.message shouldBe "library failed"
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe watchedEpisodeError
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause.message shouldBe "library failed"
+        }
+    }
+
+    @Test
+    fun `should stop at once given the watched episode sync is cancelled`() = runTest(testDispatcher) {
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
+        watchedEpisodeSyncRepository.setWatchedShowsMissingGenres(listOf(11L))
+        watchedEpisodeSyncRepository.setSyncAllError(CancellationException("cancelled"))
+
+        shouldThrow<CancellationException> {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+        }
+
         syncSteps shouldBe listOf("watched episodes")
+        showDetailsRepository.fetchInvocations().shouldBeEmpty()
+        rewatchRepository.hasSyncedRewatchSessions() shouldBe false
     }
 
     @Test
@@ -269,10 +327,12 @@ class SyncLibraryInteractorTest {
 private class LibraryStepRecorder(
     private val library: LibraryRepository,
     private val steps: MutableList<String>,
+    private val error: () -> Throwable?,
 ) : LibraryRepository by library {
 
     override suspend fun syncLibrary(forceRefresh: Boolean) {
         steps.add("library")
+        error()?.let { throw it }
         library.syncLibrary(forceRefresh)
     }
 }
