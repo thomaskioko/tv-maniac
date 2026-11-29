@@ -40,6 +40,7 @@ kotlin {
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.data.accountManager.api)
                 implementation(projects.data.backup.api)
+                implementation(projects.data.lists.api)
             }
         }
 
