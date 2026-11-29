@@ -198,6 +198,29 @@ internal class ContinueWatchingTasksInitializerTest {
     }
 
     @Test
+    fun `should start no reconnect sync given the stored logins are not read yet`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        accountManager.setStoredLoginsRead(false)
+        datastoreRepository.setBackgroundSyncEnabled(true)
+
+        buildInitializer().init()
+        runCurrent()
+
+        triggerReconnect()
+
+        pendingSyncRepository.syncPendingCallCount() shouldBe 0
+        watchedEpisodeSyncRepository.syncAllInvocations().shouldBeEmpty()
+
+        accountManager.setStoredLoginsRead(true)
+        runCurrent()
+
+        triggerReconnect()
+
+        pendingSyncRepository.syncPendingCallCount() shouldBe 1
+        watchedEpisodeSyncRepository.syncAllInvocations() shouldBe listOf(false)
+    }
+
+    @Test
     fun `should keep the periodic workers scheduled given the stored login is read after the app starts`() = runTest(testDispatcher) {
         accountManager.setStoredLoginsRead(false)
         datastoreRepository.setBackgroundSyncEnabled(true)
