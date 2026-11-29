@@ -84,4 +84,8 @@
         <item quantity="one">%s n\'a pas pu ajouter %d série à ta liste de suivi.</item>
         <item quantity="other">%s n\'a pas pu ajouter %d séries à ta liste de suivi.</item>
     </plurals>
+    <plurals name="sync_list_show_rejected">
+        <item quantity="one">%s n\'a pas pu ajouter %d série à ta liste.</item>
+        <item quantity="other">%s n\'a pas pu ajouter %d séries à tes listes.</item>
+    </plurals>
 </resources>

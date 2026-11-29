@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.testing.di.TestGraph
+import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
 import dev.zacsweers.metro.createGraphFactory
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
@@ -41,6 +42,9 @@ internal class DefaultRootPresenterIosTest : DefaultRootPresenterTest() {
 
     override val authStateHolder: AuthStateHolder
         get() = testGraph.authStateHolder
+
+    override val fakeTraktAuthRepository: FakeTraktAuthRepository
+        get() = testGraph.fakeTraktAuthRepository
 
     @Test
     fun `should enable liquid glass given the flag is turned on`() = runTest(testDispatcher) {

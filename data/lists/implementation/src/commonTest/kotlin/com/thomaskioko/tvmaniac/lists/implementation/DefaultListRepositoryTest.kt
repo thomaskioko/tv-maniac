@@ -1,7 +1,10 @@
 package com.thomaskioko.tvmaniac.lists.implementation
 
+import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
@@ -12,6 +15,7 @@ import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerReposit
 import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.testing.FakeShowTraktIdResolver
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
+import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import com.thomaskioko.tvmaniac.trakt.api.TraktListRemoteDataSource
 import com.thomaskioko.tvmaniac.trakt.api.model.IdsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.ListIds
@@ -27,6 +31,7 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktListItemResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktListResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktNotFoundShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktPersonalListsResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktShow
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktUserResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -34,6 +39,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -43,6 +49,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DefaultListRepositoryTest : BaseDatabaseTest() {
@@ -63,6 +70,7 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
     private lateinit var requestManager: FakeRequestManagerRepository
     private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var traktIdResolver: FakeShowTraktIdResolver
+    private val fakeSyncObserver = FakeSyncObserver()
     private lateinit var repository: DefaultListRepository
 
     @BeforeTest
@@ -100,6 +108,7 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
             tvShowsDao = tvShowsDao,
             traktIdResolver = traktIdResolver,
             dateTimeProvider = FakeDateTimeProvider(),
+            syncObserver = fakeSyncObserver,
             dispatchers = dispatchers,
         )
     }
@@ -459,6 +468,36 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should report the rejected show and clear the pending mark given Trakt does not find the added show`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addList(listId = 1L)
+        remoteDataSource.addToListResponseByShowId = mapOf(10L to rejectedAddResponse(traktId = 10L))
+
+        fakeSyncObserver.errors.test {
+            repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
+    fun `should report no rejected show given Trakt adds the show to the list`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addList(listId = 1L)
+
+        fakeSyncObserver.errors.test {
+            repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
     fun `should delete junction entry and call remote with trakt id given show is removed from list`() = runTest {
         addShow(tmdbId = 100L, traktId = 10L)
         addList(listId = 1L)
@@ -644,6 +683,114 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
             Triple("sean", 1L, 10L),
             Triple("sean", 1L, 20L),
         )
+    }
+
+    @Test
+    fun `should report the rejected show and still push the next item given Trakt does not find a show`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addShow(tmdbId = 200L, traktId = 20L)
+        addList(listId = 1L)
+        repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = null)
+        repository.toggleShowInList(listId = 1L, showId = 200L, isCurrentlyInList = false, traktSlug = null)
+        remoteDataSource.addToListResponseByShowId = mapOf(
+            10L to rejectedAddResponse(traktId = 10L),
+        )
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingLists(slug = "sean")
+
+            val error = awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>()
+            error.showCount shouldBe 1
+            error.cause.shouldBeInstanceOf<SyncException>().syncError.shouldBeInstanceOf<SyncError.Permanent.NotFound>()
+        }
+
+        remoteDataSource.addToListCalls shouldBe listOf(
+            Triple(first = "sean", second = 1L, third = 10L),
+            Triple(first = "sean", second = 1L, third = 20L),
+        )
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+        showDao.observeByShowId(200L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
+    fun `should report the rejected show given a later push fails`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addShow(tmdbId = 200L, traktId = 20L)
+        addList(listId = 1L)
+        repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = null)
+        repository.toggleShowInList(listId = 1L, showId = 200L, isCurrentlyInList = false, traktSlug = null)
+        remoteDataSource.addToListResponseByShowId = mapOf(
+            10L to rejectedAddResponse(traktId = 10L),
+            20L to ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "server error"),
+        )
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingLists(slug = "sean")
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+        }
+
+        showDao.observeByShowId(200L).first().single().pendingAction shouldBe PendingAction.UPLOAD.value
+    }
+
+    @Test
+    fun `should report no rejected show given Trakt adds every show`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addList(listId = 1L)
+        repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = null)
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingLists(slug = "sean")
+
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(100L).first().single().pendingAction shouldBe PendingAction.NOTHING.value
+    }
+
+    @Test
+    fun `should report one message with both shows given Trakt does not find two shows`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addShow(tmdbId = 200L, traktId = 20L)
+        addList(listId = 1L)
+        repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = null)
+        repository.toggleShowInList(listId = 1L, showId = 200L, isCurrentlyInList = false, traktSlug = null)
+        remoteDataSource.addToListResponseByShowId = mapOf(
+            10L to rejectedAddResponse(traktId = 10L),
+            20L to rejectedAddResponse(traktId = 20L),
+        )
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingLists(slug = "sean")
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 2
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should report the rejected show and keep the removal pending given the removal push fails`() = runTest {
+        addShow(tmdbId = 100L, traktId = 10L)
+        addShow(tmdbId = 200L, traktId = 20L)
+        addList(listId = 1L)
+        showDao.upsertSynced(listId = 1L, tmdbId = 200L, listedAt = "")
+        repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = null)
+        repository.toggleShowInList(listId = 1L, showId = 200L, isCurrentlyInList = true, traktSlug = null)
+        remoteDataSource.addToListResponseByShowId = mapOf(10L to rejectedAddResponse(traktId = 10L))
+        remoteDataSource.removeFromListResponse = ApiResponse.Error.HttpError(
+            code = 500,
+            errorBody = null,
+            errorMessage = "server error",
+        )
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingLists(slug = "sean")
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
+
+        showDao.observeByShowId(200L).first().single().pendingAction shouldBe PendingAction.DELETE.value
     }
 
     @Test
@@ -840,6 +987,16 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
         remoteDataSource.deleteListCalls shouldBe listOf("sean" to 1L)
     }
 
+    private fun rejectedAddResponse(traktId: Long): ApiResponse<TraktAddShowToListResponse> =
+        ApiResponse.Success(
+            TraktAddShowToListResponse(
+                added = TraktAddedShowsResponse(shows = 0),
+                existing = TraktExistingShowsResponse(shows = 0),
+                notFound = TraktNotFoundShowsResponse(shows = listOf(TraktShow(ids = TraktShowIds(traktId = traktId)))),
+                list = TraktListResponse(itemCount = 0, updateAdd = "2024-01-01T00:00:00.000Z"),
+            ),
+        )
+
     private fun addShow(tmdbId: Long, traktId: Long) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
@@ -915,6 +1072,7 @@ private class FakeRemoteDataSource : TraktListRemoteDataSource {
             list = TraktListResponse(itemCount = 1, updateAdd = "2024-01-01T00:00:00.000Z"),
         ),
     )
+    var addToListResponseByShowId: Map<Long, ApiResponse<TraktAddShowToListResponse>> = emptyMap()
     var removeFromListResponse: ApiResponse<TraktAddRemoveShowFromListResponse> = ApiResponse.Success(
         TraktAddRemoveShowFromListResponse(
             deleted = TraktDeletedShowsResponse(shows = 1),
@@ -995,7 +1153,7 @@ private class FakeRemoteDataSource : TraktListRemoteDataSource {
         showId: Long,
     ): ApiResponse<TraktAddShowToListResponse> {
         addToListCalls += Triple(userSlug, listId, showId)
-        return addToListResponse
+        return addToListResponseByShowId[showId] ?: addToListResponse
     }
 
     override suspend fun removeShowFromList(

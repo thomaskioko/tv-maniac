@@ -908,6 +908,7 @@ graph TB
   :data:lists:implementation --> :core:logger:api
   :data:lists:implementation -.-> :core:network-util:api
   :data:lists:implementation --> :core:paging
+  :data:lists:implementation --> :core:syncstate:api
   :data:lists:implementation --> :core:util:api
   :data:lists:implementation --> :data:account-manager:api
   :data:lists:implementation --> :data:backup:api
