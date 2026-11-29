@@ -90,7 +90,7 @@ Open `ios/tv-maniac.xcodeproj` in Xcode 16.4, select a simulator or device, and 
 **General:**
 
 - No comments in code unless the intent cannot be expressed through naming.
-- Always specify access modifiers on all Kotlin declarations.
+- Production code compiles in Kotlin explicit API mode: add each access modifier that the compiler asks for. Test functions have none.
 - Business logic belongs in shared KMP code (`domain/*`, `data/*`), never in platform UI layers.
 
 ## Branching and Pull Requests
