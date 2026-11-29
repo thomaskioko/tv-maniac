@@ -71,7 +71,7 @@ public class SyncLibraryInteractor(
                 if (historyImportError is CancellationException) throw historyImportError
 
                 try {
-                    syncLibraryAndShowDetails(params, isHistoryImported = historyImportError == null)
+                    syncLibraryAndShowDetails(params, isRestoringRewatchSessions = historyImportError == null)
                 } catch (error: Throwable) {
                     historyImportError?.let { syncObserver.log(SyncError.BackgroundSyncFailed(TAG, it)) }
                     throw error
@@ -86,11 +86,11 @@ public class SyncLibraryInteractor(
         datastoreRepository.setLastSyncTimestamp(dateTimeProvider.nowMillis())
     }
 
-    private suspend fun syncLibraryAndShowDetails(params: Param, isHistoryImported: Boolean) {
+    private suspend fun syncLibraryAndShowDetails(params: Param, isRestoringRewatchSessions: Boolean) {
         logger.debug(TAG, "Syncing library watchlist")
         libraryRepository.syncLibrary(params.forceRefresh)
 
-        if (isHistoryImported) {
+        if (isRestoringRewatchSessions) {
             rewatchRepository.syncRewatchSessions()
         }
 

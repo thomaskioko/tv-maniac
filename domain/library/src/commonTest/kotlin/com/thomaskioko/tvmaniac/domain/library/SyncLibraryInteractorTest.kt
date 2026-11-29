@@ -61,7 +61,7 @@ class SyncLibraryInteractorTest {
 
     private val interactor = SyncLibraryInteractor(
         accountManager = accountManager,
-        libraryRepository = LibraryStepRecorder(FakeLibraryRepository(), syncSteps) { libraryFails },
+        libraryRepository = LibraryStepRecorder(library = FakeLibraryRepository(), steps = syncSteps, error = { libraryFails }),
         followedShowsRepository = followedShowsRepository,
         syncActivityInteractor = SyncActivityInteractor(
             traktActivityRepository = FakeTraktActivityRepository(),
@@ -134,6 +134,8 @@ class SyncLibraryInteractorTest {
 
     @Test
     fun `should throw the watched episode sync error given the later steps ran`() = runTest(testDispatcher) {
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
+        watchedEpisodeSyncRepository.setWatchedShowsMissingGenres(listOf(11L))
         watchedEpisodeSyncRepository.setSyncAllError(IllegalStateException("sync failed"))
 
         val error = shouldThrow<IllegalStateException> {
@@ -142,6 +144,7 @@ class SyncLibraryInteractorTest {
 
         error.message shouldBe "sync failed"
         syncSteps shouldBe listOf("watched episodes", "library")
+        showDetailsRepository.fetchInvocations().map { it.id } shouldContainAll listOf(7L, 11L)
     }
 
     @Test
