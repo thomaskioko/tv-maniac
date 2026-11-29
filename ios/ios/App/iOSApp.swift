@@ -165,10 +165,7 @@ private struct RootToastForwarder: View {
     }
 
     private func forward(_ state: ToastState) {
-        guard let message = state.message else {
-            toastManager.dismiss()
-            return
-        }
+        guard let message = state.message else { return }
         let toastId = state.id?.int64Value
         toastManager.show(Toast(type: .error, message: message, onDismiss: {
             if let toastId {

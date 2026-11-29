@@ -11,6 +11,7 @@ public final class ToastManager {
 
     public func show(_ toast: Toast) {
         dismissalTask?.cancel()
+        let replacedToast = self.toast
         self.toast = toast
 
         if let duration = toast.duration, duration > 0 {
@@ -20,6 +21,8 @@ public final class ToastManager {
                 dismiss()
             }
         }
+
+        replacedToast?.onDismiss?()
     }
 
     public func show(

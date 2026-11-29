@@ -35,4 +35,24 @@ final class ToastManagerTest: XCTestCase {
 
         XCTAssertNil(toastManager.toast)
     }
+
+    func test_should_run_on_dismiss_once_given_another_toast_takes_its_place() {
+        let toastManager = ToastManager()
+        var dismissCount = 0
+        toastManager.show(
+            type: .error,
+            title: "",
+            message: "Sync failed",
+            duration: 0,
+            onDismiss: { dismissCount += 1 }
+        )
+
+        toastManager.showError(title: "Profile", message: "Could not load")
+        XCTAssertEqual(dismissCount, 1)
+
+        toastManager.dismiss()
+
+        XCTAssertEqual(dismissCount, 1)
+        XCTAssertNil(toastManager.toast)
+    }
 }
