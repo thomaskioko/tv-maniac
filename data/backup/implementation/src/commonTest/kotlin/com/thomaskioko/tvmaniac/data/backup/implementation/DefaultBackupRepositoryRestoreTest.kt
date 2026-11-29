@@ -134,6 +134,45 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should restore a dropped show with no pending action`() = runTest(testDispatcher) {
+        repository.restoreBackup(fileWith(droppedBreakingBad()))
+
+        droppedShow()?.pending_action shouldBe PendingAction.NOTHING.value
+        droppedShow()?.dropped_at shouldBe NOW
+    }
+
+    @Test
+    fun `should mark a restored dropped show for upload given user is signed in`() = runTest(testDispatcher) {
+        repository.restoreBackup(fileWith(droppedBreakingBad()), syncWithConnectedAccount = true)
+
+        droppedShow()?.pending_action shouldBe PendingAction.UPLOAD.value
+    }
+
+    @Test
+    fun `should restore no dropped show given the file has no drop time`() = runTest(testDispatcher) {
+        repository.restoreBackup(fileWith(breakingBad()))
+
+        droppedShow().shouldBeNull()
+    }
+
+    @Test
+    fun `should restore no dropped show given a file written before the drop time existed`() = runTest(testDispatcher) {
+        repository.restoreBackup(fileWith(VERSION_ONE_FILE))
+
+        droppedShow().shouldBeNull()
+    }
+
+    @Test
+    fun `should replace existing dropped shows given a restore runs`() = runTest(testDispatcher) {
+        val showId = insertShow(BREAKING_BAD_TMDB_ID)
+        database.droppedShowsQueries.upsert(showId = showId, droppedAt = NOW, pendingAction = PendingAction.UPLOAD.value)
+
+        repository.restoreBackup(fileWith(breakingBad()))
+
+        droppedShow().shouldBeNull()
+    }
+
+    @Test
     fun `should mark restored watch history for upload given user is signed in`() = runTest(testDispatcher) {
         repository.restoreBackup(fileWith(breakingBad()), syncWithConnectedAccount = true)
 
@@ -549,6 +588,12 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
             BackupWatchedEpisode(season = 1, episode = 2, watchedAt = NOW),
         ),
     )
+
+    private fun droppedBreakingBad() = breakingBad().copy(droppedAt = NOW)
+
+    private fun droppedShow() = database.droppedShowsQueries
+        .entryWithShowId(database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(BREAKING_BAD_TMDB_ID)).executeAsOne())
+        .executeAsOneOrNull()
 
     private fun safetyCopy(): String? = destination.contentsAt("${FakeBackupDestination.SAFETY_COPY_FOLDER}/${BackupFormat.SAFETY_COPY_NAME}")
 

@@ -41,6 +41,14 @@ FROM followed_shows
 INNER JOIN tvshow ON tvshow.id = followed_shows.show_id
 WHERE followed_shows.pending_action != 'DELETE';
 
+backupDroppedShows:
+SELECT
+    tvshow.tmdb_id,
+    dropped_shows.dropped_at
+FROM dropped_shows
+INNER JOIN tvshow ON tvshow.id = dropped_shows.show_id
+WHERE dropped_shows.pending_action != 'DELETE';
+
 backupWatchedEpisodes:
 SELECT
     tvshow.tmdb_id,

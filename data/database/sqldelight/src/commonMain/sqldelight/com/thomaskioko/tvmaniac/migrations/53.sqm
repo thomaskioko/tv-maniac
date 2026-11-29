@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS dropped_shows(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    show_id INTEGER NOT NULL UNIQUE,
+    dropped_at INTEGER NOT NULL,
+    pending_action TEXT NOT NULL DEFAULT 'NOTHING'
+        CHECK(pending_action IN ('NOTHING', 'UPLOAD', 'DELETE'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_dropped_shows_pending_action ON dropped_shows(pending_action);
+CREATE INDEX IF NOT EXISTS idx_dropped_show_pending ON dropped_shows(show_id, pending_action);

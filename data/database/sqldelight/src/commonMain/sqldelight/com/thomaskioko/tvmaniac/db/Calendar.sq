@@ -59,6 +59,20 @@ SELECT
 FROM calendar_entry ce
 INNER JOIN tvshow ON tvshow.id = ce.show_id
 WHERE ce.air_date >= :startDate AND ce.air_date < :endDate
+  AND (
+    EXISTS (
+      SELECT 1 FROM followed_shows
+      WHERE followed_shows.show_id = ce.show_id AND followed_shows.pending_action != 'DELETE')
+    OR (
+      NOT EXISTS (
+        SELECT 1 FROM dropped_shows
+        WHERE dropped_shows.show_id = ce.show_id AND dropped_shows.pending_action != 'DELETE')
+      AND EXISTS (
+        SELECT 1 FROM watched_episodes
+        WHERE watched_episodes.show_id = ce.show_id
+          AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE'))
+    )
+  )
 ORDER BY ce.air_date ASC, ce.show_title ASC;
 
 hasEntriesInRange:

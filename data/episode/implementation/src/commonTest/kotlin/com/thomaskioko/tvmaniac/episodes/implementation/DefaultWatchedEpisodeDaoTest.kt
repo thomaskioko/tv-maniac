@@ -895,6 +895,55 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out a dropped show given its genres are unknown`() = runTest {
+        watchedEpisodeDao.markAsWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+        clearGenres()
+        unfollowTestShow()
+        dropTestShow(pendingAction = "UPLOAD")
+
+        watchedEpisodeDao.getWatchedShowsMissingGenres().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should return a dropped show given the user follows it again`() = runTest {
+        watchedEpisodeDao.markAsWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+        clearGenres()
+        unfollowTestShow()
+        dropTestShow(pendingAction = "UPLOAD")
+        followTestShow(followedAt = 1_000L)
+
+        watchedEpisodeDao.getWatchedShowsMissingGenres() shouldBe listOf(TEST_SHOW_ID)
+    }
+
+    @Test
+    fun `should return a show given its dropped row waits for delete`() = runTest {
+        watchedEpisodeDao.markAsWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+        clearGenres()
+        unfollowTestShow()
+        dropTestShow(pendingAction = "DELETE")
+
+        watchedEpisodeDao.getWatchedShowsMissingGenres() shouldBe listOf(TEST_SHOW_ID)
+    }
+
+    @Test
     fun `should return the tmdb id given it differs from the local row id`() = runTest {
         addShowWithoutGenres(tmdbId = OTHER_SHOW_TMDB_ID)
         watchedEpisodeDao.markAsWatched(
@@ -1110,6 +1159,18 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
             tmdbId = Id<TmdbId>(TEST_SHOW_ID),
             followedAt = followedAt,
             pendingAction = "NOTHING",
+        )
+    }
+
+    private fun unfollowTestShow() {
+        database.followedShowsQueries.updatePendingActionForShowId(pendingAction = "DELETE", showId = testShowId)
+    }
+
+    private fun dropTestShow(pendingAction: String) {
+        database.droppedShowsQueries.upsert(
+            showId = testShowId,
+            droppedAt = 1_000L,
+            pendingAction = pendingAction,
         )
     }
 

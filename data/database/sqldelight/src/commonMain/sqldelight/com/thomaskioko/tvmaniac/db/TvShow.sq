@@ -83,6 +83,14 @@ WHERE genres IS NULL
   AND id IN (
     SELECT DISTINCT show_id FROM watched_episodes
     WHERE pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  )
+  AND (
+    NOT EXISTS (
+      SELECT 1 FROM dropped_shows
+      WHERE dropped_shows.show_id = tvshow.id AND dropped_shows.pending_action != 'DELETE')
+    OR EXISTS (
+      SELECT 1 FROM followed_shows
+      WHERE followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE')
   );
 
 tvshowDetails:

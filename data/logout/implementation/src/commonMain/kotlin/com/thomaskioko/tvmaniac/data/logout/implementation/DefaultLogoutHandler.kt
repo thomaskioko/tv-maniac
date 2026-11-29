@@ -68,6 +68,7 @@ public class DefaultLogoutHandler(
     private fun deleteTrackingTables() {
         database.watchedEpisodesQueries.deleteAll()
         database.followedShowsQueries.deleteAll()
+        database.droppedShowsQueries.deleteAll()
         database.continueWatchingQueries.deleteAll()
         database.showWatchStatusQueries.deleteAll()
         ratingsDao.clearAll()

@@ -33,7 +33,7 @@ public class DefaultContinueWatchingRepository(
 
     override suspend fun getEntries(): List<ContinueWatchingEntry> =
         withContext(dispatchers.databaseRead) {
-            continueWatchingDao.entries()
+            continueWatchingDao.entriesExcludingDropped()
         }
 
     override suspend fun deriveMembershipFromWatchedEpisodes() {

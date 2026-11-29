@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.continuewatching.api.ContinueWatchingEntry
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
+import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -35,6 +36,9 @@ public class DefaultContinueWatchingDao(
                 year = row.year,
             )
         }
+
+    override fun entriesExcludingDropped(): List<ContinueWatchingEntry> =
+        database.continueWatchingQueries.entriesExcludingDropped(::toEntry).executeAsList()
 
     override fun entriesObservable(): Flow<List<ContinueWatchingEntry>> =
         database.continueWatchingQueries.entriesObservable()
@@ -95,4 +99,24 @@ public class DefaultContinueWatchingDao(
     override fun insertMembershipFromWatchedEpisodes() {
         database.continueWatchingQueries.insertMembershipFromWatchedEpisodes()
     }
+
+    private fun toEntry(
+        showId: Id<TmdbId>,
+        tmdbId: Id<TmdbId>?,
+        airedEpisodes: Long,
+        completedCount: Long,
+        lastWatchedAt: Long,
+        lastUpdatedAt: Long,
+        title: String?,
+        year: Long?,
+    ): ContinueWatchingEntry = ContinueWatchingEntry(
+        showId = showId.id,
+        tmdbId = tmdbId?.id,
+        airedEpisodes = airedEpisodes,
+        completedCount = completedCount,
+        lastWatchedAt = lastWatchedAt,
+        lastUpdatedAt = lastUpdatedAt,
+        title = title,
+        year = year,
+    )
 }

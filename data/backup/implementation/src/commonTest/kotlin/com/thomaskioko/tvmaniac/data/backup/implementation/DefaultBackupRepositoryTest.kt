@@ -112,6 +112,45 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include when a show was dropped given the show is dropped`() = runTest(testDispatcher) {
+        watchEpisode(season = 1, episode = 1)
+        dropShow(pendingAction = PendingAction.UPLOAD)
+
+        val backup = repository.createBackup()
+
+        backup.shows.single().droppedAt shouldBe NOW
+    }
+
+    @Test
+    fun `should include when a show was dropped given the dropped row has no pending action`() = runTest(testDispatcher) {
+        watchEpisode(season = 1, episode = 1)
+        dropShow(pendingAction = PendingAction.NOTHING)
+
+        val backup = repository.createBackup()
+
+        backup.shows.single().droppedAt shouldBe NOW
+    }
+
+    @Test
+    fun `should write no drop time given the dropped row waits for delete`() = runTest(testDispatcher) {
+        watchEpisode(season = 1, episode = 1)
+        dropShow(pendingAction = PendingAction.DELETE)
+
+        val backup = repository.createBackup()
+
+        backup.shows.single().droppedAt.shouldBeNull()
+    }
+
+    @Test
+    fun `should write no drop time given the show is not dropped`() = runTest(testDispatcher) {
+        followShow()
+
+        val backup = repository.createBackup()
+
+        backup.shows.single().droppedAt.shouldBeNull()
+    }
+
+    @Test
     fun `should include watch status and rating given both are set`() = runTest(testDispatcher) {
         followShow()
         database.showWatchStatusQueries.upsert(
@@ -268,6 +307,14 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
             showId = showId,
             tmdbId = Id<TmdbId>(BREAKING_BAD_TMDB_ID),
             followedAt = NOW,
+            pendingAction = pendingAction.value,
+        )
+    }
+
+    private fun dropShow(pendingAction: PendingAction) {
+        database.droppedShowsQueries.upsert(
+            showId = showId,
+            droppedAt = NOW,
             pendingAction = pendingAction.value,
         )
     }

@@ -21,6 +21,20 @@ ON CONFLICT(show_id) DO UPDATE SET
     followed_at = excluded.followed_at,
     pending_action = 'UPLOAD';
 
+restoreDroppedShow:
+INSERT INTO dropped_shows(show_id, dropped_at, pending_action)
+VALUES(:showId, :droppedAt, 'NOTHING')
+ON CONFLICT(show_id) DO UPDATE SET
+    dropped_at = excluded.dropped_at,
+    pending_action = 'NOTHING';
+
+restoreDroppedShowForUpload:
+INSERT INTO dropped_shows(show_id, dropped_at, pending_action)
+VALUES(:showId, :droppedAt, 'UPLOAD')
+ON CONFLICT(show_id) DO UPDATE SET
+    dropped_at = excluded.dropped_at,
+    pending_action = 'UPLOAD';
+
 restoreWatchedEpisode:
 INSERT OR REPLACE INTO watched_episodes(
     show_id,

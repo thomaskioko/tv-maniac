@@ -17,6 +17,8 @@ public class FakeContinueWatchingDao : ContinueWatchingDao {
 
     override fun entries(): List<ContinueWatchingEntry> = state.value.values.toList()
 
+    override fun entriesExcludingDropped(): List<ContinueWatchingEntry> = state.value.values.toList()
+
     override fun entriesObservable(): Flow<List<ContinueWatchingEntry>> =
         state.map { it.values.toList() }
 

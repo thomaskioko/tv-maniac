@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -35,6 +36,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     )
 
     private lateinit var dao: DefaultFollowedShowsDao
+    private lateinit var droppedShowsDao: DefaultDroppedShowsDao
     private lateinit var repository: DefaultFollowedShowsRepository
     private val fakeDateTimeProvider: FakeDateTimeProvider = FakeDateTimeProvider()
     private lateinit var transactionRunner: DatabaseTransactionRunner
@@ -42,9 +44,11 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     @BeforeTest
     fun setup() {
         dao = DefaultFollowedShowsDao(database, showIdResolver, coroutineDispatcher)
+        droppedShowsDao = DefaultDroppedShowsDao(database, showIdResolver)
         transactionRunner = DbTransactionRunner(database)
         repository = DefaultFollowedShowsRepository(
             followedShowsDao = dao,
+            droppedShowsDao = droppedShowsDao,
             transactionRunner = transactionRunner,
             dateTimeProvider = fakeDateTimeProvider,
             dispatchers = coroutineDispatcher,
@@ -209,5 +213,144 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
             awaitItem() shouldBe false
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should add a dropped show waiting for upload given an unfollow of a show with a watched episode`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should add a dropped show given an unfollow of a show that waits for upload`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.UPLOAD)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "UPLOAD")
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should add no dropped show given an unfollow of a show with no watched episode`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+    }
+
+    @Test
+    fun `should add no dropped show given every watched episode waits for delete`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "DELETE")
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 2L, pendingAction = "SYNCED_DELETE")
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+    }
+
+    @Test
+    fun `should change the dropped show to upload given an unfollow of a show whose dropped row waits for delete`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.DELETE)
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should keep the dropped show with no pending action given an unfollow of the show`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    @Test
+    fun `should keep the dropped show waiting for upload given an unfollow of the show`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.UPLOAD)
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should delete the dropped show given a follow of a show whose dropped row waits for upload`() = runTest {
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.UPLOAD)
+
+        repository.addFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+        dao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should mark the dropped show for delete given a follow of a show whose dropped row has no pending action`() = runTest {
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+
+        repository.addFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
+    fun `should keep the dropped show waiting for delete given a follow of the show`() = runTest {
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.DELETE)
+
+        repository.addFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
+    fun `should add no dropped show given a follow of a show that is not dropped`() = runTest {
+        repository.addFollowedShow(1L)
+
+        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+    }
+
+    private fun insertFollowedShow(tmdbId: Long, pendingAction: PendingAction) {
+        dao.upsert(
+            FollowedShowEntry(
+                showId = tmdbId,
+                followedAt = testInstant,
+                pendingAction = pendingAction,
+            ),
+        )
+    }
+
+    private fun insertDroppedShow(tmdbId: Long, pendingAction: PendingAction) {
+        droppedShowsDao.upsert(
+            DroppedShowEntry(
+                showId = tmdbId,
+                droppedAt = testInstant,
+                pendingAction = pendingAction,
+            ),
+        )
+    }
+
+    private fun insertWatchedEpisode(tmdbId: Long, episodeNumber: Long, pendingAction: String) {
+        database.watchedEpisodesQueries.upsert(
+            show_id = showIdResolver.showIdForTmdbId(tmdbId)!!,
+            episode_id = null,
+            season_number = 1L,
+            episode_number = episodeNumber,
+            watched_at = 1_000L,
+            pending_action = pendingAction,
+        )
     }
 }
