@@ -55,6 +55,7 @@ public fun ShowList(
         ShowListSheetContent(
             state = state,
             onAction = presenter::dispatch,
+            onMessageShown = { presenter.dispatch(ShowListAction.MessageShown(it)) },
         )
         Spacer(modifier = Modifier.size(TvManiacSpacing.large))
     }
@@ -114,10 +115,11 @@ internal fun ShowListSheetTopBar(
 internal fun ShowListContent(
     state: ShowListState,
     onAction: (ShowListAction) -> Unit,
+    onMessageShown: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxWidth()) {
         ShowListSheetTopBar(state = state, onAction = onAction)
-        ShowListSheetContent(state = state, onAction = onAction)
+        ShowListSheetContent(state = state, onAction = onAction, onMessageShown = onMessageShown)
     }
 }

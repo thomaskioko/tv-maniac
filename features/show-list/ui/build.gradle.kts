@@ -40,4 +40,5 @@ dependencies {
     testImplementation(libs.androidx.activity.base)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.junit4)
+    testImplementation(libs.kotest.assertions)
 }
