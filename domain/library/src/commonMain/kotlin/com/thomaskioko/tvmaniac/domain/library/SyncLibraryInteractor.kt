@@ -65,10 +65,11 @@ public class SyncLibraryInteractor(
                     SyncActivityInteractor.Param(forceRefresh = params.forceRefresh),
                 )
 
+                watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
+
                 logger.debug(TAG, "Syncing library watchlist")
                 libraryRepository.syncLibrary(params.forceRefresh)
 
-                watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
                 rewatchRepository.syncRewatchSessions()
 
                 val watchlistChanged = params.forceRefresh ||

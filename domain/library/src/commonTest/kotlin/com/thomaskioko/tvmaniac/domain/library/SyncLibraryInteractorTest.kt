@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
@@ -13,6 +14,7 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
@@ -53,10 +55,11 @@ class SyncLibraryInteractorTest {
     private val syncObserver = FakeSyncObserver()
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val rewatchRepository = FakeRewatchRepository()
+    private val syncSteps = mutableListOf<String>()
 
     private val interactor = SyncLibraryInteractor(
         accountManager = accountManager,
-        libraryRepository = FakeLibraryRepository(),
+        libraryRepository = LibraryStepRecorder(FakeLibraryRepository(), syncSteps),
         followedShowsRepository = followedShowsRepository,
         syncActivityInteractor = SyncActivityInteractor(
             traktActivityRepository = FakeTraktActivityRepository(),
@@ -69,7 +72,7 @@ class SyncLibraryInteractorTest {
             dispatchers = dispatchers,
         ),
         showMetadataSyncHelper = ShowMetadataSyncHelper(episodeRepository),
-        watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
+        watchedEpisodeSyncRepository = WatchedEpisodeStepRecorder(watchedEpisodeSyncRepository, syncSteps),
         rewatchRepository = rewatchRepository,
         showDetailsRepository = showDetailsRepository,
         syncRepository = FakeActivitySyncRepository(),
@@ -98,6 +101,13 @@ class SyncLibraryInteractorTest {
 
         showDetailsRepository.fetchInvocations().map { it.forceRefresh } shouldBe listOf(true)
         seasonDetailsRepository.getSyncedShowIds() shouldBe listOf(7L)
+    }
+
+    @Test
+    fun `should sync the watched episodes before the library given the library sync runs`() = runTest(testDispatcher) {
+        interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+
+        syncSteps shouldBe listOf("watched episodes", "library")
     }
 
     @Test
@@ -245,4 +255,26 @@ class SyncLibraryInteractorTest {
         showId = showId,
         followedAt = Instant.fromEpochMilliseconds(0L),
     )
+}
+
+private class LibraryStepRecorder(
+    private val library: LibraryRepository,
+    private val steps: MutableList<String>,
+) : LibraryRepository by library {
+
+    override suspend fun syncLibrary(forceRefresh: Boolean) {
+        steps.add("library")
+        library.syncLibrary(forceRefresh)
+    }
+}
+
+private class WatchedEpisodeStepRecorder(
+    private val watchedEpisodes: WatchedEpisodeSyncRepository,
+    private val steps: MutableList<String>,
+) : WatchedEpisodeSyncRepository by watchedEpisodes {
+
+    override suspend fun syncAllWatchedEpisodes(forceRefresh: Boolean) {
+        steps.add("watched episodes")
+        watchedEpisodes.syncAllWatchedEpisodes(forceRefresh)
+    }
 }
