@@ -169,6 +169,11 @@ private struct RootToastForwarder: View {
             toastManager.dismiss()
             return
         }
-        toastManager.show(Toast(type: .error, message: message))
+        let toastId = state.id?.int64Value
+        toastManager.show(Toast(type: .error, message: message, onDismiss: {
+            if let toastId {
+                rootPresenter.onToastShown(id: toastId)
+            }
+        }))
     }
 }
