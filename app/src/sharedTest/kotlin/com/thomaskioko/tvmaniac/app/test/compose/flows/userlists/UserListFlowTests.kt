@@ -110,6 +110,25 @@ internal class UserListFlowTests : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenTraktRejectsShow_whenShowAddedToTwoLists_thenEachMessageShowsAfterTheOtherCloses() = runAppFlowTest {
+        scenarios.stubAuthenticatedSync()
+        scenarios.traktLists.stubAddShowToListRejected(listId = favoritesListTraktId)
+        scenarios.traktLists.stubAddShowToListRejected(listId = animeListTraktId)
+
+        openListSheet()
+
+        showListRobot
+            .assertSheetDisplayed()
+            .clickListSwitch(favoritesListId)
+            .assertMessageDisplayed(REJECTED_SHOW_MESSAGE)
+            .clickListSwitch(animeListId)
+            .closeMessage()
+            .assertMessageDisplayed(REJECTED_SHOW_MESSAGE)
+            .closeMessage()
+            .assertMessageDoesNotExist()
+    }
+
+    @Test
     fun givenAuthenticatedUser_whenListOpenedFromProfile_thenShowIsRemovedWithConfirmation() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
         scenarios.traktLists.stubListItems(listId = favoritesListTraktId)
@@ -220,5 +239,6 @@ internal class UserListFlowTests : BaseAppFlowTest() {
         private const val SIGNED_OUT_LIST_NAME = "Weekend Watch"
         private const val SIMKL_LIST_NAME = "Rewatch Queue"
         private const val RENAMED_LIST_NAME = "Cozy Comfort Watches"
+        private const val REJECTED_SHOW_MESSAGE = "add 1 show to your list"
     }
 }

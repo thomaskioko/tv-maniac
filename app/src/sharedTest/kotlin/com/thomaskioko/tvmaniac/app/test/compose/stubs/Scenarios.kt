@@ -364,6 +364,9 @@ internal class Scenarios(
         fun stubAddShowToList(listId: Long, slug: String = TEST_PROFILE_SLUG): Unit =
             http.stubTraktAddShowToList(listId, slug)
 
+        fun stubAddShowToListRejected(listId: Long, slug: String = TEST_PROFILE_SLUG): Unit =
+            http.stubTraktAddShowToListRejected(listId, slug)
+
         fun stubCreateList(slug: String = TEST_PROFILE_SLUG): Unit = http.stubTraktCreateList(slug)
 
         fun stubListItems(listId: Long, slug: String = TEST_PROFILE_SLUG): Unit = http.stubTraktListItems(listId, slug)

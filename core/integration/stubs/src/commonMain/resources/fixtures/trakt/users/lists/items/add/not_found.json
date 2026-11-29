@@ -1,0 +1,21 @@
+{
+    "added": {
+        "shows": 0
+    },
+    "existing": {
+        "shows": 0
+    },
+    "not_found": {
+        "shows": [
+            {
+                "ids": {
+                    "tmdb": 1396
+                }
+            }
+        ]
+    },
+    "list": {
+        "item_count": 0,
+        "updated_at": "2026-04-30T12:00:00.000Z"
+    }
+}
