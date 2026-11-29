@@ -15,6 +15,8 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
+import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -30,6 +32,7 @@ import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.VideosResponse
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowsNetworkDataSource
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -66,10 +69,11 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
     private lateinit var tvShowsDao: TvShowsDao
     private lateinit var followedShowsDao: FollowedShowsDao
+    private lateinit var watchedEpisodeDao: WatchedEpisodeDao
     private lateinit var showReconciler: DefaultShowReconciler
 
-    private val traktSource = FakeLibrarySource(provider = SyncProviderSource.TRAKT)
-    private val simklSource = FakeLibrarySource(provider = SyncProviderSource.SIMKL)
+    private val traktSource = FakeLibrarySource(provider = SyncProviderSource.TRAKT, removesShowWhenEpisodeWatched = true)
+    private val simklSource = FakeLibrarySource(provider = SyncProviderSource.SIMKL, removesShowWhenEpisodeWatched = false)
     private val transactionRunner = ImmediateTransactionRunner()
 
     @BeforeTest
@@ -80,6 +84,12 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             database = database,
             showIdResolver = showIdResolver,
             dispatchers = dispatchers,
+        )
+        watchedEpisodeDao = DefaultWatchedEpisodeDao(
+            database = database,
+            showIdResolver = showIdResolver,
+            dispatchers = dispatchers,
+            dateTimeProvider = FakeDateTimeProvider(),
         )
         showReconciler = DefaultShowReconciler(
             tmdbDataSource = fakeTmdbShowsSource,
@@ -92,6 +102,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         activeSource = activeSource,
         tmdbDataSource = fakeTmdbDetailsSource,
         followedShowsDao = followedShowsDao,
+        watchedEpisodeDao = watchedEpisodeDao,
         tvShowsDao = tvShowsDao,
         requestManagerRepository = fakeRequestManager,
         syncRepository = fakeActivitySync,
@@ -446,6 +457,81 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
 
+    @Test
+    fun `should keep the followed show given the trakt library pull does not list a show with a watched episode`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertWatchedEpisode(tmdbId = TMDB_ID)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
+    }
+
+    @Test
+    fun `should delete the followed show given the trakt library pull does not list a show with no watched episode`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should delete the followed show given the trakt library pull does not list a show with only a watched special`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertWatchedEpisode(tmdbId = TMDB_ID, seasonNumber = 0L)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should delete the followed show given the trakt library pull does not list a show with only an unwatched episode`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertWatchedEpisode(tmdbId = TMDB_ID, pendingAction = "DELETE")
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should delete the followed show given the simkl library pull does not list a show with a watched episode`() = runTest(testDispatcher) {
+        val store = buildStore { simklSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertWatchedEpisode(tmdbId = TMDB_ID)
+
+        store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+    }
+
     private fun watchlistShow(): RemoteFollowedShow = RemoteFollowedShow(
         tmdbId = TMDB_ID,
         imdbId = IMDB_ID,
@@ -490,6 +576,17 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         )
     }
 
+    private fun insertWatchedEpisode(tmdbId: Long, seasonNumber: Long = 1L, pendingAction: String = "NOTHING") {
+        database.watchedEpisodesQueries.markAsWatched(
+            show_id = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne(),
+            episode_id = null,
+            season_number = seasonNumber,
+            episode_number = 1L,
+            watched_at = FOLLOWED_AT.toEpochMilliseconds(),
+            pending_action = pendingAction,
+        )
+    }
+
     private companion object {
         private const val TMDB_ID = 42L
         private const val OTHER_TMDB_ID = 43L
@@ -511,6 +608,7 @@ private class ImmediateTransactionRunner : DatabaseTransactionRunner {
 
 private class FakeLibrarySource(
     override val provider: SyncProviderSource,
+    override val removesShowWhenEpisodeWatched: Boolean,
 ) : LibraryRemoteDataSource {
 
     private var watchlistShows: List<RemoteFollowedShow> = emptyList()

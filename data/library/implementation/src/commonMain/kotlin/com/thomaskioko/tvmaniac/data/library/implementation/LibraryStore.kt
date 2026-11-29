@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.data.library.model.LibrarySortOption
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -31,6 +32,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.SourceOfTruth
@@ -43,6 +45,7 @@ public class LibraryStore(
     private val activeSource: () -> LibraryRemoteDataSource?,
     private val tmdbDataSource: TmdbShowDetailsNetworkDataSource,
     private val followedShowsDao: FollowedShowsDao,
+    private val watchedEpisodeDao: WatchedEpisodeDao,
     private val tvShowsDao: TvShowsDao,
     private val requestManagerRepository: RequestManagerRepository,
     private val syncRepository: ActivitySyncRepository,
@@ -101,16 +104,26 @@ public class LibraryStore(
             LibraryPull(
                 shows = lookups.mapNotNull { (_, resolvedShow) -> resolvedShow },
                 isComplete = lookups.none { (outcome, _) -> outcome is ShowResolveOutcome.Failed },
+                removesShowWhenEpisodeWatched = source.removesShowWhenEpisodeWatched,
             )
         }
     },
     sourceOfTruth = SourceOfTruth.of(
         reader = { _: LibrarySortOption -> followedShowsDao.entriesObservable() },
-        writer = { _: LibrarySortOption, (response, isComplete): LibraryPull ->
+        writer = { _: LibrarySortOption, (response, isComplete, removesShowWhenEpisodeWatched): LibraryPull ->
+            val networkTmdbIds = response.map { it.tmdbId }.toSet()
+            val tmdbIdsWithWatchedEpisode = if (isComplete && removesShowWhenEpisodeWatched) {
+                followedShowsDao.entriesWithNoPendingAction()
+                    .map { it.showId }
+                    .filter { it !in networkTmdbIds && watchedEpisodeDao.observeShowWatchProgress(it).first().watchedCount > 0 }
+                    .toSet()
+            } else {
+                emptySet()
+            }
+
             transactionRunner {
                 val currentEntries = followedShowsDao.entriesWithNoPendingAction()
                 val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
-                val networkTmdbIds = response.map { it.tmdbId }.toSet()
 
                 response.forEach { item ->
                     tvShowsDao.upsertMerging(
@@ -127,7 +140,7 @@ public class LibraryStore(
 
                 if (isComplete) {
                     currentEntries.forEach { localEntry ->
-                        if (localEntry.showId !in networkTmdbIds) {
+                        if (localEntry.showId !in networkTmdbIds && localEntry.showId !in tmdbIdsWithWatchedEpisode) {
                             followedShowsDao.deleteById(localEntry.id)
                         }
                     }
@@ -166,6 +179,7 @@ public class LibraryStore(
 private data class LibraryPull(
     val shows: List<ResolvedFollowedShow>,
     val isComplete: Boolean,
+    val removesShowWhenEpisodeWatched: Boolean,
 )
 
 private data class ResolvedFollowedShow(

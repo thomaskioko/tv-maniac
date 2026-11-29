@@ -555,6 +555,7 @@ graph TB
   :data:library:implementation --> :data:account-manager:api
   :data:library:implementation --> :data:database:sqldelight
   :data:library:implementation --> :data:datastore:api
+  :data:library:implementation --> :data:episode:api
   :data:library:implementation --> :data:followedshows:api
   :data:library:implementation --> :data:library:api
   :data:library:implementation --> :data:request-manager:api

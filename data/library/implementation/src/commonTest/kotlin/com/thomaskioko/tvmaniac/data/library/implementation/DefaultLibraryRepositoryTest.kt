@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.db.Watch_providers
+import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -93,6 +94,12 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             activeSource = { activeSource },
             tmdbDataSource = FakeTmdbShowDetailsNetworkDataSource(),
             followedShowsDao = followedShowsDao,
+            watchedEpisodeDao = DefaultWatchedEpisodeDao(
+                database = database,
+                showIdResolver = showIdResolver,
+                dispatchers = dispatchers,
+                dateTimeProvider = FakeDateTimeProvider(),
+            ),
             tvShowsDao = tvShowsDao,
             requestManagerRepository = requestManager,
             syncRepository = FakeActivitySyncRepository(),
@@ -247,6 +254,8 @@ private class GatedLibrarySource(
 ) : LibraryRemoteDataSource {
 
     override val provider: SyncProviderSource = SyncProviderSource.TRAKT
+
+    override val removesShowWhenEpisodeWatched: Boolean = true
 
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> {
         entered.complete(Unit)

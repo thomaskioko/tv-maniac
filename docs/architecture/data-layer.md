@@ -30,8 +30,12 @@ A provider that has no request for an operation still implements the interface. 
 request that removes a show from the watchlist and keeps its watch history:
 `POST /sync/history/remove` also deletes the watch history. So
 `SimklLibraryRemoteDataSource.removeFromWatchlist` moves the show to the `dropped` list with
-`POST /sync/add-to-list`. `getWatchlist` keeps only the shows in the `plantowatch`, `watching`, and
-`hold` lists, so a show in the `dropped` list is not in the library.
+`POST /sync/add-to-list`. `getWatchlist` keeps only the shows in the `plantowatch`, `watching`,
+`hold`, and `completed` lists, so a show in the `dropped` list is not in the library.
+
+Trakt takes a show off the watchlist when the user watches one episode of it. Simkl keeps the show on
+its list. `LibraryRemoteDataSource.removesShowWhenEpisodeWatched` tells `LibraryStore` which case it
+has. When the value is true, a complete pull does not delete a follow that has a watched episode.
 
 ## Store Pattern
 

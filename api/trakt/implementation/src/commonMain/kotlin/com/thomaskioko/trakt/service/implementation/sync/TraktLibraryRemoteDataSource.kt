@@ -25,6 +25,8 @@ public class TraktLibraryRemoteDataSource(
 
     override val provider: SyncProviderSource = SyncProviderSource.TRAKT
 
+    override val removesShowWhenEpisodeWatched: Boolean = true
+
     override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> =
         fetchPages(limit = TRAKT_PAGE_LIMIT) { page, limit ->
             remoteDataSource.getWatchList(sortBy = SORT_BY, sortHow = SORT_HOW, page = page, limit = limit)
