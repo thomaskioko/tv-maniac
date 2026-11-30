@@ -28,16 +28,38 @@ final class DiscoverTests: XCTestCase {
         }
     }
 
+    func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        try awaitSettledPage(in: app, expecting: "the page of its title")
+    }
+
+    func test_Discover_FeaturedCarouselOpensOnTheLastPageAfterARelaunch() throws {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let pager = featuredPager(in: app)
+        let firstTitle = try awaitSettledPage(in: app, expecting: "the first page")
+        pager.swipeLeft()
+        let lastTitle = try awaitSettledPage(in: app, expecting: "another page") { $0 != firstTitle }
+
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "TVMANIAC_CLEAR_STATE")
+        app.launch()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        try awaitSettledPage(in: app, expecting: "\(lastTitle) after the relaunch") { $0 == lastTitle }
+    }
+
     func test_Discover_FeaturedCarouselStopsOnAPageEdgeAfterASwipe() throws {
         let app = XCUIApplication.launchTvManiac()
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let pager = featuredPager(in: app)
-        let titleBeforeSwipe = try awaitAlignedPage(in: app, pager: pager)
+        let titleBeforeSwipe = try awaitSettledPage(in: app, expecting: "the first page")
 
         pager.swipeLeft()
 
-        let titleAfterSwipe = try awaitAlignedPage(in: app, pager: pager)
-        XCTAssertNotEqual(titleAfterSwipe, titleBeforeSwipe, "The swipe did not move the featured carousel to another show.")
+        try awaitSettledPage(in: app, expecting: "another show than \(titleBeforeSwipe)") { $0 != titleBeforeSwipe }
     }
 
     func test_Discover_FeaturedCarouselKeepsItsPageOnAPageEdgeAfterARotation() throws {
@@ -45,13 +67,13 @@ final class DiscoverTests: XCTestCase {
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let pager = featuredPager(in: app)
         pager.swipeLeft()
-        let title = try awaitAlignedPage(in: app, pager: pager)
+        let title = try awaitSettledPage(in: app, expecting: "the swiped page")
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        try awaitAlignedPage(in: app, pager: pager, title: title, timeout: UITestTimeouts.shortProbe * 10)
+        try awaitSettledPage(in: app, expecting: "\(title) in landscape") { $0 == title }
 
         XCUIDevice.shared.orientation = .portrait
-        try awaitAlignedPage(in: app, pager: pager, title: title, timeout: UITestTimeouts.shortProbe * 10)
+        try awaitSettledPage(in: app, expecting: "\(title) in portrait") { $0 == title }
     }
 
     private func featuredPager(in app: XCUIApplication) -> XCUIElement {
@@ -61,43 +83,74 @@ final class DiscoverTests: XCTestCase {
     }
 
     @discardableResult
-    private func awaitAlignedPage(
+    private func awaitSettledPage(
         in app: XCUIApplication,
-        pager: XCUIElement,
-        title expectedTitle: String? = nil,
-        timeout: TimeInterval = UITestTimeouts.shortProbe * 5
+        expecting expectation: String,
+        timeout: TimeInterval = UITestTimeouts.screen,
+        where accepts: (String) -> Bool = { _ in true }
     ) throws -> String {
-        let aligned = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in
-                guard let page = self.shownPage(in: pager), let title = self.shownTitle(in: app, pager: pager) else {
-                    return false
-                }
-                return abs(page.frame.minX - pager.frame.minX) < 0.5 && (expectedTitle == nil || title == expectedTitle)
-            },
-            object: nil
+        let deadline = Date().addingTimeInterval(timeout)
+        var observed = "no featured carousel"
+        var settledTitle: String?
+        repeat {
+            let carousel = featuredCarousel(in: app)
+            observed = carousel?.description ?? observed
+            if let title = carousel?.settledTitle, accepts(title) {
+                settledTitle = title
+            } else {
+                Thread.sleep(forTimeInterval: UITestTimeouts.shortProbe / 4)
+            }
+        } while settledTitle == nil && Date() < deadline
+        return try XCTUnwrap(
+            settledTitle,
+            "The featured carousel did not settle on \(expectation). Last seen: \(observed)."
         )
-        let pageEdge = shownPage(in: pager).map { "\($0.frame.minX)" } ?? "none"
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [aligned], timeout: timeout),
-            .completed,
-            "The featured carousel did not settle on \(expectedTitle ?? "a page") with its left edge at x=\(pager.frame.minX). " +
-                "Page edge: \(pageEdge), title: \(shownTitle(in: app, pager: pager) ?? "none")."
-        )
-        return try XCTUnwrap(shownTitle(in: app, pager: pager), "The featured carousel showed no title.")
     }
 
-    private func shownPage(in pager: XCUIElement) -> XCUIElement? {
-        pager.images.allElementsBoundByIndex.max { visibleWidth($0, in: pager) < visibleWidth($1, in: pager) }
+    private func featuredCarousel(in app: XCUIApplication) -> FeaturedCarousel? {
+        let pagerTag = DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG
+        guard let root = try? app.snapshot(),
+              let pager = root.flattened.first(where: { $0.identifier == pagerTag })
+        else { return nil }
+        let page = pager.flattened
+            .filter { $0.elementType == .image && !$0.label.isEmpty }
+            .max { $0.visibleWidth(in: pager) < $1.visibleWidth(in: pager) }
+        let titles = root.flattened(skippingIdentifier: pagerTag)
+            .filter { $0.elementType == .staticText && pager.frame.contains($0.frame) }
+            .map(\.label)
+        return FeaturedCarousel(pagerMinX: pager.frame.minX, pageMinX: page?.frame.minX, pageTitle: page?.label, titles: titles)
+    }
+}
+
+private struct FeaturedCarousel: CustomStringConvertible {
+    let pagerMinX: CGFloat
+    let pageMinX: CGFloat?
+    let pageTitle: String?
+    let titles: [String]
+
+    var settledTitle: String? {
+        guard let pageMinX, let pageTitle, abs(pageMinX - pagerMinX) < 0.5, titles.contains(pageTitle) else { return nil }
+        return pageTitle
     }
 
-    private func visibleWidth(_ page: XCUIElement, in pager: XCUIElement) -> CGFloat {
-        page.frame.intersection(pager.frame).width
+    var description: String {
+        "page \(pageTitle ?? "none") with its left edge at x=\(pageMinX.map { "\($0)" } ?? "none") " +
+            "(carousel left edge x=\(pagerMinX)), titles over the carousel: \(titles)"
+    }
+}
+
+private extension XCUIElementSnapshot {
+    var flattened: [XCUIElementSnapshot] {
+        flattened(skippingIdentifier: nil)
     }
 
-    private func shownTitle(in app: XCUIApplication, pager: XCUIElement) -> String? {
-        app.staticTexts.allElementsBoundByIndex
-            .filter { pager.frame.contains($0.frame) && $0.frame.minY > pager.frame.midY }
-            .min { $0.frame.minY < $1.frame.minY }?
-            .label
+    func flattened(skippingIdentifier skipped: String?) -> [XCUIElementSnapshot] {
+        children
+            .filter { $0.identifier != skipped }
+            .flatMap { [$0] + $0.flattened(skippingIdentifier: skipped) }
+    }
+
+    func visibleWidth(in pager: XCUIElementSnapshot) -> CGFloat {
+        frame.intersection(pager.frame).width
     }
 }
