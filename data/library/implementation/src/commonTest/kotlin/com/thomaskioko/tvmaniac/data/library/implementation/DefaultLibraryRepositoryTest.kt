@@ -369,6 +369,30 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         }
 
     @Test
+    fun `should send no removal at the next sync given a backup is restored while the upload request succeeds`() =
+        runTest(testDispatcher) {
+            restoreBackupWhileUploadRequestReturns(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0)))
+
+            assertNextSyncSendsNoRemoval()
+        }
+
+    @Test
+    fun `should send no removal at the next sync given a backup is restored while the upload request fails`() =
+        runTest(testDispatcher) {
+            restoreBackupWhileUploadRequestReturns(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
+
+            assertNextSyncSendsNoRemoval()
+        }
+
+    @Test
+    fun `should send no removal at the next sync given a backup is restored while the upload request finds the user signed out`() =
+        runTest(testDispatcher) {
+            restoreBackupWhileUploadRequestReturns(ApiResponse.Unauthenticated)
+
+            assertNextSyncSendsNoRemoval()
+        }
+
+    @Test
     fun `should keep no dropped show given the user switches account while the upload request is in progress`() =
         runTest(testDispatcher) {
             val entered = CompletableDeferred<Unit>()
@@ -457,6 +481,38 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         gate.complete(Unit)
         advanceUntilIdle()
         push.join()
+    }
+
+    private suspend fun TestScope.restoreBackupWhileUploadRequestReturns(response: ApiResponse<WatchlistSyncResult>) {
+        val entered = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        activeSource = GatedDroppedShowsSource(entered = entered, gate = gate, delegate = fakeRemoteSource)
+        fakeRemoteSource.setAddDroppedResponse(response)
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+        insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+        val push = launch { repository.syncPendingFollowedShows() }
+        entered.await()
+        database.followedShowsQueries.deleteAll()
+        database.droppedShowsQueries.deleteAll()
+        database.restoreQueries.restoreFollowedShow(
+            showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne(),
+            tmdbId = Id<TmdbId>(TMDB_ID),
+            followedAt = FOLLOWED_AT.toEpochMilliseconds(),
+        )
+        gate.complete(Unit)
+        advanceUntilIdle()
+        push.join()
+    }
+
+    private suspend fun assertNextSyncSendsNoRemoval() {
+        fakeRemoteSource.removedDroppedShows() shouldBe emptyList()
+        val sourceOfNextSync = FakeLibraryRemoteDataSource()
+        activeSource = sourceOfNextSync
+        repository.syncPendingFollowedShows()
+
+        sourceOfNextSync.removedDroppedShows() shouldBe emptyList()
+        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
     }
 
     private fun countDroppedShowRows(): Long = sqlDriver.executeQuery(
