@@ -265,15 +265,10 @@ public class DefaultLibraryRepository(
         logger.debug(TAG, "Processing ${showIds.size} pending dropped show uploads")
 
         val response = source.addToDroppedShows(pendingUploads.map { it.toWatchlistShowIds() })
-        transactionRunner {
-            pendingUploads.forEach { entry ->
-                if (response is ApiResponse.Success) {
+        if (response is ApiResponse.Success) {
+            transactionRunner {
+                pendingUploads.forEach { entry ->
                     droppedShowsDao.changePendingAction(id = entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
-                }
-                if (isFollowedAgain(entry)) {
-                    val _ = droppedShowsDao.upsert(
-                        entry.copy(id = 0, pendingAction = PendingAction.DELETE),
-                    )
                 }
             }
         }
@@ -289,12 +284,6 @@ public class DefaultLibraryRepository(
             is ApiResponse.Unauthenticated -> PendingActionOutcome.BACK_OFF
             is ApiResponse.Error -> handleBatchError(action = "dropped upload", showIds = showIds, error = response)
         }
-    }
-
-    private fun isFollowedAgain(sentEntry: DroppedShowEntry): Boolean {
-        if (droppedShowsDao.getEntryWithTmdbId(sentEntry.showId) != null) return false
-        val followedEntry = followedShowsDao.entryWithTmdbId(sentEntry.showId) ?: return false
-        return followedEntry.pendingAction != PendingAction.DELETE
     }
 
     private suspend fun processPendingDroppedDeleteActions(): PendingActionOutcome {

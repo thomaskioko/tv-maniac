@@ -330,7 +330,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete the dropped show of the row id given a follow of a show whose row id differs from its TMDB id`() = runTest {
+    fun `should mark the dropped show of the row id for delete given a follow of a show whose row id differs from its TMDB id`() = runTest {
         val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
         database.droppedShowsQueries.upsert(
             showId = showId,
@@ -340,7 +340,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.addFollowedShow(HIGH_TMDB_ID)
 
-        database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull() shouldBe null
+        database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull()?.pending_action shouldBe PendingAction.DELETE.value
     }
 
     @Test
@@ -354,12 +354,12 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete the dropped show given a follow of a show whose dropped row waits for upload`() = runTest {
+    fun `should mark the dropped show for delete given a follow of a show whose dropped row waits for upload`() = runTest {
         insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.UPLOAD)
 
         repository.addFollowedShow(1L)
 
-        droppedShowsDao.getEntryWithTmdbId(1L) shouldBe null
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
         dao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
     }
 

@@ -93,8 +93,8 @@ public class DefaultFollowedShowsRepository(
     private fun restoreDroppedShow(showId: Long) {
         val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId) ?: return
         when (droppedEntry.pendingAction) {
-            PendingAction.UPLOAD -> droppedShowsDao.deleteById(droppedEntry.id)
-            PendingAction.NOTHING -> droppedShowsDao.updatePendingAction(droppedEntry.id, PendingAction.DELETE)
+            PendingAction.UPLOAD, PendingAction.NOTHING ->
+                droppedShowsDao.updatePendingAction(droppedEntry.id, PendingAction.DELETE)
             PendingAction.DELETE -> Unit
         }
     }
