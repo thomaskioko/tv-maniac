@@ -31,44 +31,35 @@ public struct CarouselView<T, Content: View>: View {
         GeometryReader { geometry in
             let itemWidth = geometry.size.width
 
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(items.indices, id: \.self) { index in
-                            content(index)
-                                .frame(width: itemWidth)
-                                .id(index)
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $scrollPosition)
-                .onChange(of: scrollPosition) { _, newValue in
-                    if let newIndex = newValue {
-                        currentIndex = newIndex
-                        notifyActiveItem()
-                    }
-                    stopAutoScroll()
-                    setupAutoScroll()
-                    onDraggingChanged?(false)
-                }
-                .onChange(of: currentIndex) { _, newValue in
-                    if scrollPosition != newValue {
-                        DispatchQueue.main.async {
-                            withAnimation(.easeOut(duration: 0.8)) {
-                                scrollPosition = newValue
-                            }
-                        }
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(items.indices, id: \.self) { index in
+                        content(index)
+                            .frame(width: itemWidth)
+                            .id(index)
                     }
                 }
-                .onAppear {
-                    scrollPosition = currentIndex
-                    snapToCurrentPage(using: proxy)
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $scrollPosition, anchor: .center)
+            .onChange(of: scrollPosition) { _, newValue in
+                if let newIndex = newValue {
+                    currentIndex = newIndex
+                    notifyActiveItem()
                 }
-                .onChange(of: scenePhase) { _, newPhase in
-                    handleScenePhaseChange(newPhase, proxy: proxy)
-                }
+                stopAutoScroll()
+                setupAutoScroll()
+                onDraggingChanged?(false)
+            }
+            .onChange(of: geometry.size.width) {
+                realignToCurrentPage()
+            }
+            .onAppear {
+                snapToCurrentPage()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                handleScenePhaseChange(newPhase)
             }
         }
         .onAppear {
@@ -80,11 +71,11 @@ public struct CarouselView<T, Content: View>: View {
         }
     }
 
-    private func handleScenePhaseChange(_ phase: ScenePhase, proxy: ScrollViewProxy) {
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .active:
             setupAutoScroll()
-            snapToCurrentPage(using: proxy)
+            realignToCurrentPage()
         case .inactive, .background:
             stopAutoScroll()
         @unknown default:
@@ -92,12 +83,25 @@ public struct CarouselView<T, Content: View>: View {
         }
     }
 
-    private func snapToCurrentPage(using proxy: ScrollViewProxy) {
-        guard items.indices.contains(currentIndex) else { return }
+    private var withoutAnimation: Transaction {
         var transaction = Transaction()
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            proxy.scrollTo(currentIndex, anchor: .center)
+        return transaction
+    }
+
+    private func snapToCurrentPage() {
+        guard items.indices.contains(currentIndex) else { return }
+        withTransaction(withoutAnimation) {
+            scrollPosition = currentIndex
+        }
+    }
+
+    private func realignToCurrentPage() {
+        withTransaction(withoutAnimation) {
+            scrollPosition = nil
+        }
+        DispatchQueue.main.async {
+            snapToCurrentPage()
         }
     }
 
@@ -109,7 +113,7 @@ public struct CarouselView<T, Content: View>: View {
             .autoconnect()
             .sink { _ in
                 withAnimation(.easeOut(duration: 0.8)) {
-                    currentIndex = (currentIndex + 1) % itemCount
+                    scrollPosition = ((scrollPosition ?? currentIndex) + 1) % itemCount
                 }
             }
     }
