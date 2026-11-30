@@ -54,6 +54,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -147,6 +148,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             formatterUtil = formatterUtil,
             syncObserver = fakeSyncObserver,
             logger = FakeLogger(),
+            syncMutex = Mutex(),
         )
     }
 

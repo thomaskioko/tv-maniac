@@ -25,6 +25,7 @@ import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsSyncLock
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.LIBRARY_SYNC
@@ -63,9 +64,8 @@ public class DefaultLibraryRepository(
     private val formatterUtil: FormatterUtil,
     private val syncObserver: SyncObserver,
     private val logger: Logger,
+    @FollowedShowsSyncLock private val syncMutex: Mutex,
 ) : LibraryRepository {
-
-    private val syncMutex = Mutex()
 
     override fun observeLibrary(
         query: String,
