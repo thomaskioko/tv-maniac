@@ -183,7 +183,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should update the open list given the user unfollows a started show and follows it again`() = runTest(testDispatcher) {
+    fun `should update the open calendar given a started show is dropped and then followed`() = runTest(testDispatcher) {
         calendarDao.upsert(calendarEntry(showId = TMDB_ID))
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
 

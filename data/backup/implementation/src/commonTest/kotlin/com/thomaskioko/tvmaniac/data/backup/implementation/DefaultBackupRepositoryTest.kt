@@ -152,6 +152,23 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include the season and episode of a show given its only data is a dropped row`() = runTest(testDispatcher) {
+        dropShow(pendingAction = PendingAction.NOTHING)
+        insertSeason(seasonNumber = 1)
+        insertEpisode(episodeNumber = 1)
+
+        val backup = repository.createBackup()
+
+        val show = backup.shows.single()
+        show.droppedAt shouldBe NOW
+        val season = show.seasons.single()
+        season.tmdbId shouldBe SEASON_ID
+        season.seasonNumber shouldBe 1L
+        season.episodes.single().tmdbId shouldBe EPISODE_ID
+        season.episodes.single().episodeNumber shouldBe 1L
+    }
+
+    @Test
     fun `should exclude a show given its only data is a dropped row waiting for delete`() = runTest(testDispatcher) {
         dropShow(pendingAction = PendingAction.DELETE)
 
@@ -338,6 +355,34 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
         )
     }
 
+    private fun insertSeason(seasonNumber: Long) {
+        database.seasonsQueries.upsert(
+            id = Id(SEASON_ID),
+            show_id = showId,
+            season_number = seasonNumber,
+            episode_count = 1,
+            title = "Season $seasonNumber",
+            overview = null,
+            image_url = null,
+        )
+    }
+
+    private fun insertEpisode(episodeNumber: Long) {
+        database.episodesQueries.upsert(
+            id = Id(EPISODE_ID),
+            season_id = Id(SEASON_ID),
+            show_id = showId,
+            title = "Episode $episodeNumber",
+            overview = "overview",
+            runtime = null,
+            vote_count = 100,
+            ratings = 8.0,
+            episode_number = episodeNumber,
+            image_url = null,
+            first_aired = null,
+        )
+    }
+
     private fun watchEpisode(season: Long, episode: Long) {
         database.watchedEpisodesQueries.upsert(
             showId,
@@ -352,6 +397,8 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     private companion object {
         private const val BREAKING_BAD_TMDB_ID = 1396L
         private const val TRAKT_ID = 1388L
+        private const val SEASON_ID = 3572L
+        private const val EPISODE_ID = 62085L
         private const val SHOW_TITLE = "Breaking Bad"
         private const val NOW = 1_700_000_000_000L
         private const val FILE_NAME = "tvmaniac-backup.json"
