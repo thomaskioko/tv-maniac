@@ -45,6 +45,7 @@ public data class BackupShow(
     val episodeNumbers: String? = null,
     val seasons: List<BackupSeason> = emptyList(),
     val followedAt: Long? = null,
+    val droppedAt: Long? = null,
     val watchStatus: String? = null,
     val rating: BackupRating? = null,
     val watchedEpisodes: List<BackupWatchedEpisode> = emptyList(),

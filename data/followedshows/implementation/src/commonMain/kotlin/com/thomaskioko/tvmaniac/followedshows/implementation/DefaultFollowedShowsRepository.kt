@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.followedshows.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
@@ -20,6 +22,7 @@ import kotlinx.coroutines.withContext
 @ContributesBinding(AppScope::class)
 public class DefaultFollowedShowsRepository(
     private val followedShowsDao: FollowedShowsDao,
+    private val droppedShowsDao: DroppedShowsDao,
     private val transactionRunner: DatabaseTransactionRunner,
     private val dateTimeProvider: DateTimeProvider,
     private val dispatchers: AppCoroutineDispatchers,
@@ -49,6 +52,7 @@ public class DefaultFollowedShowsRepository(
                     )
                     logger.debug(TAG, "Marked show $showId for upload")
                 }
+                restoreDroppedShow(showId)
             }
         }
     }
@@ -64,8 +68,34 @@ public class DefaultFollowedShowsRepository(
                         val _ = followedShowsDao.upsert(entry.copy(pendingAction = PendingAction.DELETE))
                         logger.debug(TAG, "Marked show $showId for deletion")
                     }
+                    dropShow(showId)
                 }
             }
+        }
+    }
+
+    private fun dropShow(showId: Long) {
+        if (!droppedShowsDao.hasWatchedEpisodes(showId)) return
+
+        val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId)
+        if (droppedEntry == null || droppedEntry.pendingAction == PendingAction.DELETE) {
+            val _ = droppedShowsDao.upsert(
+                DroppedShowEntry(
+                    showId = showId,
+                    droppedAt = dateTimeProvider.now(),
+                    pendingAction = PendingAction.UPLOAD,
+                ),
+            )
+            logger.debug(TAG, "Marked show $showId as dropped")
+        }
+    }
+
+    private fun restoreDroppedShow(showId: Long) {
+        val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId) ?: return
+        when (droppedEntry.pendingAction) {
+            PendingAction.UPLOAD -> droppedShowsDao.deleteById(droppedEntry.id)
+            PendingAction.NOTHING -> droppedShowsDao.updatePendingAction(droppedEntry.id, PendingAction.DELETE)
+            PendingAction.DELETE -> Unit
         }
     }
 

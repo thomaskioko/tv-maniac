@@ -112,6 +112,13 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should keep dropped shows given the user logs out`() = runTest(testDispatcher) {
+        cleaner.clearAccountData()
+
+        database.droppedShowsQueries.entryWithShowId(showIdForBreakingBad).executeAsOneOrNull().shouldNotBeNull()
+    }
+
+    @Test
     fun `should keep continue watching given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
@@ -236,6 +243,13 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should clear dropped shows given the user switches accounts`() = runTest(testDispatcher) {
+        cleaner.clearAccountAndTrackingData()
+
+        database.droppedShowsQueries.entryWithShowId(showIdForBreakingBad).executeAsOneOrNull().shouldBeNull()
+    }
+
+    @Test
     fun `should clear continue watching given the user switches accounts`() = runTest(testDispatcher) {
         cleaner.clearAccountAndTrackingData()
 
@@ -328,6 +342,12 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
             tmdbId = Id<TmdbId>(BREAKING_BAD_TMDB_ID),
             followedAt = now,
             pendingAction = PendingAction.NOTHING.value,
+        )
+
+        database.droppedShowsQueries.upsert(
+            showId = showIdForBreakingBad,
+            droppedAt = now,
+            pendingAction = PendingAction.UPLOAD.value,
         )
 
         database.continueWatchingQueries.upsert(

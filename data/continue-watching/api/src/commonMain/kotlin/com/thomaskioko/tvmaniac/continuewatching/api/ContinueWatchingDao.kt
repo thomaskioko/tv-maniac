@@ -6,6 +6,8 @@ public interface ContinueWatchingDao {
 
     public fun entries(): List<ContinueWatchingEntry>
 
+    public fun getEntriesExcludingDropped(): List<ContinueWatchingEntry>
+
     public fun entriesObservable(): Flow<List<ContinueWatchingEntry>>
 
     public fun showIdsMissingShowDetails(): List<Long>

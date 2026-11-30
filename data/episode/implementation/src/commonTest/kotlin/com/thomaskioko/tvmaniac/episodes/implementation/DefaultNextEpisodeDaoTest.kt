@@ -611,8 +611,6 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should include show given followed with watched episodes and still in continue watching`() = runTest {
-        // First branch of the WHERE clause: a row in trakt_continue_watching always keeps the
-        // show on screen. The user is mid-progress according to the server.
         followShow(showId = 1L, followedAt = watchDate)
         markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L)
 
@@ -746,6 +744,113 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
             episodes[0].watchedCount shouldBe 0
             episodes[0].totalCount shouldBe 1
         }
+    }
+
+    @Test
+    fun `should leave out a show given it is dropped with no pending action`() = runTest {
+        followShow(showId = 1L, followedAt = watchDate)
+        unfollowShow(showId = 1L)
+        dropShow(showId = 1L, pendingAction = "NOTHING")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should leave out a show given it is dropped and waits for upload`() = runTest {
+        followShow(showId = 1L, followedAt = watchDate)
+        unfollowShow(showId = 1L)
+        dropShow(showId = 1L, pendingAction = "UPLOAD")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should leave out a show given it is dropped and has no follow`() = runTest {
+        startShowWithoutFollow(showId = 1L)
+        dropShow(showId = 1L, pendingAction = "UPLOAD")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should list a show given its dropped row waits for delete`() = runTest {
+        startShowWithoutFollow(showId = 1L)
+        dropShow(showId = 1L, pendingAction = "DELETE")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
+    fun `should list a show given it is dropped and followed again`() = runTest {
+        followShow(showId = 1L, followedAt = watchDate)
+        dropShow(showId = 1L, pendingAction = "UPLOAD")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
+    fun `should list a started show given the user never followed it`() = runTest {
+        startShowWithoutFollow(showId = 1L)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
+    fun `should list a show given the user follows it after it left the list`() = runTest {
+        followShow(showId = 1L, followedAt = watchDate)
+        unfollowShow(showId = 1L)
+        dropShow(showId = 1L, pendingAction = "UPLOAD")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+
+            database.followedShowsQueries.updatePendingActionForShowId(
+                pendingAction = "UPLOAD",
+                showId = showIdByTraktId.getValue(1L),
+            )
+
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    private fun unfollowShow(showId: Long) {
+        database.followedShowsQueries.updatePendingActionForShowId(
+            pendingAction = "DELETE",
+            showId = showIdByTraktId.getValue(showId),
+        )
+    }
+
+    private fun dropShow(showId: Long, pendingAction: String) {
+        database.droppedShowsQueries.upsert(
+            showId = showIdByTraktId.getValue(showId),
+            droppedAt = watchDate,
+            pendingAction = pendingAction,
+        )
+    }
+
+    private fun startShowWithoutFollow(showId: Long) {
+        database.continueWatchingQueries.upsert(
+            showId = showIdByTraktId.getValue(showId),
+            tmdbId = Id(showId),
+            airedEpisodes = 0L,
+            completedCount = 1L,
+            lastWatchedAt = watchDate,
+            lastUpdatedAt = watchDate,
+            title = null,
+            year = null,
+        )
     }
 
     private fun followShow(showId: Long, followedAt: Long) {

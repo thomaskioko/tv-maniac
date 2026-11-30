@@ -155,6 +155,8 @@ public class DefaultBackupRepository(
     private suspend fun readShows(): List<BackupShow> = withContext(dispatchers.databaseRead) {
         val followedAt = queries.backupFollowedShows().executeAsList()
             .associate { it.tmdb_id.id to it.followed_at }
+        val droppedAt = queries.backupDroppedShows().executeAsList()
+            .associate { it.tmdb_id.id to it.dropped_at }
         val watchStatus = queries.backupWatchStatus().executeAsList()
             .associate { it.tmdb_id.id to it.status.name }
         val showRatings = queries.backupShowRatings().executeAsList()
@@ -226,6 +228,7 @@ public class DefaultBackupRepository(
                 episodeNumbers = show.episode_numbers,
                 seasons = seasonsByShow[tmdbId].orEmpty(),
                 followedAt = followedAt[tmdbId],
+                droppedAt = droppedAt[tmdbId],
                 watchStatus = watchStatus[tmdbId],
                 rating = showRatings[tmdbId],
                 watchedEpisodes = watchedEpisodes[tmdbId].orEmpty(),

@@ -176,6 +176,74 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         dao.entries().shouldBeEmpty()
     }
 
+    @Test
+    fun `should leave out a show given it is dropped with no pending action`() {
+        dao.upsert(breakingBadEntry)
+        dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "NOTHING")
+
+        dao.getEntriesExcludingDropped().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should leave out a show given it is dropped and waits for upload`() {
+        dao.upsert(breakingBadEntry)
+        followShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "DELETE")
+        dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
+
+        dao.getEntriesExcludingDropped().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should list a show given its dropped row waits for delete`() {
+        dao.upsert(breakingBadEntry)
+        dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "DELETE")
+
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+    }
+
+    @Test
+    fun `should list a show given it is dropped and followed again`() {
+        dao.upsert(breakingBadEntry)
+        followShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
+        dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
+
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+    }
+
+    @Test
+    fun `should list a started show given the user never followed it`() {
+        dao.upsert(breakingBadEntry)
+        dao.upsert(theWireEntry)
+        dropShow(tmdbId = THE_WIRE_TMDB_ID, pendingAction = "UPLOAD")
+
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+    }
+
+    @Test
+    fun `should list a dropped show given all entries are read`() {
+        dao.upsert(breakingBadEntry)
+        dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
+
+        dao.entries() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+    }
+
+    private fun followShow(tmdbId: Long, pendingAction: String) {
+        database.followedShowsQueries.upsert(
+            showId = showIdResolver.showIdForTmdbId(tmdbId) ?: error("no show for tmdb $tmdbId"),
+            tmdbId = Id<TmdbId>(tmdbId),
+            followedAt = EARLIER,
+            pendingAction = pendingAction,
+        )
+    }
+
+    private fun dropShow(tmdbId: Long, pendingAction: String) {
+        database.droppedShowsQueries.upsert(
+            showId = showIdResolver.showIdForTmdbId(tmdbId) ?: error("no show for tmdb $tmdbId"),
+            droppedAt = EARLIER,
+            pendingAction = pendingAction,
+        )
+    }
+
     private fun insertWatchedEpisode(
         tmdbId: Long,
         season: Long,

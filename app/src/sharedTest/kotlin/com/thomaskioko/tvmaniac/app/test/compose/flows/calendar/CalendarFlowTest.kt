@@ -62,8 +62,8 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
             .assertAdditionalEpisodesCountDisplayed(episodeTraktId = 73640L, expectedText = "+1 episodes")
             .clickNextWeek()
             .assertWeekLabelDisplayed("Apr 26, 2026 - May 2, 2026")
-            .assertDateHeaderDisplayed("Sunday, Apr 26, 2026")
-            .assertTextDisplayed("Game of Thrones")
+            .assertEmptyStateDisplayed()
+            .assertEpisodeCardDoesNotExist(101L)
             .assertEpisodeCardDoesNotExist(73640L)
     }
 

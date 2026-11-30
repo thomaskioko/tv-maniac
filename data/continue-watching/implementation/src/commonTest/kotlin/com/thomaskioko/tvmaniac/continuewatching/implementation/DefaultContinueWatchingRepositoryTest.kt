@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.continuewatching.implementation
 
+import com.thomaskioko.tvmaniac.continuewatching.api.ContinueWatchingEntry
 import com.thomaskioko.tvmaniac.continuewatching.testing.FakeContinueWatchingDao
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -96,6 +97,15 @@ internal class DefaultContinueWatchingRepositoryTest {
     }
 
     @Test
+    fun `should list only the shows that are not dropped given one show is dropped`() = runTest(testDispatcher) {
+        continueWatchingDao.upsert(breakingBadEntry)
+        continueWatchingDao.upsert(droppedShowEntry)
+        continueWatchingDao.setEntriesExcludingDropped(listOf(breakingBadEntry))
+
+        repository.getEntries() shouldBe listOf(breakingBadEntry)
+    }
+
+    @Test
     fun `should route to progress fetcher given useNitro false`() = runTest(testDispatcher) {
         syncDataSource.setPlaybackEpisodes(ApiResponse.Success(listOf(breakingBadPlayback)))
         syncDataSource.setShowWatchedProgress(BREAKING_BAD_ID, ApiResponse.Success(breakingBadProgress))
@@ -154,6 +164,19 @@ internal class DefaultContinueWatchingRepositoryTest {
 
 private val NOW: Instant = Instant.parse("2026-05-20T12:00:00Z")
 private const val BREAKING_BAD_ID = 1388L
+
+private val breakingBadEntry = ContinueWatchingEntry(
+    showId = BREAKING_BAD_ID,
+    tmdbId = 1396L,
+    airedEpisodes = 62L,
+    completedCount = 30L,
+    lastWatchedAt = 1L,
+    lastUpdatedAt = 1L,
+    title = "Breaking Bad",
+    year = 2008L,
+)
+
+private val droppedShowEntry = breakingBadEntry.copy(showId = 1399L, tmdbId = 1399L, title = "Game of Thrones", year = 2011L)
 
 private val breakingBadPlayback = TraktPlaybackEpisodeResponse(
     id = 100001,

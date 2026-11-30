@@ -29,6 +29,25 @@ SELECT
 FROM continue_watching
 JOIN tvshow ON tvshow.id = continue_watching.show_id;
 
+entriesExcludingDropped:
+SELECT
+    tvshow.tmdb_id AS show_id,
+    continue_watching.tmdb_id,
+    continue_watching.aired_episodes,
+    continue_watching.completed_count,
+    continue_watching.last_watched_at,
+    continue_watching.last_updated_at,
+    continue_watching.title,
+    continue_watching.year
+FROM continue_watching
+JOIN tvshow ON tvshow.id = continue_watching.show_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM dropped_shows
+    WHERE dropped_shows.show_id = continue_watching.show_id AND dropped_shows.pending_action != 'DELETE')
+  OR EXISTS (
+    SELECT 1 FROM followed_shows
+    WHERE followed_shows.show_id = continue_watching.show_id AND followed_shows.pending_action != 'DELETE');
+
 traktIdsMissingShowDetails:
 SELECT show_trakt.trakt_id
 FROM continue_watching

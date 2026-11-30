@@ -1,0 +1,43 @@
+import com.thomaskioko.tvmaniac.db.Id;
+import com.thomaskioko.tvmaniac.db.ShowId;
+
+CREATE TABLE IF NOT EXISTS dropped_shows(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    show_id INTEGER AS Id<ShowId> NOT NULL UNIQUE,
+    dropped_at INTEGER NOT NULL,
+    pending_action TEXT NOT NULL DEFAULT 'NOTHING'
+        CHECK(pending_action IN ('NOTHING', 'UPLOAD', 'DELETE'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_dropped_shows_pending_action ON dropped_shows(pending_action);
+CREATE INDEX IF NOT EXISTS idx_dropped_show_pending ON dropped_shows(show_id, pending_action);
+
+entryWithShowId:
+SELECT
+    dropped_shows.id AS dropped_id,
+    tvshow.tmdb_id AS tmdb_id,
+    dropped_shows.dropped_at,
+    dropped_shows.pending_action
+FROM dropped_shows
+INNER JOIN tvshow ON tvshow.id = dropped_shows.show_id
+WHERE dropped_shows.show_id = :showId;
+
+hasWatchedEpisodes:
+SELECT COUNT(*) > 0 FROM watched_episodes
+WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE');
+
+upsert:
+INSERT INTO dropped_shows(show_id, dropped_at, pending_action)
+VALUES(:showId, :droppedAt, :pendingAction)
+ON CONFLICT(show_id) DO UPDATE SET
+    dropped_at = excluded.dropped_at,
+    pending_action = excluded.pending_action;
+
+updatePendingAction:
+UPDATE dropped_shows SET pending_action = :pendingAction WHERE id = :id;
+
+deleteById:
+DELETE FROM dropped_shows WHERE id = ?;
+
+deleteAll:
+DELETE FROM dropped_shows;

@@ -68,6 +68,7 @@ internal class BackupImporter(
     private fun clearRestoredTables() {
         database.watchedEpisodesQueries.deleteAll()
         database.followedShowsQueries.deleteAll()
+        database.droppedShowsQueries.deleteAll()
         database.showWatchStatusQueries.deleteAll()
         database.continueWatchingQueries.deleteAll()
         database.ratingsQueries.deleteAllShowRatings()
@@ -141,6 +142,19 @@ internal class BackupImporter(
                     showId = showId,
                     tmdbId = Id(show.tmdbId),
                     followedAt = followedAt,
+                )
+            }
+        }
+
+        show.droppedAt?.let { droppedAt ->
+            when {
+                syncWithConnectedAccount -> restoreQueries.restoreDroppedShowForUpload(
+                    showId = showId,
+                    droppedAt = droppedAt,
+                )
+                else -> restoreQueries.restoreDroppedShow(
+                    showId = showId,
+                    droppedAt = droppedAt,
                 )
             }
         }

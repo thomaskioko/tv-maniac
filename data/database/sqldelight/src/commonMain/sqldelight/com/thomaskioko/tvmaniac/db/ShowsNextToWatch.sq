@@ -51,7 +51,7 @@ LIMIT 1;
 -- OR-join capped index use at show_id (cost ~ episodes x watched per show), so re-running it
 -- on every watched_episodes write took seconds on provider-synced libraries. CTEs scan each
 -- table once, scoped to continue_watching shows, with the OR split into two indexed
--- NOT EXISTS probes. Result set and ordering are identical to the view-based query.
+-- NOT EXISTS probes.
 nextEpisodesForWatchlist:
 WITH last_watched AS (
     SELECT
@@ -146,6 +146,12 @@ LEFT JOIN season AS next_season
 LEFT JOIN episode AS next_episode
     ON next_episode.season_id = next_season.id
     AND next_episode.episode_number = next_abs.next_ep_abs_number % 1000
+WHERE NOT EXISTS (
+    SELECT 1 FROM dropped_shows
+    WHERE dropped_shows.show_id = watched_show.show_id AND dropped_shows.pending_action != 'DELETE')
+  OR EXISTS (
+    SELECT 1 FROM followed_shows
+    WHERE followed_shows.show_id = watched_show.show_id AND followed_shows.pending_action != 'DELETE')
 ORDER BY COALESCE(CASE WHEN next_abs.next_ep_abs_number IS NOT NULL THEN last_watched.last_watched_at END,
                   watched_show.last_watched_at) DESC,
          next_season.season_number ASC,
