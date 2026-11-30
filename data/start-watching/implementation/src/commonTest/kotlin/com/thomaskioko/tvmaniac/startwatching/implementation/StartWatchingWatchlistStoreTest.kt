@@ -316,7 +316,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the show unfollowed given the unfollow upload finishes during the start watching pull`() =
+    fun `should keep the show unfollowed given the user unfollowed it and the follows are cleared during the start watching pull`() =
         runTest(testDispatcher) {
             insertFollowedShow(pendingAction = PendingAction.DELETE)
 
@@ -327,7 +327,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
     @Test
-    fun `should keep the show unfollowed given the library pull removes it during the start watching pull`() =
+    fun `should keep the show unfollowed given the follows are cleared during the start watching pull`() =
         runTest(testDispatcher) {
             insertFollowedShow(pendingAction = PendingAction.NOTHING)
 
