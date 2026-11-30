@@ -87,6 +87,12 @@ public class SyncLibraryInteractor(
     }
 
     private suspend fun syncLibraryAndShowDetails(params: Param, isRestoringRewatchSessions: Boolean) {
+        val watchlistChanged = params.forceRefresh ||
+            syncRepository.isAheadOf(
+                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
+                activityType = ActivityType.SHOWS_WATCHLISTED,
+            )
+
         logger.debug(TAG, "Syncing library watchlist")
         libraryRepository.syncLibrary(params.forceRefresh)
 
@@ -94,11 +100,6 @@ public class SyncLibraryInteractor(
             rewatchRepository.syncRewatchSessions()
         }
 
-        val watchlistChanged = params.forceRefresh ||
-            syncRepository.isAheadOf(
-                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
-                activityType = ActivityType.SHOWS_WATCHLISTED,
-            )
         if (watchlistChanged) {
             val followedShows = followedShowsRepository.getFollowedShows()
             logger.debug(TAG, "Syncing ${followedShows.size} followed shows")

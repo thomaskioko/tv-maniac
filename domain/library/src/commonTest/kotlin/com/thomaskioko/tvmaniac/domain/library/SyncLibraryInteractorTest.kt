@@ -21,6 +21,9 @@ import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepositor
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
+import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncRepository
+import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncTypes
+import com.thomaskioko.tvmaniac.syncactivity.api.model.ActivityType
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
@@ -56,12 +59,18 @@ class SyncLibraryInteractorTest {
     private val syncObserver = FakeSyncObserver()
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val rewatchRepository = FakeRewatchRepository()
+    private val activitySyncRepository = FakeActivitySyncRepository()
     private val syncSteps = mutableListOf<String>()
     private var libraryFails: Throwable? = null
 
     private val interactor = SyncLibraryInteractor(
         accountManager = accountManager,
-        libraryRepository = LibraryStepRecorder(library = FakeLibraryRepository(), steps = syncSteps, error = { libraryFails }),
+        libraryRepository = LibraryStepRecorder(
+            library = FakeLibraryRepository(),
+            activitySyncRepository = activitySyncRepository,
+            steps = syncSteps,
+            error = { libraryFails },
+        ),
         followedShowsRepository = followedShowsRepository,
         syncActivityInteractor = SyncActivityInteractor(
             traktActivityRepository = FakeTraktActivityRepository(),
@@ -77,7 +86,7 @@ class SyncLibraryInteractorTest {
         watchedEpisodeSyncRepository = WatchedEpisodeStepRecorder(watchedEpisodeSyncRepository, syncSteps),
         rewatchRepository = rewatchRepository,
         showDetailsRepository = showDetailsRepository,
-        syncRepository = FakeActivitySyncRepository(),
+        syncRepository = activitySyncRepository,
         datastoreRepository = FakeDatastoreRepository(),
         dateTimeProvider = FakeDateTimeProvider(),
         dispatchers = dispatchers,
@@ -277,6 +286,40 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should sync the details of the followed shows given the watchlist changed and no force refresh`() =
+        runTest(testDispatcher) {
+            followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
+            activitySyncRepository.setRemoteTimestamp(ActivityType.SHOWS_WATCHLISTED, Instant.fromEpochMilliseconds(2_000L))
+            activitySyncRepository.setCheckpoint(
+                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
+                activityType = ActivityType.SHOWS_WATCHLISTED,
+                instant = Instant.fromEpochMilliseconds(1_000L),
+            )
+
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false))
+
+            showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(7L)
+            seasonDetailsRepository.getSyncedShowIds() shouldBe listOf(7L)
+        }
+
+    @Test
+    fun `should skip the details of the followed shows given the watchlist did not change and no force refresh`() =
+        runTest(testDispatcher) {
+            followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
+            activitySyncRepository.setRemoteTimestamp(ActivityType.SHOWS_WATCHLISTED, Instant.fromEpochMilliseconds(2_000L))
+            activitySyncRepository.setCheckpoint(
+                consumerId = ActivitySyncTypes.LIBRARY_WATCHLIST,
+                activityType = ActivityType.SHOWS_WATCHLISTED,
+                instant = Instant.fromEpochMilliseconds(2_000L),
+            )
+
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false))
+
+            showDetailsRepository.fetchInvocations().shouldBeEmpty()
+            seasonDetailsRepository.getSyncedShowIds().shouldBeEmpty()
+        }
+
+    @Test
     fun `should propagate cancellation given the metadata fan-out is cancelled`() = runTest(testDispatcher) {
         followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
         showDetailsRepository.setFetchError(CancellationException("cancelled"))
@@ -329,6 +372,7 @@ class SyncLibraryInteractorTest {
 
 private class LibraryStepRecorder(
     private val library: LibraryRepository,
+    private val activitySyncRepository: ActivitySyncRepository,
     private val steps: MutableList<String>,
     private val error: () -> Throwable?,
 ) : LibraryRepository by library {
@@ -337,6 +381,7 @@ private class LibraryStepRecorder(
         steps.add("library")
         error()?.let { throw it }
         library.syncLibrary(forceRefresh)
+        activitySyncRepository.markSyncedTo(ActivitySyncTypes.LIBRARY_WATCHLIST, ActivityType.SHOWS_WATCHLISTED)
     }
 }
 
