@@ -328,6 +328,47 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         }
 
     @Test
+    fun `should send the removal at the next sync given the show is followed while the upload request is cancelled`() =
+        runTest(testDispatcher) {
+            val entered = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            activeSource = GatedDroppedShowsSource(entered = entered, gate = gate, delegate = fakeRemoteSource)
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+            insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+            val push = launch { repository.syncPendingFollowedShows() }
+            entered.await()
+            followedShowsRepository.addFollowedShow(TMDB_ID)
+            push.cancel()
+            push.join()
+
+            val sourceOfNextSync = FakeLibraryRemoteDataSource()
+            activeSource = sourceOfNextSync
+            repository.syncPendingFollowedShows()
+
+            sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
+            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+        }
+
+    @Test
+    fun `should send the removal at the next sync given the show is followed after the upload request fails`() =
+        runTest(testDispatcher) {
+            fakeRemoteSource.setAddDroppedResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+            insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+            repository.syncPendingFollowedShows()
+            followedShowsRepository.addFollowedShow(TMDB_ID)
+
+            val sourceOfNextSync = FakeLibraryRemoteDataSource()
+            activeSource = sourceOfNextSync
+            repository.syncPendingFollowedShows()
+
+            sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
+            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+        }
+
+    @Test
     fun `should keep no dropped show given the user switches account while the upload request is in progress`() =
         runTest(testDispatcher) {
             val entered = CompletableDeferred<Unit>()
