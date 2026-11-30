@@ -179,6 +179,25 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should send no error and log the watched episode sync error given the library sync is cancelled`() = runTest(testDispatcher) {
+        val watchedEpisodeError = IllegalStateException("sync failed")
+        watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)
+        libraryFails = CancellationException("cancelled")
+
+        syncObserver.errors.test {
+            val error = shouldThrow<CancellationException> {
+                interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+            }
+
+            error.message shouldBe "cancelled"
+            expectNoEvents()
+        }
+
+        logger.recordedWarnings.filter { it.throwable == watchedEpisodeError }.map { it.keys } shouldBe
+            listOf(mapOf(CrashReportKeys.SYNC to "SyncLibraryInteractor"))
+    }
+
+    @Test
     fun `should stop at once given the watched episode sync is cancelled`() = runTest(testDispatcher) {
         followedShowsRepository.setEntries(listOf(followedShow(showId = 7L)))
         watchedEpisodeSyncRepository.setWatchedShowsMissingGenres(listOf(11L))
