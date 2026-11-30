@@ -99,6 +99,7 @@ struct DiscoverFeaturedContent: View {
                 posterHeight: geometry.size.height,
                 processorHeight: CarouselConstants.fixedImageHeight
             )
+            .accessibilityLabel(item.title)
             .onTapGesture {
                 onShowClicked(item.showId)
             }
