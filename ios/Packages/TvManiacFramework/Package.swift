@@ -31,10 +31,12 @@ func frameworkPath(_ name: String) -> String {
 
 for name in ["TvManiac", "TvManiacTestTags"] where !FileManager.default.fileExists(atPath: frameworkPath(name)) {
     fatalError("""
-    Missing \(name).xcframework (fresh checkout, or ./gradlew clean removed it).
-    Build the KMP frameworks from the repo root:
-        ./scripts/build-kmp-framework.sh
-    then re-resolve packages (File > Packages > Resolve Package Versions).
+    The shared Kotlin framework is not built: \(frameworkPath(name)) is missing.
+    Xcode cannot build it, because it resolves packages before the build starts.
+    Build it once from the repo root, then reopen the project or use
+    File > Packages > Resolve Package Versions:
+        First time after cloning:      ./scripts/setup.sh
+        After ./gradlew clean:         ./scripts/build-kmp-framework.sh
     """)
 }
 

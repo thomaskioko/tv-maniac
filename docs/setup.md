@@ -19,7 +19,7 @@ After it finishes, fill in your API keys in `local.properties` (see [Credentials
 
 ```bash
 ./gradlew :app:assembleDebug          # Android
-# iOS (macOS): open ios/tv-maniac.xcodeproj in Xcode
+# iOS (macOS): open ios/tv-maniac.xcodeproj in Xcode. After ./gradlew clean, run ./scripts/build-kmp-framework.sh first.
 ```
 
 ### What it does
