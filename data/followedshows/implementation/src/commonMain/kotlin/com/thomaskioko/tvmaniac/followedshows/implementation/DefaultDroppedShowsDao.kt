@@ -54,10 +54,6 @@ public class DefaultDroppedShowsDao(
         val _ = queries.updatePendingAction(pendingAction = action.value, id = id)
     }
 
-    override fun deleteById(id: Long) {
-        val _ = queries.deleteById(id)
-    }
-
     override fun entriesWithUploadPendingAction(): List<DroppedShowEntry> =
         entriesWithPendingAction(PendingAction.UPLOAD)
 

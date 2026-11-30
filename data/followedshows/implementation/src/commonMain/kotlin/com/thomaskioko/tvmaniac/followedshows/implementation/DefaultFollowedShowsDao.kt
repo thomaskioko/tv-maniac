@@ -166,12 +166,16 @@ public class DefaultFollowedShowsDao(
         return queries.entryWithShowId(showId).executeAsOneOrNull()?.followed_id ?: 0
     }
 
-    override fun updatePendingAction(id: Long, action: PendingAction) {
-        val _ = queries.updatePendingAction(pendingAction = action.value, id = id)
+    override fun changePendingAction(id: Long, from: PendingAction, to: PendingAction) {
+        val _ = queries.changePendingAction(toPendingAction = to.value, id = id, fromPendingAction = from.value)
     }
 
     override fun deleteById(id: Long) {
         val _ = queries.deleteById(id)
+    }
+
+    override fun deleteByIdWithPendingAction(id: Long, action: PendingAction) {
+        val _ = queries.deleteByIdWithPendingAction(id = id, pendingAction = action.value)
     }
 
     override fun deleteByShowId(showId: Long) {

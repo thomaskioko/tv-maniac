@@ -20,8 +20,9 @@ public interface FollowedShowsDao {
     public fun entriesWithUploadPendingAction(): List<FollowedShowEntry>
     public fun entriesWithDeletePendingAction(): List<FollowedShowEntry>
     public fun upsert(entry: FollowedShowEntry): Long
-    public fun updatePendingAction(id: Long, action: PendingAction)
+    public fun changePendingAction(id: Long, from: PendingAction, to: PendingAction)
     public fun deleteById(id: Long)
+    public fun deleteByIdWithPendingAction(id: Long, action: PendingAction)
     public fun deleteByShowId(showId: Long)
     public fun deleteAll()
     public fun countPendingActions(): Long

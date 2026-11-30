@@ -148,7 +148,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete local entry given pending upload`() = runTest {
+    fun `should mark show for deletion given pending upload`() = runTest {
         dao.upsert(
             FollowedShowEntry(
                 showId = 1L,
@@ -160,7 +160,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
         repository.removeFollowedShow(1L)
 
         val entry = dao.entryWithTraktId(1L)
-        entry shouldBe null
+        entry?.pendingAction shouldBe PendingAction.DELETE
     }
 
     @Test

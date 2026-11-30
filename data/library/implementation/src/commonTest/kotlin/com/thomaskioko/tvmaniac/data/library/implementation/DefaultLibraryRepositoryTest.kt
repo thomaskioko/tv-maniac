@@ -271,6 +271,54 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         }
 
     @Test
+    fun `should send the removal and not follow the show again given the show is unfollowed while the upload request is in progress`() =
+        runTest(testDispatcher) {
+            val entered = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            activeSource = GatedWatchlistSource(entered = entered, gate = gate, isHoldingRemoval = false, delegate = fakeRemoteSource)
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+            val push = launch { repository.syncPendingFollowedShows() }
+            entered.await()
+            followedShowsRepository.removeFollowedShow(TMDB_ID)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            push.join()
+
+            fakeRemoteSource.removedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+
+            repository.syncLibrary(forceRefresh = true)
+
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+        }
+
+    @Test
+    fun `should send the follow at the next sync given the show is followed while the removal request is in progress`() =
+        runTest(testDispatcher) {
+            val entered = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            activeSource = GatedWatchlistSource(entered = entered, gate = gate, isHoldingRemoval = true, delegate = fakeRemoteSource)
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+
+            val push = launch { repository.syncPendingFollowedShows() }
+            entered.await()
+            followedShowsRepository.addFollowedShow(TMDB_ID)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            push.join()
+
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+
+            val sourceOfNextSync = FakeLibraryRemoteDataSource()
+            activeSource = sourceOfNextSync
+            repository.syncPendingFollowedShows()
+
+            sourceOfNextSync.addedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        }
+
+    @Test
     fun `should send the removal at the next sync given the show is followed while the upload request is in progress`() =
         runTest(testDispatcher) {
             val entered = CompletableDeferred<Unit>()
@@ -653,5 +701,49 @@ private class GatedDroppedShowsSource(
         entered.complete(Unit)
         gate.await()
         return delegate.removeFromDroppedShows(shows)
+    }
+}
+
+private class GatedWatchlistSource(
+    private val entered: CompletableDeferred<Unit>,
+    private val gate: CompletableDeferred<Unit>,
+    private val isHoldingRemoval: Boolean,
+    private val delegate: FakeLibraryRemoteDataSource,
+) : LibraryRemoteDataSource by delegate {
+
+    private val watchlist = mutableSetOf<Long>()
+    override suspend fun getLibrary(): ApiResponse<RemoteLibrary> = ApiResponse.Success(
+        RemoteLibrary(
+            followedShows = watchlist.map { tmdbId ->
+                RemoteFollowedShow(
+                    tmdbId = tmdbId,
+                    imdbId = null,
+                    providerShowId = null,
+                    provider = SyncProviderSource.TRAKT,
+                    title = "Test Show",
+                    year = 2022,
+                    followedAt = Instant.parse("2025-03-01T00:00:00Z"),
+                )
+            },
+            droppedShows = emptyList(),
+        ),
+    )
+
+    override suspend fun addToWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> {
+        if (!isHoldingRemoval) {
+            entered.complete(Unit)
+            gate.await()
+        }
+        watchlist += shows.map { it.tmdbId }
+        return delegate.addToWatchlist(shows)
+    }
+
+    override suspend fun removeFromWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> {
+        if (isHoldingRemoval) {
+            entered.complete(Unit)
+            gate.await()
+        }
+        watchlist -= shows.map { it.tmdbId }.toSet()
+        return delegate.removeFromWatchlist(shows)
     }
 }

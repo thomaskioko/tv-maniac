@@ -68,8 +68,5 @@ INSERT INTO dropped_shows(show_id, dropped_at, pending_action)
 VALUES(:showId, :droppedAt, 'NOTHING')
 ON CONFLICT(show_id) DO NOTHING;
 
-deleteById:
-DELETE FROM dropped_shows WHERE id = ?;
-
 deleteAll:
 DELETE FROM dropped_shows;

@@ -209,7 +209,7 @@ public class DefaultLibraryRepository(
                 val notFoundCount = response.body.notFoundCount
                 transactionRunner {
                     pendingUploads.forEach { entry ->
-                        followedShowsDao.updatePendingAction(entry.id, PendingAction.NOTHING)
+                        followedShowsDao.changePendingAction(id = entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
                     }
                 }
                 if (notFoundCount > 0) {
@@ -243,7 +243,7 @@ public class DefaultLibraryRepository(
                 val notFoundCount = response.body.notFoundCount
                 transactionRunner {
                     pendingDeletes.forEach { entry ->
-                        followedShowsDao.deleteById(entry.id)
+                        followedShowsDao.deleteByIdWithPendingAction(entry.id, action = PendingAction.DELETE)
                     }
                 }
                 if (notFoundCount > 0) {
