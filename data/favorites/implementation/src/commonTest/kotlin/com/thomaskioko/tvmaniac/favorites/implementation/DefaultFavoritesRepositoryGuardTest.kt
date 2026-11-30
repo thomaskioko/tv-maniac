@@ -17,9 +17,13 @@ import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResult
 import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProvidersResult
 import com.thomaskioko.tvmaniac.trakt.api.TraktUserRemoteDataSource
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktAddHiddenShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktFavoriteShowResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktHiddenItemResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktHiddenSection
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktPersonalListsResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktRemoveHiddenShowsResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktUserResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktUserStatsResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
@@ -116,6 +120,22 @@ private class TrackingTraktSource : TraktUserRemoteDataSource {
 
     override suspend fun getHiddenProgressWatched(type: String): ApiResponse<List<TraktHiddenItemResponse>> =
         ApiResponse.Unauthenticated
+
+    override suspend fun getHiddenShows(
+        section: TraktHiddenSection,
+        page: Int,
+        limit: Int,
+    ): ApiResponse<List<TraktHiddenItemResponse>> = ApiResponse.Unauthenticated
+
+    override suspend fun addHiddenShows(
+        section: TraktHiddenSection,
+        shows: List<TraktShowIds>,
+    ): ApiResponse<TraktAddHiddenShowsResponse> = ApiResponse.Unauthenticated
+
+    override suspend fun removeHiddenShows(
+        section: TraktHiddenSection,
+        shows: List<TraktShowIds>,
+    ): ApiResponse<TraktRemoveHiddenShowsResponse> = ApiResponse.Unauthenticated
 }
 
 private object NoOpTmdbDataSource : TmdbShowDetailsNetworkDataSource {

@@ -13,7 +13,9 @@ public suspend fun <T> fetchPages(
         val response = request(page, limit)
         if (response !is ApiResponse.Success) return response
         items += response.body
-        if (response.body.size < limit) return ApiResponse.Success(items)
+        val pageCount = response.pageCount
+        val isLastPage = if (pageCount != null) page >= pageCount else response.body.size < limit
+        if (isLastPage) return ApiResponse.Success(items)
         page++
     }
 }

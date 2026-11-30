@@ -112,6 +112,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Trakt.SyncLastActivities)
         mockHandler.stubEndpoint(Endpoints.Trakt.SyncWatchedShows)
         mockHandler.stubEndpoint(Endpoints.Trakt.UsersMeWatchlistShows)
+        mockHandler.stubEndpoint(Endpoints.Trakt.UsersHiddenDropped)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowDetails)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowSeasons)
         mockHandler.stubTmdbShowDetailsPattern()

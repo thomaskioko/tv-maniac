@@ -9,7 +9,7 @@ import kotlin.test.Test
 class PagingExtensionsTest {
 
     @Test
-    fun `should request every page until a short page`() = runTest {
+    fun `should request every page until a short page given the response has no page count`() = runTest {
         val requestedPages = mutableListOf<Int>()
 
         val result = fetchPages(limit = 3) { page, limit ->
@@ -23,7 +23,7 @@ class PagingExtensionsTest {
     }
 
     @Test
-    fun `should stop after one request given the first page is short`() = runTest {
+    fun `should stop after one request given the first page is short and the response has no page count`() = runTest {
         var requests = 0
 
         val result = fetchPages(limit = 3) { _, _ ->
@@ -58,5 +58,44 @@ class PagingExtensionsTest {
         }
 
         requestedPages shouldBe listOf(4)
+    }
+
+    @Test
+    fun `should request every page up to the page count given a page is short`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        val fetchedPages = fetchPages(limit = 3) { page, limit ->
+            requestedPages += page
+            val count = if (page == 2) 1 else limit
+            ApiResponse.Success(List(count) { "page$page-$it" }, pageCount = 3)
+        }
+
+        requestedPages shouldBe listOf(1, 2, 3)
+        fetchedPages.shouldBeInstanceOf<ApiResponse.Success<List<String>>>().body.size shouldBe 7
+    }
+
+    @Test
+    fun `should stop at the page count given every page is full`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        fetchPages(limit = 2) { page, limit ->
+            requestedPages += page
+            ApiResponse.Success(List(limit) { "page$page-$it" }, pageCount = 2)
+        }
+
+        requestedPages shouldBe listOf(1, 2)
+    }
+
+    @Test
+    fun `should stop at a short page given the response has no page count`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        fetchPages(limit = 2) { page, limit ->
+            requestedPages += page
+            val count = if (page == 2) 1 else limit
+            ApiResponse.Success(List(count) { "page$page-$it" })
+        }
+
+        requestedPages shouldBe listOf(1, 2)
     }
 }

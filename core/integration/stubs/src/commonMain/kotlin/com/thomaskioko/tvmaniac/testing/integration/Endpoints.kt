@@ -127,6 +127,53 @@ public object Endpoints {
             override val errorFixture: String = "trakt/users/watchlist/error.json"
         }
 
+        public object SyncWatchlistRemove : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/sync/watchlist/remove"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/sync/watchlist/remove/success.json"
+            override val errorFixture: String = "trakt/sync/watchlist/remove/error.json"
+        }
+
+        public object UsersHiddenDropped : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/users/hidden/dropped"
+            override val successFixture: String = "trakt/users/hidden/dropped/success.json"
+            override val errorFixture: String = "trakt/users/hidden/dropped/error.json"
+        }
+
+        public object UsersHiddenDroppedAdd : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/users/hidden/dropped"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/users/hidden/add/success.json"
+            override val errorFixture: String = "trakt/users/hidden/add/error.json"
+        }
+
+        public object UsersHiddenDroppedRemove : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/users/hidden/dropped/remove"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/users/hidden/remove/success.json"
+            override val errorFixture: String = "trakt/users/hidden/remove/error.json"
+        }
+
+        public object UsersHiddenCalendarAdd : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/users/hidden/calendar"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/users/hidden/add/success.json"
+            override val errorFixture: String = "trakt/users/hidden/add/error.json"
+        }
+
+        public object UsersHiddenCalendarRemove : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/users/hidden/calendar/remove"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/users/hidden/remove/success.json"
+            override val errorFixture: String = "trakt/users/hidden/remove/error.json"
+        }
+
         public object SyncLastActivities : Endpoint.Exact {
             override val host: String = HOST
             override val path: String = "/sync/last_activities"
@@ -290,6 +337,7 @@ public object Endpoints {
         public val authenticatedEndpoints: List<Endpoint> = listOf(
             UsersMe,
             UsersMeWatchlistShows,
+            UsersHiddenDropped,
             SyncLastActivities,
             SyncHistory,
             SyncWatchedShows,
@@ -608,6 +656,12 @@ public object Endpoints {
         PublicCatalog.GenresShows,
         Trakt.UsersMe,
         Trakt.UsersMeWatchlistShows,
+        Trakt.SyncWatchlistRemove,
+        Trakt.UsersHiddenDropped,
+        Trakt.UsersHiddenDroppedAdd,
+        Trakt.UsersHiddenDroppedRemove,
+        Trakt.UsersHiddenCalendarAdd,
+        Trakt.UsersHiddenCalendarRemove,
         Trakt.SyncLastActivities,
         Trakt.SyncHistory,
         Trakt.SyncWatchedShows,

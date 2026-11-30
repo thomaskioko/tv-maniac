@@ -68,3 +68,16 @@ public inline fun <T, R> ApiResponse<T>.map(transform: (T) -> R): ApiResponse<R>
     is ApiResponse.Error.NetworkFailure -> this
     is ApiResponse.Error.OfflineError -> this
 }
+
+public inline fun <T, R> ApiResponse<T>.flatMap(transform: (T) -> ApiResponse<R>): ApiResponse<R> = when (this) {
+    is ApiResponse.Success -> transform(body)
+    is ApiResponse.Unauthenticated -> this
+    is ApiResponse.Error.HttpError -> ApiResponse.Error.HttpError(
+        code = code,
+        errorBody = errorBody,
+        errorMessage = errorMessage,
+    )
+    is ApiResponse.Error.SerializationError -> this
+    is ApiResponse.Error.NetworkFailure -> this
+    is ApiResponse.Error.OfflineError -> this
+}
