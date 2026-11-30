@@ -92,43 +92,28 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
         return DefaultStartWatchingRepository(
             startWatchingStore = store,
             accountManager = fakeAccountManager,
-            dao = DefaultStartWatchingDao(database, dispatchers, FakeDateTimeProvider()),
+            dao = DefaultStartWatchingDao(
+                database = database,
+                dispatchers = dispatchers,
+                dateTimeProvider = FakeDateTimeProvider(),
+            ),
             scope = backgroundScope,
             syncLock = followedShowsSyncLock,
         )
     }
 
     @Test
-    fun `should leave the show unfollowed given the unfollow finishes while the start watching pull is running`() =
+    fun `should leave the show unfollowed given the user follows and unfollows it during the start watching pull`() =
         runTest(testDispatcher) {
-            val pullStarted = CompletableDeferred<Unit>()
-            val providerAnswers = CompletableDeferred<Unit>()
-            val source = FakeStartWatchingRemoteDataSource(
-                provider = SyncProviderSource.TRAKT,
-                planToWatchResponse = ApiResponse.Success(listOf(planToWatchShow())),
-            )
-            source.setStepWhileAnswering {
-                pullStarted.complete(Unit)
-                providerAnswers.await()
-            }
-            val repository = buildRepository(source)
+            followAndUnfollowDuringPull(forceRefresh = true)
 
-            val pull = launch { repository.syncWatchlist(forceRefresh = true) }
-            pullStarted.await()
+            followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
+        }
 
-            insertFollowedShow(pendingAction = PendingAction.DELETE)
-            val followRowId = followedShowsDao.entryWithTmdbId(TMDB_ID)?.id ?: error("Follow row is missing")
-            val unfollowUpload = launch {
-                followedShowsSyncLock.withLock {
-                    followedShowsDao.deleteByIdWithPendingAction(followRowId, PendingAction.DELETE)
-                }
-            }
-            advanceUntilIdle()
-
-            providerAnswers.complete(Unit)
-            advanceUntilIdle()
-            pull.join()
-            unfollowUpload.join()
+    @Test
+    fun `should leave the show unfollowed given the user follows and unfollows it during a pull without force refresh`() =
+        runTest(testDispatcher) {
+            followAndUnfollowDuringPull(forceRefresh = false)
 
             followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
         }
@@ -144,6 +129,37 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
         repository.syncWatchlist(forceRefresh = true)
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    private suspend fun TestScope.followAndUnfollowDuringPull(forceRefresh: Boolean) {
+        val pullStarted = CompletableDeferred<Unit>()
+        val providerAnswers = CompletableDeferred<Unit>()
+        val source = FakeStartWatchingRemoteDataSource(
+            provider = SyncProviderSource.TRAKT,
+            planToWatchResponse = ApiResponse.Success(listOf(planToWatchShow())),
+        )
+        source.setStepWhileAnswering {
+            pullStarted.complete(Unit)
+            providerAnswers.await()
+        }
+        val repository = buildRepository(source)
+
+        val pull = launch { repository.syncWatchlist(forceRefresh = forceRefresh) }
+        pullStarted.await()
+
+        insertFollowedShow(pendingAction = PendingAction.DELETE)
+        val followRowId = followedShowsDao.entryWithTmdbId(TMDB_ID)?.id ?: error("Follow row is missing")
+        val unfollowUpload = launch {
+            followedShowsSyncLock.withLock {
+                followedShowsDao.deleteByIdWithPendingAction(followRowId, PendingAction.DELETE)
+            }
+        }
+        advanceUntilIdle()
+
+        providerAnswers.complete(Unit)
+        advanceUntilIdle()
+        pull.join()
+        unfollowUpload.join()
     }
 
     private fun planToWatchShow() = RemotePlanToWatchShow(
