@@ -2,7 +2,8 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
-import com.thomaskioko.tvmaniac.data.library.model.RemoteFollowedShow
+import com.thomaskioko.tvmaniac.data.library.model.RemoteDroppedShow
+import com.thomaskioko.tvmaniac.data.library.model.RemoteLibrary
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistShowIds
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistSyncResult
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklAddToListResponse
@@ -12,11 +13,13 @@ import com.thomaskioko.tvmaniac.simkl.api.model.SimklShowEntry
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklShowIds
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklWatchedShow
 import com.thomaskioko.tvmaniac.simkl.testing.FakeSimklSyncRemoteDataSource
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Instant
 
 internal class SimklLibraryRemoteDataSourceTest {
 
@@ -44,10 +47,59 @@ internal class SimklLibraryRemoteDataSourceTest {
             ),
         )
 
-        val watchlistResponse = source.getWatchlist()
+        val libraryResponse = source.getLibrary()
 
-        val success = watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<List<RemoteFollowedShow>>>()
-        success.body.map { it.tmdbId } shouldBe listOf(1L, 2L, 3L, 4L)
+        val success = libraryResponse.shouldBeInstanceOf<ApiResponse.Success<RemoteLibrary>>()
+        success.body.followedShows.map { it.tmdbId } shouldBe listOf(1L, 2L, 3L, 4L)
+    }
+
+    @Test
+    fun `should return the shows with status dropped or notinteresting as the dropped list given the lists`() = runTest {
+        syncRemoteDataSource.setAllWatchedShows(
+            ApiResponse.Success(
+                SimklAllItemsResponse(
+                    shows = listOf(
+                        watchedShow(tmdbId = "1", status = "watching"),
+                        watchedShow(tmdbId = "5", status = "dropped", lastWatchedAt = "2025-03-01T00:00:00Z"),
+                        watchedShow(tmdbId = "6", status = "notinteresting", lastWatchedAt = "2025-03-02T00:00:00Z"),
+                    ),
+                ),
+            ),
+        )
+
+        val libraryResponse = source.getLibrary()
+
+        val success = libraryResponse.shouldBeInstanceOf<ApiResponse.Success<RemoteLibrary>>()
+        success.body.droppedShows shouldBe listOf(
+            RemoteDroppedShow(tmdbId = 5, droppedAt = Instant.parse("2025-03-01T00:00:00Z")),
+            RemoteDroppedShow(tmdbId = 6, droppedAt = Instant.parse("2025-03-02T00:00:00Z")),
+        )
+    }
+
+    @Test
+    fun `should return an empty dropped list given the library is empty`() = runTest {
+        syncRemoteDataSource.setAllWatchedShows(ApiResponse.Success(SimklAllItemsResponse()))
+
+        val libraryResponse = source.getLibrary()
+
+        val success = libraryResponse.shouldBeInstanceOf<ApiResponse.Success<RemoteLibrary>>()
+        success.body.droppedShows shouldBe emptyList()
+    }
+
+    @Test
+    fun `should send no request given a show is added to the dropped list`() = runTest {
+        val addResponse = source.addToDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
+
+        addResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>().body.notFoundCount shouldBe 0
+        syncRemoteDataSource.lastAddedToList.shouldBeNull()
+    }
+
+    @Test
+    fun `should send no request given a show is removed from the dropped list`() = runTest {
+        val removeResponse = source.removeFromDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
+
+        removeResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>().body.notFoundCount shouldBe 0
+        syncRemoteDataSource.lastAddedToList.shouldBeNull()
     }
 
     @Test
@@ -129,7 +181,8 @@ private fun addToListResponse(notFound: Int): SimklAddToListResponse = SimklAddT
     ),
 )
 
-private fun watchedShow(tmdbId: String, status: String): SimklWatchedShow = SimklWatchedShow(
+private fun watchedShow(tmdbId: String, status: String, lastWatchedAt: String? = null): SimklWatchedShow = SimklWatchedShow(
     status = status,
+    lastWatchedAt = lastWatchedAt,
     show = SimklShowEntry(ids = SimklShowIds(tmdb = tmdbId)),
 )

@@ -8,7 +8,9 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.data.library.LibraryDao
 import com.thomaskioko.tvmaniac.data.library.LibraryRemoteDataSource
 import com.thomaskioko.tvmaniac.data.library.model.LibrarySortOption
+import com.thomaskioko.tvmaniac.data.library.model.RemoteDroppedShow
 import com.thomaskioko.tvmaniac.data.library.model.RemoteFollowedShow
+import com.thomaskioko.tvmaniac.data.library.model.RemoteLibrary
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistShowIds
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistSyncResult
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -16,9 +18,12 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultDroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultFollowedShowsDao
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
@@ -27,6 +32,7 @@ import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
 import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncTypes
 import com.thomaskioko.tvmaniac.syncactivity.api.model.ActivityType
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
+import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.NetworksResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
@@ -64,12 +70,13 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
     private val fakeRequestManager = FakeRequestManagerRepository(initialRequestValid = false)
     private val fakeActivitySync = FakeActivitySyncRepository()
-    private val fakeTmdbDetailsSource = FakeTmdbShowDetailsNetworkDataSource()
+    private val fakeTmdbDetailsSource = RecordingTmdbShowDetailsSource(FakeTmdbShowDetailsNetworkDataSource())
     private val fakeTmdbShowsSource = FakeTmdbShowsNetworkDataSource()
     private val fakeFormatterUtil = FakeFormatterUtil()
 
     private lateinit var tvShowsDao: TvShowsDao
     private lateinit var followedShowsDao: FollowedShowsDao
+    private lateinit var droppedShowsDao: DroppedShowsDao
     private lateinit var libraryDao: LibraryDao
     private lateinit var showReconciler: DefaultShowReconciler
 
@@ -86,6 +93,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             showIdResolver = showIdResolver,
             dispatchers = dispatchers,
         )
+        droppedShowsDao = DefaultDroppedShowsDao(database = database, showIdResolver = showIdResolver)
         libraryDao = DefaultLibraryDao(
             database = database,
             dispatchers = dispatchers,
@@ -102,6 +110,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         activeSource = activeSource,
         tmdbDataSource = fakeTmdbDetailsSource,
         followedShowsDao = followedShowsDao,
+        droppedShowsDao = droppedShowsDao,
         libraryDao = libraryDao,
         tvShowsDao = tvShowsDao,
         requestManagerRepository = fakeRequestManager,
@@ -134,7 +143,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
                 ),
             ),
         )
-        fakeTmdbDetailsSource.setDefaultShowDetails(
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
                 buildMinimalTmdbDetailsResponse(
                     id = TMDB_ID.toInt(),
@@ -184,7 +193,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
                 ),
             ),
         )
-        fakeTmdbDetailsSource.setDefaultShowDetails(
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
                 buildMinimalTmdbDetailsResponse(
                     id = TMDB_ID.toInt(),
@@ -292,7 +301,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         fakeTmdbShowsSource.setFindShowByExternalId(
             ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "Server error"),
         )
-        fakeTmdbDetailsSource.setDefaultShowDetails(
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
                 buildMinimalTmdbDetailsResponse(
                     id = OTHER_TMDB_ID.toInt(),
@@ -355,7 +364,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
                 ),
             ),
         )
-        fakeTmdbDetailsSource.setDefaultShowDetails(
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
                 buildMinimalTmdbDetailsResponse(
                     id = TMDB_ID.toInt(),
@@ -393,7 +402,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
         traktSource.setWatchlist(listOf(watchlistShow()))
-        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
 
         store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
             awaitItem()
@@ -410,7 +419,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
         traktSource.setWatchlist(listOf(watchlistShow()))
-        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
 
         store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
             awaitItem()
@@ -427,7 +436,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
         traktSource.setWatchlist(listOf(watchlistShow()))
-        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
 
         store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
             awaitItem()
@@ -444,7 +453,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.NOTHING)
         traktSource.setWatchlist(listOf(watchlistShow()))
-        fakeTmdbDetailsSource.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
+        fakeTmdbDetailsSource.delegate.setDefaultShowDetails(ApiResponse.Success(minimalTmdbDetails()))
 
         store.stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
             awaitItem()
@@ -585,6 +594,103 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
     }
 
+    @Test
+    fun `should replace the synced dropped shows with the provider list given a pull`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertShow(tmdbId = TMDB_ID)
+        insertShow(tmdbId = OTHER_TMDB_ID)
+        insertShow(tmdbId = UNLISTED_TMDB_ID)
+        droppedShowsDao.upsert(DroppedShowEntry(showId = UNLISTED_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT))
+        traktSource.setDroppedShows(
+            listOf(
+                RemoteDroppedShow(tmdbId = TMDB_ID, droppedAt = FOLLOWED_AT),
+                RemoteDroppedShow(tmdbId = OTHER_TMDB_ID, droppedAt = FOLLOWED_AT),
+            ),
+        )
+
+        store.pull()
+
+        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().droppedAt shouldBe FOLLOWED_AT
+        droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.getEntryWithTmdbId(UNLISTED_TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should keep the dropped shows that wait for upload or removal given a pull that does not list them`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertShow(tmdbId = TMDB_ID)
+        insertShow(tmdbId = OTHER_TMDB_ID)
+        droppedShowsDao.upsert(DroppedShowEntry(showId = TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.UPLOAD))
+        droppedShowsDao.upsert(DroppedShowEntry(showId = OTHER_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.DELETE))
+
+        store.pull()
+
+        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
+    fun `should skip a dropped show given the show has no local row`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        traktSource.setDroppedShows(listOf(RemoteDroppedShow(tmdbId = UNLISTED_TMDB_ID, droppedAt = FOLLOWED_AT)))
+
+        store.pull()
+
+        droppedShowsDao.getEntryWithTmdbId(UNLISTED_TMDB_ID).shouldBeNull()
+        database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(UNLISTED_TMDB_ID)).executeAsOneOrNull().shouldBeNull()
+    }
+
+    @Test
+    fun `should not request show details given the provider lists a dropped show`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertShow(tmdbId = OTHER_TMDB_ID)
+        traktSource.setDroppedShows(listOf(RemoteDroppedShow(tmdbId = OTHER_TMDB_ID, droppedAt = FOLLOWED_AT)))
+
+        store.pull()
+
+        fakeTmdbDetailsSource.requestedIds() shouldBe emptyList()
+    }
+
+    @Test
+    fun `should delete the followed show given the trakt library pull lists a show with a watched episode as dropped`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        insertFollowedShow(tmdbId = TMDB_ID)
+        insertWatchedEpisode(tmdbId = TMDB_ID)
+        traktSource.setDroppedShows(listOf(RemoteDroppedShow(tmdbId = TMDB_ID, droppedAt = FOLLOWED_AT)))
+
+        store.pull()
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
+        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    private suspend fun LibraryStore.pull() {
+        stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    private fun insertShow(tmdbId: Long) {
+        database.tvShowQueries.upsert(
+            tmdb_id = Id<TmdbId>(tmdbId),
+            name = SHOW_TITLE,
+            overview = "",
+            language = null,
+            year = null,
+            ratings = 0.0,
+            vote_count = 0,
+            genres = null,
+            status = null,
+            episode_numbers = null,
+            season_numbers = null,
+            poster_path = null,
+            backdrop_path = null,
+        )
+        showIdForTraktId(traktId = tmdbId + TRAKT_ID, tmdbId = tmdbId)
+    }
+
     private fun watchlistShow(): RemoteFollowedShow = RemoteFollowedShow(
         tmdbId = TMDB_ID,
         imdbId = IMDB_ID,
@@ -665,19 +771,44 @@ private class FakeLibrarySource(
 ) : LibraryRemoteDataSource {
 
     private var watchlistShows: List<RemoteFollowedShow> = emptyList()
+    private var droppedShows: List<RemoteDroppedShow> = emptyList()
 
     fun setWatchlist(shows: List<RemoteFollowedShow>) {
         watchlistShows = shows
     }
 
-    override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> =
-        ApiResponse.Success(watchlistShows)
+    fun setDroppedShows(shows: List<RemoteDroppedShow>) {
+        droppedShows = shows
+    }
+
+    override suspend fun getLibrary(): ApiResponse<RemoteLibrary> =
+        ApiResponse.Success(RemoteLibrary(followedShows = watchlistShows, droppedShows = droppedShows))
 
     override suspend fun addToWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
         ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
 
     override suspend fun removeFromWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
         ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
+
+    override suspend fun addToDroppedShows(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
+        ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
+
+    override suspend fun removeFromDroppedShows(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
+        ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
+}
+
+private class RecordingTmdbShowDetailsSource(
+    val delegate: FakeTmdbShowDetailsNetworkDataSource,
+) : TmdbShowDetailsNetworkDataSource by delegate {
+
+    private val requestedIds = mutableListOf<Long>()
+
+    fun requestedIds(): List<Long> = requestedIds
+
+    override suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse> {
+        requestedIds += id
+        return delegate.getShowDetails(id)
+    }
 }
 
 private fun buildMinimalTmdbDetailsResponse(

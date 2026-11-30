@@ -30,8 +30,15 @@ A provider that has no request for an operation still implements the interface. 
 request that removes a show from the watchlist and keeps its watch history:
 `POST /sync/history/remove` also deletes the watch history. So
 `SimklLibraryRemoteDataSource.removeFromWatchlist` moves the show to the `dropped` list with
-`POST /sync/add-to-list`. `getWatchlist` keeps only the shows in the `plantowatch`, `watching`,
-`hold`, and `completed` lists, so a show in the `dropped` list is not in the library.
+`POST /sync/add-to-list`. `getLibrary` returns the shows in the `plantowatch`, `watching`, `hold`, and
+`completed` lists as `followedShows`, and the shows in the `dropped` and `notinteresting` lists as
+`droppedShows`, so a show in the `dropped` list is not a followed show.
+
+The `dropped` list has its own operations, `addToDroppedShows` and `removeFromDroppedShows`. Trakt
+sends `POST users/hidden/dropped` and `POST users/hidden/calendar` (or their `remove` requests) and
+reads the list with `GET users/hidden/dropped`. Simkl sends no request, because the unfollow already
+moves the show to `dropped`. A complete Trakt pull deletes the follow of a show on the `dropped` list,
+also when the show has a watched episode.
 
 Trakt takes a show off the watchlist when the user watches one episode of it. Simkl keeps the show on
 its list. `LibraryRemoteDataSource.isRemovingShowWhenEpisodeWatched` tells `LibraryStore` which case it

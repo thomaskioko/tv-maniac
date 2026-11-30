@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.flatMap
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -80,6 +81,27 @@ class ApiResponseExtensionsTest {
     fun `should keep the page count given a response is mapped`() {
         ApiResponse.Success(body = 2, pageCount = 4).map { value -> value * 2 } shouldBe
             ApiResponse.Success(body = 4, pageCount = 4)
+    }
+
+    @Test
+    fun `should return the next response given the first response is a success`() = runTest {
+        val nextResponse = ApiResponse.Success(body = 2).flatMap { value -> ApiResponse.Success(value * 3) }
+
+        nextResponse shouldBe ApiResponse.Success(body = 6)
+    }
+
+    @Test
+    fun `should return the first failure without the next request given the first response fails`() = runTest {
+        var requests = 0
+        val failure = ApiResponse.Error.HttpError<Int>(code = 500, errorBody = null, errorMessage = null)
+
+        val failedResponse = failure.flatMap { value ->
+            requests++
+            ApiResponse.Success(value)
+        }
+
+        failedResponse shouldBe ApiResponse.Error.HttpError<Int>(code = 500, errorBody = null, errorMessage = null)
+        requests shouldBe 0
     }
 
     @Test

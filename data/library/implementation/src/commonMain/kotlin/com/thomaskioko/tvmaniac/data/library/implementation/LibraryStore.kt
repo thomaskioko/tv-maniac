@@ -9,9 +9,12 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.library.LibraryDao
 import com.thomaskioko.tvmaniac.data.library.LibraryRemoteDataSource
 import com.thomaskioko.tvmaniac.data.library.model.LibrarySortOption
+import com.thomaskioko.tvmaniac.data.library.model.RemoteDroppedShow
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -45,6 +48,7 @@ public class LibraryStore(
     private val activeSource: () -> LibraryRemoteDataSource?,
     private val tmdbDataSource: TmdbShowDetailsNetworkDataSource,
     private val followedShowsDao: FollowedShowsDao,
+    private val droppedShowsDao: DroppedShowsDao,
     private val libraryDao: LibraryDao,
     private val tvShowsDao: TvShowsDao,
     private val requestManagerRepository: RequestManagerRepository,
@@ -58,8 +62,8 @@ public class LibraryStore(
         coroutineScope {
             val source = activeSource()
                 ?: throw AuthenticationException("No active sync provider")
-            val lookups = source.getWatchlist()
-                .getOrThrow()
+            val library = source.getLibrary().getOrThrow()
+            val lookups = library.followedShows
                 .map { watchlistShow ->
                     async {
                         val (outcome, _) = showReconciler.reconcile(
@@ -103,6 +107,7 @@ public class LibraryStore(
                 .awaitAll()
             LibraryPull(
                 shows = lookups.mapNotNull { (_, resolvedShow) -> resolvedShow },
+                droppedShows = library.droppedShows,
                 isComplete = lookups.none { (outcome, _) -> outcome is ShowResolveOutcome.Failed },
                 isRemovingShowWhenEpisodeWatched = source.isRemovingShowWhenEpisodeWatched,
             )
@@ -110,8 +115,9 @@ public class LibraryStore(
     },
     sourceOfTruth = SourceOfTruth.of(
         reader = { _: LibrarySortOption -> followedShowsDao.entriesObservable() },
-        writer = { _: LibrarySortOption, (response, isComplete, isRemovingShowWhenEpisodeWatched): LibraryPull ->
+        writer = { _: LibrarySortOption, (response, droppedShows, isComplete, isRemovingShowWhenEpisodeWatched): LibraryPull ->
             val networkTmdbIds = response.map { it.tmdbId }.toSet()
+            val droppedTmdbIds = droppedShows.map { it.tmdbId }.toSet()
             val tmdbIdsToKeep = if (isComplete && isRemovingShowWhenEpisodeWatched) {
                 val isAwaitingWatchedHistory = syncRepository.isAheadOf(
                     consumerId = ActivitySyncTypes.BULK_WATCHED_EPISODES,
@@ -119,7 +125,7 @@ public class LibraryStore(
                 )
                 followedShowsDao.entriesWithNoPendingAction()
                     .map { it.showId }
-                    .filter { it !in networkTmdbIds && (isAwaitingWatchedHistory || libraryDao.hasWatchedEpisode(it)) }
+                    .filter { it !in networkTmdbIds && it !in droppedTmdbIds && (isAwaitingWatchedHistory || libraryDao.hasWatchedEpisode(it)) }
                     .toSet()
             } else {
                 emptySet()
@@ -141,6 +147,10 @@ public class LibraryStore(
                         val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
                     }
                 }
+
+                droppedShowsDao.replaceEntriesWithNoPendingAction(
+                    droppedShows.map { DroppedShowEntry(showId = it.tmdbId, droppedAt = it.droppedAt) },
+                )
 
                 if (isComplete) {
                     currentEntries.forEach { localEntry ->
@@ -182,6 +192,7 @@ public class LibraryStore(
 
 private data class LibraryPull(
     val shows: List<ResolvedFollowedShow>,
+    val droppedShows: List<RemoteDroppedShow>,
     val isComplete: Boolean,
     val isRemovingShowWhenEpisodeWatched: Boolean,
 )

@@ -59,4 +59,43 @@ class PagingExtensionsTest {
 
         requestedPages shouldBe listOf(4)
     }
+
+    @Test
+    fun `should request every page up to the page count given a page is short`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        val fetchedPages = fetchPages(limit = 3) { page, limit ->
+            requestedPages += page
+            val count = if (page == 2) 1 else limit
+            ApiResponse.Success(List(count) { "page$page-$it" }, pageCount = 3)
+        }
+
+        requestedPages shouldBe listOf(1, 2, 3)
+        fetchedPages.shouldBeInstanceOf<ApiResponse.Success<List<String>>>().body.size shouldBe 7
+    }
+
+    @Test
+    fun `should stop at the page count given every page is full`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        fetchPages(limit = 2) { page, limit ->
+            requestedPages += page
+            ApiResponse.Success(List(limit) { "page$page-$it" }, pageCount = 2)
+        }
+
+        requestedPages shouldBe listOf(1, 2)
+    }
+
+    @Test
+    fun `should stop at a short page given the response has no page count`() = runTest {
+        val requestedPages = mutableListOf<Int>()
+
+        fetchPages(limit = 2) { page, limit ->
+            requestedPages += page
+            val count = if (page == 2) 1 else limit
+            ApiResponse.Success(List(count) { "page$page-$it" })
+        }
+
+        requestedPages shouldBe listOf(1, 2)
+    }
 }

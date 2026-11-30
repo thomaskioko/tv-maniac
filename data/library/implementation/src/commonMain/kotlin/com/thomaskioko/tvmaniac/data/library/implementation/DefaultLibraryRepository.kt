@@ -21,6 +21,8 @@ import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.LibraryShows
 import com.thomaskioko.tvmaniac.db.WatchProviders
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
+import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -53,6 +55,7 @@ public class DefaultLibraryRepository(
     private val libraryStore: LibraryStore,
     private val datastoreRepository: DatastoreRepository,
     private val followedShowsDao: FollowedShowsDao,
+    private val droppedShowsDao: DroppedShowsDao,
     private val activeSource: () -> LibraryRemoteDataSource?,
     private val accountManager: AccountManager,
     private val requestManagerRepository: RequestManagerRepository,
@@ -179,6 +182,8 @@ public class DefaultLibraryRepository(
     private suspend fun flushPendingFollowActions(): PendingActionOutcome {
         if (processPendingUploadActions() == PendingActionOutcome.BACK_OFF) return PendingActionOutcome.BACK_OFF
         if (processPendingDeleteActions() == PendingActionOutcome.BACK_OFF) return PendingActionOutcome.BACK_OFF
+        if (processPendingDroppedUploadActions() == PendingActionOutcome.BACK_OFF) return PendingActionOutcome.BACK_OFF
+        if (processPendingDroppedDeleteActions() == PendingActionOutcome.BACK_OFF) return PendingActionOutcome.BACK_OFF
         return PendingActionOutcome.CONTINUE
     }
 
@@ -188,7 +193,8 @@ public class DefaultLibraryRepository(
             threshold = expiry,
         )
 
-    override suspend fun countPendingFollowedShows(): Long = followedShowsDao.countPendingActions()
+    override suspend fun countPendingFollowedShows(): Long =
+        followedShowsDao.countPendingActions() + droppedShowsDao.countPendingActions()
 
     private suspend fun processPendingUploadActions(): PendingActionOutcome {
         val pendingUploads = followedShowsDao.entriesWithUploadPendingAction()
@@ -247,6 +253,58 @@ public class DefaultLibraryRepository(
             }
             is ApiResponse.Unauthenticated -> PendingActionOutcome.BACK_OFF
             is ApiResponse.Error -> handleBatchError(action = "delete", showIds = showIds, error = response)
+        }
+    }
+
+    private suspend fun processPendingDroppedUploadActions(): PendingActionOutcome {
+        val pendingUploads = droppedShowsDao.entriesWithUploadPendingAction()
+        if (pendingUploads.isEmpty()) return PendingActionOutcome.CONTINUE
+
+        val source = activeSource() ?: return PendingActionOutcome.BACK_OFF
+        val showIds = pendingUploads.map { it.showId }
+        logger.debug(TAG, "Processing ${showIds.size} pending dropped show uploads")
+
+        return when (val response = source.addToDroppedShows(pendingUploads.map { it.toWatchlistShowIds() })) {
+            is ApiResponse.Success -> {
+                transactionRunner {
+                    pendingUploads.forEach { entry ->
+                        droppedShowsDao.changePendingAction(entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
+                    }
+                }
+                val notFoundCount = response.body.notFoundCount
+                if (notFoundCount > 0) {
+                    logger.debug(TAG, "Provider did not find $notFoundCount ids on dropped show upload (not_found)")
+                }
+                PendingActionOutcome.CONTINUE
+            }
+            is ApiResponse.Unauthenticated -> PendingActionOutcome.BACK_OFF
+            is ApiResponse.Error -> handleBatchError(action = "dropped upload", showIds = showIds, error = response)
+        }
+    }
+
+    private suspend fun processPendingDroppedDeleteActions(): PendingActionOutcome {
+        val pendingDeletes = droppedShowsDao.entriesWithDeletePendingAction()
+        if (pendingDeletes.isEmpty()) return PendingActionOutcome.CONTINUE
+
+        val source = activeSource() ?: return PendingActionOutcome.BACK_OFF
+        val showIds = pendingDeletes.map { it.showId }
+        logger.debug(TAG, "Processing ${showIds.size} pending dropped show deletes")
+
+        return when (val response = source.removeFromDroppedShows(pendingDeletes.map { it.toWatchlistShowIds() })) {
+            is ApiResponse.Success -> {
+                transactionRunner {
+                    pendingDeletes.forEach { entry ->
+                        droppedShowsDao.deleteByIdWithPendingAction(entry.id, action = PendingAction.DELETE)
+                    }
+                }
+                val notFoundCount = response.body.notFoundCount
+                if (notFoundCount > 0) {
+                    logger.debug(TAG, "Cleared $notFoundCount unknown ids on dropped show delete (not_found)")
+                }
+                PendingActionOutcome.CONTINUE
+            }
+            is ApiResponse.Unauthenticated -> PendingActionOutcome.BACK_OFF
+            is ApiResponse.Error -> handleBatchError(action = "dropped delete", showIds = showIds, error = response)
         }
     }
 
@@ -314,6 +372,12 @@ public class DefaultLibraryRepository(
 }
 
 private fun FollowedShowEntry.toWatchlistShowIds(): WatchlistShowIds = WatchlistShowIds(
+    tmdbId = showId,
+    traktId = traktId,
+    simklId = simklId,
+)
+
+private fun DroppedShowEntry.toWatchlistShowIds(): WatchlistShowIds = WatchlistShowIds(
     tmdbId = showId,
     traktId = traktId,
     simklId = simklId,

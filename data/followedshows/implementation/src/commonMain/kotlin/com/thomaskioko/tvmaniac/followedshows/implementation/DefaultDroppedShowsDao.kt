@@ -58,7 +58,47 @@ public class DefaultDroppedShowsDao(
         val _ = queries.deleteById(id)
     }
 
+    override fun entriesWithUploadPendingAction(): List<DroppedShowEntry> =
+        entriesWithPendingAction(PendingAction.UPLOAD)
+
+    override fun entriesWithDeletePendingAction(): List<DroppedShowEntry> =
+        entriesWithPendingAction(PendingAction.DELETE)
+
+    override fun countPendingActions(): Long = queries.countEntriesWithPendingAction().executeAsOne()
+
+    override fun changePendingAction(id: Long, from: PendingAction, to: PendingAction) {
+        val _ = queries.changePendingAction(toPendingAction = to.value, id = id, fromPendingAction = from.value)
+    }
+
+    override fun deleteByIdWithPendingAction(id: Long, action: PendingAction) {
+        val _ = queries.deleteByIdWithPendingAction(id = id, pendingAction = action.value)
+    }
+
+    override fun replaceEntriesWithNoPendingAction(entries: List<DroppedShowEntry>) {
+        queries.transaction {
+            queries.deleteEntriesWithNoPendingAction()
+            entries.forEach { entry ->
+                val showId = showIdResolver.showIdForTmdbId(entry.showId) ?: return@forEach
+                queries.insertIfAbsent(showId = showId, droppedAt = entry.droppedAt.toEpochMilliseconds())
+            }
+        }
+    }
+
     override fun deleteAll() {
         queries.deleteAll()
     }
+
+    private fun entriesWithPendingAction(action: PendingAction): List<DroppedShowEntry> =
+        queries.entriesWithPendingAction(action.value)
+            .executeAsList()
+            .map {
+                DroppedShowEntry(
+                    id = it.dropped_id,
+                    showId = it.tmdb_id.id,
+                    traktId = it.trakt_id,
+                    simklId = it.simkl_id,
+                    droppedAt = Instant.fromEpochMilliseconds(it.dropped_at),
+                    pendingAction = PendingAction.fromValue(it.pending_action),
+                )
+            }
 }

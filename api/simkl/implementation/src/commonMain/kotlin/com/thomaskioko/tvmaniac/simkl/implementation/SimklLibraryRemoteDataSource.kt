@@ -4,7 +4,9 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
 import com.thomaskioko.tvmaniac.data.library.LibraryRemoteDataSource
+import com.thomaskioko.tvmaniac.data.library.model.RemoteDroppedShow
 import com.thomaskioko.tvmaniac.data.library.model.RemoteFollowedShow
+import com.thomaskioko.tvmaniac.data.library.model.RemoteLibrary
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistShowIds
 import com.thomaskioko.tvmaniac.data.library.model.WatchlistSyncResult
 import com.thomaskioko.tvmaniac.simkl.api.SimklSyncRemoteDataSource
@@ -28,12 +30,17 @@ public class SimklLibraryRemoteDataSource(
 
     override val isRemovingShowWhenEpisodeWatched: Boolean = false
 
-    override suspend fun getWatchlist(): ApiResponse<List<RemoteFollowedShow>> =
+    override suspend fun getLibrary(): ApiResponse<RemoteLibrary> =
         syncRemoteDataSource.getAllWatchedShows()
             .map { response ->
-                response.shows
-                    .filter { it.status in TRACKED_STATUSES }
-                    .map { it.toRemoteFollowedShow() }
+                RemoteLibrary(
+                    followedShows = response.shows
+                        .filter { it.status in TRACKED_STATUSES }
+                        .map { it.toRemoteFollowedShow() },
+                    droppedShows = response.shows
+                        .filter { it.status in DROPPED_STATUSES }
+                        .mapNotNull { it.toRemoteDroppedShow() },
+                )
             }
 
     override suspend fun addToWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
@@ -41,6 +48,12 @@ public class SimklLibraryRemoteDataSource(
 
     override suspend fun removeFromWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
         moveToList(shows = shows, status = SimklListStatus.DROPPED)
+
+    override suspend fun addToDroppedShows(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
+        ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
+
+    override suspend fun removeFromDroppedShows(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
+        ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0))
 
     private suspend fun moveToList(
         shows: List<WatchlistShowIds>,
@@ -61,6 +74,7 @@ public class SimklLibraryRemoteDataSource(
 
     private companion object {
         private val TRACKED_STATUSES = setOf("plantowatch", "watching", "hold", "completed")
+        private val DROPPED_STATUSES = setOf("dropped", "notinteresting")
     }
 }
 
@@ -71,6 +85,13 @@ private fun SimklWatchedShow.toRemoteFollowedShow(): RemoteFollowedShow = Remote
     provider = SyncProviderSource.SIMKL,
     title = show.title ?: "",
     year = show.year,
-    followedAt = lastWatchedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
-        ?: Instant.fromEpochSeconds(0),
+    followedAt = lastWatchedAtOrEpoch(),
 )
+
+private fun SimklWatchedShow.toRemoteDroppedShow(): RemoteDroppedShow? {
+    val tmdbId = show.ids.tmdb?.toLongOrNull() ?: return null
+    return RemoteDroppedShow(tmdbId = tmdbId, droppedAt = lastWatchedAtOrEpoch())
+}
+
+private fun SimklWatchedShow.lastWatchedAtOrEpoch(): Instant =
+    lastWatchedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.fromEpochSeconds(0)
