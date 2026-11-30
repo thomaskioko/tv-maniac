@@ -27,7 +27,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     fun `should map show metadata and episodes given getAllWatchedShows returns watched show`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches shouldHaveSize 1
         val batch = batches.first()
@@ -45,19 +45,26 @@ internal class SimklEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should return empty list given getAllWatchedShows is called with page greater than one`() = runTest {
+    fun `should report one page given Simkl returns watched shows`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE))
 
-        val batches = dataSource.getAllWatchedShows(page = 2, limit = 100)
+        dataSource.getAllWatchedShows(page = 1, limit = 100).pageCount shouldBe 1
+    }
+
+    @Test
+    fun `should return a page with no shows given the second page is requested`() = runTest {
+        fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE))
+
+        val batches = dataSource.getAllWatchedShows(page = 2, limit = 100).shows
 
         batches.shouldBeEmpty()
     }
 
     @Test
-    fun `should return empty list given getAllWatchedShows returns unauthenticated`() = runTest {
+    fun `should return a page with no shows given Simkl is not signed in`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Unauthenticated)
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches.shouldBeEmpty()
     }
@@ -66,7 +73,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     fun `should skip episodes with null watched_at given show has episodes missing timestamps`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE_NULL_WATCHED_AT))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches shouldHaveSize 1
         batches.first().episodes.shouldBeEmpty()
@@ -76,7 +83,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     fun `should use tmdb id zero for showId given show has no tmdb id`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE_NO_TMDB))
 
-        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100)
+        val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches shouldHaveSize 1
         val batch = batches.first()
@@ -184,7 +191,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     fun `should read back as the unknown sentinel given a pulled timestamp is the documented placeholder`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE_PLACEHOLDER_WATCHED_AT))
 
-        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).single().episodes.single()
+        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).shows.single().episodes.single()
 
         episode.watchedAt shouldBe WatchedDate.UNKNOWN
     }
@@ -193,7 +200,7 @@ internal class SimklEpisodeWatchesDataSourceTest {
     fun `should read back as the unknown sentinel given a pulled timestamp predates the year 2000`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Success(SIMKL_RESPONSE_1999_WATCHED_AT))
 
-        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).single().episodes.single()
+        val episode = dataSource.getAllWatchedShows(page = 1, limit = 100).shows.single().episodes.single()
 
         episode.watchedAt shouldBe WatchedDate.UNKNOWN
     }

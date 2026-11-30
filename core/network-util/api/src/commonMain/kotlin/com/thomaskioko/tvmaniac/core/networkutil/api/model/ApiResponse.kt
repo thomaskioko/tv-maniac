@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.model
 
 public sealed class ApiResponse<out T> {
-    public data class Success<T>(val body: T) : ApiResponse<T>()
+    public data class Success<T>(val body: T, val pageCount: Int? = null) : ApiResponse<T>()
     public data object Unauthenticated : ApiResponse<Nothing>()
 
     public sealed class Error<E> : ApiResponse<E>() {
@@ -57,7 +57,7 @@ public fun <T> ApiResponse<T>.getOrNull(): T? = when (this) {
  * error and unauthenticated cases.
  */
 public inline fun <T, R> ApiResponse<T>.map(transform: (T) -> R): ApiResponse<R> = when (this) {
-    is ApiResponse.Success -> ApiResponse.Success(transform(body))
+    is ApiResponse.Success -> ApiResponse.Success(transform(body), pageCount)
     is ApiResponse.Unauthenticated -> this
     is ApiResponse.Error.HttpError -> ApiResponse.Error.HttpError(
         code = code,

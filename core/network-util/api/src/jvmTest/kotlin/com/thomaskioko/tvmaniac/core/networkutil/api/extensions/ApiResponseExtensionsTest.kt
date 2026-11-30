@@ -55,6 +55,34 @@ class ApiResponseExtensionsTest {
     }
 
     @Test
+    fun `should return the page count given the response has the page count header`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = loadJson("success_response.json"),
+                status = HttpStatusCode.OK,
+                headers = headersOf(
+                    HttpHeaders.ContentType to listOf("application/json"),
+                    "X-Pagination-Page-Count" to listOf("4"),
+                ),
+            )
+        }
+        val client = createClient(engine)
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Get
+        }
+
+        response.shouldBeInstanceOf<ApiResponse.Success<JsonObject>>().pageCount shouldBe 4
+    }
+
+    @Test
+    fun `should keep the page count given a response is mapped`() {
+        ApiResponse.Success(body = 2, pageCount = 4).map { value -> value * 2 } shouldBe
+            ApiResponse.Success(body = 4, pageCount = 4)
+    }
+
+    @Test
     fun `should return HttpError given client error response`() = runTest {
         val engine = MockEngine { _ ->
             respondError(

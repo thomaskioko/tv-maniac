@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowBatch
 import com.thomaskioko.tvmaniac.episodes.api.WatchedShowMetadata
+import com.thomaskioko.tvmaniac.episodes.api.WatchedShowsPage
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.trakt.api.TraktEpisodeHistoryRemoteDataSource
@@ -53,39 +54,47 @@ public class TraktEpisodeWatchesDataSource(
         }
     }
 
-    override suspend fun getAllWatchedShows(page: Int, limit: Int): List<WatchedShowBatch> {
+    override suspend fun getAllWatchedShows(page: Int, limit: Int): WatchedShowsPage<WatchedShowBatch> {
         val response = syncRemoteDataSource.getWatchedShows(
             page = page,
             limit = limit,
             extended = "progress",
         )
         return when (response) {
-            is ApiResponse.Success -> response.body.mapNotNull { it.toBatch() }
-            is ApiResponse.Unauthenticated -> emptyList()
+            is ApiResponse.Success -> WatchedShowsPage(
+                shows = response.body.mapNotNull { it.toBatch() },
+                providerShowCount = response.body.size,
+                pageCount = response.pageCount,
+            )
+            is ApiResponse.Unauthenticated -> WatchedShowsPage(shows = emptyList())
             is ApiResponse.Error -> throw BulkWatchedShowsFetchException(
                 "Bulk watched-shows fetch failed for page=$page",
             )
         }
     }
 
-    override suspend fun getWatchedShowMetadata(page: Int, limit: Int): List<WatchedShowMetadata> {
+    override suspend fun getWatchedShowMetadata(page: Int, limit: Int): WatchedShowsPage<WatchedShowMetadata> {
         val response = syncRemoteDataSource.getWatchedShows(
             page = page,
             limit = limit,
             extended = "full",
         )
         return when (response) {
-            is ApiResponse.Success -> response.body.mapNotNull { entry ->
-                val tmdbId = entry.show.ids.tmdb ?: return@mapNotNull null
-                WatchedShowMetadata(
-                    tmdbId = tmdbId,
-                    runtimeMinutes = entry.show.runtime,
-                    year = entry.show.year?.toString(),
-                    genres = entry.show.genres?.takeIf { it.isNotEmpty() },
-                )
-            }
-            is ApiResponse.Unauthenticated -> emptyList()
-            is ApiResponse.Error -> emptyList()
+            is ApiResponse.Success -> WatchedShowsPage(
+                shows = response.body.mapNotNull { entry ->
+                    val tmdbId = entry.show.ids.tmdb ?: return@mapNotNull null
+                    WatchedShowMetadata(
+                        tmdbId = tmdbId,
+                        runtimeMinutes = entry.show.runtime,
+                        year = entry.show.year?.toString(),
+                        genres = entry.show.genres?.takeIf { it.isNotEmpty() },
+                    )
+                },
+                providerShowCount = response.body.size,
+                pageCount = response.pageCount,
+            )
+            is ApiResponse.Unauthenticated -> WatchedShowsPage(shows = emptyList())
+            is ApiResponse.Error -> WatchedShowsPage(shows = emptyList())
         }
     }
 
