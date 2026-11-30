@@ -356,7 +356,7 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the action given the row changed after it was read`() {
+    fun `should keep the unfollow given the show is unfollowed while the upload request is in progress`() {
         val id = dao.upsert(
             FollowedShowEntry(
                 showId = 1L,
@@ -393,7 +393,7 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the row given it changed after it was read`() {
+    fun `should keep the follow given the show is followed while the removal request is in progress`() {
         val id = dao.upsert(
             FollowedShowEntry(
                 showId = 1L,

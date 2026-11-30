@@ -83,8 +83,9 @@ public class StartWatchingWatchlistStore(
         reader = { _: Unit -> followedShowsDao.entriesObservable() },
         writer = { _: Unit, (response, followedShowIdsBeforeRequest): StartWatchingPull ->
             transactionRunner {
-                val unfollowedTmdbIds = followedShowsDao.entriesWithDeletePendingAction().map { it.showId }.toSet()
-                val removedDuringPullTmdbIds = followedShowIdsBeforeRequest - followedShowsDao.entries().map { it.showId }.toSet()
+                val storedEntries = followedShowsDao.entries()
+                val pendingTmdbIds = storedEntries.filter { it.pendingAction != PendingAction.NOTHING }.map { it.showId }.toSet()
+                val removedDuringPullTmdbIds = followedShowIdsBeforeRequest - storedEntries.map { it.showId }.toSet()
 
                 response.forEach { item ->
                     tvShowsDao.upsertMerging(
@@ -94,7 +95,7 @@ public class StartWatchingWatchlistStore(
                         ),
                     )
 
-                    if (item.resolvedTmdbId !in unfollowedTmdbIds && item.resolvedTmdbId !in removedDuringPullTmdbIds) {
+                    if (item.resolvedTmdbId !in pendingTmdbIds && item.resolvedTmdbId !in removedDuringPullTmdbIds) {
                         val _ = followedShowsDao.upsert(item.toFollowedShowEntry())
                     }
                 }

@@ -164,6 +164,26 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should return no upcoming episodes given the show is unfollowed and waits for removal`() = runTest {
+        val now = LocalDate(2025, 4, 1).toEpochMillis()
+        dateTimeProvider.setCurrentTimeMillis(now)
+
+        insertShow(id = 1L, name = "Unfollowed Show")
+        insertSeason(seasonId = 10L, showId = 1L, seasonNumber = 1L)
+        insertEpisode(
+            episodeId = 100L,
+            seasonId = 10L,
+            showId = 1L,
+            episodeNumber = 1L,
+            title = "Unfollowed Ep",
+            firstAired = now + 2.hours.inWholeMilliseconds,
+        )
+        followShow(showId = 1L, pendingAction = "DELETE")
+
+        episodesDao.getUpcomingEpisodesFromFollowedShows(limit = 24.hours).shouldBeEmpty()
+    }
+
+    @Test
     fun `should exclude specials from upcoming episodes`() = runTest {
         val now = LocalDate(2025, 4, 1).toEpochMillis()
         dateTimeProvider.setCurrentTimeMillis(now)
@@ -372,12 +392,12 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
         )
     }
 
-    private fun followShow(showId: Long) {
+    private fun followShow(showId: Long, pendingAction: String = "NOTHING") {
         database.followedShowsQueries.upsert(
             showId = showIdByTraktId.getValue(showId),
             tmdbId = Id(showId),
             followedAt = 1000L,
-            pendingAction = "NOTHING",
+            pendingAction = pendingAction,
         )
     }
 

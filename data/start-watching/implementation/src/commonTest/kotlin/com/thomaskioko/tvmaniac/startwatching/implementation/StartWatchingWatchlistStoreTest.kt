@@ -284,7 +284,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
     @Test
-    fun `should save the show as followed given the start watching pull lists a show with a pending upload`() =
+    fun `should keep the follow waiting for upload given the start watching pull lists a show with a pending upload`() =
         runTest(testDispatcher) {
             insertFollowedShow(pendingAction = PendingAction.UPLOAD)
             val store = buildStore { sourceWithPlanToWatchShow() }
@@ -295,7 +295,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
                 cancelAndConsumeRemainingEvents()
             }
 
-            followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+            followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
             database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
         }
 
