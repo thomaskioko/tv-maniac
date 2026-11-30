@@ -68,8 +68,8 @@ public class DefaultFollowedShowsRepository(
                         val _ = followedShowsDao.upsert(entry.copy(pendingAction = PendingAction.DELETE))
                         logger.debug(TAG, "Marked show $showId for deletion")
                     }
-                    dropShow(showId)
                 }
+                dropShow(showId)
             }
         }
     }
