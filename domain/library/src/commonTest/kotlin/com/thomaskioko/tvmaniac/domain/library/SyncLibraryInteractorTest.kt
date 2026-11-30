@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
@@ -57,6 +58,7 @@ class SyncLibraryInteractorTest {
     private val episodeRepository = FakeEpisodeRepository()
     private val accountManager = FakeAccountManager().apply { setActiveProvider(SyncProviderSource.TRAKT) }
     private val syncObserver = FakeSyncObserver()
+    private val logger = FakeLogger()
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val rewatchRepository = FakeRewatchRepository()
     private val activitySyncRepository = FakeActivitySyncRepository()
@@ -91,7 +93,7 @@ class SyncLibraryInteractorTest {
         dateTimeProvider = FakeDateTimeProvider(),
         dispatchers = dispatchers,
         syncObserver = syncObserver,
-        logger = FakeLogger(),
+        logger = logger,
     )
 
     @Test
@@ -157,7 +159,7 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
-    fun `should throw the library sync error and log the watched episode sync error given both fail`() = runTest(testDispatcher) {
+    fun `should send only the library sync error and log the watched episode sync error given both fail`() = runTest(testDispatcher) {
         val watchedEpisodeError = IllegalStateException("sync failed")
         val libraryError = IllegalArgumentException("library failed")
         watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)
@@ -169,9 +171,30 @@ class SyncLibraryInteractorTest {
             }
 
             error.message shouldBe "library failed"
-            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe watchedEpisodeError
-            (awaitItem() as SyncError.BackgroundSyncFailed).cause.message shouldBe "library failed"
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe libraryError
         }
+
+        logger.recordedWarnings.filter { it.throwable == watchedEpisodeError }.map { it.keys } shouldBe
+            listOf(mapOf(CrashReportKeys.SYNC to "SyncLibraryInteractor"))
+    }
+
+    @Test
+    fun `should send no error and log the watched episode sync error given the library sync is cancelled`() = runTest(testDispatcher) {
+        val watchedEpisodeError = IllegalStateException("sync failed")
+        watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)
+        libraryFails = CancellationException("cancelled")
+
+        syncObserver.errors.test {
+            val error = shouldThrow<CancellationException> {
+                interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+            }
+
+            error.message shouldBe "cancelled"
+            expectNoEvents()
+        }
+
+        logger.recordedWarnings.filter { it.throwable == watchedEpisodeError }.map { it.keys } shouldBe
+            listOf(mapOf(CrashReportKeys.SYNC to "SyncLibraryInteractor"))
     }
 
     @Test

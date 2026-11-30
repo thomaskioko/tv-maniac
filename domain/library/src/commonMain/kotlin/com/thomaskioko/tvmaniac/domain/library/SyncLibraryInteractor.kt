@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.domain.library
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
@@ -73,7 +74,14 @@ public class SyncLibraryInteractor(
                 try {
                     syncLibraryAndShowDetails(params, isRestoringRewatchSessions = historyImportError == null)
                 } catch (error: Throwable) {
-                    historyImportError?.let { syncObserver.log(SyncError.BackgroundSyncFailed(TAG, it)) }
+                    historyImportError?.let {
+                        logger.warning(
+                            tag = TAG,
+                            message = "Watched episode sync failed: ${it.message}",
+                            throwable = it,
+                            keys = mapOf(CrashReportKeys.SYNC to TAG),
+                        )
+                    }
                     throw error
                 }
 
