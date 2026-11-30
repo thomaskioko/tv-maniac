@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.IoCoroutineScope
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsSyncLock
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingDao
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingRepository
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
@@ -14,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -22,6 +25,7 @@ public class DefaultStartWatchingRepository(
     private val accountManager: AccountManager,
     private val dao: StartWatchingDao,
     @IoCoroutineScope scope: CoroutineScope,
+    @FollowedShowsSyncLock private val syncLock: Mutex,
 ) : StartWatchingRepository {
 
     private val startWatchingShows: Flow<List<StartWatchingShow>> =
@@ -35,9 +39,11 @@ public class DefaultStartWatchingRepository(
     override suspend fun syncWatchlist(forceRefresh: Boolean) {
         if (accountManager.getActiveProvider() == null) return
 
-        when {
-            forceRefresh -> startWatchingStore.fresh(Unit)
-            else -> startWatchingStore.get(Unit)
+        syncLock.withLock {
+            when {
+                forceRefresh -> startWatchingStore.fresh(Unit)
+                else -> startWatchingStore.get(Unit)
+            }
         }
     }
 

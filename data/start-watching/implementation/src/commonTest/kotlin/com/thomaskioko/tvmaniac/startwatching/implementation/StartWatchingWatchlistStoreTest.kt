@@ -441,7 +441,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
     }
 }
 
-private class ImmediateTransactionRunner : DatabaseTransactionRunner {
+internal class ImmediateTransactionRunner : DatabaseTransactionRunner {
     override fun <T> invoke(block: () -> T): T = block()
 }
 
