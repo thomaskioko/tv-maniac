@@ -309,6 +309,27 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should add a dropped show with the row id of the show given an unfollow of a started show that was never followed`() = runTest {
+        val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
+        insertWatchedEpisode(tmdbId = HIGH_TMDB_ID, episodeNumber = 1L, pendingAction = "NOTHING")
+
+        repository.removeFollowedShow(HIGH_TMDB_ID)
+
+        val droppedRow = database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull()
+        droppedRow?.pending_action shouldBe PendingAction.UPLOAD.value
+        droppedRow?.dropped_at shouldBe unfollowedAt.toEpochMilliseconds()
+    }
+
+    @Test
+    fun `should add no dropped show given an unfollow of a show that was never followed and has no watched episode`() = runTest {
+        val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
+
+        repository.removeFollowedShow(HIGH_TMDB_ID)
+
+        database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull() shouldBe null
+    }
+
+    @Test
     fun `should delete the dropped show of the row id given a follow of a show whose row id differs from its TMDB id`() = runTest {
         val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
         database.droppedShowsQueries.upsert(
