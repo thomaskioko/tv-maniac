@@ -674,7 +674,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should replace the synced dropped shows and keep the followed show given a followed show cannot be matched`() =
+    fun `should replace the synced dropped shows and keep the followed show given the lookup of a followed show by its IMDb id fails`() =
         runTest(testDispatcher) {
             val store = buildStore { traktSource }
             insertFollowedShow(tmdbId = TMDB_ID)

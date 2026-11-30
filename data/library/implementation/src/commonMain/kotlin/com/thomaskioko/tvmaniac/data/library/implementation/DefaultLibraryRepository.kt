@@ -264,18 +264,22 @@ public class DefaultLibraryRepository(
         val showIds = pendingUploads.map { it.showId }
         logger.debug(TAG, "Processing ${showIds.size} pending dropped show uploads")
 
-        return when (val response = source.addToDroppedShows(pendingUploads.map { it.toWatchlistShowIds() })) {
-            is ApiResponse.Success -> {
-                transactionRunner {
-                    pendingUploads.forEach { entry ->
-                        droppedShowsDao.changePendingAction(entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
-                        if (isFollowedAgain(entry)) {
-                            val _ = droppedShowsDao.upsert(
-                                entry.copy(id = 0, pendingAction = PendingAction.DELETE),
-                            )
-                        }
-                    }
+        val response = source.addToDroppedShows(pendingUploads.map { it.toWatchlistShowIds() })
+        transactionRunner {
+            pendingUploads.forEach { entry ->
+                if (response is ApiResponse.Success) {
+                    droppedShowsDao.changePendingAction(id = entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
                 }
+                if (isFollowedAgain(entry)) {
+                    val _ = droppedShowsDao.upsert(
+                        entry.copy(id = 0, pendingAction = PendingAction.DELETE),
+                    )
+                }
+            }
+        }
+
+        return when (response) {
+            is ApiResponse.Success -> {
                 val notFoundCount = response.body.notFoundCount
                 if (notFoundCount > 0) {
                     logger.debug(TAG, "Provider did not find $notFoundCount ids on dropped show upload (not_found)")
