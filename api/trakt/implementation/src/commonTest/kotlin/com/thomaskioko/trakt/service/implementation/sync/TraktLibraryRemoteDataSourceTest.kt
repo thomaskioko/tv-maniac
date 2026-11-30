@@ -186,7 +186,11 @@ class TraktLibraryRemoteDataSourceTest {
 
     @Test
     fun `should fail the pull given the dropped request fails`() = runTest {
-        remoteDataSource.setWatchList(ApiResponse.Success(listOf(followedShow(1, 10, "Severance", 2022, "2025-01-01T00:00:00Z"))))
+        remoteDataSource.setWatchList(
+            ApiResponse.Success(
+                listOf(followedShow(traktId = 1, tmdbId = 10, title = "Severance", year = 2022, listedAt = "2025-01-01T00:00:00Z")),
+            ),
+        )
         userRemoteDataSource.setHiddenShows(
             section = TraktHiddenSection.Dropped,
             response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
