@@ -100,14 +100,17 @@ insert:
 INSERT INTO followed_shows(show_id, tmdb_id, followed_at, pending_action)
 VALUES(:showId, :tmdbId, :followedAt, :pendingAction);
 
-updatePendingAction:
-UPDATE followed_shows SET pending_action = :pendingAction WHERE id = :id;
+changePendingAction:
+UPDATE followed_shows SET pending_action = :toPendingAction WHERE id = :id AND pending_action = :fromPendingAction;
 
 updatePendingActionForShowId:
 UPDATE followed_shows SET pending_action = :pendingAction WHERE show_id = :showId;
 
 deleteById:
 DELETE FROM followed_shows WHERE id = ?;
+
+deleteByIdWithPendingAction:
+DELETE FROM followed_shows WHERE id = :id AND pending_action = :pendingAction;
 
 deleteByShowId:
 DELETE FROM followed_shows WHERE show_id = ?;

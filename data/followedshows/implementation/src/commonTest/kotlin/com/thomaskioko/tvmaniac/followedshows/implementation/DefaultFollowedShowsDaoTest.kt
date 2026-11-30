@@ -348,11 +348,70 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
             ),
         )
 
-        dao.updatePendingAction(id, PendingAction.NOTHING)
+        dao.changePendingAction(id = id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
 
         val entry = dao.entryWithTraktId(1L)
         entry.shouldNotBeNull()
         entry.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    @Test
+    fun `should keep the action given the row changed after it was read`() {
+        val id = dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.UPLOAD,
+            ),
+        )
+        dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.DELETE,
+            ),
+        )
+
+        dao.changePendingAction(id = id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
+
+        dao.entryWithTraktId(1L).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+    }
+
+    @Test
+    fun `should delete the row given it still has the action that was read`() {
+        val id = dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.DELETE,
+            ),
+        )
+
+        dao.deleteByIdWithPendingAction(id = id, action = PendingAction.DELETE)
+
+        dao.entryWithTraktId(1L) shouldBe null
+    }
+
+    @Test
+    fun `should keep the row given it changed after it was read`() {
+        val id = dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.DELETE,
+            ),
+        )
+        dao.upsert(
+            FollowedShowEntry(
+                showId = 1L,
+                followedAt = Clock.System.now(),
+                pendingAction = PendingAction.UPLOAD,
+            ),
+        )
+
+        dao.deleteByIdWithPendingAction(id = id, action = PendingAction.DELETE)
+
+        dao.entryWithTraktId(1L).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
     }
 
     @Test

@@ -49,14 +49,18 @@ public class FakeFollowedShowsDao : FollowedShowsDao {
         return id
     }
 
-    override fun updatePendingAction(id: Long, action: PendingAction) {
+    override fun changePendingAction(id: Long, from: PendingAction, to: PendingAction) {
         entriesFlow.value = entriesFlow.value.map {
-            if (it.id == id) it.copy(pendingAction = action) else it
+            if (it.id == id && it.pendingAction == from) it.copy(pendingAction = to) else it
         }
     }
 
     override fun deleteById(id: Long) {
         entriesFlow.value = entriesFlow.value.filter { it.id != id }
+    }
+
+    override fun deleteByIdWithPendingAction(id: Long, action: PendingAction) {
+        entriesFlow.value = entriesFlow.value.filterNot { it.id == id && it.pendingAction == action }
     }
 
     override fun deleteByShowId(showId: Long) {
