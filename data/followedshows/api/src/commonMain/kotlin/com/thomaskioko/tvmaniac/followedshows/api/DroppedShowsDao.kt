@@ -5,7 +5,6 @@ public interface DroppedShowsDao {
     public fun hasWatchedEpisodes(tmdbId: Long): Boolean
     public fun upsert(entry: DroppedShowEntry): Long
     public fun updatePendingAction(id: Long, action: PendingAction)
-    public fun deleteById(id: Long)
     public fun entriesWithUploadPendingAction(): List<DroppedShowEntry>
     public fun entriesWithDeletePendingAction(): List<DroppedShowEntry>
     public fun countPendingActions(): Long
