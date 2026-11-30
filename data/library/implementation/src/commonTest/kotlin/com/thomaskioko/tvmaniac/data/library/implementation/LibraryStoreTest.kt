@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.data.library.implementation
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
@@ -613,6 +614,10 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().droppedAt shouldBe FOLLOWED_AT
         droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
         droppedShowsDao.getEntryWithTmdbId(UNLISTED_TMDB_ID).shouldBeNull()
+        droppedShowRows() shouldBe listOf(
+            internalShowId(TMDB_ID) to PendingAction.NOTHING,
+            internalShowId(OTHER_TMDB_ID) to PendingAction.NOTHING,
+        )
     }
 
     @Test
@@ -627,6 +632,10 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
         droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+        droppedShowRows() shouldBe listOf(
+            internalShowId(TMDB_ID) to PendingAction.UPLOAD,
+            internalShowId(OTHER_TMDB_ID) to PendingAction.DELETE,
+        )
     }
 
     @Test
@@ -636,7 +645,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         store.pull()
 
-        droppedShowsDao.getEntryWithTmdbId(UNLISTED_TMDB_ID).shouldBeNull()
+        droppedShowRows() shouldBe emptyList()
         database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(UNLISTED_TMDB_ID)).executeAsOneOrNull().shouldBeNull()
     }
 
@@ -663,6 +672,54 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
         droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
     }
+
+    @Test
+    fun `should replace the synced dropped shows and keep the followed show given a followed show cannot be matched`() =
+        runTest(testDispatcher) {
+            val store = buildStore { traktSource }
+            insertFollowedShow(tmdbId = TMDB_ID)
+            insertShow(tmdbId = OTHER_TMDB_ID)
+            insertShow(tmdbId = UNLISTED_TMDB_ID)
+            droppedShowsDao.upsert(DroppedShowEntry(showId = UNLISTED_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT))
+            fakeTmdbShowsSource.setFindShowByExternalId(
+                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "Server error"),
+            )
+            traktSource.setWatchlist(
+                listOf(
+                    RemoteFollowedShow(
+                        tmdbId = null,
+                        imdbId = IMDB_ID,
+                        providerShowId = TRAKT_ID.toString(),
+                        provider = SyncProviderSource.TRAKT,
+                        title = OTHER_SHOW_TITLE,
+                        year = 2021,
+                        followedAt = FOLLOWED_AT,
+                    ),
+                ),
+            )
+            traktSource.setDroppedShows(listOf(RemoteDroppedShow(tmdbId = OTHER_TMDB_ID, droppedAt = FOLLOWED_AT)))
+
+            store.pull()
+
+            droppedShowRows() shouldBe listOf(internalShowId(OTHER_TMDB_ID) to PendingAction.NOTHING)
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        }
+
+    private fun internalShowId(tmdbId: Long): Long =
+        database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne().id
+
+    private fun droppedShowRows(): List<Pair<Long, PendingAction>> = sqlDriver.executeQuery(
+        identifier = null,
+        sql = "SELECT show_id, pending_action FROM dropped_shows ORDER BY show_id",
+        mapper = { cursor ->
+            val rows = mutableListOf<Pair<Long, PendingAction>>()
+            while (cursor.next().value) {
+                rows += cursor.getLong(0)!! to PendingAction.fromValue(cursor.getString(1)!!)
+            }
+            QueryResult.Value(rows)
+        },
+        parameters = 0,
+    ).value
 
     private suspend fun LibraryStore.pull() {
         stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {

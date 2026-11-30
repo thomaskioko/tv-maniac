@@ -228,7 +228,8 @@ class TraktLibraryRemoteDataSourceTest {
     @Test
     fun `should not send the calendar request given the dropped request fails`() = runTest {
         userRemoteDataSource.setAddHiddenShowsResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
+            section = TraktHiddenSection.Dropped,
+            response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
         )
 
         val addResponse = source.addToDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
@@ -240,7 +241,8 @@ class TraktLibraryRemoteDataSourceTest {
     @Test
     fun `should report not found count given the dropped request cannot match a show`() = runTest {
         userRemoteDataSource.setAddHiddenShowsResponse(
-            ApiResponse.Success(
+            section = TraktHiddenSection.Dropped,
+            response = ApiResponse.Success(
                 TraktAddHiddenShowsResponse(
                     added = TraktAddedShowsResponse(shows = 0),
                     notFound = notFoundShows(count = 1),
@@ -267,7 +269,8 @@ class TraktLibraryRemoteDataSourceTest {
     @Test
     fun `should not send the calendar remove request given the dropped remove request fails`() = runTest {
         userRemoteDataSource.setRemoveHiddenShowsResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
+            section = TraktHiddenSection.Dropped,
+            response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
         )
 
         val removeResponse = source.removeFromDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
@@ -279,7 +282,8 @@ class TraktLibraryRemoteDataSourceTest {
     @Test
     fun `should report not found count given the dropped remove request cannot match a show`() = runTest {
         userRemoteDataSource.setRemoveHiddenShowsResponse(
-            ApiResponse.Success(
+            section = TraktHiddenSection.Dropped,
+            response = ApiResponse.Success(
                 TraktRemoveHiddenShowsResponse(
                     deleted = TraktDeletedShowsResponse(shows = 0),
                     notFound = notFoundShows(count = 2),
@@ -290,6 +294,34 @@ class TraktLibraryRemoteDataSourceTest {
         val removeResponse = source.removeFromDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
 
         removeResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>().body.notFoundCount shouldBe 2
+    }
+
+    @Test
+    fun `should return the failure given the dropped request succeeds and the calendar request fails`() = runTest {
+        userRemoteDataSource.setAddHiddenShowsResponse(
+            section = TraktHiddenSection.Calendar,
+            response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
+        )
+
+        val addResponse = source.addToDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
+
+        addResponse.shouldBeInstanceOf<ApiResponse.Error.HttpError<*>>().code shouldBe 500
+        userRemoteDataSource.addedHiddenShows().map { it.first } shouldBe
+            listOf(TraktHiddenSection.Dropped, TraktHiddenSection.Calendar)
+    }
+
+    @Test
+    fun `should return the failure given the dropped remove request succeeds and the calendar remove request fails`() = runTest {
+        userRemoteDataSource.setRemoveHiddenShowsResponse(
+            section = TraktHiddenSection.Calendar,
+            response = ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null),
+        )
+
+        val removeResponse = source.removeFromDroppedShows(listOf(WatchlistShowIds(tmdbId = 1396)))
+
+        removeResponse.shouldBeInstanceOf<ApiResponse.Error.HttpError<*>>().code shouldBe 500
+        userRemoteDataSource.removedHiddenShows().map { it.first } shouldBe
+            listOf(TraktHiddenSection.Dropped, TraktHiddenSection.Calendar)
     }
 }
 

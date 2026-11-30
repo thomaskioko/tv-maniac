@@ -27,18 +27,8 @@ public class FakeTraktUserRemoteDataSource : TraktUserRemoteDataSource {
 
     private val hiddenShowsResponses =
         mutableMapOf<Pair<TraktHiddenSection, Int>, ApiResponse<List<TraktHiddenItemResponse>>>()
-    private var addHiddenShowsResponse: ApiResponse<TraktAddHiddenShowsResponse> = ApiResponse.Success(
-        TraktAddHiddenShowsResponse(
-            added = TraktAddedShowsResponse(shows = 0),
-            notFound = TraktNotFoundShowsResponse(shows = emptyList()),
-        ),
-    )
-    private var removeHiddenShowsResponse: ApiResponse<TraktRemoveHiddenShowsResponse> = ApiResponse.Success(
-        TraktRemoveHiddenShowsResponse(
-            deleted = TraktDeletedShowsResponse(shows = 0),
-            notFound = TraktNotFoundShowsResponse(shows = emptyList()),
-        ),
-    )
+    private val addHiddenShowsResponses = mutableMapOf<TraktHiddenSection, ApiResponse<TraktAddHiddenShowsResponse>>()
+    private val removeHiddenShowsResponses = mutableMapOf<TraktHiddenSection, ApiResponse<TraktRemoveHiddenShowsResponse>>()
     private val addedHiddenShows = mutableListOf<Pair<TraktHiddenSection, List<TraktShowIds>>>()
     private val removedHiddenShows = mutableListOf<Pair<TraktHiddenSection, List<TraktShowIds>>>()
 
@@ -72,12 +62,18 @@ public class FakeTraktUserRemoteDataSource : TraktUserRemoteDataSource {
         hiddenShowsResponses[section to page] = response
     }
 
-    public fun setAddHiddenShowsResponse(response: ApiResponse<TraktAddHiddenShowsResponse>) {
-        addHiddenShowsResponse = response
+    public fun setAddHiddenShowsResponse(
+        section: TraktHiddenSection,
+        response: ApiResponse<TraktAddHiddenShowsResponse>,
+    ) {
+        addHiddenShowsResponses[section] = response
     }
 
-    public fun setRemoveHiddenShowsResponse(response: ApiResponse<TraktRemoveHiddenShowsResponse>) {
-        removeHiddenShowsResponse = response
+    public fun setRemoveHiddenShowsResponse(
+        section: TraktHiddenSection,
+        response: ApiResponse<TraktRemoveHiddenShowsResponse>,
+    ) {
+        removeHiddenShowsResponses[section] = response
     }
 
     public fun addedHiddenShows(): List<Pair<TraktHiddenSection, List<TraktShowIds>>> = addedHiddenShows
@@ -119,7 +115,12 @@ public class FakeTraktUserRemoteDataSource : TraktUserRemoteDataSource {
         shows: List<TraktShowIds>,
     ): ApiResponse<TraktAddHiddenShowsResponse> {
         addedHiddenShows += section to shows
-        return addHiddenShowsResponse
+        return addHiddenShowsResponses[section] ?: ApiResponse.Success(
+            TraktAddHiddenShowsResponse(
+                added = TraktAddedShowsResponse(shows = 0),
+                notFound = TraktNotFoundShowsResponse(shows = emptyList()),
+            ),
+        )
     }
 
     override suspend fun removeHiddenShows(
@@ -127,6 +128,11 @@ public class FakeTraktUserRemoteDataSource : TraktUserRemoteDataSource {
         shows: List<TraktShowIds>,
     ): ApiResponse<TraktRemoveHiddenShowsResponse> {
         removedHiddenShows += section to shows
-        return removeHiddenShowsResponse
+        return removeHiddenShowsResponses[section] ?: ApiResponse.Success(
+            TraktRemoveHiddenShowsResponse(
+                deleted = TraktDeletedShowsResponse(shows = 0),
+                notFound = TraktNotFoundShowsResponse(shows = emptyList()),
+            ),
+        )
     }
 }

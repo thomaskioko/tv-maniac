@@ -29,9 +29,11 @@ import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultDroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultFollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultFollowedShowsRepository
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultShowReconciler
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
@@ -80,6 +82,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
     private lateinit var followedShowsDao: FollowedShowsDao
     private lateinit var droppedShowsDao: DroppedShowsDao
+    private lateinit var followedShowsRepository: FollowedShowsRepository
     private lateinit var repository: DefaultLibraryRepository
     private var activeSource: LibraryRemoteDataSource = fakeRemoteSource
 
@@ -94,6 +97,14 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             dispatchers = dispatchers,
         )
         droppedShowsDao = DefaultDroppedShowsDao(database = database, showIdResolver = showIdResolver)
+        followedShowsRepository = DefaultFollowedShowsRepository(
+            followedShowsDao = followedShowsDao,
+            droppedShowsDao = droppedShowsDao,
+            transactionRunner = DbTransactionRunner(database),
+            dateTimeProvider = FakeDateTimeProvider(),
+            dispatchers = dispatchers,
+            logger = FakeLogger(),
+        )
         val requestManager = FakeRequestManagerRepository(initialRequestValid = false)
         val transactionRunner = DbTransactionRunner(database)
         val formatterUtil = FakeFormatterUtil()
@@ -258,23 +269,51 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         }
 
     @Test
-    fun `should keep the new delete given the show is followed while the upload request is in progress`() =
+    fun `should send the removal at the next sync given the show is followed while the upload request is in progress`() =
         runTest(testDispatcher) {
             val entered = CompletableDeferred<Unit>()
             val gate = CompletableDeferred<Unit>()
             activeSource = GatedDroppedShowsSource(entered = entered, gate = gate, delegate = fakeRemoteSource)
             fakeRemoteSource.setRemoveDroppedResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
             insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
 
             val push = launch { repository.syncPendingFollowedShows() }
             entered.await()
-            val id = droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().id
-            droppedShowsDao.updatePendingAction(id = id, action = PendingAction.DELETE)
+            followedShowsRepository.addFollowedShow(TMDB_ID)
             gate.complete(Unit)
             advanceUntilIdle()
             push.join()
 
             droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+
+            activeSource = fakeRemoteSource
+            fakeRemoteSource.setRemoveDroppedResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 0)))
+            repository.syncPendingFollowedShows()
+
+            fakeRemoteSource.removedDroppedShows().last() shouldBe listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID))
+            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+        }
+
+    @Test
+    fun `should keep no dropped show given the account data is cleared while the upload request is in progress`() =
+        runTest(testDispatcher) {
+            val entered = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            activeSource = GatedDroppedShowsSource(entered = entered, gate = gate, delegate = fakeRemoteSource)
+            fakeRemoteSource.setRemoveDroppedResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
+            insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+            val push = launch { repository.syncPendingFollowedShows() }
+            entered.await()
+            followedShowsDao.deleteAll()
+            droppedShowsDao.deleteAll()
+            gate.complete(Unit)
+            advanceUntilIdle()
+            push.join()
+
+            database.droppedShowsQueries.countEntriesWithPendingAction().executeAsOne() shouldBe 0L
         }
 
     @Test

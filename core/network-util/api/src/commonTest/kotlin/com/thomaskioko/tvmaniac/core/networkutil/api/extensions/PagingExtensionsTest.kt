@@ -9,7 +9,7 @@ import kotlin.test.Test
 class PagingExtensionsTest {
 
     @Test
-    fun `should request every page until a short page`() = runTest {
+    fun `should request every page until a short page given the response has no page count`() = runTest {
         val requestedPages = mutableListOf<Int>()
 
         val result = fetchPages(limit = 3) { page, limit ->
@@ -23,7 +23,7 @@ class PagingExtensionsTest {
     }
 
     @Test
-    fun `should stop after one request given the first page is short`() = runTest {
+    fun `should stop after one request given the first page is short and the response has no page count`() = runTest {
         var requests = 0
 
         val result = fetchPages(limit = 3) { _, _ ->

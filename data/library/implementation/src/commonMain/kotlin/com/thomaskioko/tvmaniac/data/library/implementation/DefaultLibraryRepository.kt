@@ -269,6 +269,11 @@ public class DefaultLibraryRepository(
                 transactionRunner {
                     pendingUploads.forEach { entry ->
                         droppedShowsDao.changePendingAction(entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
+                        if (isFollowedAgain(entry)) {
+                            val _ = droppedShowsDao.upsert(
+                                entry.copy(id = 0, pendingAction = PendingAction.DELETE),
+                            )
+                        }
                     }
                 }
                 val notFoundCount = response.body.notFoundCount
@@ -280,6 +285,12 @@ public class DefaultLibraryRepository(
             is ApiResponse.Unauthenticated -> PendingActionOutcome.BACK_OFF
             is ApiResponse.Error -> handleBatchError(action = "dropped upload", showIds = showIds, error = response)
         }
+    }
+
+    private fun isFollowedAgain(sentEntry: DroppedShowEntry): Boolean {
+        if (droppedShowsDao.getEntryWithTmdbId(sentEntry.showId) != null) return false
+        val followedEntry = followedShowsDao.entryWithTmdbId(sentEntry.showId) ?: return false
+        return followedEntry.pendingAction != PendingAction.DELETE
     }
 
     private suspend fun processPendingDroppedDeleteActions(): PendingActionOutcome {
