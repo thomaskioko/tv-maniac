@@ -26,6 +26,8 @@ FROM tvshow
 WHERE tvshow.id IN (
     SELECT show_id FROM followed_shows WHERE pending_action != 'DELETE'
     UNION
+    SELECT show_id FROM dropped_shows WHERE pending_action != 'DELETE'
+    UNION
     SELECT show_id FROM watched_episodes WHERE pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
     UNION
     SELECT show_id FROM show_ratings WHERE pending_action != 'DELETE' AND user_rating IS NOT NULL
@@ -121,6 +123,8 @@ WHERE 1 = 1
   AND tvshow.id IN (
     SELECT show_id FROM followed_shows WHERE pending_action != 'DELETE'
     UNION
+    SELECT show_id FROM dropped_shows WHERE pending_action != 'DELETE'
+    UNION
     SELECT show_id FROM watched_episodes WHERE pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
     UNION
     SELECT show_id FROM show_ratings WHERE pending_action != 'DELETE' AND user_rating IS NOT NULL
@@ -146,6 +150,8 @@ INNER JOIN tvshow ON tvshow.id = episode.show_id
 WHERE 1 = 1
   AND tvshow.id IN (
     SELECT show_id FROM followed_shows WHERE pending_action != 'DELETE'
+    UNION
+    SELECT show_id FROM dropped_shows WHERE pending_action != 'DELETE'
     UNION
     SELECT show_id FROM watched_episodes WHERE pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
     UNION

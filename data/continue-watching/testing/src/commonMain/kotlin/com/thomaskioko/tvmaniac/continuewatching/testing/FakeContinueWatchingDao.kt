@@ -10,14 +10,19 @@ public class FakeContinueWatchingDao : ContinueWatchingDao {
 
     private val state = MutableStateFlow<Map<Long, ContinueWatchingEntry>>(emptyMap())
     private var idsMissingShowDetails: List<Long> = emptyList()
+    private var entriesExcludingDropped: List<ContinueWatchingEntry> = emptyList()
 
     public fun setTraktIdsMissingShowDetails(ids: List<Long>) {
         idsMissingShowDetails = ids
     }
 
+    public fun setEntriesExcludingDropped(entries: List<ContinueWatchingEntry>) {
+        entriesExcludingDropped = entries
+    }
+
     override fun entries(): List<ContinueWatchingEntry> = state.value.values.toList()
 
-    override fun entriesExcludingDropped(): List<ContinueWatchingEntry> = state.value.values.toList()
+    override fun getEntriesExcludingDropped(): List<ContinueWatchingEntry> = entriesExcludingDropped
 
     override fun entriesObservable(): Flow<List<ContinueWatchingEntry>> =
         state.map { it.values.toList() }

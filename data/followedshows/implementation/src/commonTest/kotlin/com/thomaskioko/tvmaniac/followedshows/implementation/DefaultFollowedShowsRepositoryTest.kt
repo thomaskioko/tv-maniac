@@ -7,12 +7,14 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -22,6 +24,8 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 private val testInstant = Instant.DISTANT_PAST
+private val seededDroppedAt = Instant.parse("2026-05-01T08:00:00Z")
+private val unfollowedAt = Instant.parse("2026-05-20T12:00:00Z")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
@@ -38,7 +42,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     private lateinit var dao: DefaultFollowedShowsDao
     private lateinit var droppedShowsDao: DefaultDroppedShowsDao
     private lateinit var repository: DefaultFollowedShowsRepository
-    private val fakeDateTimeProvider: FakeDateTimeProvider = FakeDateTimeProvider()
+    private val fakeDateTimeProvider: FakeDateTimeProvider = FakeDateTimeProvider(currentTime = unfollowedAt)
     private lateinit var transactionRunner: DatabaseTransactionRunner
 
     @BeforeTest
@@ -222,7 +226,8 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe unfollowedAt
     }
 
     @Test
@@ -232,7 +237,8 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe unfollowedAt
     }
 
     @Test
@@ -241,7 +247,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+        droppedShowsDao.getEntryWithTmdbId(1L) shouldBe null
     }
 
     @Test
@@ -252,7 +258,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+        droppedShowsDao.getEntryWithTmdbId(1L) shouldBe null
     }
 
     @Test
@@ -263,7 +269,8 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe unfollowedAt
     }
 
     @Test
@@ -274,7 +281,8 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe seededDroppedAt
     }
 
     @Test
@@ -285,7 +293,43 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.removeFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe seededDroppedAt
+    }
+
+    @Test
+    fun `should add a dropped show with the row id of the show given an unfollow of a show whose row id differs from its TMDB id`() = runTest {
+        val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
+        insertFollowedShow(tmdbId = HIGH_TMDB_ID, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = HIGH_TMDB_ID, episodeNumber = 1L, pendingAction = "NOTHING")
+
+        repository.removeFollowedShow(HIGH_TMDB_ID)
+
+        database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull()?.pending_action shouldBe PendingAction.UPLOAD.value
+    }
+
+    @Test
+    fun `should delete the dropped show of the row id given a follow of a show whose row id differs from its TMDB id`() = runTest {
+        val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
+        database.droppedShowsQueries.upsert(
+            showId = showId,
+            droppedAt = seededDroppedAt.toEpochMilliseconds(),
+            pendingAction = PendingAction.UPLOAD.value,
+        )
+
+        repository.addFollowedShow(HIGH_TMDB_ID)
+
+        database.droppedShowsQueries.entryWithShowId(showId).executeAsOneOrNull() shouldBe null
+    }
+
+    @Test
+    fun `should add a dropped show given an unfollow of a show whose only watched episode is a special`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING", seasonNumber = 0L)
+
+        repository.removeFollowedShow(1L)
+
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
     }
 
     @Test
@@ -294,7 +338,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.addFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+        droppedShowsDao.getEntryWithTmdbId(1L) shouldBe null
         dao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
     }
 
@@ -304,7 +348,8 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.addFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
+        droppedShowsDao.getEntryWithTmdbId(1L)?.droppedAt shouldBe seededDroppedAt
     }
 
     @Test
@@ -313,14 +358,14 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
 
         repository.addFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
+        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.DELETE
     }
 
     @Test
     fun `should add no dropped show given a follow of a show that is not dropped`() = runTest {
         repository.addFollowedShow(1L)
 
-        droppedShowsDao.entryWithTmdbId(1L) shouldBe null
+        droppedShowsDao.getEntryWithTmdbId(1L) shouldBe null
     }
 
     private fun insertFollowedShow(tmdbId: Long, pendingAction: PendingAction) {
@@ -337,20 +382,45 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
         droppedShowsDao.upsert(
             DroppedShowEntry(
                 showId = tmdbId,
-                droppedAt = testInstant,
+                droppedAt = seededDroppedAt,
                 pendingAction = pendingAction,
             ),
         )
     }
 
-    private fun insertWatchedEpisode(tmdbId: Long, episodeNumber: Long, pendingAction: String) {
+    private fun insertShowWithOwnRowId(tmdbId: Long): Id<ShowId> {
+        database.tvShowQueries.upsert(
+            tmdb_id = Id<TmdbId>(tmdbId),
+            name = "Test Show $tmdbId",
+            overview = "overview",
+            language = "en",
+            year = "2023-01-01",
+            ratings = 8.0,
+            vote_count = 100,
+            genres = emptyList(),
+            status = "Returning Series",
+            episode_numbers = null,
+            season_numbers = null,
+            poster_path = null,
+            backdrop_path = null,
+        )
+        val showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne()
+        showId.id shouldNotBe tmdbId
+        return showId
+    }
+
+    private fun insertWatchedEpisode(tmdbId: Long, episodeNumber: Long, pendingAction: String, seasonNumber: Long = 1L) {
         database.watchedEpisodesQueries.upsert(
             show_id = showIdResolver.showIdForTmdbId(tmdbId)!!,
             episode_id = null,
-            season_number = 1L,
+            season_number = seasonNumber,
             episode_number = episodeNumber,
             watched_at = 1_000L,
             pending_action = pendingAction,
         )
+    }
+
+    private companion object {
+        private const val HIGH_TMDB_ID = 9_001L
     }
 }

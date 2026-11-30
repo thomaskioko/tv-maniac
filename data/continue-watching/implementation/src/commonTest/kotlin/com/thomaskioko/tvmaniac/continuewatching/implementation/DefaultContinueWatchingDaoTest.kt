@@ -181,7 +181,7 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         dao.upsert(breakingBadEntry)
         dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "NOTHING")
 
-        dao.entriesExcludingDropped().shouldBeEmpty()
+        dao.getEntriesExcludingDropped().shouldBeEmpty()
     }
 
     @Test
@@ -190,7 +190,7 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         followShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "DELETE")
         dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
 
-        dao.entriesExcludingDropped().shouldBeEmpty()
+        dao.getEntriesExcludingDropped().shouldBeEmpty()
     }
 
     @Test
@@ -198,7 +198,7 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         dao.upsert(breakingBadEntry)
         dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "DELETE")
 
-        dao.entriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
     }
 
     @Test
@@ -207,7 +207,7 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         followShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
         dropShow(tmdbId = BREAKING_BAD_TMDB_ID, pendingAction = "UPLOAD")
 
-        dao.entriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
     }
 
     @Test
@@ -216,7 +216,7 @@ internal class DefaultContinueWatchingDaoTest : BaseDatabaseTest() {
         dao.upsert(theWireEntry)
         dropShow(tmdbId = THE_WIRE_TMDB_ID, pendingAction = "UPLOAD")
 
-        dao.entriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
+        dao.getEntriesExcludingDropped() shouldContainExactlyInAnyOrder listOf(breakingBadEntry)
     }
 
     @Test

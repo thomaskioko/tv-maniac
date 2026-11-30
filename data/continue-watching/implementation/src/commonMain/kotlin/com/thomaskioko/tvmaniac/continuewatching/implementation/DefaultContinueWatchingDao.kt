@@ -37,7 +37,7 @@ public class DefaultContinueWatchingDao(
             )
         }
 
-    override fun entriesExcludingDropped(): List<ContinueWatchingEntry> =
+    override fun getEntriesExcludingDropped(): List<ContinueWatchingEntry> =
         database.continueWatchingQueries.entriesExcludingDropped(::toEntry).executeAsList()
 
     override fun entriesObservable(): Flow<List<ContinueWatchingEntry>> =

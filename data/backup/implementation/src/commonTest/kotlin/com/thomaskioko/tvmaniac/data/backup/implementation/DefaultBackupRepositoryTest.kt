@@ -142,6 +142,25 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include a show given its only data is a dropped row waiting for upload`() = runTest(testDispatcher) {
+        dropShow(pendingAction = PendingAction.UPLOAD)
+
+        val backup = repository.createBackup()
+
+        backup.shows.single().tmdbId shouldBe BREAKING_BAD_TMDB_ID
+        backup.shows.single().droppedAt shouldBe NOW
+    }
+
+    @Test
+    fun `should exclude a show given its only data is a dropped row waiting for delete`() = runTest(testDispatcher) {
+        dropShow(pendingAction = PendingAction.DELETE)
+
+        val backup = repository.createBackup()
+
+        backup.shows.shouldBeEmpty()
+    }
+
+    @Test
     fun `should write no drop time given the show is not dropped`() = runTest(testDispatcher) {
         followShow()
 

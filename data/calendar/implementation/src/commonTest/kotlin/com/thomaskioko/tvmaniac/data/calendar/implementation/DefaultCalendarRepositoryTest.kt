@@ -173,6 +173,32 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out a show given the deletion of every watched episode is already sent`() = runTest(testDispatcher) {
+        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        watchEpisode(tmdbId = TMDB_ID, pendingAction = "SYNCED_DELETE")
+
+        calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
+            awaitItem().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should update the open list given the user unfollows a started show and follows it again`() = runTest(testDispatcher) {
+        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
+
+        calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
+            awaitItem().map { it.showId } shouldBe listOf(TMDB_ID)
+
+            dropShow(tmdbId = TMDB_ID, pendingAction = "UPLOAD")
+            awaitItem().shouldBeEmpty()
+
+            followShow(tmdbId = TMDB_ID, pendingAction = "UPLOAD")
+            awaitItem().map { it.showId } shouldBe listOf(TMDB_ID)
+        }
+    }
+
+    @Test
     fun `should leave out a dropped show given the user watched an episode`() = runTest(testDispatcher) {
         calendarDao.upsert(calendarEntry(showId = TMDB_ID))
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")

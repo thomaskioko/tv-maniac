@@ -611,8 +611,6 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should include show given followed with watched episodes and still in continue watching`() = runTest {
-        // First branch of the WHERE clause: a row in trakt_continue_watching always keeps the
-        // show on screen. The user is mid-progress according to the server.
         followShow(showId = 1L, followedAt = watchDate)
         markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L)
 
@@ -782,7 +780,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should list a show given its dropped row waits for delete`() = runTest {
-        followShow(showId = 1L, followedAt = watchDate)
+        startShowWithoutFollow(showId = 1L)
         dropShow(showId = 1L, pendingAction = "DELETE")
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {

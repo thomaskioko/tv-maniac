@@ -77,7 +77,7 @@ public class DefaultFollowedShowsRepository(
     private fun dropShow(showId: Long) {
         if (!droppedShowsDao.hasWatchedEpisodes(showId)) return
 
-        val droppedEntry = droppedShowsDao.entryWithTmdbId(showId)
+        val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId)
         if (droppedEntry == null || droppedEntry.pendingAction == PendingAction.DELETE) {
             val _ = droppedShowsDao.upsert(
                 DroppedShowEntry(
@@ -91,7 +91,7 @@ public class DefaultFollowedShowsRepository(
     }
 
     private fun restoreDroppedShow(showId: Long) {
-        val droppedEntry = droppedShowsDao.entryWithTmdbId(showId) ?: return
+        val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId) ?: return
         when (droppedEntry.pendingAction) {
             PendingAction.UPLOAD -> droppedShowsDao.deleteById(droppedEntry.id)
             PendingAction.NOTHING -> droppedShowsDao.updatePendingAction(droppedEntry.id, PendingAction.DELETE)

@@ -21,7 +21,7 @@ public class DefaultDroppedShowsDao(
     private val queries: DroppedShowsQueries
         get() = database.droppedShowsQueries
 
-    override fun entryWithTmdbId(tmdbId: Long): DroppedShowEntry? {
+    override fun getEntryWithTmdbId(tmdbId: Long): DroppedShowEntry? {
         val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return null
         return queries.entryWithShowId(showId)
             .executeAsOneOrNull()

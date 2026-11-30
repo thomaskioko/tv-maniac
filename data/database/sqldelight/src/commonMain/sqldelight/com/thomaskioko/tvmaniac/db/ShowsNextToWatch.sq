@@ -51,7 +51,7 @@ LIMIT 1;
 -- OR-join capped index use at show_id (cost ~ episodes x watched per show), so re-running it
 -- on every watched_episodes write took seconds on provider-synced libraries. CTEs scan each
 -- table once, scoped to continue_watching shows, with the OR split into two indexed
--- NOT EXISTS probes. Result set and ordering are identical to the view-based query.
+-- NOT EXISTS probes.
 nextEpisodesForWatchlist:
 WITH last_watched AS (
     SELECT

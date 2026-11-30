@@ -134,7 +134,7 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should restore a dropped show with no pending action`() = runTest(testDispatcher) {
+    fun `should restore a dropped show with no pending action given the restore does not sync with the account`() = runTest(testDispatcher) {
         repository.restoreBackup(fileWith(droppedBreakingBad()))
 
         droppedShow()?.pending_action shouldBe PendingAction.NOTHING.value
@@ -142,10 +142,18 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should mark a restored dropped show for upload given user is signed in`() = runTest(testDispatcher) {
+    fun `should mark a restored dropped show for upload given the restore syncs with the account`() = runTest(testDispatcher) {
         repository.restoreBackup(fileWith(droppedBreakingBad()), syncWithConnectedAccount = true)
 
         droppedShow()?.pending_action shouldBe PendingAction.UPLOAD.value
+    }
+
+    @Test
+    fun `should restore a dropped show given the show has no follow and no watched episode`() = runTest(testDispatcher) {
+        repository.restoreBackup(fileWith(onlyDroppedBreakingBad()), syncWithConnectedAccount = true)
+
+        droppedShow()?.pending_action shouldBe PendingAction.UPLOAD.value
+        droppedShow()?.dropped_at shouldBe NOW
     }
 
     @Test
@@ -590,6 +598,8 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     )
 
     private fun droppedBreakingBad() = breakingBad().copy(droppedAt = NOW)
+
+    private fun onlyDroppedBreakingBad() = BackupShow(tmdbId = BREAKING_BAD_TMDB_ID, title = SHOW_TITLE, droppedAt = NOW)
 
     private fun droppedShow() = database.droppedShowsQueries
         .entryWithShowId(database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(BREAKING_BAD_TMDB_ID)).executeAsOne())
