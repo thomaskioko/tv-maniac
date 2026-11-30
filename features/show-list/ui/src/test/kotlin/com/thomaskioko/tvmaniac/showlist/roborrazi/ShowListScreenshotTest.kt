@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.showlist.ui.emptyState
 import com.thomaskioko.tvmaniac.showlist.ui.withCreateField
 import com.thomaskioko.tvmaniac.showlist.ui.withCreateLoading
 import com.thomaskioko.tvmaniac.showlist.ui.withLists
+import com.thomaskioko.tvmaniac.showlist.ui.withMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +37,7 @@ class ShowListScreenshotTest {
                 ShowListContent(
                     state = emptyState,
                     onAction = {},
+                    onMessageShown = {},
                 )
             }
         }
@@ -48,6 +50,7 @@ class ShowListScreenshotTest {
                 ShowListContent(
                     state = withLists,
                     onAction = {},
+                    onMessageShown = {},
                 )
             }
         }
@@ -60,6 +63,7 @@ class ShowListScreenshotTest {
                 ShowListContent(
                     state = withCreateField,
                     onAction = {},
+                    onMessageShown = {},
                 )
             }
         }
@@ -72,6 +76,20 @@ class ShowListScreenshotTest {
                 ShowListContent(
                     state = withCreateLoading,
                     onAction = {},
+                    onMessageShown = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun showListWithMessage() {
+        composeTestRule.captureMultiDevice("ShowListWithMessage") {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                ShowListContent(
+                    state = withMessage,
+                    onAction = {},
+                    onMessageShown = {},
                 )
             }
         }

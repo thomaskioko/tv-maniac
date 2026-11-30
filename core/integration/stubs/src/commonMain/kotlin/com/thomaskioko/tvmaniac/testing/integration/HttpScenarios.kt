@@ -142,6 +142,16 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Trakt.addShowToList(slug, listId), method = HttpMethod.Post)
     }
 
+    public fun stubTraktAddShowToListRejected(listId: Long, slug: String = TEST_PROFILE_SLUG) {
+        val endpoint = Endpoints.Trakt.addShowToList(slug, listId)
+        mockHandler.stubFixture(
+            method = HttpMethod.Post,
+            path = endpoint.path,
+            fixturePath = "trakt/users/lists/items/add/not_found.json",
+            host = endpoint.host,
+        )
+    }
+
     public fun stubTraktCreateList(slug: String = TEST_PROFILE_SLUG) {
         mockHandler.stubEndpoint(Endpoints.Trakt.createList(slug), method = HttpMethod.Post)
     }

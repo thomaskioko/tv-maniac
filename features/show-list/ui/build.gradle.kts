@@ -32,6 +32,7 @@ dependencies {
 
     testImplementation(libs.robolectric.annotations)
     testImplementation(projects.core.screenshotTests)
+    testImplementation(projects.domain.theme)
 
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -40,4 +41,5 @@ dependencies {
     testImplementation(libs.androidx.activity.base)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.junit4)
+    testImplementation(libs.kotest.assertions)
 }

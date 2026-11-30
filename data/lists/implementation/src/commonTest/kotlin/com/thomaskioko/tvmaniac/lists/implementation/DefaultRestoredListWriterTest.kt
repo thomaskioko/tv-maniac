@@ -1,23 +1,29 @@
 package com.thomaskioko.tvmaniac.lists.implementation
 
+import app.cash.turbine.test
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.backup.api.model.BackupList
 import com.thomaskioko.tvmaniac.data.backup.api.model.BackupListShow
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.lists.api.ListDao
+import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import com.thomaskioko.tvmaniac.lists.api.PendingDeleteList
 import com.thomaskioko.tvmaniac.lists.api.PendingRenameList
 import com.thomaskioko.tvmaniac.lists.api.PendingUploadList
 import com.thomaskioko.tvmaniac.lists.api.UserListEntity
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeShowTraktIdResolver
+import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
 internal class DefaultRestoredListWriterTest {
 
@@ -25,6 +31,7 @@ internal class DefaultRestoredListWriterTest {
     private val listDao = RecordingListDao()
     private val userRepository = FakeUserRepository()
     private val traktIdResolver = FakeShowTraktIdResolver()
+    private val syncObserver = FakeSyncObserver()
     private var supportsLists = true
 
     private val writer = DefaultRestoredListWriter(
@@ -34,6 +41,7 @@ internal class DefaultRestoredListWriterTest {
         activeProviderFeatures = { FakeProviderFeatures(supportsLists = supportsLists) },
         traktIdResolver = traktIdResolver,
         logger = FakeLogger(),
+        syncObserver = syncObserver,
     )
 
     @Test
@@ -99,6 +107,45 @@ internal class DefaultRestoredListWriterTest {
 
         restored shouldBe 1
         listRepository.lastCreateTraktSlug() shouldBe null
+    }
+
+    @Test
+    fun `should report the rejected show and restore the list given Trakt does not find the added show`() = runTest {
+        listDao.createOnUpsertOf(name = LIST_NAME, id = LIST_ID)
+        listRepository.setToggleError(ListShowRejectedException(showCount = 1, provider = SyncProviderSource.TRAKT))
+
+        syncObserver.errors.test {
+            val restored = writer.restoreLists(listOf(backupList()))
+
+            restored shouldBe 1
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should add the next show of the list given Trakt does not find the first show`() = runTest {
+        listDao.createOnUpsertOf(name = LIST_NAME, id = LIST_ID)
+        listRepository.setToggleErrorForShow(
+            showId = BREAKING_BAD_TMDB_ID,
+            error = ListShowRejectedException(showCount = 1, provider = SyncProviderSource.TRAKT),
+        )
+        val backupList = BackupList(
+            name = LIST_NAME,
+            shows = listOf(
+                BackupListShow(tmdbId = BREAKING_BAD_TMDB_ID, listedAt = LISTED_AT),
+                BackupListShow(tmdbId = BETTER_CALL_SAUL_TMDB_ID, listedAt = LISTED_AT),
+            ),
+        )
+
+        syncObserver.errors.test {
+            val restored = writer.restoreLists(listOf(backupList))
+
+            restored shouldBe 1
+            listRepository.toggledShows() shouldBe listOf(LIST_ID to BETTER_CALL_SAUL_TMDB_ID)
+            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            expectNoEvents()
+        }
     }
 
     @Test
@@ -193,6 +240,7 @@ internal class DefaultRestoredListWriterTest {
         private const val LIST_NAME = "Comfort watches"
         private const val LIST_ID = 42L
         private const val BREAKING_BAD_TMDB_ID = 1396L
+        private const val BETTER_CALL_SAUL_TMDB_ID = 60059L
         private const val LISTED_AT = "2026-01-01T00:00:00Z"
     }
 }

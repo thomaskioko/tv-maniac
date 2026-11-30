@@ -1,12 +1,14 @@
 package com.thomaskioko.tvmaniac.i18n
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountSwitchFailedException
+import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.backup.api.BackupExportException
 import com.thomaskioko.tvmaniac.data.backup.api.model.BackupFailure
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -20,6 +22,12 @@ public class LocalizedErrorToStringMapper(
     override fun mapError(throwable: Throwable): String = when (throwable) {
         is AccountSwitchFailedException -> localizer.getString(StringResourceKey.LabelAccountSwitchFailed)
         is BackupExportException -> mapBackupFailure(throwable.reason)
+        is ListShowRejectedException -> localizer.getPlural(
+            key = PluralsResourceKey.SyncListShowRejected,
+            quantity = throwable.showCount,
+            throwable.provider.displayName,
+            throwable.showCount,
+        )
         else -> throwable.toSyncError()
             ?.let(::mapSyncError)
             ?: localizer.getString(StringResourceKey.ErrorGeneric)

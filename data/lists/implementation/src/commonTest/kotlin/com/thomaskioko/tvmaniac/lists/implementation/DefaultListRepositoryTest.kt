@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.lists.implementation
 
 import app.cash.turbine.test
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
@@ -11,6 +12,7 @@ import com.thomaskioko.tvmaniac.db.DbTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.testing.FakeShowTraktIdResolver
@@ -35,6 +37,7 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShow
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktUserResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
@@ -468,15 +471,18 @@ internal class DefaultListRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should report the rejected show and clear the pending mark given Trakt does not find the added show`() = runTest {
+    fun `should throw the rejected show and clear the pending mark given Trakt does not find the added show`() = runTest {
         addShow(tmdbId = 100L, traktId = 10L)
         addList(listId = 1L)
         remoteDataSource.addToListResponseByShowId = mapOf(10L to rejectedAddResponse(traktId = 10L))
 
         fakeSyncObserver.errors.test {
-            repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+            val rejected = shouldThrow<ListShowRejectedException> {
+                repository.toggleShowInList(listId = 1L, showId = 100L, isCurrentlyInList = false, traktSlug = "sean")
+            }
 
-            awaitItem().shouldBeInstanceOf<SyncStateError.ListShowRejected>().showCount shouldBe 1
+            rejected.showCount shouldBe 1
+            rejected.provider shouldBe SyncProviderSource.TRAKT
             expectNoEvents()
         }
 

@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
+import com.thomaskioko.tvmaniac.testtags.component.DesignComponentTestTags
 import com.thomaskioko.tvmaniac.testtags.showlist.ShowListTestTags
 
 @OptIn(ExperimentalTestApi::class)
@@ -62,7 +66,23 @@ internal class ShowListRobot(composeUi: ComposeUiTest) : BaseRobot<ShowListRobot
         assertNodeHasText(ShowListTestTags.listItemShowCount(listId), expectedText)
     }
 
+    fun assertMessageDisplayed(text: String) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(DesignComponentTestTags.SNACKBAR_TEST_TAG) and hasAnyDescendant(hasText(text, substring = true)),
+            useUnmergedTree = true,
+        )
+    }
+
+    fun assertMessageDoesNotExist() = apply {
+        assertDoesNotExist(DesignComponentTestTags.SNACKBAR_TEST_TAG)
+    }
+
+    fun closeMessage() = apply {
+        advanceTime(MESSAGE_DURATION_MILLIS)
+    }
+
     private companion object {
         private const val SHEET_APPEARANCE_TIMEOUT_MILLIS: Long = 15_000
+        private const val MESSAGE_DURATION_MILLIS: Long = 10_500
     }
 }

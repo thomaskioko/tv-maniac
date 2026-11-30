@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.showlist.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.presentation.showlist.ShowListCopy
 import com.thomaskioko.tvmaniac.presentation.showlist.ShowListState
 import com.thomaskioko.tvmaniac.presentation.showlist.model.UserListModel
@@ -67,6 +68,13 @@ internal val withCreateLoading = withLists.copy(
     createListName = "Sci-Fi Picks",
 )
 
+internal val withMessage = withLists.copy(
+    message = UiMessage(
+        message = "Trakt did not add this show to your list.",
+        id = 1L,
+    ),
+)
+
 internal val withToggleInFlight = withLists.copy(
     lists = persistentListOf(
         UserListModel(
@@ -98,5 +106,6 @@ internal class ShowListPreviewParameterProvider : PreviewParameterProvider<ShowL
             withCreateField,
             withCreateLoading,
             withToggleInFlight,
+            withMessage,
         )
 }

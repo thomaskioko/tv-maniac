@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.showlist.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSwitch
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presentation.showlist.ShowListAction
@@ -39,37 +42,48 @@ import com.thomaskioko.tvmaniac.testtags.showlist.ShowListTestTags
 internal fun ShowListSheetContent(
     state: ShowListState,
     onAction: (ShowListAction) -> Unit,
+    onMessageShown: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(ShowListTestTags.SHEET_TEST_TAG)
-            .padding(horizontal = TvManiacSpacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
-
-        Text(
-            text = state.labels.listsHeaderText,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = TvManiacSpacing.xSmall),
-        )
+                .testTag(ShowListTestTags.SHEET_TEST_TAG)
+                .padding(horizontal = TvManiacSpacing.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
-        Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
+            Text(
+                text = state.labels.listsHeaderText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.xSmall),
+            )
 
-        when {
-            state.isLoading -> LoadingContent()
-            state.lists.isEmpty() -> EmptyListContent(state)
-            else -> ListItems(state, onAction)
+            Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
+
+            when {
+                state.isLoading -> LoadingContent()
+                state.lists.isEmpty() -> EmptyListContent(state)
+                else -> ListItems(state, onAction)
+            }
+
+            Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
+
+            CreateListInlineField(state, onAction)
         }
 
-        Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
-
-        CreateListInlineField(state, onAction)
+        key(state.message?.id) {
+            TvManiacSnackBarHost(
+                message = state.message?.message,
+                modifier = Modifier.matchParentSize(),
+                onDismiss = { state.message?.let { onMessageShown(it.id) } },
+            )
+        }
     }
 }
 
@@ -256,5 +270,6 @@ private fun ShowListSheetContentPreview(
     ShowListSheetContent(
         state = state,
         onAction = {},
+        onMessageShown = {},
     )
 }
