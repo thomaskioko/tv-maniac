@@ -61,13 +61,8 @@ public class DefaultFollowedShowsRepository(
         withContext(dispatchers.io) {
             transactionRunner {
                 followedShowsDao.entryWithTmdbId(showId)?.also { entry ->
-                    if (entry.pendingAction == PendingAction.UPLOAD) {
-                        followedShowsDao.deleteById(entry.id)
-                        logger.debug(TAG, "Deleted local-only show $showId")
-                    } else {
-                        val _ = followedShowsDao.upsert(entry.copy(pendingAction = PendingAction.DELETE))
-                        logger.debug(TAG, "Marked show $showId for deletion")
-                    }
+                    val _ = followedShowsDao.upsert(entry.copy(pendingAction = PendingAction.DELETE))
+                    logger.debug(TAG, "Marked show $showId for deletion")
                 }
                 dropShow(showId)
             }
