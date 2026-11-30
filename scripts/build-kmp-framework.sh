@@ -80,7 +80,7 @@ bundle() {
   local konan_target
   for konan_target in iosSimulatorArm64 iosArm64; do
     local fw="$REPO_ROOT/$module_dir/build/bin/$konan_target/${CONFIG}Framework/$name.framework"
-    [ -d "$fw" ] && args+=(-framework "$fw")
+    [ -f "$fw/$name" ] && args+=(-framework "$fw")
   done
   local tmp
   tmp="$(mktemp -d)"
