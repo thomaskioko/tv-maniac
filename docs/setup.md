@@ -10,7 +10,7 @@ One command sets up everything:
 
 It is idempotent (safe to re-run) and platform-aware:
 
-- **macOS**: full setup, including the iOS toolchain (Homebrew tools, pinned SwiftLint, fastlane), a built KMP XCFramework, and resolved SwiftPM packages.
+- **macOS**: full setup, including the iOS toolchain (Homebrew tools, pinned SwiftLint, fastlane), and resolved SwiftPM packages.
 - **Linux / Windows** (Git Bash or WSL): Android setup only. iOS steps are skipped, since iOS builds require a Mac with Xcode.
 
 Run `./scripts/setup.sh --check` to report environment state without changing anything.

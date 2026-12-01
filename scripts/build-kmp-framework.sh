@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-#
-# Xcode scheme pre-action. Runs the Kotlin Gradle plugin's embedAndSign tasks, which
-# link TvManiac.framework and TvManiacTestTags.framework into $BUILT_PRODUCTS_DIR.
-# Gradle reads the Xcode build settings, so it only runs inside xcodebuild.
 set -euo pipefail
 
 [ "${ACTION:-}" = "clean" ] && exit 0

@@ -18,9 +18,9 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 |---|---|---|---|
 | Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | `ios-test` |
 | Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test` |
-| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `ios-ui-test` |
+| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `build-ios` |
 
-`fastlane build_tvmaniac` compiles and links the app without launching it, and the snapshot targets never import `TvManiac`. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
+`fastlane build_tvmaniac` compiles and links the app without launching it. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
 
 ## Kotlin/Native Tests
 
@@ -44,7 +44,7 @@ A missing override surfaces as an assertion reading a value an earlier test wrot
 
 The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds the harness. Each feature package owns a `Tests/` target that renders its `XScreen` struct in light and dark against committed PNG baselines.
 
-`XScreen` structs do not import `TvManiac`. That keeps the snapshot targets off the framework and holds the split: `XView` owns the presenter, `XScreen` takes a `State` struct and closures.
+`XView` owns the presenter, and `XScreen` takes a `State` struct and closures. Some `XScreen` files import `TvManiac` for Kotlin types, such as `StatisticsScreen`, `DebugScreen`, `ProfileScreen` and `SettingsScreen`. The snapshot tests build the screens from literal strings and call no presenter.
 
 ## UI Tests
 
@@ -61,7 +61,7 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 Locate tabs by index through `app.tabBar.buttons.element(boundBy:)`. SwiftUI discards accessibility identifiers set inside `.tabItem`, so `HomeTestTags` constants do not resolve there.
 
-`TestTags.swift` repeats the `core:test-tags` strings as literals. Importing `TvManiac` links the Kotlin/Native static framework into the test bundle, which fails on missing `_sqlite3_*` symbols unless the app's `OTHER_LDFLAGS` are copied.
+The UI tests `import TvManiacTestTags` and use its constants, so they read the same tag strings as the app. The `tv-maniac` scheme pre-action runs `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. Xcode puts that folder on the framework search path, and Swift autolinking links each framework into the app, the package test bundles and `tvmaniacUITests`.
 
 ## Launch Environment
 
@@ -88,4 +88,4 @@ bundle exec fastlane ios ui_tests
 
 Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
 
-CI builds the app once, in `build-ios`, which runs `build_tvmaniac` and publishes the products. `ios-ui-test` downloads them and runs `fastlane ui_tests prebuilt:true`, which skips both the framework and the app build.
+CI builds the app once, in `build-ios`, which runs `build_tvmaniac`. The same job then runs `fastlane ios ui_tests prebuilt:true` against its own build products, which skips both the framework and the app build.

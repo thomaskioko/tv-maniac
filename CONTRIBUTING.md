@@ -12,7 +12,7 @@ improve documentation, or demonstrate KMP patterns are welcome.
 | Xcode | 16.4 (iOS contributions) |
 | KMM Plugin | Latest compatible with the Kotlin version in `gradle/libs.versions.toml` |
 
-CocoaPods is not used. The iOS app consumes the shared KMP framework as an XCFramework built by Gradle.
+CocoaPods is not used. The `tv-maniac` scheme builds the Kotlin framework with Gradle (`embedAndSignAppleFrameworkForXcode`, run by its pre-action) before it compiles the Swift code.
 
 ## Cloning and Initial Setup
 
