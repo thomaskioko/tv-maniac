@@ -72,7 +72,7 @@ See [docs/setup.md](docs/setup.md) for what it installs and the manual steps.
 ```
 
 **iOS (macOS only):**
-Run `./scripts/setup.sh` once before you open Xcode. It builds the shared Kotlin framework, which Xcode cannot build on a fresh clone. Then open `ios/tv-maniac.xcodeproj` in Xcode and run. After `./gradlew clean`, run `./scripts/build-kmp-framework.sh` before you open Xcode.
+Run `./scripts/setup.sh` once, then open `ios/tv-maniac.xcodeproj` in Xcode and run. The `tv-maniac` scheme builds the shared Kotlin framework before it compiles the Swift code, so no command has to run first. The first build is slow.
 
 ---
 

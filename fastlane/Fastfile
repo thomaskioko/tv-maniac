@@ -40,20 +40,8 @@ platform :ios do
     cleanup_ci_keychain if is_ci
   end
 
-  desc "Build the KMP XCFramework the Swift packages resolve"
-  private_lane :build_kmp_framework do |options|
-    configuration = options[:configuration] || "debug"
-    device = options[:device_platform] || "simulator"
-    sh("cd #{PROJECT_DIR} && ./scripts/build-kmp-framework.sh --configuration #{configuration} --platform #{device}")
-    # The framework is now in place; let the scheme pre-action exit early
-    # instead of re-running gradle inside xcodebuild, which can hang.
-    ENV["TVMANIAC_SKIP_FRAMEWORK_BUILD"] = "1"
-  end
-
   desc "Run Snapshot Tests"
   lane :snapshot_tests do
-    build_kmp_framework
-
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "Snapshots",
@@ -86,11 +74,9 @@ platform :ios do
   # building again. CI passes it so the app is compiled once per run, in build-ios.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
-    build_kmp_framework unless prebuilt
 
     # Running the xctestrun on its own keeps xcodebuild away from the project, so it
-    # reads no build settings and resolves no packages. Reading them costs five minutes
-    # on CI and is the only reason a test-only job needs the KMP framework on disk.
+    # reads no build settings and resolves no packages. Reading them costs five minutes on CI.
     # The file names the SDK it was built against, so it is found rather than spelled out.
     source = if prebuilt
                xctestrun = Dir["#{DERIVED_DATA_PATH}/Build/Products/*.xctestrun"].first
@@ -135,8 +121,6 @@ platform :ios do
 
   desc "Re-record snapshot baselines"
   lane :record_snapshots do
-    build_kmp_framework
-
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "Snapshots",
@@ -164,8 +148,6 @@ platform :ios do
 
   desc "Build iOS App and its UI test bundle (Debug, simulator)"
   lane :build_tvmaniac do
-    build_kmp_framework
-
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -312,8 +294,6 @@ platform :ios do
       bundle_identifier: WIDGET_PACKAGE_NAME,
     )
 
-    build_kmp_framework(configuration: "release", device_platform: "device")
-
     version_file = File.read("#{PROJECT_DIR}/version.txt")
     version = version_file[/VERSION_NUMBER\s*=\s*(.+)/, 1].strip
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
@@ -381,8 +361,6 @@ platform :ios do
 
   desc "Build TvManiac IPA (Debug, simulator)"
   lane :build_tvmaniac_ipa do
-    build_kmp_framework
-
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",

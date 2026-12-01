@@ -10,7 +10,7 @@ One command sets up everything:
 
 It is idempotent (safe to re-run) and platform-aware:
 
-- **macOS**: full setup, including the iOS toolchain (Homebrew tools, pinned SwiftLint, fastlane), a built KMP XCFramework, and resolved SwiftPM packages.
+- **macOS**: full setup, including the iOS toolchain (Homebrew tools, pinned SwiftLint, fastlane), and resolved SwiftPM packages.
 - **Linux / Windows** (Git Bash or WSL): Android setup only. iOS steps are skipped, since iOS builds require a Mac with Xcode.
 
 Run `./scripts/setup.sh --check` to report environment state without changing anything.
@@ -19,7 +19,7 @@ After it finishes, fill in your API keys in `local.properties` (see [Credentials
 
 ```bash
 ./gradlew :app:assembleDebug          # Android
-# iOS (macOS): open ios/tv-maniac.xcodeproj in Xcode. After ./gradlew clean, run ./scripts/build-kmp-framework.sh first.
+# iOS (macOS): open ios/tv-maniac.xcodeproj in Xcode and run; the scheme builds the Kotlin framework.
 ```
 
 ### What it does
@@ -27,7 +27,7 @@ After it finishes, fill in your API keys in `local.properties` (see [Credentials
 - Creates `local.properties` from `local.properties.template`, filling in `sdk.dir` when it can detect your Android SDK.
 - Installs the git hooks via [lefthook](https://lefthook.dev) (see [Git hooks](#git-hooks)).
 - Verifies the Gradle JDK toolchain. Gradle auto-provisions Azul JDK 21, so no manual JDK install is needed.
-- macOS only: `brew bundle` (Mint, SwiftFormat, lefthook), `mint bootstrap` (pinned SwiftLint), `bundle install` (fastlane), builds the shared KMP XCFramework (`./scripts/build-kmp-framework.sh`), and resolves SwiftPM packages.
+- macOS only: `brew bundle` (Mint, SwiftFormat, lefthook), `mint bootstrap` (pinned SwiftLint), `bundle install` (fastlane), and resolves SwiftPM packages.
 
 Homebrew is the one macOS prerequisite the script offers to install if missing. Everything else it installs for you.
 
@@ -66,23 +66,11 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 - Skip the hook for one commit: `git commit --no-verify`.
 - Non-macOS contributors: install lefthook (`brew install lefthook` or a [release binary](https://github.com/evilmartians/lefthook/releases)), then run `./scripts/install-git-hooks.sh`.
 
-## Working on a single iOS package
+## The Kotlin framework in Xcode
 
-The Swift packages under `ios/Packages/` resolve the shared Kotlin code through the `TvManiacFramework` package, so any of them opens and builds on its own once the XCFramework is built:
+The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. The script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
 
-```bash
-./scripts/build-kmp-framework.sh   # debug, arm64 simulator (default)
-xed ios/Packages/Search
-```
-
-Re-run the script after changing Kotlin code; an outdated framework shows up as compile errors against the Kotlin API. `./gradlew clean` deletes the built framework, so re-run the script after that too. Other slices when needed:
-
-```bash
-./scripts/build-kmp-framework.sh --platform device
-./scripts/build-kmp-framework.sh --configuration release --platform device
-```
-
-Full app builds rebuild the framework automatically through the scheme pre-action. See `ios/Packages/TvManiacFramework/README.md` for details.
+Build and test iOS code through the `tv-maniac` and `Snapshots` schemes. A Swift package opened on its own has no pre-action, so it does not find `TvManiac`.
 
 ## iOS Toolchain (macOS Only)
 
