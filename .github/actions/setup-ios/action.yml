@@ -10,13 +10,9 @@ inputs:
     required: false
     default: 'ios/SourcePackages'
   gradle-cache-read-only:
-    description: 'Forwarded to setup-gradle. Defaults to read-only on pull requests; set false for the cache-writing job.'
+    description: 'Forwarded to setup-gradle. Defaults to read-only on pull requests.'
     required: false
     default: ${{ github.event_name == 'pull_request' }}
-  kotlin-tooling:
-    description: 'Set false for jobs that never call Gradle, so they skip the Kotlin/Native and Gradle caches.'
-    required: false
-    default: 'true'
 
 runs:
   using: 'composite'
@@ -48,13 +44,11 @@ runs:
 
     - name: 🔑 Resolve Kotlin version
       id: kotlin
-      if: inputs.kotlin-tooling == 'true'
       shell: bash
       run: |
         echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
     - name: 🗂️ Cache Kotlin/Native (konan)
-      if: inputs.kotlin-tooling == 'true'
       uses: actions/cache@v6
       with:
         path: ~/.konan
@@ -63,13 +57,11 @@ runs:
           ${{ runner.os }}-konan-
 
     - name: 🐘 Setup Gradle
-      if: inputs.kotlin-tooling == 'true'
       uses: ./.github/actions/setup-gradle
       with:
         gradle-cache-read-only: ${{ inputs.gradle-cache-read-only }}
 
     - name: 🐘 Size Gradle for the macOS runner
-      if: inputs.kotlin-tooling == 'true'
       shell: bash
       run: |
         GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
