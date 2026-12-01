@@ -264,34 +264,11 @@ jobs:
                     name: ios-test-report
                     path: '**/build/reports/*'
 
-    build-ios-framework:
-        runs-on: macos-26
-        timeout-minutes: 60
-        env:
-            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: 'false'
-
-            -   name: 🧱 Build & cache KMP frameworks
-                uses: ./.github/actions/kmp-ios-framework
-                with:
-                    mode: build
-
     build-ios:
-        needs: [build-ios-framework]
         runs-on: macos-26
         timeout-minutes: 60
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-            TVMANIAC_SKIP_FRAMEWORK_BUILD: '1'
 
         steps:
             -   name: 🚚 Checkout project
@@ -301,11 +278,6 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 🗂️ Restore prebuilt KMP frameworks
-                uses: ./.github/actions/kmp-ios-framework
-                with:
-                    mode: restore
 
             -   name: 🔥 Install GoogleService-Info.plist
                 env:
@@ -355,12 +327,10 @@ jobs:
                         derived_data/Logs/Test
 
     ios-snapshot-test:
-        needs: [build-ios-framework]
         runs-on: macos-26
         timeout-minutes: 60
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-            TVMANIAC_SKIP_FRAMEWORK_BUILD: '1'
 
         steps:
             -   name: 🚚 Checkout project
@@ -370,12 +340,6 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
-                    kotlin-tooling: 'false'
-
-            -   name: 🗂️ Restore prebuilt KMP frameworks
-                uses: ./.github/actions/kmp-ios-framework
-                with:
-                    mode: restore
 
             -   name: 🗂️ Restore DerivedData
                 id: derived-data
