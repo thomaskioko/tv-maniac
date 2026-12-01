@@ -47,10 +47,10 @@ This file is gitignored. Do not commit it.
 ./gradlew :app:assembleDebug
 ```
 
-For a faster local build that skips the iOS XCFramework:
+`app.debugOnly=true` is the default in `gradle.properties`. It disables the release variants, the device tests and the Maven publication tasks, and it disables the iOS tasks unless `app.enableIos=true`. To set it for one build:
 
 ```bash
-./gradlew assembleDebug -Ptvmaniac.debugOnly=true
+./gradlew assembleDebug -Papp.debugOnly=true
 ```
 
 **iOS:**
