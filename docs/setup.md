@@ -76,16 +76,16 @@ Build and test iOS code through the `tv-maniac` and `Snapshots` schemes.
 
 To open one Swift package and render its SwiftUI previews, do the following:
 
-1. Run the script with the path of the package. Replace `{Name}` with the package folder, for example `Home`:
+1. Run the script with the path of the package, for example `Search`:
 
    ```bash
-   scripts/open-package.sh ios/Packages/{Name}
+   scripts/open-package.sh ios/Packages/Search
    ```
 
-   The script writes a scheme with the same pre-action into the package's `.swiftpm` folder, which git ignores, and opens the package with `xed`.
-2. In Xcode, build the package or open a preview.
+   The script writes a scheme file with the same pre-action into the package's `.swiftpm` folder, and opens the package with `xed`. Git ignores the scheme file.
+2. In Xcode, build the package, or open a preview such as `Loading` in `SearchScreenPreviews.swift`.
 
-The pre-action builds the Kotlin framework and links it into the folder that previews build against, together with its string bundle (see `ios-framework/build.gradle.kts`). The link applies to simulator builds only. No step is needed before Xcode, also after `./gradlew clean`.
+The pre-action builds the Kotlin framework, links it into the folder that previews build against, and copies its string bundle next to the link (see `ios-framework/build.gradle.kts`). The link applies to simulator builds only. No step is needed before Xcode, also after `./gradlew clean`.
 
 ## iOS Toolchain (macOS Only)
 
