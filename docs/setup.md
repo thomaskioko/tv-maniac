@@ -70,7 +70,7 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 
 The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. The script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
 
-Build and test iOS code through the `tv-maniac` and `Snapshots` schemes. A Swift package opened on its own has no pre-action, so it does not find `TvManiac`.
+Build and test iOS code through the `tv-maniac` and `Snapshots` schemes. To open one Swift package on its own, run `scripts/open-package.sh ios/Packages/{Name}`. The script writes a scheme with the same pre-action and opens the package in Xcode.
 
 ## iOS Toolchain (macOS Only)
 
