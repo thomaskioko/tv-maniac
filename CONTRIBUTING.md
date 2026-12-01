@@ -47,10 +47,10 @@ This file is gitignored. Do not commit it.
 ./gradlew :app:assembleDebug
 ```
 
-`app.debugOnly=true` is the default in `gradle.properties`. It builds only the debug Android variant and disables `allTests`, the device tests and `publishAllPublicationsToMavenLocalRepository`. For a build with the release variants, as CI runs it:
+`app.debugOnly=true` is the default in `gradle.properties`. It builds only the debug Android variant and disables `allTests`, `connectedAndroidTest`, `deviceAndroidTest` and `publishAllPublicationsToMavenLocalRepository`. To build the release variant of the app:
 
 ```bash
-./gradlew assemble -Papp.debugOnly=false
+./gradlew :app:assembleRelease -Papp.debugOnly=false
 ```
 
 **iOS:**
