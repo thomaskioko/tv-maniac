@@ -272,7 +272,7 @@ kotlin {
 }
 
 tasks
-    .matching { it.name.startsWith("symbolicLinkToAssemble") && it.name.contains("AppleFrameworkForXcode") }
+    .matching { it.name.matches(Regex("symbolicLinkToAssemble.+AppleFrameworkForXcode.*Simulator.*")) }
     .configureEach {
         dependsOn(name.removePrefix("symbolicLinkTo").replaceFirstChar { it.lowercase() })
         outputs.upToDateWhen { false }
@@ -319,7 +319,11 @@ tasks
                     "Preview link: no folder at $linkedFrameworkDir"
                 }
             check(resourceBundles.isNotEmpty()) { "Preview link: no resource bundle in $linkedFrameworkDir" }
-            resourceBundles.forEach { it.copyRecursively(previewLink.parentFile.resolve(it.name), overwrite = true) }
+            resourceBundles.forEach {
+                val previewBundle = previewLink.parentFile.resolve(it.name)
+                previewBundle.deleteRecursively()
+                it.copyRecursively(previewBundle)
+            }
             logger.lifecycle("Preview link: $previewLink -> $source")
         }
     }
