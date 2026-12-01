@@ -19,7 +19,8 @@ if [ -z "${CONFIGURATION:-}" ]; then
 fi
 
 if [ -z "${SDK_NAME:-}" ]; then
-  export SDK_NAME="${PLATFORM_NAME}$(xcrun --sdk "$SDKROOT" --show-sdk-version)"
+  sdk_version="$(xcrun --sdk "$SDKROOT" --show-sdk-version)"
+  export SDK_NAME="${PLATFORM_NAME}${sdk_version}"
 fi
 
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
