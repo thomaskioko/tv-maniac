@@ -11,7 +11,7 @@ package_name="$(sed -nE 's/.*name:[[:space:]]*"([^"]+)".*/\1/p' "$package_dir/Pa
 [ -n "$package_name" ] || { echo "No package name in $package_dir/Package.swift" >&2; exit 1; }
 
 build_script="$(cd "$(dirname "$0")" && pwd)/build-kmp-framework.sh"
-build_script_xml="$(printf '%s' "$build_script" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g')"
+build_script_xml="$(printf '%q' "$build_script" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g')"
 scheme_dir="$package_dir/.swiftpm/xcode/xcshareddata/xcschemes"
 mkdir -p "$scheme_dir"
 
@@ -21,7 +21,7 @@ cat > "$scheme_dir/$package_name.xcscheme" <<SCHEME
    <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
       <PreActions>
          <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
-            <ActionContent title="Build Kotlin framework" scriptText="&quot;$build_script_xml&quot;&#10;">
+            <ActionContent title="Build Kotlin framework" scriptText="$build_script_xml&#10;">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier="primary"
