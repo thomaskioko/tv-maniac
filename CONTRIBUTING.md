@@ -9,7 +9,7 @@ improve documentation, or demonstrate KMP patterns are welcome.
 |---|---|
 | JDK | 21 (Zulu recommended: https://www.azul.com/downloads/?package=jdk#zulu) |
 | Android Studio | Latest stable or canary |
-| Xcode | 16.4 (iOS contributions) |
+| Xcode | 26.5 (iOS contributions) |
 | KMM Plugin | Latest compatible with the Kotlin version in `gradle/libs.versions.toml` |
 
 CocoaPods is not used. The `tv-maniac` scheme builds the Kotlin framework with Gradle (`embedAndSignAppleFrameworkForXcode`, run by its pre-action) before it compiles the Swift code.
@@ -47,15 +47,15 @@ This file is gitignored. Do not commit it.
 ./gradlew :app:assembleDebug
 ```
 
-`app.debugOnly=true` is the default in `gradle.properties`. It disables the release variants, the device tests and the Maven publication tasks, and it disables the iOS tasks unless `app.enableIos=true`. To set it for one build:
+`app.debugOnly=true` is the default in `gradle.properties`. It builds only the debug Android variant and disables `allTests`, the device tests and `publishAllPublicationsToMavenLocalRepository`. For a build with the release variants, as CI runs it:
 
 ```bash
-./gradlew assembleDebug -Papp.debugOnly=true
+./gradlew assemble -Papp.debugOnly=false
 ```
 
 **iOS:**
 
-Open `ios/tv-maniac.xcodeproj` in Xcode 16.4, select a simulator or device, and run.
+Open `ios/tv-maniac.xcodeproj` in Xcode 26.5, select a simulator or device, and run.
 
 ## Running Tests
 
