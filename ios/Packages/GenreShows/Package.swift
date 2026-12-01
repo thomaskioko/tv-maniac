@@ -19,7 +19,6 @@ let package = Package(
         .package(name: "Components", path: "../Components"),
         .package(name: "Models", path: "../Models"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
-        .package(name: "TvManiacFramework", path: "../TvManiacFramework"),
         .package(name: "MoreShows", path: "../MoreShows"),
     ],
     targets: [
@@ -31,7 +30,6 @@ let package = Package(
                 "Models",
                 "TvManiacKit",
                 "MoreShows",
-                .product(name: "TvManiac", package: "TvManiacFramework"),
             ]
         ),
     ],

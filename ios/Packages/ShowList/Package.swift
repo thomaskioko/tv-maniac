@@ -19,7 +19,6 @@ let package = Package(
         .package(name: "Components", path: "../Components"),
         .package(name: "Models", path: "../Models"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
-        .package(name: "TvManiacFramework", path: "../TvManiacFramework"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
     ],
     targets: [
@@ -30,7 +29,6 @@ let package = Package(
                 "Components",
                 "Models",
                 "TvManiacKit",
-                .product(name: "TvManiac", package: "TvManiacFramework"),
             ]
         ),
         .testTarget(
@@ -41,7 +39,6 @@ let package = Package(
                 "DesignSystem",
                 "Components",
                 "Models",
-                .product(name: "TvManiac", package: "TvManiacFramework"),
             ],
             exclude: ["__Snapshots__"]
         ),

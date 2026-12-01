@@ -19,7 +19,6 @@ let package = Package(
         .package(name: "Components", path: "../Components"),
         .package(name: "Models", path: "../Models"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
-        .package(name: "TvManiacFramework", path: "../TvManiacFramework"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
         .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit.git", from: "2.0.5"),
     ],
@@ -32,7 +31,6 @@ let package = Package(
                 "Models",
                 "TvManiacKit",
                 "YouTubePlayerKit",
-                .product(name: "TvManiac", package: "TvManiacFramework"),
             ]
         ),
         .testTarget(
