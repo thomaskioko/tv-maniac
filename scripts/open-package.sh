@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[ "$#" -eq 1 ] || { echo "Usage: scripts/open-package.sh <path-to-swift-package>" >&2; exit 1; }
+
+package_dir="$(cd "$1" 2>/dev/null && pwd)" || { echo "Not a directory: $1" >&2; exit 1; }
+[ -f "$package_dir/Package.swift" ] || { echo "No Package.swift in $package_dir" >&2; exit 1; }
+
+package_name="$(sed -nE 's/.*name:[[:space:]]*"([^"]+)".*/\1/p' "$package_dir/Package.swift" | head -n1)"
+[ -n "$package_name" ] || { echo "No package name in $package_dir/Package.swift" >&2; exit 1; }
+
+build_script="$(cd "$(dirname "$0")" && pwd)/build-kmp-framework.sh"
+scheme_dir="$package_dir/.swiftpm/xcode/xcshareddata/xcschemes"
+mkdir -p "$scheme_dir"
+
+cat > "$scheme_dir/$package_name.xcscheme" <<SCHEME
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2620" version="1.7">
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <PreActions>
+         <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title="Build Kotlin framework" scriptText="&quot;$build_script&quot;&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier="primary"
+                     BlueprintIdentifier="$package_name"
+                     BuildableName="$package_name"
+                     BlueprintName="$package_name"
+                     ReferencedContainer="container:">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
+      <BuildActionEntries>
+         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+            <BuildableReference
+               BuildableIdentifier="primary"
+               BlueprintIdentifier="$package_name"
+               BuildableName="$package_name"
+               BlueprintName="$package_name"
+               ReferencedContainer="container:">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+</Scheme>
+SCHEME
+
+xed "$package_dir"
