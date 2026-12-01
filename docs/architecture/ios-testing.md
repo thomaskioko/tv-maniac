@@ -61,7 +61,7 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 Locate tabs by index through `app.tabBar.buttons.element(boundBy:)`. SwiftUI discards accessibility identifiers set inside `.tabItem`, so `HomeTestTags` constants do not resolve there.
 
-The UI tests `import TvManiacTestTags` and use its constants, so they read the same tag strings as the app. The `tv-maniac` scheme pre-action runs `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. Xcode puts that folder on the framework search path, and Swift autolinking links each framework into the app, the package test bundles and `tvmaniacUITests`.
+The UI tests `import TvManiacTestTags` and use its constants, so they read the same tag strings as the app. The `tv-maniac` scheme pre-action runs `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. Xcode puts that folder on the framework search path. The app and each package target that does `import TvManiac` link `TvManiac`, and `tvmaniacUITests` links `TvManiacTestTags`.
 
 ## Launch Environment
 

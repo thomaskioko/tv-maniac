@@ -76,8 +76,7 @@ platform :ios do
     prebuilt = options[:prebuilt].to_s == "true"
 
     # Running the xctestrun on its own keeps xcodebuild away from the project, so it
-    # reads no build settings and resolves no packages. Reading them costs five minutes
-    # on CI.
+    # reads no build settings and resolves no packages. Reading them costs five minutes on CI.
     # The file names the SDK it was built against, so it is found rather than spelled out.
     source = if prebuilt
                xctestrun = Dir["#{DERIVED_DATA_PATH}/Build/Products/*.xctestrun"].first
