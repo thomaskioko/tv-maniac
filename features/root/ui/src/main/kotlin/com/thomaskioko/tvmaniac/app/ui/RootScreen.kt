@@ -145,6 +145,7 @@ internal fun RootContent(
 
     if (notificationPermissionState.showRationale) {
         ModalBottomSheet(
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
             onDismissRequest = onRationaleDismissed,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surface,
