@@ -70,7 +70,22 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 
 The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. The script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
 
-Build and test iOS code through the `tv-maniac` and `Snapshots` schemes. To open one Swift package on its own, run `scripts/open-package.sh ios/Packages/{Name}`. The script writes a scheme with the same pre-action and opens the package in Xcode.
+Build and test iOS code through the `tv-maniac` and `Snapshots` schemes.
+
+### Open one package and its previews
+
+To open one Swift package and render its SwiftUI previews, do the following:
+
+1. Run the script with the path of the package, for example `Search`:
+
+   ```bash
+   scripts/open-package.sh ios/Packages/Search
+   ```
+
+   The script writes a scheme file with the same pre-action into the package's `.swiftpm` folder, and opens the package with `xed`. Git ignores the scheme file.
+2. In Xcode, build the package, or open a preview such as `Loading` in `SearchScreenPreviews.swift`.
+
+The pre-action builds the Kotlin framework, links it into the folder that previews build against, and copies its string bundle next to the link (see `ios-framework/build.gradle.kts`). The link applies to simulator builds only. No step is needed before Xcode, also after `./gradlew clean`.
 
 ## iOS Toolchain (macOS Only)
 
