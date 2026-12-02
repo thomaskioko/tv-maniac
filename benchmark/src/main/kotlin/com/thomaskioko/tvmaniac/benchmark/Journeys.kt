@@ -20,7 +20,9 @@ private const val WAIT_TIMEOUT_MS: Long = 30_000
 private const val GESTURE_MARGIN_DIVISOR: Int = 5
 private const val SCROLL_COUNT: Int = 3
 private const val STALE_ATTEMPTS: Int = 3
-private const val CARD_WAIT_TIMEOUT_MS: Long = 3_000
+private const val BACK_SETTLE_TIMEOUT_MS: Long = 5_000
+private const val RESULT_SCROLL_ATTEMPTS: Int = 12
+private const val RESULT_SCROLL_PERCENT: Float = 0.4f
 
 internal fun MacrobenchmarkScope.waitForTag(tag: String, timeoutMs: Long = WAIT_TIMEOUT_MS) {
     check(device.wait(Until.hasObject(By.res(tag)), timeoutMs)) {
@@ -34,9 +36,13 @@ private fun MacrobenchmarkScope.waitForTagPrefix(prefix: String) {
     }
 }
 
-private fun MacrobenchmarkScope.waitForAnyTag(firstTag: String, secondTag: String) {
+private fun MacrobenchmarkScope.hasAnyTag(firstTag: String, secondTag: String, timeoutMs: Long): Boolean {
     val pattern = Pattern.compile("${Pattern.quote(firstTag)}|${Pattern.quote(secondTag)}")
-    check(device.wait(Until.hasObject(By.res(pattern)), WAIT_TIMEOUT_MS)) {
+    return device.wait(Until.hasObject(By.res(pattern)), timeoutMs)
+}
+
+private fun MacrobenchmarkScope.waitForAnyTag(firstTag: String, secondTag: String) {
+    check(hasAnyTag(firstTag = firstTag, secondTag = secondTag, timeoutMs = WAIT_TIMEOUT_MS)) {
         "Neither tag '$firstTag' nor tag '$secondTag' was found within $WAIT_TIMEOUT_MS ms"
     }
 }
@@ -77,6 +83,14 @@ private fun MacrobenchmarkScope.flingTagOnce(tag: String) {
     device.waitForIdle()
 }
 
+private fun MacrobenchmarkScope.scrollTagOnce(tag: String, percent: Float) {
+    actOnTag(tag) { list ->
+        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
+        list.scroll(Direction.DOWN, percent)
+    }
+    device.waitForIdle()
+}
+
 private fun MacrobenchmarkScope.flingTag(tag: String) {
     repeat(SCROLL_COUNT) {
         flingTagOnce(tag)
@@ -106,9 +120,9 @@ internal fun MacrobenchmarkScope.goBackToDiscoverFromShowDetails() {
     goBackToDiscover(leavingTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
 }
 
-private fun unvisitedShowCardPattern(prefix: String, visitedShowIds: Set<String>): Pattern {
+private fun unvisitedResultPattern(visitedShowIds: Set<String>): Pattern {
     val visited = visitedShowIds.joinToString(separator = "|") { Pattern.quote(it) }
-    return Pattern.compile("${Pattern.quote(prefix)}(?!.*_(?:$visited)$).*")
+    return Pattern.compile("${Pattern.quote(SearchTestTags.RESULT_ITEM_TAG_PREFIX)}(?!(?:$visited)$).+")
 }
 
 private fun MacrobenchmarkScope.readShowCardTags(pattern: Pattern): List<String> {
@@ -138,23 +152,21 @@ private fun MacrobenchmarkScope.findTappableTag(pattern: Pattern): String? {
     throw IllegalStateException("Tags matching '$pattern' were stale in each of $STALE_ATTEMPTS attempts", lastStale)
 }
 
-private fun MacrobenchmarkScope.findUnvisitedShowCardTag(visitedShowIds: Set<String>): String {
-    val prefix = DiscoverTestTags.SHOW_CARD_TAG_PREFIX
-    val unvisitedPattern = unvisitedShowCardPattern(prefix, visitedShowIds)
+private fun MacrobenchmarkScope.findUnvisitedResultTag(visitedShowIds: Set<String>): String {
+    val prefix = SearchTestTags.RESULT_ITEM_TAG_PREFIX
+    val unvisitedPattern = unvisitedResultPattern(visitedShowIds)
     val tagsBeforeLookup = readShowCardTags(tagPrefixPattern(prefix))
-    repeat(SCROLL_COUNT + 1) { attempt ->
-        if (device.wait(Until.hasObject(By.res(unvisitedPattern)), CARD_WAIT_TIMEOUT_MS)) {
-            findTappableTag(unvisitedPattern)?.let { return it }
-        }
-        if (attempt < SCROLL_COUNT) {
-            flingTagOnce(DiscoverTestTags.DISCOVER_LIST_TEST_TAG)
+    repeat(RESULT_SCROLL_ATTEMPTS + 1) { attempt ->
+        findTappableTag(unvisitedPattern)?.let { return it }
+        if (attempt < RESULT_SCROLL_ATTEMPTS) {
+            scrollTagOnce(tag = SearchTestTags.SCREEN_TEST_TAG, percent = RESULT_SCROLL_PERCENT)
         }
     }
     val tagsAfterScrolling = readShowCardTags(tagPrefixPattern(prefix))
     throw IllegalStateException(
-        "No tag starting with '$prefix' was found for a show that is not followed yet after $SCROLL_COUNT flings. " +
-            "Visited show ids: $visitedShowIds. Tags before the lookup: $tagsBeforeLookup. " +
-            "Tags after the flings: $tagsAfterScrolling",
+        "No tappable search result that is not visited yet was found with tag prefix '$prefix' " +
+            "after $RESULT_SCROLL_ATTEMPTS scrolls. Visited show ids: $visitedShowIds. " +
+            "Tags before the lookup: $tagsBeforeLookup. Tags after the scrolls: $tagsAfterScrolling",
     )
 }
 
@@ -166,11 +178,12 @@ private fun MacrobenchmarkScope.dismissNotificationRationaleIfShown() {
 }
 
 internal fun MacrobenchmarkScope.followShows(count: Int) {
+    searchFor(SEARCH_QUERY)
     val visitedShowIds = mutableSetOf<String>()
     repeat(count) {
-        val cardTag = findUnvisitedShowCardTag(visitedShowIds)
-        visitedShowIds += cardTag.substringAfterLast('_')
-        actOnTag(cardTag) { it.click() }
+        val resultTag = findUnvisitedResultTag(visitedShowIds)
+        visitedShowIds += resultTag.removePrefix(SearchTestTags.RESULT_ITEM_TAG_PREFIX)
+        actOnTag(resultTag) { it.click() }
         waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
         waitForAnyTag(
             firstTag = ShowDetailsTestTags.TRACK_BUTTON_TEST_TAG,
@@ -186,8 +199,28 @@ internal fun MacrobenchmarkScope.followShows(count: Int) {
             waitForTag(ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG)
         }
         dismissNotificationRationaleIfShown()
-        goBackToDiscoverFromShowDetails()
+        leaveShowDetailsAfterFollow()
     }
+    goBackToDiscoverFromSearch()
+}
+
+private fun MacrobenchmarkScope.leaveShowDetailsAfterFollow() {
+    device.pressBack()
+    val hasSettled = hasAnyTag(
+        firstTag = SearchTestTags.SCREEN_TEST_TAG,
+        secondTag = NotificationRationaleTestTags.DISMISS_BUTTON,
+        timeoutMs = BACK_SETTLE_TIMEOUT_MS,
+    )
+    if (!hasSettled && device.hasObject(By.res(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG))) {
+        device.pressBack()
+    } else if (device.hasObject(By.res(NotificationRationaleTestTags.DISMISS_BUTTON))) {
+        actOnTag(NotificationRationaleTestTags.DISMISS_BUTTON) { it.click() }
+        waitForGone(NotificationRationaleTestTags.BOTTOM_SHEET)
+        device.pressBack()
+    }
+    waitForGone(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
+    waitForTag(SearchTestTags.SCREEN_TEST_TAG)
+    waitForTagPrefix(SearchTestTags.RESULT_ITEM_TAG_PREFIX)
 }
 
 internal fun MacrobenchmarkScope.openMyShows() {

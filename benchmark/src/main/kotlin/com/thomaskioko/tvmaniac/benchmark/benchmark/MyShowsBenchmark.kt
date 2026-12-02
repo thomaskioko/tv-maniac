@@ -22,8 +22,10 @@ internal class MyShowsBenchmark {
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
+    private var hasFollowedShows = false
+
     @Test
-    fun shouldMeasureMyShowsScrollFramesGivenPartialCompilation() = benchmarkRule.measureRepeated(
+    fun shouldMeasureMyShowsJourneyFramesGivenPartialCompilation() = benchmarkRule.measureRepeated(
         packageName = TARGET_PACKAGE,
         metrics = listOf(FrameTimingMetric()),
         iterations = DEFAULT_ITERATIONS,
@@ -32,7 +34,10 @@ internal class MyShowsBenchmark {
         setupBlock = {
             pressHome()
             startAndWaitForDiscover()
-            followShows(count = FOLLOWED_SHOW_COUNT)
+            if (!hasFollowedShows) {
+                followShows(count = FOLLOWED_SHOW_COUNT)
+                hasFollowedShows = true
+            }
         },
     ) {
         openMyShows()
