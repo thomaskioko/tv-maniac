@@ -2,12 +2,17 @@ package com.thomaskioko.tvmaniac.benchmark.baselineprofile
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.thomaskioko.tvmaniac.benchmark.FOLLOWED_SHOW_COUNT
 import com.thomaskioko.tvmaniac.benchmark.SEARCH_QUERY
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
+import com.thomaskioko.tvmaniac.benchmark.followShows
+import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromMyShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromSearch
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromShowDetails
 import com.thomaskioko.tvmaniac.benchmark.openFirstShow
+import com.thomaskioko.tvmaniac.benchmark.openMyShows
 import com.thomaskioko.tvmaniac.benchmark.scrollDiscover
+import com.thomaskioko.tvmaniac.benchmark.scrollMyShows
 import com.thomaskioko.tvmaniac.benchmark.scrollSearchResults
 import com.thomaskioko.tvmaniac.benchmark.scrollShowDetails
 import com.thomaskioko.tvmaniac.benchmark.searchFor
@@ -34,6 +39,10 @@ internal class BaselineProfileGenerator {
             searchFor(SEARCH_QUERY)
             scrollSearchResults()
             goBackToDiscoverFromSearch()
+            followShows(count = FOLLOWED_SHOW_COUNT)
+            openMyShows()
+            scrollMyShows()
+            goBackToDiscoverFromMyShows()
         },
     )
 }
