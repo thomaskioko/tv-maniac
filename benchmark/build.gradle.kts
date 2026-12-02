@@ -10,6 +10,10 @@ scaffold {
 }
 
 android {
+    defaultConfig {
+        testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+    }
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }

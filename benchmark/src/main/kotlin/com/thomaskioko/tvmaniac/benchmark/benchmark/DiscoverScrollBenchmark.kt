@@ -19,7 +19,7 @@ internal class DiscoverScrollBenchmark {
     val benchmarkRule = MacrobenchmarkRule()
 
     @Test
-    fun scrollDiscoverCompilationModePartial() = benchmarkRule.measureRepeated(
+    fun shouldMeasureDiscoverScrollFramesGivenPartialCompilation() = benchmarkRule.measureRepeated(
         packageName = TARGET_PACKAGE,
         metrics = listOf(FrameTimingMetric()),
         iterations = DEFAULT_ITERATIONS,
