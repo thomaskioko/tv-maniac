@@ -29,8 +29,8 @@ internal class StartupBenchmarks {
         iterations = DEFAULT_ITERATIONS,
         compilationMode = compilationMode,
         startupMode = StartupMode.COLD,
+        setupBlock = { pressHome() },
     ) {
-        pressHome()
         startAndWaitForDiscover()
     }
 }
