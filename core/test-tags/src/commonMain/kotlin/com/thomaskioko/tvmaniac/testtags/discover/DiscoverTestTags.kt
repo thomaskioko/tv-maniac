@@ -10,6 +10,8 @@ public object DiscoverTestTags {
     public const val CATALOG_SECTION_TEST_TAG: String = "discover_catalog_section"
     public const val PROGRESS_INDICATOR: String = "discover_progress_indicator"
 
+    public const val SHOW_CARD_TAG_PREFIX: String = "discover_show_card_"
+
     public const val ROW_KEY_START_WATCHING: String = "start_watching"
     public const val ROW_KEY_TRENDING: String = "trending"
     public const val ROW_KEY_UPCOMING: String = "upcoming"
@@ -17,7 +19,7 @@ public object DiscoverTestTags {
     public const val ROW_KEY_TOP_RATED: String = "top_rated"
 
     public fun moreButton(rowKey: String): String = "discover_more_button_$rowKey"
-    public fun showCard(rowKey: String, traktId: Long): String = "discover_show_card_${rowKey}_$traktId"
+    public fun showCard(rowKey: String, traktId: Long): String = "$SHOW_CARD_TAG_PREFIX${rowKey}_$traktId"
     public fun upNextCard(showId: Long): String = "discover_up_next_card_$showId"
     public fun featuredShowItem(traktId: Long): String = "discover_featured_show_$traktId"
 }
