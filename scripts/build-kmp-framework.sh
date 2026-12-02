@@ -13,18 +13,6 @@ done
 ARCHS="$(echo "$ARCHS" | xargs)"
 export ARCHS
 
-if [ -z "${CONFIGURATION:-}" ]; then
-  configuration_dir="$(basename "$TARGET_BUILD_DIR")"
-  export CONFIGURATION="${configuration_dir%"$EFFECTIVE_PLATFORM_NAME"}"
-fi
-
-if [ -z "${SDK_NAME:-}" ]; then
-  sdk_version="$(xcrun --sdk "$SDKROOT" --show-sdk-version)"
-  export SDK_NAME="${PLATFORM_NAME}${sdk_version}"
-fi
-
-export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
-
 ./gradlew \
   :ios-framework:embedAndSignAppleFrameworkForXcode \
   :core:test-tags:embedAndSignAppleFrameworkForXcode \
