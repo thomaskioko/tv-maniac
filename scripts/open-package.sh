@@ -10,8 +10,10 @@ package_dir="$(cd "$1" 2>/dev/null && pwd)" || { echo "Not a directory: $1" >&2;
 package_name="$(sed -nE 's/.*name:[[:space:]]*"([^"]+)".*/\1/p' "$package_dir/Package.swift" | head -n1)"
 [ -n "$package_name" ] || { echo "No package name in $package_dir/Package.swift" >&2; exit 1; }
 
-build_script="$(cd "$(dirname "$0")" && pwd)/build-kmp-framework.sh"
-build_script_xml="$(printf '%q' "$build_script" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g')"
+scripts_dir="$(cd "$(dirname "$0")" && pwd)"
+script_xml() { printf '%q' "$scripts_dir/$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
+build_script_xml="$(script_xml build-kmp-framework.sh)"
+copy_script_xml="$(script_xml copy-preview-bundles.sh)"
 scheme_dir="$package_dir/.swiftpm/xcode/xcshareddata/xcschemes"
 mkdir -p "$scheme_dir"
 
@@ -34,6 +36,21 @@ cat > "$scheme_dir/$package_name.xcscheme" <<SCHEME
             </ActionContent>
          </ExecutionAction>
       </PreActions>
+      <PostActions>
+         <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title="Copy string bundles into previews" scriptText="$copy_script_xml&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier="primary"
+                     BlueprintIdentifier="$package_name"
+                     BuildableName="$package_name"
+                     BlueprintName="$package_name"
+                     ReferencedContainer="container:">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
       <BuildActionEntries>
          <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
             <BuildableReference
