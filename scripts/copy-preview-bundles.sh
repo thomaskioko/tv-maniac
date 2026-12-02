@@ -2,7 +2,7 @@
 set -euo pipefail
 shopt -s nullglob
 
-build_dir="$(cd "$BUILT_PRODUCTS_DIR/../.." && pwd)"
+build_dir="${BUILT_PRODUCTS_DIR%/Products/*}"
 
 for framework in "$BUILT_PRODUCTS_DIR"/PackageFrameworks/*_PackageProduct.framework \
   "$build_dir"/Intermediates.noindex/Previews/*/*/Products/*/PackageFrameworks/*_PackageProduct.framework; do
