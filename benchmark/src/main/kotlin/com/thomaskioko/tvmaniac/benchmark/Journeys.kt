@@ -54,7 +54,7 @@ private fun MacrobenchmarkScope.actOn(selector: BySelector, name: String, action
 }
 
 private fun MacrobenchmarkScope.actOnTag(tag: String, action: (UiObject2) -> Unit) {
-    actOn(By.res(tag), "Tag '$tag'", action)
+    actOn(selector = By.res(tag), name = "Tag '$tag'", action = action)
 }
 
 private fun MacrobenchmarkScope.flingTag(tag: String) {
@@ -78,7 +78,7 @@ internal fun MacrobenchmarkScope.scrollDiscover() {
 
 internal fun MacrobenchmarkScope.openFirstShow() {
     val prefix = DiscoverTestTags.SHOW_CARD_TAG_PREFIX
-    actOn(By.res(tagPrefixPattern(prefix)), "Tag starting with '$prefix'") { it.click() }
+    actOn(selector = By.res(tagPrefixPattern(prefix)), name = "Tag starting with '$prefix'") { it.click() }
     waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
 }
 
