@@ -6,6 +6,12 @@
 ```mermaid
 graph TB
   :benchmark[benchmark]:::unknown
+  subgraph :core
+    direction TB
+    :core:test-tags[test-tags]:::multiplatform
+  end
+
+  :benchmark -.-> :core:test-tags
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;
