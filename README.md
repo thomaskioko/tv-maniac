@@ -72,7 +72,7 @@ See [docs/setup.md](docs/setup.md) for what it installs and the manual steps.
 ```
 
 **iOS (macOS only):**
-Run `./scripts/setup.sh` once, then open `ios/tv-maniac.xcodeproj` in Xcode and run. The `tv-maniac` scheme builds the shared Kotlin framework before it compiles the Swift code, so no command has to run first. The first build is slow. To open one Swift package and render its previews, see [Open one package and its previews](docs/setup.md#open-one-package-and-its-previews).
+Run `./scripts/setup.sh` once, then open `ios/tv-maniac.xcodeproj` in Xcode and run. The `tv-maniac` scheme builds the shared Kotlin framework before it compiles the Swift code, so no command has to run first. The first build is slow.
 
 ---
 
