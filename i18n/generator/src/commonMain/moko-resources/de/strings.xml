@@ -513,7 +513,7 @@
     <string name="notification_channel_developer">Entwicklertests</string>
     <string name="notification_channel_developer_description">Benachrichtigungen zum Testen</string>
 
-    <string name="sync_failed_will_retry">Synchronisierung mit dem Server fehlgeschlagen. Deine Änderung ist gespeichert und wird erneut versucht, sobald du wieder online bist.</string>
+    <string name="sync_failed_will_retry">Synchronisierung mit dem Server fehlgeschlagen. Die App versucht es später erneut.</string>
     <string name="syncing_library">Bibliothek wird synchronisiert&#8230;</string>
 
     <string name="account_limit_banner_message">Du hast dein Trakt-Listenlimit erreicht. Upgrade auf VIP, um weiterhin Serien hinzuzufügen.</string>
