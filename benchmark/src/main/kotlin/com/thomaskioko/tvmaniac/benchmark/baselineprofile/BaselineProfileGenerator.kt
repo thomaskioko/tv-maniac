@@ -9,17 +9,23 @@ import com.thomaskioko.tvmaniac.benchmark.followShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromMyShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromSearch
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromShowDetails
+import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromUpNext
+import com.thomaskioko.tvmaniac.benchmark.markFirstEpisodesWatched
 import com.thomaskioko.tvmaniac.benchmark.openFirstShow
 import com.thomaskioko.tvmaniac.benchmark.openMyShows
+import com.thomaskioko.tvmaniac.benchmark.openUpNext
 import com.thomaskioko.tvmaniac.benchmark.scrollDiscover
 import com.thomaskioko.tvmaniac.benchmark.scrollMyShows
 import com.thomaskioko.tvmaniac.benchmark.scrollSearchResults
 import com.thomaskioko.tvmaniac.benchmark.scrollShowDetails
+import com.thomaskioko.tvmaniac.benchmark.scrollUpNext
 import com.thomaskioko.tvmaniac.benchmark.searchFor
 import com.thomaskioko.tvmaniac.benchmark.startAndWaitForDiscover
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private const val PROFILE_MARKED_SHOW_COUNT: Int = 3
 
 @RunWith(AndroidJUnit4::class)
 internal class BaselineProfileGenerator {
@@ -43,6 +49,10 @@ internal class BaselineProfileGenerator {
             openMyShows()
             scrollMyShows()
             goBackToDiscoverFromMyShows()
+            markFirstEpisodesWatched(count = PROFILE_MARKED_SHOW_COUNT)
+            openUpNext()
+            scrollUpNext()
+            goBackToDiscoverFromUpNext()
         },
     )
 }
