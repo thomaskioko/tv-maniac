@@ -1,32 +1,34 @@
 package com.thomaskioko.tvmaniac.core.logger
 
+import android.app.Application
 import com.thomaskioko.tvmaniac.appconfig.DebugConfig
 import com.thomaskioko.tvmaniac.appconfig.SentryConfig
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
-import io.sentry.kotlin.multiplatform.Sentry
-import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
+import io.sentry.Breadcrumb
+import io.sentry.Sentry
+import io.sentry.android.core.SentryAndroid
 
 private const val HTTP_BREADCRUMB_CATEGORY = "http"
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
-public class DefaultSentrySdk(
+public class AndroidSentrySdk(
+    private val application: Application,
     private val sentryConfig: SentryConfig,
     private val debugConfig: DebugConfig,
 ) : SentrySdk {
 
     override fun start() {
-        Sentry.init { options ->
+        SentryAndroid.init(application) { options ->
             options.dsn = sentryConfig.dsn
             options.environment = if (debugConfig.isDebug) "debug" else "release"
-            options.sendDefaultPii = false
-            options.attachScreenshot = false
-            options.attachViewHierarchy = false
-            options.enableCaptureFailedRequests = false
+            options.isSendDefaultPii = false
+            options.isAttachScreenshot = false
+            options.isAttachViewHierarchy = false
             options.tracesSampleRate = null
-            options.beforeBreadcrumb = { breadcrumb ->
+            options.setBeforeBreadcrumb { breadcrumb, _ ->
                 breadcrumb.takeUnless { it.category == HTTP_BREADCRUMB_CATEGORY }
             }
         }
@@ -47,6 +49,6 @@ public class DefaultSentrySdk(
     }
 
     override fun setTag(key: String, value: String) {
-        Sentry.configureScope { scope -> scope.setTag(key, value) }
+        Sentry.setTag(key, value)
     }
 }

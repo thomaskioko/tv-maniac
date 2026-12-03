@@ -72,7 +72,6 @@ roborazzi = "1.74.0"
 profileinstaller = "1.4.1"
 roborazziCore = "1.74.0"
 runner = "1.7.0"
-sentry-kotlin-multiplatform = "0.29.0"
 serialization = "1.11.0"
 sqldelight = "2.3.2"
 spotless = "8.10.4"
@@ -210,6 +209,7 @@ roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", versi
 
 roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi-core", version.ref = "roborazziCore" }
 shadows-framework = { module = "org.robolectric:shadows-framework", version.ref = "robolectric" }
+sentry-android-core = { module = "io.sentry:sentry-android-core", version = "8.61.0" }
 
 sqldelight-dialect = { module = "app.cash.sqldelight:sqlite-3-25-dialect", version.ref = "sqldelight" }
 sqldelight-driver-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }

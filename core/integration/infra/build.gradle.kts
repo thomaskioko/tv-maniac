@@ -157,7 +157,6 @@ kotlin {
             api(libs.ktor.core)
             api(libs.kotlin.test.junit)
             api(projects.core.imageloading.implementation)
-            api(projects.core.logger.sentry)
             api(projects.core.notifications.api)
             api(projects.core.tasks.api)
             api(projects.data.oauth.api)

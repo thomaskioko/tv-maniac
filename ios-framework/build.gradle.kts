@@ -75,22 +75,10 @@ scaffold {
     }
 }
 
-apply(from = isolated.rootProject.projectDirectory.file("gradle/sentry-cocoa-test-link.gradle.kts"))
-
-@Suppress("UNCHECKED_CAST")
-val sentryCocoaLinkerOpts = extra["sentryCocoaLinkerOpts"] as Provider<List<String>>
-
 kotlin {
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.withType<TestExecutable>().configureEach {
             linkerOpts("-U", "_FIRCLSExceptionRecordNSException", "-U", "_FIRCheckLinkDependencies")
-        }
-    }
-
-    targets.withType<KotlinNativeTarget>().matching { it.name == "iosSimulatorArm64" || it.name == "iosX64" }.configureEach {
-        binaries.withType<TestExecutable>().configureEach {
-            linkerOpts(sentryCocoaLinkerOpts.get())
-            linkTaskProvider.configure { dependsOn("fetchSentryCocoa") }
         }
     }
 
@@ -202,7 +190,6 @@ kotlin {
                 implementation(projects.core.locale.implementation)
                 implementation(projects.core.logger.api)
                 implementation(projects.core.logger.implementation)
-                implementation(projects.core.logger.sentry)
                 implementation(projects.core.featureFlags.implementation)
                 implementation(projects.core.syncstate.api)
                 implementation(projects.core.syncstate.implementation)
