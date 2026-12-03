@@ -17,12 +17,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val FOLLOW_SETUP_LIMIT: Int = 2
+
 @RunWith(AndroidJUnit4::class)
 internal class MyShowsBenchmark {
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
-    private var hasFollowedShows = false
+    private var followSetupCount = 0
 
     @Test
     fun shouldMeasureMyShowsJourneyFramesGivenPartialCompilation() = benchmarkRule.measureRepeated(
@@ -34,9 +36,9 @@ internal class MyShowsBenchmark {
         setupBlock = {
             pressHome()
             startAndWaitForDiscover()
-            if (!hasFollowedShows) {
+            if (followSetupCount < FOLLOW_SETUP_LIMIT) {
                 followShows(count = FOLLOWED_SHOW_COUNT)
-                hasFollowedShows = true
+                followSetupCount++
             }
         },
     ) {

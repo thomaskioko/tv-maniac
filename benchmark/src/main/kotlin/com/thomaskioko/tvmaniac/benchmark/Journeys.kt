@@ -216,7 +216,9 @@ private fun MacrobenchmarkScope.leaveShowDetailsAfterFollow() {
     } else if (device.hasObject(By.res(NotificationRationaleTestTags.DISMISS_BUTTON))) {
         actOnTag(NotificationRationaleTestTags.DISMISS_BUTTON) { it.click() }
         waitForGone(NotificationRationaleTestTags.BOTTOM_SHEET)
-        device.pressBack()
+        if (device.hasObject(By.res(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG))) {
+            device.pressBack()
+        }
     }
     waitForGone(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
     waitForTag(SearchTestTags.SCREEN_TEST_TAG)
