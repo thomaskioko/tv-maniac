@@ -1,5 +1,5 @@
 name: 'Setup Android Release'
-description: 'Common setup for Android release builds: Gradle, Ruby, google-services.json, and signing key decryption'
+description: 'Common setup for Android release builds: Gradle, Ruby, google-services.json, Sentry ProGuard UUID, and signing key decryption'
 
 inputs:
   google-services-json:
@@ -31,6 +31,23 @@ runs:
         else
           echo "warning: google-services.json not provided - Firebase will be disabled"
         fi
+
+    - name: Write Sentry ProGuard UUID
+      shell: bash
+      run: |
+        uuid=$(cat /proc/sys/kernel/random/uuid)
+        echo "SENTRY_PROGUARD_UUID=$uuid" >> "$GITHUB_ENV"
+        mkdir -p app/src/release
+        cat > app/src/release/AndroidManifest.xml <<EOF
+        <?xml version="1.0" encoding="utf-8"?>
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+                <meta-data
+                    android:name="io.sentry.proguard-uuid"
+                    android:value="$uuid" />
+            </application>
+        </manifest>
+        EOF
 
     - name: Decrypt signing keys
       shell: bash
