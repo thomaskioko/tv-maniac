@@ -462,8 +462,7 @@ abstract class DefaultRootPresenterTest {
         val syncFailedMessage = StringResourceKey.SyncFailedWillRetry.getString()
         val followRejectedMessage = PluralsResourceKey.SyncFollowRejected.getPlural(
             quantity = 1,
-            SyncProviderSource.SIMKL.displayName,
-            1,
+            args = arrayOf<Any>(SyncProviderSource.SIMKL.displayName, 1),
         )
 
         presenter.toastState.test {
