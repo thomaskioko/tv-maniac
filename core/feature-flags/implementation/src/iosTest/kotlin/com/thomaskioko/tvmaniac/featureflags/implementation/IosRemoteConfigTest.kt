@@ -25,6 +25,19 @@ class IosRemoteConfigTest {
     }
 
     @Test
+    fun `should publish the value of an earlier fetch given setup alone`() = runTest {
+        val bridge = FakeRemoteConfigBridge().also { it.setValue(flagKey, true) }
+        val remote = build(bridge)
+
+        remote.setup()
+
+        remote.observeBoolean(flagKey, default = false).test {
+            awaitItem() shouldBe true
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should publish default given setup and no remote value`() = runTest {
         val bridge = FakeRemoteConfigBridge()
         val remote = build(bridge)
