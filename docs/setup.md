@@ -53,6 +53,8 @@ Copy the DSN of each Sentry project (Project Settings > Client Keys) into `SENTR
 
 The Android release workflows upload the R8 mapping to the `tvmaniac-android` Sentry project with `bundle exec fastlane android upload_sentry_mapping`. Add the repository secrets `SENTRY_AUTH_TOKEN` and `SENTRY_ORG_SLUG` for them. A release job fails when the upload fails.
 
+The iOS release workflows upload the dSYM of the release build to the `tvmaniac-ios` Sentry project with `bundle exec fastlane ios build_ipa`. They use the same two secrets, and a release job fails when the upload fails.
+
 ## Firebase Crashlytics (optional)
 
 Crash reporting is disabled unless configured.
