@@ -7,6 +7,7 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thomaskioko.tvmaniac.benchmark.DEFAULT_ITERATIONS
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
+import com.thomaskioko.tvmaniac.benchmark.startAndWaitForDiscover
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,10 +29,8 @@ internal class StartupBenchmarks {
         iterations = DEFAULT_ITERATIONS,
         compilationMode = compilationMode,
         startupMode = StartupMode.COLD,
+        setupBlock = { pressHome() },
     ) {
-        pressHome()
-        startActivityAndWait()
-
-        // TODO:: Add core app interactions
+        startAndWaitForDiscover()
     }
 }

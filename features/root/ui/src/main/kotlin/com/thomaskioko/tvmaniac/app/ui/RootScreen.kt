@@ -22,7 +22,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -115,6 +118,7 @@ public fun RootScreen(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun RootContent(
     screenContents: Set<ScreenContent>,
@@ -153,7 +157,10 @@ internal fun RootContent(
     }
 
     CompositionLocalProvider(LocalScreenContents provides screenContents) {
-        Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = modifier.semantics { testTagsAsResourceId = true },
+            color = MaterialTheme.colorScheme.background,
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()

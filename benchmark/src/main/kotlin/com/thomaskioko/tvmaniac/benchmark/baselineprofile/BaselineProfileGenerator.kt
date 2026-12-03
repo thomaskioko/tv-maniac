@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.benchmark.baselineprofile
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
+import com.thomaskioko.tvmaniac.benchmark.scrollDiscover
+import com.thomaskioko.tvmaniac.benchmark.startAndWaitForDiscover
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +19,8 @@ internal class BaselineProfileGenerator {
         packageName = TARGET_PACKAGE,
         includeInStartupProfile = true,
         profileBlock = {
-            startActivityAndWait()
+            startAndWaitForDiscover()
+            scrollDiscover()
         },
     )
 }
