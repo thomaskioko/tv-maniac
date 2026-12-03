@@ -2,7 +2,7 @@ name: Weekly Baseline Profile Generation
 
 on:
   schedule:
-    - cron: '30 0 * * 0,3,5' #Every Sunday, Wednesday, and Friday at 12:30AM
+    - cron: '30 0 * * 0' # Sunday at 00:30 UTC, the night before the Monday internal builds
   workflow_dispatch:
 
 env:
