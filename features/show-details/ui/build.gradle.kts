@@ -35,6 +35,7 @@ dependencies {
 
     testImplementation(libs.robolectric.annotations)
     testImplementation(projects.core.screenshotTests)
+    testImplementation(projects.domain.theme)
 
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.coroutines.core)
