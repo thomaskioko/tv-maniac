@@ -7,12 +7,10 @@
 //  adding a new screen means adding one line here. `RootNavigationView` itself does not change.
 //
 
-#if DEBUG
-    import Debug
-    import FeatureFlags
-#endif
+import Debug
 import DesignSystem
 import EpisodeDetail
+import FeatureFlags
 import GenreShows
 import Lists
 import MoreShows
@@ -42,10 +40,8 @@ public enum ScreenRegistryBootstrap {
         registry.registerScreen(for: SeasonDetailsPresenter.self) { SeasonDetailsView(presenter: $0) }
         registry.registerScreen(for: SearchShowsPresenter.self) { SearchTab(presenter: $0) }
         registry.registerScreen(for: SettingsPresenter.self) { SettingsView(presenter: $0) }
-        #if DEBUG
-            registry.registerScreen(for: DebugPresenter.self) { DebugMenuView(presenter: $0) }
-            registry.registerScreen(for: FeatureFlagsPresenter.self) { FeatureFlagsView(presenter: $0) }
-        #endif
+        registry.registerScreen(for: DebugPresenter.self) { DebugMenuView(presenter: $0) }
+        registry.registerScreen(for: FeatureFlagsPresenter.self) { FeatureFlagsView(presenter: $0) }
         registry.registerScreen(for: MoreShowsPresenter.self) { MoreShowsView(presenter: $0) }
         registry.registerScreen(for: GenreShowsPresenter.self) { GenreShowsView(presenter: $0) }
         registry.registerScreen(for: TrailersPresenter.self) { TrailersView(presenter: $0) }
