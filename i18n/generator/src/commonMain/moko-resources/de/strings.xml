@@ -438,9 +438,11 @@
     <string name="label_debug_never_synced">Nie synchronisiert</string>
     <string name="label_debug_sync_login_required">Melden Sie sich bei Trakt an, um Daten zu synchronisieren</string>
     <string name="label_debug_trigger_crash_title">Testabsturz</string>
-    <string name="label_debug_trigger_crash_description">Einen Testabsturz für Crashlytics auslösen</string>
+    <string name="label_debug_trigger_crash_description">Einen Testabsturz für die Absturzberichterstattung auslösen</string>
+    <string name="label_debug_trigger_native_crash_title">Nativer Absturz</string>
+    <string name="label_debug_trigger_native_crash_description">Die App durch einen ungültigen Speicherzugriff abstürzen lassen, um die Tools zur Absturzberichterstattung zu testen</string>
     <string name="label_debug_report_test_error_title">Testfehler melden</string>
-    <string name="label_debug_report_test_error_description">Einen nicht fatalen Bericht mit den aktuellen Kontextschlüsseln an Crashlytics senden</string>
+    <string name="label_debug_report_test_error_description">Einen nicht fatalen Bericht mit den aktuellen Kontextschlüsseln an die Absturzberichterstattung senden</string>
     <string name="label_debug_report_test_error_sent">Fehler gesendet</string>
     <string name="label_debug_account_type_title">Kontotyp</string>
     <string name="label_debug_account_type_description">Kontotyp aktualisieren</string>

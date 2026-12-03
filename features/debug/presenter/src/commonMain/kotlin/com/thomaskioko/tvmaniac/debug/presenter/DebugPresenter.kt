@@ -57,6 +57,7 @@ public class DebugPresenter internal constructor(
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     accountManager: AccountManager,
+    private val nativeCrash: NativeCrash = NativeCrash(),
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -125,6 +126,7 @@ public class DebugPresenter internal constructor(
             TriggerUpNextSync -> runIfLoggedIn { triggerUpNextSync() }
             OpenFeatureFlags -> navigator.navigateTo(FeatureFlagsRoute)
             TriggerTestCrash -> throw RuntimeException("Test crash triggered from Debug Menu")
+            TriggerNativeCrash -> nativeCrash.trigger()
             ReportTestError -> {
                 logger.error(
                     LOG_TAG,
@@ -227,6 +229,16 @@ public class DebugPresenter internal constructor(
             subtitle = localizer.getString(StringResourceKey.LabelDebugTriggerCrashDescription),
             action = TriggerTestCrash,
         )
+        if (nativeCrash.isSupported) {
+            items += DebugItem(
+                id = "native-crash",
+                icon = DebugItemIcon.Warning,
+                role = DebugItemRole.Destructive,
+                title = localizer.getString(StringResourceKey.LabelDebugTriggerNativeCrashTitle),
+                subtitle = localizer.getString(StringResourceKey.LabelDebugTriggerNativeCrashDescription),
+                action = TriggerNativeCrash,
+            )
+        }
         items += DebugItem(
             id = "report-test-error",
             icon = DebugItemIcon.Warning,

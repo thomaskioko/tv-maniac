@@ -389,7 +389,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${CONFIGURATION}\" != \"Debug\" ] || [ -n \"${CI}\" ]; then\n  exit 0\nfi\n\nPLIST=\"${SRCROOT}/ios/Firebase/${CONFIGURATION}/GoogleService-Info.plist\"\nRUN_SCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n\nif [ ! -f \"$PLIST\" ] || [ ! -x \"$RUN_SCRIPT\" ]; then\n  exit 0\nfi\n\n\"$RUN_SCRIPT\" -gsp \"$PLIST\" -p ios\n";
+			shellScript = "if [ -n \"${CI}\" ]; then\n  exit 0\nfi\n\nPLIST=\"${SRCROOT}/ios/Firebase/${CONFIGURATION}/GoogleService-Info.plist\"\nRUN_SCRIPT=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n\nif [ ! -f \"$PLIST\" ] || [ ! -x \"$RUN_SCRIPT\" ]; then\n  exit 0\nfi\n\n\"$RUN_SCRIPT\" -gsp \"$PLIST\" -p ios\n";
 		};
 		D693F87E2DCB93950060350C /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
