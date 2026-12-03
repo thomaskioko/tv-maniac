@@ -7,7 +7,7 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thomaskioko.tvmaniac.benchmark.DEFAULT_ITERATIONS
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
-import com.thomaskioko.tvmaniac.benchmark.goBackToDiscover
+import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromShowDetails
 import com.thomaskioko.tvmaniac.benchmark.openFirstShow
 import com.thomaskioko.tvmaniac.benchmark.scrollShowDetails
 import com.thomaskioko.tvmaniac.benchmark.startAndWaitForDiscover
@@ -34,6 +34,6 @@ internal class ShowDetailsBenchmark {
     ) {
         openFirstShow()
         scrollShowDetails()
-        goBackToDiscover()
+        goBackToDiscoverFromShowDetails()
     }
 }
