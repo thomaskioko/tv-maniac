@@ -35,7 +35,11 @@ TMDB_ACCESS_TOKEN=your_tmdb_access_token
 TRAKT_CLIENT_ID=your_trakt_client_id
 TRAKT_CLIENT_SECRET=your_trakt_client_secret
 TRAKT_REDIRECT_URI=tvmaniac://auth/trakt
+SENTRY_DSN_ANDROID=
+SENTRY_DSN_IOS=
 ```
+
+Leave the two Sentry keys blank to build with Sentry off.
 
 This file is gitignored. Do not commit it.
 
