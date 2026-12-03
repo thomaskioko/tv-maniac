@@ -13,6 +13,7 @@ These terms apply to TvManiac, created by Thomas Kioko ("Service Provider") as a
 The Application uses services with their own terms:
 - [Google Play Services](https://policies.google.com/terms)
 - [Firebase Crashlytics](https://firebase.google.com/terms/crashlytics)
+- [Sentry](https://sentry.io/terms/)
 
 ## Liability and Accuracy
 While striving for accuracy, the Service Provider relies on third-party data and accepts no liability for direct or indirect losses resulting from reliance on Application functionality.

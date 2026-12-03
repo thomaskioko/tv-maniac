@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective Date: 2026-03-21
+Effective Date: 2026-12-04
 
 This privacy policy applies to TvManiac for mobile devices, created by Thomas Kioko ("Service Provider") as an Open Source service.
 
@@ -17,8 +17,9 @@ The Application **does not** collect location data.
 Anonymized data is transmitted to external services to improve the Application.
 - [Google Play Services](https://www.google.com/policies/privacy/)
 - [Firebase Crashlytics](https://firebase.google.com/support/privacy/)
+- [Sentry](https://sentry.io/privacy/), from Functional Software, Inc.
 
-When the Application crashes or an unexpected error occurs, it sends a diagnostic report to Firebase Crashlytics. The report contains the exception type, message and stack trace, the name of the screen that was open, the name of the data provider (Trakt, Simkl or TMDB), the endpoint path with ids and query parameters removed, the HTTP status code, the Application version, the device model and the operating system version. The report never contains your account id, username or email address. Turning off "Crash Reporting" in Settings stops every report, including non-fatal errors and breadcrumbs.
+When the Application crashes, stops responding or meets an unexpected error, it sends a diagnostic report to Firebase Crashlytics and to Sentry. The report contains the exception type, message and stack trace, the name of the screen that was open, the name of the data provider (Trakt, Simkl or TMDB), the endpoint path with ids and query parameters removed, the HTTP status code, the Application version, the device model and the operating system version. Sentry also receives a random installation id that the Application creates, which identifies the install and not you, and a record of each app session with whether it ended in a crash. Sentry stores this data in the European Union, in Frankfurt, Germany. The report never contains your account id, username or email address. Turning off "Crash Reporting" in Settings stops every report to both services, including non-fatal errors and breadcrumbs.
 
 Disclosure may occur:
 - As required by law (e.g., subpoena).
