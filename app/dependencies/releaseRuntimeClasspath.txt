@@ -169,6 +169,7 @@ co.touchlab:kermit-android:2.2.0
 co.touchlab:kermit-core-android:2.2.0
 co.touchlab:kermit-core:2.2.0
 co.touchlab:kermit:2.2.0
+com.abovevacant:epitaph:0.1.1
 com.arkivanov.decompose:decompose-android:3.5.0
 com.arkivanov.decompose:decompose:3.5.0
 com.arkivanov.decompose:extensions-compose-android:3.5.0
@@ -264,6 +265,8 @@ io.ktor:ktor-websocket-serialization-jvm:3.5.2
 io.ktor:ktor-websocket-serialization:3.5.2
 io.ktor:ktor-websockets-jvm:3.5.2
 io.ktor:ktor-websockets:3.5.2
+io.sentry:sentry-android-core:8.61.0
+io.sentry:sentry:8.61.0
 javax.inject:javax.inject:1
 net.openid:appauth:0.11.1
 org.jetbrains.androidx.lifecycle:lifecycle-common:2.9.6

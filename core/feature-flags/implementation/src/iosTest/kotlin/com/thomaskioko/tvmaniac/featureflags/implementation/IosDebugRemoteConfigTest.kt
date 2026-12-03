@@ -100,7 +100,7 @@ class IosDebugRemoteConfigTest {
 
     @Test
     fun `should forward refresh to production`() = runTest {
-        val bridge = FakeRemoteConfigBridge().also { it.setValue(flagKey, true) }
+        val bridge = FakeRemoteConfigBridge()
         val production = buildProduction(bridge).also { it.setup() }
         val wrapper = IosDebugRemoteConfig(
             production = production,
@@ -108,6 +108,7 @@ class IosDebugRemoteConfigTest {
             debugConfig = StubDebugConfig(isDebug = true),
         )
 
+        bridge.setValue(flagKey, true)
         wrapper.refresh()
 
         wrapper.observeBoolean(flagKey, default = false).test {

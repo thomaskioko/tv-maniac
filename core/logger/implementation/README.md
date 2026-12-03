@@ -14,6 +14,10 @@ graph TB
     direction TB
     :core:appconfig:api[api]:::multiplatform
   end
+  subgraph :core:feature-flags
+    direction TB
+    :core:feature-flags:api[api]:::multiplatform
+  end
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
@@ -24,6 +28,7 @@ graph TB
   :core:base --> :core:view
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
+  :core:logger:implementation --> :core:feature-flags:api
   :core:logger:implementation --> :core:logger:api
   :core:view --> :core:logger:api
 

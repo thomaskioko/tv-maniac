@@ -451,6 +451,7 @@ graph TB
   :core:integration:infra --> :navigation:implementation
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
+  :core:logger:implementation --> :core:feature-flags:api
   :core:logger:implementation --> :core:logger:api
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api

@@ -44,6 +44,7 @@ public class AndroidRemoteConfig(
         logger.debug(LOG_TAG, "setup start (intervalSeconds=${settings.minimumFetchIntervalInSeconds})")
         config.setConfigSettingsAsync(settings).await()
         setDefaults(flagDefaults())
+        updateFromRemoteConfig(config)
         registerListener(config)
     }
 

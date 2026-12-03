@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.iosframework
 
 import com.thomaskioko.tvmaniac.appconfig.Platform
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashlyticsConfiguration
+import com.thomaskioko.tvmaniac.core.logger.fixture.FakeSentryCocoaBridge
 import com.thomaskioko.tvmaniac.domain.widget.WidgetManager
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeRemoteConfigBridge
 import dev.zacsweers.metro.createGraphFactory
@@ -37,6 +38,7 @@ class IosApplicationGraphTest {
             remoteConfigBridge = FakeRemoteConfigBridge(),
             widgetManager = FakeWidgetManager,
             crashlyticsConfiguration = FakeCrashlyticsConfiguration(isConfigured = false),
+            sentryCocoaBridge = FakeSentryCocoaBridge(),
         )
 
     private object FakeWidgetManager : WidgetManager {

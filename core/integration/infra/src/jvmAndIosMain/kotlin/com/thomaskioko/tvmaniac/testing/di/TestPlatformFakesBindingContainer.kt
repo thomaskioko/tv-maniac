@@ -5,6 +5,8 @@ import com.thomaskioko.tvmaniac.core.connectivity.implementation.PlatformInterne
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.CompositeCrashReporter
 import com.thomaskioko.tvmaniac.core.logger.CrashReporter
+import com.thomaskioko.tvmaniac.core.logger.SentryCrashReporter
+import com.thomaskioko.tvmaniac.core.logger.SentryInitializerModule
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashReporter
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager
 import com.thomaskioko.tvmaniac.core.notifications.testing.FakeNotificationManager
@@ -24,6 +26,8 @@ import dev.zacsweers.metro.SingleIn
     replaces = [
         PlatformInternetConnectionChecker::class,
         CompositeCrashReporter::class,
+        SentryCrashReporter::class,
+        SentryInitializerModule::class,
     ],
 )
 public object TestPlatformFakesBindingContainer {

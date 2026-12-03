@@ -34,4 +34,6 @@ buildConfig {
     buildConfigField("SIMKL_CLIENT_ID")
     buildConfigField("SIMKL_CLIENT_SECRET")
     buildConfigField("SIMKL_REDIRECT_URI")
+    buildConfigField("SENTRY_DSN_ANDROID")
+    buildConfigField("SENTRY_DSN_IOS")
 }

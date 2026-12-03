@@ -42,7 +42,7 @@ Join the open beta on [Google Play](https://play.google.com/store/apps/details?i
 
 ### API Keys
 
-The app requires TMDB, Trakt, and Simkl API credentials. See [docs/setup.md](docs/setup.md) for detailed instructions.
+The app requires TMDB, Trakt, and Simkl API credentials, and two Sentry DSNs that can stay blank. See [docs/setup.md](docs/setup.md) for detailed instructions.
 
 The setup script below creates `local.properties` from the template. Fill in your keys:
 
@@ -54,6 +54,8 @@ TRAKT_REDIRECT_URI=tvmaniac://auth/trakt
 SIMKL_CLIENT_ID=your_simkl_client_id
 SIMKL_CLIENT_SECRET=your_simkl_client_secret
 SIMKL_REDIRECT_URI=tvmaniac://auth/simkl
+SENTRY_DSN_ANDROID=
+SENTRY_DSN_IOS=
 ```
 
 ### Setup & Build

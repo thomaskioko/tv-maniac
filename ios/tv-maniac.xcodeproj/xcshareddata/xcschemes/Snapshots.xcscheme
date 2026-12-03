@@ -287,6 +287,16 @@
                ReferencedContainer = "container:Packages/ShowList">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CoreKitTests"
+               BuildableName = "CoreKitTests"
+               BlueprintName = "CoreKitTests"
+               ReferencedContainer = "container:Packages/CoreKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

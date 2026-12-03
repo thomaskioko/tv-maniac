@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.base.AppInitializers
 import com.thomaskioko.tvmaniac.core.base.IsDebugBuild
 import com.thomaskioko.tvmaniac.core.logger.CrashlyticsConfiguration
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.logger.SentryCocoaBridge
 import com.thomaskioko.tvmaniac.core.tasks.api.BackgroundTaskScheduler
 import com.thomaskioko.tvmaniac.domain.widget.WidgetManager
 import com.thomaskioko.tvmaniac.featureflags.RemoteConfigBridge
@@ -34,6 +35,7 @@ public interface IosApplicationGraph {
             @Provides remoteConfigBridge: RemoteConfigBridge,
             @Provides widgetManager: WidgetManager,
             @Provides crashlyticsConfiguration: CrashlyticsConfiguration,
+            @Provides sentryCocoaBridge: SentryCocoaBridge,
         ): IosApplicationGraph
     }
 }

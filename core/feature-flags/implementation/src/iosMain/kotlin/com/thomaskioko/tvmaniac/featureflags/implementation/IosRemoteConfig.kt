@@ -30,6 +30,7 @@ public class IosRemoteConfig(
         logger.debug(LOG_TAG, "setup start (bridge=${bridge::class.simpleName}, intervalSeconds=${fetchInterval.seconds})")
         bridge.setMinimumFetchIntervalSeconds(fetchInterval.seconds)
         setDefaults(flagDefaults())
+        publishCurrent()
         bridge.addOnConfigUpdateListener {
             logger.debug(LOG_TAG, "realtime update received")
             runCatching { publishCurrent() }
