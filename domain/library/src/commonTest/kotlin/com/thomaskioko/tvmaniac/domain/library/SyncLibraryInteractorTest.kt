@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
@@ -40,6 +41,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Instant
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncLibraryInteractorTest {
@@ -350,6 +352,22 @@ class SyncLibraryInteractorTest {
         shouldThrow<CancellationException> {
             interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
         }
+    }
+
+    @Test
+    fun `should send one error given the details request fails for three shows`() = runTest(testDispatcher) {
+        val detailsError = SyncException(NetworkSyncError.Unknown())
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))
+        showDetailsRepository.setFetchError(detailsError)
+
+        syncObserver.errors.test {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe detailsError
+            expectNoEvents()
+        }
+
+        showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(1L, 2L, 3L)
     }
 
     @Test

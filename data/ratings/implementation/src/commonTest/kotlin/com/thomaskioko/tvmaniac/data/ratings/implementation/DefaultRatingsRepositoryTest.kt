@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
 import com.thomaskioko.tvmaniac.data.ratings.api.RemoteShowRating
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRemoteDataSource
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -238,6 +239,66 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         val entries = ratingsDao.showRatingsWithUploadPendingAction()
         entries.size shouldBe 1
         entries.first().pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should send one error given two show ratings fail to upload in one run`() = runTest {
+        val syncObserver = FakeSyncObserver()
+        val repository = buildRepository(syncObserver)
+        val secondShowId = addShow(showId = SECOND_TMDB_ID)
+        tvShowsDao.setTmdbIdForLocalShowId(showId = secondShowId, tmdbId = SECOND_TMDB_ID)
+        listOf(SHOW_ID, secondShowId).forEach { showId ->
+            ratingsDao.upsertShowUserRating(
+                showId = showId,
+                userRating = 7L,
+                ratedAt = dateTimeProvider.nowMillis(),
+                pendingAction = PendingAction.UPLOAD,
+            )
+        }
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        syncObserver.errors.test {
+            repository.syncPendingRatings()
+
+            val event = awaitItem() as SyncError.BackgroundSyncFailed
+            event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+            expectNoEvents()
+        }
+
+        ratingsDao.showRatingsWithUploadPendingAction().size shouldBe 2
+    }
+
+    @Test
+    fun `should send the first failed rating given an episode upload throws after a show rating fails`() = runTest {
+        val syncObserver = FakeSyncObserver()
+        val repository = buildRepository(syncObserver, activeSource = { EpisodeUploadThrows(remoteDataSource) })
+        addSeason(seasonId = SEASON_ID)
+        addEpisode(episodeId = EPISODE_ID, seasonId = SEASON_ID)
+        ratingsDao.upsertShowUserRating(
+            showId = SHOW_ID,
+            userRating = 7L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+        ratingsDao.upsertEpisodeUserRating(
+            episodeId = EPISODE_ID,
+            userRating = 4L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        syncObserver.errors.test {
+            repository.syncPendingRatings()
+
+            val event = awaitItem() as SyncError.BackgroundSyncFailed
+            event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+            expectNoEvents()
+        }
     }
 
     @Test
@@ -537,13 +598,16 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         }
     }
 
-    private fun buildRepository(syncObserver: FakeSyncObserver): DefaultRatingsRepository =
+    private fun buildRepository(
+        syncObserver: FakeSyncObserver,
+        activeSource: () -> RatingsRemoteDataSource? = { activeRemoteSource },
+    ): DefaultRatingsRepository =
         DefaultRatingsRepository(
             ratingsDao = ratingsDao,
             tvShowsDao = tvShowsDao,
             providerMetaDao = providerMetaDao,
             ratingsStore = ratingsStore,
-            activeSource = { activeRemoteSource },
+            activeSource = activeSource,
             syncObserver = syncObserver,
             dateTimeProvider = dateTimeProvider,
             logger = FakeLogger(),
@@ -613,4 +677,12 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         private const val SEASON_ID = 100L
         private const val EPISODE_ID = 200L
     }
+}
+
+private class EpisodeUploadThrows(
+    private val delegate: FakeRatingsRemoteDataSource,
+) : RatingsRemoteDataSource by delegate {
+
+    override suspend fun addEpisodeRating(episodeTmdbId: Long, rating: Int): ApiResponse<Unit> =
+        throw IllegalStateException("episode upload crashed")
 }

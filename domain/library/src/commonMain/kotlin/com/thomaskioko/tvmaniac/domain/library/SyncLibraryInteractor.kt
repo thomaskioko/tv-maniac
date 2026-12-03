@@ -112,6 +112,7 @@ public class SyncLibraryInteractor(
             val followedShows = followedShowsRepository.getFollowedShows()
             logger.debug(TAG, "Syncing ${followedShows.size} followed shows")
 
+            var firstFailure: Throwable? = null
             for (show in followedShows) {
                 currentCoroutineContext().ensureActive()
                 if (accountManager.getActiveProvider() == null) {
@@ -135,13 +136,14 @@ public class SyncLibraryInteractor(
                 if (failure is CancellationException) throw failure
 
                 logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
-                syncObserver.log(SyncError.BackgroundSyncFailed(TAG, failure))
+                if (firstFailure == null) firstFailure = failure
 
                 if (failure.toSyncError() is NetworkSyncError.Retryable) {
                     logger.warning(TAG, "Backing off metadata fan-out after retryable failure on ${show.showId}")
                     break
                 }
             }
+            firstFailure?.let { syncObserver.log(SyncError.BackgroundSyncFailed(TAG, it)) }
         } else {
             logger.debug(TAG, "Metadata fan-out skipped — watchlist activity unchanged")
         }
