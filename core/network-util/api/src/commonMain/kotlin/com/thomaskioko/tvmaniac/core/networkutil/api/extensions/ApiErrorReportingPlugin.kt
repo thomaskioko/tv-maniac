@@ -18,9 +18,7 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequest
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.HttpResponsePipeline
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
@@ -45,36 +43,33 @@ public val ApiErrorReportingPlugin: ClientPlugin<ApiErrorReportingPluginConfig> 
         } catch (e: CancellationException) {
             throw e
         } catch (e: NoInternetException) {
-            onFailure(request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected, body = null), e)
+            onFailure(request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected), e)
             throw e
         } catch (e: AuthenticationException) {
-            onFailure(request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected, body = null), e)
+            onFailure(request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected), e)
             throw e
         } catch (e: HttpRequestTimeoutException) {
-            val failure = request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected, body = null)
+            val failure = request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected)
             onFailure(failure, ApiNetworkException(Kind.Timeout, request.describe(e)))
             throw e
         } catch (e: Throwable) {
             val response = (e as? ResponseException)?.response
             val status = response?.status?.value
             val kind = status?.let(::httpStatusToKind) ?: ApiFailureKind.Unexpected
-            val body = response?.errorBody()
             val reported = if (status != null) {
-                ApiHttpException(status, withBody("HTTP $status ${request.requestLabel}", body))
+                ApiHttpException(status, "HTTP $status ${request.requestLabel}")
             } else {
                 ApiNetworkException(Kind.Unknown, request.describe(e))
             }
-            onFailure(request.toApiFailure(provider, status = status, kind = kind, body = body), reported)
+            onFailure(request.toApiFailure(provider, status = status, kind = kind), reported)
             throw e
         }
 
         val status = call.response.status
         if (!status.isSuccess()) {
-            val body = call.response.errorBody()
-            val message = withBody("HTTP ${status.value} ${request.requestLabel}", body)
             onFailure(
-                request.toApiFailure(provider, status = status.value, kind = httpStatusToKind(status.value), body = body),
-                ApiHttpException(status.value, message),
+                request.toApiFailure(provider, status = status.value, kind = httpStatusToKind(status.value)),
+                ApiHttpException(status.value, "HTTP ${status.value} ${request.requestLabel}"),
             )
         }
         call
@@ -102,11 +97,9 @@ private suspend fun reportUnreadableBody(
     call: HttpClientCall,
     cause: Throwable,
 ) {
-    val failure = call.request.toApiFailure(provider, status = null, kind = ApiFailureKind.Unexpected, body = null)
+    val failure = call.request.toApiFailure(provider, status = null, kind = ApiFailureKind.Unexpected)
     onFailure(failure, ApiSerializationException(call.request.describe(cause)))
 }
-
-private const val ERROR_BODY_LIMIT = 500
 
 private val HttpRequestBuilder.requestLabel: String
     get() = "${method.value} ${url.encodedPath.toEndpointTemplate()}"
@@ -118,28 +111,20 @@ private fun HttpRequestBuilder.describe(cause: Throwable): String = "${cause::cl
 
 private fun HttpRequest.describe(cause: Throwable): String = "${cause::class.simpleName} $requestLabel"
 
-private fun HttpRequestBuilder.toApiFailure(provider: String, status: Int?, kind: ApiFailureKind, body: String?): ApiFailure =
+private fun HttpRequestBuilder.toApiFailure(provider: String, status: Int?, kind: ApiFailureKind): ApiFailure =
     ApiFailure(
         provider = provider,
         method = method.value,
         endpointTemplate = url.encodedPath.toEndpointTemplate(),
         status = status,
         kind = kind,
-        body = body,
     )
 
-private fun HttpRequest.toApiFailure(provider: String, status: Int?, kind: ApiFailureKind, body: String?): ApiFailure =
+private fun HttpRequest.toApiFailure(provider: String, status: Int?, kind: ApiFailureKind): ApiFailure =
     ApiFailure(
         provider = provider,
         method = method.value,
         endpointTemplate = url.encodedPath.toEndpointTemplate(),
         status = status,
         kind = kind,
-        body = body,
     )
-
-private suspend fun HttpResponse.errorBody(): String? =
-    runCatching { bodyAsText() }.getOrNull()?.take(ERROR_BODY_LIMIT)?.takeIf { it.isNotBlank() }
-
-private fun withBody(message: String, body: String?): String =
-    if (body == null) message else "$message: $body"

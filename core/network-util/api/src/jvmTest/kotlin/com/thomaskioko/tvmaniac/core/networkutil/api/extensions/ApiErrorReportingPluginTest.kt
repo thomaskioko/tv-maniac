@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiSerializationExcep
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toLogMessage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
@@ -223,7 +224,6 @@ class ApiErrorReportingPluginTest {
         val (failure, _) = reported.first()
         failure.status shouldBe null
         failure.kind shouldBe ApiFailureKind.Unexpected
-        failure.body.shouldBeNull()
     }
 
     @Test
@@ -408,12 +408,60 @@ class ApiErrorReportingPluginTest {
 
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
-        failure.body.shouldBeNull()
         failure.kind shouldBe ApiFailureKind.Unexpected
         throwable.shouldBeInstanceOf<ApiSerializationException>()
         throwable.message.shouldStartWith("JsonConvertException GET ")
         throwable.message.shouldEndWith("users/{user}/lists")
         throwable.shouldCarryNoAccountDetails()
+    }
+
+    @Test
+    fun `should report no response text in the message and the log line given a failed status with a username in its body`() = runTest {
+        val engine = MockEngine { _ ->
+            respondError(
+                status = HttpStatusCode.InternalServerError,
+                content = "Internal error for user jane-doe",
+                headers = headersOf(HttpHeaders.ContentType, "text/plain"),
+            )
+        }
+
+        createClient(engine).safeRequest<JsonObject> { accountRequest() }
+
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        throwable.shouldBeInstanceOf<ApiHttpException>()
+        throwable.message shouldBe "HTTP 500 GET users/{user}/lists"
+        failure.toLogMessage() shouldBe "HTTP 500 GET users/{user}/lists"
+        throwable.message.shouldNotContain("Internal error")
+        failure.toLogMessage().shouldNotContain("Internal error")
+    }
+
+    @Test
+    fun `should report no response text in the message and the log line given a response exception with a username in its body`() = runTest {
+        val engine = MockEngine { _ ->
+            respondError(
+                status = HttpStatusCode.InternalServerError,
+                content = "Internal error for user jane-doe",
+                headers = headersOf(HttpHeaders.ContentType, "text/plain"),
+            )
+        }
+        val client = HttpClient(engine) {
+            expectSuccess = true
+            install(ApiErrorReportingPlugin) {
+                provider = "trakt"
+                onFailure = { failure, throwable -> reported.add(failure to throwable) }
+            }
+        }
+
+        shouldThrow<ServerResponseException> { client.request { accountRequest() } }
+
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        throwable.shouldBeInstanceOf<ApiHttpException>()
+        throwable.message shouldBe "HTTP 500 GET users/{user}/lists"
+        failure.toLogMessage() shouldBe "HTTP 500 GET users/{user}/lists"
+        throwable.message.shouldNotContain("Internal error")
+        failure.toLogMessage().shouldNotContain("Internal error")
     }
 
     @Test

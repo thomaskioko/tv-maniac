@@ -6,7 +6,6 @@ public data class ApiFailure(
     public val endpointTemplate: String,
     public val status: Int?,
     public val kind: ApiFailureKind,
-    public val body: String?,
 )
 
 public enum class ApiFailureKind {
@@ -14,10 +13,8 @@ public enum class ApiFailureKind {
     Unexpected,
 }
 
-public fun ApiFailure.toLogMessage(): String {
-    val summary = if (status != null) "HTTP $status $method $endpointTemplate" else "$method $endpointTemplate failed"
-    return if (body == null) summary else "$summary: $body"
-}
+public fun ApiFailure.toLogMessage(): String =
+    if (status != null) "HTTP $status $method $endpointTemplate" else "$method $endpointTemplate failed"
 
 internal fun httpStatusToKind(status: Int): ApiFailureKind = when (status) {
     401, 404, 408, 420, 429 -> ApiFailureKind.Expected
