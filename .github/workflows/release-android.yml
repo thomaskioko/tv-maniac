@@ -92,6 +92,12 @@ jobs:
             -PreleaseKeyAlias=tvmaniac \
             -PreleaseKeyPassword="$SIGNING_KEY_PASSWORD"
 
+      - name: Upload mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane android upload_sentry_mapping
+
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
         with:

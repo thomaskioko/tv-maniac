@@ -417,6 +417,20 @@ platform :android do
     UI.message("Highest Play Store version code: #{number}")
   end
 
+  desc "Upload the release R8 mapping to Sentry"
+  lane :upload_sentry_mapping do
+    mapping_path = "#{PROJECT_DIR}/app/build/outputs/mapping/release/mapping.txt"
+    uuid = ENV["SENTRY_PROGUARD_UUID"].to_s.strip
+    UI.user_error!("SENTRY_PROGUARD_UUID is empty") if uuid.empty?
+    UI.user_error!("Mapping file not found at #{mapping_path}") unless File.exist?(mapping_path)
+
+    sentry_upload_proguard(
+      mapping_path: mapping_path,
+      uuid: uuid,
+      project_slug: "tvmaniac-android",
+    )
+  end
+
   desc "Deploy AAB to a Play Store track (default: internal)"
   lane :deploy_play_store do |options|
     track = options[:track] || "internal"
