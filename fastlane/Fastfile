@@ -320,6 +320,12 @@ platform :ios do
       debug: true,
     )
 
+    sentry_debug_files_upload(
+      path: "build/tv-maniac.app.dSYM.zip",
+      include_sources: true,
+      project_slug: "tvmaniac-ios",
+    )
+
     api_key
   end
 
