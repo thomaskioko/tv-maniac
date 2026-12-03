@@ -11,7 +11,8 @@ public class AppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         isDebug: Self.isDebugBuild,
         remoteConfigBridge: Self.makeRemoteConfigBridge(),
         widgetManager: IosWidgetManager(),
-        crashlyticsConfiguration: FirebaseCrashlyticsConfiguration(isConfigured: Self.hasFirebaseConfiguration)
+        crashlyticsConfiguration: FirebaseCrashlyticsConfiguration(isConfigured: Self.hasFirebaseConfiguration),
+        sentryCocoaBridge: SentryCocoaClient()
     )
 
     public lazy var logger = appGraph.logger
