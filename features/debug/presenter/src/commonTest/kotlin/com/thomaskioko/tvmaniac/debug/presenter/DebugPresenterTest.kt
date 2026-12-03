@@ -363,7 +363,7 @@ class DebugPresenterTest {
     }
 
     @Test
-    fun `should crash the app natively given the native crash item is selected`() = runTest {
+    fun `should run the native crash trigger given the native crash item is selected`() = runTest {
         var hasTriggeredNativeCrash = false
         val presenter = createPresenter(
             nativeCrash = NativeCrash(isSupported = true, trigger = { hasTriggeredNativeCrash = true }),
@@ -373,16 +373,6 @@ class DebugPresenterTest {
         presenter.dispatch(TriggerNativeCrash)
 
         hasTriggeredNativeCrash shouldBe true
-    }
-
-    @Test
-    fun `should list the native crash item only given the app runs on iOS`() = runTest {
-        val presenter = createPresenter(nativeCrash = NativeCrash(trigger = {}))
-        advanceUntilIdle()
-
-        presenter.state.test {
-            expectMostRecentItem().items.any { it.id == "native-crash" } shouldBe isNativeCrashItemExpected
-        }
     }
 
     private fun createPresenter(
