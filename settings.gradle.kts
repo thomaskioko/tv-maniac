@@ -141,6 +141,7 @@ include(
     ":core:locale:testing",
     ":core:logger:api",
     ":core:logger:implementation",
+    ":core:logger:sentry",
     ":core:logger:testing",
     ":core:network-util:api",
     ":core:network-util:implementation",

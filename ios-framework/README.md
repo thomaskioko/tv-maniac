@@ -66,6 +66,7 @@ graph TB
     direction TB
     :core:logger:api[api]:::multiplatform
     :core:logger:implementation[implementation]:::multiplatform
+    :core:logger:sentry[sentry]:::multiplatform
   end
   subgraph :core:network-util
     direction TB
@@ -528,6 +529,10 @@ graph TB
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:logger:api
+  :core:logger:sentry --> :core:appconfig:api
+  :core:logger:sentry --> :core:base
+  :core:logger:sentry --> :core:feature-flags:api
+  :core:logger:sentry --> :core:logger:api
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
   :core:network-util:implementation --> :core:network-util:api
@@ -1516,6 +1521,7 @@ graph TB
   :ios-framework -.-> :core:locale:implementation
   :ios-framework -.-> :core:logger:api
   :ios-framework -.-> :core:logger:implementation
+  :ios-framework -.-> :core:logger:sentry
   :ios-framework --> :core:network-util:api
   :ios-framework --> :core:network-util:implementation
   :ios-framework --> :core:notifications:api

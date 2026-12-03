@@ -169,6 +169,7 @@ co.touchlab:kermit-android:2.2.0
 co.touchlab:kermit-core-android:2.2.0
 co.touchlab:kermit-core:2.2.0
 co.touchlab:kermit:2.2.0
+com.abovevacant:epitaph:0.1.1
 com.arkivanov.decompose:decompose-android:3.5.0
 com.arkivanov.decompose:decompose:3.5.0
 com.arkivanov.decompose:extensions-compose-android:3.5.0
@@ -264,6 +265,12 @@ io.ktor:ktor-websocket-serialization-jvm:3.5.2
 io.ktor:ktor-websocket-serialization:3.5.2
 io.ktor:ktor-websockets-jvm:3.5.2
 io.ktor:ktor-websockets:3.5.2
+io.sentry:sentry-android-core:8.61.0
+io.sentry:sentry-android-replay:8.61.0
+io.sentry:sentry-android:8.61.0
+io.sentry:sentry-kotlin-multiplatform-android:0.29.0
+io.sentry:sentry-kotlin-multiplatform:0.29.0
+io.sentry:sentry:8.61.0
 javax.inject:javax.inject:1
 net.openid:appauth:0.11.1
 org.jetbrains.androidx.lifecycle:lifecycle-common:2.9.6
@@ -288,8 +295,8 @@ org.jetbrains.compose.ui:ui-unit:1.9.3
 org.jetbrains.compose.ui:ui-util:1.9.3
 org.jetbrains.compose.ui:ui:1.9.3
 org.jetbrains.kotlin:kotlin-stdlib-common:2.4.21
-org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.0
-org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.0
+org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24
+org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24
 org.jetbrains.kotlin:kotlin-stdlib:2.4.21
 org.jetbrains.kotlinx:atomicfu-jvm:0.33.0
 org.jetbrains.kotlinx:atomicfu:0.33.0
