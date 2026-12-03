@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTestTags
+import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import com.thomaskioko.tvmaniac.testtags.search.SearchTestTags
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -298,6 +299,15 @@ private fun MacrobenchmarkScope.markFirstEpisodeWatched(resultTag: String) {
         }
     }
     leaveShowDetailsAfterFollow()
+}
+
+internal fun MacrobenchmarkScope.openProfile() {
+    actOnTag(HomeTestTags.PROFILE_TAB) { it.click() }
+    waitForTag(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
+}
+
+internal fun MacrobenchmarkScope.goBackToDiscoverFromProfile() {
+    goBackToDiscoverFromTab(leavingTag = ProfileTestTags.SCREEN_TEST_TAG)
 }
 
 internal fun MacrobenchmarkScope.searchFor(query: String) {
