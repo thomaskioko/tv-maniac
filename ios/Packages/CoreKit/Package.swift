@@ -29,6 +29,13 @@ let package = Package(
                 .product(name: "Sentry", package: "sentry-cocoa"),
             ]
         ),
+        .testTarget(
+            name: "CoreKitTests",
+            dependencies: [
+                "CoreKit",
+                .product(name: "Sentry", package: "sentry-cocoa"),
+            ]
+        ),
     ],
     swiftLanguageModes: [.v5]
 )

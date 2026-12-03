@@ -1,10 +1,12 @@
 import Foundation
-import Sentry
+@_spi(Private) import Sentry
 import TvManiac
 
 public final class SentryCocoaClient: SentryCocoaBridge {
-    private static let kotlinCrashTag = "kotlin_crash_terminated"
-    private static let flushTimeout: TimeInterval = 2
+    private let gate = SentryEventGate { event in
+        let envelope = SentryEnvelope(id: event.eventId, singleItem: SentryEnvelopeItem(event: event))
+        SentrySDK.internal.envelope.store(envelope)
+    }
 
     public init() {}
 
@@ -16,13 +18,15 @@ public final class SentryCocoaClient: SentryCocoaBridge {
             options.attachScreenshot = false
             options.attachViewHierarchy = false
             options.enableCaptureFailedRequests = false
+            options.enableNetworkBreadcrumbs = false
+            options.tracePropagationTargets = []
             options.sessionReplay.sessionSampleRate = 0
             options.sessionReplay.onErrorSampleRate = 0
             options.beforeBreadcrumb = { breadcrumb in
                 breadcrumb.category == "http" ? nil : breadcrumb
             }
-            options.beforeSend = { event in
-                Self.isKotlinTerminationCrash(event) ? nil : event
+            options.beforeSend = { [gate = self.gate] event in
+                gate.beforeSend(event)
             }
         }
     }
@@ -38,14 +42,22 @@ public final class SentryCocoaClient: SentryCocoaBridge {
         tags: [String: String],
         isCrash: Bool
     ) {
-        let event = Event(level: isCrash ? .fatal : .error)
-        event.tags = tags
-        event.exceptions = [makeException(type: type, message: message, stackAddresses: stackAddresses, isCrash: isCrash)]
-        SentrySDK.capture(event: event)
+        let event = SentryEvents.makeEvent(
+            type: type,
+            message: message,
+            stackAddresses: stackAddresses.map(\.int64Value),
+            tags: tags,
+            isCrash: isCrash
+        )
+        guard isCrash else {
+            SentrySDK.capture(event: event)
+            return
+        }
 
-        if isCrash {
-            SentrySDK.flush(timeout: Self.flushTimeout)
-            SentrySDK.configureScope { $0.setTag(value: "true", key: Self.kotlinCrashTag) }
+        gate.expectCrash(event)
+        SentrySDK.capture(event: event)
+        if gate.takeStoredCrash() {
+            SentrySDK.configureScope { $0.setTag(value: "true", key: SentryEvents.kotlinCrashTag) }
         }
     }
 
@@ -57,28 +69,5 @@ public final class SentryCocoaClient: SentryCocoaBridge {
 
     public func setTag(key: String, value: String) {
         SentrySDK.configureScope { $0.setTag(value: value, key: key) }
-    }
-
-    private func makeException(
-        type: String,
-        message: String?,
-        stackAddresses: [KotlinLong],
-        isCrash: Bool
-    ) -> Exception {
-        let frames = stackAddresses.reversed().map { address -> Frame in
-            let frame = Frame()
-            frame.instructionAddress = String(format: "0x%016llx", UInt64(bitPattern: address.int64Value))
-            return frame
-        }
-        let exception = Exception(value: message, type: type)
-        exception.stacktrace = SentryStacktrace(frames: frames, registers: [:])
-        let mechanism = Mechanism(type: "generic")
-        mechanism.handled = NSNumber(value: !isCrash)
-        exception.mechanism = mechanism
-        return exception
-    }
-
-    private static func isKotlinTerminationCrash(_ event: Event) -> Bool {
-        event.level == .fatal && event.tags?[kotlinCrashTag] != nil
     }
 }
