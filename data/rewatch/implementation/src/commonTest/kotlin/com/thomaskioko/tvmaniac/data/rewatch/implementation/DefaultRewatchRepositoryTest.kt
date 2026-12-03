@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchEpisode
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSession
@@ -14,6 +15,7 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
+import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.assertions.throwables.shouldThrow
@@ -50,6 +52,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     )
     private val tvShowsDao = FakeTvShowsDao()
     private val syncObserver = FakeSyncObserver()
+    private val logger = FakeLogger()
     private val dateTimeProvider = FakeDateTimeProvider()
     private val rewatchSyncProviderDataSource = FakeRewatchSyncProviderDataSource(provider = SyncProviderSource.TRAKT)
     private lateinit var rewatchSessionDao: DefaultRewatchSessionDao
@@ -471,6 +474,107 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
 
             awaitItem()
             cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should send one error given the marked episode fails to upload`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        syncObserver.errors.test {
+            repository.addEpisodeToSession(
+                sessionId = sessionId,
+                showId = TMDB_ID,
+                episodeId = EPISODE_ID,
+                seasonNumber = 1L,
+                episodeNumber = 1L,
+                watchedAt = REWATCHED_AT,
+            )
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: boom"
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send one error given two episode viewings fail to upload in one drain`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = SECOND_EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 2L,
+            watchedAt = SECOND_REWATCHED_AT,
+        )
+        rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline ${write.episodeNumber}")
+        }
+
+        syncObserver.errors.test {
+            repository.syncPendingRewatches()
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: still offline 1"
+            expectNoEvents()
+        }
+
+        rewatchSessionDao.unsentEpisodes().map { it.episodeNumber } shouldBe listOf(1L, 2L)
+        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 500: still offline 1", "HTTP 500: still offline 2")
+    }
+
+    @Test
+    fun `should send the first failed viewing given a later episode viewing is cancelled in a drain`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = SECOND_EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 2L,
+            watchedAt = SECOND_REWATCHED_AT,
+        )
+        val cancellation = CancellationException("cancelled")
+        rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
+            if (write.episodeNumber == 1L) {
+                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline")
+            } else {
+                throw cancellation
+            }
+        }
+
+        syncObserver.errors.test {
+            shouldThrow<CancellationException> { repository.syncPendingRewatches() } shouldBe cancellation
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: still offline"
+            expectNoEvents()
         }
     }
 
@@ -1272,6 +1376,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         syncObserver = syncObserver,
         dateTimeProvider = dateTimeProvider,
         dispatchers = dispatchers,
+        logger = logger,
     )
 
     private fun addShow(tmdbId: Long): Long {

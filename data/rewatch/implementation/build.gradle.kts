@@ -12,6 +12,7 @@ kotlin {
             dependencies {
                 api(libs.coroutines.core)
                 api(projects.core.base)
+                api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
                 api(projects.core.util.api)
                 api(projects.data.accountManager.api)
@@ -26,6 +27,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(libs.bundles.unittest)
+                implementation(projects.core.logger.testing)
                 implementation(projects.core.syncstate.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.accountManager.testing)

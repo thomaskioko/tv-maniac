@@ -160,7 +160,7 @@ public class DefaultRootPresenter(
                 when (error) {
                     is SyncStateError.AccountLimitExceeded -> uiState.update { it.copy(accountLimitErrorOccurred = true) }
                     is SyncStateError.FollowRejected -> accountManager.getActiveProvider()?.let { provider ->
-                        syncErrorMessages.emitMessage(
+                        syncErrorMessages.emitMessageIfAbsent(
                             UiMessage(
                                 message = localizer.getPlural(
                                     key = PluralsResourceKey.SyncFollowRejected,
@@ -172,7 +172,7 @@ public class DefaultRootPresenter(
                         )
                     }
                     is SyncStateError.ListShowRejected -> accountManager.getActiveProvider()?.let { provider ->
-                        syncErrorMessages.emitMessage(
+                        syncErrorMessages.emitMessageIfAbsent(
                             UiMessage(
                                 message = localizer.getPlural(
                                     key = PluralsResourceKey.SyncListShowRejected,
@@ -183,7 +183,7 @@ public class DefaultRootPresenter(
                             ),
                         )
                     }
-                    else -> syncErrorMessages.emitMessage(
+                    else -> syncErrorMessages.emitMessageIfAbsent(
                         UiMessage(message = localizer.getString(StringResourceKey.SyncFailedWillRetry)),
                     )
                 }

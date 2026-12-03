@@ -6,7 +6,6 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.data.ratings.api.EpisodeRating
-import com.thomaskioko.tvmaniac.data.ratings.api.EpisodeRatingEntry
 import com.thomaskioko.tvmaniac.data.ratings.api.HighestRatedShow
 import com.thomaskioko.tvmaniac.data.ratings.api.ProviderMetaDao
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsDao
@@ -14,9 +13,7 @@ import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.RemoteShowRating
 import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
-import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRatingEntry
 import com.thomaskioko.tvmaniac.data.ratings.api.ShowRating
-import com.thomaskioko.tvmaniac.data.ratings.api.ShowRatingEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
@@ -175,22 +172,34 @@ public class DefaultRatingsRepository(
     }
 
     private suspend fun processPendingUploadActions() {
+        val failures = mutableListOf<Throwable>()
         try {
-            val source = activeSource() ?: return
-            if (pushShowUploads(source) == PendingRatingsOutcome.BACK_OFF) return
-            if (pushShowDeletes(source) == PendingRatingsOutcome.BACK_OFF) return
-            if (pushSeasonUploads(source) == PendingRatingsOutcome.BACK_OFF) return
-            if (pushSeasonDeletes(source) == PendingRatingsOutcome.BACK_OFF) return
-            if (pushEpisodeUploads(source) == PendingRatingsOutcome.BACK_OFF) return
-            pushEpisodeDeletes(source)
+            pushPendingRatings(failures)
         } catch (cancellation: CancellationException) {
+            logFirstFailure(failures)
             throw cancellation
         } catch (throwable: Throwable) {
-            syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = throwable))
+            logger.warning(tag = TAG, message = "Could not upload ratings: ${throwable.message}", throwable = throwable)
+            failures.add(throwable)
         }
+        logFirstFailure(failures)
     }
 
-    private suspend fun pushShowUploads(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private fun logFirstFailure(failures: List<Throwable>) {
+        failures.firstOrNull()?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
+    }
+
+    private suspend fun pushPendingRatings(failures: MutableList<Throwable>) {
+        val source = activeSource() ?: return
+        if (pushShowUploads(source, failures) == PendingRatingsOutcome.BACK_OFF) return
+        if (pushShowDeletes(source, failures) == PendingRatingsOutcome.BACK_OFF) return
+        if (pushSeasonUploads(source, failures) == PendingRatingsOutcome.BACK_OFF) return
+        if (pushSeasonDeletes(source, failures) == PendingRatingsOutcome.BACK_OFF) return
+        if (pushEpisodeUploads(source, failures) == PendingRatingsOutcome.BACK_OFF) return
+        pushEpisodeDeletes(source, failures)
+    }
+
+    private suspend fun pushShowUploads(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.showRatingsWithUploadPendingAction()) {
             val tmdbId = tvShowsDao.getTmdbIdForLocalShowId(entry.showId) ?: continue
             val userRating = entry.userRating?.toInt() ?: continue
@@ -198,98 +207,77 @@ public class DefaultRatingsRepository(
             when (val response = source.addShowRating(tmdbId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateShowRatingPendingAction(entry.showId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logShowSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private suspend fun pushShowDeletes(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private suspend fun pushShowDeletes(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.showRatingsWithDeletePendingAction()) {
             val tmdbId = tvShowsDao.getTmdbIdForLocalShowId(entry.showId) ?: continue
 
             when (val response = source.removeShowRating(tmdbId)) {
                 is ApiResponse.Success -> ratingsDao.deleteShowRating(entry.showId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logShowSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private suspend fun pushSeasonUploads(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private suspend fun pushSeasonUploads(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.seasonRatingsWithUploadPendingAction()) {
             val userRating = entry.userRating?.toInt() ?: continue
 
             when (val response = source.addSeasonRating(entry.seasonId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateSeasonRatingPendingAction(entry.seasonId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logSeasonSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private suspend fun pushSeasonDeletes(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private suspend fun pushSeasonDeletes(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.seasonRatingsWithDeletePendingAction()) {
             when (val response = source.removeSeasonRating(entry.seasonId)) {
                 is ApiResponse.Success -> ratingsDao.deleteSeasonRating(entry.seasonId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logSeasonSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private suspend fun pushEpisodeUploads(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private suspend fun pushEpisodeUploads(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.episodeRatingsWithUploadPendingAction()) {
             val userRating = entry.userRating?.toInt() ?: continue
 
             when (val response = source.addEpisodeRating(entry.episodeId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateEpisodeRatingPendingAction(entry.episodeId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logEpisodeSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private suspend fun pushEpisodeDeletes(source: RatingsRemoteDataSource): PendingRatingsOutcome {
+    private suspend fun pushEpisodeDeletes(source: RatingsRemoteDataSource, failures: MutableList<Throwable>): PendingRatingsOutcome {
         for (entry in ratingsDao.episodeRatingsWithDeletePendingAction()) {
             when (val response = source.removeEpisodeRating(entry.episodeId)) {
                 is ApiResponse.Success -> ratingsDao.deleteEpisodeRating(entry.episodeId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> logEpisodeSyncFailure(entry, response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
-    private fun logShowSyncFailure(entry: ShowRatingEntry, error: ApiResponse.Error<*>) {
-        syncObserver.log(
-            SyncError.BackgroundSyncFailed(
-                operationId = TAG,
-                cause = error.toThrowable("show ${entry.showId}"),
-            ),
-        )
-    }
-
-    private fun logSeasonSyncFailure(entry: SeasonRatingEntry, error: ApiResponse.Error<*>) {
-        syncObserver.log(
-            SyncError.BackgroundSyncFailed(
-                operationId = TAG,
-                cause = error.toThrowable("season ${entry.seasonId}"),
-            ),
-        )
-    }
-
-    private fun logEpisodeSyncFailure(entry: EpisodeRatingEntry, error: ApiResponse.Error<*>) {
-        syncObserver.log(
-            SyncError.BackgroundSyncFailed(
-                operationId = TAG,
-                cause = error.toThrowable("episode ${entry.episodeId}"),
-            ),
-        )
+    private fun recordFailure(failures: MutableList<Throwable>, subject: String, error: ApiResponse.Error<*>) {
+        val failure = error.toThrowable(subject)
+        logger.warning(tag = TAG, message = "Could not upload rating for $subject: ${failure.message}", throwable = failure)
+        failures.add(failure)
     }
 
     private fun ApiResponse.Error<*>.toThrowable(subject: String): Throwable = when (this) {

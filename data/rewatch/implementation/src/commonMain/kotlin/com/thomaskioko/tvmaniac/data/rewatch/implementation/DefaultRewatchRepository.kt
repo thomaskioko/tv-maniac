@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.data.rewatch.implementation
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchClose
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSession
@@ -37,6 +38,7 @@ public class DefaultRewatchRepository(
     private val syncObserver: SyncObserver,
     private val dateTimeProvider: DateTimeProvider,
     private val dispatchers: AppCoroutineDispatchers,
+    private val logger: Logger,
 ) : RewatchRepository {
 
     private val syncMutex = Mutex()
@@ -63,7 +65,7 @@ public class DefaultRewatchRepository(
                 seasonNumber = seasonNumber,
                 episodeNumber = episodeNumber,
                 watchedAt = watchedAt,
-            )
+            )?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
             closeIfShowCovered(sessionId = sessionId, closedAt = watchedAt)
         }
     }
@@ -220,8 +222,9 @@ public class DefaultRewatchRepository(
         val source = activeSource() ?: return
         if (!source.supportsRewatch()) return
 
+        var firstFailure: Throwable? = null
         for (episode in rewatchSessionDao.unsentEpisodes()) {
-            try {
+            val failure = try {
                 val providerShowId = tvShowsDao.getTmdbIdForLocalShowId(episode.showId) ?: continue
                 pushRewatch(
                     rowId = episode.rowId,
@@ -232,11 +235,22 @@ public class DefaultRewatchRepository(
                     watchedAt = episode.watchedAt,
                 )
             } catch (cancellation: CancellationException) {
+                logFirstFailure(firstFailure)
                 throw cancellation
             } catch (throwable: Throwable) {
-                syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = throwable))
+                throwable
+            }
+            if (failure != null) {
+                val viewing = "season ${episode.seasonNumber} episode ${episode.episodeNumber}"
+                logger.warning(tag = TAG, message = "Could not upload viewing of $viewing: ${failure.message}", throwable = failure)
+                if (firstFailure == null) firstFailure = failure
             }
         }
+        logFirstFailure(firstFailure)
+    }
+
+    private fun logFirstFailure(failure: Throwable?) {
+        failure?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
     }
 
     private suspend fun pushRewatch(
@@ -246,9 +260,9 @@ public class DefaultRewatchRepository(
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long,
-    ) {
-        val source = activeSource() ?: return
-        try {
+    ): Throwable? {
+        val source = activeSource() ?: return null
+        return try {
             val response = source.writeRewatch(
                 RemoteRewatchWrite(
                     localSessionId = localSessionId,
@@ -260,19 +274,22 @@ public class DefaultRewatchRepository(
                 ),
             )
             when (response) {
-                is ApiResponse.Success -> if (!response.body.skipped) {
-                    response.body.providerSessionId?.let { providerSessionId ->
-                        rewatchSessionDao.setProviderSessionId(sessionId = localSessionId, providerSessionId = providerSessionId)
+                is ApiResponse.Success -> {
+                    if (!response.body.skipped) {
+                        response.body.providerSessionId?.let { providerSessionId ->
+                            rewatchSessionDao.setProviderSessionId(sessionId = localSessionId, providerSessionId = providerSessionId)
+                        }
+                        rewatchSessionDao.markEpisodeSynced(rowId = rowId, syncedAt = dateTimeProvider.nowMillis())
                     }
-                    rewatchSessionDao.markEpisodeSynced(rowId = rowId, syncedAt = dateTimeProvider.nowMillis())
+                    null
                 }
-                is ApiResponse.Unauthenticated -> Unit
-                is ApiResponse.Error -> syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = response.toThrowable()))
+                is ApiResponse.Unauthenticated -> null
+                is ApiResponse.Error -> response.toThrowable()
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
-            syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = throwable))
+            throwable
         }
     }
 

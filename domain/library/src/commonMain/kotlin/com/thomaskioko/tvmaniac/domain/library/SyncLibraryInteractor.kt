@@ -112,41 +112,52 @@ public class SyncLibraryInteractor(
             val followedShows = followedShowsRepository.getFollowedShows()
             logger.debug(TAG, "Syncing ${followedShows.size} followed shows")
 
-            for (show in followedShows) {
-                currentCoroutineContext().ensureActive()
-                if (accountManager.getActiveProvider() == null) {
-                    logger.debug(TAG, "Stopping metadata fan-out - account logged out")
-                    break
-                }
-                val result = runCatching {
-                    if (showMetadataSyncHelper.shouldSync(show.showId)) {
-                        syncShowMetadataInteractor.executeSync(
-                            SyncShowMetadataInteractor.Param(
-                                showId = show.showId,
-                                forceRefresh = params.isUserInitiated,
-                                refreshLatestSeason = showMetadataSyncHelper.shouldRefreshLatestSeason(show.showId),
-                            ),
-                        )
-                    } else {
-                        logger.debug(TAG, "Skipping metadata sync for ended show ${show.showId}")
+            var firstFailure: Throwable? = null
+            try {
+                for (show in followedShows) {
+                    currentCoroutineContext().ensureActive()
+                    if (accountManager.getActiveProvider() == null) {
+                        logger.debug(TAG, "Stopping metadata fan-out - account logged out")
+                        break
+                    }
+                    val result = runCatching {
+                        if (showMetadataSyncHelper.shouldSync(show.showId)) {
+                            syncShowMetadataInteractor.executeSync(
+                                SyncShowMetadataInteractor.Param(
+                                    showId = show.showId,
+                                    forceRefresh = params.isUserInitiated,
+                                    refreshLatestSeason = showMetadataSyncHelper.shouldRefreshLatestSeason(show.showId),
+                                ),
+                            )
+                        } else {
+                            logger.debug(TAG, "Skipping metadata sync for ended show ${show.showId}")
+                        }
+                    }
+                    val failure = result.exceptionOrNull() ?: continue
+                    if (failure is CancellationException) throw failure
+
+                    logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
+                    if (firstFailure == null) firstFailure = failure
+
+                    if (failure.toSyncError() is NetworkSyncError.Retryable) {
+                        logger.warning(TAG, "Backing off metadata fan-out after retryable failure on ${show.showId}")
+                        break
                     }
                 }
-                val failure = result.exceptionOrNull() ?: continue
-                if (failure is CancellationException) throw failure
-
-                logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
-                syncObserver.log(SyncError.BackgroundSyncFailed(TAG, failure))
-
-                if (failure.toSyncError() is NetworkSyncError.Retryable) {
-                    logger.warning(TAG, "Backing off metadata fan-out after retryable failure on ${show.showId}")
-                    break
-                }
+            } catch (cancellation: CancellationException) {
+                logFirstMetadataFailure(firstFailure)
+                throw cancellation
             }
+            logFirstMetadataFailure(firstFailure)
         } else {
             logger.debug(TAG, "Metadata fan-out skipped — watchlist activity unchanged")
         }
 
         backfillMissingGenres()
+    }
+
+    private fun logFirstMetadataFailure(failure: Throwable?) {
+        failure?.let { syncObserver.log(SyncError.BackgroundSyncFailed(TAG, it)) }
     }
 
     private suspend fun backfillMissingGenres() {
