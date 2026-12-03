@@ -222,6 +222,34 @@ class DebugPresenterTest {
     }
 
     @Test
+    fun `should list a native crash item after the test crash item given native crashes are supported`() = runTest {
+        val presenter = createPresenter(nativeCrash = NativeCrash(isSupported = true, trigger = {}))
+        advanceUntilIdle()
+
+        presenter.state.test {
+            val items = expectMostRecentItem().items
+            val nativeCrashItem = items.first { it.id == "native-crash" }
+
+            items.indexOf(nativeCrashItem) shouldBe items.indexOfFirst { it.id == "test-crash" } + 1
+            nativeCrashItem.icon shouldBe DebugItemIcon.Warning
+            nativeCrashItem.role shouldBe DebugItemRole.Destructive
+            nativeCrashItem.title shouldBe localizer.getString(StringResourceKey.LabelDebugTriggerNativeCrashTitle)
+            nativeCrashItem.subtitle shouldBe localizer.getString(StringResourceKey.LabelDebugTriggerNativeCrashDescription)
+            nativeCrashItem.action shouldBe TriggerNativeCrash
+        }
+    }
+
+    @Test
+    fun `should omit the native crash item given native crashes are not supported`() = runTest {
+        val presenter = createPresenter(nativeCrash = NativeCrash(isSupported = false, trigger = {}))
+        advanceUntilIdle()
+
+        presenter.state.test {
+            expectMostRecentItem().items.none { it.id == "native-crash" } shouldBe true
+        }
+    }
+
+    @Test
     fun `should emit login required message given TriggerLibrarySync while logged out`() = runTest {
         accountManager.setActiveProvider(null)
 
@@ -334,7 +362,21 @@ class DebugPresenterTest {
         }
     }
 
-    private fun createPresenter(): DebugPresenter {
+    @Test
+    fun `should trigger the native crash given TriggerNativeCrash`() = runTest {
+        val presenter = createPresenter(
+            nativeCrash = NativeCrash(isSupported = true, trigger = { error("Native crash triggered") }),
+        )
+        advanceUntilIdle()
+
+        shouldThrow<IllegalStateException> {
+            presenter.dispatch(TriggerNativeCrash)
+        }
+    }
+
+    private fun createPresenter(
+        nativeCrash: NativeCrash = NativeCrash(isSupported = false, trigger = {}),
+    ): DebugPresenter {
         val dispatchers = AppCoroutineDispatchers(
             main = testDispatcher,
             io = testDispatcher,
@@ -406,6 +448,7 @@ class DebugPresenterTest {
             errorToStringMapper = { it.message ?: "Test error" },
             logger = logger,
             accountManager = accountManager,
+            nativeCrash = nativeCrash,
         )
     }
 }
