@@ -6,6 +6,8 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
@@ -13,6 +15,7 @@ import io.ktor.client.request.request
 import io.ktor.client.statement.bodyAsText
 import io.ktor.serialization.ContentConvertException
 import io.ktor.util.AttributeKey
+import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -61,6 +64,21 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
     } catch (e: HttpRequestTimeoutException) {
         ApiResponse.Error.NetworkFailure(
             kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
+            cause = e,
+        )
+    } catch (e: ConnectTimeoutException) {
+        ApiResponse.Error.NetworkFailure(
+            kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
+            cause = e,
+        )
+    } catch (e: SocketTimeoutException) {
+        ApiResponse.Error.NetworkFailure(
+            kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
+            cause = e,
+        )
+    } catch (e: IOException) {
+        ApiResponse.Error.NetworkFailure(
+            kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity,
             cause = e,
         )
     } catch (e: Throwable) {

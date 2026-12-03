@@ -2,8 +2,10 @@ package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.flatMap
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -11,6 +13,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -21,6 +25,7 @@ import io.ktor.http.headersOf
 import io.ktor.http.path
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -181,6 +186,53 @@ class ApiResponseExtensionsTest {
 
         val failure = result.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
         failure.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+    }
+
+    @Test
+    fun `should return a connectivity failure given the connection to the server fails`() = runTest {
+        val connectionFailure = IOException("Connection reset")
+        val engine = MockEngine { _ -> throw connectionFailure }
+        val client = createClient(engine)
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Get
+        }
+
+        val failure = response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        failure.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
+        failure.cause shouldBe connectionFailure
+        failure.toSyncError() shouldBe SyncError.Retryable.NetworkError()
+    }
+
+    @Test
+    fun `should return a timeout failure given the connection to the server times out`() = runTest {
+        val engine = MockEngine { _ -> throw ConnectTimeoutException("Connect timed out") }
+        val client = createClient(engine)
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Get
+        }
+
+        val failure = response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        failure.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+        failure.toSyncError() shouldBe SyncError.Retryable.Timeout()
+    }
+
+    @Test
+    fun `should return a timeout failure given the server does not answer in time`() = runTest {
+        val engine = MockEngine { _ -> throw SocketTimeoutException("Read timed out") }
+        val client = createClient(engine)
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Get
+        }
+
+        val failure = response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        failure.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+        failure.toSyncError() shouldBe SyncError.Retryable.Timeout()
     }
 
     @Test
