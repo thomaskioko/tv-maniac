@@ -12,11 +12,17 @@ public class AndroidCrashReporter(
     private val crashlytics: FirebaseCrashlytics?,
 ) : CrashReporter {
 
+    @Volatile
+    private var collectionEnabled = false
+
     override fun setCollectionEnabled(enabled: Boolean) {
+        collectionEnabled = enabled
         crashlytics?.isCrashlyticsCollectionEnabled = enabled
+        if (!enabled) crashlytics?.deleteUnsentReports()
     }
 
     override fun recordException(throwable: Throwable, keys: Map<String, String>) {
+        if (!collectionEnabled) return
         if (keys.isEmpty()) {
             crashlytics?.recordException(throwable)
         } else {
@@ -36,6 +42,6 @@ public class AndroidCrashReporter(
     }
 
     override fun log(message: String) {
-        crashlytics?.log(message)
+        if (collectionEnabled) crashlytics?.log(message)
     }
 }

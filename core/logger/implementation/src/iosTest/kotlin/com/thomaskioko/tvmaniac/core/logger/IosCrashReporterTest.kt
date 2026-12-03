@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.core.logger
 
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashlyticsConfiguration
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -40,7 +41,7 @@ class IosCrashReporterTest {
 
     private val fakeCrashlytics = FakeCrashlytics()
     private val configuration = FakeCrashlyticsConfiguration()
-    private val reporter = IosCrashReporter(fakeCrashlytics, configuration)
+    private val reporter = IosCrashReporter(fakeCrashlytics, configuration).apply { setCollectionEnabled(true) }
 
     @Test
     fun `should send handled exception with custom values given keys`() {
@@ -103,5 +104,80 @@ class IosCrashReporterTest {
         reporter.recordException(IllegalStateException("boom"), mapOf("provider" to "tmdb", "endpoint" to "shows/{id}"))
 
         fakeCrashlytics.customValues shouldBe mapOf("provider" to "trakt", "endpoint" to "")
+    }
+
+    @Test
+    fun `should record no exception given crash reporting is off`() {
+        reporter.setCollectionEnabled(false)
+
+        reporter.recordException(IllegalStateException("boom"), mapOf(CrashReportKeys.TAG to "Network"))
+
+        fakeCrashlytics.recordedException shouldBe null
+        fakeCrashlytics.customValues shouldBe emptyMap()
+    }
+
+    @Test
+    fun `should write no breadcrumb given crash reporting is off`() {
+        reporter.setCollectionEnabled(false)
+
+        reporter.log("navigated to Home")
+
+        fakeCrashlytics.messages.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should record nothing given the crash reporting setting is not known yet`() {
+        val freshReporter = IosCrashReporter(fakeCrashlytics, configuration)
+
+        freshReporter.recordException(IllegalStateException("boom"), emptyMap())
+        freshReporter.log("navigated to Home")
+
+        fakeCrashlytics.recordedException shouldBe null
+        fakeCrashlytics.messages.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should record exceptions and breadcrumbs again given crash reporting is turned back on`() {
+        val throwable = IllegalStateException("boom")
+        reporter.setCollectionEnabled(false)
+        reporter.setCollectionEnabled(true)
+
+        reporter.recordException(throwable, emptyMap())
+        reporter.log("navigated to Home")
+
+        fakeCrashlytics.recordedException shouldBe throwable
+        fakeCrashlytics.messages shouldBe listOf("navigated to Home")
+    }
+
+    @Test
+    fun `should keep setting custom keys given crash reporting is off`() {
+        reporter.setCollectionEnabled(false)
+
+        reporter.setCustomKey("provider", "trakt")
+
+        fakeCrashlytics.customValues shouldBe mapOf("provider" to "trakt")
+    }
+
+    @Test
+    fun `should delete unsent reports given crash reporting is turned off`() {
+        reporter.setCollectionEnabled(false)
+
+        configuration.unsentReportsDeleted shouldBe true
+    }
+
+    @Test
+    fun `should keep unsent reports given crash reporting is turned on`() {
+        reporter.setCollectionEnabled(true)
+
+        configuration.unsentReportsDeleted shouldBe false
+    }
+
+    @Test
+    fun `should not delete unsent reports given Firebase is not configured`() {
+        val unconfigured = FakeCrashlyticsConfiguration(isConfigured = false)
+
+        IosCrashReporter(fakeCrashlytics, unconfigured).setCollectionEnabled(false)
+
+        unconfigured.unsentReportsDeleted shouldBe false
     }
 }

@@ -15,12 +15,17 @@ public class IosCrashReporter internal constructor(
 
     private val lock = reentrantLock()
     private val customKeys: MutableMap<String, String> = mutableMapOf()
+    private var collectionEnabled = false
 
-    override fun setCollectionEnabled(enabled: Boolean) {
-        if (configuration.isConfigured) configuration.setCollectionEnabled(enabled)
+    override fun setCollectionEnabled(enabled: Boolean): Unit = lock.withLock {
+        collectionEnabled = enabled
+        if (!configuration.isConfigured) return@withLock
+        configuration.setCollectionEnabled(enabled)
+        if (!enabled) configuration.deleteUnsentReports()
     }
 
     override fun recordException(throwable: Throwable, keys: Map<String, String>): Unit = lock.withLock {
+        if (!collectionEnabled) return@withLock
         keys.forEach { (key, value) -> crashlytics.setCustomValue(key, value) }
         crashlytics.sendHandledException(throwable)
         keys.keys.forEach { key -> crashlytics.setCustomValue(key, customKeys[key].orEmpty()) }
@@ -36,6 +41,6 @@ public class IosCrashReporter internal constructor(
     }
 
     override fun log(message: String) {
-        crashlytics.logMessage(message)
+        if (collectionEnabled) crashlytics.logMessage(message)
     }
 }

@@ -11,4 +11,8 @@ public final class FirebaseCrashlyticsConfiguration: CrashlyticsConfiguration {
     public func setCollectionEnabled(enabled: Bool) {
         Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(enabled)
     }
+
+    public func deleteUnsentReports() {
+        Crashlytics.crashlytics().deleteUnsentReports()
+    }
 }
