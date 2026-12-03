@@ -148,6 +148,14 @@ Check Swift code formatting with SwiftFormat
 
 Write the highest version code of the Play Store tracks to a file
 
+### android upload_sentry_mapping
+
+```sh
+[bundle exec] fastlane android upload_sentry_mapping
+```
+
+Upload the release R8 mapping to Sentry
+
 ### android deploy_play_store
 
 ```sh
