@@ -14,8 +14,8 @@ import kotlin.test.Test
 
 private sealed interface Event {
     data class Captured(val isCrash: Boolean) : Event
-    data object PreviousHookCalled : Event
-    data object ProgramEnded : Event
+    data class PreviousHookCalled(val throwable: Throwable) : Event
+    data class ProgramEnded(val throwable: Throwable) : Event
 }
 
 private class FakeUnhandledExceptionHooks(
@@ -68,8 +68,8 @@ class IosSentrySdkTest {
     private val bridge = FakeSentryCocoaBridge()
     private val events: MutableList<Event> = mutableListOf()
     private val hooks = FakeUnhandledExceptionHooks(
-        hook = { events += Event.PreviousHookCalled },
-        onTerminate = { events += Event.ProgramEnded },
+        hook = { events += Event.PreviousHookCalled(it) },
+        onTerminate = { events += Event.ProgramEnded(it) },
     )
 
     @Test
@@ -145,67 +145,73 @@ class IosSentrySdkTest {
 
     @Test
     fun `should send one crash and call the previous hook once given an unhandled error after Sentry started again`() {
+        val crash = IllegalStateException("crash")
         val sdk = sdk()
         sdk.start()
         sdk.close()
         sdk.start()
 
-        hooks.raiseUnhandled(IllegalStateException("crash"))
+        hooks.raiseUnhandled(crash)
 
-        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled, Event.ProgramEnded)
+        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled(crash), Event.ProgramEnded(crash))
     }
 
     @Test
     fun `should send the crash then call the previous hook then end the program given an unhandled error while Sentry runs`() {
+        val crash = IllegalStateException("crash")
         sdk().start()
 
-        hooks.raiseUnhandled(IllegalStateException("crash"))
+        hooks.raiseUnhandled(crash)
 
-        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled, Event.ProgramEnded)
+        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled(crash), Event.ProgramEnded(crash))
     }
 
     @Test
     fun `should call the previous hook and end the program given an unhandled error after Sentry closed`() {
+        val crash = IllegalStateException("crash")
         val sdk = sdk()
         sdk.start()
         sdk.close()
 
-        hooks.raiseUnhandled(IllegalStateException("crash"))
+        hooks.raiseUnhandled(crash)
 
-        events shouldBe listOf(Event.PreviousHookCalled, Event.ProgramEnded)
+        events shouldBe listOf(Event.PreviousHookCalled(crash), Event.ProgramEnded(crash))
     }
 
     @Test
     fun `should reach only the previous hook given an unhandled error before Sentry started`() {
+        val crash = IllegalStateException("crash")
         sdk()
 
-        hooks.raiseUnhandled(IllegalStateException("crash"))
+        hooks.raiseUnhandled(crash)
 
-        events shouldBe listOf(Event.PreviousHookCalled)
+        events shouldBe listOf(Event.PreviousHookCalled(crash))
         bridge.calls shouldBe emptyList()
     }
 
     @Test
     fun `should call the previous hook given an unhandled error while the hook is being replaced`() {
+        val crash = IllegalStateException("crash")
         val hooksWithErrorDuringInstall = FakeUnhandledExceptionHooks(
-            hook = { events += Event.PreviousHookCalled },
-            errorDuringInstall = IllegalStateException("crash"),
-            onTerminate = { events += Event.ProgramEnded },
+            hook = { events += Event.PreviousHookCalled(it) },
+            errorDuringInstall = crash,
+            onTerminate = { events += Event.ProgramEnded(it) },
         )
 
         sdk(hooks = hooksWithErrorDuringInstall).start()
 
-        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled, Event.ProgramEnded)
+        events shouldBe listOf(Event.Captured(isCrash = true), Event.PreviousHookCalled(crash), Event.ProgramEnded(crash))
     }
 
     @Test
     fun `should end the program given an unhandled error and no previous hook`() {
-        val hooksWithoutPrevious = FakeUnhandledExceptionHooks(hook = null, onTerminate = { events += Event.ProgramEnded })
+        val crash = IllegalStateException("crash")
+        val hooksWithoutPrevious = FakeUnhandledExceptionHooks(hook = null, onTerminate = { events += Event.ProgramEnded(it) })
         sdk(hooks = hooksWithoutPrevious).start()
 
-        hooksWithoutPrevious.raiseUnhandled(IllegalStateException("crash"))
+        hooksWithoutPrevious.raiseUnhandled(crash)
 
-        events shouldBe listOf(Event.Captured(isCrash = true), Event.ProgramEnded)
+        events shouldBe listOf(Event.Captured(isCrash = true), Event.ProgramEnded(crash))
     }
 
     private fun sdk(
