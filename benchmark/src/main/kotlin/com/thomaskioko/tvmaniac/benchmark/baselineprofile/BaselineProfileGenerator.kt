@@ -7,12 +7,14 @@ import com.thomaskioko.tvmaniac.benchmark.SEARCH_QUERY
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
 import com.thomaskioko.tvmaniac.benchmark.followShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromMyShows
+import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromProfile
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromSearch
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromShowDetails
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromUpNext
 import com.thomaskioko.tvmaniac.benchmark.markFirstEpisodesWatched
 import com.thomaskioko.tvmaniac.benchmark.openFirstShow
 import com.thomaskioko.tvmaniac.benchmark.openMyShows
+import com.thomaskioko.tvmaniac.benchmark.openProfile
 import com.thomaskioko.tvmaniac.benchmark.openUpNext
 import com.thomaskioko.tvmaniac.benchmark.scrollDiscover
 import com.thomaskioko.tvmaniac.benchmark.scrollMyShows
@@ -53,6 +55,8 @@ internal class BaselineProfileGenerator {
             openUpNext()
             scrollUpNext()
             goBackToDiscoverFromUpNext()
+            openProfile()
+            goBackToDiscoverFromProfile()
         },
     )
 }
