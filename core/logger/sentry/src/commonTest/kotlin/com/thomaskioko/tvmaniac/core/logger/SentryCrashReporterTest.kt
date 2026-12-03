@@ -206,6 +206,10 @@ class SentryCrashReporterTest {
         reporter.log("still off")
 
         sdk.calls shouldBe emptyList()
+
+        reporter.setMode(SentryMode.On)
+
+        sdk.calls shouldBe listOf(Call.Start)
     }
 
     @Test

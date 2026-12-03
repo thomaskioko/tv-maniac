@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.logger.FirebaseCrashLogger
 import com.thomaskioko.tvmaniac.core.logger.KermitLogger
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.logger.LoggingInitializerModule
+import com.thomaskioko.tvmaniac.core.logger.SentryInitializerModule
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashReporter
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -25,6 +26,7 @@ import dev.zacsweers.metro.SingleIn
         AndroidCrashReporter::class,
         CompositeCrashReporter::class,
         LoggingInitializerModule::class,
+        SentryInitializerModule::class,
     ],
 )
 public object TestLoggerBindingContainer {
