@@ -363,14 +363,25 @@ class DebugPresenterTest {
     }
 
     @Test
-    fun `should trigger the native crash given TriggerNativeCrash`() = runTest {
+    fun `should crash the app natively given the native crash item is selected`() = runTest {
+        var hasTriggeredNativeCrash = false
         val presenter = createPresenter(
-            nativeCrash = NativeCrash(isSupported = true, trigger = { error("Native crash triggered") }),
+            nativeCrash = NativeCrash(isSupported = true, trigger = { hasTriggeredNativeCrash = true }),
         )
         advanceUntilIdle()
 
-        shouldThrow<IllegalStateException> {
-            presenter.dispatch(TriggerNativeCrash)
+        presenter.dispatch(TriggerNativeCrash)
+
+        hasTriggeredNativeCrash shouldBe true
+    }
+
+    @Test
+    fun `should list the native crash item only given the app runs on iOS`() = runTest {
+        val presenter = createPresenter(nativeCrash = NativeCrash(trigger = {}))
+        advanceUntilIdle()
+
+        presenter.state.test {
+            expectMostRecentItem().items.any { it.id == "native-crash" } shouldBe isNativeCrashItemExpected
         }
     }
 
