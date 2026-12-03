@@ -3,7 +3,7 @@ import Foundation
 import TvManiac
 
 public final class SentryCocoaClient: SentryCocoaBridge {
-    private let gate = SentryEventGate { event in
+    private let eventFilter = SentryEventFilter { event in
         let envelope = SentryEnvelope(id: event.eventId, singleItem: SentryEnvelopeItem(event: event))
         SentrySDK.internal.envelope.store(envelope)
     }
@@ -25,8 +25,8 @@ public final class SentryCocoaClient: SentryCocoaBridge {
             options.beforeBreadcrumb = { breadcrumb in
                 breadcrumb.category == "http" ? nil : breadcrumb
             }
-            options.beforeSend = { [gate = self.gate] event in
-                gate.beforeSend(event)
+            options.beforeSend = { [eventFilter = self.eventFilter] event in
+                eventFilter.beforeSend(event)
             }
         }
     }
@@ -54,9 +54,9 @@ public final class SentryCocoaClient: SentryCocoaBridge {
             return
         }
 
-        gate.expectCrash(event)
+        eventFilter.expectCrash(event)
         SentrySDK.capture(event: event)
-        if gate.takeStoredCrash() {
+        if eventFilter.takeStoredCrash() {
             SentrySDK.configureScope { $0.setTag(value: "true", key: SentryEvents.kotlinCrashTag) }
         }
     }

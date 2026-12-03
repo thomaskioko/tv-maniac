@@ -2,11 +2,11 @@
 import Sentry
 import XCTest
 
-final class SentryEventGateTests: XCTestCase {
+final class SentryEventFilterTests: XCTestCase {
     private var storedEvents: [Event] = []
 
-    private func makeGate() -> SentryEventGate {
-        SentryEventGate { [unowned self] event in
+    private func makeEventFilter() -> SentryEventFilter {
+        SentryEventFilter { [unowned self] event in
             storedEvents.append(event)
         }
     }
@@ -16,55 +16,55 @@ final class SentryEventGateTests: XCTestCase {
     }
 
     func testKeepsAHandledError() {
-        let gate = makeGate()
+        let eventFilter = makeEventFilter()
         let event = SentryEvents.makeEvent(type: "kotlin.Error", message: nil, stackAddresses: [], tags: [:], isCrash: false)
 
-        XCTAssertTrue(gate.beforeSend(event) === event)
+        XCTAssertTrue(eventFilter.beforeSend(event) === event)
         XCTAssertTrue(storedEvents.isEmpty)
     }
 
     func testStoresTheKotlinCrashAndLeavesItOutOfTheNormalSend() {
-        let gate = makeGate()
+        let eventFilter = makeEventFilter()
         let crash = makeCrash()
-        gate.expectCrash(crash)
+        eventFilter.expectCrash(crash)
 
-        XCTAssertNil(gate.beforeSend(crash))
+        XCTAssertNil(eventFilter.beforeSend(crash))
         XCTAssertTrue(storedEvents.first === crash)
         XCTAssertEqual(storedEvents.count, 1)
     }
 
     func testReportsTheKotlinCrashAsStoredOnce() {
-        let gate = makeGate()
+        let eventFilter = makeEventFilter()
         let crash = makeCrash()
-        gate.expectCrash(crash)
-        _ = gate.beforeSend(crash)
+        eventFilter.expectCrash(crash)
+        _ = eventFilter.beforeSend(crash)
 
-        XCTAssertTrue(gate.takeStoredCrash())
-        XCTAssertFalse(gate.takeStoredCrash())
+        XCTAssertTrue(eventFilter.takeStoredCrash())
+        XCTAssertFalse(eventFilter.takeStoredCrash())
     }
 
     func testReportsNothingStoredWhenSentryDroppedTheKotlinCrash() {
-        let gate = makeGate()
-        gate.expectCrash(makeCrash())
+        let eventFilter = makeEventFilter()
+        eventFilter.expectCrash(makeCrash())
 
-        XCTAssertFalse(gate.takeStoredCrash())
+        XCTAssertFalse(eventFilter.takeStoredCrash())
     }
 
     func testDropsTheNativeReportOfTheTerminationAfterTheKotlinCrash() {
-        let gate = makeGate()
+        let eventFilter = makeEventFilter()
         let nativeReport = Event(level: .fatal)
         nativeReport.tags = [SentryEvents.kotlinCrashTag: "true"]
 
-        XCTAssertNil(gate.beforeSend(nativeReport))
+        XCTAssertNil(eventFilter.beforeSend(nativeReport))
         XCTAssertTrue(storedEvents.isEmpty)
     }
 
     func testKeepsAnUnrelatedNativeCrash() {
-        let gate = makeGate()
+        let eventFilter = makeEventFilter()
         let nativeCrash = Event(level: .fatal)
         nativeCrash.tags = ["screen": "home"]
 
-        XCTAssertTrue(gate.beforeSend(nativeCrash) === nativeCrash)
+        XCTAssertTrue(eventFilter.beforeSend(nativeCrash) === nativeCrash)
         XCTAssertTrue(storedEvents.isEmpty)
     }
 }

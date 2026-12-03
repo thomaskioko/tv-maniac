@@ -2,7 +2,7 @@ import Foundation
 import os
 import Sentry
 
-final class SentryEventGate {
+final class SentryEventFilter {
     private struct State {
         var pendingCrashId: SentryId?
         var didStoreCrash = false
