@@ -750,6 +750,7 @@ graph TB
   :data:rewatch:api --> :core:network-util:api
   :data:rewatch:api --> :data:account-manager:api
   :data:rewatch:implementation --> :core:base
+  :data:rewatch:implementation --> :core:logger:api
   :data:rewatch:implementation --> :core:syncstate:api
   :data:rewatch:implementation --> :core:util:api
   :data:rewatch:implementation --> :data:account-manager:api
