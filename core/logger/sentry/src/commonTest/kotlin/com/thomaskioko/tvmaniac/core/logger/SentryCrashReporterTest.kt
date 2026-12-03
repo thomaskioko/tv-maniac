@@ -141,6 +141,74 @@ class SentryCrashReporterTest {
     }
 
     @Test
+    fun `should close Sentry and queue new calls given the mode changes from on to waiting`() {
+        reporter.setMode(SentryMode.On)
+
+        reporter.setMode(SentryMode.Waiting)
+        reporter.log("while waiting")
+
+        sdk.calls shouldBe listOf(Call.Start, Call.Close)
+
+        reporter.setMode(SentryMode.On)
+
+        sdk.calls shouldBe listOf(Call.Start, Call.Close, Call.Start, Call.AddBreadcrumb("while waiting"))
+    }
+
+    @Test
+    fun `should send the queued error before the stored custom keys given the mode turns on`() {
+        val queued = IllegalStateException("queued")
+        val live = IllegalStateException("live")
+        reporter.recordException(queued)
+        reporter.setCustomKey(CrashReportKeys.SIGNED_IN, "true")
+
+        reporter.setMode(SentryMode.On)
+        reporter.recordException(live)
+
+        sdk.calls shouldBe listOf(
+            Call.Start,
+            Call.CaptureException(queued, emptyMap()),
+            Call.SetTag(CrashReportKeys.SIGNED_IN, "true"),
+            Call.CaptureException(live, emptyMap()),
+        )
+    }
+
+    @Test
+    fun `should make no call given collection is switched and Sentry is on`() {
+        reporter.setMode(SentryMode.On)
+
+        reporter.setCollectionEnabled(false)
+        reporter.setCollectionEnabled(true)
+        reporter.log("still on")
+
+        sdk.calls shouldBe listOf(Call.Start, Call.AddBreadcrumb("still on"))
+    }
+
+    @Test
+    fun `should make no call given collection is switched and Sentry is waiting`() {
+        reporter.log("queued")
+
+        reporter.setCollectionEnabled(false)
+        reporter.setCollectionEnabled(true)
+
+        sdk.calls shouldBe emptyList()
+
+        reporter.setMode(SentryMode.On)
+
+        sdk.calls shouldBe listOf(Call.Start, Call.AddBreadcrumb("queued"))
+    }
+
+    @Test
+    fun `should make no call given collection is switched and Sentry is off`() {
+        reporter.setMode(SentryMode.Off)
+
+        reporter.setCollectionEnabled(true)
+        reporter.setCollectionEnabled(false)
+        reporter.log("still off")
+
+        sdk.calls shouldBe emptyList()
+    }
+
+    @Test
     fun `should make no call given a user id`() {
         reporter.setMode(SentryMode.On)
 

@@ -61,13 +61,13 @@ public class SentryCrashReporter internal constructor(
 
     private fun start() {
         sdk.start()
-        customKeys.forEach { (key, value) -> sdk.setTag(key, value) }
         while (queue.isNotEmpty()) {
             when (val call = queue.removeFirst()) {
                 is QueuedCall.Log -> sdk.addBreadcrumb(call.message)
                 is QueuedCall.Error -> sdk.captureException(call.throwable, call.tags)
             }
         }
+        customKeys.forEach { (key, value) -> sdk.setTag(key, value) }
     }
 
     private fun enqueue(call: QueuedCall) {

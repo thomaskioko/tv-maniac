@@ -54,12 +54,12 @@ class SentryInitializerTest {
         preference.setCrashReportingEnabled(false)
         val job = initialize(dsn = "https://key@sentry.io/1")
         reporter.log("hidden")
-        flag.value = false
-        runCurrent()
-        flag.value = true
-        runCurrent()
 
         sdk.calls shouldBe emptyList()
+        preference.setCrashReportingEnabled(true)
+        runCurrent()
+
+        sdk.calls shouldBe listOf(Call.Start)
         job.cancel()
     }
 
@@ -67,9 +67,11 @@ class SentryInitializerTest {
     fun `should turn Sentry off given the DSN is blank`() = runTest {
         val job = initialize(dsn = "")
         reporter.log("hidden")
-        runCurrent()
 
         sdk.calls shouldBe emptyList()
+        reporter.setMode(SentryMode.On)
+
+        sdk.calls shouldBe listOf(Call.Start)
         job.cancel()
     }
 

@@ -52,10 +52,14 @@ tasks.register<FetchSentryCocoa>("fetchSentryCocoa") {
 val sentryCocoaFrameworkDir = layout.buildDirectory.dir("sentry-cocoa/Sentry.xcframework/$sentryCocoaSlice").get().asFile.path
 val developerDir = providers.exec { commandLine("xcode-select", "-p") }.standardOutput.asText.map { it.trim() }
 
-extra["sentryCocoaLinkerOpts"] = developerDir.map { developer ->
+val sentryCocoaMacLinkerOpts = developerDir.map { developer ->
     listOf(
         "-F", sentryCocoaFrameworkDir,
         "-L", "$developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator",
         "-rpath", "/usr/lib/swift",
     )
+}
+
+extra["sentryCocoaLinkerOpts"] = providers.systemProperty("os.name").flatMap { osName ->
+    if (osName.startsWith("Mac")) sentryCocoaMacLinkerOpts else providers.provider { emptyList<String>() }
 }

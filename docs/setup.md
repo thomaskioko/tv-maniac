@@ -33,7 +33,7 @@ Homebrew is the one macOS prerequisite the script offers to install if missing. 
 
 ## Credentials
 
-`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name in CI. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value.
+`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name in CI. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value except `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`, which can stay blank.
 
 ### TMDB
 [Create a TMDB app](https://www.themoviedb.org/settings/api), then copy its API Read Access Token (not the API Key) into `TMDB_ACCESS_TOKEN`. The app sends it in the `Authorization: Bearer` header.

@@ -53,10 +53,11 @@ class IosRemoteConfigTest {
 
     @Test
     fun `should publish remote value given successful refresh`() = runTest {
-        val bridge = FakeRemoteConfigBridge().also { it.setValue(flagKey, true) }
+        val bridge = FakeRemoteConfigBridge()
         val remote = build(bridge)
 
         remote.setup()
+        bridge.setValue(flagKey, true)
         remote.refresh()
 
         remote.observeBoolean(flagKey, default = false).test {
@@ -67,13 +68,11 @@ class IosRemoteConfigTest {
 
     @Test
     fun `should publish cached value even when fetch fails`() = runTest {
-        val bridge = FakeRemoteConfigBridge().also {
-            it.setValue(flagKey, true)
-            it.setFetchResult(success = false)
-        }
+        val bridge = FakeRemoteConfigBridge().also { it.setFetchResult(success = false) }
         val remote = build(bridge)
 
         remote.setup()
+        bridge.setValue(flagKey, true)
         remote.refresh()
 
         remote.observeBoolean(flagKey, default = false).test {
