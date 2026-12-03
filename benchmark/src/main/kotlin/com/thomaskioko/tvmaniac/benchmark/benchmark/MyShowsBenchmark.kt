@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.thomaskioko.tvmaniac.benchmark.DEFAULT_ITERATIONS
 import com.thomaskioko.tvmaniac.benchmark.FOLLOWED_SHOW_COUNT
 import com.thomaskioko.tvmaniac.benchmark.FOLLOW_SETUP_LIMIT
+import com.thomaskioko.tvmaniac.benchmark.SEARCH_QUERY
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
 import com.thomaskioko.tvmaniac.benchmark.followShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromMyShows
@@ -36,7 +37,7 @@ internal class MyShowsBenchmark {
             pressHome()
             startAndWaitForDiscover()
             if (followSetupCount < FOLLOW_SETUP_LIMIT) {
-                followShows(count = FOLLOWED_SHOW_COUNT)
+                followShows(query = SEARCH_QUERY, count = FOLLOWED_SHOW_COUNT)
                 followSetupCount++
             }
         },

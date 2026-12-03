@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.benchmark.DEFAULT_ITERATIONS
 import com.thomaskioko.tvmaniac.benchmark.FOLLOWED_SHOW_COUNT
 import com.thomaskioko.tvmaniac.benchmark.FOLLOW_SETUP_LIMIT
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
+import com.thomaskioko.tvmaniac.benchmark.UP_NEXT_SEARCH_QUERY
 import com.thomaskioko.tvmaniac.benchmark.followShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromUpNext
 import com.thomaskioko.tvmaniac.benchmark.markFirstEpisodesWatched
@@ -37,8 +38,8 @@ internal class UpNextBenchmark {
             pressHome()
             startAndWaitForDiscover()
             if (followSetupCount < FOLLOW_SETUP_LIMIT) {
-                followShows(count = FOLLOWED_SHOW_COUNT)
-                markFirstEpisodesWatched()
+                followShows(query = UP_NEXT_SEARCH_QUERY, count = FOLLOWED_SHOW_COUNT)
+                markFirstEpisodesWatched(query = UP_NEXT_SEARCH_QUERY)
                 followSetupCount++
             }
         },

@@ -25,7 +25,6 @@ private const val STALE_ATTEMPTS: Int = 3
 private const val BACK_SETTLE_TIMEOUT_MS: Long = 5_000
 private const val TAPPABLE_SCROLL_ATTEMPTS: Int = 12
 private const val TAPPABLE_SCROLL_PERCENT: Float = 0.4f
-private const val SETTLE_ATTEMPTS: Int = 10
 
 internal fun MacrobenchmarkScope.waitForTag(tag: String, timeoutMs: Long = WAIT_TIMEOUT_MS) {
     check(device.wait(Until.hasObject(By.res(tag)), timeoutMs)) {
@@ -143,9 +142,6 @@ private fun <T> MacrobenchmarkScope.readObjects(pattern: Pattern, read: (UiObjec
 private fun MacrobenchmarkScope.readShowCardTags(pattern: Pattern): List<String> =
     readObjects(pattern) { it.resourceName }
 
-private fun MacrobenchmarkScope.readLeftEdges(pattern: Pattern): List<Int> =
-    readObjects(pattern) { it.visibleBounds.left }
-
 private fun MacrobenchmarkScope.findTappableTag(pattern: Pattern): String? {
     val marginY = device.displayHeight / GESTURE_MARGIN_DIVISOR
     var lastStale: StaleObjectException? = null
@@ -191,8 +187,8 @@ private fun MacrobenchmarkScope.dismissNotificationRationaleIfShown() {
     }
 }
 
-internal fun MacrobenchmarkScope.followShows(count: Int) {
-    searchFor(SEARCH_QUERY)
+internal fun MacrobenchmarkScope.followShows(query: String, count: Int) {
+    searchFor(query)
     val visitedShowIds = mutableSetOf<String>()
     repeat(count) {
         val resultTag = findUnvisitedResultTag(visitedShowIds)
@@ -271,8 +267,8 @@ private fun MacrobenchmarkScope.selectUpNextTab() {
     actOnTag(ProgressTestTags.UPNEXT_TAB) { it.click() }
 }
 
-internal fun MacrobenchmarkScope.markFirstEpisodesWatched(count: Int = FOLLOWED_SHOW_COUNT) {
-    searchFor(SEARCH_QUERY)
+internal fun MacrobenchmarkScope.markFirstEpisodesWatched(query: String, count: Int = FOLLOWED_SHOW_COUNT) {
+    searchFor(query)
     val visitedShowIds = mutableSetOf<String>()
     repeat(count) {
         val resultTag = findUnvisitedResultTag(visitedShowIds)
@@ -283,31 +279,25 @@ internal fun MacrobenchmarkScope.markFirstEpisodesWatched(count: Int = FOLLOWED_
 }
 
 private fun MacrobenchmarkScope.markFirstEpisodeWatched(resultTag: String) {
+    val showId = resultTag.removePrefix(SearchTestTags.RESULT_ITEM_TAG_PREFIX)
+    val prefix = ShowDetailsTestTags.CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX
     actOnTag(resultTag) { it.click() }
     waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
-    val markWatchedPattern = tagPrefixPattern(ShowDetailsTestTags.CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX)
-    scrollToTappableTag(listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG, pattern = markWatchedPattern)
-        ?.let { markWatchedTag ->
-            if (!hasWatchedEpisode(markWatchedPattern)) {
-                actOnTag(markWatchedTag) { it.click() }
-                device.waitForIdle()
-            }
-        }
-    leaveShowDetailsAfterFollow()
-}
-
-private fun MacrobenchmarkScope.hasWatchedEpisode(markWatchedPattern: Pattern): Boolean =
-    readSettledLeftEdges(markWatchedPattern).any { it <= 0 }
-
-private fun MacrobenchmarkScope.readSettledLeftEdges(pattern: Pattern): List<Int> {
-    var leftEdges = readLeftEdges(pattern)
-    repeat(SETTLE_ATTEMPTS) {
-        device.waitForIdle()
-        val latestLeftEdges = readLeftEdges(pattern)
-        if (latestLeftEdges == leftEdges) return latestLeftEdges
-        leftEdges = latestLeftEdges
+    val watchedMarkWatchedButton = By.res(tagPrefixPattern(prefix)).checked(true)
+    val markWatchedTag = checkNotNull(
+        scrollToTappableTag(listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG, pattern = tagPrefixPattern(prefix)),
+    ) {
+        "No tappable mark-watched button with tag prefix '$prefix' was found after $TAPPABLE_SCROLL_ATTEMPTS scrolls. " +
+            "Show id: $showId"
     }
-    return leftEdges
+    if (!device.hasObject(watchedMarkWatchedButton)) {
+        actOnTag(markWatchedTag) { it.click() }
+        check(device.wait(Until.hasObject(watchedMarkWatchedButton), WAIT_TIMEOUT_MS)) {
+            "No watched mark-watched button with tag prefix '$prefix' was found within $WAIT_TIMEOUT_MS ms. " +
+                "Show id: $showId"
+        }
+    }
+    leaveShowDetailsAfterFollow()
 }
 
 internal fun MacrobenchmarkScope.searchFor(query: String) {
