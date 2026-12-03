@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
+import com.thomaskioko.tvmaniac.data.showdetails.api.ShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -66,6 +67,8 @@ class SyncLibraryInteractorTest {
     private val activitySyncRepository = FakeActivitySyncRepository()
     private val syncSteps = mutableListOf<String>()
     private var libraryFails: Throwable? = null
+    private val showDetailsFailures = mutableMapOf<Long, Throwable>()
+    private val showDetailsWithFailures = ShowDetailsFailureRecorder(showDetailsRepository) { showDetailsFailures }
 
     private val interactor = SyncLibraryInteractor(
         accountManager = accountManager,
@@ -81,7 +84,7 @@ class SyncLibraryInteractorTest {
             dispatchers = dispatchers,
         ),
         syncShowMetadataInteractor = SyncShowMetadataInteractor(
-            showDetailsRepository = showDetailsRepository,
+            showDetailsRepository = showDetailsWithFailures,
             seasonDetailsRepository = seasonDetailsRepository,
             watchProviderRepository = FakeWatchProviderRepository(),
             dispatchers = dispatchers,
@@ -89,7 +92,7 @@ class SyncLibraryInteractorTest {
         showMetadataSyncHelper = ShowMetadataSyncHelper(episodeRepository),
         watchedEpisodeSyncRepository = WatchedEpisodeStepRecorder(watchedEpisodeSyncRepository, syncSteps),
         rewatchRepository = rewatchRepository,
-        showDetailsRepository = showDetailsRepository,
+        showDetailsRepository = showDetailsWithFailures,
         syncRepository = activitySyncRepository,
         datastoreRepository = FakeDatastoreRepository(),
         dateTimeProvider = FakeDateTimeProvider(),
@@ -355,19 +358,40 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
-    fun `should send one error given the details request fails for three shows`() = runTest(testDispatcher) {
-        val detailsError = SyncException(NetworkSyncError.Unknown())
+    fun `should send one error with the first failure given the details request fails for three shows`() = runTest(testDispatcher) {
+        val firstShowError = SyncException(NetworkSyncError.Unknown("first show"))
         followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))
-        showDetailsRepository.setFetchError(detailsError)
+        showDetailsFailures[1L] = firstShowError
+        showDetailsFailures[2L] = SyncException(NetworkSyncError.Unknown("second show"))
+        showDetailsFailures[3L] = SyncException(NetworkSyncError.Unknown("third show"))
 
         syncObserver.errors.test {
             interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
 
-            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe detailsError
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe firstShowError
             expectNoEvents()
         }
 
         showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(1L, 2L, 3L)
+    }
+
+    @Test
+    fun `should send the first failure given the details request of a later show is cancelled`() = runTest(testDispatcher) {
+        val firstShowError = SyncException(NetworkSyncError.Unknown("first show"))
+        val cancellation = CancellationException("cancelled")
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L)))
+        showDetailsFailures[1L] = firstShowError
+        showDetailsFailures[2L] = cancellation
+
+        syncObserver.errors.test {
+            val thrown = shouldThrow<CancellationException> {
+                interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+            }
+
+            thrown shouldBe cancellation
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe firstShowError
+            expectNoEvents()
+        }
     }
 
     @Test
@@ -434,5 +458,16 @@ private class WatchedEpisodeStepRecorder(
     override suspend fun syncAllWatchedEpisodes(forceRefresh: Boolean) {
         steps.add("watched episodes")
         watchedEpisodes.syncAllWatchedEpisodes(forceRefresh)
+    }
+}
+
+private class ShowDetailsFailureRecorder(
+    private val showDetails: ShowDetailsRepository,
+    private val failures: () -> Map<Long, Throwable>,
+) : ShowDetailsRepository by showDetails {
+
+    override suspend fun fetchShowDetails(id: Long, forceRefresh: Boolean) {
+        showDetails.fetchShowDetails(id, forceRefresh)
+        failures()[id]?.let { throw it }
     }
 }

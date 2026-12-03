@@ -452,6 +452,45 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
+    fun `should show the second error once given it is sent twice while the first error shows`() = runTest(testDispatcher) {
+        authStateHolder.saveTokens(
+            provider = SyncProviderSource.SIMKL,
+            accessToken = "access-token",
+            refreshToken = "refresh-token",
+            expiresAtSeconds = 4_102_444_800,
+        )
+        val syncFailedMessage = StringResourceKey.SyncFailedWillRetry.getString()
+        val followRejectedMessage = PluralsResourceKey.SyncFollowRejected.getPlural(
+            quantity = 1,
+            SyncProviderSource.SIMKL.displayName,
+            1,
+        )
+
+        presenter.toastState.test {
+            awaitItem() shouldBe ToastState()
+
+            syncObserver.log(SyncError.MarkWatchedFailed(showId = 1L, cause = RuntimeException("boom")))
+            val syncFailedToast = awaitItem()
+            syncFailedToast.message shouldBe syncFailedMessage
+
+            syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+            syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+            runCurrent()
+            expectNoEvents()
+
+            presenter.onToastShown(syncFailedToast.id!!)
+            val followRejectedToast = awaitItem()
+            followRejectedToast.message shouldBe followRejectedMessage
+
+            presenter.onToastShown(followRejectedToast.id!!)
+            awaitItem() shouldBe ToastState()
+
+            syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+            awaitItem().message shouldBe followRejectedMessage
+        }
+    }
+
+    @Test
     fun `should expose error toast given error logged while sync is running`() = runTest(testDispatcher) {
         presenter.toastState.test {
             awaitItem() shouldBe ToastState()

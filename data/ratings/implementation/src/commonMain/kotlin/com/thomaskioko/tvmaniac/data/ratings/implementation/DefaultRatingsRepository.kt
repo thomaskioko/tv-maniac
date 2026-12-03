@@ -176,10 +176,16 @@ public class DefaultRatingsRepository(
         try {
             pushPendingRatings(failures)
         } catch (cancellation: CancellationException) {
+            logFirstFailure(failures)
             throw cancellation
         } catch (throwable: Throwable) {
+            logger.warning(TAG, "Could not upload ratings: ${throwable.message}", throwable)
             failures.add(throwable)
         }
+        logFirstFailure(failures)
+    }
+
+    private fun logFirstFailure(failures: List<Throwable>) {
         failures.firstOrNull()?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
     }
 
@@ -201,7 +207,7 @@ public class DefaultRatingsRepository(
             when (val response = source.addShowRating(tmdbId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateShowRatingPendingAction(entry.showId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "show ${entry.showId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -214,7 +220,7 @@ public class DefaultRatingsRepository(
             when (val response = source.removeShowRating(tmdbId)) {
                 is ApiResponse.Success -> ratingsDao.deleteShowRating(entry.showId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "show ${entry.showId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -227,7 +233,7 @@ public class DefaultRatingsRepository(
             when (val response = source.addSeasonRating(entry.seasonId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateSeasonRatingPendingAction(entry.seasonId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "season ${entry.seasonId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -238,7 +244,7 @@ public class DefaultRatingsRepository(
             when (val response = source.removeSeasonRating(entry.seasonId)) {
                 is ApiResponse.Success -> ratingsDao.deleteSeasonRating(entry.seasonId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "season ${entry.seasonId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -251,7 +257,7 @@ public class DefaultRatingsRepository(
             when (val response = source.addEpisodeRating(entry.episodeId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateEpisodeRatingPendingAction(entry.episodeId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "episode ${entry.episodeId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -262,7 +268,7 @@ public class DefaultRatingsRepository(
             when (val response = source.removeEpisodeRating(entry.episodeId)) {
                 is ApiResponse.Success -> ratingsDao.deleteEpisodeRating(entry.episodeId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures, "episode ${entry.episodeId}", response)
+                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -270,7 +276,7 @@ public class DefaultRatingsRepository(
 
     private fun recordFailure(failures: MutableList<Throwable>, subject: String, error: ApiResponse.Error<*>) {
         val failure = error.toThrowable(subject)
-        logger.warning(TAG, "Could not upload rating for $subject: ${failure.message}")
+        logger.warning(TAG, "Could not upload rating for $subject: ${failure.message}", failure)
         failures.add(failure)
     }
 

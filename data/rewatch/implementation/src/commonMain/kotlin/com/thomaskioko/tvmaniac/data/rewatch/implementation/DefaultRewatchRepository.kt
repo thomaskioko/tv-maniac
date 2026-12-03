@@ -235,16 +235,22 @@ public class DefaultRewatchRepository(
                     watchedAt = episode.watchedAt,
                 )
             } catch (cancellation: CancellationException) {
+                logFirstFailure(firstFailure)
                 throw cancellation
             } catch (throwable: Throwable) {
                 throwable
             }
             if (failure != null) {
-                logger.warning(TAG, "Could not upload viewing of season ${episode.seasonNumber} episode ${episode.episodeNumber}: ${failure.message}")
+                val viewing = "season ${episode.seasonNumber} episode ${episode.episodeNumber}"
+                logger.warning(TAG, "Could not upload viewing of $viewing: ${failure.message}", failure)
                 if (firstFailure == null) firstFailure = failure
             }
         }
-        firstFailure?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
+        logFirstFailure(firstFailure)
+    }
+
+    private fun logFirstFailure(failure: Throwable?) {
+        failure?.let { syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = it)) }
     }
 
     private suspend fun pushRewatch(

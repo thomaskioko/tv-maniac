@@ -52,6 +52,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     )
     private val tvShowsDao = FakeTvShowsDao()
     private val syncObserver = FakeSyncObserver()
+    private val logger = FakeLogger()
     private val dateTimeProvider = FakeDateTimeProvider()
     private val rewatchSyncProviderDataSource = FakeRewatchSyncProviderDataSource(provider = SyncProviderSource.TRAKT)
     private lateinit var rewatchSessionDao: DefaultRewatchSessionDao
@@ -534,6 +535,47 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         }
 
         rewatchSessionDao.unsentEpisodes().map { it.episodeNumber } shouldBe listOf(1L, 2L)
+        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 500: still offline 1", "HTTP 500: still offline 2")
+    }
+
+    @Test
+    fun `should send the first failed viewing given a later episode viewing is cancelled in a drain`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = SECOND_EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 2L,
+            watchedAt = SECOND_REWATCHED_AT,
+        )
+        val cancellation = CancellationException("cancelled")
+        rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
+            if (write.episodeNumber == 1L) {
+                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline")
+            } else {
+                throw cancellation
+            }
+        }
+
+        syncObserver.errors.test {
+            shouldThrow<CancellationException> { repository.syncPendingRewatches() } shouldBe cancellation
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: still offline"
+            expectNoEvents()
+        }
     }
 
     @Test
@@ -1334,7 +1376,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         syncObserver = syncObserver,
         dateTimeProvider = dateTimeProvider,
         dispatchers = dispatchers,
-        logger = FakeLogger(),
+        logger = logger,
     )
 
     private fun addShow(tmdbId: Long): Long {
