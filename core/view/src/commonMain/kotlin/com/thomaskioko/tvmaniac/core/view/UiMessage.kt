@@ -21,17 +21,6 @@ public data class UiMessage(
     val type: UiMessageType = UiMessageType.Error,
 )
 
-public fun UiMessage(
-    t: Throwable,
-    id: Long = nextUiMessageId(),
-    sourceId: String? = null,
-    fallbackMessage: String = DEFAULT_ERROR_MESSAGE,
-): UiMessage = UiMessage(
-    message = t.message ?: fallbackMessage,
-    id = id,
-    sourceId = sourceId,
-)
-
 internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again."
 
 private val uiMessageIds = atomic(0L)
@@ -49,48 +38,9 @@ public class UiMessageManager {
         _messages.update { it + message }
     }
 
-    public suspend fun emitMessageCombined(throwable: Throwable, sourceId: String? = null) {
-        mutex.withLock {
-            val errorMessage = throwable.message ?: DEFAULT_ERROR_MESSAGE
-
-            // Check if we already have messages with the same error type
-            val existingMessages = _messages.value.filter {
-                it.message.contains(errorMessage) || errorMessage.contains(it.message)
-            }
-
-            if (existingMessages.isEmpty()) {
-                _messages.value = _messages.value + UiMessage(throwable, sourceId = sourceId)
-            } else {
-                // We have similar messages, combine them
-                val firstMessage = existingMessages.first()
-                val sources = mutableSetOf<String>()
-
-                // Collect all source IDs from existing messages
-                existingMessages.forEach { message ->
-                    if (message.sourceId != null) {
-                        sources.add(message.sourceId)
-                    }
-                }
-
-                if (sourceId != null) {
-                    sources.add(sourceId)
-                }
-
-                val combinedMessage = if (sources.isEmpty()) {
-                    "Multiple errors of type: $errorMessage"
-                } else {
-                    "Errors in ${sources.joinToString(", ")}: $errorMessage"
-                }
-
-                // We need to store the combined sources in a way that can be retrieved later
-                // For now, we'll use the first source as a representative
-                val representativeSource = sources.firstOrNull()
-
-                // Replace the existing message with the combined one
-                _messages.value = _messages.value.filterNot {
-                    existingMessages.contains(it)
-                } + UiMessage(combinedMessage, firstMessage.id, sourceId = representativeSource)
-            }
+    public fun emitMessageIfAbsent(message: UiMessage) {
+        _messages.update { queued ->
+            if (queued.any { it.message == message.message }) queued else queued + message
         }
     }
 

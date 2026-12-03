@@ -433,6 +433,25 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
+    fun `should show the sync error once given two sync errors with the same text in a row`() = runTest(testDispatcher) {
+        presenter.toastState.test {
+            awaitItem() shouldBe ToastState()
+
+            syncObserver.log(SyncError.MarkWatchedFailed(showId = 1L, cause = RuntimeException("boom")))
+            val firstToast = awaitItem()
+            firstToast.message shouldBe StringResourceKey.SyncFailedWillRetry.getString()
+
+            syncObserver.log(SyncError.MarkWatchedFailed(showId = 2L, cause = RuntimeException("boom")))
+            runCurrent()
+            expectNoEvents()
+
+            presenter.onToastShown(firstToast.id!!)
+
+            awaitItem() shouldBe ToastState()
+        }
+    }
+
+    @Test
     fun `should expose error toast given error logged while sync is running`() = runTest(testDispatcher) {
         presenter.toastState.test {
             awaitItem() shouldBe ToastState()
@@ -522,6 +541,32 @@ abstract class DefaultRootPresenterTest {
         }
 
     @Test
+    fun `should show the rejected follow message once given two rejected follows with the same text in a row`() =
+        runTest(testDispatcher) {
+            authStateHolder.saveTokens(
+                provider = SyncProviderSource.SIMKL,
+                accessToken = "access-token",
+                refreshToken = "refresh-token",
+                expiresAtSeconds = 4_102_444_800,
+            )
+
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+                val firstToast = awaitItem()
+
+                syncObserver.log(SyncError.FollowRejected(showCount = 1, cause = RuntimeException("boom")))
+                runCurrent()
+                expectNoEvents()
+
+                presenter.onToastShown(firstToast.id!!)
+
+                awaitItem() shouldBe ToastState()
+            }
+        }
+
+    @Test
     fun `should show no toast given no provider is signed in when a follow is rejected`() =
         runTest(testDispatcher) {
             presenter.toastState.test {
@@ -553,6 +598,27 @@ abstract class DefaultRootPresenterTest {
                 )
                 emitted.type shouldBe ToastType.Error
                 emitted.persistent shouldBe false
+            }
+        }
+
+    @Test
+    fun `should show the rejected list show message once given two rejected list shows with the same text in a row`() =
+        runTest(testDispatcher) {
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(SyncError.ListShowRejected(showCount = 2, cause = RuntimeException("boom")))
+                val firstToast = awaitItem()
+
+                syncObserver.log(SyncError.ListShowRejected(showCount = 2, cause = RuntimeException("boom")))
+                runCurrent()
+                expectNoEvents()
+
+                presenter.onToastShown(firstToast.id!!)
+
+                awaitItem() shouldBe ToastState()
             }
         }
 
