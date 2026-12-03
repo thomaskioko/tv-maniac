@@ -49,7 +49,7 @@ Homebrew is the one macOS prerequisite the script offers to install if missing. 
 - Copy the Client ID and Client Secret into `SIMKL_CLIENT_ID` and `SIMKL_CLIENT_SECRET`.
 
 ### Sentry (optional)
-Copy the DSN of each Sentry project (Project Settings > Client Keys) into `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`. The build needs both keys, and a blank value runs the app with Sentry off. Sentry also needs the `enable_sentry` feature flag on, and Crash Reporting on in Settings.
+Copy the DSN of each Sentry project (Project Settings > Client Keys) into `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`. The build needs both keys, and a blank value runs the app with Sentry off.
 
 ## Firebase Crashlytics (optional)
 
