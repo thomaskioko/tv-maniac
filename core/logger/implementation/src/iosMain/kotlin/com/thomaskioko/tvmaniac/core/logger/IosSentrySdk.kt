@@ -20,7 +20,6 @@ public class IosSentrySdk internal constructor(
 ) : SentrySdk {
 
     private val isRunning = atomic(false)
-    private val previousHook = atomic<((Throwable) -> Unit)?>(null)
     private var isHookInstalled = false
 
     override fun start() {
@@ -49,9 +48,10 @@ public class IosSentrySdk internal constructor(
     private fun wrapUnhandledExceptionHook() {
         if (isHookInstalled) return
         isHookInstalled = true
-        previousHook.value = unhandledExceptionHooks.install { throwable ->
+        val previousHook = unhandledExceptionHooks.current()
+        unhandledExceptionHooks.install { throwable ->
             if (isRunning.value) send(throwable, emptyMap(), isCrash = true)
-            previousHook.value?.invoke(throwable)
+            previousHook?.invoke(throwable)
             unhandledExceptionHooks.terminate(throwable)
         }
     }

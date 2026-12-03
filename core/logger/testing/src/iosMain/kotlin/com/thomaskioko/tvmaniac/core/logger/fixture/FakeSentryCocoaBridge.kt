@@ -9,7 +9,7 @@ public class FakeSentryCocoaBridge : SentryCocoaBridge {
     public val calls: List<Call> get() = callList.toList()
 
     override fun start(dsn: String, environment: String) {
-        callList += Call.Start(dsn, environment)
+        callList += Call.Start(dsn = dsn, environment = environment)
     }
 
     override fun close() {
@@ -23,7 +23,13 @@ public class FakeSentryCocoaBridge : SentryCocoaBridge {
         tags: Map<String, String>,
         isCrash: Boolean,
     ) {
-        callList += Call.CaptureException(type, message, stackAddresses, tags, isCrash)
+        callList += Call.CaptureException(
+            type = type,
+            message = message,
+            stackAddresses = stackAddresses,
+            tags = tags,
+            isCrash = isCrash,
+        )
     }
 
     override fun addBreadcrumb(message: String) {
