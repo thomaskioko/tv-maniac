@@ -38,8 +38,10 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
     @Test
     fun givenWatchedShowNotOnWatchlist_whenStopTrackingClicked_thenShowIsRemovedFromContinueWatching() = runAppFlowTest {
         val sentRequests = CopyOnWriteArrayList<String>()
-        scenarios.stubAuthenticatedSync()
-        MockEngineHandler.handler.stubEndpointFixture(Endpoints.Trakt.UsersMeWatchlistShows, watchlistWithoutBreakingBad)
+        scenarios.stubPublicCatalog()
+        scenarios.stubActiveProvider(SyncProviderSource.TRAKT) {
+            MockEngineHandler.handler.stubEndpointFixture(Endpoints.Trakt.UsersMeWatchlistShows, watchlistWithoutBreakingBad)
+        }
         stubRecordedPosts(sentRequests)
 
         rootRobot.dismissNotificationRationale()
