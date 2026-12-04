@@ -90,11 +90,6 @@ public class ShowDetailsStore(
             )
         }
 
-        requestManagerRepository.upsert(
-            entityId = tmdbShowId,
-            requestType = SHOW_DETAILS.name,
-        )
-
         response
     },
     sourceOfTruth = SourceOfTruth.of<Long, ShowDetailsResponse, TvshowDetails>(
@@ -137,6 +132,11 @@ public class ShowDetailsStore(
                     )
                 }
             }
+
+            requestManagerRepository.upsert(
+                entityId = tmdbShowId,
+                requestType = SHOW_DETAILS.name,
+            )
         },
     )
         .usingDispatchers(
