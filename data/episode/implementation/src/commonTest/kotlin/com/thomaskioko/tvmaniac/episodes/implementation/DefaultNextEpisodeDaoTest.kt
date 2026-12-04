@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.episodes.implementation
 
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowId
@@ -40,6 +41,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         .atStartOfDayIn(TimeZone.UTC).epochSeconds
     private val now = LocalDate(2024, 6, 1).toEpochMillis()
     private val fakeDateTimeProvider = FakeDateTimeProvider()
+    private val fakeLogger = FakeLogger()
 
     private lateinit var nextEpisodeDao: NextEpisodeDao
     private val showIdByTraktId = mutableMapOf<Long, Id<ShowId>>()
@@ -48,7 +50,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         fakeDateTimeProvider.setCurrentTimeMillis(now)
-        nextEpisodeDao = DefaultNextEpisodeDao(database, coroutineDispatcher, fakeDateTimeProvider)
+        nextEpisodeDao = DefaultNextEpisodeDao(database, coroutineDispatcher, fakeDateTimeProvider, fakeLogger)
         insertTestData()
     }
 
@@ -56,6 +58,30 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     fun tearDown() {
         Dispatchers.resetMain()
         closeDb()
+    }
+
+    @Test
+    fun `should log the error and emit no episodes given the watchlist query fails`() = runTest {
+        sqlDriver.close()
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem() shouldBe emptyList()
+            awaitComplete()
+        }
+
+        fakeLogger.recordedErrors.size shouldBe 1
+    }
+
+    @Test
+    fun `should log the error and emit no shows given the completed shows query fails`() = runTest {
+        sqlDriver.close()
+
+        nextEpisodeDao.observeCompletedShows().test {
+            awaitItem() shouldBe emptyList()
+            awaitComplete()
+        }
+
+        fakeLogger.recordedErrors.size shouldBe 1
     }
 
     @Test
