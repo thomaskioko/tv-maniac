@@ -99,7 +99,7 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
     // App coroutines run on the Compose test scheduler, so work behind a `delay` resumes only as
     // virtual time advances. waitUntil advances one frame per poll while counting its timeout in
     // real milliseconds, so on a loaded machine a pending delay outlives the timeout.
-    private fun awaitCondition(timeoutMillis: Long, condition: () -> Boolean) {
+    protected fun awaitCondition(timeoutMillis: Long, condition: () -> Boolean) {
         try {
             composeUi.waitUntil(timeoutMillis = timeoutMillis) {
                 condition() || run {
