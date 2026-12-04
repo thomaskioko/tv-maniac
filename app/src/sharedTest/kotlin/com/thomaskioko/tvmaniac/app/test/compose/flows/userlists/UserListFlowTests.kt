@@ -15,7 +15,6 @@ internal class UserListFlowTests : BaseAppFlowTest() {
     private val animeListTraktId = 34223402L
     private val favoritesListId = 1L
     private val animeListId = 2L
-    private val createdListId = 3L
     private val firstLocalListId = 1L
 
     @Test
@@ -99,6 +98,10 @@ internal class UserListFlowTests : BaseAppFlowTest() {
             .typeCreateListName(TEST_CREATED_LIST_NAME)
             .clickCreateListSubmit()
             .assertCreateListFieldDoesNotExist()
+
+        val createdListId = showListRobot.awaitListId(TEST_CREATED_LIST_NAME)
+
+        showListRobot
             .assertListItemDisplayed(createdListId)
             .assertListSwitchIsUnchecked(createdListId)
             .assertListShowCountText(createdListId, "0 shows")
