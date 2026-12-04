@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.util.api.AppUtils
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.ElementsIntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.engine.mock.MockEngine
@@ -141,6 +142,7 @@ public object FakeAppBindingContainer {
     }
 
     @Provides
+    @ElementsIntoSet
     @SingleIn(AppScope::class)
     public fun provideNavDestinations(): Set<NavDestination<*>> = setOf(
         NavDestination.Screen(
@@ -167,6 +169,7 @@ public object FakeAppBindingContainer {
     )
 
     @Provides
+    @ElementsIntoSet
     @SingleIn(AppScope::class)
     public fun provideNavRouteBindings(): Set<NavRouteBinding<*>> = setOf(
         NavRouteBinding(FakeRoute::class, FakeRoute.serializer()),
@@ -179,6 +182,7 @@ public object FakeAppBindingContainer {
     ): NavRouteSerializer = DefaultNavRouteSerializer(bindings)
 
     @Provides
+    @ElementsIntoSet
     @SingleIn(AppScope::class)
     public fun provideNavRoots(): Set<NavRoot> = setOf(
         DiscoverRoot,
@@ -189,6 +193,7 @@ public object FakeAppBindingContainer {
     )
 
     @Provides
+    @ElementsIntoSet
     @SingleIn(AppScope::class)
     public fun provideNavRootBindings(): Set<NavRootBinding<*>> = setOf(
         NavRootBinding(
