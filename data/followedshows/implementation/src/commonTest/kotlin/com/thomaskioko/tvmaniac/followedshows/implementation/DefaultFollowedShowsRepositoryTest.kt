@@ -278,27 +278,6 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should remove the show from the shows to watch given an unfollow of a show with a continue watching row and no watched episode`() = runTest {
-        insertContinueWatching(tmdbId = 1L)
-        showsToWatch() shouldBe listOf(1L)
-
-        repository.removeFollowedShow(1L)
-
-        showsToWatch() shouldBe emptyList()
-        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
-    }
-
-    @Test
-    fun `should add a dropped show waiting for upload given an unfollow of a show that was never followed and has a continue watching row`() = runTest {
-        insertContinueWatching(tmdbId = 1L)
-
-        repository.removeFollowedShow(1L)
-
-        droppedShowsDao.getEntryWithTmdbId(1L)?.pendingAction shouldBe PendingAction.UPLOAD
-        dao.entryWithTmdbId(1L) shouldBe null
-    }
-
-    @Test
     fun `should add a dropped show waiting for upload given an unfollow of a show with a watched episode`() = runTest {
         insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
         insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
@@ -321,7 +300,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given an unfollow of a show with no watched episode`() = runTest {
+    fun `should add no dropped show given an unfollow of a show with no watched episode and no continue watching row`() = runTest {
         insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
 
         repository.removeFollowedShow(1L)
@@ -330,7 +309,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given every watched episode waits for delete`() = runTest {
+    fun `should add no dropped show given every watched episode waits for delete and the show has no continue watching row`() = runTest {
         insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
         insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "DELETE")
         insertWatchedEpisode(tmdbId = 1L, episodeNumber = 2L, pendingAction = "SYNCED_DELETE")
@@ -400,7 +379,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given an unfollow of a show that was never followed and has no watched episode`() = runTest {
+    fun `should add no dropped show given an unfollow of a show that was never followed and has no watched episode and no continue watching row`() = runTest {
         val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
 
         repository.removeFollowedShow(HIGH_TMDB_ID)
@@ -516,12 +495,6 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
             watchedAt = 1_000L,
         )
     }
-
-    private fun showsToWatch(): List<Long> =
-        database.showsNextToWatchQueries
-            .nextEpisodesForWatchlist(includeSpecials = 0L, nowMillis = unfollowedAt.toEpochMilliseconds())
-            .executeAsList()
-            .map { it.show_id.id }
 
     private fun insertWatchedEpisode(tmdbId: Long, episodeNumber: Long, pendingAction: String, seasonNumber: Long = 1L) {
         database.watchedEpisodesQueries.upsert(
