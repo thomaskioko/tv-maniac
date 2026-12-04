@@ -143,3 +143,22 @@ INNER JOIN tvshow ON followed_shows.show_id = tvshow.id
 LEFT JOIN show_metadata ON show_metadata.show_id = tvshow.id
 WHERE followed_shows.pending_action != 'DELETE'
 ORDER BY COALESCE(show_metadata.last_watched_at, followed_shows.followed_at) DESC, tvshow.id ASC;
+
+isTracked:
+SELECT
+    EXISTS (
+        SELECT 1 FROM followed_shows
+        WHERE show_id = :showId AND pending_action != 'DELETE')
+    OR (
+        NOT EXISTS (
+            SELECT 1 FROM dropped_shows
+            WHERE show_id = :showId AND pending_action != 'DELETE')
+        AND (
+            EXISTS (
+                SELECT 1 FROM watched_episodes
+                WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE'))
+            OR EXISTS (
+                SELECT 1 FROM continue_watching
+                WHERE show_id = :showId)
+        )
+    );

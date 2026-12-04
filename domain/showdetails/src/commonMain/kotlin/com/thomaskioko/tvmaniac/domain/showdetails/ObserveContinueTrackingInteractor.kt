@@ -24,8 +24,8 @@ public class ObserveContinueTrackingInteractor(
         combine(
             seasonDetailsRepository.observeContinueTrackingEpisodes(params)
                 .map { it?.episodes ?: persistentListOf() },
-            followedShowsRepository.observeIsFollowed(params),
-        ) { episodes, isFollowed ->
-            if (isFollowed) episodes else persistentListOf()
+            followedShowsRepository.observeIsTracked(params),
+        ) { episodes, isTracked ->
+            if (isTracked) episodes else persistentListOf()
         }.flowOn(dispatchers.io)
 }

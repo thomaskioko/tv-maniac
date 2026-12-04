@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.followedshows.implementation
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOne
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.db.FollowedShowsQueries
 import com.thomaskioko.tvmaniac.db.Id
@@ -14,6 +15,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
@@ -57,6 +59,13 @@ public class DefaultFollowedShowsDao(
                     )
                 }
             }
+    }
+
+    override fun observeIsTracked(tmdbId: Long): Flow<Boolean> {
+        val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return flowOf(false)
+        return queries.isTracked(showId)
+            .asFlow()
+            .mapToOne(dispatchers.io)
     }
 
     override fun entryWithTraktId(traktId: Long): FollowedShowEntry? {

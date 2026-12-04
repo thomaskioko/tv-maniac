@@ -86,6 +86,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         followedShowsRepository.setEntries(
             listOf(FollowedShowEntry(showId = SHOW_ID, followedAt = Instant.fromEpochMilliseconds(0))),
         )
+        followedShowsRepository.setTrackedShowIds(setOf(SHOW_ID))
     }
 
     @AfterTest
