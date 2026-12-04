@@ -41,6 +41,7 @@ kotlin {
             dependencies {
                 implementation(libs.bundles.unittest)
                 implementation(projects.core.base.testing)
+                implementation(projects.core.logger.testing)
                 implementation(projects.core.notifications.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.core.syncstate.testing)

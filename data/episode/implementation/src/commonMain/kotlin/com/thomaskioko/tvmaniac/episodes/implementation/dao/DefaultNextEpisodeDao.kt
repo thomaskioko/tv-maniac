@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.episodes.implementation.dao
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.db.CompletedShowsForWatchlist
 import com.thomaskioko.tvmaniac.db.NextEpisodesForWatchlist
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
@@ -23,6 +24,7 @@ public class DefaultNextEpisodeDao(
     private val database: TvManiacDatabase,
     private val dispatchers: AppCoroutineDispatchers,
     private val dateTimeProvider: DateTimeProvider,
+    private val logger: Logger,
 ) : NextEpisodeDao {
 
     override fun observeNextEpisodesForWatchlist(includeSpecials: Boolean): Flow<List<NextEpisodeWithShow>> {
@@ -34,7 +36,10 @@ public class DefaultNextEpisodeDao(
             .asFlow()
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null } }
-            .catch { emit(emptyList()) }
+            .catch { throwable ->
+                logger.error(tag = LOG_TAG, message = "Failed to observe the next episodes for the watchlist", throwable = throwable)
+                emit(emptyList())
+            }
     }
 
     override fun observeCompletedShows(): Flow<List<CompletedShow>> {
@@ -43,9 +48,14 @@ public class DefaultNextEpisodeDao(
             .asFlow()
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toCompletedShow() } }
-            .catch { emit(emptyList()) }
+            .catch { throwable ->
+                logger.error(tag = LOG_TAG, message = "Failed to observe the completed shows", throwable = throwable)
+                emit(emptyList())
+            }
     }
 }
+
+private const val LOG_TAG = "DefaultNextEpisodeDao"
 
 private fun CompletedShowsForWatchlist.toCompletedShow(): CompletedShow {
     return CompletedShow(

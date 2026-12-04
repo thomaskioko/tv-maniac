@@ -2,11 +2,18 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
+import com.thomaskioko.tvmaniac.testing.integration.ui.TIMEOUT_MILLIS
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 
 @OptIn(ExperimentalTestApi::class)
 internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot>(composeUi) {
+
+    private val upNextRow = hasScrollToNodeAction() and hasAnyAncestor(hasTestTag(DiscoverTestTags.UP_NEXT_SECTION_TEST_TAG))
 
     fun assertDiscoverScreenDisplayed() = apply {
         assertDisplayed(DiscoverTestTags.SCREEN_TEST_TAG)
@@ -33,12 +40,14 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 
         assertFeaturedPagerDisplayed()
-        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, cardTag)
+        scrollToUpNextCard(cardTag)
         assertDisplayed(cardTag)
     }
 
     fun assertUpNextCardDoesNotExist(traktId: Long) = apply {
-        assertDoesNotExist(DiscoverTestTags.upNextCard(traktId))
+        val cardTag = DiscoverTestTags.upNextCard(traktId)
+
+        awaitCondition(TIMEOUT_MILLIS) { !upNextRowHasCard(cardTag) }
     }
 
     fun assertFeaturedPagerDisplayed() = apply {
@@ -86,7 +95,7 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
     fun clickUpNextCard(traktId: Long): EpisodeSheetRobot {
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 
-        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, cardTag)
+        scrollToUpNextCard(cardTag)
         click(cardTag)
         return EpisodeSheetRobot(composeUi)
     }
@@ -97,5 +106,15 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
 
     fun clickRetryButton() = apply {
         click(DiscoverTestTags.ERROR_RETRY_BUTTON_TEST_TAG)
+    }
+
+    private fun scrollToUpNextCard(cardTag: String) {
+        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, DiscoverTestTags.UP_NEXT_SECTION_TEST_TAG)
+        awaitCondition(TIMEOUT_MILLIS) { upNextRowHasCard(cardTag) }
+    }
+
+    private fun upNextRowHasCard(cardTag: String): Boolean {
+        if (fetchNodesSafely(matcher = upNextRow, useUnmergedTree = false).isNullOrEmpty()) return false
+        return runCatching { composeUi.onNode(upNextRow).performScrollToNode(hasTestTag(cardTag)) }.isSuccess
     }
 }

@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.testing.integration.ui
 
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -30,7 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
@@ -98,7 +99,7 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
     // App coroutines run on the Compose test scheduler, so work behind a `delay` resumes only as
     // virtual time advances. waitUntil advances one frame per poll while counting its timeout in
     // real milliseconds, so on a loaded machine a pending delay outlives the timeout.
-    private fun awaitCondition(timeoutMillis: Long, condition: () -> Boolean) {
+    protected fun awaitCondition(timeoutMillis: Long, condition: () -> Boolean) {
         try {
             composeUi.waitUntil(timeoutMillis = timeoutMillis) {
                 condition() || run {
@@ -107,9 +108,16 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
                 }
             }
         } catch (e: ComposeTimeoutException) {
-            composeUi.onAllNodes(isRoot(), useUnmergedTree = true).printToLog(SEMANTICS_TREE_LOG_TAG)
+            logSemanticsTree()
             throw e
         }
+    }
+
+    private fun logSemanticsTree() {
+        composeUi.onAllNodes(isRoot(), useUnmergedTree = true)
+            .printToString(maxDepth = Int.MAX_VALUE)
+            .lines()
+            .forEach { line -> Log.d(SEMANTICS_TREE_LOG_TAG, line) }
     }
 
     protected fun fetchNodesSafely(

@@ -1,7 +1,10 @@
 package com.thomaskioko.tvmaniac.app.test.compose.robot
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -24,6 +27,16 @@ internal class ShowListRobot(composeUi: ComposeUiTest) : BaseRobot<ShowListRobot
 
     fun assertListItemDisplayed(listId: Long) = apply {
         assertExists(ShowListTestTags.listItem(listId))
+    }
+
+    fun awaitListId(listName: String): Long {
+        val listItem = SemanticsMatcher("is a list item row") { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag)?.idOfListItem() != null
+        } and hasAnyDescendant(hasText(listName, substring = false))
+        awaitMatcherAtLeastOne(matcher = listItem, useUnmergedTree = true)
+        val tag = fetchNodesSafely(matcher = listItem, useUnmergedTree = true).orEmpty().single()
+            .config[SemanticsProperties.TestTag]
+        return checkNotNull(tag.idOfListItem())
     }
 
     fun clickCloseSheetButton() = apply {
@@ -80,6 +93,9 @@ internal class ShowListRobot(composeUi: ComposeUiTest) : BaseRobot<ShowListRobot
     fun closeMessage() = apply {
         advanceTime(MESSAGE_DURATION_MILLIS)
     }
+
+    private fun String.idOfListItem(): Long? =
+        removePrefix(ShowListTestTags.LIST_ITEM_TAG_PREFIX).takeIf { it != this }?.toLongOrNull()
 
     private companion object {
         private const val SHEET_APPEARANCE_TIMEOUT_MILLIS: Long = 15_000

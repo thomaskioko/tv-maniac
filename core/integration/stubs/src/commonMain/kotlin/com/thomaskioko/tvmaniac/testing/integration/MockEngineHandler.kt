@@ -11,12 +11,14 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.headersOf
+import kotlin.concurrent.Volatile
 
 public typealias StubResponder = suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData
 
 public class MockEngineHandler {
 
-    private val stubs: MutableList<Stub> = mutableListOf()
+    @Volatile
+    private var stubs: List<Stub> = emptyList()
 
     public val jsonHeaders: Headers = headersOf("Content-Type", ContentType.Application.Json.toString())
 
@@ -122,7 +124,7 @@ public class MockEngineHandler {
     }
 
     public fun reset() {
-        stubs.clear()
+        stubs = emptyList()
     }
 
     public suspend fun handle(
@@ -132,8 +134,9 @@ public class MockEngineHandler {
     ): HttpResponseData {
         val requestPath = request.url.encodedPath
         val requestHost = request.url.host
+        val registeredStubs = stubs
 
-        stubs.asReversed().forEach { stub ->
+        registeredStubs.asReversed().forEach { stub ->
             if (stub.method != request.method || !stub.matchesPath(requestPath) || !stub.matchesHost(requestHost)) {
                 return@forEach
             }
@@ -165,10 +168,10 @@ public class MockEngineHandler {
             buildString {
                 appendLine("No stub registered for request: ${request.method.value} ${request.url}")
                 appendLine("Registered stubs (last-registered-wins):")
-                if (stubs.isEmpty()) {
+                if (registeredStubs.isEmpty()) {
                     appendLine("  (none)")
                 } else {
-                    stubs.asReversed().forEach { append("  - ").appendLine(it.describe()) }
+                    registeredStubs.asReversed().forEach { append("  - ").appendLine(it.describe()) }
                 }
             },
         )

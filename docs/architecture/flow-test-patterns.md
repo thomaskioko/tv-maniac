@@ -20,7 +20,7 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot(composeUi) {
 }
 ```
 
-`BaseRobot` (`core/integration/ui/.../BaseRobot.kt`) provides the complete primitive surface: `click`, `assertDisplayed`, `assertExists`, `assertDoesNotExist`, `awaitTag`, `pressBack`, `advanceTime`, `scrollTo`, `scrollToListTag`, `swipeLeft`, `swipeRight`, and others. Subclasses call inherited methods directly. `composeUi` is referenced only when constructing sibling robots.
+`BaseRobot` (`core/integration/ui/.../BaseRobot.kt`) provides the complete primitive surface: `click`, `assertDisplayed`, `assertExists`, `assertDoesNotExist`, `awaitTag`, `pressBack`, `advanceTime`, `scrollTo`, `scrollToListTag`, `swipeLeft`, `swipeRight`, and others. Subclasses call inherited methods directly. A robot uses `composeUi` to construct sibling robots, and to scroll a lazy row that has no test tag of its own, as `DiscoverRobot` does for the Up Next row.
 
 Assertions target UI state visible to the robot. Do not add capture infrastructure for inspecting what was sent to fakes. Assert behavioral signals: either UI state or Data Access Object state.
 
