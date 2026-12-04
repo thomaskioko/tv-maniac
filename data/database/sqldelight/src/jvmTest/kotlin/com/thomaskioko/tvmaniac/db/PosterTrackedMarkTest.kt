@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.db
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.thomaskioko.tvmaniac.db.util.enableForeignKeys
 import io.kotest.matchers.shouldBe
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -9,7 +10,7 @@ class PosterTrackedMarkTest {
 
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).apply {
         TvManiacDatabase.Schema.create(this)
-        execute(null, "PRAGMA foreign_keys=ON", 0)
+        enableForeignKeys()
     }
     private val database = DatabaseFactory(driver).createDatabase()
 

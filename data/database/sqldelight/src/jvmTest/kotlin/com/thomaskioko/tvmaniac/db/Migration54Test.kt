@@ -15,7 +15,7 @@ class Migration54Test {
     @Test
     fun `should create the show_tracked view given migrating from 54 to 55`() {
         openSnapshot(version = 54).use { driver ->
-            migrateToVersion(driver, oldVersion = 54, newVersion = 55)
+            migrateToVersion(driver = driver, oldVersion = 54, newVersion = 55)
 
             driver.viewNames() shouldContain "show_tracked"
         }
@@ -45,7 +45,7 @@ class Migration54Test {
                 parameters = 0,
             )
 
-            migrateToVersion(driver, oldVersion = 54, newVersion = 55)
+            migrateToVersion(driver = driver, oldVersion = 54, newVersion = 55)
 
             driver.inLibrary(tmdbId = 1L) shouldBe 1L
             driver.inLibrary(tmdbId = 2L) shouldBe 0L
