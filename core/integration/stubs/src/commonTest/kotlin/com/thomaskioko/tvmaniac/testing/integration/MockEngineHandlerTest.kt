@@ -171,6 +171,23 @@ internal class MockEngineHandlerTest {
         }
     }
 
+    @Test
+    fun `should answer the request given a stub is added while the request is handled`() = runTest {
+        val handler = MockEngineHandler()
+        handler.stub(path = "/lookup", body = "first")
+        handler.stubByQuery(path = "/lookup") {
+            handler.stub(path = "/lookup", body = "added during the request")
+            null
+        }
+        val client = mockClient(handler)
+
+        val duringRequest = client.get("/lookup").bodyAsText()
+        val afterRequest = client.get("/lookup").bodyAsText()
+
+        duringRequest shouldBe "first"
+        afterRequest shouldBe "added during the request"
+    }
+
     private fun mockClient(handler: MockEngineHandler): HttpClient =
         HttpClient(MockEngine { request -> handler.handle(this, request) })
 }
