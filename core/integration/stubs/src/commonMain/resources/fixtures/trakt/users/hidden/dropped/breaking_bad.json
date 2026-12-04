@@ -1,0 +1,17 @@
+[
+    {
+        "hidden_at": "2026-04-27T00:00:00.000Z",
+        "type": "show",
+        "show": {
+            "title": "Breaking Bad",
+            "year": 2008,
+            "ids": {
+                "trakt": 1388,
+                "slug": "breaking-bad",
+                "tvdb": 81189,
+                "imdb": "tt0903747",
+                "tmdb": 1396
+            }
+        }
+    }
+]

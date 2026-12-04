@@ -1,0 +1,67 @@
+[
+    {
+        "type": "show",
+        "show": {
+            "ids": {
+                "imdb": "tt7772588",
+                "plex": {
+                    "guid": "5d9c091408fddd001f2a71c3",
+                    "slug": "for-all-mankind"
+                },
+                "slug": "for-all-mankind",
+                "tmdb": 87917,
+                "tvdb": 356202,
+                "trakt": 140481
+            },
+            "year": 2019,
+            "title": "For All Mankind",
+            "aired_episodes": 45
+        },
+        "rank": 86,
+        "id": 1460356052,
+        "listed_at": "2026-04-23T08:08:51.000Z",
+        "notes": null
+    },
+    {
+        "type": "show",
+        "show": {
+            "ids": {
+                "imdb": "tt1190634",
+                "plex": {
+                    "guid": "5d9c08f246115600200ae0f6",
+                    "slug": "the-boys"
+                },
+                "slug": "the-boys-2019",
+                "tmdb": 76479,
+                "tvdb": 355567,
+                "trakt": 139960
+            },
+            "year": 2019,
+            "title": "The Boys",
+            "aired_episodes": 37
+        },
+        "rank": 90,
+        "id": 1455156698,
+        "listed_at": "2026-04-08T08:22:15.000Z",
+        "notes": null
+    },
+    {
+        "type": "show",
+        "show": {
+            "ids": {
+                "imdb": "tt5550000",
+                "slug": "test-unstarted-show",
+                "tmdb": 555555,
+                "tvdb": 555555,
+                "trakt": 555555
+            },
+            "year": 2020,
+            "title": "Test Unstarted Show",
+            "aired_episodes": 9
+        },
+        "rank": 100,
+        "id": 1460000555,
+        "listed_at": "2026-04-15T00:00:00.000Z",
+        "notes": null
+    }
+]
