@@ -215,6 +215,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: Run Unit Tests
                 run: ./gradlew linuxTest -Papp.debugOnly=false -x :app:testDebugUnitTest
@@ -255,6 +257,7 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: 🧪 Run Kotlin/Native Tests
                 run: ./gradlew iosTest -Papp.enableIos=true -Papp.debugOnly=false --continue --scan --console=plain
