@@ -50,7 +50,12 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         fakeDateTimeProvider.setCurrentTimeMillis(now)
-        nextEpisodeDao = DefaultNextEpisodeDao(database, coroutineDispatcher, fakeDateTimeProvider, fakeLogger)
+        nextEpisodeDao = DefaultNextEpisodeDao(
+            database = database,
+            dispatchers = coroutineDispatcher,
+            dateTimeProvider = fakeDateTimeProvider,
+            logger = fakeLogger,
+        )
         insertTestData()
     }
 

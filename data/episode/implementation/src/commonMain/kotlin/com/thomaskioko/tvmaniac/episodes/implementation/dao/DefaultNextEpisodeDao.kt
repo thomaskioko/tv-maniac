@@ -37,7 +37,7 @@ public class DefaultNextEpisodeDao(
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null } }
             .catch { throwable ->
-                logger.error(LOG_TAG, "Failed to observe the next episodes for the watchlist", throwable)
+                logger.error(tag = LOG_TAG, message = "Failed to observe the next episodes for the watchlist", throwable = throwable)
                 emit(emptyList())
             }
     }
@@ -49,7 +49,7 @@ public class DefaultNextEpisodeDao(
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toCompletedShow() } }
             .catch { throwable ->
-                logger.error(LOG_TAG, "Failed to observe the completed shows", throwable)
+                logger.error(tag = LOG_TAG, message = "Failed to observe the completed shows", throwable = throwable)
                 emit(emptyList())
             }
     }

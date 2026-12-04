@@ -47,7 +47,12 @@ internal class MarkWatchedFromDiscoverUpNextRefreshTest : BaseDatabaseTest() {
         Dispatchers.setMain(testDispatcher)
         fakeDateTimeProvider.setCurrentTimeMillis(now)
         watchedEpisodeDao = DefaultWatchedEpisodeDao(database, showIdResolver, dispatchers, fakeDateTimeProvider)
-        nextEpisodeDao = DefaultNextEpisodeDao(database, dispatchers, fakeDateTimeProvider, FakeLogger())
+        nextEpisodeDao = DefaultNextEpisodeDao(
+            database = database,
+            dispatchers = dispatchers,
+            dateTimeProvider = fakeDateTimeProvider,
+            logger = FakeLogger(),
+        )
         addShowWithThreeAiredEpisodes()
     }
 
