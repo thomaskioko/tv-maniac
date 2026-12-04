@@ -132,27 +132,10 @@ SELECT
     tvshow.backdrop_path,
     tvshow.genres,
     tvshow.season_numbers,
-    CASE WHEN
-        EXISTS (
-            SELECT 1 FROM followed_shows
-            WHERE followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE')
-        OR (
-            NOT EXISTS (
-                SELECT 1 FROM dropped_shows
-                WHERE dropped_shows.show_id = tvshow.id AND dropped_shows.pending_action != 'DELETE')
-            AND (
-                EXISTS (
-                    SELECT 1 FROM watched_episodes
-                    WHERE watched_episodes.show_id = tvshow.id
-                      AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE'))
-                OR EXISTS (
-                    SELECT 1 FROM continue_watching
-                    WHERE continue_watching.show_id = tvshow.id)
-            )
-        )
-    THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM
     tvshow
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 LEFT JOIN show_trakt ON show_trakt.show_id = tvshow.id
 WHERE
     tvshow.tmdb_id = ?;

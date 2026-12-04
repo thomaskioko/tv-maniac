@@ -14,6 +14,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -600,6 +601,33 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
             poster_path = null,
             backdrop_path = null,
         )
+    }
+
+    @Test
+    fun `should mark a watched show as tracked and a dropped show as not tracked given neither is followed`() = runTest {
+        listOf(1L, 2L).forEach { tmdbId ->
+            database.watchedEpisodesQueries.upsert(
+                show_id = showIdResolver.showIdForTmdbId(tmdbId)!!,
+                episode_id = null,
+                season_number = 1L,
+                episode_number = 1L,
+                watched_at = 1_000L,
+                pending_action = "NOTHING",
+            )
+        }
+        database.droppedShowsQueries.upsert(
+            showId = showIdResolver.showIdForTmdbId(2L)!!,
+            droppedAt = 1_000L,
+            pendingAction = "NOTHING",
+        )
+
+        dao.observeIsTracked(1L).first() shouldBe true
+        dao.observeIsTracked(2L).first() shouldBe false
+    }
+
+    @Test
+    fun `should mark a show as not tracked given no show has that id`() {
+        database.followedShowsQueries.isTracked(Id(9_999L)).executeAsOne() shouldBe false
     }
 
     private fun insertShow(tmdbId: Long) {
