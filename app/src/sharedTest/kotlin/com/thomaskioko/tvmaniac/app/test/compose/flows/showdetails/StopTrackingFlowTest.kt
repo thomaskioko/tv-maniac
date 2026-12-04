@@ -178,7 +178,11 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
         refreshedWatchedShows: String,
     ) {
         watchlistRobot.assertShowCardDoesNotExist(testUnstartedShowTmdbId)
-        MockEngineHandler.handler.stubRecorded(Endpoints.Trakt.SyncWatchedShows, sentRequests, refreshedWatchedShows)
+        MockEngineHandler.handler.stubRecorded(
+            endpoint = Endpoints.Trakt.SyncWatchedShows,
+            sentRequests = sentRequests,
+            fixturePath = refreshedWatchedShows,
+        )
         val watchedShowsRequestsBefore = sentRequests.count { it == "GET /sync/watched/shows" }
         watchlistRobot.pullToRefresh()
         composeUi.waitUntil(timeoutMillis = requestsTimeoutMillis) {

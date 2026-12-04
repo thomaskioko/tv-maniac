@@ -37,7 +37,11 @@ internal class UnfollowShowWithContinueWatchingRowTest : BaseDatabaseTest() {
 
     @BeforeTest
     fun setup() {
-        dao = DefaultFollowedShowsDao(database, showIdResolver, coroutineDispatcher)
+        dao = DefaultFollowedShowsDao(
+            database = database,
+            showIdResolver = showIdResolver,
+            dispatchers = coroutineDispatcher,
+        )
         droppedShowsDao = DefaultDroppedShowsDao(database, showIdResolver)
         repository = DefaultFollowedShowsRepository(
             followedShowsDao = dao,
