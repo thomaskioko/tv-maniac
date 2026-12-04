@@ -2,7 +2,6 @@ package com.thomaskioko.tvmaniac.followedshows.testing
 
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
-import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -12,6 +11,7 @@ import kotlin.time.Clock
 public class FakeFollowedShowsRepository : FollowedShowsRepository {
 
     private val entries = MutableStateFlow<List<FollowedShowEntry>>(emptyList())
+    private val trackedShowIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _addedShowIds = mutableListOf<Long>()
     private val _removedShowIds = mutableListOf<Long>()
 
@@ -36,10 +36,14 @@ public class FakeFollowedShowsRepository : FollowedShowsRepository {
         entries.value = entries.value.filter { it.showId != showId }
     }
 
-    override fun observeIsFollowed(showId: Long): Flow<Boolean> =
-        entries
-            .map { list -> list.any { it.showId == showId && it.pendingAction != PendingAction.DELETE } }
+    override fun observeIsTracked(showId: Long): Flow<Boolean> =
+        trackedShowIds
+            .map { showId in it }
             .distinctUntilChanged()
+
+    public fun setTrackedShowIds(showIds: Set<Long>) {
+        trackedShowIds.value = showIds
+    }
 
     public fun setEntries(newEntries: List<FollowedShowEntry>) {
         entries.value = newEntries

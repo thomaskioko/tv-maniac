@@ -167,9 +167,9 @@ internal class Scenarios(
     ) {
         when (provider) {
             SyncProviderSource.TRAKT -> {
-                stubLoggedInUser(SyncProviderSource.TRAKT)
                 http.stubTraktAuthenticatedEndpoints()
                 overrides()
+                stubLoggedInUser(SyncProviderSource.TRAKT)
             }
             SyncProviderSource.SIMKL -> {
                 flags.enableSimklLogin()

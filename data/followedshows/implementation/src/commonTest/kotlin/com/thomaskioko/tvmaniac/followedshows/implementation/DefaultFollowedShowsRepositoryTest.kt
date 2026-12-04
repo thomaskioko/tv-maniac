@@ -189,22 +189,22 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     fun `should emit true given show is followed`() = runTest {
         repository.addFollowedShow(1L)
 
-        repository.observeIsFollowed(1L).test {
+        repository.observeIsTracked(1L).test {
             awaitItem() shouldBe true
             cancelAndConsumeRemainingEvents()
         }
     }
 
     @Test
-    fun `should emit false given show is not followed`() = runTest {
-        repository.observeIsFollowed(2L).test {
+    fun `should emit false given show is not followed and has no watch history`() = runTest {
+        repository.observeIsTracked(2L).test {
             awaitItem() shouldBe false
             cancelAndConsumeRemainingEvents()
         }
     }
 
     @Test
-    fun `should emit false given show marked for deletion`() = runTest {
+    fun `should emit false given show marked for deletion and has no watch history`() = runTest {
         dao.upsert(
             FollowedShowEntry(
                 showId = 1L,
@@ -213,8 +213,66 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
             ),
         )
 
-        repository.observeIsFollowed(1L).test {
+        repository.observeIsTracked(1L).test {
             awaitItem() shouldBe false
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit true given a watched episode and no follow and no dropped show`() = runTest {
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+
+        repository.observeIsTracked(1L).test {
+            awaitItem() shouldBe true
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit true given a continue watching row and no follow and no dropped show`() = runTest {
+        insertContinueWatching(tmdbId = 1L)
+
+        repository.observeIsTracked(1L).test {
+            awaitItem() shouldBe true
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit false given a watched episode and a dropped show and no follow`() = runTest {
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+
+        repository.observeIsTracked(1L).test {
+            awaitItem() shouldBe false
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit false given a watched episode and a follow that waits for delete and a dropped show`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.DELETE)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+        insertDroppedShow(tmdbId = 1L, pendingAction = PendingAction.UPLOAD)
+
+        repository.observeIsTracked(1L).test {
+            awaitItem() shouldBe false
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit true then false then true given a followed show is unfollowed and followed again`() = runTest {
+        insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
+        insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "NOTHING")
+
+        repository.observeIsTracked(1L).test {
+            awaitItem() shouldBe true
+            repository.removeFollowedShow(1L)
+            awaitItem() shouldBe false
+            repository.addFollowedShow(1L)
+            awaitItem() shouldBe true
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -242,7 +300,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given an unfollow of a show with no watched episode`() = runTest {
+    fun `should add no dropped show given an unfollow of a show with no watched episode and no continue watching row`() = runTest {
         insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
 
         repository.removeFollowedShow(1L)
@@ -251,7 +309,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given every watched episode waits for delete`() = runTest {
+    fun `should add no dropped show given every watched episode waits for delete and the show has no continue watching row`() = runTest {
         insertFollowedShow(tmdbId = 1L, pendingAction = PendingAction.NOTHING)
         insertWatchedEpisode(tmdbId = 1L, episodeNumber = 1L, pendingAction = "DELETE")
         insertWatchedEpisode(tmdbId = 1L, episodeNumber = 2L, pendingAction = "SYNCED_DELETE")
@@ -321,7 +379,7 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should add no dropped show given an unfollow of a show that was never followed and has no watched episode`() = runTest {
+    fun `should add no dropped show given an unfollow of a show that was never followed and has no watched episode and no continue watching row`() = runTest {
         val showId = insertShowWithOwnRowId(tmdbId = HIGH_TMDB_ID)
 
         repository.removeFollowedShow(HIGH_TMDB_ID)
@@ -428,6 +486,14 @@ internal class DefaultFollowedShowsRepositoryTest : BaseDatabaseTest() {
         val showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOne()
         showId.id shouldNotBe tmdbId
         return showId
+    }
+
+    private fun insertContinueWatching(tmdbId: Long) {
+        database.continueWatchingQueries.upsertMembershipForLocalMark(
+            showId = showIdResolver.showIdForTmdbId(tmdbId)!!,
+            tmdbId = Id<TmdbId>(tmdbId),
+            watchedAt = 1_000L,
+        )
     }
 
     private fun insertWatchedEpisode(tmdbId: Long, episodeNumber: Long, pendingAction: String, seasonNumber: Long = 1L) {

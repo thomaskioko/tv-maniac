@@ -1,7 +1,12 @@
 package com.thomaskioko.tvmaniac.app.test.compose.robot
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 
@@ -18,6 +23,26 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
 
     fun assertStopTrackingButtonDisplayed() = apply {
         assertDisplayed(ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG)
+    }
+
+    fun clickStopTrackingButton() = apply {
+        click(ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG)
+    }
+
+    fun assertEpisodesWatchedCount(watchedCount: Int) = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.WATCH_PROGRESS_SECTION_TEST_TAG,
+        )
+        val progressText = Regex("^$watchedCount of \\d+ episodes? watched$")
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.WATCH_PROGRESS_SECTION_TEST_TAG) and
+                hasAnyDescendant(
+                    SemanticsMatcher("shows $watchedCount episodes watched") { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { progressText.matches(it.text) } == true
+                    },
+                ),
+        )
     }
 
     fun assertSeasonChipDisplayed(seasonNumber: Long) = apply {

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 public interface FollowedShowsDao {
     public fun entries(): List<FollowedShowEntry>
     public fun entriesObservable(): Flow<List<FollowedShowEntry>>
+    public fun observeIsTracked(tmdbId: Long): Flow<Boolean>
 
     /** Looks up an entry by the show's Trakt ID. Use when the caller holds a Trakt id (e.g. pending uploads/deletes). */
     public fun entryWithTraktId(traktId: Long): FollowedShowEntry?

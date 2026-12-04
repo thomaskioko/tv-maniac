@@ -2,6 +2,9 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import com.thomaskioko.tvmaniac.testtags.startwatching.StartWatchingTestTags
@@ -11,6 +14,12 @@ internal class MyShowsRobot(composeUi: ComposeUiTest) : BaseRobot<MyShowsRobot>(
 
     fun assertMyShowsScreenDisplayed() = apply {
         assertDisplayed(MyShowsTestTags.SCREEN_TEST_TAG)
+    }
+
+    fun pullToRefresh() = apply {
+        awaitTagOnce(MyShowsTestTags.SCREEN_TEST_TAG)
+        composeUi.onNode(hasTestTag(MyShowsTestTags.SCREEN_TEST_TAG)).performTouchInput { swipeDown() }
+        composeUi.waitForIdle()
     }
 
     fun assertEmptyStateDisplayed() = apply {

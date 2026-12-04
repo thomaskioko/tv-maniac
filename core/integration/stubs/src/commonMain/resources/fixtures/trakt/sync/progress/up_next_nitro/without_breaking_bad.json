@@ -1,0 +1,62 @@
+[
+    {
+        "show": {
+            "title": "For All Mankind",
+            "year": 2019,
+            "ids": {
+                "trakt": 140481,
+                "slug": "for-all-mankind",
+                "tvdb": 356202,
+                "imdb": "tt7772588",
+                "tmdb": 87917
+            },
+            "aired_episodes": 30
+        },
+        "progress": {
+            "aired": 30,
+            "completed": 0,
+            "last_watched_at": "2026-04-20T10:00:00.000Z",
+            "reset_at": null,
+            "next_episode": {
+                "season": 1,
+                "number": 1,
+                "title": "Red Moon",
+                "ids": {
+                    "trakt": 1404811,
+                    "tmdb": 1894361
+                }
+            },
+            "last_episode": null
+        }
+    },
+    {
+        "show": {
+            "title": "The Boys",
+            "year": 2019,
+            "ids": {
+                "trakt": 139960,
+                "slug": "the-boys-2019",
+                "tvdb": 355567,
+                "imdb": "tt1190634",
+                "tmdb": 76479
+            },
+            "aired_episodes": 24
+        },
+        "progress": {
+            "aired": 24,
+            "completed": 0,
+            "last_watched_at": "2026-04-08T08:22:15.000Z",
+            "reset_at": null,
+            "next_episode": {
+                "season": 1,
+                "number": 1,
+                "title": "The Name of the Game",
+                "ids": {
+                    "trakt": 1399601,
+                    "tmdb": 1850531
+                }
+            },
+            "last_episode": null
+        }
+    }
+]

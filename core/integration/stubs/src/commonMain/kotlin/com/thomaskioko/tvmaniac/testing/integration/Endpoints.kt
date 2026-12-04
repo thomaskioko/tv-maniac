@@ -61,6 +61,13 @@ public fun MockEngineHandler.stubEndpoint(
     stubFixture(method, endpoint.path, fixture, status, endpoint.host)
 }
 
+public fun MockEngineHandler.stubEndpointFixture(
+    endpoint: Endpoint.Exact,
+    fixturePath: String,
+) {
+    stubFixture(endpoint.method, endpoint.path, fixturePath, HttpStatusCode.OK, endpoint.host)
+}
+
 /**
  * Stubs [endpoint] (a regex-matched endpoint) with the fixture for [status] (defaults to
  * success).
@@ -125,6 +132,14 @@ public object Endpoints {
             override val path: String = "/users/me/watchlist/shows"
             override val successFixture: String = "trakt/users/watchlist/success.json"
             override val errorFixture: String = "trakt/users/watchlist/error.json"
+        }
+
+        public object SyncWatchlistAdd : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/sync/watchlist"
+            override val method: HttpMethod = HttpMethod.Post
+            override val successFixture: String = "trakt/sync/watchlist/add/success.json"
+            override val errorFixture: String = "trakt/sync/watchlist/add/error.json"
         }
 
         public object SyncWatchlistRemove : Endpoint.Exact {
@@ -656,6 +671,7 @@ public object Endpoints {
         PublicCatalog.GenresShows,
         Trakt.UsersMe,
         Trakt.UsersMeWatchlistShows,
+        Trakt.SyncWatchlistAdd,
         Trakt.SyncWatchlistRemove,
         Trakt.UsersHiddenDropped,
         Trakt.UsersHiddenDroppedAdd,

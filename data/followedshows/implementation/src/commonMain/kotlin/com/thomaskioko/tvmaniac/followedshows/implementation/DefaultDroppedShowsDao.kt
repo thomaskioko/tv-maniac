@@ -35,9 +35,9 @@ public class DefaultDroppedShowsDao(
             }
     }
 
-    override fun hasWatchedEpisodes(tmdbId: Long): Boolean {
+    override fun hasWatchedEpisodeOrContinueWatching(tmdbId: Long): Boolean {
         val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return false
-        return queries.hasWatchedEpisodes(showId).executeAsOne()
+        return queries.hasWatchedEpisodeOrContinueWatching(showId).executeAsOne()
     }
 
     override fun upsert(entry: DroppedShowEntry): Long {

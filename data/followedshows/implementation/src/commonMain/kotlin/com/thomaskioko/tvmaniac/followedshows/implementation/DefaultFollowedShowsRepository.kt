@@ -15,7 +15,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
@@ -32,10 +31,8 @@ public class DefaultFollowedShowsRepository(
     override suspend fun getFollowedShows(): List<FollowedShowEntry> =
         withContext(dispatchers.io) { followedShowsDao.entries() }
 
-    override fun observeIsFollowed(showId: Long): Flow<Boolean> =
-        followedShowsDao.entriesObservable()
-            .map { entries -> entries.any { it.showId == showId && it.pendingAction != PendingAction.DELETE } }
-            .distinctUntilChanged()
+    override fun observeIsTracked(showId: Long): Flow<Boolean> =
+        followedShowsDao.observeIsTracked(showId).distinctUntilChanged()
 
     override suspend fun addFollowedShow(showId: Long) {
         withContext(dispatchers.io) {
@@ -70,7 +67,7 @@ public class DefaultFollowedShowsRepository(
     }
 
     private fun dropShow(showId: Long) {
-        if (!droppedShowsDao.hasWatchedEpisodes(showId)) return
+        if (!droppedShowsDao.hasWatchedEpisodeOrContinueWatching(showId)) return
 
         val droppedEntry = droppedShowsDao.getEntryWithTmdbId(showId)
         if (droppedEntry == null || droppedEntry.pendingAction == PendingAction.DELETE) {

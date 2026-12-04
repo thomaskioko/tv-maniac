@@ -40,9 +40,14 @@ WHERE dropped_shows.pending_action = :pendingAction;
 countEntriesWithPendingAction:
 SELECT COUNT(*) FROM dropped_shows WHERE pending_action != 'NOTHING';
 
-hasWatchedEpisodes:
-SELECT COUNT(*) > 0 FROM watched_episodes
-WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE');
+hasWatchedEpisodeOrContinueWatching:
+SELECT
+    EXISTS (
+        SELECT 1 FROM watched_episodes
+        WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE'))
+    OR EXISTS (
+        SELECT 1 FROM continue_watching
+        WHERE show_id = :showId);
 
 upsert:
 INSERT INTO dropped_shows(show_id, dropped_at, pending_action)
