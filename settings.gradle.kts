@@ -10,7 +10,9 @@ pluginManagement {
             mavenLocal()
         }
 
-        mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            allowInsecureContinueWhenDisabled = true
+        }
         google {
             content {
                 includeGroupByRegex(".*google.*")
@@ -18,6 +20,7 @@ pluginManagement {
             }
         }
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
@@ -32,13 +35,18 @@ dependencyResolutionManagement {
                 includeGroupByRegex(".*android.*")
             }
         }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            allowInsecureContinueWhenDisabled = true
+        }
         mavenCentral()
     }
 }
 
 buildscript {
     repositories {
-        mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            allowInsecureContinueWhenDisabled = true
+        }
     }
     dependencies {
         // DAGP (applied via the app-gradle-plugins root convention) bundles a kotlin-metadata-jvm
