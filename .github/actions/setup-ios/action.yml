@@ -36,11 +36,21 @@ runs:
       with:
         bundler-cache: true
 
-    - name: Cache SPM dependencies
+    - name: Restore SPM dependencies (pull request, no save)
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ inputs.spm-cache-path }}
+        key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-
+
+    - name: Restore and save SPM dependencies
+      if: github.event_name != 'pull_request'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}
         key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-
 
     - name: 🔑 Resolve Kotlin version
       id: kotlin
@@ -48,7 +58,17 @@ runs:
       run: |
         echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
-    - name: 🗂️ Cache Kotlin/Native (konan)
+    - name: 🗂️ Restore Kotlin/Native (konan) (pull request, no save)
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.konan
+        key: ${{ runner.os }}-konan-${{ steps.kotlin.outputs.version }}
+        restore-keys: |
+          ${{ runner.os }}-konan-
+
+    - name: 🗂️ Restore and save Kotlin/Native (konan)
+      if: github.event_name != 'pull_request'
       uses: actions/cache@v6
       with:
         path: ~/.konan
