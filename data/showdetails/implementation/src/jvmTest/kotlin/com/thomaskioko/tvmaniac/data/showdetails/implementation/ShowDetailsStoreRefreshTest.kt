@@ -2,13 +2,17 @@ package com.thomaskioko.tvmaniac.data.showdetails.implementation
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTmdbShowDetailsSource
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTraktShowsSource
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.ImmediateTransactionRunner
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildSeasonsResponse
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildTmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
-import com.thomaskioko.tvmaniac.resourcemanager.implementation.DefaultRequestManagerRepository
 import com.thomaskioko.tvmaniac.seasons.implementation.DefaultSeasonsDao
 import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -35,6 +39,7 @@ import org.mobilenativefoundation.store.store5.impl.extensions.get
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -86,23 +91,28 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
     fun `should return the show only after its seasons are saved given a refresh has recorded its request`() = runBlocking<Unit> {
         insertShow()
         val heldRecord = HeldRequestRecord(
-            DefaultRequestManagerRepository(database = database, dateTimeProvider = FakeDateTimeProvider()),
+            requestManager = FakeRequestManagerRepository(initialRequestValid = false),
+            onRecorded = { savedWhenRecorded.set(readSavedShow()) },
         )
         val store = buildStore(requestManager = heldRecord, transactionRunner = ImmediateTransactionRunner)
 
         val refresh = scope.launch { store.fresh(TMDB_ID) }
         withContext(Dispatchers.IO) { heldRecord.recorded.await(5, TimeUnit.SECONDS) } shouldBe true
 
-        val seasonsWhenShowReturned = scope.async {
-            store.get(TMDB_ID)
-            seasonsDao.fetchShowSeasons(TMDB_ID).size
-        }
-        withTimeoutOrNull(1.seconds) { seasonsWhenShowReturned.await() }
+        val shownByGet = scope.async { store.get(TMDB_ID) }
         heldRecord.release.countDown()
         refresh.join()
 
-        seasonsWhenShowReturned.await() shouldBe 2
+        savedWhenRecorded.get() shouldBe SavedShow(seasonNumbers = "2", seasonCount = 2)
+        shownByGet.await().season_numbers shouldBe "2"
     }
+
+    private val savedWhenRecorded = AtomicReference<SavedShow?>(null)
+
+    private fun readSavedShow(): SavedShow = SavedShow(
+        seasonNumbers = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().season_numbers,
+        seasonCount = seasonsDao.fetchShowSeasons(TMDB_ID).size,
+    )
 
     private val seasonsDao by lazy { DefaultSeasonsDao(database = database, showIdResolver = showIdResolver, dispatcher = dispatchers) }
 
@@ -176,12 +186,18 @@ private class HeldTransactionRunner(private val heldCall: Int) : DatabaseTransac
     }
 }
 
-private class HeldRequestRecord(private val delegate: RequestManagerRepository) : RequestManagerRepository by delegate {
+private data class SavedShow(val seasonNumbers: String?, val seasonCount: Int)
+
+private class HeldRequestRecord(
+    private val requestManager: FakeRequestManagerRepository,
+    private val onRecorded: () -> Unit,
+) : RequestManagerRepository by requestManager {
     val recorded = CountDownLatch(1)
     val release = CountDownLatch(1)
 
     override fun upsert(entityId: Long, requestType: String) {
-        delegate.upsert(entityId = entityId, requestType = requestType)
+        requestManager.requestExpired = false
+        onRecorded()
         recorded.countDown()
         release.await(10, TimeUnit.SECONDS)
     }
