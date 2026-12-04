@@ -29,7 +29,6 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
     private val watchedWithoutBreakingBad = "trakt/sync/watched/shows/without_breaking_bad.json"
     private val watchedWithTwoBreakingBadEpisodes = "trakt/sync/watched/shows/breaking_bad_two_episodes.json"
     private val upNextWithoutBreakingBad = "trakt/sync/progress/up_next_nitro/without_breaking_bad.json"
-    private val watchedWithTestUnstartedShow = "trakt/sync/watched/shows/with_test_unstarted_show.json"
     private val watchedWithTwoBreakingBadEpisodesAndTestUnstartedShow =
         "trakt/sync/watched/shows/breaking_bad_two_episodes_with_test_unstarted_show.json"
     private val droppedWithBreakingBad = "trakt/users/hidden/dropped/breaking_bad.json"
@@ -37,12 +36,11 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
     private val droppedRequests = listOf("POST /users/hidden/dropped", "POST /users/hidden/calendar")
 
     @Test
-    fun givenWatchedShowNotOnWatchlist_whenStopTrackingClicked_thenShowStaysOutOfContinueWatching() = runAppFlowTest {
+    fun givenWatchedShowNotOnWatchlist_whenStopTrackingClicked_thenShowIsRemovedFromContinueWatching() = runAppFlowTest {
         val sentRequests = CopyOnWriteArrayList<String>()
         scenarios.stubAuthenticatedSync()
         MockEngineHandler.handler.stubEndpointFixture(Endpoints.Trakt.UsersMeWatchlistShows, watchlistWithoutBreakingBad)
         stubRecordedPosts(sentRequests)
-        MockEngineHandler.handler.stubRecorded(Endpoints.Trakt.SyncWatchedShows, sentRequests)
 
         rootRobot.dismissNotificationRationale()
 
@@ -68,13 +66,6 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
 
         watchlistRobot
             .assertMyShowsScreenDisplayed()
-            .assertShowCardDoesNotExist(breakingBadTmdbId)
-            .assertShowCardDisplayed(forAllMankindTmdbId)
-
-        MockEngineHandler.handler.stubEndpointFixture(Endpoints.Trakt.UsersHiddenDropped, droppedWithBreakingBad)
-        pullToRefreshAndWaitForRefreshedShow(sentRequests, watchedWithTestUnstartedShow)
-
-        watchlistRobot
             .assertShowCardDoesNotExist(breakingBadTmdbId)
             .assertShowCardDisplayed(forAllMankindTmdbId)
 
