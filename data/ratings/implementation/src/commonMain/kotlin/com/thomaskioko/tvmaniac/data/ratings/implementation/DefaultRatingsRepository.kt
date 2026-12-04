@@ -151,7 +151,8 @@ public class DefaultRatingsRepository(
             when (val response = source.getShowUserRatings()) {
                 is ApiResponse.Success -> saveUserRatings(response.body)
                 is ApiResponse.Unauthenticated -> Unit
-                is ApiResponse.Error -> logger.error(TAG, "Could not read ratings: $response")
+                is ApiResponse.Error.HttpError -> logger.error(TAG, "Could not read ratings: HTTP ${response.code}")
+                is ApiResponse.Error -> logger.error(TAG, "Could not read ratings: ${response::class.simpleName}")
             }
         } catch (cancellation: CancellationException) {
             throw cancellation

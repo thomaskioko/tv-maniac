@@ -27,6 +27,8 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +125,20 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             entry?.pendingAction shouldBe PendingAction.NOTHING
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should leave the response body out of the logged line given the provider fails to return ratings`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        remoteDataSource.setUserRatingsResponse(
+            ApiResponse.Error.HttpError(code = 403, errorBody = """{"user":"jane-doe"}""", errorMessage = "jane-doe is blocked"),
+        )
+
+        repository.syncUserRatings()
+
+        logger.breadcrumbs.size shouldBe 1
+        logger.breadcrumbs.first() shouldNotContain "jane-doe"
+        logger.breadcrumbs.first() shouldContain "403"
     }
 
     @Test
