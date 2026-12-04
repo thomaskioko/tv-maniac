@@ -49,10 +49,10 @@ SELECT
     COALESCE(toprated_shows.name, '') AS name,
     toprated_shows.poster_path,
     toprated_shows.overview,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM toprated_shows
 INNER JOIN tvshow ON tvshow.id = toprated_shows.show_id
-LEFT OUTER JOIN followed_shows ON followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE toprated_shows.page = :page
   AND toprated_shows.name IS NOT NULL
 ORDER BY toprated_shows.page_order ASC;
@@ -98,13 +98,13 @@ SELECT
     toprated_shows.page,
     tvshow.name,
     tvshow.poster_path,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM
     toprated_shows
 INNER JOIN
     tvshow ON tvshow.id = toprated_shows.show_id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 ORDER BY
     toprated_shows.page ASC, toprated_shows.page_order ASC
 LIMIT

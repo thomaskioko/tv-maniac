@@ -25,12 +25,12 @@ SELECT
     tvshow.ratings,
     tvshow.year,
     tvshow.episode_numbers,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM
     search_results
 INNER JOIN tvshow ON search_results.show_id = tvshow.id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 WHERE
     search_results.query = ?
 ORDER BY

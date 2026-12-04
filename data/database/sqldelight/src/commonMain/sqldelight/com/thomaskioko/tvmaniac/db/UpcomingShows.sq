@@ -46,10 +46,10 @@ SELECT
     COALESCE(upcoming_shows.name, '') AS name,
     upcoming_shows.poster_path,
     upcoming_shows.overview,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM upcoming_shows
 INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
-LEFT OUTER JOIN followed_shows ON followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE upcoming_shows.page = :page
   AND upcoming_shows.name IS NOT NULL
 ORDER BY upcoming_shows.page_order ASC;
@@ -78,13 +78,13 @@ SELECT
     upcoming_shows.page,
     tvshow.name,
     tvshow.poster_path,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM
     upcoming_shows
 INNER JOIN
     tvshow ON tvshow.id = upcoming_shows.show_id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 ORDER BY
     upcoming_shows.page ASC, upcoming_shows.page_order ASC
 LIMIT

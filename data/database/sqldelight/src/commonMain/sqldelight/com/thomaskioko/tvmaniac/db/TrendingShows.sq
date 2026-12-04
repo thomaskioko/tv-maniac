@@ -49,10 +49,10 @@ SELECT
     COALESCE(trending_shows.name, '') AS name,
     trending_shows.poster_path,
     trending_shows.overview,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM trending_shows
 INNER JOIN tvshow ON tvshow.id = trending_shows.show_id
-LEFT OUTER JOIN followed_shows ON followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE trending_shows.page = :page
 AND trending_shows.name IS NOT NULL
 ORDER BY trending_shows.position ASC;
@@ -85,13 +85,13 @@ SELECT
     trending_shows.page,
     tvshow.name,
     tvshow.poster_path,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM
     trending_shows
 INNER JOIN
     tvshow ON tvshow.id = trending_shows.show_id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 WHERE
     tvshow.ratings >= 6.0
     AND tvshow.vote_count >= 50
