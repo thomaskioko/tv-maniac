@@ -33,13 +33,13 @@ SELECT
    tvshow.poster_path,
    tvshow.backdrop_path,
    similar_shows.trakt_id,
-   CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+   show_tracked.in_library
 FROM
     tvshow
 JOIN
     similar_shows ON tvshow.id = similar_shows.show_id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 WHERE
     similar_shows.trakt_id = ?
 ORDER BY similar_shows.page_order ASC;

@@ -77,10 +77,10 @@ SELECT
     gs.page,
     tvshow.name,
     tvshow.poster_path,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM genre_shows gs
 INNER JOIN tvshow ON tvshow.id = gs.show_id
-LEFT OUTER JOIN followed_shows ON followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE gs.genre_slug = :slug AND gs.category = :category
 ORDER BY gs.page ASC, gs.page_order ASC
 LIMIT :limit OFFSET :offset;

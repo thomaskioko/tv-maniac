@@ -24,10 +24,10 @@ SELECT
     COALESCE(featured_shows.name, '') AS name,
     featured_shows.poster_path,
     featured_shows.overview,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+    show_tracked.in_library
 FROM featured_shows
 INNER JOIN tvshow ON tvshow.id = featured_shows.show_id
-LEFT OUTER JOIN followed_shows ON followed_shows.show_id = tvshow.id AND followed_shows.pending_action != 'DELETE'
+INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE featured_shows.name IS NOT NULL
 ORDER BY featured_shows.page_order ASC;
 
