@@ -517,6 +517,22 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.countPendingFollowedShows() shouldBe 3L
     }
 
+    @Test
+    fun `should send only the dropped show and no watchlist request given an unfollow of a watched show that is not followed`() =
+        runTest(testDispatcher) {
+            insertShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+            insertWatchedEpisodeWithContinueWatching(tmdbId = TMDB_ID)
+            showsToWatch() shouldBe listOf(TMDB_ID)
+
+            followedShowsRepository.removeFollowedShow(TMDB_ID)
+            repository.syncPendingFollowedShows()
+
+            showsToWatch() shouldBe emptyList()
+            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+            fakeRemoteSource.requests() shouldBe listOf("addToDroppedShows")
+            fakeRemoteSource.addedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
+        }
+
     private suspend fun TestScope.followShowWhileUploadRequestReturns(response: ApiResponse<WatchlistSyncResult>) {
         val entered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
@@ -621,6 +637,29 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             backdrop_path = null,
         )
         showIdForTraktId(traktId = traktId, tmdbId = tmdbId)
+    }
+
+    private fun showsToWatch(): List<Long> =
+        database.showsNextToWatchQueries
+            .nextEpisodesForWatchlist(includeSpecials = 0L, nowMillis = FOLLOWED_AT.toEpochMilliseconds())
+            .executeAsList()
+            .map { it.show_id.id }
+
+    private fun insertWatchedEpisodeWithContinueWatching(tmdbId: Long) {
+        val showId = showIdResolver.showIdForTmdbId(tmdbId)!!
+        database.watchedEpisodesQueries.upsert(
+            show_id = showId,
+            episode_id = null,
+            season_number = 1L,
+            episode_number = 1L,
+            watched_at = FOLLOWED_AT.toEpochMilliseconds(),
+            pending_action = PendingAction.NOTHING.value,
+        )
+        database.continueWatchingQueries.upsertMembershipForLocalMark(
+            showId = showId,
+            tmdbId = Id<TmdbId>(tmdbId),
+            watchedAt = FOLLOWED_AT.toEpochMilliseconds(),
+        )
     }
 
     private fun insertSimklId(tmdbId: Long, simklId: Long) {
