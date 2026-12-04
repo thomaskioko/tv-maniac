@@ -119,9 +119,11 @@ org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.11.0
 org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
 org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iosarm64:1.7.3
 org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.7.3
-org.mobilenativefoundation.store:cache5-iosarm64:5.0.0
-org.mobilenativefoundation.store:cache5:5.0.0
-org.mobilenativefoundation.store:multicast5-iosarm64:5.0.0
-org.mobilenativefoundation.store:multicast5:5.0.0
-org.mobilenativefoundation.store:store5-iosarm64:5.0.0
-org.mobilenativefoundation.store:store5:5.0.0
+org.mobilenativefoundation.store:cache5-iosarm64:5.1.0-beta01
+org.mobilenativefoundation.store:cache5:5.1.0-beta01
+org.mobilenativefoundation.store:core5-iosarm64:5.1.0-beta01
+org.mobilenativefoundation.store:core5:5.1.0-beta01
+org.mobilenativefoundation.store:multicast5-iosarm64:5.1.0-beta01
+org.mobilenativefoundation.store:multicast5:5.1.0-beta01
+org.mobilenativefoundation.store:store5-iosarm64:5.1.0-beta01
+org.mobilenativefoundation.store:store5:5.1.0-beta01
