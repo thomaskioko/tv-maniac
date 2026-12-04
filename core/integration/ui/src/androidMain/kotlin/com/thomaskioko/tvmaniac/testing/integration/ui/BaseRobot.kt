@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.testing.integration.ui
 
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -30,7 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
@@ -107,9 +108,16 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
                 }
             }
         } catch (e: ComposeTimeoutException) {
-            composeUi.onAllNodes(isRoot(), useUnmergedTree = true).printToLog(SEMANTICS_TREE_LOG_TAG)
+            logSemanticsTree()
             throw e
         }
+    }
+
+    private fun logSemanticsTree() {
+        composeUi.onAllNodes(isRoot(), useUnmergedTree = true)
+            .printToString(maxDepth = Int.MAX_VALUE)
+            .lines()
+            .forEach { line -> Log.d(SEMANTICS_TREE_LOG_TAG, line) }
     }
 
     protected fun fetchNodesSafely(
