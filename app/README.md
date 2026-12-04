@@ -545,14 +545,12 @@ graph TB
   :app -.-> :core:appconfig:api
   :app -.-> :core:appconfig:implementation
   :app -.-> :core:base
-  :app -.-> :core:connectivity:api
   :app -.-> :core:connectivity:implementation
   :app -.-> :core:deeplink:api
   :app -.-> :core:deeplink:implementation
   :app -.-> :core:feature-flags:api
   :app -.-> :core:feature-flags:implementation
   :app -.-> :core:imageloading:implementation
-  :app -.-> :core:locale:api
   :app -.-> :core:locale:implementation
   :app -.-> :core:logger:api
   :app -.-> :core:logger:implementation
@@ -613,9 +611,11 @@ graph TB
   :app -.-> :data:start-watching:implementation
   :app -.-> :data:subscription:api
   :app -.-> :data:subscription:implementation
+  :app -.-> :data:sync-activity:api
   :app -.-> :data:sync-activity:implementation
   :app -.-> :data:topratedshows:api
   :app -.-> :data:topratedshows:implementation
+  :app -.-> :data:trailers:api
   :app -.-> :data:trailers:implementation
   :app -.-> :data:traktauth:implementation
   :app -.-> :data:trendingshows:api
