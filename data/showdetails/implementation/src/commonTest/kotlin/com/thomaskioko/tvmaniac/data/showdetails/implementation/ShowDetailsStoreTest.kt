@@ -272,11 +272,11 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
     }
 }
 
-private object ImmediateTransactionRunner : DatabaseTransactionRunner {
+internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
     override fun <T> invoke(block: () -> T): T = block()
 }
 
-private class FakeTraktShowsSource : TraktShowsRemoteDataSource {
+internal class FakeTraktShowsSource : TraktShowsRemoteDataSource {
     private var showDetailsResponse: ApiResponse<TraktShowResponse>? = null
 
     fun setShowDetails(response: ApiResponse<TraktShowResponse>) {
@@ -298,7 +298,7 @@ private class FakeTraktShowsSource : TraktShowsRemoteDataSource {
     override suspend fun getWatchedProgress(showId: Long): ApiResponse<TraktWatchedProgressResponse> = error("not configured")
 }
 
-private class FakeTmdbShowDetailsSource : TmdbShowDetailsNetworkDataSource {
+internal class FakeTmdbShowDetailsSource : TmdbShowDetailsNetworkDataSource {
     private var showDetailsResponse: ApiResponse<TmdbShowDetailsResponse>? = null
 
     fun setShowDetails(response: ApiResponse<TmdbShowDetailsResponse>) {
@@ -312,7 +312,7 @@ private class FakeTmdbShowDetailsSource : TmdbShowDetailsNetworkDataSource {
     override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> = error("not configured")
 }
 
-private fun buildTmdbShowDetailsResponse(
+internal fun buildTmdbShowDetailsResponse(
     id: Int,
     name: String,
     seasons: ArrayList<SeasonsResponse> = arrayListOf(),
@@ -342,7 +342,7 @@ private fun buildTmdbShowDetailsResponse(
     originalLanguage = "en",
 )
 
-private fun buildSeasonsResponse(
+internal fun buildSeasonsResponse(
     id: Int,
     seasonNumber: Int,
     episodeCount: Int,
