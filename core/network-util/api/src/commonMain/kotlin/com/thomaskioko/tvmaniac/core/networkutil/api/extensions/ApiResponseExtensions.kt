@@ -39,11 +39,10 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
         ApiResponse.Unauthenticated
     } catch (exception: ClientRequestException) {
         val errorBody: String = exception.response.bodyAsText()
-        val url = exception.response.call.request.url
         ApiResponse.Error.HttpError(
             code = exception.response.status.value,
             errorBody = errorBody,
-            errorMessage = "HTTP ${exception.response.status.value} from $url: $errorBody",
+            errorMessage = "HTTP ${exception.response.status.value}",
         )
     } catch (exception: HttpExceptions) {
         ApiResponse.Error.HttpError(
