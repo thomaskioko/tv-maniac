@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -393,5 +394,30 @@ class ApiResponseExtensionsTest {
             .shouldBeInstanceOf<ApiResponse.Error.HttpError<Int>>()
         error.code shouldBe 404
         error.errorBody shouldBe "missing"
+    }
+
+    @Test
+    fun `should give an error message without the URL and the body given a client error answer`() = runTest {
+        val engine = MockEngine { _ ->
+            respondError(
+                status = HttpStatusCode.NotFound,
+                content = """{"error":"user jane-doe not found"}""",
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val client = createClient(engine)
+
+        val result: ApiResponse<JsonObject> = client.safeRequest {
+            url {
+                host = "api.trakt.tv"
+                path("users", "jane-doe", "watched")
+            }
+            method = HttpMethod.Get
+        }
+
+        val error = result.shouldBeInstanceOf<ApiResponse.Error.HttpError<JsonObject>>()
+        error.errorMessage shouldBe "HTTP 404"
+        error.errorMessage.orEmpty() shouldNotContain "jane-doe"
+        error.errorBody shouldBe """{"error":"user jane-doe not found"}"""
     }
 }

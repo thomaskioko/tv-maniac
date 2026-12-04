@@ -7,10 +7,16 @@ public class FakeCrashlyticsConfiguration(
 ) : CrashlyticsConfiguration {
 
     private var collectionEnabled: Boolean? = null
+    private var deleted: Boolean = false
 
     public val enabled: Boolean? get() = collectionEnabled
+    public val unsentReportsDeleted: Boolean get() = deleted
 
     override fun setCollectionEnabled(enabled: Boolean) {
         collectionEnabled = enabled
+    }
+
+    override fun deleteUnsentReports() {
+        deleted = true
     }
 }

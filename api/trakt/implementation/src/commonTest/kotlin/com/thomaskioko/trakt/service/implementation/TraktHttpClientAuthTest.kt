@@ -4,8 +4,12 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.safeRequest
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -17,6 +21,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.http.path
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -320,5 +325,28 @@ class TraktHttpClientAuthTest {
         response.status shouldBe HttpStatusCode.OK
         sentAuthorization shouldBe listOf("Bearer token-a", "Bearer token-c")
         repository.getAuthState()?.accessToken shouldBe "token-c"
+    }
+
+    @Test
+    fun `should give an error message without the username given a not found answer`() = runTest {
+        val repository = FakeTraktAuthRepository()
+        repository.setAuthState(authState("token-a", "refresh-a"))
+        val client = client(
+            repository = repository,
+            statuses = mutableListOf(HttpStatusCode.NotFound),
+        )
+
+        val response: ApiResponse<String> = client.safeRequest {
+            url {
+                host = "api.trakt.tv"
+                path("users", "jane-doe", "watched", "shows")
+            }
+            method = HttpMethod.Get
+        }
+
+        val message = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<String>>().errorMessage.orEmpty()
+        message shouldBe "Status: 404 Not Found Failure: Endpoint not found."
+        message shouldNotContain "jane-doe"
+        message shouldNotContain "api.trakt.tv"
     }
 }
