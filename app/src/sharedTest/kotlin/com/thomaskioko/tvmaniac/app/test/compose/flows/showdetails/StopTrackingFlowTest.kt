@@ -20,6 +20,7 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
     private val forAllMankindTmdbId = 87917L
+    private val testUnstartedShowTmdbId = 555555L
     private val pilotEpisodeTraktId = 73640L
     private val secondEpisodeTraktId = 73641L
     private val requestsTimeoutMillis = 15_000L
@@ -28,6 +29,9 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
     private val watchedWithoutBreakingBad = "trakt/sync/watched/shows/without_breaking_bad.json"
     private val watchedWithTwoBreakingBadEpisodes = "trakt/sync/watched/shows/breaking_bad_two_episodes.json"
     private val upNextWithoutBreakingBad = "trakt/sync/progress/up_next_nitro/without_breaking_bad.json"
+    private val watchedWithTestUnstartedShow = "trakt/sync/watched/shows/with_test_unstarted_show.json"
+    private val watchedWithTwoBreakingBadEpisodesAndTestUnstartedShow =
+        "trakt/sync/watched/shows/breaking_bad_two_episodes_with_test_unstarted_show.json"
     private val droppedWithBreakingBad = "trakt/users/hidden/dropped/breaking_bad.json"
 
     private val droppedRequests = listOf("POST /users/hidden/dropped", "POST /users/hidden/calendar")
@@ -68,7 +72,7 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
             .assertShowCardDisplayed(forAllMankindTmdbId)
 
         MockEngineHandler.handler.stubEndpointFixture(Endpoints.Trakt.UsersHiddenDropped, droppedWithBreakingBad)
-        pullToRefreshAndWaitForWatchedShows(sentRequests)
+        pullToRefreshAndWaitForRefreshedShow(sentRequests, watchedWithTestUnstartedShow)
 
         watchlistRobot
             .assertShowCardDoesNotExist(breakingBadTmdbId)
@@ -135,7 +139,7 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
                 .clickMyShowsTab()
                 .assertTabSelected(HomeTestTags.MY_SHOWS_TAB)
 
-            pullToRefreshAndWaitForWatchedShows(sentRequests)
+            pullToRefreshAndWaitForRefreshedShow(sentRequests, watchedWithTwoBreakingBadEpisodesAndTestUnstartedShow)
 
             watchlistRobot
                 .assertShowCardDoesNotExist(breakingBadTmdbId)
@@ -169,12 +173,20 @@ internal class StopTrackingFlowTest : BaseAppFlowTest() {
         ).forEach { MockEngineHandler.handler.stubRecorded(it, sentRequests) }
     }
 
-    private fun AppFlowScope.pullToRefreshAndWaitForWatchedShows(sentRequests: List<String>) {
+    private fun AppFlowScope.pullToRefreshAndWaitForRefreshedShow(
+        sentRequests: MutableList<String>,
+        refreshedWatchedShows: String,
+    ) {
+        watchlistRobot.assertShowCardDoesNotExist(testUnstartedShowTmdbId)
+        MockEngineHandler.handler.stubRecorded(Endpoints.Trakt.SyncWatchedShows, sentRequests, refreshedWatchedShows)
         val watchedShowsRequestsBefore = sentRequests.count { it == "GET /sync/watched/shows" }
         watchlistRobot.pullToRefresh()
         composeUi.waitUntil(timeoutMillis = requestsTimeoutMillis) {
             sentRequests.count { it == "GET /sync/watched/shows" } > watchedShowsRequestsBefore
         }
+        watchlistRobot
+            .scrollToShowCard(testUnstartedShowTmdbId)
+            .assertShowCardDisplayed(testUnstartedShowTmdbId)
     }
 
     private fun List<String>.posts(): List<String> = filter { it.startsWith("POST") }
