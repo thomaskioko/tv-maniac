@@ -20,7 +20,19 @@
                 "maven"
             ],
             "registryUrls": [
-                "https://repo.maven.apache.org/maven2",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+                "https://dl.google.com/android/maven2"
+            ]
+        },
+        {
+            "matchDatasources": [
+                "maven"
+            ],
+            "matchDepTypes": [
+                "plugin"
+            ],
+            "registryUrls": [
+                "https://maven-central.storage-download.googleapis.com/maven2/",
                 "https://dl.google.com/android/maven2",
                 "https://plugins.gradle.org/m2"
             ]
