@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
 import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingParams
 import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingShowResult
@@ -50,32 +51,26 @@ public class UpcomingShowsStore(
                 page = params.page,
                 firstAirDate = params.startDate,
                 lastAirDate = params.endDate,
-            )
+            ).getOrThrow()
 
-            when (tmdbResult) {
-                is ApiResponse.Success -> {
-                    tmdbResult.body.results
-                        .map { tmdbShow ->
-                            async {
-                                val traktResult = runCatching {
-                                    traktRemoteDataSource.getShowByTmdbId(tmdbShow.id.toLong())
-                                }
-                                val traktShow = traktResult.getOrNull()?.let {
-                                    (it as? ApiResponse.Success)?.body?.firstOrNull { result ->
-                                        result.type == "show"
-                                    }?.show
-                                }
-                                UpcomingShowResult(
-                                    tmdbShow = tmdbShow,
-                                    traktShow = traktShow,
-                                )
-                            }
+            tmdbResult.results
+                .map { tmdbShow ->
+                    async {
+                        val traktResult = runCatching {
+                            traktRemoteDataSource.getShowByTmdbId(tmdbShow.id.toLong())
                         }
-                        .awaitAll()
+                        val traktShow = traktResult.getOrNull()?.let {
+                            (it as? ApiResponse.Success)?.body?.firstOrNull { result ->
+                                result.type == "show"
+                            }?.show
+                        }
+                        UpcomingShowResult(
+                            tmdbShow = tmdbShow,
+                            traktShow = traktShow,
+                        )
+                    }
                 }
-                is ApiResponse.Unauthenticated -> throw Exception("Not authenticated")
-                is ApiResponse.Error -> throw tmdbResult.toException()
-            }
+                .awaitAll()
         }
     },
     sourceOfTruth = SourceOfTruth.of<UpcomingParams, List<UpcomingShowResult>, List<ShowEntity>>(
@@ -155,11 +150,4 @@ private fun UpcomingShowResult.toTvshow(
         episodeNumbers = trakt?.airedEpisodes?.toString(),
         seasonNumbers = null,
     )
-}
-
-private fun ApiResponse.Error<*>.toException(): Exception = when (this) {
-    is ApiResponse.Error.HttpError -> Exception("HTTP error: $code - $errorMessage")
-    is ApiResponse.Error.SerializationError -> Exception("Serialization error: $message")
-    is ApiResponse.Error.NetworkFailure -> Exception("Network failure: $kind", cause)
-    is ApiResponse.Error.OfflineError -> Exception("No internet connection")
 }

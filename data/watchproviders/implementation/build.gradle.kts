@@ -32,6 +32,11 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(libs.bundles.unittest)
+                implementation(projects.api.tmdb.testing)
+                implementation(projects.core.networkUtil.api)
+                implementation(projects.core.util.testing)
+                implementation(projects.data.database.testing)
+                implementation(projects.data.requestManager.testing)
             }
         }
     }

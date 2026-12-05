@@ -24,6 +24,8 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpResponseValidator
@@ -42,6 +44,7 @@ import io.ktor.http.path
 import io.ktor.serialization.ContentConvertException
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
 import java.net.ConnectException
 import kotlin.coroutines.cancellation.CancellationException
@@ -386,11 +389,74 @@ class ApiErrorReportingPluginTest {
 
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Expected
+        throwable.shouldBeInstanceOf<ApiNetworkException>()
+        throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
+        throwable.message shouldBe "ConnectException GET users/{user}/lists"
+        throwable.shouldCarryNoAccountDetails()
+    }
+
+    @Test
+    fun `should report a connection failure as expected given the network connection is lost`() = runTest {
+        val engine = MockEngine { _ -> throw IOException("The network connection was lost") }
+
+        val response = createClient(engine).requestTestPath()
+
+        response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        response.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.status shouldBe null
+        failure.kind shouldBe ApiFailureKind.Expected
+        throwable.shouldBeInstanceOf<ApiNetworkException>()
+        throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
+    }
+
+    @Test
+    fun `should report a timeout as expected given the connection is not opened in time`() = runTest {
+        val engine = MockEngine { _ -> throw ConnectTimeoutException("Connect timeout") }
+
+        val response = createClient(engine).requestTestPath()
+
+        response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        response.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.status shouldBe null
+        failure.kind shouldBe ApiFailureKind.Expected
+        throwable.shouldBeInstanceOf<ApiNetworkException>()
+        throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+    }
+
+    @Test
+    fun `should report a timeout as expected given the server stops answering`() = runTest {
+        val engine = MockEngine { _ -> throw SocketTimeoutException("Socket timeout") }
+
+        val response = createClient(engine).requestTestPath()
+
+        response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        response.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.status shouldBe null
+        failure.kind shouldBe ApiFailureKind.Expected
+        throwable.shouldBeInstanceOf<ApiNetworkException>()
+        throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
+    }
+
+    @Test
+    fun `should report an unknown failure as unexpected given an error that is not a connection failure`() = runTest {
+        val engine = MockEngine { _ -> throw IllegalStateException("broken") }
+
+        val response = createClient(engine).requestTestPath()
+
+        response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>()
+        response.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Unknown
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
         failure.kind shouldBe ApiFailureKind.Unexpected
         throwable.shouldBeInstanceOf<ApiNetworkException>()
         throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Unknown
-        throwable.message shouldBe "ConnectException GET users/{user}/lists"
-        throwable.shouldCarryNoAccountDetails()
     }
 
     @Test

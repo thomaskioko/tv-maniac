@@ -11,7 +11,6 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.httpStatusToKind
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toEndpointTemplate
 import io.ktor.client.call.HttpClientCall
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
@@ -48,20 +47,21 @@ public val ApiErrorReportingPlugin: ClientPlugin<ApiErrorReportingPluginConfig> 
         } catch (e: AuthenticationException) {
             onFailure(request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected), e)
             throw e
-        } catch (e: HttpRequestTimeoutException) {
-            val failure = request.toApiFailure(provider, status = null, kind = ApiFailureKind.Expected)
-            onFailure(failure, ApiNetworkException(Kind.Timeout, request.describe(e)))
-            throw e
         } catch (e: Throwable) {
-            val response = (e as? ResponseException)?.response
-            val status = response?.status?.value
-            val kind = status?.let(::httpStatusToKind) ?: ApiFailureKind.Unexpected
-            val reported = if (status != null) {
-                ApiHttpException(status, "HTTP $status ${request.requestLabel}")
+            val status = (e as? ResponseException)?.response?.status?.value
+            if (status != null) {
+                onFailure(
+                    request.toApiFailure(provider, status = status, kind = httpStatusToKind(status)),
+                    ApiHttpException(status, "HTTP $status ${request.requestLabel}"),
+                )
             } else {
-                ApiNetworkException(Kind.Unknown, request.describe(e))
+                val networkKind = e.toNetworkFailureKind()
+                val kind = if (networkKind == Kind.Unknown) ApiFailureKind.Unexpected else ApiFailureKind.Expected
+                onFailure(
+                    request.toApiFailure(provider, status = null, kind = kind),
+                    ApiNetworkException(networkKind, request.describe(e)),
+                )
             }
-            onFailure(request.toApiFailure(provider, status = status, kind = kind), reported)
             throw e
         }
 
