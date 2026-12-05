@@ -46,8 +46,7 @@ public fun Flow<InvokeStatus>.onEachStatus(
         is InvokeError -> {
             val source = status.source ?: sourceId
             val tag = source ?: "@InvokeError"
-            val message = status.throwable.message ?: "Unknown error"
-            logger?.error(tag, if (source == null) message else "@InvokeError $message", status.throwable)
+            logger?.error(tag, "@InvokeError", status.throwable)
             if (uiMessageManager != null) {
                 val message = errorToStringMapper?.mapError(status.throwable)
                     ?: status.throwable.message

@@ -19,5 +19,12 @@ kotlin {
                 implementation(libs.kotlinx.atomicfu)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
+                implementation(projects.core.logger.testing)
+            }
+        }
     }
 }
