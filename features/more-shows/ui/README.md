@@ -12,9 +12,17 @@ graph TB
     :core:test-tags[test-tags]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
+  end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
   end
   subgraph :data:account-manager
     direction TB
@@ -31,6 +39,10 @@ graph TB
   subgraph :data:shows
     direction TB
     :data:shows:api[api]:::multiplatform
+  end
+  subgraph :data:start-watching
+    direction TB
+    :data:start-watching:api[api]:::multiplatform
   end
   subgraph :data:topratedshows
     direction TB
@@ -73,6 +85,8 @@ graph TB
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
@@ -81,6 +95,8 @@ graph TB
   :data:popularshows:api --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:start-watching:api --> :core:network-util:api
+  :data:start-watching:api --> :data:account-manager:api
   :data:topratedshows:api --> :core:base
   :data:topratedshows:api --> :data:database:sqldelight
   :data:topratedshows:api --> :data:shows:api
@@ -94,6 +110,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :data:popularshows:api
+  :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
   :features:more-shows:presenter --> :data:trendingshows:api
   :features:more-shows:presenter --> :data:upcomingshows:api

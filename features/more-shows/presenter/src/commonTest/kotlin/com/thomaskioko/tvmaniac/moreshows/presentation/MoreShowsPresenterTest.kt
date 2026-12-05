@@ -14,6 +14,9 @@ import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepo
 import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.shows.api.model.Category.POPULAR
+import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
+import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
+import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -31,6 +34,7 @@ class MoreShowsPresenterTest {
     private val upcomingShowsRepository = FakeUpcomingShowsRepository()
     private val trendingShowsRepository = FakeTrendingShowsRepository()
     private val topRatedShowsRepository = FakeTopRatedShowsRepository()
+    private val startWatchingRepository = FakeStartWatchingRepository()
 
     @BeforeTest
     fun before() {
@@ -67,16 +71,62 @@ class MoreShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should show each show in start watching given the start watching category`() = runTest {
+        startWatchingRepository.setStartWatchingShows(listOf(startWatchingShow(id = 1), startWatchingShow(id = 2)))
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+
+        presenter.state.test {
+            awaitItem().hasNextPage shouldBe false
+
+            testDispatcher.scheduler.advanceUntilIdle()
+            val state = expectMostRecentItem()
+
+            state.categoryTitle shouldBe "Start Watching"
+            state.items.map { it.title } shouldBe listOf("Show 1", "Show 2")
+            state.items.map { it.showId } shouldBe listOf(1L, 2L)
+            state.hasNextPage shouldBe false
+        }
+    }
+
+    @Test
+    fun `should remove a show from the list given the show leaves start watching`() = runTest {
+        startWatchingRepository.setStartWatchingShows(listOf(startWatchingShow(id = 1), startWatchingShow(id = 2)))
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+
+        presenter.state.test {
+            skipItems(1) // initial state before the shows load
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().items.map { it.title } shouldBe listOf("Show 1", "Show 2")
+
+            startWatchingRepository.setStartWatchingShows(listOf(startWatchingShow(id = 1)))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().items.map { it.title } shouldBe listOf("Show 1")
+        }
+    }
+
+    private fun startWatchingShow(id: Long) = StartWatchingShow(
+        showId = id,
+        tmdbId = id * 10,
+        title = "Show $id",
+        posterPath = "/poster$id.jpg",
+        year = "2024",
+        inLibrary = true,
+    )
+
     private fun buildPresenter(
+        categoryId: Long = POPULAR.id,
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
     ): MoreShowsPresenter = MoreShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
-        categoryId = POPULAR.id,
+        categoryId = categoryId,
         navigator = NoOpNavigator(),
         popularShowsRepository = popularShowsRepository,
         upcomingShowsRepository = upcomingShowsRepository,
         trendingShowsRepository = trendingShowsRepository,
         topRatedShowsRepository = topRatedShowsRepository,
+        startWatchingRepository = startWatchingRepository,
         errorToStringMapper = ErrorToStringMapper { "mapped:${it.message}" },
     ).also { lifecycle.resume() }
 }
