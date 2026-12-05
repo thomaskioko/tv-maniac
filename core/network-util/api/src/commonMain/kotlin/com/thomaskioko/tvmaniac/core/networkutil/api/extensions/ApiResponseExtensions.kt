@@ -60,32 +60,21 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
             message = e.message,
             errorMessage = "Something went wrong",
         )
-    } catch (e: HttpRequestTimeoutException) {
-        ApiResponse.Error.NetworkFailure(
-            kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
-            cause = e,
-        )
-    } catch (e: ConnectTimeoutException) {
-        ApiResponse.Error.NetworkFailure(
-            kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
-            cause = e,
-        )
-    } catch (e: SocketTimeoutException) {
-        ApiResponse.Error.NetworkFailure(
-            kind = ApiResponse.Error.NetworkFailure.Kind.Timeout,
-            cause = e,
-        )
-    } catch (e: IOException) {
-        ApiResponse.Error.NetworkFailure(
-            kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity,
-            cause = e,
-        )
     } catch (e: Throwable) {
         ApiResponse.Error.NetworkFailure(
-            kind = ApiResponse.Error.NetworkFailure.Kind.Unknown,
+            kind = e.toNetworkFailureKind(),
             cause = e,
         )
     }
+
+public fun Throwable.toNetworkFailureKind(): ApiResponse.Error.NetworkFailure.Kind = when (this) {
+    is HttpRequestTimeoutException,
+    is ConnectTimeoutException,
+    is SocketTimeoutException,
+    -> ApiResponse.Error.NetworkFailure.Kind.Timeout
+    is IOException -> ApiResponse.Error.NetworkFailure.Kind.Connectivity
+    else -> ApiResponse.Error.NetworkFailure.Kind.Unknown
+}
 
 public suspend inline fun <reified T> HttpClient.authSafeRequest(
     block: HttpRequestBuilder.() -> Unit,
