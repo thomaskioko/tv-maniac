@@ -263,6 +263,24 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given a show rating fails to upload`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        ratingsDao.upsertShowUserRating(
+            showId = SHOW_ID,
+            userRating = 7L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        repository.syncPendingRatings()
+
+        logger.recordedWarnings.map { it.message } shouldBe listOf("Could not upload rating for show $SHOW_ID")
+    }
+
+    @Test
     fun `should send one error given two show ratings fail to upload in one run`() = runTest {
         val syncObserver = FakeSyncObserver()
         val repository = buildRepository(syncObserver)
@@ -293,6 +311,24 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             "HTTP 500 for show $SHOW_ID: boom",
             "HTTP 500 for show $secondShowId: boom",
         )
+    }
+
+    @Test
+    fun `should leave the error message out of the logged text given the rating upload throws`() = runTest {
+        val uploadCrash = IllegalStateException("episode upload crashed")
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { EpisodeUploadThrows(remoteDataSource, uploadCrash) })
+        addSeason(seasonId = SEASON_ID)
+        addEpisode(episodeId = EPISODE_ID, seasonId = SEASON_ID)
+        ratingsDao.upsertEpisodeUserRating(
+            episodeId = EPISODE_ID,
+            userRating = 4L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+
+        repository.syncPendingRatings()
+
+        logger.recordedWarnings.filter { it.throwable == uploadCrash }.map { it.message } shouldBe listOf("Could not upload ratings")
     }
 
     @Test

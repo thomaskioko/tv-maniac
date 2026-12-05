@@ -501,6 +501,27 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given an episode viewing fails to upload`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.syncPendingRewatches()
+
+        logger.recordedWarnings.map { it.message } shouldBe listOf("Could not upload viewing of season 1 episode 1")
+    }
+
+    @Test
     fun `should send one error given two episode viewings fail to upload in one drain`() = runTest {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))

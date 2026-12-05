@@ -268,7 +268,7 @@ public class IosTaskScheduler(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            logger.error(TAG, "Task [$taskId] threw: ${e.message}", e, reportKeys(taskId, attempt, "threw"))
+            logger.error(TAG, "Task [$taskId] threw", e, reportKeys(taskId, attempt, "threw"))
             false
         }
     }

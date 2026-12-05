@@ -242,7 +242,7 @@ public class DefaultRewatchRepository(
             }
             if (failure != null) {
                 val viewing = "season ${episode.seasonNumber} episode ${episode.episodeNumber}"
-                logger.warning(tag = TAG, message = "Could not upload viewing of $viewing: ${failure.message}", throwable = failure)
+                logger.warning(tag = TAG, message = "Could not upload viewing of $viewing", throwable = failure)
                 if (firstFailure == null) firstFailure = failure
             }
         }

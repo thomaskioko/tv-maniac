@@ -180,7 +180,7 @@ public class DefaultRatingsRepository(
             logFirstFailure(failures)
             throw cancellation
         } catch (throwable: Throwable) {
-            logger.warning(tag = TAG, message = "Could not upload ratings: ${throwable.message}", throwable = throwable)
+            logger.warning(tag = TAG, message = "Could not upload ratings", throwable = throwable)
             failures.add(throwable)
         }
         logFirstFailure(failures)
@@ -277,7 +277,7 @@ public class DefaultRatingsRepository(
 
     private fun recordFailure(failures: MutableList<Throwable>, subject: String, error: ApiResponse.Error<*>) {
         val failure = error.toThrowable(subject)
-        logger.warning(tag = TAG, message = "Could not upload rating for $subject: ${failure.message}", throwable = failure)
+        logger.warning(tag = TAG, message = "Could not upload rating for $subject", throwable = failure)
         failures.add(failure)
     }
 

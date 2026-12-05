@@ -77,7 +77,7 @@ public class SyncLibraryInteractor(
                     historyImportError?.let {
                         logger.warning(
                             tag = TAG,
-                            message = "Watched episode sync failed: ${it.message}",
+                            message = "Watched episode sync failed",
                             throwable = it,
                             keys = mapOf(CrashReportKeys.SYNC to TAG),
                         )

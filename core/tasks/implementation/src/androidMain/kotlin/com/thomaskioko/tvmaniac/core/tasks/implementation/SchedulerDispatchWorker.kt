@@ -62,7 +62,7 @@ public class SchedulerDispatchWorker(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
-            logger.error(TAG, "Task [$workerName] threw: ${throwable.message}", throwable, reportKeys(workerName, "threw"))
+            logger.error(TAG, "Task [$workerName] threw", throwable, reportKeys(workerName, "threw"))
             Result.failure()
         }
     }
