@@ -10,6 +10,10 @@ graph TB
     :core:base[base]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:feature-flags
     direction TB
     :core:feature-flags:api[api]:::multiplatform
@@ -17,6 +21,10 @@ graph TB
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
+  end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
   end
   subgraph :core:util
     direction TB
@@ -43,7 +51,10 @@ graph TB
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :domain:feature-flags --> :core:base
   :domain:feature-flags --> :core:feature-flags:api
   :features:feature-flags:nav --> :navigation:api

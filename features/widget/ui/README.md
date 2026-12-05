@@ -12,6 +12,10 @@ graph TB
     :core:test-tags[test-tags]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:deeplink
     direction TB
     :core:deeplink:api[api]:::multiplatform
@@ -23,6 +27,10 @@ graph TB
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
+  end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
   end
   subgraph :core:tasks
     direction TB
@@ -63,7 +71,10 @@ graph TB
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:datastore:api --> :i18n:generator
   :domain:theme --> :i18n:generator
   :domain:widget --> :core:base

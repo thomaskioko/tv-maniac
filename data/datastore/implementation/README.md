@@ -10,6 +10,10 @@ graph TB
     :core:base[base]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:imageloading
     direction TB
     :core:imageloading:api[api]:::multiplatform
@@ -21,6 +25,10 @@ graph TB
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
+  end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
   end
   subgraph :data:datastore
     direction TB
@@ -39,7 +47,10 @@ graph TB
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:imageloading:api --> :domain:theme
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:datastore:api --> :i18n:generator
   :data:datastore:implementation -.-> :core:base
   :data:datastore:implementation --> :core:imageloading:api

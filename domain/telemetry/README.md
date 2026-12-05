@@ -18,6 +18,10 @@ graph TB
     direction TB
     :core:logger:api[api]:::multiplatform
   end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -37,7 +41,10 @@ graph TB
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :domain:telemetry --> :core:base

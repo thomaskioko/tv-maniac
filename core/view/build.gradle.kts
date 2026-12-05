@@ -17,6 +17,7 @@ kotlin {
                 api(libs.coroutines.core)
                 api(libs.kotlinx.collections)
                 implementation(libs.kotlinx.atomicfu)
+                implementation(projects.core.networkUtil.api)
             }
         }
 

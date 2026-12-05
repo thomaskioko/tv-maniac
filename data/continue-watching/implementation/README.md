@@ -70,6 +70,7 @@ graph TB
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:continue-watching:implementation --> :api:trakt:api
   :data:continue-watching:implementation --> :core:base
