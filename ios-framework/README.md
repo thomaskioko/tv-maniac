@@ -544,6 +544,7 @@ graph TB
   :core:tasks:implementation --> :core:tasks:api
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
