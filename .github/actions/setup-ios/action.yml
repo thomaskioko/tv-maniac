@@ -10,9 +10,9 @@ inputs:
     required: false
     default: 'ios/SourcePackages'
   gradle-cache-read-only:
-    description: 'Forwarded to setup-gradle. Defaults to read-only on pull requests.'
+    description: 'Forwarded to setup-gradle. Defaults to read-only.'
     required: false
-    default: ${{ github.event_name == 'pull_request' }}
+    default: 'true'
 
 runs:
   using: 'composite'

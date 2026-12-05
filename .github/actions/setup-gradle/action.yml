@@ -7,9 +7,9 @@ inputs:
     required: false
     default: 'false'
   gradle-cache-read-only:
-    description: 'Make Gradle cache read-only (default: auto-detected from event type). PRs read cache but do not write.'
+    description: 'Make the Gradle cache read-only (default: true). Only the jobs that pass false save cache entries.'
     required: false
-    default: ${{ github.event_name == 'pull_request' }}
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -25,6 +25,7 @@ runs:
       with:
         cache-disabled: ${{ inputs.gradle-cache-disabled }}
         cache-read-only: ${{ inputs.gradle-cache-read-only }}
+        gradle-home-cache-excludes: ${{ runner.os == 'macOS' && 'caches/build-cache-1' || '' }}
 
     - name: 🐘 Size Gradle for the Linux runner
       if: runner.os == 'Linux'

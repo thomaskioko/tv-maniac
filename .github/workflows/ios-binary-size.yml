@@ -34,7 +34,6 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: 🧱 Link release framework
                 run: ./gradlew :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
