@@ -138,6 +138,16 @@ class SchedulerDispatchWorkerTest {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given the worker throws`() = runTest {
+        val logger = FakeLogger()
+        workerFactory.register(ThrowingWorker(WORKER_NAME, IllegalStateException("boom")))
+
+        buildWorker(WORKER_NAME, logger).doWork()
+
+        logger.recordedErrors[0].message shouldBe "Task [$WORKER_NAME] threw"
+    }
+
+    @Test
     fun `should let a cancellation through given the worker is cancelled`() = runTest {
         workerFactory.register(ThrowingWorker(WORKER_NAME, CancellationException("stopped")))
 

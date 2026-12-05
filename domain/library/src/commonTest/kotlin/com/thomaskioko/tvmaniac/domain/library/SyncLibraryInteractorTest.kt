@@ -184,6 +184,21 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given both the watched episode sync and the library sync fail`() =
+        runTest(testDispatcher) {
+            val watchedEpisodeError = IllegalStateException("sync failed")
+            watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)
+            libraryFails = IllegalArgumentException("library failed")
+
+            shouldThrow<IllegalArgumentException> {
+                interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+            }
+
+            logger.recordedWarnings.filter { it.throwable == watchedEpisodeError }.map { it.message } shouldBe
+                listOf("Watched episode sync failed")
+        }
+
+    @Test
     fun `should send no error and log the watched episode sync error given the library sync is cancelled`() = runTest(testDispatcher) {
         val watchedEpisodeError = IllegalStateException("sync failed")
         watchedEpisodeSyncRepository.setSyncAllError(watchedEpisodeError)

@@ -53,6 +53,13 @@ class IosTaskSchedulerTest {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given the worker throws`() = runTest {
+        scheduler.runWorker("task-threw", ThrowingWorker(IllegalStateException("boom")))
+
+        logger.recordedErrors[0].message shouldBe "Task [task-threw] threw"
+    }
+
+    @Test
     fun `should write a breadcrumb only given the worker requests a retry`() = runTest {
         val cause = IllegalStateException("later")
 
