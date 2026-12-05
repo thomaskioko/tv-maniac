@@ -18,8 +18,10 @@ class ObservableLoadingCounterTest {
 
         flowOf<InvokeStatus>(InvokeStarted, InvokeError(error)).onEachStatus(counter = counter, logger = logger).collect()
 
-        logger.recordedErrors.map { Triple(it.tag, it.message, it.throwable) } shouldBe
-            listOf(Triple("@InvokeError", "@InvokeError", error))
+        val loggedError = logger.recordedErrors.single()
+        loggedError.tag shouldBe "@InvokeError"
+        loggedError.message shouldBe "@InvokeError"
+        loggedError.throwable shouldBe error
     }
 
     @Test
@@ -30,7 +32,9 @@ class ObservableLoadingCounterTest {
             .onEachStatus(counter = counter, logger = logger)
             .collect()
 
-        logger.recordedErrors.map { Triple(it.tag, it.message, it.throwable) } shouldBe
-            listOf(Triple("ShowDetails", "@InvokeError", error))
+        val loggedError = logger.recordedErrors.single()
+        loggedError.tag shouldBe "ShowDetails"
+        loggedError.message shouldBe "@InvokeError"
+        loggedError.throwable shouldBe error
     }
 }
