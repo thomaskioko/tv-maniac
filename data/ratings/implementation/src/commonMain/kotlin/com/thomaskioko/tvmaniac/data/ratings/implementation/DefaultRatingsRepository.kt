@@ -5,6 +5,8 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.ratings.api.EpisodeRating
 import com.thomaskioko.tvmaniac.data.ratings.api.HighestRatedShow
 import com.thomaskioko.tvmaniac.data.ratings.api.ProviderMetaDao
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -208,7 +211,10 @@ public class DefaultRatingsRepository(
             when (val response = source.addShowRating(tmdbId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateShowRatingPendingAction(entry.showId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -221,7 +227,10 @@ public class DefaultRatingsRepository(
             when (val response = source.removeShowRating(tmdbId)) {
                 is ApiResponse.Success -> ratingsDao.deleteShowRating(entry.showId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "show ${entry.showId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -234,7 +243,10 @@ public class DefaultRatingsRepository(
             when (val response = source.addSeasonRating(entry.seasonId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateSeasonRatingPendingAction(entry.seasonId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -245,7 +257,10 @@ public class DefaultRatingsRepository(
             when (val response = source.removeSeasonRating(entry.seasonId)) {
                 is ApiResponse.Success -> ratingsDao.deleteSeasonRating(entry.seasonId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "season ${entry.seasonId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -258,7 +273,10 @@ public class DefaultRatingsRepository(
             when (val response = source.addEpisodeRating(entry.episodeId, userRating)) {
                 is ApiResponse.Success -> ratingsDao.updateEpisodeRatingPendingAction(entry.episodeId, PendingAction.NOTHING)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
@@ -269,24 +287,22 @@ public class DefaultRatingsRepository(
             when (val response = source.removeEpisodeRating(entry.episodeId)) {
                 is ApiResponse.Success -> ratingsDao.deleteEpisodeRating(entry.episodeId)
                 is ApiResponse.Unauthenticated -> return PendingRatingsOutcome.BACK_OFF
-                is ApiResponse.Error -> recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
+                is ApiResponse.Error -> {
+                    recordFailure(failures = failures, subject = "episode ${entry.episodeId}", error = response)
+                    if (response.isRetryable()) return PendingRatingsOutcome.BACK_OFF
+                }
             }
         }
         return PendingRatingsOutcome.CONTINUE
     }
 
     private fun recordFailure(failures: MutableList<Throwable>, subject: String, error: ApiResponse.Error<*>) {
-        val failure = error.toThrowable(subject)
+        val failure = error.toException()
         logger.warning(tag = TAG, message = "Could not upload rating for $subject", throwable = failure)
         failures.add(failure)
     }
 
-    private fun ApiResponse.Error<*>.toThrowable(subject: String): Throwable = when (this) {
-        is ApiResponse.Error.HttpError -> Throwable("HTTP $code for $subject: $errorMessage")
-        is ApiResponse.Error.SerializationError -> Throwable("Serialization error for $subject: $errorMessage")
-        is ApiResponse.Error.NetworkFailure -> Throwable("Network failure for $subject: $kind", cause)
-        is ApiResponse.Error.OfflineError -> Throwable(errorMessage)
-    }
+    private fun ApiResponse.Error<*>.isRetryable(): Boolean = toSyncError() is NetworkSyncError.Retryable
 
     private enum class PendingRatingsOutcome { CONTINUE, BACK_OFF }
 

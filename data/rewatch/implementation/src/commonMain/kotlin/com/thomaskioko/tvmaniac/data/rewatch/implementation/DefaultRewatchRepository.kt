@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.data.rewatch.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchClose
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSession
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSessionStatus
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -88,7 +91,7 @@ public class DefaultRewatchRepository(
                     RemoteRewatchClose(providerShowId = providerShowId, providerSessionId = providerSessionId),
                 )
                 if (response is ApiResponse.Error) {
-                    syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = response.toThrowable()))
+                    syncObserver.log(SyncError.BackgroundSyncFailed(operationId = TAG, cause = response.toException()))
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -161,7 +164,7 @@ public class DefaultRewatchRepository(
                     }
                     is ApiResponse.Unauthenticated -> Unit
                     is ApiResponse.Error -> syncObserver.log(
-                        SyncError.BackgroundSyncFailed(operationId = TAG, cause = response.toThrowable()),
+                        SyncError.BackgroundSyncFailed(operationId = TAG, cause = response.toException()),
                     )
                 }
             } catch (cancellation: CancellationException) {
@@ -244,6 +247,7 @@ public class DefaultRewatchRepository(
                 val viewing = "season ${episode.seasonNumber} episode ${episode.episodeNumber}"
                 logger.warning(tag = TAG, message = "Could not upload viewing of $viewing", throwable = failure)
                 if (firstFailure == null) firstFailure = failure
+                if (failure.toSyncError() is NetworkSyncError.Retryable) break
             }
         }
         logFirstFailure(firstFailure)
@@ -284,20 +288,13 @@ public class DefaultRewatchRepository(
                     null
                 }
                 is ApiResponse.Unauthenticated -> null
-                is ApiResponse.Error -> response.toThrowable()
+                is ApiResponse.Error -> response.toException()
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
             throwable
         }
-    }
-
-    private fun ApiResponse.Error<*>.toThrowable(): Throwable = when (this) {
-        is ApiResponse.Error.HttpError -> Throwable("HTTP $code: $errorMessage")
-        is ApiResponse.Error.SerializationError -> Throwable("Serialization error: $errorMessage")
-        is ApiResponse.Error.NetworkFailure -> Throwable("Network failure: $kind", cause)
-        is ApiResponse.Error.OfflineError -> Throwable(errorMessage)
     }
 
     private companion object {
