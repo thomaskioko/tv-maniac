@@ -725,6 +725,7 @@ graph TB
   :app -.-> :features:trailers:presenter
   :app -.-> :features:trailers:ui
   :app -.-> :features:upnext:presenter
+  :app -.-> :features:upnext:ui
   :app -.-> :features:watchdate-selection:nav
   :app -.-> :features:watchdate-selection:presenter
   :app -.-> :features:watchdate-selection:ui
@@ -1895,11 +1896,14 @@ graph TB
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
   :features:upnext:ui -.-> :android-designsystem
+  :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
   :features:upnext:ui -.-> :domain:continue-watching
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
+  :features:upnext:ui --> :navigation:api
+  :features:upnext:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base
