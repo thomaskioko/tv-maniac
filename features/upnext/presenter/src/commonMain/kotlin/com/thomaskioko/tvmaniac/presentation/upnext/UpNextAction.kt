@@ -17,6 +17,8 @@ public data class UpNextChangeSortOption(val sortOption: UpNextSortOption) : UpN
 
 public data object RefreshUpNext : UpNextAction
 
+public data object UpNextBackClicked : UpNextAction
+
 public data class UpNextMessageShown(val id: Long) : UpNextAction
 
 public data class OpenShow(val showId: Long) : UpNextAction

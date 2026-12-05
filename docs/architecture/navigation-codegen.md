@@ -156,6 +156,8 @@ public class ProgressPresenter(
 
 The factory function name embeds the base name (`createUpNextGraph`, `createCalendarGraph`) so two child graphs contributing to the same `parentScope` do not collide.
 
+A presenter can carry `@ChildPresenter` and `@NavDestination` together. The real `UpNextPresenter` does: the Progress tab embeds it as a child, and `UpNextRoute` opens it as a stack screen from Discover. Code generation then emits `UpNextChildGraph` and `UpNextScreenGraph`.
+
 ### Embeddable / reusable component
 
 `parentScope` decides which hosts can embed the child. The example above pins `UpNextPresenter` to the progress tab because `parentScope` is `ProgressRoot::class`. A component meant to live in its own module and be reused across screens (for example a featured-shows hero embedded in both Discover and Search) instead sets `parentScope` to `ActivityScope::class`.

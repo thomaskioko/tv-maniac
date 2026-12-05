@@ -285,6 +285,15 @@ internal class UpNextPresenterTest {
     }
 
     @Test
+    fun `should go back given the back button is clicked`() = runTest {
+        val presenter = createPresenter()
+
+        presenter.dispatch(UpNextBackClicked)
+
+        navigator.navigateBackCount shouldBe 1
+    }
+
+    @Test
     fun `should open the rating sheet given quick rate is on and an episode is marked watched`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
         val presenter = createPresenter()
