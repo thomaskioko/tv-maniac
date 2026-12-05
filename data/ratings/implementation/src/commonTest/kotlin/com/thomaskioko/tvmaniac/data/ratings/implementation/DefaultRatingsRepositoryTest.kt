@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
@@ -292,7 +293,11 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRatings()
 
-        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 500: boom")
+        val warning = logger.recordedWarnings.single()
+        warning.tag shouldBe "ratings_sync"
+        warning.message shouldBe "Could not upload rating for show $SHOW_ID"
+        warning.throwable.shouldBeInstanceOf<ApiHttpException>()
+        warning.throwable.message shouldBe "HTTP 500: boom"
     }
 
     @Test
@@ -331,7 +336,7 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRatings()
 
-        recordingSource.requestedShowTmdbIds.size shouldBe 1
+        recordingSource.addedShowTmdbIds.size shouldBe 1
     }
 
     @Test
@@ -344,7 +349,7 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRatings()
 
-        recordingSource.requestedShowTmdbIds.size shouldBe 1
+        recordingSource.addedShowTmdbIds.size shouldBe 1
     }
 
     @Test
@@ -359,7 +364,7 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRatings()
 
-        recordingSource.requestedShowTmdbIds.size shouldBe 2
+        recordingSource.addedShowTmdbIds.size shouldBe 2
     }
 
     @Test
@@ -380,7 +385,83 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRatings()
 
-        recordingSource.requestedSeasonIds.shouldBeEmpty()
+        recordingSource.addedSeasonIds.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should send no more show removals given a show removal loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingShowRating(showId = SHOW_ID, pendingAction = PendingAction.DELETE)
+        addPendingShowRating(showId = addSecondShow(), pendingAction = PendingAction.DELETE)
+        remoteDataSource.setRemoveShowRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.removedShowTmdbIds.size shouldBe 1
+        ratingsDao.showRatingsWithDeletePendingAction().size shouldBe 2
+    }
+
+    @Test
+    fun `should send no more season ratings given a season rating upload loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingSeasonRatings(pendingAction = PendingAction.UPLOAD)
+        remoteDataSource.setAddSeasonRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.addedSeasonIds.size shouldBe 1
+        ratingsDao.seasonRatingsWithUploadPendingAction().size shouldBe 2
+    }
+
+    @Test
+    fun `should send no more season removals given a season removal loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingSeasonRatings(pendingAction = PendingAction.DELETE)
+        remoteDataSource.setRemoveSeasonRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.removedSeasonIds.size shouldBe 1
+        ratingsDao.seasonRatingsWithDeletePendingAction().size shouldBe 2
+    }
+
+    @Test
+    fun `should send no more episode ratings given an episode rating upload loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingEpisodeRatings(pendingAction = PendingAction.UPLOAD)
+        remoteDataSource.setAddEpisodeRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.addedEpisodeIds.size shouldBe 1
+        ratingsDao.episodeRatingsWithUploadPendingAction().size shouldBe 2
+    }
+
+    @Test
+    fun `should send no more episode removals given an episode removal loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingEpisodeRatings(pendingAction = PendingAction.DELETE)
+        remoteDataSource.setRemoveEpisodeRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.removedEpisodeIds.size shouldBe 1
+        ratingsDao.episodeRatingsWithDeletePendingAction().size shouldBe 2
     }
 
     @Test
@@ -829,13 +910,38 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         }
     }
 
-    private fun addPendingShowRating(showId: Long) {
+    private fun addPendingShowRating(showId: Long, pendingAction: PendingAction = PendingAction.UPLOAD) {
         ratingsDao.upsertShowUserRating(
             showId = showId,
             userRating = 7L,
             ratedAt = dateTimeProvider.nowMillis(),
-            pendingAction = PendingAction.UPLOAD,
+            pendingAction = pendingAction,
         )
+    }
+
+    private fun addPendingSeasonRatings(pendingAction: PendingAction) {
+        listOf(SEASON_ID, SECOND_SEASON_ID).forEach { seasonId ->
+            addSeason(seasonId = seasonId)
+            ratingsDao.upsertSeasonUserRating(
+                seasonId = seasonId,
+                userRating = 6L,
+                ratedAt = dateTimeProvider.nowMillis(),
+                pendingAction = pendingAction,
+            )
+        }
+    }
+
+    private fun addPendingEpisodeRatings(pendingAction: PendingAction) {
+        addSeason(seasonId = SEASON_ID)
+        listOf(EPISODE_ID, SECOND_EPISODE_ID).forEach { episodeId ->
+            addEpisode(episodeId = episodeId, seasonId = SEASON_ID)
+            ratingsDao.upsertEpisodeUserRating(
+                episodeId = episodeId,
+                userRating = 4L,
+                ratedAt = dateTimeProvider.nowMillis(),
+                pendingAction = pendingAction,
+            )
+        }
     }
 
     private fun addSecondShow(): Long {
@@ -921,7 +1027,9 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         private const val DISTINCT_TMDB_ID = 909L
         private const val THIRD_TMDB_ID = 1234L
         private const val SEASON_ID = 100L
+        private const val SECOND_SEASON_ID = 101L
         private const val EPISODE_ID = 200L
+        private const val SECOND_EPISODE_ID = 201L
     }
 }
 
@@ -938,19 +1046,47 @@ private class RecordingRatingUploads(
     private val delegate: FakeRatingsRemoteDataSource,
 ) : RatingsRemoteDataSource by delegate {
 
-    private val showTmdbIds = mutableListOf<Long>()
-    private val seasonIds = mutableListOf<Long>()
+    private val addedShowTmdbIdsList = mutableListOf<Long>()
+    private val removedShowTmdbIdsList = mutableListOf<Long>()
+    private val addedSeasonIdsList = mutableListOf<Long>()
+    private val removedSeasonIdsList = mutableListOf<Long>()
+    private val addedEpisodeIdsList = mutableListOf<Long>()
+    private val removedEpisodeIdsList = mutableListOf<Long>()
 
-    val requestedShowTmdbIds: List<Long> get() = showTmdbIds
-    val requestedSeasonIds: List<Long> get() = seasonIds
+    val addedShowTmdbIds: List<Long> get() = addedShowTmdbIdsList
+    val removedShowTmdbIds: List<Long> get() = removedShowTmdbIdsList
+    val addedSeasonIds: List<Long> get() = addedSeasonIdsList
+    val removedSeasonIds: List<Long> get() = removedSeasonIdsList
+    val addedEpisodeIds: List<Long> get() = addedEpisodeIdsList
+    val removedEpisodeIds: List<Long> get() = removedEpisodeIdsList
 
     override suspend fun addShowRating(tmdbId: Long, rating: Int): ApiResponse<Unit> {
-        showTmdbIds += tmdbId
+        addedShowTmdbIdsList += tmdbId
         return delegate.addShowRating(tmdbId = tmdbId, rating = rating)
     }
 
+    override suspend fun removeShowRating(tmdbId: Long): ApiResponse<Unit> {
+        removedShowTmdbIdsList += tmdbId
+        return delegate.removeShowRating(tmdbId)
+    }
+
     override suspend fun addSeasonRating(seasonTmdbId: Long, rating: Int): ApiResponse<Unit> {
-        seasonIds += seasonTmdbId
+        addedSeasonIdsList += seasonTmdbId
         return delegate.addSeasonRating(seasonTmdbId = seasonTmdbId, rating = rating)
+    }
+
+    override suspend fun removeSeasonRating(seasonTmdbId: Long): ApiResponse<Unit> {
+        removedSeasonIdsList += seasonTmdbId
+        return delegate.removeSeasonRating(seasonTmdbId)
+    }
+
+    override suspend fun addEpisodeRating(episodeTmdbId: Long, rating: Int): ApiResponse<Unit> {
+        addedEpisodeIdsList += episodeTmdbId
+        return delegate.addEpisodeRating(episodeTmdbId = episodeTmdbId, rating = rating)
+    }
+
+    override suspend fun removeEpisodeRating(episodeTmdbId: Long): ApiResponse<Unit> {
+        removedEpisodeIdsList += episodeTmdbId
+        return delegate.removeEpisodeRating(episodeTmdbId)
     }
 }
