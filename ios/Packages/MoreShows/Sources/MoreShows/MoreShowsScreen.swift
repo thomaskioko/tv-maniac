@@ -38,6 +38,8 @@ public struct MoreShowsScreen: View {
     private let onAction: (Int64) -> Void
     private let onBack: () -> Void
     private let onRetry: () -> Void
+    private let gridTag: String?
+    private let cardTag: ((Int64) -> String)?
 
     public init(
         state: State,
@@ -46,7 +48,9 @@ public struct MoreShowsScreen: View {
         onLoadMore: @escaping () -> Void,
         onAction: @escaping (Int64) -> Void,
         onBack: @escaping () -> Void,
-        onRetry: @escaping () -> Void
+        onRetry: @escaping () -> Void,
+        gridTag: String? = nil,
+        cardTag: ((Int64) -> String)? = nil
     ) {
         self.state = state
         _toast = toast
@@ -55,6 +59,8 @@ public struct MoreShowsScreen: View {
         self.onAction = onAction
         self.onBack = onBack
         self.onRetry = onRetry
+        self.gridTag = gridTag
+        self.cardTag = cardTag
     }
 
     @SwiftUI.State private var scrollPosition: Int64?
@@ -77,6 +83,8 @@ public struct MoreShowsScreen: View {
                     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                     .clipped()
                     .onTapGesture { onAction(item.showId) }
+                    .accessibilityElement(children: .combine)
+                    .testTag(cardTag?(item.showId))
                     .onAppear {
                         if let index = state.items.firstIndex(of: item) {
                             onItemAppear(index)
@@ -89,6 +97,7 @@ public struct MoreShowsScreen: View {
             }
             .scrollTargetLayout()
             .padding(.all, theme.spacing.xSmall)
+            .screenTag(gridTag)
 
             if !state.items.isEmpty, state.hasNextPage {
                 ProgressView()

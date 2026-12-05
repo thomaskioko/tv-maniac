@@ -31,6 +31,7 @@ struct UpNextPageContent: View {
         if uiState.showLoading {
             CenteredFullScreenView {
                 LoadingIndicatorView()
+                    .testTag(UpNextTestTags.shared.PROGRESS_INDICATOR)
             }
         } else if uiState.isEmpty {
             emptyView
@@ -72,7 +73,9 @@ struct UpNextPageContent: View {
                                         episodeNumber: episode.episodeNumberValue
                                     ))
                                 },
-                                isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId))
+                                isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId)),
+                                rowTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
+                                watchedButtonTag: UpNextTestTags.shared.watchedButton(showId: episode.showId)
                             )
                         }
                     } header: {
@@ -80,6 +83,7 @@ struct UpNextPageContent: View {
                             .background(theme.colors.background)
                     }
                 }
+                .screenTag(UpNextTestTags.shared.PAGE_LIST_TEST_TAG)
             }
             .onChange(of: episodesSwift.first?.showId) { _, _ in
                 withAnimation {

@@ -23,6 +23,7 @@ public struct HorizontalShowContentView: View {
     private let spacing: CGFloat?
     private let edgeInsets: EdgeInsets?
     private let cardTag: ((Int64) -> String)?
+    private let moreTag: String?
 
     public init(
         title: String,
@@ -35,7 +36,8 @@ public struct HorizontalShowContentView: View {
         edgeInsets: EdgeInsets? = nil,
         onClick: @escaping (Int64) -> Void,
         onMoreClicked: @escaping () -> Void = {},
-        cardTag: ((Int64) -> String)? = nil
+        cardTag: ((Int64) -> String)? = nil,
+        moreTag: String? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -48,6 +50,7 @@ public struct HorizontalShowContentView: View {
         self.spacing = spacing
         self.edgeInsets = edgeInsets
         self.cardTag = cardTag
+        self.moreTag = moreTag
     }
 
     public var body: some View {
@@ -64,6 +67,7 @@ public struct HorizontalShowContentView: View {
             title: title,
             subtitle: subtitle,
             chevronStyle: chevronStyle,
+            moreTag: moreTag,
             action: onMoreClicked
         )
         .padding(.vertical, theme.spacing.xSmall)

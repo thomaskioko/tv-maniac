@@ -7,17 +7,20 @@ public struct ChevronTitle: View {
     private let title: String
     private let subtitle: String?
     private let chevronStyle: ChevronStyle
+    private let moreTag: String?
     private let action: () -> Void
 
     public init(
         title: String,
         subtitle: String? = nil,
         chevronStyle: ChevronStyle = .none,
+        moreTag: String? = nil,
         action: @escaping () -> Void = {}
     ) {
         self.title = title
         self.subtitle = subtitle
         self.chevronStyle = chevronStyle
+        self.moreTag = moreTag
         self.action = action
     }
 
@@ -29,7 +32,6 @@ public struct ChevronTitle: View {
 
             chevronView
         }
-        .accessibilityElement(children: .combine)
         .padding(.horizontal, theme.spacing.medium)
     }
 
@@ -44,6 +46,7 @@ public struct ChevronTitle: View {
                     .foregroundStyle(theme.colors.onSurfaceVariant)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -71,6 +74,7 @@ public struct ChevronTitle: View {
             }
         }
         .foregroundStyle(.appAccent.opacity(0.8))
+        .testTag(moreTag)
     }
 }
 

@@ -32,7 +32,9 @@ public struct MoreShowsView: View {
             },
             onRetry: {
                 presenter.dispatch(action: RetryLoadMore())
-            }
+            },
+            gridTag: MoreShowsTestTags.shared.GRID_TEST_TAG,
+            cardTag: { MoreShowsTestTags.shared.showCard(traktId: $0) }
         )
         .refreshable {
             presenter.dispatch(action: RefreshMoreShows())

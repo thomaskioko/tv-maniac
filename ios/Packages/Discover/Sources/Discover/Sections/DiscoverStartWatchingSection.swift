@@ -41,7 +41,8 @@ struct DiscoverStartWatchingContent: View {
             libraryImageOverlay: "clock.fill",
             items: shows,
             onClick: onShowClicked,
-            onMoreClicked: onMoreClicked
+            onMoreClicked: onMoreClicked,
+            moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_START_WATCHING)
         )
     }
 }
