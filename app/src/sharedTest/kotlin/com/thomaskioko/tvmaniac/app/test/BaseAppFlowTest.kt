@@ -20,6 +20,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.GenreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.HomeRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ListDetailRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ListsRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.MoreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MyShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProfileRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProgressRobot
@@ -31,6 +32,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.SettingsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ShowDetailsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ShowListRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
@@ -116,6 +118,8 @@ internal class AppFlowScope(
     val watchlistRobot: MyShowsRobot by lazy { MyShowsRobot(composeUi) }
     val ratingSheetRobot: RatingSheetRobot by lazy { RatingSheetRobot(composeUi) }
     val watchDateSelectionRobot: WatchDateSelectionRobot by lazy { WatchDateSelectionRobot(composeUi) }
+    val upNextRobot: UpNextRobot by lazy { UpNextRobot(composeUi) }
+    val moreShowsRobot: MoreShowsRobot by lazy { MoreShowsRobot(composeUi) }
 
     val scenarios: Scenarios by lazy {
         Scenarios(

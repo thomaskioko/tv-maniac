@@ -50,6 +50,13 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         awaitCondition(TIMEOUT_MILLIS) { !upNextRowHasCard(cardTag) }
     }
 
+    fun scrollToFeaturedPager() = apply {
+        awaitTagOnce(DiscoverTestTags.DISCOVER_LIST_TEST_TAG)
+        composeUi.onNode(hasTestTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG))
+            .performScrollToNode(hasTestTag(DiscoverTestTags.FEATURED_PAGER_TEST_TAG))
+        waitForIdle()
+    }
+
     fun assertFeaturedPagerDisplayed() = apply {
         assertDisplayed(DiscoverTestTags.FEATURED_PAGER_TEST_TAG)
     }
@@ -98,6 +105,21 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         scrollToUpNextCard(cardTag)
         click(cardTag)
         return EpisodeSheetRobot(composeUi)
+    }
+
+    fun clickUpNextMore(): UpNextRobot {
+        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT))
+        click(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT))
+        return UpNextRobot(composeUi)
+    }
+
+    fun clickStartWatchingMore(): MoreShowsRobot {
+        scrollDownUntilTag(
+            DiscoverTestTags.DISCOVER_LIST_TEST_TAG,
+            DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_START_WATCHING),
+        )
+        click(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_START_WATCHING))
+        return MoreShowsRobot(composeUi)
     }
 
     fun assertErrorStateDisplayed() = apply {
