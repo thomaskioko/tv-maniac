@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
 import com.thomaskioko.tvmaniac.data.ratings.api.RemoteShowRating
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRemoteDataSource
@@ -40,6 +41,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
@@ -281,6 +283,107 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should name the show one time given a show rating fails to upload`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        addPendingShowRating(showId = SHOW_ID)
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        repository.syncPendingRatings()
+
+        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 500: boom")
+    }
+
+    @Test
+    fun `should record a network error given a show rating upload loses the connection`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        addPendingShowRating(showId = SHOW_ID)
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should record a network error given a show rating upload finds the device offline`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        addPendingShowRating(showId = SHOW_ID)
+        remoteDataSource.setAddShowRatingResponse(ApiResponse.Error.OfflineError())
+
+        repository.syncPendingRatings()
+
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should send no more show ratings given a show rating upload loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingShowRating(showId = SHOW_ID)
+        addPendingShowRating(showId = addSecondShow())
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.requestedShowTmdbIds.size shouldBe 1
+    }
+
+    @Test
+    fun `should send no more show ratings given a show rating upload finds the device offline`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingShowRating(showId = SHOW_ID)
+        addPendingShowRating(showId = addSecondShow())
+        remoteDataSource.setAddShowRatingResponse(ApiResponse.Error.OfflineError())
+
+        repository.syncPendingRatings()
+
+        recordingSource.requestedShowTmdbIds.size shouldBe 1
+    }
+
+    @Test
+    fun `should send the next show rating given a show rating upload fails for good`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addPendingShowRating(showId = SHOW_ID)
+        addPendingShowRating(showId = addSecondShow())
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "gone"),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.requestedShowTmdbIds.size shouldBe 2
+    }
+
+    @Test
+    fun `should send no season rating given a show rating upload loses the connection`() = runTest {
+        val recordingSource = RecordingRatingUploads(remoteDataSource)
+        val repository = buildRepository(FakeSyncObserver(), activeSource = { recordingSource })
+        addSeason(seasonId = SEASON_ID)
+        addPendingShowRating(showId = SHOW_ID)
+        ratingsDao.upsertSeasonUserRating(
+            seasonId = SEASON_ID,
+            userRating = 6L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+        remoteDataSource.setAddShowRatingResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+
+        repository.syncPendingRatings()
+
+        recordingSource.requestedSeasonIds.shouldBeEmpty()
+    }
+
+    @Test
     fun `should send one error given two show ratings fail to upload in one run`() = runTest {
         val syncObserver = FakeSyncObserver()
         val repository = buildRepository(syncObserver)
@@ -295,21 +398,21 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             )
         }
         remoteDataSource.setAddShowRatingResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "boom"),
         )
 
         syncObserver.errors.test {
             repository.syncPendingRatings()
 
             val event = awaitItem() as SyncError.BackgroundSyncFailed
-            event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+            event.cause?.message shouldBe "HTTP 404: boom"
             expectNoEvents()
         }
 
         ratingsDao.showRatingsWithUploadPendingAction().size shouldBe 2
-        logger.recordedWarnings.map { it.throwable.message } shouldContainExactlyInAnyOrder listOf(
-            "HTTP 500 for show $SHOW_ID: boom",
-            "HTTP 500 for show $secondShowId: boom",
+        logger.recordedWarnings.map { it.message } shouldContainExactlyInAnyOrder listOf(
+            "Could not upload rating for show $SHOW_ID",
+            "Could not upload rating for show $secondShowId",
         )
     }
 
@@ -351,14 +454,14 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             pendingAction = PendingAction.UPLOAD,
         )
         remoteDataSource.setAddShowRatingResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "boom"),
         )
 
         syncObserver.errors.test {
             repository.syncPendingRatings()
 
             val event = awaitItem() as SyncError.BackgroundSyncFailed
-            event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+            event.cause?.message shouldBe "HTTP 404: boom"
             expectNoEvents()
         }
 
@@ -386,14 +489,14 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
                 pendingAction = PendingAction.UPLOAD,
             )
             remoteDataSource.setAddShowRatingResponse(
-                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+                ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "boom"),
             )
 
             syncObserver.errors.test {
                 shouldThrow<CancellationException> { repository.syncPendingRatings() } shouldBe cancellation
 
                 val event = awaitItem() as SyncError.BackgroundSyncFailed
-                event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+                event.cause?.message shouldBe "HTTP 404: boom"
                 expectNoEvents()
             }
         }
@@ -416,7 +519,7 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             pendingAction = PendingAction.UPLOAD,
         )
         remoteDataSource.setAddShowRatingResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "boom"),
         )
         remoteDataSource.setAddSeasonRatingResponse(ApiResponse.Unauthenticated)
 
@@ -424,7 +527,7 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
             repository.syncPendingRatings()
 
             val event = awaitItem() as SyncError.BackgroundSyncFailed
-            event.cause?.message shouldBe "HTTP 500 for show $SHOW_ID: boom"
+            event.cause?.message shouldBe "HTTP 404: boom"
             expectNoEvents()
         }
     }
@@ -726,6 +829,21 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         }
     }
 
+    private fun addPendingShowRating(showId: Long) {
+        ratingsDao.upsertShowUserRating(
+            showId = showId,
+            userRating = 7L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.UPLOAD,
+        )
+    }
+
+    private fun addSecondShow(): Long {
+        val secondShowId = addShow(showId = SECOND_TMDB_ID)
+        tvShowsDao.setTmdbIdForLocalShowId(showId = secondShowId, tmdbId = SECOND_TMDB_ID)
+        return secondShowId
+    }
+
     private fun buildRepository(
         syncObserver: FakeSyncObserver,
         activeSource: () -> RatingsRemoteDataSource? = { activeRemoteSource },
@@ -814,4 +932,25 @@ private class EpisodeUploadThrows(
 
     override suspend fun addEpisodeRating(episodeTmdbId: Long, rating: Int): ApiResponse<Unit> =
         throw failure
+}
+
+private class RecordingRatingUploads(
+    private val delegate: FakeRatingsRemoteDataSource,
+) : RatingsRemoteDataSource by delegate {
+
+    private val showTmdbIds = mutableListOf<Long>()
+    private val seasonIds = mutableListOf<Long>()
+
+    val requestedShowTmdbIds: List<Long> get() = showTmdbIds
+    val requestedSeasonIds: List<Long> get() = seasonIds
+
+    override suspend fun addShowRating(tmdbId: Long, rating: Int): ApiResponse<Unit> {
+        showTmdbIds += tmdbId
+        return delegate.addShowRating(tmdbId = tmdbId, rating = rating)
+    }
+
+    override suspend fun addSeasonRating(seasonTmdbId: Long, rating: Int): ApiResponse<Unit> {
+        seasonIds += seasonTmdbId
+        return delegate.addSeasonRating(seasonTmdbId = seasonTmdbId, rating = rating)
+    }
 }
