@@ -296,14 +296,24 @@ class IosTaskSchedulerTest {
     }
 
     @Test
-    fun `should run the worker given the task stays unknown and there is no network`() = runTest {
+    fun `should not run the worker given the task stays unknown and there is no network`() = runTest {
         connectionChecker.setConnected(false)
         val worker = UploadingWorker()
 
         val events = runTask(worker)
 
-        events shouldBe listOf("complete true")
-        worker.pendingChanges shouldBe 0
+        events shouldBe listOf("complete false")
+        worker.pendingChanges shouldBe 3
+    }
+
+    @Test
+    fun `should report no error given the task stays unknown and there is no network`() = runTest {
+        connectionChecker.setConnected(false)
+
+        runTask(ThrowingWorker(IllegalStateException("uploads failed offline")))
+
+        logger.recordedErrors.size shouldBe 0
+        logger.recordedWarnings.size shouldBe 0
     }
 
     @Test
