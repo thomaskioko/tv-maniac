@@ -265,7 +265,7 @@ public class IosTaskScheduler(
         worker: BackgroundWorker,
         request: PeriodicTaskRequest? = activeRequest(taskId),
     ): WorkerRunOutcome {
-        if (request?.constraints?.requiresNetwork == true && !internetConnectionChecker.isConnected()) {
+        if ((request?.constraints?.requiresNetwork ?: true) && !internetConnectionChecker.isConnected()) {
             logger.debug(TAG, "Task [$taskId] needs a network and there is none, waiting")
             return WorkerRunOutcome.RetryLater
         }

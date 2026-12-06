@@ -15,7 +15,7 @@ internal class TaskWindow(
     private var isFinished = false
     private var workerJob: Job? = null
 
-    fun launchIn(scope: CoroutineScope, block: suspend () -> Unit) {
+    internal fun launchIn(scope: CoroutineScope, block: suspend () -> Unit) {
         val job = scope.launch(start = CoroutineStart.LAZY) { block() }
         val isOpen = lock.withLock {
             if (!isFinished) workerJob = job
@@ -24,13 +24,13 @@ internal class TaskWindow(
         if (isOpen) job.start() else job.cancel()
     }
 
-    fun hasFinished(): Boolean = lock.withLock { isFinished }
+    internal fun hasFinished(): Boolean = lock.withLock { isFinished }
 
-    fun submitFullInterval(delaySeconds: Double) {
+    internal fun submitFullInterval(delaySeconds: Double) {
         lock.withLock { if (!isFinished) submitIfActive(delaySeconds) }
     }
 
-    fun finish(success: Boolean, retryDelaySeconds: Double?) {
+    internal fun finish(success: Boolean, retryDelaySeconds: Double?) {
         lock.withLock {
             if (isFinished) return
             isFinished = true
@@ -39,7 +39,7 @@ internal class TaskWindow(
         }
     }
 
-    fun expire() {
+    internal fun expire() {
         finish(success = false, retryDelaySeconds = INITIAL_DELAY_SECONDS)
         lock.withLock { workerJob }?.cancel()
     }
