@@ -13,6 +13,7 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
 import io.ktor.util.AttributeKey
 import kotlinx.io.IOException
@@ -27,10 +28,18 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
 ): ApiResponse<T> =
     try {
         val response = request { block() }
-        ApiResponse.Success(
-            body = response.body(),
-            pageCount = response.headers["X-Pagination-Page-Count"]?.toIntOrNull(),
-        )
+        if (response.status.isSuccess()) {
+            ApiResponse.Success(
+                body = response.body(),
+                pageCount = response.headers["X-Pagination-Page-Count"]?.toIntOrNull(),
+            )
+        } else {
+            ApiResponse.Error.HttpError(
+                code = response.status.value,
+                errorBody = response.bodyAsText(),
+                errorMessage = "HTTP ${response.status.value}",
+            )
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: NoInternetException) {

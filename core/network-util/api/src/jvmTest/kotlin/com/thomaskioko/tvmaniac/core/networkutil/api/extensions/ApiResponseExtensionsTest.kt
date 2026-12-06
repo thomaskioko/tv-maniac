@@ -130,6 +130,53 @@ class ApiResponseExtensionsTest {
         result.code shouldBe 400
     }
 
+    private fun createClientWithoutValidator(engine: MockEngine): HttpClient = HttpClient(engine) {
+        install(ContentNegotiation) { json() }
+    }
+
+    @Test
+    fun `should return an HTTP error with the status code given a 401 that the client does not check`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = """{"error":"invalid_grant"}""",
+                status = HttpStatusCode.Unauthorized,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val client = createClientWithoutValidator(engine)
+
+        val response: ApiResponse<Unit> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Put
+        }
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<Unit>>()
+        error.code shouldBe 401
+        error.errorBody shouldBe """{"error":"invalid_grant"}"""
+        error.errorMessage shouldBe "HTTP 401"
+    }
+
+    @Test
+    fun `should return an HTTP error with the status code given a 503 that the client does not check`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "Service Unavailable",
+                status = HttpStatusCode.ServiceUnavailable,
+                headers = headersOf(HttpHeaders.ContentType, "text/plain"),
+            )
+        }
+        val client = createClientWithoutValidator(engine)
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Get
+        }
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<JsonObject>>()
+        error.code shouldBe 503
+        error.errorBody shouldBe "Service Unavailable"
+    }
+
     @Test
     fun `should return SerializationError given malformed response body`() = runTest {
         val engine = MockEngine { _ ->
