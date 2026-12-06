@@ -92,6 +92,36 @@ class TraktLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun `should report the tmdb ids of the shows that the provider did not find given add response`() = runTest {
+        remoteDataSource.setAddShowsToWatchList(
+            ApiResponse.Success(
+                addResponse(notFoundIds = listOf(TraktShowIds(tmdbId = 1), TraktShowIds(traktId = 20))),
+            ),
+        )
+
+        val watchlistResponse = source.addToWatchlist(
+            listOf(
+                WatchlistShowIds(tmdbId = 1),
+                WatchlistShowIds(tmdbId = 2, traktId = 20),
+                WatchlistShowIds(tmdbId = 3),
+            ),
+        )
+
+        val success = watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>()
+        success.body.notFoundCount shouldBe 2
+        success.body.notFoundTmdbIds shouldBe setOf(1L, 2L)
+    }
+
+    @Test
+    fun `should report no tmdb id given the provider finds every show`() = runTest {
+        remoteDataSource.setAddShowsToWatchList(ApiResponse.Success(addResponse(notFoundIds = emptyList())))
+
+        val watchlistResponse = source.addToWatchlist(listOf(WatchlistShowIds(tmdbId = 1), WatchlistShowIds(tmdbId = 2, traktId = 20)))
+
+        watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>().body.notFoundTmdbIds shouldBe emptySet()
+    }
+
+    @Test
     fun `should send the tmdb id given the show has no trakt id`() = runTest {
         remoteDataSource.setAddShowsToWatchList(ApiResponse.Success(addResponse(notFound = 0)))
 
@@ -360,10 +390,15 @@ private fun notFoundShows(count: Int): TraktNotFoundShowsResponse = TraktNotFoun
     shows = List(count) { TraktShow(ids = TraktShowIds(traktId = it.toLong(), tmdbId = it.toLong())) },
 )
 
-private fun addResponse(notFound: Int): TraktAddShowToListResponse = TraktAddShowToListResponse(
+private fun addResponse(notFound: Int): TraktAddShowToListResponse = addResponse(notFoundShows(notFound))
+
+private fun addResponse(notFoundIds: List<TraktShowIds>): TraktAddShowToListResponse =
+    addResponse(TraktNotFoundShowsResponse(shows = notFoundIds.map { TraktShow(ids = it) }))
+
+private fun addResponse(notFound: TraktNotFoundShowsResponse): TraktAddShowToListResponse = TraktAddShowToListResponse(
     added = TraktAddedShowsResponse(shows = 0),
     existing = TraktExistingShowsResponse(shows = 0),
-    notFound = notFoundShows(notFound),
+    notFound = notFound,
     list = TraktListResponse(itemCount = 0, updateAdd = ""),
 )
 

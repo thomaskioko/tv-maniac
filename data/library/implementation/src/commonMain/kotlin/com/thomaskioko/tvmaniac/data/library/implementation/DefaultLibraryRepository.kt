@@ -207,8 +207,9 @@ public class DefaultLibraryRepository(
         return when (val response = source.addToWatchlist(pendingUploads.map { it.toWatchlistShowIds() })) {
             is ApiResponse.Success -> {
                 val notFoundCount = response.body.notFoundCount
+                val acceptedUploads = pendingUploads.filter { it.showId !in response.body.notFoundTmdbIds }
                 transactionRunner {
-                    pendingUploads.forEach { entry ->
+                    acceptedUploads.forEach { entry ->
                         followedShowsDao.changePendingAction(id = entry.id, from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
                     }
                 }

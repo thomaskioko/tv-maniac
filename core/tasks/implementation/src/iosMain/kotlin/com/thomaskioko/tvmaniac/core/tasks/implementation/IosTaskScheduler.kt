@@ -12,7 +12,6 @@ import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
-import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
 import kotlinx.cinterop.BetaInteropApi
@@ -75,14 +74,18 @@ public class IosTaskScheduler(
     }
 
     override fun cancel(id: String) {
-        lock.withLock { activeRequests.remove(id) }
-        scheduler.cancelTaskRequestWithIdentifier(id)
+        lock.withLock {
+            activeRequests.remove(id)
+            scheduler.cancelTaskRequestWithIdentifier(id)
+        }
         logger.debug(TAG, "Cancelled task [$id]")
     }
 
     override fun cancelAll() {
-        lock.withLock { activeRequests.clear() }
-        scheduler.cancelAllTaskRequests()
+        lock.withLock {
+            activeRequests.clear()
+            scheduler.cancelAllTaskRequests()
+        }
         logger.debug(TAG, "Cancelled all tasks")
     }
 
@@ -200,55 +203,42 @@ public class IosTaskScheduler(
         val taskId = bgTask.identifier
         logger.debug(TAG, "Starting task [$taskId]")
 
-        val taskCompleted = atomic(false)
-
-        fun completeTask(success: Boolean) {
-            if (taskCompleted.compareAndSet(expect = false, update = true)) {
-                bgTask.setTaskCompletedWithSuccess(success)
-            }
-        }
+        val window = windowFor(taskId, complete = { success -> bgTask.setTaskCompletedWithSuccess(success) })
 
         bgTask.expirationHandler = {
             logger.debug(TAG, "Task [$taskId] expired, cancelling")
-            if (!taskCompleted.value) {
-                activeRequest(taskId)?.let { submitRequest(it, delaySeconds = INITIAL_DELAY_SECONDS) }
-                completeTask(false)
-            }
+            window.expire()
         }
 
-        appCoroutineScope.launch {
-            runTask(
-                taskId = taskId,
-                worker = worker,
-                submit = { request, delaySeconds ->
-                    if (!taskCompleted.value) submitRequest(request, delaySeconds)
-                },
-                complete = ::completeTask,
-            )
-        }
+        window.launchIn(appCoroutineScope) { runTask(taskId, worker, window) }
     }
 
-    internal suspend fun runTask(
+    internal fun windowFor(
         taskId: String,
-        worker: BackgroundWorker,
-        submit: (PeriodicTaskRequest, Double) -> Unit,
+        submit: (PeriodicTaskRequest, Double) -> Unit = ::submitRequest,
         complete: (Boolean) -> Unit,
+    ): TaskWindow = TaskWindow(
+        submitIfActive = { delaySeconds -> submitIfActive(taskId, delaySeconds, submit) },
+        complete = complete,
+    )
+
+    internal fun submitIfActive(
+        taskId: String,
+        delaySeconds: Double,
+        submit: (PeriodicTaskRequest, Double) -> Unit = ::submitRequest,
     ) {
+        lock.withLock { activeRequests[taskId]?.let { submit(it, delaySeconds) } }
+    }
+
+    internal suspend fun runTask(taskId: String, worker: BackgroundWorker, window: TaskWindow) {
         var outcome = WorkerRunOutcome.RetryLater
         try {
             val request = awaitRequest(taskId)
-            if (request == null) {
-                logger.debug(TAG, "Task [$taskId] is not active, not running it")
-                outcome = WorkerRunOutcome.Failed
-                return
-            }
-            submit(request, request.intervalMs / 1000.0)
+            request?.let { window.submitFullInterval(it.intervalMs / 1000.0) }
+            if (window.hasFinished()) return
             outcome = runWorkerForOutcome(taskId, worker, request)
         } finally {
-            resubmitDelaySeconds(outcome)?.let { delaySeconds ->
-                activeRequest(taskId)?.let { stillActive -> submit(stillActive, delaySeconds) }
-            }
-            complete(outcome == WorkerRunOutcome.Completed)
+            window.finish(success = outcome == WorkerRunOutcome.Completed, retryDelaySeconds = resubmitDelaySeconds(outcome))
             logger.debug(TAG, "Task [$taskId] completed with result: $outcome")
         }
     }
@@ -339,10 +329,11 @@ public class IosTaskScheduler(
 
     private companion object {
         private const val TAG = "IosTaskScheduler"
-        private const val INITIAL_DELAY_SECONDS = 300.0
         private const val REQUEST_WAIT_POLLS = 40
         private const val REQUEST_POLL_MS = 250L
     }
 }
+
+internal const val INITIAL_DELAY_SECONDS = 300.0
 
 internal enum class WorkerRunOutcome { Completed, RetryLater, Failed }

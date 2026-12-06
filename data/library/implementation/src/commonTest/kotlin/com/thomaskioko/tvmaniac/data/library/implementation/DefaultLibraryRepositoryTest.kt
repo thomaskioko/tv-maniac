@@ -183,8 +183,8 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should report the rejected follow given the provider does not find a followed show`() = runTest(testDispatcher) {
-        fakeRemoteSource.setAddResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 1)))
+    fun `should report the rejected follow and keep it pending given the provider does not find a followed show`() = runTest(testDispatcher) {
+        fakeRemoteSource.setAddResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 1, notFoundTmdbIds = setOf(TMDB_ID))))
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
 
         fakeSyncObserver.errors.test {
@@ -196,7 +196,110 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             syncError.shouldBeInstanceOf<SyncError.Permanent.NotFound>()
         }
 
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should mark only the accepted follow as synced given the provider does not find one of two followed shows`() = runTest(testDispatcher) {
+        fakeRemoteSource.setAddResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 1, notFoundTmdbIds = setOf(TMDB_ID))))
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+        insertFollowedShow(tmdbId = OTHER_TMDB_ID, pendingAction = PendingAction.UPLOAD, traktId = OTHER_TRAKT_ID)
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingFollowedShows()
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.FollowRejected>().showCount shouldBe 1
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    @Test
+    fun `should keep both follows pending given the provider does not find either followed show`() = runTest(testDispatcher) {
+        fakeRemoteSource.setAddResponse(
+            ApiResponse.Success(WatchlistSyncResult(notFoundCount = 2, notFoundTmdbIds = setOf(TMDB_ID, OTHER_TMDB_ID))),
+        )
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+        insertFollowedShow(tmdbId = OTHER_TMDB_ID, pendingAction = PendingAction.UPLOAD, traktId = OTHER_TRAKT_ID)
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingFollowedShows()
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.FollowRejected>().showCount shouldBe 2
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should mark both follows as synced and report nothing given the provider accepts both followed shows`() = runTest(testDispatcher) {
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+        insertFollowedShow(tmdbId = OTHER_TMDB_ID, pendingAction = PendingAction.UPLOAD, traktId = OTHER_TRAKT_ID)
+
+        fakeSyncObserver.errors.test {
+            repository.syncPendingFollowedShows()
+
+            expectNoEvents()
+        }
+
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+    }
+
+    @Test
+    fun `should send the rejected follow again and download the library at the next sync given the provider does not find it`() =
+        runTest(testDispatcher) {
+            fakeRemoteSource.setAddResponse(ApiResponse.Success(WatchlistSyncResult(notFoundCount = 1, notFoundTmdbIds = setOf(TMDB_ID))))
+            fakeRemoteSource.setLibrary(RemoteLibrary(followedShows = listOf(remoteFollowedShow(OTHER_TMDB_ID)), droppedShows = emptyList()))
+            insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+            repository.syncLibrary(forceRefresh = true)
+
+            fakeRemoteSource.setLibrary(
+                RemoteLibrary(followedShows = listOf(remoteFollowedShow(OTHER_TMDB_ID), remoteFollowedShow(THIRD_TMDB_ID)), droppedShows = emptyList()),
+            )
+            repository.syncLibrary(forceRefresh = true)
+
+            fakeRemoteSource.addedShows().map { shows -> shows.map { it.tmdbId } } shouldBe listOf(listOf(TMDB_ID), listOf(TMDB_ID))
+            followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+            followedShowsDao.entryWithTmdbId(THIRD_TMDB_ID).shouldNotBeNull()
+        }
+
+    @Test
+    fun `should keep the follows pending given the upload request finds the user signed out`() = runTest(testDispatcher) {
+        fakeRemoteSource.setAddResponse(ApiResponse.Unauthenticated)
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+        repository.syncPendingFollowedShows()
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should keep the follows pending given the upload request fails with a server error`() = runTest(testDispatcher) {
+        fakeRemoteSource.setAddResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+        repository.syncPendingFollowedShows()
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should keep the follows pending given the upload request is cancelled`() = runTest(testDispatcher) {
+        val entered = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        activeSource = GatedWatchlistSource(entered = entered, gate = gate, isHoldingRemoval = false, delegate = fakeRemoteSource)
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+
+        val push = launch { repository.syncPendingFollowedShows() }
+        entered.await()
+        push.cancel()
+        push.join()
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
     }
 
     @Test
