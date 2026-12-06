@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.domain.episode
 
 import com.thomaskioko.tvmaniac.core.base.interactor.executeSync
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.tasks.api.BackgroundWorker
 import com.thomaskioko.tvmaniac.core.tasks.api.PeriodicTaskRequest
 import com.thomaskioko.tvmaniac.core.tasks.api.TaskConstraints
@@ -12,6 +13,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class)
@@ -35,7 +37,11 @@ public class PendingUploadsWorker(
             WorkerResult.Retry("Cancelled, will retry")
         } catch (exception: Exception) {
             syncObserver.log(SyncError.BackgroundSyncFailed(WORKER_NAME, exception))
-            WorkerResult.Retry(exception.message ?: "Pending uploads sync failed")
+            if (exception.toSyncError() is NetworkSyncError.Retryable) {
+                WorkerResult.Retry(exception.message ?: "Pending uploads sync failed", exception)
+            } else {
+                WorkerResult.Failure(exception.message ?: "Pending uploads sync failed", exception)
+            }
         }
     }
 
