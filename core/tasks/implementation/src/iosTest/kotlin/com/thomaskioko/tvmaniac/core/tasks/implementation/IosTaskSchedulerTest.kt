@@ -286,7 +286,8 @@ class IosTaskSchedulerTest {
     }
 
     @Test
-    fun `should run the worker and submit nothing given the task stays unknown`() = runTest {
+    fun `should run the worker and submit nothing given the task stays unknown and there is a network`() = runTest {
+        connectionChecker.setConnected(true)
         val worker = UploadingWorker()
 
         val events = runTask(worker)
