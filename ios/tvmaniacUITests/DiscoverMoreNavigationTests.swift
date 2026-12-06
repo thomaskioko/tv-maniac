@@ -47,10 +47,14 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         )
         app.pullToRefresh(in: screen)
 
+        let toast = app.element(DesignComponentTestTags.shared.SNACKBAR_TEST_TAG)
         XCTAssertTrue(
-            app.element(DesignComponentTestTags.shared.SNACKBAR_TEST_TAG)
-                .waitForExistence(timeout: UITestTimeouts.screen),
+            toast.waitForExistence(timeout: UITestTimeouts.screen),
             "The Up Next list never showed the error of the refresh that failed."
+        )
+        XCTAssertTrue(
+            toast.waitUntilHittable(timeout: UITestTimeouts.screen),
+            "The error of the refresh that failed was covered by another view and could not take a tap."
         )
     }
 

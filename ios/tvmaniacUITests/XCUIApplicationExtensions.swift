@@ -155,6 +155,13 @@ extension XCUIApplication {
     }
 }
 
+extension XCUIElement {
+    func waitUntilHittable(timeout: TimeInterval) -> Bool {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
+        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
+    }
+}
+
 enum StubScenario {
     static let unauthenticated = "unauthenticated"
     static let search = "search"

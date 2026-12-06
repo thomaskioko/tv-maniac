@@ -11,16 +11,18 @@ import kotlin.test.Test
 internal class ScenariosTest {
 
     @Test
-    fun `should answer the first activities request and fail the next given the authenticated Trakt scenario`() = runTest {
+    fun `should answer the first activities request and fail each later one given the authenticated Trakt scenario`() = runTest {
         val handler = MockEngineHandler()
         Scenarios.apply(handler, Scenarios.AUTHENTICATED_TRAKT)
         val client = mockClient(handler)
 
         val first = client.get("https://api.trakt.tv/sync/last_activities")
         val second = client.get("https://api.trakt.tv/sync/last_activities")
+        val third = client.get("https://api.trakt.tv/sync/last_activities")
 
         first.status shouldBe HttpStatusCode.OK
-        second.status shouldBe HttpStatusCode.InternalServerError
+        second.status shouldBe HttpStatusCode.Forbidden
+        third.status shouldBe HttpStatusCode.Forbidden
     }
 
     private fun mockClient(handler: MockEngineHandler): HttpClient =
