@@ -13,5 +13,7 @@ public interface SyncObserver {
 
     public suspend fun <T> trackSync(operationId: String, block: suspend () -> T): T
 
+    public fun emit(error: SyncError)
+
     public fun log(error: SyncError)
 }

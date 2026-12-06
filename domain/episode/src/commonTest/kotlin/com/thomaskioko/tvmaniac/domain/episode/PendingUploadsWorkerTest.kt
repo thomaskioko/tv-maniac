@@ -5,6 +5,9 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
@@ -12,11 +15,12 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
+import com.thomaskioko.tvmaniac.syncstate.DefaultSyncObserver
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
-import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -28,8 +32,8 @@ internal class PendingUploadsWorkerTest {
     private val rewatchRepository = FakeRewatchRepository()
     private val userRepository = FakeUserRepository()
     private val accountManager = FakeAccountManager()
-    private val syncObserver = FakeSyncObserver()
     private val logger = FakeLogger()
+    private val syncObserver = DefaultSyncObserver(logger)
     private var providerFeatures = FakeProviderFeatures(supportsLists = true)
 
     private val interactor = SyncPendingUploadsInteractor(
@@ -49,6 +53,15 @@ internal class PendingUploadsWorkerTest {
         syncObserver = syncObserver,
         logger = logger,
     )
+
+    @Test
+    fun `should return the cancellation as the retry cause`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val cause = CancellationException("cancelled")
+        syncRepository.setPendingEpisodesError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
+    }
 
     @Test
     fun `should return Success when user is logged in and sync completes`() = runTest {
@@ -81,22 +94,52 @@ internal class PendingUploadsWorkerTest {
     }
 
     @Test
-    fun `should return Retry when syncPendingEpisodes throws`() = runTest {
+    fun `should return a retry carrying the cause given the episode upload fails with a network error`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
-        val cause = RuntimeException("network down")
+        val cause = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "offline")
         syncRepository.setPendingEpisodesError(cause)
 
-        val result = worker.doWork()
+        val retry = worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
 
-        result.shouldBeInstanceOf<WorkerResult.Retry>()
-        result.message shouldBe "network down"
-        result.cause shouldBe null
+        retry.message shouldBe "offline"
+        retry.cause shouldBe cause
     }
 
     @Test
-    fun `should not log the failure itself given syncPendingEpisodes throws`() = runTest {
+    fun `should return a failure carrying the cause given the episode upload is rejected with a 404`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
-        syncRepository.setPendingEpisodesError(RuntimeException("network down"))
+        val cause = ApiHttpException(code = 404, message = "HTTP 404")
+        syncRepository.setPendingEpisodesError(cause)
+
+        val failure = worker.doWork().shouldBeInstanceOf<WorkerResult.Failure>()
+
+        failure.message shouldBe "HTTP 404"
+        failure.cause shouldBe cause
+    }
+
+    @Test
+    fun `should return a failure given the episode upload throws an error that is not an API error`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val cause = RuntimeException("database locked")
+        syncRepository.setPendingEpisodesError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Failure>().cause shouldBe cause
+    }
+
+    @Test
+    fun `should return a retry carrying the timeout given the episode upload is rejected and a later upload times out`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        syncRepository.setPendingEpisodesError(ApiHttpException(code = 404, message = "HTTP 404"))
+        val timeout = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout, message = "timeout")
+        libraryRepository.setSyncPendingFollowedShowsError(timeout)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe timeout
+    }
+
+    @Test
+    fun `should leave error reporting to the scheduler given an episode upload is rejected`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        syncRepository.setPendingEpisodesError(ApiHttpException(code = 404, message = "HTTP 404"))
 
         worker.doWork()
 
@@ -105,10 +148,12 @@ internal class PendingUploadsWorkerTest {
     }
 
     @Test
-    fun `should retry once and succeed when error cleared between attempts`() = runTest {
+    fun `should succeed on the next upload given the network recovers`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
-        syncRepository.setPendingEpisodesError(RuntimeException("flaky"))
+        syncRepository.setPendingEpisodesError(
+            ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "flaky"),
+        )
         worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
 
         syncRepository.setPendingEpisodesError(null)
@@ -147,17 +192,29 @@ internal class PendingUploadsWorkerTest {
     }
 
     @Test
-    fun `should log BackgroundSyncFailed given syncPendingEpisodes throws`() = runTest {
+    fun `should notify observers given the provider rejects an episode upload`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
-        val cause = RuntimeException("rate limit 429")
+        val cause = ApiHttpException(code = 404, message = "HTTP 404")
         syncRepository.setPendingEpisodesError(cause)
 
         syncObserver.errors.test {
-            worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+            worker.doWork().shouldBeInstanceOf<WorkerResult.Failure>()
             val event = awaitItem()
             event.shouldBeInstanceOf<SyncError.BackgroundSyncFailed>()
             event.operationId shouldBe PendingUploadsWorker.WORKER_NAME
             event.cause shouldBe cause
+        }
+    }
+
+    @Test
+    fun `should notify observers given an episode upload loses its connection`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val cause = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "offline")
+        syncRepository.setPendingEpisodesError(cause)
+
+        syncObserver.errors.test {
+            worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+            awaitItem().shouldBeInstanceOf<SyncError.BackgroundSyncFailed>().cause shouldBe cause
         }
     }
 }

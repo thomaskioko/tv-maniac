@@ -47,8 +47,12 @@ public class FakeSyncObserver : SyncObserver {
         }
     }
 
-    override fun log(error: SyncError) {
+    override fun emit(error: SyncError) {
         mutableErrors.tryEmit(error)
+    }
+
+    override fun log(error: SyncError) {
+        emit(error)
     }
 
     public fun setSyncing(value: Boolean) {
