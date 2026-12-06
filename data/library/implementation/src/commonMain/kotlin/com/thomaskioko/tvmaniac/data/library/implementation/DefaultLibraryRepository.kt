@@ -346,7 +346,7 @@ public class DefaultLibraryRepository(
                         ),
                     )
                 }
-                PendingActionOutcome.BACK_OFF
+                PendingActionOutcome.CONTINUE
             }
             is SyncError.Unknown -> {
                 logger.error(TAG, "$action failed for ${showIds.size} shows: $message")

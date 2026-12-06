@@ -488,6 +488,22 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should keep the follow pending and download the library given Trakt rejects the follow at the account limit`() = runTest(testDispatcher) {
+        insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
+        fakeRemoteSource.setAddResponse(ApiResponse.Error.HttpError(code = 420, errorBody = null, errorMessage = null))
+        fakeRemoteSource.setLibrary(RemoteLibrary(followedShows = listOf(remoteFollowedShow(OTHER_TMDB_ID)), droppedShows = emptyList()))
+
+        fakeSyncObserver.errors.test {
+            repository.syncLibrary(forceRefresh = true)
+
+            awaitItem().shouldBeInstanceOf<SyncStateError.AccountLimitExceeded>()
+        }
+
+        followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+        followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull()
+    }
+
+    @Test
     fun `should send a dropped show added while signed out given the first sync after sign in`() = runTest(testDispatcher) {
         fakeAccountManager.setActiveProvider(null)
         insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
