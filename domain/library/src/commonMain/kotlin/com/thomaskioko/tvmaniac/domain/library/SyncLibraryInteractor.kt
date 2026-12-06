@@ -22,14 +22,19 @@ import com.thomaskioko.tvmaniac.syncactivity.api.model.ActivityType
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @Inject
+@SingleIn(AppScope::class)
 public class SyncLibraryInteractor(
     private val accountManager: AccountManager,
     private val libraryRepository: LibraryRepository,
@@ -48,7 +53,23 @@ public class SyncLibraryInteractor(
     private val logger: Logger,
 ) : Interactor<SyncLibraryInteractor.Param>() {
 
+    private val syncMutex = Mutex()
+
     override suspend fun doWork(params: Param) {
+        if (syncMutex.tryLock()) {
+            try {
+                syncLibrary(params)
+            } finally {
+                syncMutex.unlock()
+            }
+        } else if (params.forceRefresh) {
+            syncMutex.withLock { syncLibrary(params) }
+        } else {
+            syncMutex.withLock { logger.debug(TAG, "Library sync skipped - another sync just ran") }
+        }
+    }
+
+    private suspend fun syncLibrary(params: Param) {
         if (accountManager.getActiveProvider() == null) {
             logger.debug(TAG, "Library sync skipped - no active account")
             return

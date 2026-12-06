@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
@@ -36,6 +37,7 @@ internal class PendingUploadsWorkerTest {
         libraryRepository = libraryRepository,
         listRepository = listRepository,
         rewatchRepository = rewatchRepository,
+        ratingsRepository = FakeRatingsRepository(),
         userRepository = userRepository,
         activeProviderFeatures = { providerFeatures },
         accountManager = accountManager,

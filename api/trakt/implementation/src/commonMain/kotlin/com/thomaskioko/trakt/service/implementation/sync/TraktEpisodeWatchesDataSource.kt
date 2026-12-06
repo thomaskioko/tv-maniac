@@ -2,6 +2,7 @@ package com.thomaskioko.trakt.service.implementation.sync
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeWatchesDataSource
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
@@ -50,7 +51,7 @@ public class TraktEpisodeWatchesDataSource(
                 }
             }
             is ApiResponse.Unauthenticated -> emptyList()
-            is ApiResponse.Error -> emptyList()
+            is ApiResponse.Error -> throw response.toException()
         }
     }
 
@@ -67,9 +68,7 @@ public class TraktEpisodeWatchesDataSource(
                 pageCount = response.pageCount,
             )
             is ApiResponse.Unauthenticated -> WatchedShowsPage(shows = emptyList())
-            is ApiResponse.Error -> throw BulkWatchedShowsFetchException(
-                "Bulk watched-shows fetch failed for page=$page",
-            )
+            is ApiResponse.Error -> throw response.toException()
         }
     }
 
@@ -103,10 +102,10 @@ public class TraktEpisodeWatchesDataSource(
         val sent = entries.filter { it.showId in traktIds }
         if (sent.isEmpty()) return sent
 
-        when (remoteDataSource.addEpisodeWatches(TraktSyncItems(shows = sent.toShowSyncItems(traktIds)))) {
+        when (val response = remoteDataSource.addEpisodeWatches(TraktSyncItems(shows = sent.toShowSyncItems(traktIds)))) {
             is ApiResponse.Success -> Unit
             is ApiResponse.Unauthenticated -> return emptyList()
-            is ApiResponse.Error -> throw Exception("Failed to add episodes to history")
+            is ApiResponse.Error -> throw response.toException()
         }
         return sent
     }
@@ -116,10 +115,10 @@ public class TraktEpisodeWatchesDataSource(
         val sent = entries.filter { it.showId in traktIds }
         if (sent.isEmpty()) return sent
 
-        when (remoteDataSource.removeEpisodeWatches(TraktSyncItems(shows = sent.toShowSyncItems(traktIds)))) {
+        when (val response = remoteDataSource.removeEpisodeWatches(TraktSyncItems(shows = sent.toShowSyncItems(traktIds)))) {
             is ApiResponse.Success -> Unit
             is ApiResponse.Unauthenticated -> return emptyList()
-            is ApiResponse.Error -> throw Exception("Failed to remove episodes from history")
+            is ApiResponse.Error -> throw response.toException()
         }
         return sent
     }
@@ -155,8 +154,6 @@ public class TraktEpisodeWatchesDataSource(
         internal const val UNKNOWN_WATCHED_AT: String = "unknown"
     }
 }
-
-internal class BulkWatchedShowsFetchException(message: String) : Exception(message)
 
 private fun TraktWatchedShowResponse.toBatch(): WatchedShowBatch? {
     val tmdbId = show.ids.tmdb

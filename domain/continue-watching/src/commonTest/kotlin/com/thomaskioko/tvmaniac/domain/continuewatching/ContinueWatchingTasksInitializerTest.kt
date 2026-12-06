@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnection
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.testing.FakeBackgroundTaskScheduler
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
@@ -89,12 +90,14 @@ internal class ContinueWatchingTasksInitializerTest {
     private val pendingLibraryRepository = FakeLibraryRepository()
     private val listRepository = FakeListRepository()
     private val userRepository = FakeUserRepository()
+    private val ratingsRepository = FakeRatingsRepository()
 
     private val syncPendingUploadsInteractor = SyncPendingUploadsInteractor(
         syncRepository = pendingSyncRepository,
         libraryRepository = pendingLibraryRepository,
         listRepository = listRepository,
         rewatchRepository = FakeRewatchRepository(),
+        ratingsRepository = ratingsRepository,
         userRepository = userRepository,
         activeProviderFeatures = { FakeProviderFeatures(supportsLists = true) },
         accountManager = accountManager,
@@ -136,6 +139,7 @@ internal class ContinueWatchingTasksInitializerTest {
 
             pendingSyncRepository.syncPendingCallCount() shouldBe 1
             pendingLibraryRepository.syncPendingFollowedShowsInvocations() shouldBe 1
+            ratingsRepository.hasSentPendingRatings() shouldBe true
             watchedEpisodeSyncRepository.syncAllInvocations() shouldBe listOf(false)
         }
 

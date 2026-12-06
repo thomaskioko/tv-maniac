@@ -4,6 +4,11 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
@@ -33,6 +38,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -637,6 +643,35 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should throw an error that maps to a network error and not count the show as fresh given its episodes fail to download`() = runTest {
+        requestManagerRepository.requestExpired = true
+        recordingDataSource.showWatchesError = ApiNetworkException(
+            kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity,
+            message = "No internet connection",
+        )
+
+        val failure = shouldThrow<Exception> {
+            defaultWatchedEpisodeSyncRepository.syncShowEpisodeWatches(showId = SHOW_ID, forceRefresh = false)
+        }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        requestManagerRepository.upsertCalled shouldBe false
+    }
+
+    @Test
+    fun `should keep the upload pending and throw an error for the 401 given the upload is rejected`() = runTest {
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        recordingDataSource.addError = ApiHttpException(code = 401, message = "HTTP 401")
+
+        val failure = shouldThrow<ApiHttpException> { defaultWatchedEpisodeSyncRepository.syncPendingEpisodes() }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Permanent.AuthenticationFailed>()
+        readRow(seasonNumber = 1L, episodeNumber = 1L)
+            .shouldNotBeNull()
+            .pending_action shouldBe WatchedEpisodeSyncOperation.UPLOAD.value
+    }
+
+    @Test
     fun `should remove a locally-watched episode the provider no longer reports on per-show sync`() = runTest {
         addEpisode(seasonId = 100L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = 555L)
         addEpisode(seasonId = 100L, seasonNumber = 1L, episodeNumber = 2L, episodeTraktId = 556L)
@@ -1129,6 +1164,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
     val getAllWatchedShowsCalls: List<Int> get() = _getAllWatchedShowsCalls.toList()
 
     var addError: Throwable? = null
+    var showWatchesError: Throwable? = null
     var skippedRemoveShowIds: Set<Long> = emptySet()
     var skippedAddShowIds: Set<Long> = emptySet()
     var showWatchesToReturn: List<WatchedEpisodeEntry> = emptyList()
@@ -1157,6 +1193,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
 
     override suspend fun getShowEpisodeWatches(showId: Long): List<WatchedEpisodeEntry> {
         _getShowEpisodeWatchesCalls += showId
+        showWatchesError?.let { throw it }
         return showWatchesToReturn
     }
 

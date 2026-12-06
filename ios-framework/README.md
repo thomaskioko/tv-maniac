@@ -981,6 +981,7 @@ graph TB
   :domain:discover --> :data:upcomingshows:api
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
+  :domain:episode -.-> :core:network-util:api
   :domain:episode --> :core:syncstate:api
   :domain:episode --> :core:tasks:api
   :domain:episode --> :core:util:api
@@ -991,6 +992,7 @@ graph TB
   :domain:episode --> :data:episode:api
   :domain:episode --> :data:library:api
   :domain:episode --> :data:lists:api
+  :domain:episode --> :data:ratings:api
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch

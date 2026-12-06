@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeWatchesDataSource
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
@@ -37,7 +38,7 @@ public class SimklEpisodeWatchesDataSource(
                 WatchedShowsPage(shows = if (page == 1) batches else emptyList(), pageCount = 1)
             }
             is ApiResponse.Unauthenticated -> WatchedShowsPage(shows = emptyList(), pageCount = 1)
-            is ApiResponse.Error -> throw BulkSimklWatchedShowsFetchException("Simkl bulk watched-shows fetch failed")
+            is ApiResponse.Error -> throw response.toException()
         }
     }
 
@@ -46,10 +47,10 @@ public class SimklEpisodeWatchesDataSource(
     override suspend fun addEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> {
         if (entries.isEmpty()) return entries
         val request = SimklSyncHistoryRequest(shows = entries.toSimklHistoryShows())
-        when (syncRemoteDataSource.addWatchedHistory(request)) {
+        when (val response = syncRemoteDataSource.addWatchedHistory(request)) {
             is ApiResponse.Success -> Unit
             is ApiResponse.Unauthenticated -> return emptyList()
-            is ApiResponse.Error -> throw Exception("Simkl: failed to add episode history")
+            is ApiResponse.Error -> throw response.toException()
         }
         return entries
     }
@@ -57,10 +58,10 @@ public class SimklEpisodeWatchesDataSource(
     override suspend fun removeEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> {
         if (entries.isEmpty()) return entries
         val request = SimklSyncHistoryRequest(shows = entries.toSimklHistoryShows())
-        when (syncRemoteDataSource.removeWatchedHistory(request)) {
+        when (val response = syncRemoteDataSource.removeWatchedHistory(request)) {
             is ApiResponse.Success -> Unit
             is ApiResponse.Unauthenticated -> return emptyList()
-            is ApiResponse.Error -> throw Exception("Simkl: failed to remove episode history")
+            is ApiResponse.Error -> throw response.toException()
         }
         return entries
     }
@@ -91,8 +92,6 @@ public class SimklEpisodeWatchesDataSource(
         internal const val PLACEHOLDER_BEFORE_MILLIS: Long = 946_684_800_000L
     }
 }
-
-internal class BulkSimklWatchedShowsFetchException(message: String) : Exception(message)
 
 private fun SimklWatchedShow.toBatch(): WatchedShowBatch {
     val ids = show.ids

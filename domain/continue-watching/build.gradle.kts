@@ -52,6 +52,7 @@ kotlin {
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.library.testing)
                 implementation(projects.data.lists.testing)
+                implementation(projects.data.ratings.testing)
                 implementation(projects.data.requestManager.testing)
                 implementation(projects.data.rewatch.testing)
                 implementation(projects.data.seasondetails.testing)

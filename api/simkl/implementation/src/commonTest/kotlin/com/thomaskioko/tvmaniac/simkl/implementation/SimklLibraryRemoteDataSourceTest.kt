@@ -166,6 +166,36 @@ internal class SimklLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun `should report the tmdb ids of the shows that simkl did not find given add response`() = runTest {
+        syncRemoteDataSource.setAddToListResponse(
+            ApiResponse.Success(
+                addToListResponse(notFoundIds = listOf(SimklShowIds(tmdb = "1396"), SimklShowIds(simkl = 17465))),
+            ),
+        )
+
+        val watchlistResponse = source.addToWatchlist(
+            listOf(
+                WatchlistShowIds(tmdbId = 1396),
+                WatchlistShowIds(tmdbId = 87917, simklId = 17465),
+                WatchlistShowIds(tmdbId = 1399),
+            ),
+        )
+
+        val success = watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>()
+        success.body.notFoundCount shouldBe 2
+        success.body.notFoundTmdbIds shouldBe setOf(1396L, 87917L)
+    }
+
+    @Test
+    fun `should report no tmdb id given simkl finds every show`() = runTest {
+        syncRemoteDataSource.setAddToListResponse(ApiResponse.Success(SimklAddToListResponse()))
+
+        val watchlistResponse = source.addToWatchlist(listOf(WatchlistShowIds(tmdbId = 1396)))
+
+        watchlistResponse.shouldBeInstanceOf<ApiResponse.Success<WatchlistSyncResult>>().body.notFoundTmdbIds shouldBe emptySet()
+    }
+
+    @Test
     fun `should preserve unauthenticated given the add has no session`() = runTest {
         syncRemoteDataSource.setAddToListResponse(ApiResponse.Unauthenticated)
 
@@ -175,10 +205,11 @@ internal class SimklLibraryRemoteDataSourceTest {
     }
 }
 
-private fun addToListResponse(notFound: Int): SimklAddToListResponse = SimklAddToListResponse(
-    notFound = SimklNotFoundBucket(
-        shows = List(notFound) { SimklShowEntry(ids = SimklShowIds(tmdb = it.toString())) },
-    ),
+private fun addToListResponse(notFound: Int): SimklAddToListResponse =
+    addToListResponse(notFoundIds = List(notFound) { SimklShowIds(tmdb = it.toString()) })
+
+private fun addToListResponse(notFoundIds: List<SimklShowIds>): SimklAddToListResponse = SimklAddToListResponse(
+    notFound = SimklNotFoundBucket(shows = notFoundIds.map { SimklShowEntry(ids = it) }),
 )
 
 private fun watchedShow(tmdbId: String, status: String, lastWatchedAt: String? = null): SimklWatchedShow = SimklWatchedShow(

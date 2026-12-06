@@ -50,7 +50,12 @@ public class TraktLibraryRemoteDataSource(
 
     override suspend fun addToWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
         remoteDataSource.addShowsToWatchList(shows.map { it.toTraktShowIds() })
-            .map { WatchlistSyncResult(notFoundCount = it.notFound.shows.size) }
+            .map {
+                WatchlistSyncResult(
+                    notFoundCount = it.notFound.shows.size,
+                    notFoundTmdbIds = it.notFound.shows.mapNotNull { notFound -> shows.tmdbIdOf(notFound.ids) }.toSet(),
+                )
+            }
 
     override suspend fun removeFromWatchlist(shows: List<WatchlistShowIds>): ApiResponse<WatchlistSyncResult> =
         remoteDataSource.removeShowsFromWatchList(shows.map { it.toTraktShowIds() })
@@ -92,6 +97,10 @@ private fun TraktHiddenItemResponse.toRemoteDroppedShow(): RemoteDroppedShow? {
     val tmdbId = show?.ids?.tmdb ?: return null
     return RemoteDroppedShow(tmdbId = tmdbId, droppedAt = Instant.parse(hiddenAt))
 }
+
+private fun List<WatchlistShowIds>.tmdbIdOf(ids: TraktShowIds): Long? = firstOrNull { sent ->
+    sent.tmdbId == ids.tmdbId || (ids.traktId != null && sent.traktId == ids.traktId)
+}?.tmdbId
 
 private fun WatchlistShowIds.toTraktShowIds(): TraktShowIds = when (traktId) {
     null -> TraktShowIds(tmdbId = tmdbId)

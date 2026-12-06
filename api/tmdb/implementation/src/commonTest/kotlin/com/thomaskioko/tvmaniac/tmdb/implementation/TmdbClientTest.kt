@@ -3,10 +3,13 @@ package com.thomaskioko.tvmaniac.tmdb.implementation
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.safeRequest
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -16,6 +19,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.url
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -87,6 +91,22 @@ internal class TmdbClientTest {
         reported shouldContain "HttpRequestTimeoutException"
         reported shouldNotContain accessToken
         reported shouldNotContain "api_key"
+    }
+
+    @Test
+    fun `should return an error with the status code given the server answers with a 404`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = """{"status_code":34,"status_message":"The resource you requested could not be found."}""",
+                status = HttpStatusCode.NotFound,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val response: ApiResponse<TmdbShowDetailsResponse> = client(engine).safeRequest { url("/3/tv/1") }
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<TmdbShowDetailsResponse>>()
+        error.code shouldBe 404
     }
 
     private suspend fun HttpClient.fetchShow(): String =

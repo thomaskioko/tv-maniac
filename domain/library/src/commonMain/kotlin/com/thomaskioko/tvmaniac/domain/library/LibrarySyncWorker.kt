@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.domain.library
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.tasks.api.BackgroundWorker
 import com.thomaskioko.tvmaniac.core.tasks.api.PeriodicTaskRequest
 import com.thomaskioko.tvmaniac.core.tasks.api.TaskConstraints
@@ -44,7 +46,11 @@ public class LibrarySyncWorker(
             logger.debug(TAG, "Library sync cancelled: ${e.message}")
             WorkerResult.Retry("Cancelled, will retry")
         } catch (e: Exception) {
-            WorkerResult.Failure(e.message, e)
+            if (e.toSyncError() is SyncError.Retryable) {
+                WorkerResult.Retry(e.message ?: "Sync failed, will retry")
+            } else {
+                WorkerResult.Failure(e.message, e)
+            }
         }
     }
 
