@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
@@ -37,8 +38,12 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -67,6 +72,7 @@ class SyncLibraryInteractorTest {
     private val activitySyncRepository = FakeActivitySyncRepository()
     private val syncSteps = mutableListOf<String>()
     private var libraryFails: Throwable? = null
+    private var runningLibrarySync: CompletableDeferred<Unit>? = null
     private val showDetailsFailures = mutableMapOf<Long, Throwable>()
     private val showDetailsWithFailures = ShowDetailsFailureRecorder(showDetailsRepository) { showDetailsFailures }
 
@@ -77,6 +83,7 @@ class SyncLibraryInteractorTest {
             activitySyncRepository = activitySyncRepository,
             steps = syncSteps,
             error = { libraryFails },
+            waitUntil = { runningLibrarySync },
         ),
         followedShowsRepository = followedShowsRepository,
         syncActivityInteractor = SyncActivityInteractor(
@@ -119,6 +126,42 @@ class SyncLibraryInteractorTest {
 
         showDetailsRepository.fetchInvocations().map { it.forceRefresh } shouldBe listOf(true)
         seasonDetailsRepository.getSyncedShowIds() shouldBe listOf(7L)
+    }
+
+    @Test
+    fun `should send each request once given two syncs that need no forced refresh start together`() = runTest(testDispatcher) {
+        val libraryDownloadDone = CompletableDeferred<Unit>()
+        runningLibrarySync = libraryDownloadDone
+        val firstSync = launch { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+        val secondSync = launch { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        libraryDownloadDone.complete(Unit)
+        advanceUntilIdle()
+
+        firstSync.isCompleted shouldBe true
+        secondSync.isCompleted shouldBe true
+        syncSteps shouldBe listOf("watched episodes", "library")
+    }
+
+    @Test
+    fun `should run after the running sync given a forced refresh starts during it`() = runTest(testDispatcher) {
+        val libraryDownloadDone = CompletableDeferred<Unit>()
+        runningLibrarySync = libraryDownloadDone
+        val firstSync = launch { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+        val forcedSync = launch { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        syncSteps shouldBe listOf("watched episodes", "library")
+
+        libraryDownloadDone.complete(Unit)
+        advanceUntilIdle()
+
+        firstSync.isCompleted shouldBe true
+        forcedSync.isCompleted shouldBe true
+        syncSteps shouldBe listOf("watched episodes", "library", "watched episodes", "library")
     }
 
     @Test
@@ -391,6 +434,22 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should stop the details requests after the first show given the details request fails with a 503`() = runTest(testDispatcher) {
+        val unavailable = ApiHttpException(code = 503, message = "HTTP 503")
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))
+        showDetailsFailures[1L] = unavailable
+
+        syncObserver.errors.test {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe unavailable
+            expectNoEvents()
+        }
+
+        showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(1L)
+    }
+
+    @Test
     fun `should send the first failure given the details request of a later show is cancelled`() = runTest(testDispatcher) {
         val firstShowError = SyncException(NetworkSyncError.Unknown("first show"))
         val cancellation = CancellationException("cancelled")
@@ -455,10 +514,12 @@ private class LibraryStepRecorder(
     private val activitySyncRepository: ActivitySyncRepository,
     private val steps: MutableList<String>,
     private val error: () -> Throwable?,
+    private val waitUntil: () -> CompletableDeferred<Unit>?,
 ) : LibraryRepository by library {
 
     override suspend fun syncLibrary(forceRefresh: Boolean) {
         steps.add("library")
+        waitUntil()?.await()
         error()?.let { throw it }
         library.syncLibrary(forceRefresh)
         activitySyncRepository.markSyncedTo(ActivitySyncTypes.LIBRARY_WATCHLIST, ActivityType.SHOWS_WATCHLISTED)
