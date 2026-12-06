@@ -36,7 +36,7 @@ public class PendingUploadsWorker(
             logger.debug(TAG, "Pending uploads sync cancelled: ${cancellation.message}")
             WorkerResult.Retry("Cancelled, will retry", cancellation)
         } catch (exception: Exception) {
-            syncObserver.log(SyncError.BackgroundSyncFailed(WORKER_NAME, exception))
+            syncObserver.emit(SyncError.BackgroundSyncFailed(WORKER_NAME, exception))
             if (exception.toSyncError() is NetworkSyncError.Retryable) {
                 WorkerResult.Retry(exception.message ?: "Pending uploads sync failed", exception)
             } else {
