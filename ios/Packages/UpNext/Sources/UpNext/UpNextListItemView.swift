@@ -14,6 +14,8 @@ public struct UpNextListItemView: View {
     let onLongPress: () -> Void
     let onMarkWatchedLongPress: (() -> Void)?
     let isUpdating: Bool
+    let rowTag: String?
+    let watchedButtonTag: String?
 
     private let posterImageUrl: String?
     private let episodeInfoText: String
@@ -25,7 +27,9 @@ public struct UpNextListItemView: View {
         onMarkWatched: @escaping () -> Void,
         onLongPress: @escaping () -> Void = {},
         onMarkWatchedLongPress: (() -> Void)? = nil,
-        isUpdating: Bool = false
+        isUpdating: Bool = false,
+        rowTag: String? = nil,
+        watchedButtonTag: String? = nil
     ) {
         self.episode = episode
         self.onItemClicked = onItemClicked
@@ -34,6 +38,8 @@ public struct UpNextListItemView: View {
         self.onLongPress = onLongPress
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
+        self.rowTag = rowTag
+        self.watchedButtonTag = watchedButtonTag
 
         posterImageUrl = episode.imageUrl
 
@@ -65,6 +71,7 @@ public struct UpNextListItemView: View {
             Haptics.impact(isEnabled: hapticFeedbackEnabled)
             onLongPress()
         }
+        .screenTag(rowTag)
         .padding(.horizontal, theme.spacing.xSmall)
     }
 
@@ -154,6 +161,7 @@ public struct UpNextListItemView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .testTag(watchedButtonTag)
         .disabled(isUpdating)
         .highPriorityGesture(
             LongPressGesture().onEnded { _ in

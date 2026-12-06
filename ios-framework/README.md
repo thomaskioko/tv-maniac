@@ -1253,6 +1253,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :data:popularshows:api
+  :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
   :features:more-shows:presenter --> :data:trendingshows:api
   :features:more-shows:presenter --> :data:upcomingshows:api

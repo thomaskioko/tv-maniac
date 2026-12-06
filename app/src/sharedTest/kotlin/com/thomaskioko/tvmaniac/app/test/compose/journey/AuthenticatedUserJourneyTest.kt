@@ -10,6 +10,7 @@ import org.junit.Test
 internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
+    private val unstartedTraktId = 555555L
     private val pilotEpisodeTraktId = 73640L
     private val secondEpisodeTraktId = 73641L
     private val betterCallSaulTmdbId = 60059L
@@ -77,6 +78,28 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         discoverRobot
             .assertFeaturedPagerDisplayed()
             .assertUpNextCardDisplayed(breakingBadTmdbId)
+
+        discoverRobot.clickUpNextMore()
+
+        upNextRobot
+            .assertUpNextScreenDisplayed()
+            .assertEpisodeDisplayed(breakingBadTmdbId)
+            .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
+            .clickBackButton()
+
+        discoverRobot.assertDiscoverScreenDisplayed()
+
+        discoverRobot.clickStartWatchingMore()
+
+        moreShowsRobot
+            .assertMoreShowsScreenDisplayed()
+            .assertTitleDisplayed("Start Watching")
+            .assertShowCardDisplayed(unstartedTraktId)
+            .pressBack()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .scrollToFeaturedPager()
 
         // Continue tracking and mark season watched
         homeRobot

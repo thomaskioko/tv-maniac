@@ -13,6 +13,7 @@ import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeLongPre
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextAction
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextState
+import com.thomaskioko.tvmaniac.discover.presenter.upnext.UpNextMoreClicked
 import com.thomaskioko.tvmaniac.discover.ui.component.NextEpisodesSection
 import com.thomaskioko.tvmaniac.discover.ui.discoverUpNextContentSuccess
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -44,6 +45,7 @@ internal fun DiscoverUpNextSection(
         onEpisodeClick = { episode ->
             onAction(DiscoverEpisodeLongPressed(showId = episode.showId, episodeId = episode.episodeId))
         },
+        onSeeAllClick = { onAction(UpNextMoreClicked) },
     )
 }
 

@@ -106,7 +106,7 @@ class UpNextScreenshotTest {
     }
 }
 
-private fun sampleEpisodes() = listOf(
+internal fun sampleEpisodes() = listOf(
     UpNextEpisodeUiModel(
         showId = 1,
         showName = "Breaking Bad",

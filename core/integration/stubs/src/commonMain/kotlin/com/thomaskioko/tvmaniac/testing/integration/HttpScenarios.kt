@@ -1,8 +1,10 @@
 package com.thomaskioko.tvmaniac.testing.integration
 
 import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
+import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 
 public const val TEST_PROFILE_SLUG: String = "integration-test-user"
 public const val TEST_TODAY: String = "2026-04-19"
@@ -236,6 +238,16 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         stubShowsFrom(Endpoints.Trakt.UsersMeWatchlistShows.successFixture)
         stubShowsFrom(Endpoints.Trakt.SyncWatchedShows.successFixture)
         stubShowsFrom(Endpoints.Trakt.SyncProgressUpNextNitro.successFixture)
+    }
+
+    public fun stubTraktLastActivitiesFailingAfterFirstRequest() {
+        val endpoint = Endpoints.Trakt.SyncLastActivities
+        var requestCount = 0
+        mockHandler.stub(path = endpoint.path, host = endpoint.host) { _ ->
+            val status = if (requestCount++ == 0) HttpStatusCode.OK else HttpStatusCode.Forbidden
+            val fixture = if (status.isSuccess()) endpoint.successFixture else endpoint.errorFixture
+            respond(content = FixtureLoader.load(fixture), status = status, headers = mockHandler.jsonHeaders)
+        }
     }
 
     public fun stubSimklAuthenticatedEndpoints() {
