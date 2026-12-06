@@ -56,6 +56,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.label_upnext_empty
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
@@ -145,7 +146,7 @@ internal fun UpNextListScreen(
                 navigationIcon = {
                     Image(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
+                        contentDescription = MR.strings.cd_back.resolve(context),
                         colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier
                             .testTag(UpNextTestTags.BACK_BUTTON_TEST_TAG)

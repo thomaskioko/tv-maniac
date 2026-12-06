@@ -238,6 +238,14 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         stubShowsFrom(Endpoints.Trakt.SyncProgressUpNextNitro.successFixture)
     }
 
+    public fun stubTraktLastActivitiesFailingAfterFirstRequest() {
+        val endpoint = Endpoints.Trakt.SyncLastActivities
+        mockHandler.stubSequence(path = endpoint.path, host = endpoint.host) {
+            respondFixture(endpoint.successFixture)
+            respondError(HttpStatusCode.InternalServerError)
+        }
+    }
+
     public fun stubSimklAuthenticatedEndpoints() {
         Endpoints.Simkl.authenticatedEndpoints.forEach { mockHandler.stubEndpoint(it) }
     }

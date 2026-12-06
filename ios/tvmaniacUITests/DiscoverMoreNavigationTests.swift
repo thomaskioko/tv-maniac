@@ -13,11 +13,44 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 
         app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_UP_NEXT)
 
-        app.awaitScreen(UpNextTestTags.shared.SCREEN_TEST_TAG)
+        let screen = app.awaitScreen(UpNextTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            app.staticTexts["Up Next"].waitForExistence(timeout: UITestTimeouts.screen),
+            "The Up Next list never showed its title."
+        )
         XCTAssertTrue(
             app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
                 .waitForExistence(timeout: UITestTimeouts.screen),
             "The Up Next list never showed the episode of the show that the account is watching."
+        )
+
+        app.buttons[UpNextTestTags.shared.BACK_BUTTON_TEST_TAG].tap()
+
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            screen.waitForNonExistence(timeout: UITestTimeouts.screen),
+            "The Up Next list stayed on screen after its back button was tapped."
+        )
+    }
+
+    func test_Discover_UpNextListShowsTheErrorWhenARefreshFails() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_UP_NEXT)
+
+        let screen = app.awaitScreen(UpNextTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+                .waitForExistence(timeout: UITestTimeouts.screen),
+            "The Up Next list never showed the episode of the show that the account is watching."
+        )
+        app.pullToRefresh(in: screen)
+
+        XCTAssertTrue(
+            app.element(DesignComponentTestTags.shared.SNACKBAR_TEST_TAG)
+                .waitForExistence(timeout: UITestTimeouts.screen),
+            "The Up Next list never showed the error of the refresh that failed."
         )
     }
 

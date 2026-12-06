@@ -29,7 +29,6 @@ public struct UpNextView: View {
                     presenter.dispatch(action: UpNextMessageShown(id: message.id))
                 }
             }
-            .toastView(toast: $toast)
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .swipeBackGesture(onSwipe: onBack)
@@ -68,6 +67,7 @@ public struct UpNextView: View {
                         .edgesIgnoringSafeArea(.top)
                 }
             )
+            .toastView(toast: $toast, tag: DesignComponentTestTags.shared.SNACKBAR_TEST_TAG)
             .screenTag(UpNextTestTags.shared.SCREEN_TEST_TAG)
     }
 

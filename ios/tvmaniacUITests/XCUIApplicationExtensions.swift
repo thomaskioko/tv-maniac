@@ -136,6 +136,17 @@ extension XCUIApplication {
         alert.buttons.firstMatch.tap()
     }
 
+    func pullToRefresh(
+        in screen: XCUIElement,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(screen.exists, "There was no screen to pull down.", file: file, line: line)
+        let start = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let end = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        start.press(forDuration: 0.1, thenDragTo: end)
+    }
+
     func dismissNotificationRationaleIfPresent() {
         let dismissButton = element(NotificationRationaleTestTags.shared.DISMISS_BUTTON)
         if dismissButton.waitForExistence(timeout: 5) {

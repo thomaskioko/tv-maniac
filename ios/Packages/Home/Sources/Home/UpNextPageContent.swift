@@ -122,10 +122,11 @@ struct UpNextPageContent: View {
     }
 
     private var emptyView: some View {
-        VStack(spacing: 0) {
+        ScrollView {
             EmptyStateView(
                 title: String(\.label_upnext_empty)
             )
+            .containerRelativeFrame(.vertical)
         }
         .screenTag(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG)
     }

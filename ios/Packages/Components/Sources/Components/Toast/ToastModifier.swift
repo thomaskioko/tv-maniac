@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct ToastModifier: ViewModifier {
     @Binding var toast: Toast?
+    let tag: String?
     @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
     @State private var workItem: DispatchWorkItem?
     @State private var dragOffsetX: CGFloat = 0
@@ -33,6 +34,7 @@ public struct ToastModifier: ViewModifier {
                         dismissToast()
                     }
                 )
+                .testTag(tag)
                 .offset(x: dragOffsetX, y: dragOffsetY)
                 .opacity(1.0 - max(abs(dragOffsetX) / 300.0, abs(dragOffsetY) / 240.0))
                 .highPriorityGesture(
@@ -98,7 +100,7 @@ public struct ToastModifier: ViewModifier {
 }
 
 public extension View {
-    func toastView(toast: Binding<Toast?>) -> some View {
-        modifier(ToastModifier(toast: toast))
+    func toastView(toast: Binding<Toast?>, tag: String? = nil) -> some View {
+        modifier(ToastModifier(toast: toast, tag: tag))
     }
 }
