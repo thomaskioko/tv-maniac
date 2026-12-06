@@ -6,6 +6,9 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
 import com.thomaskioko.tvmaniac.continuewatching.testing.FakeContinueWatchingRepository
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
@@ -82,6 +85,32 @@ class ContinueWatchingSyncWorkerTest {
 
         result.shouldBeInstanceOf<WorkerResult.Failure>()
         (result as WorkerResult.Failure).cause shouldBe cause
+    }
+
+    @Test
+    fun `should return a retry given the sync fails with a network error`() = runTest(testDispatcher) {
+        watchedEpisodeSyncRepository.setSyncAllError(
+            ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "offline"),
+        )
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+    }
+
+    @Test
+    fun `should return a retry given the sync fails with a server error`() = runTest(testDispatcher) {
+        watchedEpisodeSyncRepository.setSyncAllError(ApiHttpException(code = 503, message = "HTTP 503"))
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+    }
+
+    @Test
+    fun `should return a failure given the sync fails with a 401`() = runTest(testDispatcher) {
+        val cause = ApiHttpException(code = 401, message = "HTTP 401")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
+
+        val outcome = worker.doWork()
+
+        outcome.shouldBeInstanceOf<WorkerResult.Failure>().cause shouldBe cause
     }
 
     @Test
