@@ -16,6 +16,8 @@ public class FakeRatingsRepository : RatingsRepository {
     private var syncPendingRatingsError: Throwable? = null
     public var syncUserRatingsCount: Int = 0
         private set
+    public var syncPendingRatingsCount: Int = 0
+        private set
     private val showRatingFlow = MutableStateFlow(
         ShowRating(userRating = null, communityRating = null, communityVotes = null, pendingAction = PendingAction.NOTHING),
     )
@@ -76,6 +78,7 @@ public class FakeRatingsRepository : RatingsRepository {
     }
 
     override suspend fun syncPendingRatings() {
+        syncPendingRatingsCount++
         syncPendingRatingsError?.let { throw it }
     }
 
