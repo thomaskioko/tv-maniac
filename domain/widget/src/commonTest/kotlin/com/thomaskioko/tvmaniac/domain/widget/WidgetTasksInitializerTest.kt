@@ -42,6 +42,16 @@ class WidgetTasksInitializerTest {
     }
 
     @Test
+    fun `should schedule the refresh worker as a processing request given a widget is added`() = runTest(testDispatcher) {
+        val publisher = FakeWidgetPublisher().apply { setInstalled(true) }
+
+        buildInitializer(publisher).init()
+        runCurrent()
+
+        scheduler.getScheduledRequests().single().longRunning shouldBe true
+    }
+
+    @Test
     fun `should cancel the refresh worker given no widget is added`() = runTest(testDispatcher) {
         val publisher = FakeWidgetPublisher().apply { setInstalled(false) }
 

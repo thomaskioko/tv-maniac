@@ -52,6 +52,7 @@ public class WidgetRefreshWorker(
         public val REQUEST: PeriodicTaskRequest = PeriodicTaskRequest(
             id = WORKER_NAME,
             intervalMs = SIX_HOURS_MS,
+            longRunning = true,
         )
     }
 }
