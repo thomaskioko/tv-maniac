@@ -168,6 +168,20 @@ internal class SyncPendingUploadsInteractorTest {
     }
 
     @Test
+    fun `should throw the network error given the episode upload is rejected and the follow upload times out`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        syncRepository.setPendingEpisodesError(ApiHttpException(code = 401, message = "HTTP 401"))
+        val timeout = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout, message = "timeout")
+        libraryRepository.setSyncPendingFollowedShowsError(timeout)
+
+        val thrown = shouldThrow<ApiNetworkException> { interactor.executeSync() }
+
+        thrown shouldBe timeout
+        rewatchRepository.hasSentPendingRewatches() shouldBe false
+        ratingsRepository.hasSentPendingRatings() shouldBe false
+    }
+
+    @Test
     fun `should upload the lists and the ratings given the repeat viewing upload fails with a plain error`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         rewatchRepository.setSyncException(IllegalStateException("repeat viewing upload failed"))

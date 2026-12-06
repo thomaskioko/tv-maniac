@@ -49,8 +49,8 @@ public class SyncPendingUploadsInteractor(
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (exception: Exception) {
+                    if (exception.toSyncError() is SyncError.Retryable) throw exception
                     if (firstFailure == null) firstFailure = exception
-                    if (exception.toSyncError() is SyncError.Retryable) break
                 }
             }
             firstFailure?.let { throw it }
