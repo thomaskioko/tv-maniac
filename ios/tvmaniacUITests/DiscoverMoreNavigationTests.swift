@@ -76,10 +76,16 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 private extension XCUIApplication {
     func tapMore(of rowKey: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = element(DiscoverTestTags.shared.moreButton(rowKey: rowKey))
-        var swipes = 0
-        while !(button.waitForExistence(timeout: UITestTimeouts.shortProbe) && button.isHittable), swipes < 8 {
-            swipeUp()
-            swipes += 1
+        for _ in 0 ..< 8 {
+            let found = button.waitForExistence(timeout: UITestTimeouts.shortProbe)
+            if found, button.isHittable {
+                break
+            }
+
+            let scrollBack = found && button.frame.midY < frame.midY
+            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollBack ? 0.75 : 0.25))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(
             button.exists && button.isHittable,
