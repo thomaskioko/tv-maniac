@@ -1,6 +1,9 @@
 package com.thomaskioko.tvmaniac.simkl.implementation
 
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -8,11 +11,13 @@ import com.thomaskioko.tvmaniac.simkl.api.model.SimklAddHistoryResponse
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklAllItemsResponse
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklRemoveHistoryResponse
 import com.thomaskioko.tvmaniac.simkl.testing.FakeSimklSyncRemoteDataSource
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -67,6 +72,47 @@ internal class SimklEpisodeWatchesDataSourceTest {
         val batches = dataSource.getAllWatchedShows(page = 1, limit = 100).shows
 
         batches.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the history download is offline`() = runTest {
+        fakeRemote.setAllWatchedShows(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> { dataSource.getAllWatchedShows(page = 1, limit = 100) }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a server error given the history download fails with a 503`() = runTest {
+        fakeRemote.setAllWatchedShows(ApiResponse.Error.HttpError(code = 503, errorBody = null, errorMessage = "HTTP 503"))
+
+        val failure = shouldThrow<ApiHttpException> { dataSource.getAllWatchedShows(page = 1, limit = 100) }
+
+        failure.code shouldBe 503
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.ServerError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the upload is offline when entries are added`() = runTest {
+        fakeRemote.setAddHistoryResponse(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> {
+            dataSource.addEpisodeEntries(listOf(watchedEntry(episodeNumber = 1L, watchedAt = Instant.parse("2024-09-01T09:10:11Z"))))
+        }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the upload is offline when entries are removed`() = runTest {
+        fakeRemote.setRemoveHistoryResponse(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> {
+            dataSource.removeEpisodeEntries(listOf(watchedEntry(episodeNumber = 1L, watchedAt = Instant.parse("2024-09-01T09:10:11Z"))))
+        }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
     }
 
     @Test
