@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepositor
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -72,6 +73,14 @@ class ContinueWatchingSyncWorkerTest {
     )
 
     @Test
+    fun `should return the cancellation as the retry cause`() = runTest(testDispatcher) {
+        val cause = CancellationException("cancelled")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
+    }
+
+    @Test
     fun `should return success given the sync completes`() = runTest(testDispatcher) {
         worker.doWork() shouldBe WorkerResult.Success
     }
@@ -89,18 +98,18 @@ class ContinueWatchingSyncWorkerTest {
 
     @Test
     fun `should return a retry given the sync fails with a network error`() = runTest(testDispatcher) {
-        watchedEpisodeSyncRepository.setSyncAllError(
-            ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "offline"),
-        )
+        val cause = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity, message = "offline")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
 
-        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
     }
 
     @Test
     fun `should return a retry given the sync fails with a server error`() = runTest(testDispatcher) {
-        watchedEpisodeSyncRepository.setSyncAllError(ApiHttpException(code = 503, message = "HTTP 503"))
+        val cause = ApiHttpException(code = 503, message = "HTTP 503")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
 
-        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>()
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
     }
 
     @Test
