@@ -24,6 +24,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGProcessingTaskRequest
@@ -58,9 +59,15 @@ public class IosTaskScheduler(
 
     override fun schedulePeriodic(request: PeriodicTaskRequest) {
         ensureRegistered(request.id)
-        lock.withLock { activeRequests[request.id] = request }
+        trackRequest(request)
         submitRequest(request)
     }
+
+    internal fun trackRequest(request: PeriodicTaskRequest) {
+        lock.withLock { activeRequests[request.id] = request }
+    }
+
+    private fun activeRequest(taskId: String): PeriodicTaskRequest? = lock.withLock { activeRequests[taskId] }
 
     override fun scheduleAndExecute(request: PeriodicTaskRequest) {
         schedulePeriodic(request)
@@ -128,19 +135,7 @@ public class IosTaskScheduler(
         logger.debug(TAG, "Registered background task [$taskId]")
     }
 
-    /**
-     * Submits a background task request to the system scheduler.
-     *
-     * @param request the periodic task configuration (id, interval, constraints).
-     * @param delaySeconds the delay before the `earliestBeginDate`:
-     *  - [INITIAL_DELAY_SECONDS] (default): a short 5-minute delay. Used for initial scheduling
-     *    ([schedulePeriodic]), background re-registration ([rescheduleBackgroundTask]) and after a
-     *    run that ended in a retry or waited for a network, so the task becomes eligible soon.
-     *    Without this, every app-open-close cycle would push the begin date forward by the full
-     *    interval (e.g. 6 hours), preventing the task from ever becoming eligible.
-     *  - [PeriodicTaskRequest.intervalMs] in seconds: used only when re-scheduling after a task
-     *    has started ([handleTask]), establishing the real periodic cadence.
-     */
+    // A submission with the full interval at each app open and close would move the begin date forward and the task would never run.
     @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
     private fun submitRequest(request: PeriodicTaskRequest, delaySeconds: Double = INITIAL_DELAY_SECONDS) {
         val earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(delaySeconds)
@@ -190,8 +185,7 @@ public class IosTaskScheduler(
 
     private fun handleTask(bgTask: BGTask?) {
         val taskId = bgTask?.identifier ?: return
-        val request = lock.withLock { activeRequests[taskId] }
-        logger.debug(TAG, "handleTask fired [$taskId] knownRequest=${request != null}")
+        logger.debug(TAG, "handleTask fired [$taskId]")
 
         val worker = workerFactory.createWorker(taskId) ?: run {
             logger.error(TAG, "Received unknown task [$taskId]")
@@ -199,14 +193,10 @@ public class IosTaskScheduler(
             return
         }
 
-        if (request != null) {
-            submitRequest(request, delaySeconds = request.intervalMs / 1000.0)
-        }
-
-        executeWithinWindow(bgTask, worker, request)
+        executeWithinWindow(bgTask, worker)
     }
 
-    private fun executeWithinWindow(bgTask: BGTask, worker: BackgroundWorker, request: PeriodicTaskRequest?) {
+    private fun executeWithinWindow(bgTask: BGTask, worker: BackgroundWorker) {
         val taskId = bgTask.identifier
         logger.debug(TAG, "Starting task [$taskId]")
 
@@ -220,28 +210,61 @@ public class IosTaskScheduler(
 
         bgTask.expirationHandler = {
             logger.debug(TAG, "Task [$taskId] expired, cancelling")
-            completeTask(false)
+            if (!taskCompleted.value) {
+                activeRequest(taskId)?.let { submitRequest(it, delaySeconds = INITIAL_DELAY_SECONDS) }
+                completeTask(false)
+            }
         }
 
         appCoroutineScope.launch {
-            try {
-                val outcome = runWorkerForOutcome(taskId, worker, request)
-                completeTask(outcome == WorkerRunOutcome.Completed)
-                logger.debug(TAG, "Task [$taskId] completed with result: $outcome")
-                val retryDelaySeconds = resubmitDelaySeconds(outcome)
-                if (request != null && retryDelaySeconds != null) {
-                    submitRequest(request, delaySeconds = retryDelaySeconds)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            }
+            runTask(
+                taskId = taskId,
+                worker = worker,
+                submit = { request, delaySeconds ->
+                    if (!taskCompleted.value) submitRequest(request, delaySeconds)
+                },
+                complete = ::completeTask,
+            )
         }
+    }
+
+    internal suspend fun runTask(
+        taskId: String,
+        worker: BackgroundWorker,
+        submit: (PeriodicTaskRequest, Double) -> Unit,
+        complete: (Boolean) -> Unit,
+    ) {
+        var outcome = WorkerRunOutcome.RetryLater
+        try {
+            val request = awaitRequest(taskId)
+            if (request == null) {
+                logger.debug(TAG, "Task [$taskId] is not active, not running it")
+                outcome = WorkerRunOutcome.Failed
+                return
+            }
+            submit(request, request.intervalMs / 1000.0)
+            outcome = runWorkerForOutcome(taskId, worker, request)
+        } finally {
+            resubmitDelaySeconds(outcome)?.let { delaySeconds ->
+                activeRequest(taskId)?.let { stillActive -> submit(stillActive, delaySeconds) }
+            }
+            complete(outcome == WorkerRunOutcome.Completed)
+            logger.debug(TAG, "Task [$taskId] completed with result: $outcome")
+        }
+    }
+
+    private suspend fun awaitRequest(taskId: String): PeriodicTaskRequest? {
+        repeat(REQUEST_WAIT_POLLS) {
+            activeRequest(taskId)?.let { return it }
+            delay(REQUEST_POLL_MS)
+        }
+        return activeRequest(taskId)
     }
 
     internal suspend fun runWorker(
         taskId: String,
         worker: BackgroundWorker,
-        request: PeriodicTaskRequest? = lock.withLock { activeRequests[taskId] },
+        request: PeriodicTaskRequest? = activeRequest(taskId),
     ): Boolean = runWorkerForOutcome(taskId, worker, request) == WorkerRunOutcome.Completed
 
     internal fun resubmitDelaySeconds(outcome: WorkerRunOutcome): Double? =
@@ -250,7 +273,7 @@ public class IosTaskScheduler(
     internal suspend fun runWorkerForOutcome(
         taskId: String,
         worker: BackgroundWorker,
-        request: PeriodicTaskRequest? = lock.withLock { activeRequests[taskId] },
+        request: PeriodicTaskRequest? = activeRequest(taskId),
     ): WorkerRunOutcome {
         if (request?.constraints?.requiresNetwork == true && !internetConnectionChecker.isConnected()) {
             logger.debug(TAG, "Task [$taskId] needs a network and there is none, waiting")
@@ -317,6 +340,8 @@ public class IosTaskScheduler(
     private companion object {
         private const val TAG = "IosTaskScheduler"
         private const val INITIAL_DELAY_SECONDS = 300.0
+        private const val REQUEST_WAIT_POLLS = 40
+        private const val REQUEST_POLL_MS = 250L
     }
 }
 

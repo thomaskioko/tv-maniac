@@ -56,7 +56,7 @@ internal class SyncPendingUploadsInteractorTest {
         libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 1
         rewatchRepository.hasSentPendingRewatches() shouldBe true
         listRepository.syncPendingListsCalls() shouldBe listOf("test-user")
-        ratingsRepository.syncPendingRatingsCount shouldBe 1
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -80,7 +80,7 @@ internal class SyncPendingUploadsInteractorTest {
         interactor.executeSync()
 
         listRepository.syncPendingListsCalls().shouldBeEmpty()
-        ratingsRepository.syncPendingRatingsCount shouldBe 1
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -94,7 +94,7 @@ internal class SyncPendingUploadsInteractorTest {
         libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 0
         rewatchRepository.hasSentPendingRewatches() shouldBe false
         listRepository.syncPendingListsCalls().shouldBeEmpty()
-        ratingsRepository.syncPendingRatingsCount shouldBe 0
+        ratingsRepository.hasSentPendingRatings() shouldBe false
     }
 
     @Test
@@ -121,7 +121,7 @@ internal class SyncPendingUploadsInteractorTest {
         libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 1
         rewatchRepository.hasSentPendingRewatches() shouldBe true
         listRepository.syncPendingListsCalls() shouldBe listOf("test-user")
-        ratingsRepository.syncPendingRatingsCount shouldBe 1
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -136,7 +136,7 @@ internal class SyncPendingUploadsInteractorTest {
         libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 0
         rewatchRepository.hasSentPendingRewatches() shouldBe false
         listRepository.syncPendingListsCalls().shouldBeEmpty()
-        ratingsRepository.syncPendingRatingsCount shouldBe 0
+        ratingsRepository.hasSentPendingRatings() shouldBe false
     }
 
     @Test
@@ -151,7 +151,7 @@ internal class SyncPendingUploadsInteractorTest {
         syncRepository.syncPendingCallCount() shouldBe 1
         rewatchRepository.hasSentPendingRewatches() shouldBe false
         listRepository.syncPendingListsCalls().shouldBeEmpty()
-        ratingsRepository.syncPendingRatingsCount shouldBe 0
+        ratingsRepository.hasSentPendingRatings() shouldBe false
     }
 
     @Test
@@ -164,7 +164,7 @@ internal class SyncPendingUploadsInteractorTest {
         val thrown = shouldThrow<ApiHttpException> { interactor.executeSync() }
 
         thrown shouldBe episodeError
-        ratingsRepository.syncPendingRatingsCount shouldBe 1
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -175,7 +175,7 @@ internal class SyncPendingUploadsInteractorTest {
         shouldThrow<IllegalStateException> { interactor.executeSync() }
 
         listRepository.syncPendingListsCalls() shouldBe listOf("test-user")
-        ratingsRepository.syncPendingRatingsCount shouldBe 1
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -184,10 +184,11 @@ internal class SyncPendingUploadsInteractorTest {
         ratingsRepository.setSyncPendingRatingsError(IllegalStateException("rating upload failed"))
 
         shouldThrow<IllegalStateException> { interactor.executeSync() }
+        ratingsRepository.hasSentPendingRatings() shouldBe false
         ratingsRepository.setSyncPendingRatingsError(null)
         interactor.executeSync()
 
-        ratingsRepository.syncPendingRatingsCount shouldBe 2
+        ratingsRepository.hasSentPendingRatings() shouldBe true
     }
 
     @Test
@@ -198,6 +199,6 @@ internal class SyncPendingUploadsInteractorTest {
         shouldThrow<CancellationException> { interactor.executeSync() }
 
         libraryRepository.syncPendingFollowedShowsInvocations() shouldBe 0
-        ratingsRepository.syncPendingRatingsCount shouldBe 0
+        ratingsRepository.hasSentPendingRatings() shouldBe false
     }
 }

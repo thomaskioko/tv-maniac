@@ -77,7 +77,7 @@ class ContinueWatchingSyncWorkerTest {
     }
 
     @Test
-    fun `should return a failure carrying the cause given the sync throws`() = runTest(testDispatcher) {
+    fun `should return a failure carrying the cause given the sync throws an error that is not an API error`() = runTest(testDispatcher) {
         val cause = RuntimeException("network down")
         watchedEpisodeSyncRepository.setSyncAllError(cause)
 

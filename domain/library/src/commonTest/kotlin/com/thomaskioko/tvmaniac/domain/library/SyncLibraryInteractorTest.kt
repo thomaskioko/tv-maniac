@@ -137,6 +137,9 @@ class SyncLibraryInteractorTest {
         val secondSync = launch { interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = false)) }
         runCurrent()
 
+        firstSync.isCompleted shouldBe false
+        secondSync.isCompleted shouldBe false
+
         libraryDownloadDone.complete(Unit)
         advanceUntilIdle()
 

@@ -178,6 +178,27 @@ class ApiResponseExtensionsTest {
     }
 
     @Test
+    fun `should return an HTTP error with the status code given a 302 that the client does not follow`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "moved",
+                status = HttpStatusCode.Found,
+                headers = headersOf(HttpHeaders.Location, "https://example.com/elsewhere"),
+            )
+        }
+        val client = createClientWithoutValidator(engine)
+
+        val response: ApiResponse<Unit> = client.safeRequest {
+            url { path("test") }
+            method = HttpMethod.Post
+        }
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<Unit>>()
+        error.code shouldBe 302
+        error.errorBody shouldBe "moved"
+    }
+
+    @Test
     fun `should return SerializationError given malformed response body`() = runTest {
         val engine = MockEngine { _ ->
             respond(

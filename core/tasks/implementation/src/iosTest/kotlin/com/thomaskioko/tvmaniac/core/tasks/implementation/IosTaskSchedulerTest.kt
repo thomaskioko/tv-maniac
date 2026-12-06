@@ -11,7 +11,12 @@ import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -199,6 +204,141 @@ class IosTaskSchedulerTest {
         scheduler.resubmitDelaySeconds(WorkerRunOutcome.Completed).shouldBeNull()
         scheduler.resubmitDelaySeconds(WorkerRunOutcome.Failed).shouldBeNull()
     }
+
+    @Test
+    fun `should submit the task again after 300 seconds before it completes given the worker requests a retry`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(RecordingWorker(WorkerResult.Retry("later")))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "submit task-network 300.0", "complete false")
+    }
+
+    @Test
+    fun `should not run the worker and submit the task again after 300 seconds before it completes given there is no network`() = runTest {
+        connectionChecker.setConnected(false)
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(ThrowingWorker(IllegalStateException("uploads failed offline")))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "submit task-network 300.0", "complete false")
+        logger.recordedErrors.size shouldBe 0
+    }
+
+    @Test
+    fun `should submit the task only once with the full interval given the worker succeeds`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(RecordingWorker(WorkerResult.Success))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "complete true")
+    }
+
+    @Test
+    fun `should submit the task only once with the full interval given the worker fails`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(RecordingWorker(WorkerResult.Failure("gone")))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "complete false")
+    }
+
+    @Test
+    fun `should submit the task only once with the full interval given the worker throws`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(ThrowingWorker(IllegalStateException("boom")))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "complete false")
+    }
+
+    @Test
+    fun `should not submit the task again given the task is cancelled while the worker runs`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+
+        val events = runTask(CancellingWorker(scheduler, "task-network"))
+
+        events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "complete false")
+    }
+
+    @Test
+    fun `should submit the task again after 300 seconds before it completes given the coroutine is cancelled`() = runTest {
+        scheduler.trackRequest(NETWORK_REQUEST)
+        val recorder = TaskEventRecorder()
+
+        val run = launch {
+            scheduler.runTask("task-network", HangingWorker, recorder::submit, recorder::complete)
+        }
+        runCurrent()
+        run.cancelAndJoin()
+
+        recorder.events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "submit task-network 300.0", "complete false")
+    }
+
+    @Test
+    fun `should not run the worker and not submit the task given the task stays unknown`() = runTest {
+        val events = runTask(ThrowingWorker(IllegalStateException("must not run")))
+
+        events shouldBe listOf("complete false")
+        logger.recordedErrors.size shouldBe 0
+    }
+
+    @Test
+    fun `should run the worker given the task becomes known while the scheduler waits for it`() = runTest {
+        val recorder = TaskEventRecorder()
+
+        val run = launch {
+            scheduler.runTask("task-network", RecordingWorker(WorkerResult.Success), recorder::submit, recorder::complete)
+        }
+        delay(2_000)
+        scheduler.trackRequest(NETWORK_REQUEST)
+        run.join()
+
+        recorder.events shouldBe listOf("submit task-network $SIX_HOURS_SECONDS", "complete true")
+    }
+
+    @Test
+    fun `should run a worker with no network constraint given there is no network`() = runTest {
+        connectionChecker.setConnected(false)
+        scheduler.trackRequest(LOCAL_REQUEST)
+
+        val events = runTask(RecordingWorker(WorkerResult.Success), taskId = "task-local")
+
+        events shouldBe listOf("submit task-local $SIX_HOURS_SECONDS", "complete true")
+    }
+
+    private suspend fun runTask(worker: BackgroundWorker, taskId: String = "task-network"): List<String> {
+        val recorder = TaskEventRecorder()
+        scheduler.runTask(taskId, worker, recorder::submit, recorder::complete)
+        return recorder.events
+    }
+}
+
+private const val SIX_HOURS_SECONDS = 21_600.0
+
+private class TaskEventRecorder {
+    val events = mutableListOf<String>()
+
+    fun submit(request: PeriodicTaskRequest, delaySeconds: Double) {
+        events += "submit ${request.id} $delaySeconds"
+    }
+
+    fun complete(success: Boolean) {
+        events += "complete $success"
+    }
+}
+
+private class CancellingWorker(private val scheduler: IosTaskScheduler, private val taskId: String) : BackgroundWorker {
+    override val workerName: String = "cancelling"
+    override suspend fun doWork(): WorkerResult {
+        scheduler.cancel(taskId)
+        return WorkerResult.Retry("later")
+    }
+}
+
+private object HangingWorker : BackgroundWorker {
+    override val workerName: String = "hanging"
+    override suspend fun doWork(): WorkerResult = awaitCancellation()
 }
 
 private val NETWORK_REQUEST = PeriodicTaskRequest(

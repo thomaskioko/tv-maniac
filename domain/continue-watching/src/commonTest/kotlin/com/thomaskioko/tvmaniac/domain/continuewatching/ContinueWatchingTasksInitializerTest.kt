@@ -139,7 +139,7 @@ internal class ContinueWatchingTasksInitializerTest {
 
             pendingSyncRepository.syncPendingCallCount() shouldBe 1
             pendingLibraryRepository.syncPendingFollowedShowsInvocations() shouldBe 1
-            ratingsRepository.syncPendingRatingsCount shouldBe 1
+            ratingsRepository.hasSentPendingRatings() shouldBe true
             watchedEpisodeSyncRepository.syncAllInvocations() shouldBe listOf(false)
         }
 

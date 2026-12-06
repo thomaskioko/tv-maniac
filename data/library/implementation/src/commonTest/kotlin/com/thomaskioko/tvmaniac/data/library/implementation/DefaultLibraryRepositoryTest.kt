@@ -464,7 +464,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         }
 
     @Test
-    fun `should keep the dropped show and skip the library pull given the dropped upload fails`() = runTest(testDispatcher) {
+    fun `should keep the dropped show and skip the library pull given the dropped upload fails with a server error`() = runTest(testDispatcher) {
         insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
         fakeRemoteSource.setAddDroppedResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
         fakeRemoteSource.setLibrary(RemoteLibrary(followedShows = listOf(remoteFollowedShow(OTHER_TMDB_ID)), droppedShows = emptyList()))
@@ -476,7 +476,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the dropped show and skip the library pull given the dropped removal fails`() = runTest(testDispatcher) {
+    fun `should keep the dropped show and skip the library pull given the dropped removal fails with a server error`() = runTest(testDispatcher) {
         insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.DELETE)
         fakeRemoteSource.setRemoveDroppedResponse(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
         fakeRemoteSource.setLibrary(RemoteLibrary(followedShows = listOf(remoteFollowedShow(OTHER_TMDB_ID)), droppedShows = emptyList()))

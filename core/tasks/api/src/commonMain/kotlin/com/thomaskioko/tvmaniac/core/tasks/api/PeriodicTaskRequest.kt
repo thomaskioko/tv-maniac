@@ -18,9 +18,10 @@ package com.thomaskioko.tvmaniac.core.tasks.api
  *
  * @property id Unique task identifier. Must match the [BackgroundWorker.workerName]
  *   of the worker that should execute this request.
- * @property intervalMs Minimum interval between executions in milliseconds.
+ * @property intervalMs Interval between executions in milliseconds.
  *   The OS may defer execution beyond this interval based on system conditions.
- *   On Android, WorkManager enforces a 15-minute minimum.
+ *   On Android, WorkManager enforces a 15-minute minimum. On iOS, a run that ends in
+ *   [WorkerResult.Retry] runs again after 300 seconds.
  * @property constraints Optional constraints that must be satisfied before
  *   the OS triggers execution.
  * @property longRunning When `true`, requests extended execution time from the OS.
