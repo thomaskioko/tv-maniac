@@ -26,6 +26,7 @@ import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -79,6 +80,14 @@ class LibrarySyncWorkerTest {
         accountManager = lazyOf(accountManager),
         logger = logger,
     )
+
+    @Test
+    fun `should return the cancellation as the retry cause`() = runTest(testDispatcher) {
+        val cause = CancellationException("cancelled")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
+    }
 
     @Test
     fun `should return success given the sync completes`() = runTest(testDispatcher) {

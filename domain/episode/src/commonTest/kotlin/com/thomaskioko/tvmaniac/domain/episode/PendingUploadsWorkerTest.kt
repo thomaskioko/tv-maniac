@@ -20,6 +20,7 @@ import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -52,6 +53,15 @@ internal class PendingUploadsWorkerTest {
         syncObserver = syncObserver,
         logger = logger,
     )
+
+    @Test
+    fun `should return the cancellation as the retry cause`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val cause = CancellationException("cancelled")
+        syncRepository.setPendingEpisodesError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
+    }
 
     @Test
     fun `should return Success when user is logged in and sync completes`() = runTest {

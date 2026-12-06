@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepositor
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -70,6 +71,14 @@ class ContinueWatchingSyncWorkerTest {
         nitroFlag = FakeFeatureFlag(initial = false),
         logger = logger,
     )
+
+    @Test
+    fun `should return the cancellation as the retry cause`() = runTest(testDispatcher) {
+        val cause = CancellationException("cancelled")
+        watchedEpisodeSyncRepository.setSyncAllError(cause)
+
+        worker.doWork().shouldBeInstanceOf<WorkerResult.Retry>().cause shouldBe cause
+    }
 
     @Test
     fun `should return success given the sync completes`() = runTest(testDispatcher) {
