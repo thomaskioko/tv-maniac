@@ -49,7 +49,7 @@ public class ContinueWatchingSyncWorker(
             WorkerResult.Retry("Cancelled, will retry")
         } catch (e: Exception) {
             if (e.toSyncError() is SyncError.Retryable) {
-                WorkerResult.Retry(e.message ?: "Sync failed, will retry")
+                WorkerResult.Retry(e.message ?: "Sync failed, will retry", e)
             } else {
                 WorkerResult.Failure(e.message, e)
             }
