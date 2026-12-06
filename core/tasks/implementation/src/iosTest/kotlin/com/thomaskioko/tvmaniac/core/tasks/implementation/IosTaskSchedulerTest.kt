@@ -1,10 +1,14 @@
 package com.thomaskioko.tvmaniac.core.tasks.implementation
 
+import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.api.BackgroundWorker
+import com.thomaskioko.tvmaniac.core.tasks.api.PeriodicTaskRequest
+import com.thomaskioko.tvmaniac.core.tasks.api.TaskConstraints
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerFactory
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerResult
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.TestScope
@@ -14,9 +18,11 @@ import kotlin.test.Test
 class IosTaskSchedulerTest {
 
     private val logger = FakeLogger()
+    private val connectionChecker = FakeInternetConnectionChecker()
     private val scheduler = IosTaskScheduler(
         workerFactory = EmptyWorkerFactory,
         appCoroutineScope = TestScope(),
+        internetConnectionChecker = connectionChecker,
         logger = logger,
     )
 
@@ -109,7 +115,99 @@ class IosTaskSchedulerTest {
         scheduler.runWorker("task-failure", RecordingWorker(WorkerResult.Retry("later", cause)))
         logger.recordedWarnings.last().keys[CrashReportKeys.ATTEMPT] shouldBe "1"
     }
+
+    @Test
+    fun `should not run the worker and report no error given the task needs a network and there is none`() = runTest {
+        connectionChecker.setConnected(false)
+        val worker = ThrowingWorker(IllegalStateException("uploads failed offline"))
+
+        val outcome = scheduler.runWorkerForOutcome("task-network", worker, NETWORK_REQUEST)
+
+        outcome shouldBe WorkerRunOutcome.RetryLater
+        logger.recordedErrors.size shouldBe 0
+        logger.recordedWarnings.size shouldBe 0
+        logger.breadcrumbs.size shouldBe 0
+    }
+
+    @Test
+    fun `should leave the changes pending given the task needs a network and there is none`() = runTest {
+        connectionChecker.setConnected(false)
+        val worker = UploadingWorker()
+
+        scheduler.runWorker("task-network", worker, NETWORK_REQUEST)
+
+        worker.pendingChanges shouldBe 3
+    }
+
+    @Test
+    fun `should run the worker given the task needs a network and there is one`() = runTest {
+        val worker = UploadingWorker()
+
+        val outcome = scheduler.runWorkerForOutcome("task-network", worker, NETWORK_REQUEST)
+
+        outcome shouldBe WorkerRunOutcome.Completed
+        worker.pendingChanges shouldBe 0
+    }
+
+    @Test
+    fun `should run the worker given the task needs no network and there is none`() = runTest {
+        connectionChecker.setConnected(false)
+        val worker = UploadingWorker()
+
+        val outcome = scheduler.runWorkerForOutcome("task-local", worker, LOCAL_REQUEST)
+
+        outcome shouldBe WorkerRunOutcome.Completed
+        worker.pendingChanges shouldBe 0
+    }
+
+    @Test
+    fun `should not count the run as an attempt given the task waits for a network`() = runTest {
+        val cause = IllegalStateException("later")
+        connectionChecker.setConnected(false)
+        scheduler.runWorkerForOutcome("task-attempts", RecordingWorker(WorkerResult.Retry("later", cause)), NETWORK_REQUEST)
+        connectionChecker.setConnected(true)
+
+        scheduler.runWorkerForOutcome("task-attempts", RecordingWorker(WorkerResult.Retry("later", cause)), NETWORK_REQUEST)
+
+        logger.recordedWarnings.single().keys[CrashReportKeys.ATTEMPT] shouldBe "1"
+    }
+
+    @Test
+    fun `should retry later given the worker requests a retry`() = runTest {
+        val outcome = scheduler.runWorkerForOutcome("task-retry", RecordingWorker(WorkerResult.Retry("later")), LOCAL_REQUEST)
+
+        outcome shouldBe WorkerRunOutcome.RetryLater
+    }
+
+    @Test
+    fun `should not retry later given the worker fails or throws or succeeds`() = runTest {
+        scheduler.runWorkerForOutcome("task-failure", RecordingWorker(WorkerResult.Failure("gone")), LOCAL_REQUEST) shouldBe
+            WorkerRunOutcome.Failed
+        scheduler.runWorkerForOutcome("task-threw", ThrowingWorker(IllegalStateException("boom")), LOCAL_REQUEST) shouldBe
+            WorkerRunOutcome.Failed
+        scheduler.runWorkerForOutcome("task-success", RecordingWorker(WorkerResult.Success), LOCAL_REQUEST) shouldBe
+            WorkerRunOutcome.Completed
+    }
+
+    @Test
+    fun `should submit the task again after 300 seconds given the run ends in a retry`() {
+        scheduler.resubmitDelaySeconds(WorkerRunOutcome.RetryLater) shouldBe 300.0
+    }
+
+    @Test
+    fun `should keep the full interval given the run does not end in a retry`() {
+        scheduler.resubmitDelaySeconds(WorkerRunOutcome.Completed).shouldBeNull()
+        scheduler.resubmitDelaySeconds(WorkerRunOutcome.Failed).shouldBeNull()
+    }
 }
+
+private val NETWORK_REQUEST = PeriodicTaskRequest(
+    id = "task-network",
+    intervalMs = 6L * 60 * 60 * 1000,
+    constraints = TaskConstraints(requiresNetwork = true),
+)
+
+private val LOCAL_REQUEST = PeriodicTaskRequest(id = "task-local", intervalMs = 6L * 60 * 60 * 1000)
 
 private object EmptyWorkerFactory : WorkerFactory {
     override val workerNames: Set<String> = emptySet()
@@ -119,6 +217,16 @@ private object EmptyWorkerFactory : WorkerFactory {
 private class RecordingWorker(private val result: WorkerResult) : BackgroundWorker {
     override val workerName: String = "recording"
     override suspend fun doWork(): WorkerResult = result
+}
+
+private class UploadingWorker : BackgroundWorker {
+    var pendingChanges: Int = 3
+        private set
+    override val workerName: String = "uploading"
+    override suspend fun doWork(): WorkerResult {
+        pendingChanges = 0
+        return WorkerResult.Success
+    }
 }
 
 private class ThrowingWorker(private val error: Throwable) : BackgroundWorker {
