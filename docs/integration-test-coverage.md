@@ -1,6 +1,6 @@
 # Tv Maniac integration test coverage
 
-Use the [feature map](feature-map.md) to look up user flows. This companion lists, for each feature, the Android flow and journey tests and the iOS UI tests that drive it, at `754c21dc0dac`. `None` means you drive the flow on a device. Each row describes assertions in the source; run the test for results on a particular build.
+Use the [feature map](feature-map.md) to look up user flows. This companion lists, for each feature, the Android flow and journey tests and the iOS UI tests that cover it, at `754c21dc0dac`. `None` means you run the flow on a device by hand. Each row describes assertions in the source; run the test for results on a particular build.
 
 ## Discovery
 

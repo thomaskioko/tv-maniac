@@ -73,4 +73,4 @@ Open Settings from Profile unless the flow starts at a system surface.
 
 **Debug builds.** Tap the version in Profile → Settings → Info six times to open the debug menu. It exposes account simulation, feature flags, sync triggers, notification diagnostics and test errors. [Debug controls](../features/debug) · [Feature flags](../features/feature-flags)
 
-[Integration test coverage](integration-test-coverage.md) lists the tests that drive each feature. App revision surveyed: `754c21dc0dac`.
+[Integration test coverage](integration-test-coverage.md) lists the integration tests for each feature. App revision surveyed: `754c21dc0dac`.
