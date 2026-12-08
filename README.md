@@ -22,6 +22,8 @@
 >
 > This is my playground for learning Kotlin Multiplatform. With that said, I'm sure it's filled with bugs crawling everywhere, and I'm probably doing a couple of things wrong. So a lot is changing, but that shouldn't stop you from checking it out.
 
+Find a screen or action in the [Tv Maniac feature map](docs/feature-map.md).
+
 ## Install
 
 Download the latest APK from [GitHub Releases](https://github.com/thomaskioko/tv-maniac/releases).

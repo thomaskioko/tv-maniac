@@ -1,0 +1,76 @@
+# Tv Maniac feature map
+
+Use the task names to find a route from Discover, Progress, My Shows or Profile, the main tabs on Android and iOS. Labels are the English strings the app shows.
+
+[Discovery](#discovery) · [Tracking and progress](#tracking-and-progress) · [Accounts and lists](#accounts-and-lists) · [Settings and system entry points](#settings-and-system-entry-points)
+
+## Discovery
+
+| Feature | User flow |
+|---|---|
+| Browse featured shows | In Discover, swipe the featured carousel and tap a title to open its details. Back returns to Discover. |
+| Explore a collection | In Discover, tap More beside Trending Today, Upcoming, Popular or Top Rated. Tap a poster in the collection to open that show. |
+| Browse Up Next or Start Watching | In Discover, tap More beside Up Next or Start Watching to open that list. Select a card to see the episode or show. These rows depend on tracking data. |
+| Search by title | Tap Search in Discover, enter a title and select a result to open the show. Return to Search to reuse or clear recent searches. |
+| Browse a genre | In Discover, open Search and choose a genre to see its shows. Under Category, choose Popular, Trending, Top Rated or Most Watched to change the list, then tap a poster to open details. |
+| Find cast, streaming providers and similar shows | Open a show poster to see its synopsis, cast, genres and Where To Watch providers. Select a similar show to open its details. Providers vary by title and region. |
+| Watch trailers | In Show Details, select a trailer. On Android the Trailers screen opens with the player and More Trailers. On iOS the trailer plays in Show Details; tap the Trailers title to open the Trailers screen. |
+| Explore a season | Tap a season in Show Details to see its episodes and artwork. Tap the season image to open the gallery. |
+
+## Tracking and progress
+
+| Feature | User flow |
+|---|---|
+| Track a show | In Show Details, tap Track. The action changes to Stop Tracking, and the show appears in My Shows. |
+| Stop tracking a show | In Show Details, tap Stop Tracking. The show leaves Continue Watching and existing episode watch history is kept. |
+| Organize My Shows | Switch between Continue Watching and Start Watching. On Continue Watching, search, sort or change the layout to change which cards appear and how they are arranged. Pull to refresh. |
+| Start a planned show | Open My Shows → Start Watching. Tap a planned title to open its show details. |
+| Advance an episode | Open Progress → Up Next and mark an episode watched. The progress count advances and the next episode appears when available. Tap the episode row to open its season. |
+| Sort Up Next | In Progress → Up Next, open the sort control and choose Last Watched or Air Date. The episode order changes. |
+| Open episode actions | Tap an Up Next card in Discover, press and hold an episode in Progress → Up Next, or tap an episode in Season Details. The sheet offers watched state, rating, unfollowing, and links to the show and season. |
+| Mark earlier episodes watched | Mark a later episode or season watched in Season Details. In Mark Previous Episodes? or Mark Previous Seasons?, choose Mark All or Just This One. |
+| Unmark an episode or season | Tap the watched control of a watched episode, or the season watch action, and confirm Mark Episode as Unwatched? or Mark as unwatched. The watched totals go down. |
+| Record a watch date | Press and hold the watched control beside an episode in Season Details for a tracked show, or in Progress → Up Next. In the date picker, choose Just now, Release date, Other date… or Unknown date. The episode is marked watched with that choice. |
+| Mark a season or an entire show watched | Use the watch action in Season Details, or Show Details → More → Mark show as watched. Confirm the scope and watch date when prompted. The watched totals update. |
+| Rewatch a show | With multiple plays enabled, open More on an eligible followed show and choose Watch again to start the rewatch confirmation. |
+| Rate a show, season or episode | Open the rating sheet from the show, season or episode. Choose a score to save it. Reopen the sheet to change or clear the rating. |
+| Catch up after going offline | With a connected account, mark an episode watched offline. Progress updates locally and syncs to the provider after reconnection. A No Internet Connection! banner shows while offline and Back Online! after. |
+| See upcoming air dates | Open Progress → Calendar and change the week to see its scheduled episodes. Signed out, it shows Login to Trakt to see your calendar. Calendar is a Premium feature. |
+
+## Accounts and lists
+
+| Feature | User flow |
+|---|---|
+| Sign in to Trakt or Simkl | In Profile, choose a provider and complete sign-in. The app returns to the connected profile. Simkl appears only when its feature flag is on. |
+| Sign out of an account | Profile → Settings → Account. Select the connected account and confirm logout. Profile returns to its signed-out state. |
+| Change sync provider | With both providers available, open Account settings and select the provider to use. Resolve the pending-changes prompt if it appears. |
+| See your watch totals | Open Profile to see Shows Watched, Episodes Watched and Watch Time, the Recently Watched and Favorites rows, and the In Progress or Completed filter. |
+| Browse your lists | Profile → Lists → View. Select a list to open its shows. |
+| Add a show to a list | Show Details → Add To List. Select an existing list, or choose Create a List, enter its name and select the new list. A local list also works when signed out. |
+| Remove a show from a list | In Profile, open the list and press and hold a show. On iOS, choose Remove in the context menu. Confirm removal. The show disappears from that list. |
+| Rename a list | Profile → open the list → List options (the ⋯ icon) → Rename. Enter the new name and save. The list title changes. |
+| Delete a list | Profile → open the list → List options (the ⋯ icon) → Delete list. Confirm Delete to remove the list. Its shows stay in the library. |
+| Inspect watch history | Open Profile → Statistics to see watch history and breakdowns. Select a show to open its details. A free account sees a locked state when premium gating is on. |
+
+## Settings and system entry points
+
+Open Settings from Profile unless the flow starts at a system surface.
+
+| Feature | User flow |
+|---|---|
+| Change theme or image quality | Profile → Settings → Appearance. Select a theme or image quality. The app keeps the selection when you return. Custom themes are a Premium feature. |
+| Customize layout and posters | Profile → Settings → Layout. Change the season order, Hide Spoilers, choose Discover sections, adjust font size, set Poster style or turn Haptic feedback on or off. Return to the affected screen to see the change. |
+| Change tracking or trailer preferences | Profile → Settings → Behavior. Set Special Seasons, Custom watch date, Quick Rate, multiple plays, Sync & Update and Trailers. |
+| Receive episode notifications | Profile → Settings → Notifications → Episode Notifications. Choose Enable Notifications in the prompt, then allow the system permission. Tapping an episode notification opens the show. Episode Notifications is a Premium feature. |
+| Change crash reporting or open the privacy policy | Profile → Settings → Privacy. Change crash reporting or select Privacy Policy to open the policy. |
+| Find the app version and acknowledgements | Profile → Settings → Info for the version and Source Code. Open Licenses & Attribution for data sources and acknowledgements. |
+| Save a backup | Profile → Settings → Backup & restore → Save a backup, or Back up now when automatic backup is on. Choose a destination when prompted. The app reports Backup saved after writing the file. Backup is a Premium feature. |
+| Restore a backup | Profile → Settings → Backup & restore → Restore a backup. Choose a file and confirm Restore. With a connected account, the confirmation offers Restore locally or a restore that also syncs with the provider. The app shows a summary when the restore finishes. |
+| Schedule automatic backups | Profile → Settings → Backup & restore. Enable Automatic backup and select the interval under How often. Use Backup location and File name to choose where scheduled copies are saved. |
+| See progress on the home screen | Add the Up Next or Next Episode widget from the system widget picker. It shows tracked episodes. iOS offers small, medium and large sizes. Change its look in Profile → Settings → Widget appearance. |
+| Open the app from a link | Follow a `tvmaniac://show` or `tvmaniac://episode` link from outside the app to open that show or episode, on Android and iOS. Account sign-in returns to the app through `tvmaniac://auth/trakt` or `tvmaniac://auth/simkl`. |
+| Inspect gated features | With premium gating enabled and a free account, open Calendar, Statistics, a locked My Shows layout, Episode Notifications, custom themes or Backup to see the locked state or the Premium prompt. |
+
+**Debug builds.** Tap the version in Profile → Settings → Info six times to open the debug menu. It exposes account simulation, feature flags, sync triggers, notification diagnostics and test errors. [Debug controls](../features/debug) · [Feature flags](../features/feature-flags)
+
+[Integration test coverage](integration-test-coverage.md) lists the tests that drive each feature. App revision surveyed: `754c21dc0dac`.
