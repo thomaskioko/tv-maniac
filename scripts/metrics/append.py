@@ -2,8 +2,8 @@
 import argparse
 import csv
 import json
+import math
 import os
-import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -22,9 +22,12 @@ def git(*args, cwd=None, check=True):
 
 def number(text):
     try:
-        return int(text)
+        value = int(text)
     except ValueError:
-        return float(text)
+        value = float(text)
+    if not math.isfinite(value):
+        sys.exit(f"Not a finite number: {text}")
+    return value
 
 
 def stdin_entries(event, commit):
@@ -33,6 +36,8 @@ def stdin_entries(event, commit):
         if line.strip():
             metric, value = line.rsplit(",", 1)
             values[metric] = number(value)
+    if not values:
+        sys.exit("No metric lines on stdin")
     return [{"date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": commit, "event": event, "values": values}]
 
 
@@ -89,6 +94,11 @@ def main():
     open_checkout(args.remote, args.checkout)
     target = args.checkout / args.file
     existing = json.loads(target.read_text()) if target.exists() else []
+    if imported:
+        known = {(entry["date"], entry["commit"]) for entry in existing}
+        added = [entry for entry in added if (entry["date"], entry["commit"]) not in known]
+        if not added:
+            return
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(added + existing if imported else existing + added, indent=2) + "\n")
     git("add", args.file, cwd=args.checkout)

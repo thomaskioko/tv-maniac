@@ -37,10 +37,23 @@ class AppendTest(unittest.TestCase):
         git(self.work, "remote", "add", "origin", str(self.bare))
         git(self.work, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "start")
 
-    def append(self, *args, lines=""):
+    def append(self, *args, lines="", check=True):
         return subprocess.run(
-            [sys.executable, str(SCRIPT), *args], cwd=self.work, input=lines, check=True, capture_output=True, text=True
+            [sys.executable, str(SCRIPT), *args], cwd=self.work, input=lines, check=check, capture_output=True, text=True
         )
+
+    def sheet_file(self):
+        sheet = self.work / "sheet.csv"
+        runs = [("2026-11-02T04:30:00Z", "sha2", 210), ("2026-11-01T04:30:00Z", "sha1", 110)]
+        with sheet.open("w", newline="") as handle:
+            writer = csv.writer(handle, quoting=csv.QUOTE_ALL)
+            for date, commit, base in runs:
+                for index, metric in enumerate(["section/__text", "section/__data", "bridge/symbols"]):
+                    writer.writerow([date, commit, "schedule", metric, base + index])
+        return sheet
+
+    def remote_branches(self):
+        return git(self.bare, "branch", "--list", "metrics")
 
     def record(self, event, commit, lines):
         self.append(FILE, "--event", event, "--commit", commit, lines=lines)
@@ -86,13 +99,7 @@ class AppendTest(unittest.TestCase):
 
     def test_should_write_the_sheet_runs_before_the_existing_entries_given_a_sheet_import(self):
         self.record("schedule", "existing", "section/__text,300\n")
-        sheet = self.work / "sheet.csv"
-        runs = [("2026-11-02T04:30:00Z", "sha2", 210), ("2026-11-01T04:30:00Z", "sha1", 110)]
-        with sheet.open("w", newline="") as handle:
-            writer = csv.writer(handle, quoting=csv.QUOTE_ALL)
-            for date, commit, base in runs:
-                for index, metric in enumerate(["section/__text", "section/__data", "bridge/symbols"]):
-                    writer.writerow([date, commit, "schedule", metric, base + index])
+        sheet = self.sheet_file()
 
         self.append(FILE, "--import-sheet-csv", str(sheet))
 
@@ -102,6 +109,30 @@ class AppendTest(unittest.TestCase):
         self.assertEqual(entries[0]["event"], "schedule")
         self.assertEqual(entries[0]["values"], {"section/__text": 110, "section/__data": 111, "bridge/symbols": 112})
         self.assertEqual(entries[1]["values"], {"section/__text": 210, "section/__data": 211, "bridge/symbols": 212})
+
+    def test_should_push_nothing_given_a_value_that_is_not_a_finite_number(self):
+        for value in ["nan", "inf", "-inf", "1e999"]:
+            with self.subTest(value=value):
+                result = self.append(FILE, "--event", "schedule", "--commit", "abc", lines=f"framework,{value}\n", check=False)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.remote_branches(), "")
+
+    def test_should_push_nothing_given_no_metric_lines(self):
+        result = self.append(FILE, "--event", "schedule", "--commit", "abc", lines="", check=False)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.remote_branches(), "")
+
+    def test_should_add_no_commit_given_a_sheet_import_that_was_already_made(self):
+        sheet = self.sheet_file()
+        self.append(FILE, "--import-sheet-csv", str(sheet))
+        commits = git(self.bare, "rev-list", "--count", "metrics")
+
+        self.append(FILE, "--import-sheet-csv", str(sheet))
+
+        self.assertEqual(git(self.bare, "rev-list", "--count", "metrics"), commits)
+        self.assertEqual([entry["commit"] for entry in self.branch_file()], ["sha1", "sha2"])
 
 
 if __name__ == "__main__":

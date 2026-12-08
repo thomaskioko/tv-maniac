@@ -24,6 +24,7 @@ jobs:
     concurrency:
       group: metrics
       cancel-in-progress: false
+      queue: max
 
     permissions:
       contents: write
@@ -96,8 +97,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" --silent; then
+          if output="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" 2>&1)"; then
             gh workflow run metrics-site.yml --ref main
+          elif [[ "$output" == *"HTTP 404"* ]]; then
+            echo "metrics-site.yml is not on main yet"
+          else
+            echo "$output"
+            exit 1
           fi
 
       - name: Open a pull request with the new profile

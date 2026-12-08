@@ -34,6 +34,7 @@ jobs:
         concurrency:
             group: metrics
             cancel-in-progress: false
+            queue: max
         permissions:
             contents: write
             actions: write
@@ -101,11 +102,16 @@ jobs:
                     python3 scripts/metrics/append.py size/ios-modules.json --import-sheet-csv sheet-modules.csv
 
             -   name: 🌐 Start the metrics site build
-                if: ${{ steps.record.outcome == 'success' || steps.import.outcome == 'success' }}
+                if: ${{ !cancelled() && (steps.record.outcome == 'success' || steps.import.outcome == 'success') }}
                 shell: bash
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: |
-                    if gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" --silent; then
+                    if output="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" 2>&1)"; then
                       gh workflow run metrics-site.yml --ref main
+                    elif [[ "$output" == *"HTTP 404"* ]]; then
+                      echo "metrics-site.yml is not on main yet"
+                    else
+                      echo "$output"
+                      exit 1
                     fi
