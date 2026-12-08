@@ -21,9 +21,15 @@ jobs:
     name: "Generate Baseline Profiles"
     runs-on: ubuntu-latest
 
+    concurrency:
+      group: metrics
+      cancel-in-progress: false
+      queue: max
+
     permissions:
       contents: write
       pull-requests: write
+      actions: write
 
     timeout-minutes: 60
 
@@ -67,10 +73,36 @@ jobs:
           profile=app/src/main/generated/baselineProfiles/baseline-prof.txt
           old_rules=$(git show "HEAD:$profile" | wc -l)
           new_rules=$(wc -l < "$profile")
-          echo "summary=The baseline profile has $new_rules rules. On main, it has $old_rules rules." >> "$GITHUB_OUTPUT"
+          {
+            echo "old_rules=$old_rules"
+            echo "new_rules=$new_rules"
+            echo "summary=The baseline profile has $new_rules rules. On main, it has $old_rules rules."
+          } >> "$GITHUB_OUTPUT"
           echo "The baseline profile has $new_rules rules. On main, it has $old_rules rules." >> "$GITHUB_STEP_SUMMARY"
           if (( new_rules * 100 < old_rules * 90 )); then
             echo "::error::The new baseline profile has $new_rules rules, more than 10% fewer than the $old_rules rules on main."
+            exit 1
+          fi
+
+      - name: Record the rule count on the metrics branch
+        id: record-rules
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          EVENT: ${{ github.event_name }}
+          NEW_RULES: ${{ steps.profile-size.outputs.new_rules }}
+        run: echo "rules,$NEW_RULES" | python3 scripts/metrics/append.py performance/baseline-profile.json --event "$EVENT" --commit "$GITHUB_SHA"
+
+      - name: Start the metrics site build
+        if: ${{ steps.record-rules.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if output="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" 2>&1)"; then
+            gh workflow run metrics-site.yml --ref main
+          elif [[ "$output" == *"HTTP 404"* ]]; then
+            echo "metrics-site.yml is not on main yet"
+          else
+            echo "$output"
             exit 1
           fi
 
