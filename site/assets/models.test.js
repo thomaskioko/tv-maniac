@@ -1,0 +1,193 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink } from './models.js';
+
+const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
+  date,
+  runId,
+  attempt: 1,
+  conclusion,
+  startedAt: `${date}T10:00:00Z`,
+  completedAt: `${date}T10:10:00Z`,
+  queuedSeconds: 10,
+  durationSeconds,
+});
+
+const ci = {
+  generated: '2026-12-08T10:00:00Z',
+  jobs: [
+    { name: 'removed-job', attempts: [attempt('2026-11-30', 1, 100)] },
+    { name: 'lint', attempts: [attempt('2026-10-01', 1, 100), attempt('2026-12-08', 2, 200)] },
+    { name: 'spotless', attempts: [attempt('2026-12-08', 2, 60, 'failure')] },
+  ],
+};
+
+const points = (values, name) =>
+  values.map((value, i) => ({ date: `2026-12-0${i + 1}`, commit: `c${i}`, value }));
+
+const size = {
+  generated: '2026-12-08T10:00:00Z',
+  series: {
+    'size/ios-framework.json': {
+      'section/__text': points([100e6, 110e6]),
+      'section/__data': points([10e6, 10e6]),
+      'bridge/symbols': points([1000, 1100]),
+    },
+    'size/ios-modules.json': {
+      'module/presenter/discover': points([4e6, 5e6]),
+      'module/unattributed': points([6e6, 6e6]),
+    },
+  },
+};
+
+test('should hide Play vitals and Stability given no preview flag', () => {
+  const labels = visibleMenu(false).map((item) => item.label);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'App size', 'CI']);
+});
+
+test('should show Play vitals and Stability given the preview flag', () => {
+  const labels = visibleMenu(true).map((item) => item.label);
+  assert.ok(labels.includes('Play vitals'));
+  assert.ok(labels.includes('Stability'));
+});
+
+test('should list only the jobs of the latest run given a ci file with a removed job', () => {
+  const model = ciModel(ci, 84, null);
+  assert.deepEqual(model.rows.map((row) => row.name).sort(), ['lint', 'spotless']);
+});
+
+test('should chart the job with the longest median given no selection', () => {
+  assert.equal(ciModel(ci, 84, null).selected, 'lint');
+  assert.equal(ciModel(ci, 84, 'spotless').selected, 'spotless');
+});
+
+test('should measure each job over the range given a 4 week range', () => {
+  const lint = ciModel(ci, 28, null).rows.find((row) => row.name === 'lint');
+  assert.equal(lint.runs, 1);
+  assert.equal(lint.median, 200);
+  assert.equal(ciModel(ci, 84, null).rows.find((row) => row.name === 'lint').runs, 2);
+});
+
+test('should give an empty model given a ci file with no jobs', () => {
+  const model = ciModel({ generated: '2026-12-08T10:00:00Z', jobs: [] }, 84, null);
+  assert.deepEqual(model.rows, []);
+  assert.equal(model.selected, null);
+  assert.equal(model.empty, true);
+});
+
+test('should sum the sections into the framework size given a size file', () => {
+  const model = sizeModel(size, 84);
+  assert.equal(model.chart.at(-1).total, 120e6);
+  assert.equal(model.chart.at(-1).text, 110e6);
+});
+
+test('should rank modules by size with their share given a size file', () => {
+  const rows = sizeModel(size, 84).modules;
+  assert.deepEqual(rows.map((row) => row.name), ['unattributed', 'presenter/discover']);
+  assert.equal(rows[1].share, 5 / 11);
+});
+
+test('should name the largest attributed module given a size file', () => {
+  const tile = sizeModel(size, 84).tiles.at(-1);
+  assert.equal(tile.value, 'presenter/discover');
+});
+
+test('should list a worse number on the overview given a size that grew by 5 percent or more', () => {
+  const model = overviewModel({ overview: { generated: size.generated }, size, ci }, 84);
+  assert.ok(model.attention.some((row) => row.label === 'iOS framework'));
+});
+
+const emptyFiles = { overview: { generated: size.generated }, size: { generated: size.generated, series: {} }, ci: { generated: size.generated, jobs: [] } };
+
+test('should give dash tiles and no chart given a size file with no points', () => {
+  const model = sizeModel(emptyFiles.size, 84);
+  assert.deepEqual(model.chart, []);
+  assert.deepEqual(model.tiles.map((t) => t.value), ['–', '–', '–', '–']);
+});
+
+test('should give no groups and no attention given no size points and no jobs', () => {
+  const model = overviewModel(emptyFiles, 84);
+  assert.deepEqual(model.groups, []);
+  assert.deepEqual(model.attention, []);
+});
+
+test('should give the success rate and run count of every attempt in the range given a ci file with a removed job', () => {
+  const tiles = ciModel(ci, 28, null).tiles;
+  const rate = tiles.find((t) => t.label === 'Success rate, all jobs');
+  const runs = tiles.find((t) => t.label === 'Runs on main');
+  assert.equal(rate.value, '66.7%');
+  assert.equal(rate.changeText, '3 job runs');
+  assert.equal(runs.value, '2');
+});
+
+test('should label the overview tiles in order given a size file and a ci file', () => {
+  const groups = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups;
+  assert.deepEqual(groups.map((g) => g.name), ['App size', 'CI']);
+  assert.deepEqual(groups[0].tiles.map((t) => t.label), ['iOS framework', '__text section', 'Objective-C bridge symbols']);
+  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint, median', 'spotless, median']);
+});
+
+test('should link each overview CI tile to its job given a ci file', () => {
+  const tiles = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups[1].tiles;
+  assert.deepEqual(tiles.map((t) => t.href), ['ci.html?job=lint', 'ci.html?job=spotless']);
+});
+
+test('should show the latest daily median and its change given daily medians of 10, 10 and 50 seconds', () => {
+  const rising = {
+    generated: '2026-12-03T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-12-01', 1, 10), attempt('2026-12-02', 2, 10), attempt('2026-12-03', 3, 50)] }],
+  };
+  const tile = overviewModel({ overview: { generated: rising.generated }, size: emptyFiles.size, ci: rising }, 84).groups[0].tiles[0];
+  assert.equal(tile.value, '50 s');
+  assert.equal(tile.changeText, '+400.0%');
+});
+
+test('should hide a tile with no data given no preview flag and show it given the preview flag', () => {
+  const partial = { generated: size.generated, series: { 'size/ios-framework.json': { 'section/__text': points([100e6, 110e6]) } } };
+  const tiles = sizeModel(partial, 84).tiles;
+  assert.deepEqual(visibleTiles(tiles, false).map((t) => t.label), ['Framework binary', '__text section']);
+  assert.equal(visibleTiles(tiles, true).length, 4);
+  const overview = (preview) => overviewModel({ overview: { generated: size.generated }, size: partial, ci: emptyFiles.ci }, 84, preview).groups[0].tiles;
+  assert.deepEqual(overview(false).map((t) => t.label), ['iOS framework', '__text section']);
+  assert.equal(overview(true).length, 3);
+});
+
+test('should link a menu entry only when its page exists given the preview flag', () => {
+  const linked = Object.fromEntries(visibleMenu(true).filter((item) => item.label).map((item) => [item.label, item.linked]));
+  assert.equal(linked['Overview'], true);
+  assert.equal(linked['Android'], true);
+  assert.equal(linked['Play vitals'], false);
+  assert.equal(linked['Build times'], false);
+});
+
+test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
+  const queued = { ...attempt('2026-12-08', 101, 0), conclusion: null };
+  const mixed = {
+    generated: '2026-12-08T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-12-08', 100, 200), queued] }],
+  };
+  const tiles = ciModel(mixed, 28, null).tiles;
+  assert.equal(tiles.find((t) => t.label === 'Runs on main').value, '2');
+  assert.equal(tiles.find((t) => t.label === 'Success rate, all jobs').changeText, '1 job runs');
+  assert.equal(tiles.find((t) => t.label === 'Success rate, all jobs').value, '100.0%');
+});
+
+test('should hide every CI tile given no attempt in the range', () => {
+  const tiles = ciModel(ci, 28, null).tiles;
+  const outside = ciModel({ generated: ci.generated, jobs: [{ name: 'lint', attempts: [attempt('2026-10-01', 1, 100)] }] }, 28, null).tiles;
+  assert.equal(tiles.length, 4);
+  assert.deepEqual(visibleTiles(outside, false), []);
+  assert.equal(visibleTiles(outside, true).length, 4);
+});
+
+test('should keep the job and the range in a link given a CI link with a job', () => {
+  assert.equal(pageLink('ci.html?job=lint', { preview: false, range: '12w' }), 'ci.html?range=12w&job=lint');
+});
+
+test('should keep the hash in a link given a size link with an anchor', () => {
+  assert.equal(pageLink('size.html#android', { preview: false, range: '4w' }), 'size.html?range=4w#android');
+});
+
+test('should carry the preview flag in a link given the preview flag', () => {
+  assert.equal(pageLink('index.html', { preview: true, range: '1y' }), 'index.html?preview=1&range=1y');
+});

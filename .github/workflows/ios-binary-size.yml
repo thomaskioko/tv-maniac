@@ -9,10 +9,6 @@ on:
                 description: Record this run's measurements on the metrics branch
                 type: boolean
                 default: false
-            import_sheet:
-                description: Copy the rows of the size sheet to the metrics branch
-                type: boolean
-                default: false
 
 env:
     XCODE_VERSION: 26.5
@@ -25,7 +21,6 @@ env:
     SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
     SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
     SIMKL_REDIRECT_URI: ${{ secrets.SIMKL_REDIRECT_URI }}
-    SHEET_SECRETS_PRESENT: ${{ secrets.GCP_SA_KEY != '' && secrets.GSHEET_ID != '' }}
 
 jobs:
     measure:
@@ -76,33 +71,8 @@ jobs:
                     ./scripts/ios-framework-size.sh --csv | python3 scripts/metrics/append.py size/ios-framework.json --event "$EVENT" --commit "$GITHUB_SHA"
                     python3 scripts/ios-framework-size-analysis.py --csv | python3 scripts/metrics/append.py size/ios-modules.json --event "$EVENT" --commit "$GITHUB_SHA"
 
-            -   name: 🔐 Authenticate for the size sheet
-                id: sheet-auth
-                if: ${{ inputs.import_sheet && env.SHEET_SECRETS_PRESENT == 'true' }}
-                uses: google-github-actions/auth@v3
-                with:
-                    credentials_json: ${{ secrets.GCP_SA_KEY }}
-                    token_format: access_token
-                    access_token_scopes: https://www.googleapis.com/auth/spreadsheets
-
-            -   name: 📥 Import the size sheet rows
-                id: import
-                if: ${{ inputs.import_sheet }}
-                shell: bash
-                env:
-                    ACCESS_TOKEN: ${{ steps.sheet-auth.outputs.access_token }}
-                    SHEET_ID: ${{ secrets.GSHEET_ID }}
-                run: |
-                    curl -sSf -H "Authorization: Bearer $ACCESS_TOKEN" \
-                      "https://sheets.googleapis.com/v4/spreadsheets/$SHEET_ID/values/A:E?valueRenderOption=UNFORMATTED_VALUE" > sheet.json
-                    rows='.values[] | select(.[0] | tostring | test("^[0-9]{4}-"))'
-                    jq -r "$rows | select(.[3] | startswith(\"module/\") | not) | @csv" sheet.json > sheet-framework.csv
-                    jq -r "$rows | select(.[3] | startswith(\"module/\")) | @csv" sheet.json > sheet-modules.csv
-                    python3 scripts/metrics/append.py size/ios-framework.json --import-sheet-csv sheet-framework.csv
-                    python3 scripts/metrics/append.py size/ios-modules.json --import-sheet-csv sheet-modules.csv
-
             -   name: 🌐 Start the metrics site build
-                if: ${{ !cancelled() && (steps.record.outcome == 'success' || steps.import.outcome == 'success') }}
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
                 shell: bash
                 env:
                     GH_TOKEN: ${{ github.token }}

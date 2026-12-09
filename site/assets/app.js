@@ -1,0 +1,407 @@
+import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
+import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
+import { RANGES } from './series.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, formatMB, formatPercent, formatDuration } from './models.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const root = document.documentElement;
+const params = new URLSearchParams(location.search);
+const preview = params.get('preview') === '1';
+const pageKey = document.body.dataset.page;
+const state = {
+  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES[1],
+  job: params.get('job'),
+};
+
+const storedTheme = localStorage.getItem('theme');
+if (storedTheme) root.dataset.theme = storedTheme;
+const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'class') el.className = value;
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value);
+  }
+  el.append(...kids.flat(Infinity).filter((kid) => kid !== null && kid !== undefined && kid !== false));
+  return el;
+};
+
+const svgIcon = (path) => {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  const p = document.createElementNS(SVG, 'path');
+  p.setAttribute('d', path);
+  svg.append(p);
+  return svg;
+};
+
+const MOON = 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z';
+const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 100-10 5 5 0 000 10z';
+
+const query = (extra = {}) => {
+  const q = new URLSearchParams();
+  if (preview) q.set('preview', '1');
+  q.set('range', state.range.id);
+  for (const [key, value] of Object.entries(extra)) if (value) q.set(key, value);
+  return `?${q}`;
+};
+
+const link = (href) => pageLink(href, { preview, range: state.range.id });
+
+const spark = (points) => {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 28');
+  svg.setAttribute('width', '120');
+  svg.setAttribute('height', '28');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'spark');
+  if (points.length > 1) {
+    const values = points.map((p) => p.value);
+    const lo = Math.min(...values);
+    const span = Math.max(...values) - lo || 1;
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', values.map((v, i) => `${i ? 'L' : 'M'}${(2 + i * (116 / (values.length - 1))).toFixed(1)} ${(24 - ((v - lo) / span) * 20).toFixed(1)}`).join(' '));
+    svg.append(path);
+  }
+  return svg;
+};
+
+const formatDate = d3.utcFormat('%-d %b %Y');
+
+function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
+  const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
+  if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
+  const width = 1000;
+  const height = 330;
+  const margin = { top: 20, bottom: 50, left: 76, right: 16 };
+  const series = [a, b].filter(Boolean);
+  const plot = Plot.plot({
+    width,
+    height,
+    marginTop: margin.top,
+    marginBottom: margin.bottom,
+    marginLeft: margin.left,
+    marginRight: margin.right,
+    ariaLabel: label,
+    x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: 7, tickFormat: d3.utcFormat('%-d %b') },
+    y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
+    marks: [
+      ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
+      data.length <= 60 ? Plot.dot(data, { x: 't', y: a.value, r: 3, className: 'dots-a' }) : null,
+    ].filter(Boolean),
+  });
+  const xs = plot.scale('x');
+  const ys = plot.scale('y');
+  const px = data.map((row) => xs.apply(row.t));
+  const nearest = d3.bisector((x) => x).center;
+  const svg = d3.select(plot);
+  const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', height - margin.bottom).style('display', 'none');
+  const dots = series.map((s, i) => svg.append('circle').attr('class', i ? 'dot-b' : 'dot-a').attr('r', 5).style('display', 'none'));
+  const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
+  const box = h('div', { class: 'chart-box' }, plot, tip);
+  svg.on('pointermove', (event) => {
+    const [x] = d3.pointer(event, plot);
+    const i = nearest(px, x);
+    const row = data[i];
+    guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+    series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
+    tip.replaceChildren(
+      h('div', { class: 'when' }, formatDate(row.t)),
+      ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
+      ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
+    );
+    tip.hidden = false;
+    tip.style.left = `${(px[i] / width) * 100}%`;
+    tip.style.transform = px[i] > 680 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)';
+  });
+  svg.on('pointerleave', () => {
+    guide.style('display', 'none');
+    dots.forEach((dot) => dot.style('display', 'none'));
+    tip.hidden = true;
+  });
+  const legend = h(
+    'div',
+    { class: 'legend' },
+    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${i ? 'b' : 'a'}`, 'aria-hidden': 'true' }), s.label)),
+  );
+  return h('div', {}, box, legend);
+}
+
+const tileCard = (t) =>
+  h(
+    'div',
+    { class: 'card tile' },
+    h('div', { class: 'muted' }, t.label),
+    h('div', { class: `num value${t.compact ? ' compact' : ''}` }, t.value),
+    h('div', { class: `change ${t.tone}` }, t.points.length > 1 ? `${t.changeText} in range` : t.changeText),
+  );
+
+const heading = (title, subtitle) =>
+  h(
+    'div',
+    { class: 'head' },
+    h('div', {}, h('h1', {}, title), h('div', { class: 'muted' }, subtitle)),
+    h(
+      'div',
+      { class: 'range', role: 'group', 'aria-label': 'Date range' },
+      RANGES.map((r) =>
+        h(
+          'button',
+          {
+            class: 'seg',
+            'aria-pressed': String(r === state.range),
+            onclick: () => {
+              state.range = r;
+              history.replaceState(null, '', query({ job: state.job }));
+              render();
+            },
+          },
+          r.label,
+        ),
+      ),
+    ),
+  );
+
+function overviewPage(files) {
+  const model = overviewModel(files, state.range.days, preview);
+  return [
+    heading(PAGES.overview.title, PAGES.overview.subtitle),
+    model.groups.length ? null : h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No metric has data yet.'),
+    ...model.groups.map((group) =>
+      h(
+        'section',
+        { class: 'group' },
+        h('div', { class: 'group-head' }, h('h2', {}, group.name), h('a', { href: link(group.href) }, `Open ${group.name} ›`)),
+        h(
+          'div',
+          { class: 'group-tiles' },
+          group.tiles.map((t) =>
+            h(
+              'a',
+              { class: 'card tile', href: link(t.href) },
+              h('div', { class: 'muted' }, t.label),
+              h('div', { class: 'tile-body' }, h('div', {}, h('div', { class: 'num value' }, t.value), h('div', { class: `num change ${t.tone}` }, t.changeText)), spark(t.points)),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h(
+      'section',
+      { class: 'card panel flush', style: 'margin-top:28px' },
+      h('div', { class: 'panel-head' }, h('h2', {}, `Worse by 5% or more in ${state.range.label}`)),
+      model.attention.length
+        ? model.attention.map((row) =>
+            h(
+              'a',
+              { class: 'row cols-attention', href: link(row.href) },
+              h('span', {}, h('span', { style: 'font-weight:500' }, row.label), h('span', { class: 'muted' }, ` · ${row.group}`)),
+              h('span', { class: 'num r' }, row.value),
+              h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.changeText),
+              h('span', { class: 'muted', 'aria-hidden': 'true' }, '›'),
+            ),
+          )
+        : h('div', { class: 'empty' }, 'Nothing got worse by 5% or more.'),
+    ),
+  ];
+}
+
+function sizePage(files) {
+  const model = sizeModel(files.size, state.range.days);
+  const rows = model.chart.map((row) => ({
+    ...row,
+    extra: [['Commit', row.commit.slice(0, 7)]],
+  }));
+  return [
+    heading(PAGES.size.title, PAGES.size.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    h(
+      'section',
+      { class: 'card panel chart' },
+      h('h2', {}, 'iOS framework size'),
+      h('div', { class: 'muted' }, 'Size of the framework binary and of its __text section, by day.'),
+      lineChart({
+        rows,
+        a: { label: 'Framework binary', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
+        b: { label: '__text section', value: (r) => (r.text === null ? null : r.text / 1e6), format: (r) => (r.text === null ? '–' : formatMB(r.text)) },
+        yLabel: 'Size (MB)',
+        yFormat: (v) => v.toFixed(1),
+        label: 'iOS framework size over time',
+      }),
+    ),
+    h(
+      'section',
+      { class: 'card panel flush' },
+      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes of each module in the framework, from the symbol table.')),
+      h(
+        'div',
+        { class: 'scroll' },
+        h(
+          'div',
+          { class: 'table' },
+          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share of bridge bytes'), h('span', { class: 'r' }, 'Change'), h('span', {}, `Trend, ${state.range.label}`)),
+          model.modules.map((m) =>
+            h(
+              'div',
+              { class: 'row cols-size' },
+              h('span', { class: 'num' }, m.name),
+              h('span', { class: 'num r' }, formatMB(m.value)),
+              h('span', { class: 'num r muted' }, `${(m.share * 100).toFixed(1)}%`),
+              h('span', { class: `num r ${m.tone}`, style: 'font-weight:500' }, formatPercent(m.change)),
+              spark(m.points),
+            ),
+          ),
+        ),
+      ),
+      model.modules.length ? null : h('div', { class: 'empty' }, 'No module sizes in this range.'),
+    ),
+    preview
+      ? h('section', { class: 'card panel', id: 'android' }, h('h2', {}, 'Android download and install size'), h('div', { class: 'muted' }, 'No data yet. This card shows once a workflow records the APK and AAB sizes.'))
+      : null,
+  ];
+}
+
+function ciPage(files) {
+  const model = ciModel(files.ci, state.range.days, state.job);
+  const selected = model.rows.find((row) => row.name === model.selected);
+  const rows = selected
+    ? selected.daily.map((d) => ({
+        date: d.date,
+        median: d.median,
+        p90: d.p90,
+        extra: [
+          ['Runs', String(d.runs)],
+          ['Failed', String(d.failed), d.failed ? 'worse' : ''],
+        ],
+      }))
+    : [];
+  return [
+    heading(PAGES.ci.title, PAGES.ci.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    model.empty
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet. The build reads them from the GitHub Actions API with a token.')
+      : [
+          h(
+            'section',
+            { class: 'card panel chart' },
+            h('h2', {}, `${model.selected}: time to finish`),
+            h('div', { class: 'muted' }, "Median and P90 of the job's run time on main, by day. Select a job in the table to chart it."),
+            lineChart({
+              rows,
+              a: { label: 'Median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
+              b: { label: 'P90', value: (r) => (r.p90 === null ? null : r.p90 / 60), format: (r) => formatDuration(r.p90) },
+              yLabel: 'Run time (min)',
+              yFormat: (v) => v.toFixed(1),
+              zero: true,
+              label: `${model.selected}: time to finish over time`,
+            }),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, `${state.range.label} on main, jobs of the latest run. Select a row to chart the job.`)),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table', style: 'min-width:760px' },
+                h('div', { class: 'row head-row cols-ci' }, ...['Job', 'Median', 'P90', 'Wait', 'Success', 'Reruns'].map((c, i) => h('span', { class: i ? 'r' : '' }, c)), h('span', {}, `Median, ${state.range.label}`)),
+                model.rows.map((row) =>
+                  h(
+                    'button',
+                    {
+                      class: 'row cols-ci',
+                      'aria-pressed': String(row.name === model.selected),
+                      onclick: () => {
+                        state.job = row.name;
+                        history.replaceState(null, '', query({ job: row.name }));
+                        render();
+                      },
+                    },
+                    h('span', { class: 'num job-name' }, row.name),
+                    h('span', { class: 'num r' }, formatDuration(row.median)),
+                    h('span', { class: 'num r muted' }, formatDuration(row.p90)),
+                    h('span', { class: 'num r muted' }, formatDuration(row.wait)),
+                    h('span', { class: `num r ${row.successRate !== null && row.successRate < 95 ? 'worse' : ''}` }, row.successRate === null ? '–' : `${row.successRate.toFixed(1)}%`),
+                    h('span', { class: 'num r' }, String(row.reruns)),
+                    spark(row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median }))),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+  ];
+}
+
+const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage };
+
+const themeButton = h('button', { class: 'icon' });
+
+const paintThemeButton = () => {
+  themeButton.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+  themeButton.replaceChildren(svgIcon(isDark() ? SUN : MOON));
+};
+
+themeButton.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  root.dataset.theme = next;
+  localStorage.setItem('theme', next);
+  paintThemeButton();
+});
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!localStorage.getItem('theme')) paintThemeButton();
+});
+
+paintThemeButton();
+
+function shell(content) {
+  const items = visibleMenu(preview).map((item) =>
+    item.section
+      ? h('div', { class: 'nav-heading' }, item.section)
+      : item.linked
+        ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.label)
+        : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, item.label),
+  );
+  return h(
+    'div',
+    {},
+    h('div', { class: 'topbar' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, 'TM'), h('div', { class: 'brand' }, 'TvManiac'), h('div', { class: 'muted' }, 'Metrics'), h('div', { class: 'spacer' }), themeButton),
+    h('div', { class: 'layout' }, h('nav', { class: 'nav', 'aria-label': 'Sections' }, items), h('main', {}, content)),
+  );
+}
+
+let files = {};
+
+function render() {
+  document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
+}
+
+async function load() {
+  const names = PAGES[pageKey].files;
+  const loaded = await Promise.all(
+    names.map(async (name) => {
+      const response = await fetch(`data/${name}`);
+      if (!response.ok) throw new Error(`data/${name} answered ${response.status}`);
+      return [name.replace('.json', ''), await response.json()];
+    }),
+  );
+  return Object.fromEntries(loaded);
+}
+
+try {
+  files = await load();
+  render();
+} catch (error) {
+  document.getElementById('app').replaceChildren(shell(h('p', { class: 'failure' }, `The metrics did not load. ${error.message}`)));
+}
