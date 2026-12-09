@@ -334,7 +334,11 @@ function ciPage(files) {
           ['Successful, timed', String(d.passed)],
           ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
         ],
-        note: d.lowSample ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.` : null,
+        note: d.carriedFrom
+          ? `No runs on this day: shows the runs of ${formatDate(new Date(d.carriedFrom))}.`
+          : d.lowSample
+            ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`
+            : null,
       }))
     : [];
   return [
