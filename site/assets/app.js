@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, formatMB, formatInt, formatPercent, formatDuration } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, formatMB, formatPercent, formatDuration } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -55,8 +55,10 @@ const query = (extra = {}) => {
 };
 
 const link = (href) => {
-  const [path, hash] = href.split('#');
-  return `${path}${query()}${hash ? `#${hash}` : ''}`;
+  const [target, hash] = href.split('#');
+  const [path, search] = target.split('?');
+  const extra = Object.fromEntries(new URLSearchParams(search));
+  return `${path}${query(extra)}${hash ? `#${hash}` : ''}`;
 };
 
 const spark = (points) => {
@@ -174,7 +176,7 @@ const heading = (title, subtitle) =>
   );
 
 function overviewPage(files) {
-  const model = overviewModel(files, state.range.days);
+  const model = overviewModel(files, state.range.days, preview);
   return [
     heading(PAGES.overview.title, PAGES.overview.subtitle),
     model.groups.length ? null : h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No metric has data yet.'),
@@ -225,7 +227,7 @@ function sizePage(files) {
   }));
   return [
     heading(PAGES.size.title, PAGES.size.subtitle),
-    h('div', { class: 'tiles' }, model.tiles.map(tileCard)),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     h(
       'section',
       { class: 'card panel chart' },
@@ -243,14 +245,14 @@ function sizePage(files) {
     h(
       'section',
       { class: 'card panel flush' },
-      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Bytes of the Kotlin code of each module in the framework, from the symbol table.')),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes of each module in the framework, from the symbol table.')),
       h(
         'div',
         { class: 'scroll' },
         h(
           'div',
           { class: 'table' },
-          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Size'), h('span', { class: 'r' }, 'Share'), h('span', { class: 'r' }, 'Change'), h('span', {}, `Trend, ${state.range.label}`)),
+          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share of bridge bytes'), h('span', { class: 'r' }, 'Change'), h('span', {}, `Trend, ${state.range.label}`)),
           model.modules.map((m) =>
             h(
               'div',
@@ -291,7 +293,7 @@ function ciPage(files) {
     model.empty
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet. The build reads them from the GitHub Actions API with a token.')
       : [
-          h('div', { class: 'tiles' }, model.tiles.map(tileCard)),
+          h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
           h(
             'section',
             { class: 'card panel chart' },
@@ -359,7 +361,9 @@ function shell(content) {
   const items = visibleMenu(preview).map((item) =>
     item.section
       ? h('div', { class: 'nav-heading' }, item.section)
-      : h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.label),
+      : item.linked
+        ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.label)
+        : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, item.label),
   );
   return h(
     'div',
@@ -370,6 +374,10 @@ function shell(content) {
 }
 
 let files = {};
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!localStorage.getItem('theme')) render();
+});
 
 function render() {
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));

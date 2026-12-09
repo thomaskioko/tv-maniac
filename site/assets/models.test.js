@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, ciModel, sizeModel, overviewModel } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -72,6 +72,7 @@ test('should give an empty model given a ci file with no jobs', () => {
   const model = ciModel({ generated: '2026-12-08T10:00:00Z', jobs: [] }, 84, null);
   assert.deepEqual(model.rows, []);
   assert.equal(model.selected, null);
+  assert.equal(model.empty, true);
 });
 
 test('should sum the sections into the framework size given a size file', () => {
@@ -94,4 +95,67 @@ test('should name the largest attributed module given a size file', () => {
 test('should list a worse number on the overview given a size that grew by 5 percent or more', () => {
   const model = overviewModel({ overview: { generated: size.generated }, size, ci }, 84);
   assert.ok(model.attention.some((row) => row.label === 'iOS framework'));
+});
+
+const emptyFiles = { overview: { generated: size.generated }, size: { generated: size.generated, series: {} }, ci: { generated: size.generated, jobs: [] } };
+
+test('should give dash tiles and no chart given a size file with no points', () => {
+  const model = sizeModel(emptyFiles.size, 84);
+  assert.deepEqual(model.chart, []);
+  assert.deepEqual(model.tiles.map((t) => t.value), ['–', '–', '–', '–']);
+});
+
+test('should give no groups and no attention given no size points and no jobs', () => {
+  const model = overviewModel(emptyFiles, 84);
+  assert.deepEqual(model.groups, []);
+  assert.deepEqual(model.attention, []);
+});
+
+test('should give the success rate and run count of every attempt in the range given a ci file with a removed job', () => {
+  const tiles = ciModel(ci, 28, null).tiles;
+  const rate = tiles.find((t) => t.label === 'Success rate, all jobs');
+  const runs = tiles.find((t) => t.label === 'Runs on main');
+  assert.equal(rate.value, '66.7%');
+  assert.equal(rate.changeText, '3 job runs');
+  assert.equal(runs.value, '2');
+});
+
+test('should label the overview tiles in order given a size file and a ci file', () => {
+  const groups = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups;
+  assert.deepEqual(groups.map((g) => g.name), ['App size', 'CI']);
+  assert.deepEqual(groups[0].tiles.map((t) => t.label), ['iOS framework', '__text section', 'Objective-C bridge symbols']);
+  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint, median', 'spotless, median']);
+});
+
+test('should link each overview CI tile to its job given a ci file', () => {
+  const tiles = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups[1].tiles;
+  assert.deepEqual(tiles.map((t) => t.href), ['ci.html?job=lint', 'ci.html?job=spotless']);
+});
+
+test('should show the latest daily median and its change given daily medians of 10, 10 and 50 seconds', () => {
+  const rising = {
+    generated: '2026-12-03T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-12-01', 1, 10), attempt('2026-12-02', 2, 10), attempt('2026-12-03', 3, 50)] }],
+  };
+  const tile = overviewModel({ overview: { generated: rising.generated }, size: emptyFiles.size, ci: rising }, 84).groups[0].tiles[0];
+  assert.equal(tile.value, '50 s');
+  assert.equal(tile.changeText, '+400.0%');
+});
+
+test('should hide a tile with no data given no preview flag and show it given the preview flag', () => {
+  const partial = { generated: size.generated, series: { 'size/ios-framework.json': { 'section/__text': points([100e6, 110e6]) } } };
+  const tiles = sizeModel(partial, 84).tiles;
+  assert.deepEqual(visibleTiles(tiles, false).map((t) => t.label), ['Framework binary', '__text section']);
+  assert.equal(visibleTiles(tiles, true).length, 4);
+  const overview = (preview) => overviewModel({ overview: { generated: size.generated }, size: partial, ci: emptyFiles.ci }, 84, preview).groups[0].tiles;
+  assert.deepEqual(overview(false).map((t) => t.label), ['iOS framework', '__text section']);
+  assert.equal(overview(true).length, 3);
+});
+
+test('should link a menu entry only when its page exists given the preview flag', () => {
+  const linked = Object.fromEntries(visibleMenu(true).filter((item) => item.label).map((item) => [item.label, item.linked]));
+  assert.equal(linked['Overview'], true);
+  assert.equal(linked['Android'], true);
+  assert.equal(linked['Play vitals'], false);
+  assert.equal(linked['Build times'], false);
 });

@@ -61,11 +61,10 @@ export function sumMetrics(metrics, prefix) {
 }
 
 export function latestRunJobs(ci) {
-  const all = ci.jobs.flatMap((job) => job.attempts);
-  if (!all.length) return [];
-  const newer = (a, b) => time(b.startedAt ?? b.date) - time(a.startedAt ?? a.date) || b.runId - a.runId;
-  const latest = all.reduce((a, b) => (newer(a, b) > 0 ? b : a));
-  return ci.jobs.filter((job) => job.attempts.some((a) => a.runId === latest.runId));
+  const runIds = ci.jobs.flatMap((job) => job.attempts.map((a) => a.runId));
+  if (!runIds.length) return [];
+  const latest = Math.max(...runIds);
+  return ci.jobs.filter((job) => job.attempts.some((a) => a.runId === latest));
 }
 
 const finished = (attempts) => attempts.filter((a) => a.conclusion && a.conclusion !== 'skipped');

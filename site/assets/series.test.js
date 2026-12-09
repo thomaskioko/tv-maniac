@@ -138,6 +138,17 @@ test('should list only the jobs of the latest run given jobs that no longer exis
   assert.deepEqual(latestRunJobs(ci).map((j) => j.name), ['lint', 'spotless']);
 });
 
+test('should take the run with the highest id as the latest given a re-run of an older run that started later', () => {
+  const rerun = { ...attempt('2026-12-08', 100, 'success', 90, 10, 2), startedAt: '2026-12-08T11:00:00Z' };
+  const ci = {
+    jobs: [
+      { name: 'removed-job', attempts: [attempt('2026-12-08', 100, 'success', 60), rerun] },
+      { name: 'lint', attempts: [attempt('2026-12-08', 101, 'success', 70)] },
+    ],
+  };
+  assert.deepEqual(latestRunJobs(ci).map((j) => j.name), ['lint']);
+});
+
 test('should list no jobs given a ci file with no jobs', () => {
   assert.deepEqual(latestRunJobs({ jobs: [] }), []);
 });

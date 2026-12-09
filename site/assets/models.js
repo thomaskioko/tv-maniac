@@ -47,7 +47,11 @@ const MENU = [
   { label: 'Build times', href: 'build-times.html', preview: true },
 ];
 
-export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview);
+const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item.href?.split('#')[0]);
+
+export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview).map((item) => ({ ...item, linked: hasPage(item) }));
+
+export const visibleTiles = (tiles, preview) => tiles.filter((t) => preview || !t.empty);
 
 const MB = 1e6;
 const FRAMEWORK = 'size/ios-framework.json';
@@ -70,6 +74,7 @@ const tile = (label, points, format, { lowerIsBetter = true, href } = {}) => {
     lowerIsBetter,
     points,
     href,
+    empty: points.length === 0,
   };
 };
 
@@ -112,10 +117,10 @@ export function sizeModel(size, days) {
     tile('__text section', text, formatMB),
     tile('Objective-C bridge symbols', bridges, formatInt),
     largest
-      ? { label: 'Largest module', value: largest.name, change: largest.change, changeText: formatMB(largest.value), tone: 'flat', points: [], compact: true }
-      : { label: 'Largest module', value: '–', change: 0, changeText: '–', tone: 'flat', points: [] },
+      ? { label: 'Largest module, bridge bytes', value: largest.name, change: largest.change, changeText: formatMB(largest.value), tone: 'flat', points: [], compact: true, empty: false }
+      : { label: 'Largest module, bridge bytes', value: '–', change: 0, changeText: '–', tone: 'flat', points: [], empty: true },
   ];
-  return { chart, tiles, modules: ranked, empty: chart.length === 0 };
+  return { chart, tiles, modules: ranked };
 }
 
 export function ciModel(ci, days, selectedName) {
@@ -128,12 +133,12 @@ export function ciModel(ci, days, selectedName) {
     })
     .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
   const selected = rows.find((row) => row.name === selectedName) ?? rows[0] ?? null;
-  const done = rows.flatMap((row) => row.attempts.filter((a) => a.conclusion && a.conclusion !== 'skipped'));
+  const done = ci.jobs.flatMap((job) => cutRange(job.attempts, days, until).filter((a) => a.conclusion && a.conclusion !== 'skipped'));
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(done.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
-  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
+  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'));
+  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'));
   const tiles = [
     medianTile,
     p90Tile,
@@ -144,33 +149,36 @@ export function ciModel(ci, days, selectedName) {
       changeText: `${done.length} job runs`,
       tone: successRate !== null && successRate < 95 ? 'worse' : 'flat',
       points: [],
+      empty: successRate === null,
     },
-    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in the selected range', tone: 'flat', points: [] },
+    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in the selected range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, chart: selected?.daily ?? [], tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
 }
 
 const HEADLINE_JOBS = 3;
 
-export function overviewModel(files, days) {
+export function overviewModel(files, days, preview = false) {
   const generated = files.overview.generated;
   const size = sizeModel({ ...files.size, generated }, days);
   const ci = ciModel({ ...files.ci, generated }, days, null);
   const ciTiles = ci.rows
     .slice(0, HEADLINE_JOBS)
     .map((row) =>
-      tile(`${row.name}, median`, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), () => formatDuration(row.median), {
-        href: 'ci.html',
+      tile(`${row.name}, median`, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), formatDuration, {
+        href: `ci.html?job=${encodeURIComponent(row.name)}`,
       }),
     );
   const groups = [
     { name: 'App size', href: 'size.html', tiles: size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html' })) },
     { name: 'CI', href: 'ci.html', tiles: ciTiles },
-  ].filter((group) => group.tiles.some((t) => t.points.length));
+  ]
+    .map((group) => ({ ...group, tiles: visibleTiles(group.tiles, preview) }))
+    .filter((group) => group.tiles.length);
   const attention = groups.flatMap((group) =>
     group.tiles
       .filter((t) => worseBy(t.change, t.lowerIsBetter, 5))
-      .map((t) => ({ label: t.label, group: group.name, href: group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
+      .map((t) => ({ label: t.label, group: group.name, href: t.href ?? group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
   );
   return { generated, groups, attention };
 }

@@ -43,6 +43,8 @@ h1, h2 { margin: 0; }
 .nav a { display: block; padding: 10px 16px; border-radius: 20px; color: var(--ink); font-size: 14px; text-decoration: none; }
 .nav a:hover { background: var(--hover); }
 .nav a.child { padding-left: 32px; color: var(--soft); }
+.nav .nav-label { display: block; padding: 10px 16px; color: var(--soft); font-size: 14px; }
+.nav .nav-label.child { padding-left: 32px; }
 .nav a[aria-current="page"] { background: var(--accentSoft); color: var(--onAccentSoft); font-weight: 500; }
 .nav-heading { padding: 16px 16px 6px; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 
