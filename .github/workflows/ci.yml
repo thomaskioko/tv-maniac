@@ -266,13 +266,13 @@ jobs:
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
-                    files="$(git diff --name-only HEAD^1 HEAD)"
+                    files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
                     if grep -qvE '\.md$|^docs/|^app/|^features/[^/]+/ui/|^android-designsystem/|^benchmark/' <<< "$files"; then
                       echo "run-build-ios=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-build-ios=false" >> "$GITHUB_OUTPUT"
                     fi
-                    if grep -qE '^ios/|^fastlane/|^i18n/|^Gemfile|^scripts/build-kmp-framework\.sh$|^\.github/workflows/ci\.yml$|^\.github/actions/setup-(ios|gradle)/' <<< "$files"; then
+                    if grep -vE '\.md$' <<< "$files" | grep -qE '^ios/|^fastlane/|^i18n/|^Gemfile|^scripts/build-kmp-framework\.sh$|^\.github/workflows/ci\.yml$|^\.github/actions/setup-(ios|gradle)/'; then
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
@@ -303,7 +303,7 @@ jobs:
 
     build-ios:
         needs: select-ios-jobs
-        if: needs.select-ios-jobs.outputs.run-build-ios == 'true'
+        if: ${{ !cancelled() && needs.select-ios-jobs.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
         env:
@@ -367,9 +367,9 @@ jobs:
 
     ios-snapshot-test:
         needs: select-ios-jobs
-        if: needs.select-ios-jobs.outputs.run-snapshot-test == 'true'
+        if: ${{ !cancelled() && needs.select-ios-jobs.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
-        timeout-minutes: 60
+        timeout-minutes: 90
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
 
@@ -422,7 +422,7 @@ jobs:
                 uses: peter-evans/create-pull-request@v8
                 with:
                     token: ${{ secrets.GH_COMMIT_PAT }}
-                    add-paths: ios/Packages/*/Tests/*/__Snapshots__
+                    add-paths: ios/Packages/*/Tests/*/__Snapshots__/*
                     branch: snapshots-record-again
                     delete-branch: true
                     commit-message: Record the iOS snapshots again
