@@ -124,12 +124,17 @@ test('should label the overview tiles in order given a size file and a ci file',
   const groups = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups;
   assert.deepEqual(groups.map((g) => g.name), ['App size', 'CI']);
   assert.deepEqual(groups[0].tiles.map((t) => t.label), ['iOS framework', '__text section', 'Objective-C bridge symbols']);
-  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint', 'spotless']);
+  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint']);
 });
 
 test('should link each overview CI tile to its job given a ci file', () => {
   const tiles = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups[1].tiles;
-  assert.deepEqual(tiles.map((t) => t.href), ['ci.html?job=lint', 'ci.html?job=spotless']);
+  assert.deepEqual(tiles.map((t) => t.href), ['ci.html?job=lint']);
+});
+
+test('should hide the overview CI tile of a job given a job whose only run failed', () => {
+  const tiles = overviewModel({ overview: { generated: size.generated }, size, ci }, 84, false).groups[1].tiles;
+  assert.equal(tiles.some((t) => t.label === 'spotless'), false);
 });
 
 test('should show the latest daily median and its change given daily medians of 10, 10 and 50 seconds', () => {
