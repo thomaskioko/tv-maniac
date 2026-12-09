@@ -216,7 +216,7 @@ function overviewPage(files) {
     h(
       'section',
       { class: 'card panel flush', style: 'margin-top:28px' },
-      h('div', { class: 'panel-head' }, h('h2', {}, 'Worse by 5% or more')),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Needs attention')),
       model.attention.length
         ? model.attention.map((row) =>
             h(
@@ -228,7 +228,7 @@ function overviewPage(files) {
               h('span', { class: 'muted', 'aria-hidden': 'true' }, '›'),
             ),
           )
-        : h('div', { class: 'empty' }, 'Nothing got worse by 5% or more.'),
+        : h('div', { class: 'empty' }, 'Nothing needs attention.'),
     ),
   ];
 }
