@@ -7,8 +7,12 @@ export const RANGES = [
 ];
 
 const DAY = 86400000;
+export const LOW_SAMPLE_RUNS = 10;
 const time = (date) => Date.parse(date);
 const numbers = (values) => values.filter((v) => typeof v === 'number');
+
+export const dateTickCount = (firstDate, lastDate, maxTicks) =>
+  Math.max(1, Math.min(maxTicks, Math.round((time(lastDate) - time(firstDate)) / DAY)));
 
 export function cutRange(points, days, until) {
   if (!points.length) return [];
@@ -71,12 +75,15 @@ export function latestRunJobs(ci) {
 }
 
 const finished = (attempts) => attempts.filter((a) => a.conclusion && a.conclusion !== 'skipped');
+const durations = (attempts) => attempts.filter((a) => a.conclusion === 'success').map((a) => a.durationSeconds);
+const nextDay = (date) => new Date(time(date) + DAY).toISOString().slice(0, 10);
 
 export function jobStats(attempts) {
   const done = finished(attempts);
+  const passed = durations(done);
   return {
-    median: median(done.map((a) => a.durationSeconds)),
-    p90: percentile(done.map((a) => a.durationSeconds), 90),
+    median: median(passed),
+    p90: percentile(passed, 90),
     wait: median(done.map((a) => a.queuedSeconds)),
     runs: done.length,
     reruns: done.filter((a) => a.attempt > 1).length,
@@ -87,13 +94,20 @@ export function jobStats(attempts) {
 export function dailyStats(attempts) {
   const days = new Map();
   for (const a of finished(attempts)) days.set(a.date, [...(days.get(a.date) ?? []), a]);
-  return [...days.entries()]
-    .sort(([a], [b]) => time(a) - time(b))
-    .map(([date, list]) => ({
+  const dates = [...days.keys()].sort((a, b) => time(a) - time(b));
+  const stats = [];
+  for (let date = dates[0]; dates.length && time(date) <= time(dates.at(-1)); date = nextDay(date)) {
+    const list = days.get(date) ?? [];
+    const passed = durations(list);
+    stats.push({
       date,
-      median: median(list.map((a) => a.durationSeconds)),
-      p90: percentile(list.map((a) => a.durationSeconds), 90),
+      median: median(passed),
+      p90: percentile(passed, 90),
       runs: list.length,
-      failed: list.filter((a) => a.conclusion !== 'success').length,
-    }));
+      passed: passed.length,
+      failed: list.length - passed.length,
+      lowSample: passed.length > 0 && passed.length < LOW_SAMPLE_RUNS,
+    });
+  }
+  return stats;
 }

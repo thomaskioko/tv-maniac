@@ -12,6 +12,8 @@ import {
   jobStats,
   dailyStats,
   sumMetrics,
+  dateTickCount,
+  LOW_SAMPLE_RUNS,
 } from './series.js';
 
 const daily = (values, start = '2026-12-01') =>
@@ -153,7 +155,7 @@ test('should list no jobs given a ci file with no jobs', () => {
   assert.deepEqual(latestRunJobs({ jobs: [] }), []);
 });
 
-test('should give median, P90, wait, success rate and reruns given the attempts of a job', () => {
+test('should give median and P90 of successful runs, and wait, success rate and reruns of all runs, given the attempts of a job', () => {
   const attempts = [
     ...[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((d, i) => attempt('2026-12-0' + (1 + (i % 8)), 100 + i, 'success', d, 20)),
     attempt('2026-12-08', 200, 'failure', 5, 20),
@@ -161,7 +163,7 @@ test('should give median, P90, wait, success rate and reruns given the attempts 
     attempt('2026-12-08', 201, 'skipped', null, null),
   ];
   const stats = jobStats(attempts);
-  assert.equal(stats.median, 45);
+  assert.equal(stats.median, 50);
   assert.equal(stats.p90, 90);
   assert.equal(stats.wait, 20);
   assert.equal(stats.runs, 12);
@@ -183,9 +185,81 @@ test('should give one point for each day with median and P90 given several attem
     attempt('2026-12-08', 4, 'success', 60),
   ];
   assert.deepEqual(dailyStats(attempts), [
-    { date: '2026-12-07', median: 60, p90: 60, runs: 1, failed: 0 },
-    { date: '2026-12-08', median: 60, p90: 90, runs: 3, failed: 1 },
+    { date: '2026-12-07', median: 60, p90: 60, runs: 1, passed: 1, failed: 0, lowSample: true },
+    { date: '2026-12-08', median: 45, p90: 60, runs: 3, passed: 2, failed: 1, lowSample: true },
   ]);
+});
+
+test('should give no P90 below the median given any set of 1 to 40 run times', () => {
+  for (let n = 1; n <= 40; n++) {
+    const values = Array.from({ length: n }, (_, i) => ((i * 7919) % 97) + i / 10);
+    assert.ok(percentile(values, 90) >= median(values), `n = ${n}`);
+  }
+});
+
+test('should give the same median and P90 given a single run', () => {
+  const stats = jobStats([attempt('2026-12-08', 1, 'success', 61.25)]);
+  assert.equal(stats.median, 61.25);
+  assert.equal(stats.p90, 61.25);
+});
+
+test('should give no median or P90 instead of zero given no runs', () => {
+  assert.equal(median([]), null);
+  assert.equal(percentile([], 90), null);
+});
+
+test('should keep the full precision of run times given seconds with fractions', () => {
+  assert.equal(median([10.25, 20.5]), 15.375);
+  assert.equal(percentile([10.25, 20.5, 30.125], 90), 30.125);
+});
+
+test('should keep one slow outlier out of the median and in the P90 only given fewer than 10 runs', () => {
+  assert.equal(median([60, 61, 62, 63, 900]), 62);
+  assert.equal(percentile([60, 61, 62, 63, 900], 90), 900);
+  const many = [...Array.from({ length: 19 }, (_, i) => 60 + i), 900];
+  assert.equal(percentile(many, 90), 77);
+});
+
+test('should leave failed, cancelled and timed out runs out of the run times and count them as failed given a mixed day', () => {
+  const attempts = [
+    attempt('2026-12-08', 1, 'success', 100),
+    attempt('2026-12-08', 2, 'failure', 5),
+    attempt('2026-12-08', 3, 'cancelled', 2),
+    attempt('2026-12-08', 4, 'timed_out', 3600),
+    attempt('2026-12-08', 5, 'skipped', null),
+  ];
+  assert.deepEqual(dailyStats(attempts), [{ date: '2026-12-08', median: 100, p90: 100, runs: 4, passed: 1, failed: 3, lowSample: true }]);
+  const stats = jobStats(attempts);
+  assert.equal(stats.median, 100);
+  assert.equal(stats.runs, 4);
+  assert.equal(stats.successRate, 25);
+});
+
+test('should flag a low sample given fewer than 10 successful runs on a day and no flag given 10 or none', () => {
+  const day = (n, conclusion = 'success') => Array.from({ length: n }, (_, i) => attempt('2026-12-08', i + 1, conclusion, 60));
+  assert.equal(LOW_SAMPLE_RUNS, 10);
+  assert.equal(dailyStats(day(9))[0].lowSample, true);
+  assert.equal(dailyStats(day(10))[0].lowSample, false);
+  assert.equal(dailyStats(day(3, 'failure'))[0].lowSample, false);
+});
+
+test('should give one date tick for each day given a span shorter than the tick limit and the limit given a longer span', () => {
+  assert.equal(dateTickCount('2026-12-08', '2026-12-08', 7), 1);
+  assert.equal(dateTickCount('2026-12-05', '2026-12-09', 7), 4);
+  assert.equal(dateTickCount('2026-12-05', '2026-12-09', 2), 2);
+  assert.equal(dateTickCount('2025-12-10', '2026-12-09', 7), 7);
+});
+
+test('should give an empty point for each day with no successful run given runs on 1 and 4 December and a failure on 3 December', () => {
+  const attempts = [attempt('2026-12-01', 1, 'success', 60), attempt('2026-12-03', 2, 'failure', 5), attempt('2026-12-04', 3, 'success', 30)];
+  assert.deepEqual(
+    dailyStats(attempts).map((d) => [d.date, d.median, d.runs]),
+    [['2026-12-01', 60, 1], ['2026-12-02', null, 0], ['2026-12-03', null, 1], ['2026-12-04', 30, 1]],
+  );
+});
+
+test('should give no points given no finished attempts', () => {
+  assert.deepEqual(dailyStats([attempt('2026-12-01', 1, 'skipped', null)]), []);
 });
 
 test('should find the latest run given 200000 attempts', () => {
