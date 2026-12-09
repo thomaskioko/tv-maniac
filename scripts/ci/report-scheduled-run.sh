@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-result="${1:?usage: report-scheduled-run.sh <failure|success|cancelled>}"
+needs="${1:?usage: report-scheduled-run.sh <the needs context as JSON>}"
+result=$(jq -r '[.[].result] | if index("failure") then "failure" elif index("cancelled") then "cancelled" else "success" end' <<< "$needs")
 label="scheduled-failure"
 title="Scheduled run failing: $GITHUB_WORKFLOW"
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
