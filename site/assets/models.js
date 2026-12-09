@@ -137,8 +137,8 @@ export function ciModel(ci, days, selectedName) {
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(done.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'));
-  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'));
+  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
+  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [
     medianTile,
     p90Tile,
