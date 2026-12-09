@@ -371,7 +371,7 @@ function ciPage(files) {
             h(
               'div',
               { class: 'muted' },
-              'Run time of successful runs, by day. Median, the 50th percentile: half the runs finished within it. P90: 90% finished within it.',
+              'Run time of successful runs, by day. Median, the 50th percentile.',
             ),
             lineChart({
               rows,
