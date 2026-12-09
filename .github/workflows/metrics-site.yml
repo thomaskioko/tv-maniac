@@ -2,8 +2,11 @@ name: Metrics Site
 
 on:
     workflow_dispatch:
-    push:
+    workflow_run:
+        workflows: [ build ]
+        types: [ completed ]
         branches: [ main ]
+    push:
         tags:
             - 'v[0-9]+.[0-9]+.[0-9]+'
 
@@ -16,6 +19,7 @@ concurrency:
 
 jobs:
     build:
+        if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
@@ -25,7 +29,7 @@ jobs:
             -   name: Check out the site
                 uses: actions/checkout@v7
                 with:
-                    ref: main
+                    ref: ${{ github.event.workflow_run.head_sha || 'main' }}
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
