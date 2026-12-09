@@ -412,7 +412,7 @@ jobs:
                         fastlane/logs
                         derived_data/Logs/Test
 
-            -   name: 📸 Record Snapshots Again
+            -   name: 📸 Re-record Snapshots
                 id: record-snapshots
                 if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
                 run: bundle exec fastlane record_snapshots
