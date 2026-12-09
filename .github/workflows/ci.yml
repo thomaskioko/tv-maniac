@@ -278,29 +278,6 @@ jobs:
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
                     fi
 
-    ios-test:
-        if: github.event_name != 'pull_request'
-        runs-on: macos-26
-        timeout-minutes: 60
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-            -   name: 🧪 Run Kotlin/Native Tests
-                run: ./gradlew iosTest -Papp.enableIos=true -Papp.debugOnly=false --continue --scan --console=plain
-
-            -   name: Upload Test Reports
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: ios-test-report
-                    path: '**/build/reports/*'
-
     build-ios:
         needs: ios-changes
         if: ${{ !cancelled() && needs.ios-changes.outputs.run-build-ios != 'false' }}

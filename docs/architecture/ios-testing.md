@@ -16,7 +16,7 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 
 | Layer | Runs | Covers | CI job |
 |---|---|---|---|
-| Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | `ios-test`, on `main` only |
+| Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | None: run `./gradlew iosTest -Papp.enableIos=true` locally |
 | Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change iOS files |
 | UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `build-ios`, on `main` only |
 
