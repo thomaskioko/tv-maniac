@@ -169,6 +169,7 @@ test('should count a queued run in the run count but not in the success rate giv
   const tiles = ciModel(mixed, 28, null).tiles;
   assert.equal(tiles.find((t) => t.label === 'Runs on main').value, '2');
   assert.equal(tiles.find((t) => t.label === 'Success rate, all jobs').changeText, '1 job runs');
+  assert.equal(tiles.find((t) => t.label === 'Success rate, all jobs').value, '100.0%');
 });
 
 test('should hide every CI tile given no attempt in the range', () => {
