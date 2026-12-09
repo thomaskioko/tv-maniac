@@ -51,6 +51,16 @@ const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item
 
 export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview).map((item) => ({ ...item, linked: hasPage(item) }));
 
+export function pageLink(href, { preview, range }) {
+  const [target, hash] = href.split('#');
+  const [path, search] = target.split('?');
+  const params = new URLSearchParams();
+  if (preview) params.set('preview', '1');
+  params.set('range', range);
+  for (const [key, value] of new URLSearchParams(search)) if (value) params.set(key, value);
+  return `${path}?${params}${hash ? `#${hash}` : ''}`;
+}
+
 export const visibleTiles = (tiles, preview) => tiles.filter((t) => preview || !t.empty);
 
 const MB = 1e6;
@@ -133,9 +143,10 @@ export function ciModel(ci, days, selectedName) {
     })
     .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
   const selected = rows.find((row) => row.name === selectedName) ?? rows[0] ?? null;
-  const done = ci.jobs.flatMap((job) => cutRange(job.attempts, days, until).filter((a) => a.conclusion && a.conclusion !== 'skipped'));
+  const inRange = ci.jobs.flatMap((job) => cutRange(job.attempts, days, until));
+  const done = inRange.filter((a) => a.conclusion && a.conclusion !== 'skipped');
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
-  const runCount = new Set(done.map((a) => a.runId)).size;
+  const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
   const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
   const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));

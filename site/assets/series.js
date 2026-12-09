@@ -60,10 +60,12 @@ export function sumMetrics(metrics, prefix) {
   return [...sums.values()].sort((a, b) => time(a.date) - time(b.date));
 }
 
+export const highestRunId = (ci) =>
+  ci.jobs.reduce((highest, job) => job.attempts.reduce((acc, a) => (a.runId > acc ? a.runId : acc), highest), null);
+
 export function latestRunJobs(ci) {
-  const runIds = ci.jobs.flatMap((job) => job.attempts.map((a) => a.runId));
-  if (!runIds.length) return [];
-  const latest = Math.max(...runIds);
+  const latest = highestRunId(ci);
+  if (latest === null) return [];
   return ci.jobs.filter((job) => job.attempts.some((a) => a.runId === latest));
 }
 

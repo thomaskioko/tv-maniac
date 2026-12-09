@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RANGES } from './series.js';
+import { RANGES, highestRunId } from './series.js';
 import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -65,7 +65,8 @@ const ci = read('ci.json');
 if (ci) {
   const model = ciModel(ci, 364, null);
   const latest = new Set(model.rows.map((row) => row.name));
-  const stale = ci.jobs.filter((job) => !latest.has(job.name) && job.attempts.some((a) => a.runId === Math.max(...ci.jobs.flatMap((j) => j.attempts.map((x) => x.runId)))));
+  const highest = highestRunId(ci);
+  const stale = ci.jobs.filter((job) => !latest.has(job.name) && job.attempts.some((a) => a.runId === highest));
   if (stale.length) fail(`ci page drops jobs of the latest run: ${stale.map((j) => j.name).join(', ')}`);
 }
 

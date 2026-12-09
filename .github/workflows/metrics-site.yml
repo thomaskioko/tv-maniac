@@ -30,7 +30,7 @@ jobs:
             -   name: Check out the site
                 uses: actions/checkout@v7
                 with:
-                    ref: ${{ startsWith(github.ref, 'refs/tags/') && 'main' || github.ref }}
+                    ref: main
 
             -   name: Set up Node
                 uses: actions/setup-node@v7

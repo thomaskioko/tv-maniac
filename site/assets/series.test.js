@@ -187,3 +187,8 @@ test('should give one point for each day with median and P90 given several attem
     { date: '2026-12-08', median: 60, p90: 90, runs: 3, failed: 1 },
   ]);
 });
+
+test('should find the latest run given 200000 attempts', () => {
+  const attempts = Array.from({ length: 200000 }, (_, i) => attempt('2026-12-08', i + 1, 'success', 10));
+  assert.deepEqual(latestRunJobs({ jobs: [{ name: 'lint', attempts }] }).map((j) => j.name), ['lint']);
+});

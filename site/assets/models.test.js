@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -158,4 +158,35 @@ test('should link a menu entry only when its page exists given the preview flag'
   assert.equal(linked['Android'], true);
   assert.equal(linked['Play vitals'], false);
   assert.equal(linked['Build times'], false);
+});
+
+test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
+  const queued = { ...attempt('2026-12-08', 101, 0), conclusion: null };
+  const mixed = {
+    generated: '2026-12-08T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-12-08', 100, 200), queued] }],
+  };
+  const tiles = ciModel(mixed, 28, null).tiles;
+  assert.equal(tiles.find((t) => t.label === 'Runs on main').value, '2');
+  assert.equal(tiles.find((t) => t.label === 'Success rate, all jobs').changeText, '1 job runs');
+});
+
+test('should hide every CI tile given no attempt in the range', () => {
+  const tiles = ciModel(ci, 28, null).tiles;
+  const outside = ciModel({ generated: ci.generated, jobs: [{ name: 'lint', attempts: [attempt('2026-10-01', 1, 100)] }] }, 28, null).tiles;
+  assert.equal(tiles.length, 4);
+  assert.deepEqual(visibleTiles(outside, false), []);
+  assert.equal(visibleTiles(outside, true).length, 4);
+});
+
+test('should keep the job and the range in a link given a CI link with a job', () => {
+  assert.equal(pageLink('ci.html?job=lint', { preview: false, range: '12w' }), 'ci.html?range=12w&job=lint');
+});
+
+test('should keep the hash in a link given a size link with an anchor', () => {
+  assert.equal(pageLink('size.html#android', { preview: false, range: '4w' }), 'size.html?range=4w#android');
+});
+
+test('should carry the preview flag in a link given the preview flag', () => {
+  assert.equal(pageLink('index.html', { preview: true, range: '1y' }), 'index.html?preview=1&range=1y');
 });

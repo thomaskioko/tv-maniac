@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, formatMB, formatPercent, formatDuration } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, formatMB, formatPercent, formatDuration } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -54,12 +54,7 @@ const query = (extra = {}) => {
   return `?${q}`;
 };
 
-const link = (href) => {
-  const [target, hash] = href.split('#');
-  const [path, search] = target.split('?');
-  const extra = Object.fromEntries(new URLSearchParams(search));
-  return `${path}${query(extra)}${hash ? `#${hash}` : ''}`;
-};
+const link = (href) => pageLink(href, { preview, range: state.range.id });
 
 const spark = (points) => {
   const svg = document.createElementNS(SVG, 'svg');
@@ -290,10 +285,10 @@ function ciPage(files) {
     : [];
   return [
     heading(PAGES.ci.title, PAGES.ci.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet. The build reads them from the GitHub Actions API with a token.')
       : [
-          h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
           h(
             'section',
             { class: 'card panel chart' },
@@ -350,14 +345,27 @@ function ciPage(files) {
 
 const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage };
 
+const themeButton = h('button', { class: 'icon' });
+
+const paintThemeButton = () => {
+  themeButton.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+  themeButton.replaceChildren(svgIcon(isDark() ? SUN : MOON));
+};
+
+themeButton.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  root.dataset.theme = next;
+  localStorage.setItem('theme', next);
+  paintThemeButton();
+});
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!localStorage.getItem('theme')) paintThemeButton();
+});
+
+paintThemeButton();
+
 function shell(content) {
-  const themeButton = h('button', { class: 'icon', 'aria-label': isDark() ? 'Switch to light theme' : 'Switch to dark theme' }, svgIcon(isDark() ? SUN : MOON));
-  themeButton.addEventListener('click', () => {
-    const next = isDark() ? 'light' : 'dark';
-    root.dataset.theme = next;
-    localStorage.setItem('theme', next);
-    render();
-  });
   const items = visibleMenu(preview).map((item) =>
     item.section
       ? h('div', { class: 'nav-heading' }, item.section)
@@ -374,10 +382,6 @@ function shell(content) {
 }
 
 let files = {};
-
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (!localStorage.getItem('theme')) render();
-});
 
 function render() {
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
