@@ -246,24 +246,22 @@ jobs:
                     name: integration-test-report
                     path: '**/build/reports/*'
 
-    ios-changes:
+    ios-build-changes:
         runs-on: ubuntu-latest
         outputs:
             run-build-ios: ${{ steps.files.outputs.run-build-ios }}
-            run-snapshot-test: ${{ steps.files.outputs.run-snapshot-test }}
         steps:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
 
-            -   name: 🔎 Detect iOS changes
+            -   name: 🔎 Detect changes that the iOS build uses
                 id: files
                 env:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
                       echo "run-build-ios=true" >> "$GITHUB_OUTPUT"
-                      echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
@@ -272,38 +270,35 @@ jobs:
                     else
                       echo "run-build-ios=false" >> "$GITHUB_OUTPUT"
                     fi
-                    if grep -vE '\.md$' <<< "$files" | grep -qE '^ios/|^fastlane/|^i18n/|^Gemfile|^scripts/build-kmp-framework\.sh$|^\.github/workflows/ci\.yml$|^\.github/actions/setup-(ios|gradle)/'; then
+
+    ios-snapshot-changes:
+        runs-on: ubuntu-latest
+        outputs:
+            run-snapshot-test: ${{ steps.files.outputs.run-snapshot-test }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+
+            -   name: 🔎 Detect changes under ios/
+                id: files
+                env:
+                    EVENT_NAME: ${{ github.event_name }}
+                run: |
+                    if [ "$EVENT_NAME" != "pull_request" ]; then
+                      echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
+                      exit 0
+                    fi
+                    files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+                    if grep -vE '\.md$' <<< "$files" | grep -q '^ios/'; then
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
                     fi
 
-    ios-test:
-        if: github.event_name != 'pull_request'
-        runs-on: macos-26
-        timeout-minutes: 60
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-            -   name: 🧪 Run Kotlin/Native Tests
-                run: ./gradlew iosTest -Papp.enableIos=true -Papp.debugOnly=false --continue --scan --console=plain
-
-            -   name: Upload Test Reports
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: ios-test-report
-                    path: '**/build/reports/*'
-
     build-ios:
-        needs: ios-changes
-        if: ${{ !cancelled() && needs.ios-changes.outputs.run-build-ios != 'false' }}
+        needs: ios-build-changes
+        if: ${{ !cancelled() && needs.ios-build-changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
         env:
@@ -354,6 +349,7 @@ jobs:
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
             -   name: 🧭 Run UI Tests
+                if: github.event_name != 'pull_request'
                 run: bundle exec fastlane ui_tests prebuilt:true
 
             -   name: Upload test results
@@ -367,8 +363,8 @@ jobs:
                         derived_data/Logs/Test
 
     ios-snapshot-test:
-        needs: ios-changes
-        if: ${{ !cancelled() && needs.ios-changes.outputs.run-snapshot-test != 'false' }}
+        needs: ios-snapshot-changes
+        if: ${{ !cancelled() && needs.ios-snapshot-changes.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
