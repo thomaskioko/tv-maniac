@@ -66,3 +66,22 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/start-metrics-site.sh
+
+    report:
+        needs: [ measure ]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}
