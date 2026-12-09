@@ -3,6 +3,8 @@ plugins {
 }
 
 scaffold {
+    useCodegen()
+
     android {
         useCompose()
         useRoborazzi()
@@ -16,7 +18,10 @@ scaffold {
 }
 
 dependencies {
+    api(projects.core.base)
     api(projects.features.upnext.presenter)
+    api(projects.navigation.api)
+    api(projects.navigation.ui)
 
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)

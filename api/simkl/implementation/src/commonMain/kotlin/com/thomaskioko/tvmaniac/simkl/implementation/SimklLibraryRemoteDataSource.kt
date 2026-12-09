@@ -69,7 +69,11 @@ public class SimklLibraryRemoteDataSource(
                 },
             ),
         ).map { response ->
-            WatchlistSyncResult(notFoundCount = response.notFound?.shows?.size ?: 0)
+            val notFoundShows = response.notFound?.shows.orEmpty()
+            WatchlistSyncResult(
+                notFoundCount = notFoundShows.size,
+                notFoundTmdbIds = notFoundShows.mapNotNull { notFound -> shows.tmdbIdOf(notFound.ids) }.toSet(),
+            )
         }
 
     private companion object {
@@ -77,6 +81,10 @@ public class SimklLibraryRemoteDataSource(
         private val DROPPED_STATUSES = setOf("dropped", "notinteresting")
     }
 }
+
+private fun List<WatchlistShowIds>.tmdbIdOf(ids: SimklShowIds): Long? = firstOrNull { sent ->
+    sent.tmdbId == ids.tmdb?.toLongOrNull() || (ids.simkl != null && sent.simklId == ids.simkl)
+}?.tmdbId
 
 private fun SimklWatchedShow.toRemoteFollowedShow(): RemoteFollowedShow = RemoteFollowedShow(
     tmdbId = show.ids.tmdb?.toLongOrNull(),

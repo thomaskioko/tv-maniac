@@ -14,6 +14,10 @@ graph TB
     direction TB
     :core:appconfig:api[api]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:feature-flags
     direction TB
     :core:feature-flags:api[api]:::multiplatform
@@ -23,6 +27,10 @@ graph TB
     direction TB
     :core:logger:api[api]:::multiplatform
   end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
+  end
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
@@ -30,7 +38,10 @@ graph TB
   :core:feature-flags:implementation --> :core:base
   :core:feature-flags:implementation --> :core:feature-flags:api
   :core:feature-flags:implementation --> :core:logger:api
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

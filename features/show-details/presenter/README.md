@@ -171,6 +171,7 @@ graph TB
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
@@ -201,6 +202,7 @@ graph TB
   :data:watchproviders:api --> :data:database:sqldelight
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
+  :domain:episode -.-> :core:network-util:api
   :domain:episode --> :core:syncstate:api
   :domain:episode --> :core:tasks:api
   :domain:episode --> :core:util:api
@@ -211,6 +213,7 @@ graph TB
   :domain:episode --> :data:episode:api
   :domain:episode --> :data:library:api
   :domain:episode --> :data:lists:api
+  :domain:episode --> :data:ratings:api
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch

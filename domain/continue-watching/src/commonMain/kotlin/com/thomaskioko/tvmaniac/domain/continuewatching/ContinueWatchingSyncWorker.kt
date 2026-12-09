@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.domain.continuewatching
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.tasks.api.BackgroundWorker
 import com.thomaskioko.tvmaniac.core.tasks.api.PeriodicTaskRequest
 import com.thomaskioko.tvmaniac.core.tasks.api.TaskConstraints
@@ -44,9 +46,13 @@ public class ContinueWatchingSyncWorker(
             WorkerResult.Success
         } catch (e: CancellationException) {
             logger.debug(TAG, "Continue Watching sync cancelled: ${e.message}")
-            WorkerResult.Retry("Cancelled, will retry")
+            WorkerResult.Retry("Cancelled, will retry", e)
         } catch (e: Exception) {
-            WorkerResult.Failure(e.message, e)
+            if (e.toSyncError() is SyncError.Retryable) {
+                WorkerResult.Retry(e.message ?: "Sync failed, will retry", e)
+            } else {
+                WorkerResult.Failure(e.message, e)
+            }
         }
     }
 

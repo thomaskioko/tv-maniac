@@ -12,6 +12,7 @@ import DesignSystem
 import EpisodeDetail
 import FeatureFlags
 import GenreShows
+import Home
 import Lists
 import MoreShows
 import RatingSheet
@@ -48,6 +49,7 @@ public enum ScreenRegistryBootstrap {
         registry.registerScreen(for: StatisticsPresenter.self) { StatisticsView(presenter: $0) }
         registry.registerScreen(for: ListsPresenter.self) { ListsView(presenter: $0) }
         registry.registerScreen(for: ListDetailPresenter.self) { ListDetailView(presenter: $0) }
+        registry.registerScreen(for: UpNextPresenter.self) { UpNextView(presenter: $0) }
     }
 
     private static func registerSheets(into registry: ScreenRegistry) {

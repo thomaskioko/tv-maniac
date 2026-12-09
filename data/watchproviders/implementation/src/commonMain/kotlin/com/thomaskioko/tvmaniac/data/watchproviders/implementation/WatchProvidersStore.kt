@@ -3,7 +3,7 @@ package com.thomaskioko.tvmaniac.data.watchproviders.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
-import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderDao
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
@@ -30,20 +30,12 @@ public class WatchProvidersStore(
     private val dispatchers: AppCoroutineDispatchers,
 ) : Store<Long, List<WatchProvidersByShowId>> by storeBuilder(
     fetcher = Fetcher.of { tmdbShowId: Long ->
-        when (val response = remoteDataSource.getShowWatchProviders(tmdbShowId)) {
-            is ApiResponse.Success -> {
-                requestManagerRepository.upsert(
-                    entityId = tmdbShowId,
-                    requestType = WATCH_PROVIDERS.name,
-                )
-                WatchProvidersFetchResult(tmdbShowId, response.body)
-            }
-            is ApiResponse.Unauthenticated -> throw Throwable("Not authenticated")
-            is ApiResponse.Error.NetworkFailure -> throw Throwable("Network failure: ${response.kind}", response.cause)
-            is ApiResponse.Error.HttpError -> throw Throwable("${response.code} - ${response.errorMessage}")
-            is ApiResponse.Error.SerializationError -> throw Throwable("${response.errorMessage}")
-            is ApiResponse.Error.OfflineError -> throw Throwable("No internet connection")
-        }
+        val response = remoteDataSource.getShowWatchProviders(tmdbShowId).getOrThrow()
+        requestManagerRepository.upsert(
+            entityId = tmdbShowId,
+            requestType = WATCH_PROVIDERS.name,
+        )
+        WatchProvidersFetchResult(tmdbShowId, response)
     },
     sourceOfTruth = SourceOfTruth.of<Long, WatchProvidersFetchResult, List<WatchProvidersByShowId>>(
         reader = { showId ->

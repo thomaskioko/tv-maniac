@@ -11,19 +11,22 @@ public struct NextEpisodesSection: View {
     private let chevronStyle: ChevronStyle
     private let onEpisodeClick: (SwiftNextEpisode) -> Void
     private let onSeeAllClick: () -> Void
+    private let moreTag: String?
 
     public init(
         title: String,
         episodes: [SwiftNextEpisode],
         chevronStyle: ChevronStyle = .none,
         onEpisodeClick: @escaping (SwiftNextEpisode) -> Void,
-        onSeeAllClick: @escaping () -> Void = {}
+        onSeeAllClick: @escaping () -> Void = {},
+        moreTag: String? = nil
     ) {
         self.title = title
         self.episodes = episodes
         self.chevronStyle = chevronStyle
         self.onEpisodeClick = onEpisodeClick
         self.onSeeAllClick = onSeeAllClick
+        self.moreTag = moreTag
     }
 
     public var body: some View {
@@ -32,6 +35,7 @@ public struct NextEpisodesSection: View {
                 ChevronTitle(
                     title: title,
                     chevronStyle: chevronStyle,
+                    moreTag: moreTag,
                     action: onSeeAllClick
                 )
 

@@ -11,6 +11,8 @@ public class FakeTmdbShowDetailsNetworkDataSource(
         ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowDetailsNetworkDataSource: getRecommendedShows not configured"),
 ) : TmdbShowDetailsNetworkDataSource {
 
+    private var showWatchProvidersResponse: ApiResponse<WatchProvidersResult> =
+        ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowDetailsNetworkDataSource: getShowWatchProviders not configured")
     private val showDetailsResponses = mutableMapOf<Long, ApiResponse<TmdbShowDetailsResponse>>()
     private var defaultDetailsResponse: ApiResponse<TmdbShowDetailsResponse> =
         ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowDetailsNetworkDataSource: not configured")
@@ -27,6 +29,10 @@ public class FakeTmdbShowDetailsNetworkDataSource(
         recommendedShowsResponse = response
     }
 
+    public fun setShowWatchProviders(response: ApiResponse<WatchProvidersResult>) {
+        showWatchProvidersResponse = response
+    }
+
     override suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse> =
         showDetailsResponses[id] ?: defaultDetailsResponse
 
@@ -37,5 +43,5 @@ public class FakeTmdbShowDetailsNetworkDataSource(
         recommendedShowsResponse
 
     override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> =
-        error("FakeTmdbShowDetailsNetworkDataSource: getShowWatchProviders not configured")
+        showWatchProvidersResponse
 }

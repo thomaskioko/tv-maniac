@@ -102,7 +102,8 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverUpNextContent(
             title: "Up Next",
             episodes: sampleEpisodes,
-            onEpisodeClicked: { _ in }
+            onEpisodeClicked: { _ in },
+            onMoreClicked: {}
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_UpNext")
@@ -168,7 +169,8 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverUpNextContent(
             title: "Up Next",
             episodes: sampleEpisodes,
-            onEpisodeClicked: { _ in }
+            onEpisodeClicked: { _ in },
+            onMoreClicked: {}
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .xxxLarge)
@@ -185,7 +187,8 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverUpNextContent(
             title: "Up Next",
             episodes: sampleEpisodes,
-            onEpisodeClicked: { _ in }
+            onEpisodeClicked: { _ in },
+            onMoreClicked: {}
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .accessibility3)

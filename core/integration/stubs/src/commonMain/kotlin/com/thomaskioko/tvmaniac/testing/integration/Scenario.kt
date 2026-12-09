@@ -27,6 +27,7 @@ public object Scenarios {
         Scenario(name = AUTHENTICATED_TRAKT) {
             stubBrowseGraph()
             stubTraktAuthenticatedEndpoints()
+            stubTraktLastActivitiesFailingAfterFirstRequest()
         },
     )
 

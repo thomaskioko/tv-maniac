@@ -1,0 +1,97 @@
+name: Metrics Site
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [ main ]
+        tags:
+            - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            -   name: Check out the site
+                uses: actions/checkout@v7
+                with:
+                    ref: main
+
+            -   name: Set up Node
+                uses: actions/setup-node@v7
+                with:
+                    node-version: 26
+
+            -   name: Test the pages
+                run: node --test site/assets/
+
+            -   name: Check out the metrics branch
+                uses: actions/checkout@v7
+                with:
+                    ref: metrics
+                    path: build/metrics-branch
+                    persist-credentials: false
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+
+            -   name: Restore the CI run cache
+                uses: actions/cache@v6
+                with:
+                    path: .metrics-cache
+                    key: metrics-cache-${{ github.run_id }}-${{ github.run_attempt }}
+                    restore-keys: metrics-cache-
+
+            -   name: Collect the metrics
+                env:
+                    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                run: ./gradlew collectMetrics
+
+            -   name: Check the pages read the data
+                run: node site/assets/check-pages.mjs build/metrics-site/data
+
+            -   name: Assemble the site
+                run: |
+                    mkdir -p build/site/data
+                    cp -R site/. build/site/
+                    cp build/metrics-site/data/*.json build/site/data/
+
+            -   name: Check the site is complete
+                run: |
+                    for file in index.html size.html ci.html assets/app.js assets/series.js assets/models.js assets/style.css \
+                        data/overview.json data/size.json data/benchmarks.json data/build-times.json data/ci.json; do
+                      if [ ! -s "build/site/$file" ]; then
+                        echo "::error title=Site incomplete::build/site/$file is missing or empty, not deploying."
+                        exit 1
+                      fi
+                    done
+
+            -   name: Upload the site
+                uses: actions/upload-pages-artifact@v5
+                with:
+                    path: build/site
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            -   id: deployment
+                name: Deploy to GitHub Pages
+                uses: actions/deploy-pages@v5

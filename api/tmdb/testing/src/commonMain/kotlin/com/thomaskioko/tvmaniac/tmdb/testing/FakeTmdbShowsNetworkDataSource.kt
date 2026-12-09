@@ -12,8 +12,15 @@ public class FakeTmdbShowsNetworkDataSource(
         ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowsNetworkDataSource: getShowCredits not configured"),
 ) : TmdbShowsNetworkDataSource {
 
+    private var upcomingShowsResponse: ApiResponse<TmdbShowResult> =
+        ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowsNetworkDataSource: getUpComingShows not configured")
+
     public fun setFindShowByExternalId(response: ApiResponse<Long?>) {
         findShowByExternalIdResponse = response
+    }
+
+    public fun setUpcomingShows(response: ApiResponse<TmdbShowResult>) {
+        upcomingShowsResponse = response
     }
 
     public fun setShowCredits(response: ApiResponse<CreditsResponse>) {
@@ -57,8 +64,7 @@ public class FakeTmdbShowsNetworkDataSource(
         firstAirDate: String,
         lastAirDate: String,
         sortBy: String,
-    ): ApiResponse<TmdbShowResult> =
-        error("FakeTmdbShowsNetworkDataSource: getUpComingShows not configured")
+    ): ApiResponse<TmdbShowResult> = upcomingShowsResponse
 
     override suspend fun searchShows(query: String): ApiResponse<TmdbShowResult> =
         error("FakeTmdbShowsNetworkDataSource: searchShows not configured")

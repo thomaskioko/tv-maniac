@@ -177,6 +177,7 @@ graph TB
   subgraph :navigation
     direction TB
     :navigation:api[api]:::multiplatform
+    :navigation:ui[ui]:::android-library
   end
 
   :android-designsystem -.-> :core:test-tags
@@ -187,6 +188,7 @@ graph TB
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
@@ -235,6 +237,7 @@ graph TB
   :domain:continue-watching --> :domain:sync-activity
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
+  :domain:episode -.-> :core:network-util:api
   :domain:episode --> :core:syncstate:api
   :domain:episode --> :core:tasks:api
   :domain:episode --> :core:util:api
@@ -245,6 +248,7 @@ graph TB
   :domain:episode --> :data:episode:api
   :domain:episode --> :data:library:api
   :domain:episode --> :data:lists:api
+  :domain:episode --> :data:ratings:api
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
@@ -311,14 +315,19 @@ graph TB
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
   :features:upnext:ui -.-> :android-designsystem
+  :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
   :features:upnext:ui -.-> :domain:continue-watching
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
+  :features:upnext:ui --> :navigation:api
+  :features:upnext:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
+  :navigation:ui --> :core:base
+  :navigation:ui --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

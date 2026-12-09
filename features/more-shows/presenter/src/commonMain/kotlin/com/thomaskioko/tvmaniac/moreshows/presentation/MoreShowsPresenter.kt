@@ -25,6 +25,8 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category.TOP_RATED
 import com.thomaskioko.tvmaniac.shows.api.model.Category.TRENDING_TODAY
 import com.thomaskioko.tvmaniac.shows.api.model.Category.UPCOMING
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingRepository
+import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsRepository
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -55,6 +57,7 @@ public class MoreShowsPresenter(
     private val upcomingShowsRepository: UpcomingShowsRepository,
     private val trendingShowsRepository: TrendingShowsRepository,
     private val topRatedShowsRepository: TopRatedShowsRepository,
+    private val startWatchingRepository: StartWatchingRepository,
     private val errorToStringMapper: ErrorToStringMapper,
 ) : ComponentContext by componentContext {
 
@@ -157,7 +160,15 @@ public class MoreShowsPresenter(
     }
 
     private fun getStartWatching() {
-        // TODO:: Add Implementation
+        _state.update { it.copy(hasNextPage = false) }
+        coroutineScope.launch {
+            val pagingList: Flow<PagingData<TvShow>> =
+                startWatchingRepository
+                    .observeStartWatching()
+                    .map { shows -> PagingData.from(shows.map { it.toTvShow() }) }
+
+            updateState(pagingList = pagingList, title = START_WATCHING.title)
+        }
     }
 
     private suspend fun updateState(title: String, pagingList: Flow<PagingData<TvShow>>) {
@@ -176,7 +187,7 @@ public class MoreShowsPresenter(
         _state.update { current ->
             when {
                 current.items == newItems -> current
-                newItems.size < current.items.size -> {
+                newItems.size < current.items.size && current.hasNextPage -> {
                     if (newItems.isNotEmpty()) {
                         showsPagingDataPresenter[newItems.size - 1]
                     }
@@ -214,6 +225,14 @@ public class MoreShowsPresenter(
             )
         }
     }
+
+    private fun StartWatchingShow.toTvShow(): TvShow = TvShow(
+        tmdbId = tmdbId,
+        showId = showId,
+        title = title,
+        posterImageUrl = posterPath,
+        inLibrary = inLibrary,
+    )
 
     @AssistedFactory
     public fun interface Factory {

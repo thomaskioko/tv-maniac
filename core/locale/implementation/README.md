@@ -10,6 +10,10 @@ graph TB
     :core:base[base]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
@@ -19,12 +23,19 @@ graph TB
     direction TB
     :core:logger:api[api]:::multiplatform
   end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
+  end
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:locale:implementation -.-> :core:base
   :core:locale:implementation --> :core:locale:api
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

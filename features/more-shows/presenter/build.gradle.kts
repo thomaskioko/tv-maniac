@@ -18,6 +18,7 @@ kotlin {
             dependencies {
                 api(projects.core.base)
                 api(projects.data.popularshows.api)
+                api(projects.data.startWatching.api)
                 api(projects.data.topratedshows.api)
                 api(projects.data.trendingshows.api)
                 api(projects.data.upcomingshows.api)
@@ -36,6 +37,7 @@ kotlin {
             dependencies {
                 implementation(libs.bundles.unittest)
                 implementation(projects.data.popularshows.testing)
+                implementation(projects.data.startWatching.testing)
                 implementation(projects.data.topratedshows.testing)
                 implementation(projects.data.trendingshows.testing)
                 implementation(projects.data.upcomingshows.testing)

@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.test
+import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.upnext.testing.FakeUpNextRepository
 import io.kotest.matchers.shouldBe
@@ -69,6 +70,18 @@ class DiscoverUpNextPresenterTest {
             awaitNavigateTo(
                 EpisodeSheetRoute(EpisodeSheetParam(episodeId = 99L, source = ScreenSource.DISCOVER)),
             )
+        }
+    }
+
+    @Test
+    fun `should open the up next screen given more is clicked`() = runTest {
+        val testNavigator = TestNavigator()
+        val presenter = buildPresenter(navigator = testNavigator)
+
+        testNavigator.test {
+            presenter.dispatch(UpNextMoreClicked)
+
+            awaitNavigateTo(UpNextRoute)
         }
     }
 

@@ -1,12 +1,24 @@
 package com.thomaskioko.trakt.service.implementation
 
+import com.thomaskioko.trakt.service.implementation.api.DefaultTraktEpisodeRemoteDataSource
+import com.thomaskioko.trakt.service.implementation.api.DefaultTraktListRemoteDataSource
+import com.thomaskioko.trakt.service.implementation.sync.TraktEpisodeWatchesDataSource
+import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.safeRequest
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
+import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
+import com.thomaskioko.tvmaniac.trakt.testing.FakeTraktSyncRemoteDataSource
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -28,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
+import kotlin.time.Instant
 
 class TraktHttpClientAuthTest {
 
@@ -136,6 +149,54 @@ class TraktHttpClientAuthTest {
 
         response.status shouldBe HttpStatusCode.Unauthorized
         repository.refreshTokenCallCount() shouldBe 1
+    }
+
+    @Test
+    fun `should return an error for the 401 given the refresh fails when a list is renamed`() = runTest {
+        val repository = FakeTraktAuthRepository()
+        repository.setState(AccountAuthState.LOGGED_IN)
+        repository.setAuthState(authState("stale-access", "stale-refresh"))
+        repository.setRefreshOutcome(TokenRefreshResult.NotLoggedIn)
+        val dataSource = DefaultTraktListRemoteDataSource(
+            httpClient = client(repository = repository, statuses = mutableListOf(HttpStatusCode.Unauthorized)),
+        )
+
+        val response = dataSource.updateList(userSlug = "me", listId = 7L, name = "Favourites")
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<Unit>>()
+        error.code shouldBe 401
+        repository.refreshTokenCallCount() shouldBe 1
+    }
+
+    @Test
+    fun `should throw an error that maps to a sign in failure given the refresh fails when episodes are uploaded`() = runTest {
+        val repository = FakeTraktAuthRepository()
+        repository.setState(AccountAuthState.LOGGED_IN)
+        repository.setAuthState(authState("stale-access", "stale-refresh"))
+        repository.setRefreshOutcome(TokenRefreshResult.NotLoggedIn)
+        val followedShowsDao = FakeFollowedShowsDao()
+        followedShowsDao.upsert(
+            FollowedShowEntry(showId = 1396L, tmdbId = 1396L, traktId = 1388L, followedAt = Instant.parse("2026-04-01T00:00:00Z")),
+        )
+        val dataSource = TraktEpisodeWatchesDataSource(
+            remoteDataSource = DefaultTraktEpisodeRemoteDataSource(
+                httpClient = client(repository = repository, statuses = mutableListOf(HttpStatusCode.Unauthorized)),
+            ),
+            syncRemoteDataSource = FakeTraktSyncRemoteDataSource(),
+            followedShowsDao = followedShowsDao,
+        )
+        val entry = WatchedEpisodeEntry(
+            showId = 1396L,
+            episodeId = null,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = Instant.parse("2026-04-25T20:00:00Z"),
+            pendingAction = PendingAction.UPLOAD,
+        )
+
+        val failure = shouldThrow<Exception> { dataSource.addEpisodeEntries(listOf(entry)) }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Permanent.AuthenticationFailed>()
     }
 
     @Test

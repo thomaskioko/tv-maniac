@@ -1,6 +1,8 @@
 package com.thomaskioko.tvmaniac.core.view
 
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,8 +48,11 @@ public fun Flow<InvokeStatus>.onEachStatus(
         is InvokeError -> {
             val source = status.source ?: sourceId
             val tag = source ?: "@InvokeError"
-            val message = status.throwable.message ?: "Unknown error"
-            logger?.error(tag, if (source == null) message else "@InvokeError $message", status.throwable)
+            when (status.throwable.toSyncError()) {
+                is SyncError.Retryable.NetworkError, is SyncError.Retryable.Timeout ->
+                    logger?.warning(tag = tag, message = "@InvokeError", throwable = status.throwable)
+                else -> logger?.error(tag = tag, message = "@InvokeError", throwable = status.throwable)
+            }
             if (uiMessageManager != null) {
                 val message = errorToStringMapper?.mapError(status.throwable)
                     ?: status.throwable.message

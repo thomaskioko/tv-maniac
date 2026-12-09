@@ -49,6 +49,7 @@ internal fun NextEpisodesSection(
                     title = title,
                     label = MR.strings.str_more.resolve(LocalContext.current),
                     onMoreClicked = onSeeAllClick,
+                    moreModifier = Modifier.testTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT)),
                 )
 
                 val lazyListState = rememberLazyListState()

@@ -13,6 +13,7 @@ public object DiscoverTestTags {
     public const val SHOW_CARD_TAG_PREFIX: String = "discover_show_card_"
 
     public const val ROW_KEY_START_WATCHING: String = "start_watching"
+    public const val ROW_KEY_UP_NEXT: String = "up_next"
     public const val ROW_KEY_TRENDING: String = "trending"
     public const val ROW_KEY_UPCOMING: String = "upcoming"
     public const val ROW_KEY_POPULAR: String = "popular"

@@ -1,6 +1,9 @@
 package com.thomaskioko.trakt.service.implementation.sync
 
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
@@ -18,6 +21,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -98,9 +102,55 @@ internal class TraktEpisodeWatchesDataSourceTest {
     fun `should throw given getAllWatchedShows returns error`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"))
 
-        shouldThrow<BulkWatchedShowsFetchException> {
+        val failure = shouldThrow<ApiHttpException> {
             dataSource.getAllWatchedShows(page = 1, limit = 100)
         }
+
+        failure.code shouldBe 500
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.ServerError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the history download is offline`() = runTest {
+        fakeSync.setWatchedShows(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> { dataSource.getAllWatchedShows(page = 1, limit = 100) }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the upload is offline when entries are added`() = runTest {
+        followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+        fakeHistory.setAddResponse(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> {
+            dataSource.addEpisodeEntries(listOf(watchedEntry(Instant.parse("2026-04-25T20:00:00Z"))))
+        }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the upload is offline when entries are removed`() = runTest {
+        followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+        fakeHistory.setRemoveResponse(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> {
+            dataSource.removeEpisodeEntries(listOf(watchedEntry(Instant.parse("2026-04-25T20:00:00Z"))))
+        }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should throw an error that maps to a network error given the episodes of a show fail to download`() = runTest {
+        followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+        fakeHistory.setShowEpisodeWatches(ApiResponse.Error.OfflineError())
+
+        val failure = shouldThrow<Exception> { dataSource.getShowEpisodeWatches(TMDB_ID) }
+
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
     }
 
     @Test

@@ -57,9 +57,13 @@ public class DefaultSyncObserver(
         }
     }
 
+    override fun emit(error: SyncError) {
+        mutableErrors.tryEmit(error)
+    }
+
     override fun log(error: SyncError) {
         report(error)
-        mutableErrors.tryEmit(error)
+        emit(error)
     }
 
     private fun report(error: SyncError) {

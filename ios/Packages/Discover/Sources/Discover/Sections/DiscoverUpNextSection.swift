@@ -23,6 +23,9 @@ struct DiscoverUpNextSection: View {
                     showId: episode.showId,
                     episodeId: episode.episodeId
                 ))
+            },
+            onMoreClicked: {
+                presenter.dispatch(action: UpNextMoreClicked())
             }
         )
     }
@@ -32,13 +35,16 @@ struct DiscoverUpNextContent: View {
     let title: String
     let episodes: [SwiftNextEpisode]
     let onEpisodeClicked: (SwiftNextEpisode) -> Void
+    let onMoreClicked: () -> Void
 
     var body: some View {
         NextEpisodesSection(
             title: title,
             episodes: episodes,
             chevronStyle: .chevronOnly,
-            onEpisodeClick: onEpisodeClicked
+            onEpisodeClick: onEpisodeClicked,
+            onSeeAllClick: onMoreClicked,
+            moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_UP_NEXT)
         )
     }
 }
@@ -47,7 +53,8 @@ struct DiscoverUpNextContent: View {
     DiscoverUpNextContent(
         title: "Up Next",
         episodes: [],
-        onEpisodeClicked: { _ in }
+        onEpisodeClicked: { _ in },
+        onMoreClicked: {}
     )
     .appPreview()
 }
@@ -85,7 +92,8 @@ struct DiscoverUpNextContent: View {
                 totalCount: 10
             ),
         ],
-        onEpisodeClicked: { _ in }
+        onEpisodeClicked: { _ in },
+        onMoreClicked: {}
     )
     .appPreview()
 }

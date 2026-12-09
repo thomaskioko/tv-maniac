@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.ui.upnext
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,18 +21,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -41,10 +50,14 @@ import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
+import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
 import com.thomaskioko.tvmaniac.compose.extensions.copy
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.cd_back
+import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.label_upnext_empty
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_last_watched
@@ -54,14 +67,17 @@ import com.thomaskioko.tvmaniac.presentation.upnext.MarkWatchedLongPressed
 import com.thomaskioko.tvmaniac.presentation.upnext.OpenShow
 import com.thomaskioko.tvmaniac.presentation.upnext.RefreshUpNext
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
+import com.thomaskioko.tvmaniac.presentation.upnext.UpNextBackClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextChangeSortOption
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextEpisodeLongPressed
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextMessageShown
+import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextShowClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags.SCREEN_TEST_TAG
 import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextStatePreviewParameterProvider
+import io.github.thomaskioko.codegen.annotations.ScreenUi
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,6 +98,74 @@ public fun UpNextScreen(
             modifier = Modifier
                 .padding(contentPadding.copy(copyBottom = false))
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .testTag(SCREEN_TEST_TAG),
+        )
+    }
+}
+
+@ScreenUi(presenter = UpNextPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun UpNextListScreen(
+    presenter: UpNextPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    UpNextListScreen(
+        state = state,
+        modifier = modifier,
+        onAction = presenter::dispatch,
+    )
+}
+
+@Composable
+internal fun UpNextListScreen(
+    state: UpNextState,
+    onAction: (UpNextAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+
+    Scaffold(
+        modifier = modifier.statusBarsPadding(),
+        topBar = {
+            TvManiacTopBar(
+                title = {
+                    Text(
+                        text = MR.strings.label_discover_up_next.resolve(context),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = TvManiacSpacing.medium),
+                    )
+                },
+                navigationIcon = {
+                    Image(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = MR.strings.cd_back.resolve(context),
+                        colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.onSurface),
+                        modifier = Modifier
+                            .testTag(UpNextTestTags.BACK_BUTTON_TEST_TAG)
+                            .clickable(onClick = { onAction(UpNextBackClicked) })
+                            .padding(TvManiacSpacing.medium),
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+    ) { contentPadding ->
+        UpNextScreenContent(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier
+                .padding(contentPadding)
                 .testTag(SCREEN_TEST_TAG),
         )
     }
@@ -265,6 +349,18 @@ private fun SortChipsRow(
             onClick = { onSortOptionSelected(UpNextSortOption.AIR_DATE) },
         )
     }
+}
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun UpNextListScreenPreview(
+    @PreviewParameter(UpNextStatePreviewParameterProvider::class) state: UpNextState,
+) {
+    UpNextListScreen(
+        state = state,
+        onAction = {},
+    )
 }
 
 @ThemePreviews

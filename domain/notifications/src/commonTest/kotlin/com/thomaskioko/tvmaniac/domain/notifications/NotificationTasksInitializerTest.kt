@@ -73,9 +73,18 @@ class NotificationTasksInitializerTest {
         startInitializer()
         testScheduler.advanceUntilIdle()
 
-        val request = scheduler.getScheduledRequests().single()
-        request.constraints.requiresNetwork shouldBe false
-        request.longRunning shouldBe false
+        scheduler.getScheduledRequests().single().constraints.requiresNetwork shouldBe false
+    }
+
+    @Test
+    fun `should schedule worker as a processing request given notifications enabled`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        datastoreRepository.setEpisodeNotificationsEnabled(true)
+
+        startInitializer()
+        testScheduler.advanceUntilIdle()
+
+        scheduler.getScheduledRequests().single().longRunning shouldBe true
     }
 
     @Test

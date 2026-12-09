@@ -725,6 +725,7 @@ graph TB
   :app -.-> :features:trailers:presenter
   :app -.-> :features:trailers:ui
   :app -.-> :features:upnext:presenter
+  :app -.-> :features:upnext:ui
   :app -.-> :features:watchdate-selection:nav
   :app -.-> :features:watchdate-selection:presenter
   :app -.-> :features:watchdate-selection:ui
@@ -773,6 +774,7 @@ graph TB
   :core:tasks:implementation --> :core:tasks:api
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
@@ -1200,6 +1202,7 @@ graph TB
   :domain:discover --> :data:upcomingshows:api
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
+  :domain:episode -.-> :core:network-util:api
   :domain:episode --> :core:syncstate:api
   :domain:episode --> :core:tasks:api
   :domain:episode --> :core:util:api
@@ -1210,6 +1213,7 @@ graph TB
   :domain:episode --> :data:episode:api
   :domain:episode --> :data:library:api
   :domain:episode --> :data:lists:api
+  :domain:episode --> :data:ratings:api
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
@@ -1550,6 +1554,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :data:popularshows:api
+  :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
   :features:more-shows:presenter --> :data:trendingshows:api
   :features:more-shows:presenter --> :data:upcomingshows:api
@@ -1894,11 +1899,14 @@ graph TB
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
   :features:upnext:ui -.-> :android-designsystem
+  :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
   :features:upnext:ui -.-> :domain:continue-watching
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
+  :features:upnext:ui --> :navigation:api
+  :features:upnext:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base

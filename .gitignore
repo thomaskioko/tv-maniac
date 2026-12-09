@@ -118,3 +118,4 @@ release/play-service-account.json
 release/firebase-sa.json
 release/signing.properties
 ios/Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/*.xcscheme
+.metrics-cache/

@@ -17,6 +17,14 @@ kotlin {
                 api(libs.coroutines.core)
                 api(libs.kotlinx.collections)
                 implementation(libs.kotlinx.atomicfu)
+                implementation(projects.core.networkUtil.api)
+            }
+        }
+
+        commonTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
+                implementation(projects.core.logger.testing)
             }
         }
     }

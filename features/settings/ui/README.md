@@ -92,6 +92,10 @@ graph TB
     direction TB
     :data:logout:api[api]:::multiplatform
   end
+  subgraph :data:ratings
+    direction TB
+    :data:ratings:api[api]:::multiplatform
+  end
   subgraph :data:request-manager
     direction TB
     :data:request-manager:api[api]:::multiplatform
@@ -189,6 +193,7 @@ graph TB
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
@@ -202,6 +207,10 @@ graph TB
   :data:library:api --> :data:database:sqldelight
   :data:library:api --> :data:datastore:api
   :data:lists:api --> :data:account-manager:api
+  :data:ratings:api --> :core:network-util:api
+  :data:ratings:api --> :data:account-manager:api
+  :data:ratings:api --> :data:database:sqldelight
+  :data:ratings:api --> :data:followedshows:api
   :data:rewatch:api --> :core:network-util:api
   :data:rewatch:api --> :data:account-manager:api
   :data:seasondetails:api --> :data:database:sqldelight
@@ -255,6 +264,7 @@ graph TB
   :domain:continue-watching --> :domain:sync-activity
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
+  :domain:episode -.-> :core:network-util:api
   :domain:episode --> :core:syncstate:api
   :domain:episode --> :core:tasks:api
   :domain:episode --> :core:util:api
@@ -265,6 +275,7 @@ graph TB
   :domain:episode --> :data:episode:api
   :domain:episode --> :data:library:api
   :domain:episode --> :data:lists:api
+  :domain:episode --> :data:ratings:api
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch

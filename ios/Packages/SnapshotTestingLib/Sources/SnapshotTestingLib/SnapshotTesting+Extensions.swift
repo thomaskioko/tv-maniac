@@ -25,15 +25,7 @@ public extension Snapshotting where Value == UIViewController, Format == UIImage
         layout: SwiftUISnapshotLayout = .sizeThatFits,
         traits: UITraitCollection = .init()
     ) -> Snapshotting<UIViewController, UIImage> {
-        let config = switch layout {
-        case let .device(config: deviceConfig): deviceConfig
-        case .sizeThatFits: ViewImageConfig(traits: traits)
-        case let .fixed(width: width, height: height):
-            ViewImageConfig(
-                size: CGSize(width: width, height: height),
-                traits: traits
-            )
-        }
+        let config = layout.imageConfig(traits: traits)
 
         return .image(
             on: config,
@@ -42,6 +34,95 @@ public extension Snapshotting where Value == UIViewController, Format == UIImage
             traits: traits
         )
     }
+
+    static func settledImage(
+        layout: SwiftUISnapshotLayout,
+        traits: UITraitCollection
+    ) -> Snapshotting<UIViewController, UIImage> {
+        let config = layout.imageConfig(traits: traits)
+
+        return Snapshotting<UIImage, UIImage>
+            .image(scale: traits.displayScale)
+            .pullback { captureSettledImage(of: $0, config: config, traits: traits) }
+    }
+}
+
+private extension SwiftUISnapshotLayout {
+    func imageConfig(traits: UITraitCollection) -> ViewImageConfig {
+        switch self {
+        case let .device(config: deviceConfig): deviceConfig
+        case .sizeThatFits: ViewImageConfig(traits: traits)
+        case let .fixed(width: width, height: height):
+            ViewImageConfig(
+                size: CGSize(width: width, height: height),
+                traits: traits
+            )
+        }
+    }
+}
+
+private final class SafeAreaWindow: UIWindow {
+    let insets: UIEdgeInsets
+
+    init(frame: CGRect, insets: UIEdgeInsets) {
+        self.insets = insets
+        super.init(frame: frame)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var safeAreaInsets: UIEdgeInsets {
+        insets
+    }
+}
+
+private let settleStepSeconds = 0.05
+private let settledFrameCount = 10
+private let minimumSettleSeconds = 1.5
+private let maximumSettleSeconds = 5.0
+
+private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
+    let animationsWereEnabled = UIView.areAnimationsEnabled
+    UIView.setAnimationsEnabled(false)
+    defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
+
+    let size = config.size ?? viewController.view.bounds.size
+    let allTraits = UITraitCollection(traitsFrom: [config.traits, traits])
+    let window = SafeAreaWindow(frame: CGRect(origin: .zero, size: size), insets: config.safeArea)
+    let root = UIViewController()
+    root.view.backgroundColor = .clear
+    root.addChild(viewController)
+    root.view.addSubview(viewController.view)
+    viewController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    root.setOverrideTraitCollection(allTraits, forChild: viewController)
+    viewController.didMove(toParent: root)
+    window.rootViewController = root
+    window.isHidden = false
+    viewController.view.frame = root.view.bounds
+    root.view.layoutIfNeeded()
+    let render = {
+        UIGraphicsImageRenderer(bounds: window.bounds, format: .init(for: allTraits)).image {
+            viewController.view.layer.render(in: $0.cgContext)
+        }
+    }
+    let start = Date()
+    var recentFrames: [Data?] = []
+    var image = render()
+    while recentFrames.count < settledFrameCount || Set(recentFrames).count > 1 || Date().timeIntervalSince(start) < minimumSettleSeconds {
+        guard Date().timeIntervalSince(start) < maximumSettleSeconds else { break }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: settleStepSeconds))
+        image = render()
+        recentFrames = Array((recentFrames + [image.pngData()]).suffix(settledFrameCount))
+    }
+
+    window.isHidden = true
+    viewController.willMove(toParent: nil)
+    viewController.view.removeFromSuperview()
+    viewController.removeFromParent()
+    return image
 }
 
 public extension View {
@@ -63,18 +144,20 @@ public extension View {
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
 
+        let settlesSearchField = liquidGlass && settleSystemSearch
+        let strategy = { (style: UIUserInterfaceStyle) -> Snapshotting<UIViewController, UIImage> in
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            return settlesSearchField
+                ? .settledImage(layout: layout, traits: traits)
+                : .image(layout: layout, traits: traits)
+        }
+
         if styles.contains(.light) {
-            themes["light"] = .image(
-                layout: layout,
-                traits: UITraitCollection(userInterfaceStyle: .light)
-            )
+            themes["light"] = strategy(.light)
         }
 
         if styles.contains(.dark) {
-            themes["dark"] = .image(
-                layout: layout,
-                traits: UITraitCollection(userInterfaceStyle: .dark)
-            )
+            themes["dark"] = strategy(.dark)
         }
 
         // Recording mode is opted in at build time via the `record_snapshots`
@@ -87,7 +170,7 @@ public extension View {
         #endif
 
         assertSnapshots(
-            of: viewController(liquidGlass: liquidGlass, settleSystemSearch: settleSystemSearch),
+            of: viewController(liquidGlass: liquidGlass),
             as: themes,
             record: effectiveRecording,
             timeout: timeout,
@@ -96,29 +179,13 @@ public extension View {
         )
     }
 
-    private func viewController(liquidGlass: Bool, settleSystemSearch: Bool) -> UIViewController {
+    private func viewController(liquidGlass: Bool) -> UIViewController {
         let viewController = UIHostingController(rootView: environment(\.liquidGlassEnabled, liquidGlass))
 
         let view = viewController.view!
         view.bounds = CGRect(origin: .zero, size: view.intrinsicContentSize)
         view.backgroundColor = .clear
 
-        if liquidGlass, settleSystemSearch {
-            settleSearchField(of: viewController)
-        }
-
         return viewController
-    }
-
-    private func settleSearchField(of viewController: UIViewController) {
-        let animationsWereEnabled = UIView.areAnimationsEnabled
-        UIView.setAnimationsEnabled(false)
-        let window = UIWindow(frame: UIScreen.main.bounds)
-        window.rootViewController = viewController
-        window.isHidden = false
-        viewController.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
-        window.isHidden = true
-        UIView.setAnimationsEnabled(animationsWereEnabled)
     }
 }

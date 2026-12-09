@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchEpisode
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSession
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSessionStatus
@@ -23,6 +24,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
@@ -363,11 +366,11 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should attempt the second row given the first row in a drain fails`() = runTest {
+    fun `should send the next viewing given an episode viewing upload fails for good`() = runTest {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
         rewatchSyncProviderDataSource.setWriteRewatchResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found"),
         )
         repository.addEpisodeToSession(
             sessionId = sessionId,
@@ -387,7 +390,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         )
         rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
             if (write.episodeNumber == 1L) {
-                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline")
+                ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found")
             } else {
                 ApiResponse.Success(RemoteRewatchWriteResult())
             }
@@ -501,11 +504,102 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave the error message out of the logged text given an episode viewing fails to upload`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "boom"),
+        )
+
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.syncPendingRewatches()
+
+        logger.recordedWarnings.map { it.message } shouldBe listOf("Could not upload viewing of season 1 episode 1")
+    }
+
+    @Test
+    fun `should record a network error given an episode viewing upload loses the connection`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity),
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+
+        repository.syncPendingRewatches()
+
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should record a network error given an episode viewing upload finds the device offline`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(ApiResponse.Error.OfflineError())
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+
+        repository.syncPendingRewatches()
+
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+    }
+
+    @Test
+    fun `should send no more viewings given an episode viewing upload loses the connection`() = runTest {
+        val repository = buildRepository()
+        addTwoUnsentViewings(repository)
+        val uploadedEpisodeNumbers = mutableListOf<Long>()
+        rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
+            uploadedEpisodeNumbers += write.episodeNumber
+            ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity)
+        }
+
+        repository.syncPendingRewatches()
+
+        uploadedEpisodeNumbers shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should send no more viewings given an episode viewing upload finds the device offline`() = runTest {
+        val repository = buildRepository()
+        addTwoUnsentViewings(repository)
+        val uploadedEpisodeNumbers = mutableListOf<Long>()
+        rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
+            uploadedEpisodeNumbers += write.episodeNumber
+            ApiResponse.Error.OfflineError()
+        }
+
+        repository.syncPendingRewatches()
+
+        uploadedEpisodeNumbers shouldBe listOf(1L)
+    }
+
+    @Test
     fun `should send one error given two episode viewings fail to upload in one drain`() = runTest {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
         rewatchSyncProviderDataSource.setWriteRewatchResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found"),
         )
         repository.addEpisodeToSession(
             sessionId = sessionId,
@@ -524,18 +618,18 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
             watchedAt = SECOND_REWATCHED_AT,
         )
         rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline ${write.episodeNumber}")
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found ${write.episodeNumber}")
         }
 
         syncObserver.errors.test {
             repository.syncPendingRewatches()
 
-            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: still offline 1"
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 404: not found 1"
             expectNoEvents()
         }
 
         rewatchSessionDao.unsentEpisodes().map { it.episodeNumber } shouldBe listOf(1L, 2L)
-        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 500: still offline 1", "HTTP 500: still offline 2")
+        logger.recordedWarnings.map { it.throwable.message } shouldBe listOf("HTTP 404: not found 1", "HTTP 404: not found 2")
     }
 
     @Test
@@ -543,7 +637,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
         rewatchSyncProviderDataSource.setWriteRewatchResponse(
-            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+            ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found"),
         )
         repository.addEpisodeToSession(
             sessionId = sessionId,
@@ -564,7 +658,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         val cancellation = CancellationException("cancelled")
         rewatchSyncProviderDataSource.setWriteRewatchHandler { write ->
             if (write.episodeNumber == 1L) {
-                ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "still offline")
+                ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found")
             } else {
                 throw cancellation
             }
@@ -573,7 +667,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         syncObserver.errors.test {
             shouldThrow<CancellationException> { repository.syncPendingRewatches() } shouldBe cancellation
 
-            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 500: still offline"
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause?.message shouldBe "HTTP 404: not found"
             expectNoEvents()
         }
     }
@@ -698,7 +792,8 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         syncObserver.errors.test {
             repository.syncRewatchSessions()
 
-            awaitItem()
+            val cause = (awaitItem() as SyncError.BackgroundSyncFailed).cause
+            cause?.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.ServerError>().statusCode shouldBe 500
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -816,7 +911,8 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         syncObserver.errors.test {
             repository.finishSession(sessionId = sessionId, closedAt = CLOSED_AT)
 
-            awaitItem()
+            val cause = (awaitItem() as SyncError.BackgroundSyncFailed).cause
+            cause?.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.ServerError>().statusCode shouldBe 500
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -1366,6 +1462,29 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         watchedAt = watchedAt,
         viewings = viewings,
     )
+
+    private suspend fun addTwoUnsentViewings(repository: DefaultRewatchRepository) {
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        rewatchSyncProviderDataSource.setWriteRewatchResponse(
+            ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "offline"),
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+        )
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = SECOND_EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 2L,
+            watchedAt = SECOND_REWATCHED_AT,
+        )
+    }
 
     private fun buildRepository(
         activeSource: () -> FakeRewatchSyncProviderDataSource? = { rewatchSyncProviderDataSource },

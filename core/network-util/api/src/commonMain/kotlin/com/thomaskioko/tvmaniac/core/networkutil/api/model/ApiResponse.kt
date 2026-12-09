@@ -32,14 +32,18 @@ public sealed class ApiResponse<out T> {
 public fun <T> ApiResponse<T>.getOrThrow(): T = when (this) {
     is ApiResponse.Success -> body
     is ApiResponse.Unauthenticated -> throw AuthenticationException("Not authenticated")
-    is ApiResponse.Error.HttpError -> throw ApiHttpException(code, "HTTP $code: $errorMessage")
-    is ApiResponse.Error.SerializationError -> throw ApiSerializationException("Serialization error: $message")
-    is ApiResponse.Error.NetworkFailure -> throw ApiNetworkException(
+    is ApiResponse.Error -> throw toException()
+}
+
+public fun ApiResponse.Error<*>.toException(): Exception = when (this) {
+    is ApiResponse.Error.HttpError -> ApiHttpException(code, "HTTP $code: $errorMessage")
+    is ApiResponse.Error.SerializationError -> ApiSerializationException("Serialization error: $message")
+    is ApiResponse.Error.NetworkFailure -> ApiNetworkException(
         kind = kind,
         message = "Network failure: $kind",
         cause = cause,
     )
-    is ApiResponse.Error.OfflineError -> throw ApiNetworkException(
+    is ApiResponse.Error.OfflineError -> ApiNetworkException(
         kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity,
         message = errorMessage,
     )

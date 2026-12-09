@@ -25,7 +25,14 @@ kotlin {
 
         iosMain {
             dependencies {
+                api(projects.core.connectivity.api)
                 implementation(projects.core.base)
+            }
+        }
+
+        iosTest {
+            dependencies {
+                implementation(projects.core.connectivity.testing)
             }
         }
 
