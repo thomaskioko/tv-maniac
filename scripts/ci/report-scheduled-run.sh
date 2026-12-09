@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+result="${1:?usage: report-scheduled-run.sh <failure|success|cancelled>}"
+label="scheduled-failure"
+title="Scheduled run failing: $GITHUB_WORKFLOW"
+run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+open_issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state open \
+  --search "in:title \"$title\"" --json number,title \
+  --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+
+case "$result" in
+  failure)
+    failed_jobs=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
+      --jq '.jobs[] | select(.conclusion == "failure") | "- [\(.name)](\(.url))"')
+    body="The scheduled run of $(date -u +%Y-%m-%d) failed: $run_url
+
+Failed jobs:
+${failed_jobs:-- none reported}"
+    if [ -n "$open_issue" ]; then
+      gh issue comment "$open_issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+    else
+      gh label create "$label" --repo "$GITHUB_REPOSITORY" --color B60205 \
+        --description "A scheduled workflow is failing" --force
+      gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body "$body"
+    fi
+    ;;
+  success)
+    if [ -n "$open_issue" ]; then
+      gh issue close "$open_issue" --repo "$GITHUB_REPOSITORY" --comment "The scheduled run passed again: $run_url"
+    fi
+    ;;
+  *)
+    echo "Scheduled run ended with $result; no report."
+    ;;
+esac

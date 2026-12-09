@@ -169,3 +169,22 @@ jobs:
           export FIREBASE_APP_DISTRIBUTION_SA=release/firebase-sa.json
           bundle exec fastlane android distribute_firebase
           echo "Published **${{ needs.build.outputs.version }}-dev** build \`${{ needs.build.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
+
+  report:
+    needs: [ check, build, deploy-play-store, deploy-firebase ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+      - name: Report the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || (contains(needs.*.result, 'cancelled') && 'cancelled' || 'success') }}
+        run: ./scripts/ci/report-scheduled-run.sh "$RESULT"
