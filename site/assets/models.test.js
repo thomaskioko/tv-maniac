@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -190,4 +190,28 @@ test('should keep the hash in a link given a size link with an anchor', () => {
 
 test('should carry the preview flag in a link given the preview flag', () => {
   assert.equal(pageLink('index.html', { preview: true, range: '1y' }), 'index.html?preview=1&range=1y');
+});
+
+const jobRows = [
+  { name: 'lint', median: 200, successRate: 100 },
+  { name: 'build', median: null, successRate: 50 },
+  { name: 'spotless', median: 60, successRate: null },
+];
+
+test('should order jobs from the longest median given a descending median sort', () => {
+  assert.deepEqual(sortJobs(jobRows, 'median', true).map((r) => r.name), ['lint', 'spotless', 'build']);
+});
+
+test('should order jobs from the shortest median and keep a job with no median last given an ascending sort', () => {
+  assert.deepEqual(sortJobs(jobRows, 'median', false).map((r) => r.name), ['spotless', 'lint', 'build']);
+});
+
+test('should order jobs by name given a name sort', () => {
+  assert.deepEqual(sortJobs(jobRows, 'name', false).map((r) => r.name), ['build', 'lint', 'spotless']);
+  assert.deepEqual(sortJobs(jobRows, 'name', true).map((r) => r.name), ['spotless', 'lint', 'build']);
+});
+
+test('should keep a job with no success rate last given a success rate sort', () => {
+  assert.deepEqual(sortJobs(jobRows, 'successRate', true).map((r) => r.name), ['lint', 'build', 'spotless']);
+  assert.deepEqual(sortJobs(jobRows, 'successRate', false).map((r) => r.name), ['build', 'lint', 'spotless']);
 });
