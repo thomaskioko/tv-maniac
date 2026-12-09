@@ -1,0 +1,90 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { RANGES } from './series.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel } from './models.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const siteDir = join(here, '..');
+const dataDir = process.argv[2] ?? join(siteDir, '..', 'build', 'metrics-site', 'data');
+const problems = [];
+const fail = (message) => problems.push(message);
+
+const read = (name) => {
+  const path = join(dataDir, name);
+  if (!existsSync(path)) {
+    fail(`${name} is missing in ${dataDir}`);
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    fail(`${name} is not valid JSON: ${error.message}`);
+    return null;
+  }
+};
+
+const clean = (label, model) => {
+  const text = JSON.stringify(model);
+  for (const bad of ['NaN', 'undefined', 'Infinity']) if (text.includes(bad)) fail(`${label} has ${bad} in its model`);
+};
+
+const views = {
+  overview: (files, days) => overviewModel(files, days),
+  size: (files, days) => sizeModel(files.size, days),
+  ci: (files, days) => {
+    const first = ciModel(files.ci, days, null);
+    for (const row of first.rows) clean(`ci ${row.name}`, ciModel(files.ci, days, row.name));
+    return first;
+  },
+};
+
+for (const [key, page] of Object.entries(PAGES)) {
+  const htmlPath = join(siteDir, page.file);
+  if (!existsSync(htmlPath)) {
+    fail(`${page.file} is missing`);
+    continue;
+  }
+  const html = readFileSync(htmlPath, 'utf8');
+  if (!html.includes(`data-page="${key}"`)) fail(`${page.file} has no data-page="${key}"`);
+  if (!html.includes('assets/app.js') || !html.includes('assets/style.css')) fail(`${page.file} does not load app.js and style.css`);
+
+  const files = Object.fromEntries(page.files.map((name) => [name.replace('.json', ''), read(name)]));
+  if (Object.values(files).some((file) => file === null)) continue;
+  for (const range of RANGES) {
+    try {
+      clean(`${key} ${range.label}`, views[key](files, range.days));
+    } catch (error) {
+      fail(`${key} ${range.label}: ${error.stack}`);
+    }
+  }
+}
+
+const ci = read('ci.json');
+if (ci) {
+  const model = ciModel(ci, 364, null);
+  const latest = new Set(model.rows.map((row) => row.name));
+  const stale = ci.jobs.filter((job) => !latest.has(job.name) && job.attempts.some((a) => a.runId === Math.max(...ci.jobs.flatMap((j) => j.attempts.map((x) => x.runId)))));
+  if (stale.length) fail(`ci page drops jobs of the latest run: ${stale.map((j) => j.name).join(', ')}`);
+}
+
+const labels = (preview) => visibleMenu(preview).map((item) => item.label);
+for (const label of ['Play vitals', 'Stability']) {
+  if (labels(false).includes(label)) fail(`${label} shows without ?preview=1`);
+  if (!labels(true).includes(label)) fail(`${label} does not show with ?preview=1`);
+}
+
+for (const file of ['app.js', 'series.js', 'models.js']) {
+  try {
+    execFileSync(process.execPath, ['--check', join(here, file)], { stdio: 'pipe' });
+  } catch (error) {
+    fail(`${file} does not parse: ${error.stderr}`);
+  }
+}
+
+if (problems.length) {
+  console.error(problems.map((p) => `- ${p}`).join('\n'));
+  process.exit(1);
+}
+console.log(`check-pages: ${Object.keys(PAGES).length} pages load their data from ${dataDir}`);
