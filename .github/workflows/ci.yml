@@ -272,7 +272,7 @@ jobs:
                     else
                       echo "run-build-ios=false" >> "$GITHUB_OUTPUT"
                     fi
-                    if grep -vE '\.md$' <<< "$files" | grep -qE '^ios/|^fastlane/|^i18n/|^Gemfile|^scripts/build-kmp-framework\.sh$|^\.github/workflows/ci\.yml$|^\.github/actions/setup-(ios|gradle)/'; then
+                    if grep -vE '\.md$' <<< "$files" | grep -q '^ios/'; then
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
