@@ -27,19 +27,9 @@ Fix formatting with `./gradlew spotlessApply` and then re-commit.
 
 ### API Keys
 
-The app requires TMDB and Trakt credentials at build time. See [docs/setup.md](docs/setup.md) for how to
-obtain them. Create `local.properties` in the project root:
-
-```properties
-TMDB_ACCESS_TOKEN=your_tmdb_access_token
-TRAKT_CLIENT_ID=your_trakt_client_id
-TRAKT_CLIENT_SECRET=your_trakt_client_secret
-TRAKT_REDIRECT_URI=tvmaniac://auth/trakt
-SENTRY_DSN_ANDROID=
-SENTRY_DSN_IOS=
-```
-
-Leave the two Sentry keys blank to build with Sentry off.
+The app requires TMDB, Trakt and Simkl credentials at build time. See [docs/setup.md](docs/setup.md) for how to
+obtain them. Copy `local.properties.template`, which lists every key, to `local.properties` in the project root, and fill in
+each value. Leave the two Sentry keys blank to build with Sentry off.
 
 This file is gitignored. Do not commit it.
 

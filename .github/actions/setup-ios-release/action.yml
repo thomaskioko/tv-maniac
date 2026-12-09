@@ -8,6 +8,10 @@ inputs:
   google-service-info-plist:
     description: 'Base64-encoded GoogleService-Info.plist for release'
     required: false
+  app-properties:
+    description: 'Lines of local.properties with the app keys, from the APP_PROPERTIES secret. Empty skips the step.'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -16,6 +20,7 @@ runs:
       uses: ./.github/actions/setup-ios
       with:
         xcode-version: ${{ inputs.xcode-version }}
+        app-properties: ${{ inputs.app-properties }}
 
     - name: Install GoogleService-Info.plist
       shell: bash

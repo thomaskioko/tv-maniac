@@ -33,7 +33,16 @@ Homebrew is the one macOS prerequisite the script offers to install if missing. 
 
 ## Credentials
 
-`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name in CI. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value except `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`, which can stay blank.
+`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value except `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`, which can stay blank.
+
+CI reads the keys from one repository secret, `APP_PROPERTIES`, which holds the key lines of `local.properties`. The `setup-gradle` action writes them to `local.properties` and masks each value in the logs. To add a key, add it to `core/appconfig/implementation/build.gradle.kts` and to `local.properties.template`, then update the secret with the key lines of a filled-in `local.properties`:
+
+```bash
+keys=$(grep -oE '^[A-Z_]+=' local.properties.template | paste -sd'|' -)
+grep -E "^($keys)" local.properties | gh secret set APP_PROPERTIES
+```
+
+The command takes the key names from `local.properties.template`, so it needs no change for a new key.
 
 ### TMDB
 [Create a TMDB app](https://www.themoviedb.org/settings/api), then copy its API Read Access Token (not the API Key) into `TMDB_ACCESS_TOKEN`. The app sends it in the `Authorization: Bearer` header.
