@@ -13,19 +13,19 @@ export const PAGES = {
   overview: {
     file: 'index.html',
     title: 'Overview',
-    subtitle: 'The latest value of each headline number, against the start of the selected range.',
+    subtitle: 'Latest value and change in the selected range',
     files: ['overview.json', 'size.json', 'ci.json'],
   },
   size: {
     file: 'size.html',
     title: 'App size',
-    subtitle: 'iOS framework, release build for arm64 · ios-binary-size.yml, daily',
+    subtitle: 'iOS framework, arm64 release build, measured daily',
     files: ['size.json'],
   },
   ci: {
     file: 'ci.html',
     title: 'CI',
-    subtitle: 'Jobs of ci.yml on main · GitHub Actions API, read on each build',
+    subtitle: 'ci.yml jobs on the main branch',
     files: ['ci.json'],
   },
 };
@@ -162,9 +162,21 @@ export function ciModel(ci, days, selectedName) {
       points: [],
       empty: successRate === null,
     },
-    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in the selected range', tone: 'flat', points: [], empty: runCount === 0 },
+    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
   return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
+}
+
+const isMissing = (value) => value === null || value === undefined;
+
+export function sortJobs(rows, key, descending) {
+  const direction = descending ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    if (isMissing(a[key])) return isMissing(b[key]) ? 0 : 1;
+    if (isMissing(b[key])) return -1;
+    const order = typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key];
+    return order * direction;
+  });
 }
 
 const HEADLINE_JOBS = 3;

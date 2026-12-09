@@ -106,7 +106,11 @@ button.row:hover, a.row:hover { background: var(--hover); text-decoration: none;
 button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .row .r { text-align: right; }
 .cols-size { grid-template-columns: 1.6fr 100px 80px 100px 130px; }
-.cols-ci { grid-template-columns: 1.4fr 90px 90px 90px 100px 80px 130px; }
+.cols-ci { grid-template-columns: 1.4fr 100px 100px 100px 90px 130px; }
+.sort { border: 0; background: transparent; font: inherit; color: inherit; padding: 8px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.sort:hover { color: var(--ink); }
+.sort .arrow { font-size: 10px; }
+.sort .arrow.idle { opacity: .35; }
 .cols-attention { grid-template-columns: 1fr 140px 120px 24px; }
 .job-name { color: var(--accent); font-weight: 500; }
 .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; }

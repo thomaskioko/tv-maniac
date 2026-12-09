@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, formatMB, formatPercent, formatDuration } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -9,8 +9,9 @@ const params = new URLSearchParams(location.search);
 const preview = params.get('preview') === '1';
 const pageKey = document.body.dataset.page;
 const state = {
-  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES[1],
+  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '12w'),
   job: params.get('job'),
+  sort: { key: 'median', descending: true },
 };
 
 const storedTheme = localStorage.getItem('theme');
@@ -76,57 +77,75 @@ const spark = (points) => {
 
 const formatDate = d3.utcFormat('%-d %b %Y');
 
+const CHART_HEIGHT = 300;
+let chartObservers = [];
+
 function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
   if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
-  const width = 1000;
-  const height = 330;
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = [a, b].filter(Boolean);
-  const plot = Plot.plot({
-    width,
-    height,
-    marginTop: margin.top,
-    marginBottom: margin.bottom,
-    marginLeft: margin.left,
-    marginRight: margin.right,
-    ariaLabel: label,
-    x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: 7, tickFormat: d3.utcFormat('%-d %b') },
-    y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
-    marks: [
-      ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
-      data.length <= 60 ? Plot.dot(data, { x: 't', y: a.value, r: 3, className: 'dots-a' }) : null,
-    ].filter(Boolean),
-  });
-  const xs = plot.scale('x');
-  const ys = plot.scale('y');
-  const px = data.map((row) => xs.apply(row.t));
-  const nearest = d3.bisector((x) => x).center;
-  const svg = d3.select(plot);
-  const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', height - margin.bottom).style('display', 'none');
-  const dots = series.map((s, i) => svg.append('circle').attr('class', i ? 'dot-b' : 'dot-a').attr('r', 5).style('display', 'none'));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
-  const box = h('div', { class: 'chart-box' }, plot, tip);
-  svg.on('pointermove', (event) => {
-    const [x] = d3.pointer(event, plot);
-    const i = nearest(px, x);
-    const row = data[i];
-    guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
-    series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
-    tip.replaceChildren(
-      h('div', { class: 'when' }, formatDate(row.t)),
-      ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
-      ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
-    );
-    tip.hidden = false;
-    tip.style.left = `${(px[i] / width) * 100}%`;
-    tip.style.transform = px[i] > 680 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)';
+  const box = h('div', { class: 'chart-box', style: `min-height:${CHART_HEIGHT}px` }, tip);
+  let drawnWidth = 0;
+
+  const draw = (width) => {
+    const plot = Plot.plot({
+      width,
+      height: CHART_HEIGHT,
+      marginTop: margin.top,
+      marginBottom: margin.bottom,
+      marginLeft: margin.left,
+      marginRight: margin.right,
+      ariaLabel: label,
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: Math.max(2, Math.floor(width / 140)), tickFormat: d3.utcFormat('%-d %b') },
+      y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
+      marks: [
+        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
+        data.length <= 60 ? Plot.dot(data, { x: 't', y: a.value, r: 3, className: 'dots-a' }) : null,
+      ].filter(Boolean),
+    });
+    const xs = plot.scale('x');
+    const ys = plot.scale('y');
+    const px = data.map((row) => xs.apply(row.t));
+    const nearest = d3.bisector((x) => x).center;
+    const svg = d3.select(plot);
+    const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', CHART_HEIGHT - margin.bottom).style('display', 'none');
+    const dots = series.map((s, i) => svg.append('circle').attr('class', i ? 'dot-b' : 'dot-a').attr('r', 5).style('display', 'none'));
+    svg.on('pointermove', (event) => {
+      const [x] = d3.pointer(event, plot);
+      const i = nearest(px, x);
+      const row = data[i];
+      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+      series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
+      tip.replaceChildren(
+        h('div', { class: 'when' }, formatDate(row.t)),
+        ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
+        ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
+      );
+      tip.hidden = false;
+      tip.style.left = `${px[i]}px`;
+      tip.style.transform = px[i] > width * 0.68 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)';
+    });
+    svg.on('pointerleave', () => {
+      guide.style('display', 'none');
+      dots.forEach((dot) => dot.style('display', 'none'));
+      tip.hidden = true;
+    });
+    box.querySelector('svg')?.remove();
+    box.prepend(plot);
+  };
+
+  const observer = new ResizeObserver(([entry]) => {
+    const width = Math.floor(entry.contentRect.width);
+    if (width > 0 && width !== drawnWidth) {
+      drawnWidth = width;
+      draw(width);
+    }
   });
-  svg.on('pointerleave', () => {
-    guide.style('display', 'none');
-    dots.forEach((dot) => dot.style('display', 'none'));
-    tip.hidden = true;
-  });
+  observer.observe(box);
+  chartObservers.push(observer);
+
   const legend = h(
     'div',
     { class: 'legend' },
@@ -197,7 +216,7 @@ function overviewPage(files) {
     h(
       'section',
       { class: 'card panel flush', style: 'margin-top:28px' },
-      h('div', { class: 'panel-head' }, h('h2', {}, `Worse by 5% or more in ${state.range.label}`)),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Needs attention')),
       model.attention.length
         ? model.attention.map((row) =>
             h(
@@ -209,7 +228,7 @@ function overviewPage(files) {
               h('span', { class: 'muted', 'aria-hidden': 'true' }, '›'),
             ),
           )
-        : h('div', { class: 'empty' }, 'Nothing got worse by 5% or more.'),
+        : h('div', { class: 'empty' }, 'Nothing needs attention.'),
     ),
   ];
 }
@@ -227,7 +246,7 @@ function sizePage(files) {
       'section',
       { class: 'card panel chart' },
       h('h2', {}, 'iOS framework size'),
-      h('div', { class: 'muted' }, 'Size of the framework binary and of its __text section, by day.'),
+      h('div', { class: 'muted' }, 'Binary and __text section, by day'),
       lineChart({
         rows,
         a: { label: 'Framework binary', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
@@ -240,14 +259,14 @@ function sizePage(files) {
     h(
       'section',
       { class: 'card panel flush' },
-      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes of each module in the framework, from the symbol table.')),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes per module')),
       h(
         'div',
         { class: 'scroll' },
         h(
           'div',
           { class: 'table' },
-          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share of bridge bytes'), h('span', { class: 'r' }, 'Change'), h('span', {}, `Trend, ${state.range.label}`)),
+          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
           model.modules.map((m) =>
             h(
               'div',
@@ -269,6 +288,35 @@ function sizePage(files) {
   ];
 }
 
+const JOB_COLUMNS = [
+  { key: 'name', label: 'Job' },
+  { key: 'median', label: 'Median' },
+  { key: 'p90', label: 'P90' },
+  { key: 'successRate', label: 'Success' },
+  { key: 'reruns', label: 'Reruns' },
+];
+
+function sortHeader(column) {
+  const active = state.sort.key === column.key;
+  const sort = active ? (state.sort.descending ? 'descending' : 'ascending') : 'none';
+  return h(
+    'span',
+    { class: column.key === 'name' ? '' : 'r', role: 'columnheader', 'aria-sort': sort },
+    h(
+      'button',
+      {
+        class: 'sort',
+        onclick: () => {
+          state.sort = active ? { key: column.key, descending: !state.sort.descending } : { key: column.key, descending: column.key !== 'name' };
+          render();
+        },
+      },
+      column.label,
+      h('span', { class: active ? 'arrow' : 'arrow idle', 'aria-hidden': 'true' }, active && !state.sort.descending ? '▲' : '▼'),
+    ),
+  );
+}
+
 function ciPage(files) {
   const model = ciModel(files.ci, state.range.days, state.job);
   const selected = model.rows.find((row) => row.name === model.selected);
@@ -287,13 +335,13 @@ function ciPage(files) {
     heading(PAGES.ci.title, PAGES.ci.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
-      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet. The build reads them from the GitHub Actions API with a token.')
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet.')
       : [
           h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, `${model.selected}: time to finish`),
-            h('div', { class: 'muted' }, "Median and P90 of the job's run time on main, by day. Select a job in the table to chart it."),
+            h('h2', {}, model.selected),
+            h('div', { class: 'muted' }, 'Median and P90 run time, by day'),
             lineChart({
               rows,
               a: { label: 'Median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
@@ -301,21 +349,21 @@ function ciPage(files) {
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
               zero: true,
-              label: `${model.selected}: time to finish over time`,
+              label: `${model.selected} run time over time`,
             }),
           ),
           h(
             'section',
             { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, `${state.range.label} on main, jobs of the latest run. Select a row to chart the job.`)),
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, 'Latest runs on main branch')),
             h(
               'div',
               { class: 'scroll' },
               h(
                 'div',
                 { class: 'table', style: 'min-width:760px' },
-                h('div', { class: 'row head-row cols-ci' }, ...['Job', 'Median', 'P90', 'Wait', 'Success', 'Reruns'].map((c, i) => h('span', { class: i ? 'r' : '' }, c)), h('span', {}, `Median, ${state.range.label}`)),
-                model.rows.map((row) =>
+                h('div', { class: 'row head-row cols-ci' }, ...JOB_COLUMNS.map(sortHeader), h('span', {}, 'Trend')),
+                sortJobs(model.rows, state.sort.key, state.sort.descending).map((row) =>
                   h(
                     'button',
                     {
@@ -330,7 +378,6 @@ function ciPage(files) {
                     h('span', { class: 'num job-name' }, row.name),
                     h('span', { class: 'num r' }, formatDuration(row.median)),
                     h('span', { class: 'num r muted' }, formatDuration(row.p90)),
-                    h('span', { class: 'num r muted' }, formatDuration(row.wait)),
                     h('span', { class: `num r ${row.successRate !== null && row.successRate < 95 ? 'worse' : ''}` }, row.successRate === null ? '–' : `${row.successRate.toFixed(1)}%`),
                     h('span', { class: 'num r' }, String(row.reruns)),
                     spark(row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median }))),
@@ -384,6 +431,8 @@ function shell(content) {
 let files = {};
 
 function render() {
+  chartObservers.forEach((observer) => observer.disconnect());
+  chartObservers = [];
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
 }
 
