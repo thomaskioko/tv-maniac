@@ -1,6 +1,6 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
-import { RANGES } from './series.js';
+import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
 import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -85,6 +85,8 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
   if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = [a, b].filter(Boolean);
+  const present = (s, i) => i >= 0 && i < data.length && s.value(data[i]) !== null;
+  const marked = (s) => (data.length <= 60 ? data : data.filter((_, i) => present(s, i) && !present(s, i - 1) && !present(s, i + 1)));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
   const box = h('div', { class: 'chart-box', style: `min-height:${CHART_HEIGHT}px` }, tip);
   let drawnWidth = 0;
@@ -98,12 +100,12 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
       marginLeft: margin.left,
       marginRight: margin.right,
       ariaLabel: label,
-      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: Math.max(2, Math.floor(width / 140)), tickFormat: d3.utcFormat('%-d %b') },
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
-        data.length <= 60 ? Plot.dot(data, { x: 't', y: a.value, r: 3, className: 'dots-a' }) : null,
-      ].filter(Boolean),
+        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: i ? 'dots-b' : 'dots-a' })),
+      ],
     });
     const xs = plot.scale('x');
     const ys = plot.scale('y');
@@ -122,6 +124,7 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
         h('div', { class: 'when' }, formatDate(row.t)),
         ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
         ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
+        row.note ? h('div', { class: 'note soft' }, row.note) : null,
       );
       tip.hidden = false;
       tip.style.left = `${px[i]}px`;
@@ -327,8 +330,10 @@ function ciPage(files) {
         p90: d.p90,
         extra: [
           ['Runs', String(d.runs)],
-          ['Failed', String(d.failed), d.failed ? 'worse' : ''],
+          ['Successful, timed', String(d.passed)],
+          ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
         ],
+        note: d.lowSample ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.` : null,
       }))
     : [];
   return [
@@ -341,7 +346,11 @@ function ciPage(files) {
             'section',
             { class: 'card panel chart' },
             h('h2', {}, model.selected),
-            h('div', { class: 'muted' }, 'Median and P90 run time, by day'),
+            h(
+              'div',
+              { class: 'muted' },
+              'Run time of successful runs, by day. Median, the 50th percentile: half the runs finished within it. P90: 90% finished within it.',
+            ),
             lineChart({
               rows,
               a: { label: 'Median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
