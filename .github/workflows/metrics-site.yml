@@ -61,20 +61,7 @@ jobs:
                 run: node site/assets/check-pages.mjs build/metrics-site/data
 
             -   name: Assemble the site
-                run: |
-                    mkdir -p build/site/data
-                    cp -R site/. build/site/
-                    cp build/metrics-site/data/*.json build/site/data/
-
-            -   name: Check the site is complete
-                run: |
-                    for file in index.html size.html ci.html assets/app.js assets/series.js assets/models.js assets/style.css \
-                        data/overview.json data/size.json data/benchmarks.json data/build-times.json data/ci.json; do
-                      if [ ! -s "build/site/$file" ]; then
-                        echo "::error title=Site incomplete::build/site/$file is missing or empty, not deploying."
-                        exit 1
-                      fi
-                    done
+                run: ./scripts/ci/assemble-metrics-site.sh
 
             -   name: Upload the site
                 uses: actions/upload-pages-artifact@v5
