@@ -28,6 +28,12 @@ export const PAGES = {
     subtitle: 'ci.yml jobs on the main branch',
     files: ['ci.json'],
   },
+  buildTimes: {
+    file: 'build-times.html',
+    title: 'Build times',
+    subtitle: 'gradle-profiler scenarios on ubuntu-latest, clean and configuration builds nightly, incremental builds by hand',
+    files: ['build-times.json'],
+  },
 };
 
 const MENU = [
@@ -44,7 +50,7 @@ const MENU = [
   { label: 'Android', href: 'size.html#android', preview: true, child: true },
   { section: 'Engineering' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
-  { label: 'Build times', href: 'build-times.html', preview: true },
+  { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
 ];
 
 const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item.href?.split('#')[0]);
@@ -72,6 +78,9 @@ export const formatInt = (value) => Math.round(value).toLocaleString('en');
 export const formatPercent = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`;
 export const formatDuration = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds >= 60 ? `${(seconds / 60).toFixed(1)} min` : `${Math.round(seconds)} s`;
+
+export const formatBuildTime = (seconds) =>
+  seconds === null || seconds === undefined ? '–' : seconds < 10 ? `${seconds.toFixed(1)} s` : formatDuration(seconds);
 
 const tile = (label, points, format, { lowerIsBetter = true, href } = {}) => {
   const change = changePercent(points);
@@ -165,6 +174,52 @@ export function ciModel(ci, days, selectedName) {
     { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
   return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
+}
+
+const BUILD_TIMES = 'build-times/gradle-profiler.json';
+
+export const SCENARIOS = [
+  { id: 'clean_build', label: 'Clean build', nightly: true },
+  { id: 'configuration_time', label: 'Configuration', nightly: true },
+  { id: 'configuration_cache_reused', label: 'Configuration, cache reused', nightly: true },
+  { id: 'core_api_abi', label: 'Core API, ABI change' },
+  { id: 'core_api_non_abi', label: 'Core API, non-ABI change' },
+  { id: 'core_implementation_abi', label: 'Core implementation, ABI change' },
+  { id: 'core_implementation_non_abi', label: 'Core implementation, non-ABI change' },
+  { id: 'data_api_abi', label: 'Data API, ABI change' },
+  { id: 'data_api_non_abi', label: 'Data API, non-ABI change' },
+  { id: 'data_implementation_abi', label: 'Data implementation, ABI change' },
+  { id: 'data_implementation_non_abi', label: 'Data implementation, non-ABI change' },
+  { id: 'presenter_abi', label: 'Presenter, ABI change' },
+  { id: 'presenter_non_abi', label: 'Presenter, non-ABI change' },
+  { id: 'ui_abi', label: 'UI, ABI change' },
+  { id: 'ui_non_abi', label: 'UI, non-ABI change' },
+];
+
+export function buildTimesModel(buildTimes, days, selectedId) {
+  const until = buildTimes.generated;
+  const series = buildTimes.series[BUILD_TIMES] ?? {};
+  const rows = SCENARIOS.map((scenario) => {
+    const median = metricPoints(series, `${scenario.id}/median`, days, until);
+    const p90 = metricPoints(series, `${scenario.id}/p90`, days, until);
+    const p90ByKey = new Map(p90.map((p) => [`${p.date}|${p.commit}`, p.value]));
+    const change = changePercent(median);
+    return {
+      ...scenario,
+      median: median.at(-1)?.value ?? null,
+      p90: p90.at(-1)?.value ?? null,
+      change,
+      tone: tone(change, true),
+      points: median,
+      chart: median.map((p) => ({ date: p.date, commit: p.commit, median: p.value, p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null })),
+    };
+  }).filter((row) => row.points.length);
+  const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
+  const tiles = SCENARIOS.filter((scenario) => scenario.nightly).map((scenario) => {
+    const row = rows.find((r) => r.id === scenario.id);
+    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?scenario=${scenario.id}` });
+  });
+  return { rows, selected, tiles, empty: rows.length === 0 };
 }
 
 const isMissing = (value) => value === null || value === undefined;
