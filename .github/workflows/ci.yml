@@ -246,7 +246,7 @@ jobs:
                     name: integration-test-report
                     path: '**/build/reports/*'
 
-    select-ios-jobs:
+    ios-changes:
         runs-on: ubuntu-latest
         outputs:
             run-build-ios: ${{ steps.files.outputs.run-build-ios }}
@@ -256,7 +256,7 @@ jobs:
                 with:
                     fetch-depth: 2
 
-            -   name: 🔎 Select the iOS jobs for the changed files
+            -   name: 🔎 Detect iOS changes
                 id: files
                 env:
                     EVENT_NAME: ${{ github.event_name }}
@@ -302,8 +302,8 @@ jobs:
                     path: '**/build/reports/*'
 
     build-ios:
-        needs: select-ios-jobs
-        if: ${{ !cancelled() && needs.select-ios-jobs.outputs.run-build-ios != 'false' }}
+        needs: ios-changes
+        if: ${{ !cancelled() && needs.ios-changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
         env:
@@ -366,10 +366,10 @@ jobs:
                         derived_data/Logs/Test
 
     ios-snapshot-test:
-        needs: select-ios-jobs
-        if: ${{ !cancelled() && needs.select-ios-jobs.outputs.run-snapshot-test != 'false' }}
+        needs: ios-changes
+        if: ${{ !cancelled() && needs.ios-changes.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
-        timeout-minutes: 90
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
 
