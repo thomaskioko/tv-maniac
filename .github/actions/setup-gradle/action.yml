@@ -25,7 +25,7 @@ runs:
       with:
         cache-disabled: ${{ inputs.gradle-cache-disabled }}
         cache-read-only: ${{ inputs.gradle-cache-read-only }}
-        gradle-home-cache-excludes: ${{ runner.os == 'macOS' && 'caches/build-cache-1' || '' }}
+        gradle-home-cache-excludes: ${{ github.job == 'ios-test' && 'caches/build-cache-1' || '' }}
 
     - name: 🐘 Size Gradle for the Linux runner
       if: runner.os == 'Linux'

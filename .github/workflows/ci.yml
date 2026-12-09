@@ -283,6 +283,7 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: 🔥 Install GoogleService-Info.plist
                 env:
@@ -345,6 +346,7 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: 🗂️ Restore DerivedData
                 id: derived-data
