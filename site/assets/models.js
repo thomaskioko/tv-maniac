@@ -188,7 +188,7 @@ export function overviewModel(files, days, preview = false) {
   const ciTiles = ci.rows
     .slice(0, HEADLINE_JOBS)
     .map((row) =>
-      tile(`${row.name}, median`, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), formatDuration, {
+      tile(row.name, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), formatDuration, {
         href: `ci.html?job=${encodeURIComponent(row.name)}`,
       }),
     );

@@ -124,7 +124,7 @@ test('should label the overview tiles in order given a size file and a ci file',
   const groups = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups;
   assert.deepEqual(groups.map((g) => g.name), ['App size', 'CI']);
   assert.deepEqual(groups[0].tiles.map((t) => t.label), ['iOS framework', '__text section', 'Objective-C bridge symbols']);
-  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint, median', 'spotless, median']);
+  assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint', 'spotless']);
 });
 
 test('should link each overview CI tile to its job given a ci file', () => {
