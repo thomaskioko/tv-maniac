@@ -1,0 +1,81 @@
+# Run with scripts/ci/measure-build-times.sh, which takes GROUP (default scheduled), WARMUPS and ITERATIONS.
+# The nightly run measures the scheduled group. The incremental scenarios run by hand: KSP 2.3.15 fails the
+# second ABI change in a row (google/ksp#3334), and the ABI changes need app-gradle-plugins with kotlin.explicitApi.
+
+default-scenarios = []
+
+scenario-groups {
+    scheduled = [clean_build, configuration_time, configuration_cache_reused]
+    incremental = [core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
+    full = [clean_build, configuration_time, configuration_cache_reused, core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
+}
+
+base {
+    tasks = [":app:assembleDebug"]
+    gradle-args = [
+        # gradle-profiler's ABI change adds a function with no visibility modifier
+        "-Pkotlin.explicitApi=false",
+    ]
+}
+
+clean_build = ${base} {
+    gradle-args = ${base.gradle-args} ["--no-build-cache"]
+    cleanup-tasks = ["clean"]
+}
+
+configuration_time = ${base} {
+    gradle-args = ${base.gradle-args} ["--dry-run"]
+    clear-configuration-cache-state-before = BUILD
+}
+
+configuration_cache_reused = ${base} {
+    tasks = ["help"]
+}
+
+core_api_abi = ${base} {
+    apply-abi-change-to = "core/util/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/api/ItemSyncer.kt"
+}
+
+core_api_non_abi = ${base} {
+    apply-non-abi-change-to = "core/util/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/api/ItemSyncer.kt"
+}
+
+core_implementation_abi = ${base} {
+    apply-abi-change-to = "core/util/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/DefaultDateTimeProvider.kt"
+}
+
+core_implementation_non_abi = ${base} {
+    apply-non-abi-change-to = "core/util/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/DefaultDateTimeProvider.kt"
+}
+
+data_api_abi = ${base} {
+    apply-abi-change-to = "data/shows/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/api/ShowReconciler.kt"
+}
+
+data_api_non_abi = ${base} {
+    apply-non-abi-change-to = "data/shows/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/api/ShowReconciler.kt"
+}
+
+data_implementation_abi = ${base} {
+    apply-abi-change-to = "data/shows/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/implementation/DefaultShowReconciler.kt"
+}
+
+data_implementation_non_abi = ${base} {
+    apply-non-abi-change-to = "data/shows/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/implementation/DefaultShowReconciler.kt"
+}
+
+presenter_abi = ${base} {
+    apply-abi-change-to = "features/show-details/presenter/src/commonMain/kotlin/com/thomaskioko/tvmaniac/presenter/showdetails/ShowDetailsPresenter.kt"
+}
+
+presenter_non_abi = ${base} {
+    apply-non-abi-change-to = "features/show-details/presenter/src/commonMain/kotlin/com/thomaskioko/tvmaniac/presenter/showdetails/ShowDetailsPresenter.kt"
+}
+
+ui_abi = ${base} {
+    apply-abi-change-to = "features/show-details/ui/src/main/kotlin/com/thomaskioko/tvmaniac/showdetails/ui/ShowDetailScreen.kt"
+}
+
+ui_non_abi = ${base} {
+    apply-non-abi-change-to = "features/show-details/ui/src/main/kotlin/com/thomaskioko/tvmaniac/showdetails/ui/ShowDetailScreen.kt"
+}

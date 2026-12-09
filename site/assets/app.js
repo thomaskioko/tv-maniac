@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -11,6 +11,7 @@ const pageKey = document.body.dataset.page;
 const state = {
   range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '1w'),
   job: params.get('job'),
+  scenario: params.get('scenario'),
   sort: { key: 'median', descending: true },
 };
 
@@ -399,7 +400,68 @@ function ciPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage };
+function buildTimesPage(files) {
+  const model = buildTimesModel(files['build-times'], state.range.days, state.scenario);
+  const selected = model.selected;
+  return [
+    heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    model.empty
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No build times yet.')
+      : [
+          h(
+            'section',
+            { class: 'card panel chart' },
+            h('h2', {}, selected.label),
+            h('div', { class: 'muted' }, 'Median and P90 of the measured builds, by run'),
+            lineChart({
+              rows: selected.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
+              a: { label: 'Median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
+              b: { label: 'P90', value: (r) => r.p90, format: (r) => formatBuildTime(r.p90) },
+              yLabel: 'Build time (s)',
+              yFormat: (v) => v.toFixed(0),
+              zero: true,
+              label: `${selected.label} build time over time`,
+            }),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Scenarios'), h('div', { class: 'muted' }, 'Latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table', style: 'min-width:640px' },
+                h('div', { class: 'row head-row cols-builds' }, h('span', {}, 'Scenario'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
+                model.rows.map((row) =>
+                  h(
+                    'button',
+                    {
+                      class: 'row cols-builds',
+                      'aria-pressed': String(row.id === selected.id),
+                      onclick: () => {
+                        state.scenario = row.id;
+                        history.replaceState(null, '', query({ scenario: row.id }));
+                        render();
+                      },
+                    },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatBuildTime(row.median)),
+                    h('span', { class: 'num r muted' }, formatBuildTime(row.p90)),
+                    h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–'),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+  ];
+}
+
+const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, buildTimes: buildTimesPage };
 
 const themeButton = h('button', { class: 'icon' });
 

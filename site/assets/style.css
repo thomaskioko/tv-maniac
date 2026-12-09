@@ -113,6 +113,7 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .sort:hover { color: var(--ink); }
 .sort .arrow { font-size: 10px; }
 .sort .arrow.idle { opacity: .35; }
+.cols-builds { grid-template-columns: 1.6fr 100px 100px 90px 130px; }
 .cols-attention { grid-template-columns: 1fr 140px 120px 24px; }
 .job-name { color: var(--accent); font-weight: 500; }
 .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; }

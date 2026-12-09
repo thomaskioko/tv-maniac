@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -33,6 +33,10 @@ const clean = (label, model) => {
 const views = {
   overview: (files, days) => overviewModel(files, days),
   size: (files, days) => sizeModel(files.size, days),
+  buildTimes: (files, days) => {
+    for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.id));
+    return buildTimesModel(files['build-times'], days, null);
+  },
   ci: (files, days) => {
     const first = ciModel(files.ci, days, null);
     for (const row of first.rows) clean(`ci ${row.name}`, ciModel(files.ci, days, row.name));
