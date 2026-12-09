@@ -9,7 +9,7 @@ const params = new URLSearchParams(location.search);
 const preview = params.get('preview') === '1';
 const pageKey = document.body.dataset.page;
 const state = {
-  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '12w'),
+  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '1w'),
   job: params.get('job'),
   sort: { key: 'median', descending: true },
 };
