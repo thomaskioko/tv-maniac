@@ -38,14 +38,7 @@ jobs:
 
             -   name: 📏 Measure framework size
                 shell: bash
-                run: |
-                    ./scripts/ios-framework-size.sh | tee framework-size.txt
-                    {
-                      echo "## iOS framework size (release, iosArm64)"
-                      echo '```'
-                      cat framework-size.txt
-                      echo '```'
-                    } >> "$GITHUB_STEP_SUMMARY"
+                run: ./scripts/ci/measure-ios-framework-size.sh
 
             -   name: Upload size report
                 uses: actions/upload-artifact@v7
@@ -59,21 +52,11 @@ jobs:
                 shell: bash
                 env:
                     EVENT: ${{ github.event_name }}
-                run: |
-                    ./scripts/ios-framework-size.sh --csv | python3 scripts/metrics/append.py size/ios-framework.json --event "$EVENT" --commit "$GITHUB_SHA"
-                    python3 scripts/ios-framework-size-analysis.py --csv | python3 scripts/metrics/append.py size/ios-modules.json --event "$EVENT" --commit "$GITHUB_SHA"
+                run: ./scripts/ci/record-ios-framework-size.sh
 
             -   name: 🌐 Start the metrics site build
                 if: ${{ !cancelled() && steps.record.outcome == 'success' }}
                 shell: bash
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: |
-                    if output="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" 2>&1)"; then
-                      gh workflow run metrics-site.yml --ref main
-                    elif [[ "$output" == *"HTTP 404"* ]]; then
-                      echo "metrics-site.yml is not on main yet"
-                    else
-                      echo "$output"
-                      exit 1
-                    fi
+                run: ./scripts/ci/start-metrics-site.sh
