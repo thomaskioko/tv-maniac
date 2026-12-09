@@ -98,6 +98,11 @@ export function dailyStats(attempts) {
   const stats = [];
   for (let date = dates[0]; dates.length && time(date) <= time(dates.at(-1)); date = nextDay(date)) {
     const list = days.get(date) ?? [];
+    const previous = stats.at(-1);
+    if (!list.length && previous) {
+      stats.push({ ...previous, date, runs: 0, passed: 0, failed: 0, lowSample: false, carriedFrom: previous.carriedFrom ?? previous.date });
+      continue;
+    }
     const passed = durations(list);
     stats.push({
       date,
