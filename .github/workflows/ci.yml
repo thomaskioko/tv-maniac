@@ -376,6 +376,8 @@ jobs:
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
+                with:
+                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
 
             -   name: 📱 Setup iOS Environment
                 uses: ./.github/actions/setup-ios
@@ -417,16 +419,8 @@ jobs:
                 if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
                 run: bundle exec fastlane record_snapshots
 
-            -   name: 🔀 Open a pull request with the recorded snapshots
+            -   name: 🔀 Open a pull request with the updated snapshots
                 if: failure() && steps.record-snapshots.outcome == 'success'
-                uses: peter-evans/create-pull-request@v8
-                with:
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-                    add-paths: ios/Packages/*/Tests/*/__Snapshots__/*
-                    branch: snapshots-record-again
-                    delete-branch: true
-                    commit-message: Record the iOS snapshots again
-                    title: 'test: Record the iOS snapshots again'
-                    body: |
-                        ## Description
-                        This PR records the iOS snapshots again, after the snapshot tests failed on `main` at ${{ github.sha }} in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Review each changed image before merging.
+                env:
+                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+                run: ./scripts/ci/update-ios-snapshots.sh
