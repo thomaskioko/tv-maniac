@@ -20,7 +20,7 @@ const daily = (values, start = '2026-12-01') =>
 test('should offer 4 weeks, 12 weeks, 6 months and 1 year given the range picker', () => {
   assert.deepEqual(
     RANGES.map((r) => [r.label, r.days]),
-    [['4 weeks', 28], ['12 weeks', 84], ['6 months', 182], ['1 year', 364]],
+    [['1 week', 7], ['4 weeks', 28], ['12 weeks', 84], ['6 months', 182], ['1 year', 364]],
   );
 });
 

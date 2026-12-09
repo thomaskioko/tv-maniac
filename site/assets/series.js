@@ -1,4 +1,5 @@
 export const RANGES = [
+  { id: '1w', label: '1 week', days: 7 },
   { id: '4w', label: '4 weeks', days: 28 },
   { id: '12w', label: '12 weeks', days: 84 },
   { id: '6m', label: '6 months', days: 182 },
