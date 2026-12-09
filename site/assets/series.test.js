@@ -190,6 +190,30 @@ test('should give one point for each day with median and P90 given several attem
   ]);
 });
 
+test('should repeat the last day with runs given days with no runs', () => {
+  const stats = dailyStats([attempt('2026-12-05', 1, 'success', 60), attempt('2026-12-08', 2, 'success', 30)]);
+  assert.deepEqual(stats.map((d) => [d.date, d.median, d.runs, d.carriedFrom ?? null]), [
+    ['2026-12-05', 60, 1, null],
+    ['2026-12-06', 60, 0, '2026-12-05'],
+    ['2026-12-07', 60, 0, '2026-12-05'],
+    ['2026-12-08', 30, 1, null],
+  ]);
+});
+
+test('should leave a gap given a day whose runs all failed', () => {
+  const stats = dailyStats([
+    attempt('2026-12-05', 1, 'success', 60),
+    attempt('2026-12-06', 2, 'failure', 10),
+    attempt('2026-12-08', 3, 'success', 30),
+  ]);
+  assert.deepEqual(stats.map((d) => [d.date, d.median, d.failed, d.carriedFrom ?? null]), [
+    ['2026-12-05', 60, 0, null],
+    ['2026-12-06', null, 1, null],
+    ['2026-12-07', null, 0, '2026-12-06'],
+    ['2026-12-08', 30, 0, null],
+  ]);
+});
+
 test('should give no P90 below the median given any set of 1 to 40 run times', () => {
   for (let n = 1; n <= 40; n++) {
     const values = Array.from({ length: n }, (_, i) => ((i * 7919) % 97) + i / 10);
@@ -250,11 +274,11 @@ test('should give one date tick for each day given a span shorter than the tick 
   assert.equal(dateTickCount('2025-12-10', '2026-12-09', 7), 7);
 });
 
-test('should give an empty point for each day with no successful run given runs on 1 and 4 December and a failure on 3 December', () => {
+test('should repeat 1 December on 2 December and leave 3 December empty given runs on 1 and 4 December and a failure on 3 December', () => {
   const attempts = [attempt('2026-12-01', 1, 'success', 60), attempt('2026-12-03', 2, 'failure', 5), attempt('2026-12-04', 3, 'success', 30)];
   assert.deepEqual(
     dailyStats(attempts).map((d) => [d.date, d.median, d.runs]),
-    [['2026-12-01', 60, 1], ['2026-12-02', null, 0], ['2026-12-03', null, 1], ['2026-12-04', 30, 1]],
+    [['2026-12-01', 60, 1], ['2026-12-02', 60, 0], ['2026-12-03', null, 1], ['2026-12-04', 30, 1]],
   );
 });
 

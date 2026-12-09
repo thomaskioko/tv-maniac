@@ -1,0 +1,68 @@
+name: Build Times
+
+on:
+    schedule:
+        -   cron: '0 2 * * *'
+    workflow_dispatch:
+        inputs:
+            group:
+                description: Scenario group in gradle/profiler/build-times.scenarios
+                type: choice
+                options: [ scheduled, incremental, full ]
+                default: scheduled
+            publish:
+                description: Record this run's measurements on the metrics branch
+                type: boolean
+                default: false
+
+env:
+    GRADLE_PROFILER_VERSION: 0.26.0
+
+jobs:
+    measure:
+        runs-on: ubuntu-latest
+        timeout-minutes: 240
+        concurrency:
+            group: metrics
+            cancel-in-progress: false
+            queue: max
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Install gradle-profiler
+                run: ./scripts/ci/install-gradle-profiler.sh "$GRADLE_PROFILER_VERSION"
+
+            -   name: ⏱️ Measure the build times
+                env:
+                    GROUP: ${{ inputs.group || 'scheduled' }}
+                run: ./scripts/ci/measure-build-times.sh build/build-times
+
+            -   name: Upload the gradle-profiler results
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: build-times
+                    path: |
+                        build/build-times/benchmark.csv
+                        build/build-times/benchmark.html
+
+            -   name: 📈 Record the build times on the metrics branch
+                id: record
+                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: python3 scripts/metrics/gradle-profiler-csv.py build/build-times/benchmark.csv | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
+
+            -   name: 🌐 Start the metrics site build
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/start-metrics-site.sh

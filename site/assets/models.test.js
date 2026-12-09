@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, scheduledRunsModel } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -42,7 +42,7 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'App size', 'CI']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'App size', 'CI', 'Build times']);
 });
 
 test('should show Play vitals and Stability given the preview flag', () => {
@@ -162,7 +162,8 @@ test('should link a menu entry only when its page exists given the preview flag'
   assert.equal(linked['Overview'], true);
   assert.equal(linked['Android'], true);
   assert.equal(linked['Play vitals'], false);
-  assert.equal(linked['Build times'], false);
+  assert.equal(linked['Build times'], true);
+  assert.equal(linked['Benchmarks'], false);
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
@@ -252,4 +253,54 @@ test('should keep a weekly run current for two weeks given a run 8 days old', ()
 
 test('should show no scheduled runs given no scheduled runs file', () => {
   assert.deepEqual(scheduledRunsModel(undefined, '2026-12-10T06:00:00Z'), []);
+});
+
+const run = (date, value) => ({ date, commit: `c${date}`, value });
+const buildTimes = {
+  generated: '2026-12-08T10:00:00Z',
+  series: {
+    'build-times/gradle-profiler.json': {
+      'clean_build/median': [run('2026-11-29T02:00:00Z', 300), run('2026-12-06T02:00:00Z', 330)],
+      'clean_build/p90': [run('2026-11-29T02:00:00Z', 320), run('2026-12-06T02:00:00Z', 360)],
+      'configuration_cache_reused/median': [run('2026-12-06T02:00:00Z', 0.6)],
+      'configuration_cache_reused/p90': [run('2026-12-06T02:00:00Z', 0.7)],
+    },
+  },
+};
+
+test('should list the scenarios with data in scenario order given two scenarios', () => {
+  const model = buildTimesModel(buildTimes, 28, null);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['clean_build', 330, 360], ['configuration_cache_reused', 0.6, 0.7]]);
+  assert.equal(model.selected.id, 'clean_build');
+  assert.deepEqual(model.selected.chart.map((p) => [p.median, p.p90]), [[300, 320], [330, 360]]);
+  assert.equal(model.empty, false);
+});
+
+test('should give a tile for each nightly scenario and mark the ones with no data empty', () => {
+  const tiles = buildTimesModel(buildTimes, 28, null).tiles;
+  assert.deepEqual(tiles.map((t) => [t.label, t.value, t.empty]), [
+    ['Clean build', '5.5 min', false],
+    ['Configuration', '–', true],
+    ['Configuration, cache reused', '0.6 s', false],
+  ]);
+  assert.equal(tiles[0].changeText, '+10.0%');
+});
+
+test('should list a scenario run by hand in the table but give it no tile', () => {
+  const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ui_abi/median': [run('2026-12-07T09:00:00Z', 41)], 'ui_abi/p90': [run('2026-12-07T09:00:00Z', 44)] };
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, null);
+  assert.deepEqual(model.rows.map((r) => r.id), ['clean_build', 'configuration_cache_reused', 'ui_abi']);
+  assert.ok(!model.tiles.some((t) => t.label === 'UI, ABI change'));
+});
+
+test('should chart the chosen scenario given a scenario in the link', () => {
+  assert.equal(buildTimesModel(buildTimes, 28, 'configuration_cache_reused').selected.id, 'configuration_cache_reused');
+  assert.equal(buildTimesModel(buildTimes, 28, 'removed_scenario').selected.id, 'clean_build');
+});
+
+test('should be empty given a build times file with no runs', () => {
+  const model = buildTimesModel({ generated: '2026-12-08T10:00:00Z', series: { 'build-times/gradle-profiler.json': {} } }, 28, null);
+  assert.equal(model.empty, true);
+  assert.equal(model.selected, null);
+  assert.ok(model.tiles.every((t) => t.empty));
 });
