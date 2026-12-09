@@ -5,17 +5,6 @@ on:
     - cron: '30 0 * * 0' # Sunday at 00:30 UTC, the night before the Monday internal builds
   workflow_dispatch:
 
-env:
-  TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-  SENTRY_DSN_ANDROID: ${{ secrets.SENTRY_DSN_ANDROID }}
-  SENTRY_DSN_IOS: ${{ secrets.SENTRY_DSN_IOS }}
-  TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-  TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
-  TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
-  SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
-  SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
-  SIMKL_REDIRECT_URI: ${{ secrets.SIMKL_REDIRECT_URI }}
-
 jobs:
   baseline_profiles:
     name: "Generate Baseline Profiles"
@@ -46,6 +35,7 @@ jobs:
       - name: Setup Gradle Environment
         uses: ./.github/actions/setup-gradle
         with:
+          app-properties: ${{ secrets.APP_PROPERTIES }}
           gradle-cache-disabled: 'true'
 
       - name: Setup Android SDK

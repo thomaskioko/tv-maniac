@@ -13,15 +13,6 @@ concurrency:
 
 env:
     XCODE_VERSION: 26.5
-    TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-    SENTRY_DSN_ANDROID: ${{ secrets.SENTRY_DSN_ANDROID }}
-    SENTRY_DSN_IOS: ${{ secrets.SENTRY_DSN_IOS }}
-    TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-    TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
-    TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
-    SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
-    SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
-    SIMKL_REDIRECT_URI: ${{ secrets.SIMKL_REDIRECT_URI }}
 
 jobs:
     spotless:
@@ -31,6 +22,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Run Spotless
                 run: ./gradlew spotlessCheck -Papp.debugOnly=false
@@ -42,6 +35,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Lint Project
                 run: ./gradlew :app:lintDebug :app:lintRelease -Papp.debugOnly=false
@@ -80,6 +75,8 @@ jobs:
             -   name: 🐘 Setup Gradle Environment
                 if: steps.build-files.outputs.changed == 'true'
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Dependency Health
                 if: steps.build-files.outputs.changed == 'true'
@@ -99,6 +96,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Update Module Graphs
                 run: ./gradlew graphUpdate
@@ -108,7 +107,6 @@ jobs:
                     git add -- '**/README.md'
                     git diff --cached --quiet --exit-code -- '**/README.md' \
                       || { echo "::error::Module graphs are stale. Run ./gradlew graphUpdate and commit the updated README.md files."; exit 1; }
-
 
     localization-check:
         runs-on: ubuntu-latest
@@ -130,6 +128,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Update Dependency Guard Baselines
                 run: ./gradlew :app:dependencyGuardBaseline :ios-framework:dependencyGuardBaseline -Papp.debugOnly=false
@@ -150,8 +150,6 @@ jobs:
                     git add -- '**/dependencies/*.txt'
                     git diff --cached --quiet --exit-code -- '**/dependencies/*.txt' \
                       || { echo "::error::Dependency guard baselines are stale. Run ./gradlew dependencyGuardBaseline and commit the updated dependencies/*.txt files."; exit 1; }
-
-
 
     swift-lint:
         runs-on: ubuntu-latest
@@ -174,6 +172,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: 🔥 Install google-services.json
                 env:
@@ -205,9 +205,6 @@ jobs:
                         **/build/compose-reports/
                         **/build/reports/compose/
 
-
-
-
     linux-test:
         runs-on: ubuntu-latest
         steps:
@@ -216,6 +213,7 @@ jobs:
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
                 with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: Run Unit Tests
@@ -235,6 +233,8 @@ jobs:
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Run Integration Tests
                 run: ./gradlew :app:testDebugUnitTest -Papp.debugOnly=false --continue
@@ -311,6 +311,7 @@ jobs:
             -   name: 📱 Setup iOS Environment
                 uses: ./.github/actions/setup-ios
                 with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
@@ -379,6 +380,7 @@ jobs:
             -   name: 📱 Setup iOS Environment
                 uses: ./.github/actions/setup-ios
                 with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
