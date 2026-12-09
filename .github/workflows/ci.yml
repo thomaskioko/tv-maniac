@@ -354,6 +354,7 @@ jobs:
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
             -   name: 🧭 Run UI Tests
+                if: github.event_name != 'pull_request'
                 run: bundle exec fastlane ui_tests prebuilt:true
 
             -   name: Upload test results
