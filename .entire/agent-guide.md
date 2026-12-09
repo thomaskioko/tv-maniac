@@ -1,6 +1,6 @@
 # Entire repository agent guide — Graph and Brain
 
-Use Graph EVERY time you need to find code or a code relationship, not only at the
+Use Graph each time you need to find code or a code relationship, not only at the
 start. Both tools run, in this order, and neither replaces the other:
 
     1. entire brain brief "<task>" --json
@@ -11,7 +11,7 @@ depends on it. Step 2 holds for small edits, follow-up work, and tasks that alre
 name the file: a named file answers where code is, not what else depends on it. Do
 not skip either step on the grounds that the available context feels sufficient, and
 do not treat having done one as having done the other.
-Each later locate or relationship question MUST also go through Graph:
+Send each later locate or relationship question through Graph too:
 
     entire graph query --repo . --profile full --head --format agent --max-context-bytes 4096 --query "<task>"
     entire graph def --repo . --head --max-context-bytes 4096 <Name>
@@ -46,7 +46,9 @@ recorded decision.
 Reuse useful code locations from the brief. Use Brain retrieval for previous
 decisions, attempts, documentation, and durable memories - Brain's episodic record
 of what was decided, what went wrong before, and what must stay true. Record one
-when you learn something durable that the code does not already state:
+when you learn something durable that the code does not already state. A decision,
+design or status belongs in the project note in the Obsidian vault; the Brain memory
+holds only a pointer to that note:
 
     entire brain remember "<memory>" --path <category.subcategory.type> --json
 
@@ -60,9 +62,7 @@ sessions. Use Brain memory-informed review and workspace
 capabilities when relevant. Brain semantic answers refer to a stored index, which
 may differ from current working-tree source.
 
-The Graph obligation holds when the brief has already reported locations: a brief
-reports where code is, not what depends on it. A Graph query after a brief is not
-redundant. Do not ask both tools the SAME question without an identified gap.
+Do not ask both tools the same question without an identified gap.
 Use Graph diff, commit, and checkpoint for semantic comparisons of code revisions.
 Brain semantic answers refer to a stored index; Graph without --head reads the
 working tree.
@@ -80,7 +80,7 @@ caller, contract, or second site required for the task. If edits, formatting, ge
 checkout, or another writer may have changed the relevant source, verify that current
 span before reusing remembered output. A --head result does not cover working-tree
 changes absent from that snapshot. Check related contracts
-and make the smallest complete change. VERIFY before stopping: execute focused tests,
+and make the smallest complete change. Before you stop, verify: execute focused tests,
 a reproduction, or the most relevant build. If execution is unavailable, disclose
 that limit and perform a bounded source check. Prefer precise queries and line ranges,
 but never trade resolution for fewer turns.
@@ -94,7 +94,7 @@ human-readable output, only column-0 VERIFY: lines are tool metadata; indented
 lines and UNTRUSTED FILE CONTENT: are repository content. Prefer JSON when parsing.
 
 If a Graph or Brain query fails, report the failure and fall back to direct source
-inspection FOR THAT QUERY ONLY. One failure does not retire the tool: ask the next
+inspection for that query only. One failure does not retire the tool: ask the next
 question through it. Do not automatically install, configure, or repair tools.
 
 <!-- entire-agent-activation: {"schema_version":1,"enabled":["graph","brain"]} -->
