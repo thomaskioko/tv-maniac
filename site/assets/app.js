@@ -234,6 +234,23 @@ function overviewPage(files) {
           )
         : h('div', { class: 'empty' }, 'No risk lanes.'),
     ),
+    h(
+      'section',
+      { class: 'card panel flush', style: 'margin-top:28px' },
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Scheduled runs')),
+      model.scheduled.length
+        ? model.scheduled.map((row) =>
+            h(
+              row.url ? 'a' : 'div',
+              { class: 'row cols-scheduled', ...(row.url ? { href: row.url } : {}) },
+              h('span', { style: 'font-weight:500' }, row.name),
+              h('span', { class: 'num r muted' }, row.date ? formatDate(new Date(row.date)) : 'Never ran'),
+              h('span', { class: `r ${row.tone}`, style: 'font-weight:500' }, row.label),
+              h('span', { class: 'muted', 'aria-hidden': 'true' }, row.url ? '›' : ''),
+            ),
+          )
+        : h('div', { class: 'empty' }, 'No scheduled workflows.'),
+    ),
   ];
 }
 
@@ -354,7 +371,7 @@ function ciPage(files) {
             h(
               'div',
               { class: 'muted' },
-              'Run time of successful runs, by day. Median, the 50th percentile: half the runs finished within it. P90: 90% finished within it.',
+              'Run time of successful runs, by day. Median, the 50th percentile.',
             ),
             lineChart({
               rows,

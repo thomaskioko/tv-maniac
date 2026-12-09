@@ -91,3 +91,22 @@ jobs:
         run: gh pr merge "${{ steps.profile-pr.outputs.pull-request-number }}" --auto --squash
         env:
           GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+
+  report:
+    needs: [ baseline_profiles ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/report-scheduled-run
+            scripts/ci
+      - uses: ./.github/actions/report-scheduled-run
+        with:
+          needs: ${{ toJSON(needs) }}

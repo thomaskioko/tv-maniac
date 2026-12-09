@@ -1,0 +1,17 @@
+name: 'Report a scheduled run'
+description: 'Open or comment on an issue when a scheduled run fails, and close it when one passes. Needs issues: write and actions: read.'
+
+inputs:
+  needs:
+    description: 'The results of the jobs this job waits for, as toJSON(needs).'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Report the scheduled run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NEEDS: ${{ inputs.needs }}
+      run: ./scripts/ci/report-scheduled-run.sh "$NEEDS"

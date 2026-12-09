@@ -200,7 +200,7 @@ test('should repeat the last day with runs given days with no runs', () => {
   ]);
 });
 
-test('should leave a gap given a day whose runs all failed', () => {
+test('should leave a gap on a day whose runs all failed and show the last recorded run on the day with no runs after it', () => {
   const stats = dailyStats([
     attempt('2026-12-05', 1, 'success', 60),
     attempt('2026-12-06', 2, 'failure', 10),
@@ -209,7 +209,7 @@ test('should leave a gap given a day whose runs all failed', () => {
   assert.deepEqual(stats.map((d) => [d.date, d.median, d.failed, d.carriedFrom ?? null]), [
     ['2026-12-05', 60, 0, null],
     ['2026-12-06', null, 1, null],
-    ['2026-12-07', null, 0, '2026-12-06'],
+    ['2026-12-07', 60, 0, '2026-12-05'],
     ['2026-12-08', 30, 0, null],
   ]);
 });

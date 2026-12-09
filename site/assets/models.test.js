@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -220,6 +220,39 @@ test('should order jobs by name given a name sort', () => {
 test('should keep a job with no success rate last given a success rate sort', () => {
   assert.deepEqual(sortJobs(jobRows, 'successRate', true).map((r) => r.name), ['lint', 'build', 'spotless']);
   assert.deepEqual(sortJobs(jobRows, 'successRate', false).map((r) => r.name), ['build', 'lint', 'spotless']);
+});
+
+const scheduledRuns = {
+  generated: '2026-12-10T06:00:00Z',
+  workflows: [
+    { name: 'Nightly Integration Tests', cron: '30 1 * * *', conclusion: 'success', date: '2026-12-10T01:30:00Z', url: 'https://example.com/1' },
+    { name: 'iOS Binary Size', cron: '30 4 * * *', conclusion: 'success', date: '2026-12-06T04:30:00Z', url: 'https://example.com/2' },
+    { name: 'Weekly Baseline Profile Generation', cron: '30 0 * * 0', conclusion: 'failure', date: '2026-12-06T00:30:00Z', url: 'https://example.com/3' },
+    { name: 'Weekly Dev Build Android', cron: '0 1 * * 1', conclusion: 'success', date: '2026-12-07T01:00:00Z', url: 'https://example.com/4' },
+    { name: 'Build Times', cron: '0 2 * * *', conclusion: null, date: '2026-12-10T02:00:00Z', url: 'https://example.com/5' },
+    { name: 'New Schedule', cron: '0 3 * * *', conclusion: null, date: null, url: null },
+  ],
+};
+
+test('should list failed then overdue then running then passed runs given scheduled workflows', () => {
+  const rows = scheduledRunsModel(scheduledRuns);
+  assert.deepEqual(rows.map((r) => [r.name, r.label, r.tone]), [
+    ['Weekly Baseline Profile Generation', 'Failed', 'worse'],
+    ['iOS Binary Size', 'Overdue', 'worse'],
+    ['New Schedule', 'Overdue', 'worse'],
+    ['Build Times', 'Running', ''],
+    ['Nightly Integration Tests', 'Passed', 'better'],
+    ['Weekly Dev Build Android', 'Passed', 'better'],
+  ]);
+});
+
+test('should keep a weekly run current for two weeks given a run 8 days old', () => {
+  const rows = scheduledRunsModel({ generated: '2026-12-15T06:00:00Z', workflows: [scheduledRuns.workflows[3]] });
+  assert.equal(rows[0].status, 'passed');
+});
+
+test('should show no scheduled runs given no scheduled runs file', () => {
+  assert.deepEqual(scheduledRunsModel(undefined, '2026-12-10T06:00:00Z'), []);
 });
 
 const run = (date, value) => ({ date, commit: `c${date}`, value });

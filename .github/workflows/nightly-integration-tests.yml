@@ -70,3 +70,22 @@ jobs:
             app/build/outputs/androidTest-results/
             app/build/outputs/managed_device_android_test_additional_output/
           if-no-files-found: ignore
+
+  report:
+    needs: [ integration-tests ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/report-scheduled-run
+            scripts/ci
+      - uses: ./.github/actions/report-scheduled-run
+        with:
+          needs: ${{ toJSON(needs) }}
