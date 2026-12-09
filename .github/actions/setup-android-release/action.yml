@@ -8,12 +8,18 @@ inputs:
   signing-encrypt-key:
     description: 'Encryption key for decrypting signing keystores'
     required: true
+  app-properties:
+    description: 'Lines of local.properties with the app keys, from the APP_PROPERTIES secret. Empty skips the step.'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
   steps:
     - name: Setup Gradle Environment
       uses: ./.github/actions/setup-gradle
+      with:
+        app-properties: ${{ inputs.app-properties }}
 
     - name: Setup Ruby
       uses: ruby/setup-ruby@v1

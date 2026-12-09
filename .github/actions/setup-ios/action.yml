@@ -13,6 +13,10 @@ inputs:
     description: 'Forwarded to setup-gradle. Defaults to read-only.'
     required: false
     default: 'true'
+  app-properties:
+    description: 'Lines of local.properties with the app keys, from the APP_PROPERTIES secret. Empty skips the step.'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -80,6 +84,7 @@ runs:
       uses: ./.github/actions/setup-gradle
       with:
         gradle-cache-read-only: ${{ inputs.gradle-cache-read-only }}
+        app-properties: ${{ inputs.app-properties }}
 
     - name: 🐘 Size Gradle for the macOS runner
       shell: bash
