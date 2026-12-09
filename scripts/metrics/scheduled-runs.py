@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import re
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def scheduled_workflows(directory):
+    workflows = []
+    for path in sorted(Path(directory).glob("*.yml")):
+        text = path.read_text()
+        cron = re.search(r"^\s*-?\s*cron:\s*['\"]([^'\"]+)['\"]", text, re.MULTILINE)
+        name = re.search(r"^name:\s*(.+?)\s*$", text, re.MULTILINE)
+        if cron:
+            workflows.append({"name": name.group(1).strip("'\"") if name else path.stem, "file": path.name, "cron": cron.group(1)})
+    return workflows
+
+
+def last_scheduled_run(file):
+    output = subprocess.run(
+        ["gh", "run", "list", "--workflow", file, "--event", "schedule", "--limit", "1", "--json", "conclusion,createdAt,url"],
+        check=True, text=True, capture_output=True,
+    ).stdout
+    runs = json.loads(output)
+    return runs[0] if runs else None
+
+
+def collect(directory, last_run=last_scheduled_run):
+    workflows = []
+    for workflow in scheduled_workflows(directory):
+        run = last_run(workflow["file"])
+        workflows.append({
+            **workflow,
+            "conclusion": (run or {}).get("conclusion") or None,
+            "date": (run or {}).get("createdAt"),
+            "url": (run or {}).get("url"),
+        })
+    return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "workflows": workflows}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Write the last scheduled run of each scheduled workflow as JSON.")
+    parser.add_argument("output")
+    parser.add_argument("--workflows", default=".github/workflows")
+    args = parser.parse_args()
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.output).write_text(json.dumps(collect(args.workflows), indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

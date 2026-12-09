@@ -61,6 +61,11 @@ jobs:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: ./gradlew collectMetrics
 
+            -   name: Collect the scheduled runs
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: python3 scripts/metrics/scheduled-runs.py build/metrics-site/data/scheduled-runs.json
+
             -   name: Check the pages read the data
                 run: node site/assets/check-pages.mjs build/metrics-site/data
 

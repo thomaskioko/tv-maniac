@@ -14,7 +14,7 @@ export const PAGES = {
     file: 'index.html',
     title: 'Overview',
     subtitle: 'Latest value and change in the selected range',
-    files: ['overview.json', 'size.json', 'ci.json'],
+    files: ['overview.json', 'size.json', 'ci.json', 'scheduled-runs.json'],
   },
   size: {
     file: 'size.html',
@@ -181,6 +181,29 @@ export function sortJobs(rows, key, descending) {
 
 const HEADLINE_JOBS = 3;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'startup_failure']);
+const STATUS_ORDER = { failed: 0, overdue: 1, running: 2, passed: 3 };
+const STATUS_LABEL = { failed: 'Failed', overdue: 'Overdue', running: 'Running', passed: 'Passed' };
+const STATUS_TONE = { failed: 'worse', overdue: 'worse', running: '', passed: 'better' };
+
+function scheduledStatus(workflow, now) {
+  if (FAILED.has(workflow.conclusion)) return 'failed';
+  const intervalDays = workflow.cron.split(/\s+/)[4] === '*' ? 1 : 7;
+  if (!workflow.date || now - Date.parse(workflow.date) > 2 * intervalDays * DAY_MS) return 'overdue';
+  return workflow.conclusion ? 'passed' : 'running';
+}
+
+export function scheduledRunsModel(file, generated) {
+  const now = Date.parse(file?.generated ?? generated);
+  return (file?.workflows ?? [])
+    .map((workflow) => {
+      const status = scheduledStatus(workflow, now);
+      return { name: workflow.name, date: workflow.date, url: workflow.url, status, label: STATUS_LABEL[status], tone: STATUS_TONE[status] };
+    })
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name));
+}
+
 export function overviewModel(files, days, preview = false) {
   const generated = files.overview.generated;
   const size = sizeModel({ ...files.size, generated }, days);
@@ -203,5 +226,5 @@ export function overviewModel(files, days, preview = false) {
       .filter((t) => worseBy(t.change, t.lowerIsBetter, 5))
       .map((t) => ({ label: t.label, group: group.name, href: t.href ?? group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
   );
-  return { generated, groups, attention };
+  return { generated, groups, attention, scheduled: scheduledRunsModel(files['scheduled-runs'], generated) };
 }
