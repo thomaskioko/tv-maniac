@@ -1,8 +1,12 @@
 name: bazel-ios-poc
 
 # The build-ios and ios-snapshot-test jobs of ci.yml, built with Bazel only: no Gradle, Java
-# setup, Ruby or fastlane. Manual runs only, to measure them against ci.yml.
+# setup, Ruby or fastlane. Manual runs, to measure them against ci.yml. GitHub dispatches only a
+# workflow it knows, so a change to this file also starts a run, which saves no cache.
 on:
+    push:
+        branches: [ bazel-ios-poc ]
+        paths: [ .github/workflows/bazel-ios-poc.yml ]
     workflow_dispatch:
         inputs:
             save-cache:
@@ -44,7 +48,7 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: build-ios
-                    cache-save: ${{ inputs.save-cache }}
+                    cache-save: ${{ inputs.save-cache == true }}
                     bazelrc: |
                         common --color=yes --show_timestamps
                         build --experimental_disk_cache_gc_max_size=4G
@@ -105,7 +109,7 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: snapshot-test
-                    cache-save: ${{ inputs.save-cache }}
+                    cache-save: ${{ inputs.save-cache == true }}
                     bazelrc: |
                         common --color=yes --show_timestamps
                         build --experimental_disk_cache_gc_max_size=4G
