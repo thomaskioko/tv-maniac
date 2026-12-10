@@ -1,9 +1,14 @@
 name: Store Screenshot
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      reuse-baseline:
+        type: boolean
+        required: true
+    secrets:
+      APP_PROPERTIES:
+        required: false
 
 permissions: {}
 
@@ -14,50 +19,52 @@ jobs:
 
     permissions:
       contents: read # for clone
-      actions: write # for upload-artifact
+      actions: read # for downloading the previous baseline
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Restore previous push's baseline
+        id: baseline
+        if: inputs.reuse-baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.before }}
+        run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
+
       - name: Setup Gradle Environment
+        if: steps.baseline.outputs.found != 'true'
         uses: ./.github/actions/setup-gradle
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
 
-      - name: Record screenshot
-        id: record-test
-        run: |
-          # Use --rerun-tasks to disable cache for test task
-          ./gradlew recordRoborazziDebug --stacktrace --rerun-tasks
-
-      - name: Stage recorded goldens
-        if: ${{ always() }}
-        run: |
-          mkdir -p screenshot-goldens
-          find . -path '*/src/test/screenshots/*.png' -print0 \
-            | xargs -0 -r cp --parents -t screenshot-goldens
+      - name: Record screenshot baseline
+        if: steps.baseline.outputs.found != 'true'
+        run: bash scripts/ci/record-screenshot-baseline.sh .
 
       - uses: actions/upload-artifact@v7
-        if: ${{ always() }}
         with:
           name: screenshot
-          path: screenshot-goldens
-          if-no-files-found: warn
+          path: ${{ runner.temp }}/screenshot-goldens
+          if-no-files-found: error
+          overwrite: true
           retention-days: 30
 
       - uses: actions/upload-artifact@v7
-        if: ${{ always() }}
+        if: ${{ !cancelled() && steps.baseline.outputs.found != 'true' }}
         with:
           name: screenshot-reports
+          overwrite: true
           path: |
             **/build/reports
           retention-days: 30
 
       - uses: actions/upload-artifact@v7
-        if: ${{ always() }}
+        if: ${{ !cancelled() && steps.baseline.outputs.found != 'true' }}
         with:
           name: screenshot-test-results
+          overwrite: true
           path: |
             **/build/test-results
           retention-days: 30

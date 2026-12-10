@@ -4,7 +4,7 @@ on:
     push:
         branches: [ main ]
     pull_request:
-        types: [ opened, synchronize ]
+        types: [ opened, synchronize, reopened ]
     workflow_call:
 
 concurrency:
@@ -260,14 +260,34 @@ jobs:
                     name: integration-test-report
                     path: '**/build/reports/*'
 
-    ios-build-changes:
+    build-changes:
         runs-on: ubuntu-latest
         outputs:
             run-build-ios: ${{ steps.files.outputs.run-build-ios }}
+            screenshot-changes: ${{ steps.screenshots.outputs.changed }}
         steps:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
+
+            -   name: Detect changes affecting Android screenshots
+                id: screenshots
+                env:
+                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                run: |
+                    if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                      git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+                    fi
+                    if git diff --quiet --no-renames --ignore-submodules=none "$BASE_SHA" HEAD -- \
+                        ':(top,glob,exclude)ios/**' ':(top,glob,exclude)docs/**' \
+                        ':(top,glob,exclude)site/**' ':(top,glob,exclude)*.md' \
+                        ':(exclude).github/workflows/build-times.yml' \
+                        ':(exclude)gradle/profiler/build-times.scenarios' \
+                        ':(exclude)scripts/ci/measure-build-times.sh'; then
+                      echo "changed=false" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                    fi
 
             -   name: 🔎 Detect changes that the iOS build uses
                 id: files
@@ -284,6 +304,29 @@ jobs:
                     else
                       echo "run-build-ios=false" >> "$GITHUB_OUTPUT"
                     fi
+
+    store-screenshot:
+        needs: build-changes
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        permissions:
+            actions: read
+            contents: read
+        uses: ./.github/workflows/store-screenshot.yml
+        with:
+            reuse-baseline: ${{ needs.build-changes.outputs.screenshot-changes == 'false' }}
+        secrets:
+            APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
+
+    compare-screenshot:
+        needs: build-changes
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.build-changes.outputs.screenshot-changes != 'false' }}
+        permissions:
+            actions: read
+            contents: write
+            pull-requests: write
+        uses: ./.github/workflows/compare-screenshot.yml
+        secrets:
+            APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
 
     ios-snapshot-changes:
         runs-on: ubuntu-latest
@@ -311,8 +354,8 @@ jobs:
                     fi
 
     build-ios:
-        needs: ios-build-changes
-        if: ${{ !cancelled() && needs.ios-build-changes.outputs.run-build-ios != 'false' }}
+        needs: build-changes
+        if: ${{ !cancelled() && needs.build-changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
         env:
