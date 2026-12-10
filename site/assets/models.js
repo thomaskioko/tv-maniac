@@ -19,37 +19,37 @@ export const PAGES = {
   overview: {
     file: 'index.html',
     title: 'Overview',
-    subtitle: 'Latest value and change in the selected range',
+    subtitle: 'Latest value and change in range',
     files: ['overview.json', 'size.json', 'ci.json', 'scheduled-runs.json'],
   },
   size: {
     file: 'size.html',
     title: 'App size',
-    subtitle: 'iOS framework, arm64 release build, measured daily',
+    subtitle: 'iOS framework, arm64 release, daily',
     files: ['size.json'],
   },
   ci: {
     file: 'ci.html',
     title: 'CI',
-    subtitle: 'ci.yml jobs on the main branch',
+    subtitle: 'ci.yml jobs on main',
     files: ['ci.json'],
   },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler on ubuntu-latest for Android and macos-26 for iOS, incremental builds by hand',
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS',
     files: ['build-times.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
     title: 'Benchmarks',
-    subtitle: 'Macrobenchmark on the pixel6Api34 emulator, run nightly. The trend matters more than the numbers.',
+    subtitle: 'Macrobenchmark, nightly on the pixel6Api34 emulator',
     files: ['benchmarks.json'],
   },
   metric: {
     file: 'metric.html',
     title: 'Metric details',
-    subtitle: 'One metric of one journey, run by run',
+    subtitle: 'One metric, run by run',
     files: ['benchmarks.json'],
   },
 };
@@ -368,7 +368,7 @@ export const METRICS = [
     category: 'Loading',
     metric: 'timeToInitialDisplayMs',
     journeys: STARTUP_MODES,
-    description: 'Time from the launch to the first frame of Discover. Median and P90 of 10 launches.',
+    description: 'Launch to the first frame of Discover',
   },
   {
     id: 'frame-duration',
@@ -376,7 +376,7 @@ export const METRICS = [
     category: 'Rendering',
     metric: 'frameDurationCpuMs',
     journeys: JOURNEYS,
-    description: 'CPU time to draw each frame of the journey. Median and P90 of all frames over 10 runs.',
+    description: 'CPU time to draw each frame',
   },
   {
     id: 'frame-overrun',
@@ -384,14 +384,14 @@ export const METRICS = [
     category: 'Rendering',
     metric: 'frameOverrunMs',
     journeys: JOURNEYS,
-    description: 'How far each frame went past its deadline. A value below zero means the frame was on time.',
+    description: 'Time past each frame deadline. Below zero is on time.',
   },
-  { id: 'slow-cold-start', label: 'Slow cold start', category: 'Loading', preview: true, description: 'Play vitals: the share of cold starts that take 5 s or longer.' },
-  { id: 'slow-warm-start', label: 'Slow warm start', category: 'Loading', preview: true, description: 'Play vitals: the share of warm starts that take 2 s or longer.' },
-  { id: 'slow-hot-start', label: 'Slow hot start', category: 'Loading', preview: true, description: 'Play vitals: the share of hot starts that take 1.5 s or longer.' },
-  { id: 'slow-rendering', label: 'Slow rendering', category: 'Rendering', preview: true, description: 'Play vitals: the share of sessions with more than 25% of frames slower than 16 ms.' },
-  { id: 'frozen-frames', label: 'Frozen frames', category: 'Rendering', preview: true, description: 'Play vitals: the share of sessions with more than 0.1% of frames slower than 700 ms.' },
-  { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'Play vitals: P90 of resident memory and swap.' },
+  { id: 'slow-cold-start', label: 'Slow cold start', category: 'Loading', preview: true, description: 'Cold starts of 5 s or longer' },
+  { id: 'slow-warm-start', label: 'Slow warm start', category: 'Loading', preview: true, description: 'Warm starts of 2 s or longer' },
+  { id: 'slow-hot-start', label: 'Slow hot start', category: 'Loading', preview: true, description: 'Hot starts of 1.5 s or longer' },
+  { id: 'slow-rendering', label: 'Slow rendering', category: 'Rendering', preview: true, description: 'Sessions with over 25% of frames slower than 16 ms' },
+  { id: 'frozen-frames', label: 'Frozen frames', category: 'Rendering', preview: true, description: 'Sessions with over 0.1% of frames slower than 700 ms' },
+  { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'P90 of resident memory and swap' },
 ];
 
 const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;

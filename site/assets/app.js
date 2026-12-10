@@ -117,7 +117,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
-        ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: `rolling-${LINE[t.i]}` })),
+        ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
         ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
       ],
@@ -170,7 +170,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     { class: 'legend' },
     series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
     trends.length
-      ? h('span', {}, h('span', { class: `swatch rolling ${trends.length > 1 ? '' : LINE[trends[0].i]}`, 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
+      ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
       : null,
   );
   return h('div', {}, box, legend);
@@ -322,7 +322,7 @@ function sizePage(files) {
       model.modules.length ? null : h('div', { class: 'empty' }, 'No module sizes in this range.'),
     ),
     preview
-      ? h('section', { class: 'card panel', id: 'android' }, h('h2', {}, 'Android download and install size'), h('div', { class: 'muted' }, 'No data yet. This card shows once a workflow records the APK and AAB sizes.'))
+      ? h('section', { class: 'card panel', id: 'android' }, h('h2', {}, 'Android download and install size'), h('div', { class: 'muted' }, 'No APK or AAB sizes recorded yet'))
       : null,
   ];
 }
@@ -390,7 +390,7 @@ function ciPage(files) {
             h(
               'div',
               { class: 'muted' },
-              'Run time of successful runs, by day. Median, the 50th percentile.',
+              'Successful runs, by day',
             ),
             lineChart({
               rows,
@@ -405,7 +405,7 @@ function ciPage(files) {
           h(
             'section',
             { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, 'Latest runs on main branch')),
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, 'Latest run on main')),
             h(
               'div',
               { class: 'scroll' },
@@ -473,7 +473,7 @@ function buildTimesPage(files) {
             'section',
             { class: 'card panel chart' },
             h('h2', {}, selected.label),
-            h('div', { class: 'muted' }, 'Median and P90 of the measured builds, by run'),
+            h('div', { class: 'muted' }, 'Median and P90, by run'),
             lineChart({
               rows: selected.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
               a: { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
@@ -564,7 +564,7 @@ function benchmarksPage(files) {
             'section',
             { class: 'card panel chart' },
             h('h2', {}, model.modeLabel ?? 'Startup'),
-            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90 time to initial display of each run' : 'Median time to initial display of each run'),
+            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90, by run' : 'Median, by run'),
             !model.chart.length
               ? h('div', { class: 'muted', style: 'margin-top:16px' }, 'No runs in this range.')
               : model.modeLabel
@@ -617,7 +617,7 @@ function benchmarksPage(files) {
           h(
             'section',
             { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Journeys'), h('div', { class: 'muted' }, 'Frame duration and frame overrun of the latest run')),
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Journeys'), h('div', { class: 'muted' }, 'Latest run')),
             h(
               'div',
               { class: 'scroll' },
@@ -694,7 +694,7 @@ function metricPage(files) {
                 'section',
                 { class: 'card panel chart' },
                 h('h2', {}, model.journey.label),
-                h('div', { class: 'muted' }, 'Median and P90 of each run'),
+                h('div', { class: 'muted' }, 'Median and P90, by run'),
                 lineChart({
                   rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
                   lines: medianLines,
@@ -707,7 +707,7 @@ function metricPage(files) {
               h(
                 'section',
                 { class: 'card panel flush' },
-                h('div', { class: 'panel-head' }, h('h2', {}, 'Runs'), h('div', { class: 'muted' }, 'Newest first, with the change against the run before')),
+                h('div', { class: 'panel-head' }, h('h2', {}, 'Runs'), h('div', { class: 'muted' }, 'Newest first')),
                 h(
                   'div',
                   { class: 'scroll' },

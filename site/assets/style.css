@@ -1,20 +1,20 @@
 :root {
   --bg: #F6F7F9; --surface: #FFFFFF; --line: #E3E5E8; --ink: #1F2123; --muted: #5F6368; --soft: #44474E;
   --accent: #0049C7; --accentSoft: #DCE6FB; --onAccentSoft: #0A2F7A; --up: #B3261E; --down: #146C2E;
-  --orange: #C25E00; --violet: #7B3FC4; --axis: #9AA0A6; --hover: #F3F6FC;
+  --orange: #C25E00; --violet: #7B3FC4; --trend: #00796B; --axis: #9AA0A6; --hover: #F3F6FC;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --bg: #111315; --surface: #1B1D21; --line: #2E3136; --ink: #E8EAED; --muted: #9AA0A6; --soft: #BDC1C6;
   --accent: #8AB4F8; --accentSoft: #1F3A66; --onAccentSoft: #D2E3FC; --up: #F28B82; --down: #81C995;
-  --orange: #F6AE4E; --violet: #C9A6F5; --axis: #5F6368; --hover: #22262C;
+  --orange: #F6AE4E; --violet: #C9A6F5; --trend: #4DD0C4; --axis: #5F6368; --hover: #22262C;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --bg: #111315; --surface: #1B1D21; --line: #2E3136; --ink: #E8EAED; --muted: #9AA0A6; --soft: #BDC1C6;
     --accent: #8AB4F8; --accentSoft: #1F3A66; --onAccentSoft: #D2E3FC; --up: #F28B82; --down: #81C995;
-    --orange: #F6AE4E; --violet: #C9A6F5; --axis: #5F6368; --hover: #22262C;
+    --orange: #F6AE4E; --violet: #C9A6F5; --trend: #4DD0C4; --axis: #5F6368; --hover: #22262C;
     color-scheme: dark;
   }
 }
@@ -87,10 +87,7 @@ a.tile { display: block; text-decoration: none; }
 .chart-box [aria-label="x-axis label"], .chart-box [aria-label="y-axis label"] { font-size: 12px; fill: var(--soft); }
 .line-a path { stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; fill: none; }
 .line-b path { stroke: var(--orange); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
-.rolling-a path, .rolling-b path, .rolling-c path { stroke-width: 1.5; stroke-linejoin: round; opacity: .45; fill: none; }
-.rolling-a path { stroke: var(--accent); }
-.rolling-b path { stroke: var(--orange); }
-.rolling-c path { stroke: var(--violet); }
+.rolling path { stroke: var(--trend); stroke-width: 2; stroke-linejoin: round; fill: none; }
 .line-c path { stroke: var(--violet); stroke-width: 2; stroke-dasharray: 2 3; fill: none; }
 .dots-a circle { fill: var(--accent); stroke: none; }
 .dots-b circle { fill: var(--orange); stroke: none; }
@@ -107,10 +104,7 @@ a.tile { display: block; text-decoration: none; }
 .swatch { display: inline-block; width: 16px; vertical-align: middle; margin-right: 6px; }
 .swatch.a { height: 3px; background: var(--accent); }
 .swatch.b { border-top: 2px dashed var(--orange); }
-.swatch.rolling { height: 2px; border: 0; opacity: .45; background: var(--ink); }
-.swatch.rolling.a { background: var(--accent); }
-.swatch.rolling.b { background: var(--orange); }
-.swatch.rolling.c { background: var(--violet); }
+.swatch.rolling { height: 3px; border: 0; background: var(--trend); }
 .swatch.c { border-top: 2px dotted var(--violet); }
 
 .scroll { overflow-x: auto; }
