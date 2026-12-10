@@ -1,0 +1,22 @@
+load("@rules_java//java:java_binary.bzl", "java_binary")
+
+# The SQLDelight compiler as a Bazel tool; ios_klib in //bazel:defs.bzl runs it.
+# bazel/generate_build_files.py pins these jars at the version of the Gradle plugin.
+java_binary(
+    name = "generator",
+    srcs = ["SqlDelightGenerator.java"],
+    main_class = "tvmaniac.bazel.sqldelight.SqlDelightGenerator",
+    visibility = ["//visibility:public"],
+    # compiler-env holds the IntelliJ platform that the compiler and the dialects run on;
+    # migration-env reads the .db schema files that the migrations are checked against.
+    runtime_deps = [
+        "@maven//tools:app_cash_sqldelight_compiler_env",
+        "@maven//tools:app_cash_sqldelight_migration_env",
+        "@maven//tools:app_cash_sqldelight_sqlite_3_25_dialect",
+    ],
+    deps = [
+        "@maven//tools:app_cash_sqldelight_dialect_api",
+        "@maven//tools:app_cash_sqldelight_gradle_plugin",
+        "@maven//tools:org_jetbrains_kotlin_kotlin_stdlib",
+    ],
+)
