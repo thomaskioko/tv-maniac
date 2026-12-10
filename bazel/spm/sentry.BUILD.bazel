@@ -1,0 +1,11 @@
+load("@rules_apple//apple:apple.bzl", "apple_static_xcframework_import")
+
+# The `Sentry` product of sentry-cocoa: the static xcframework, and -lc++ from the package's
+# empty SentryCppHelper target.
+apple_static_xcframework_import(
+    name = "Sentry",
+    alwayslink = True,
+    linkopts = ["-lc++"],
+    visibility = ["//visibility:public"],
+    xcframework_imports = glob(["Sentry.xcframework/**"]),
+)

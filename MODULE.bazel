@@ -46,3 +46,17 @@ swift_deps.from_package(
     swift = "//bazel/spm:Package.swift",
 )
 use_repo(swift_deps, "swift_deps_info", "swift_package", "swiftpkg_appauth_ios", "swiftpkg_firebase_ios_sdk", "swiftpkg_nuke", "swiftpkg_sentry_cocoa", "swiftpkg_swift_snapshot_testing", "swiftpkg_youtubeplayerkit")
+
+# The app uses only Sentry's static xcframework. The package fetches all seven of its
+# xcframeworks (3.1 GB), which fill the CI cache. Keep the version and checksum the same as
+# sentry-cocoa in bazel/spm/Package.swift and its Package.swift binaryTarget "Sentry".
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "sentry_xcframework",
+    build_file = "//bazel/spm:sentry.BUILD.bazel",
+    sha256 = "593897dbdee24febeef45208b13960a4b389c5dbd25f64b1b3cb94c30291ed55",
+    urls = ["https://github.com/getsentry/sentry-cocoa/releases/download/9.30.2/Sentry.xcframework.zip"],
+)
+
+override_repo(swift_deps, swiftpkg_sentry_cocoa = "sentry_xcframework")
