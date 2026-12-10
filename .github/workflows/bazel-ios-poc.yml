@@ -50,22 +50,6 @@ jobs:
                         build --experimental_disk_cache_gc_max_size=4G
                         test --test_env=CI
 
-            -   name: 🔑 Write the app keys to local.properties
-                env:
-                    APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
-                run: ./scripts/ci/write-local-properties.sh
-
-            -   name: 🔥 Install GoogleService-Info.plist
-                env:
-                    GOOGLE_SERVICE_INFO: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
-                run: |
-                    if [ -n "$GOOGLE_SERVICE_INFO" ]; then
-                      mkdir -p ios/ios/Firebase/Debug
-                      echo "$GOOGLE_SERVICE_INFO" | base64 --decode > ios/ios/Firebase/Debug/GoogleService-Info.plist
-                    else
-                      echo "warning: GOOGLE_SERVICE_INFO_PLIST secret not set — Firebase will be disabled"
-                    fi
-
             -   name: 🧱 Build iOS App
                 run: bazel build --profile=build-profile.json.gz //ios:tv-maniac //ios:tvmaniacUITests
 
@@ -75,7 +59,7 @@ jobs:
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
-                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo 2>/dev/null || true
+                run: ./scripts/ci/bazel-cache-sizes.sh
 
             -   name: Upload results
                 uses: actions/upload-artifact@v7
@@ -103,6 +87,9 @@ jobs:
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
+
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
                 with:
@@ -115,15 +102,13 @@ jobs:
                         build --experimental_disk_cache_gc_max_size=4G
                         test --test_env=CI
 
-            -   name: 🔑 Write the app keys to local.properties
-                env:
-                    APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
-                run: ./scripts/ci/write-local-properties.sh
-
             # Built first: a test that runs during the Kotlin framework link slows both on the
             # 3-core runner (the link took 12 min next to a test, against 1.6 min alone).
             -   name: 🧱 Build Snapshot Tests
                 run: bazel build --profile=build-profile.json.gz //ios/Packages:snapshot_tests
+
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             # One target at a time: the targets share one simulator, and 3 at once made the first
             # test of a bundle hang until the 300 s timeout. Two retries, as in the fastlane lane.
@@ -134,7 +119,7 @@ jobs:
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
-                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo 2>/dev/null || true
+                run: ./scripts/ci/bazel-cache-sizes.sh
 
             -   name: Upload results
                 uses: actions/upload-artifact@v7
