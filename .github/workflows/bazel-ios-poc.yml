@@ -18,10 +18,6 @@ on:
                 type: boolean
                 default: false
 
-concurrency:
-    group: bazel-ios-poc-${{ github.ref }}
-    cancel-in-progress: false
-
 permissions:
     contents: read
 
@@ -120,8 +116,14 @@ jobs:
                     APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
                 run: ./scripts/ci/write-local-properties.sh
 
+            # Built first: a test that runs during the Kotlin framework link slows both on the
+            # 3-core runner (the link took 12 min next to a test, against 1.6 min alone).
+            -   name: 🧱 Build Snapshot Tests
+                run: bazel build --profile=build-profile.json.gz //ios/Packages:snapshot_tests
+
+            # Two retries of a failed target, as the fastlane lane retries a failed test twice.
             -   name: 📸 Run Snapshot Tests
-                run: bazel test --profile=test-profile.json.gz //ios/Packages:snapshot_tests
+                run: bazel test --profile=test-profile.json.gz --flaky_test_attempts=3 //ios/Packages:snapshot_tests
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
@@ -133,5 +135,6 @@ jobs:
                 with:
                     name: bazel-snapshot-test-results
                     path: |
+                        build-profile.json.gz
                         test-profile.json.gz
                         bazel-testlogs/ios/Packages
