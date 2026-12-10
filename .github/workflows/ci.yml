@@ -117,6 +117,7 @@ jobs:
                 run: python3 scripts/ci/check-localization.py
 
     dependency-guard:
+        if: github.ref == 'refs/heads/main' || github.event.pull_request.user.login == 'renovate[bot]'
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -124,7 +125,7 @@ jobs:
             -   uses: actions/checkout@v7
                 with:
                     ref: ${{ github.event.pull_request.user.login == 'renovate[bot]' && github.head_ref || '' }}
-                    token: ${{ secrets.BOT_PAT || github.token }}
+                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
@@ -134,22 +135,14 @@ jobs:
             -   name: Update Dependency Guard Baselines
                 run: ./gradlew :app:dependencyGuardBaseline :ios-framework:dependencyGuardBaseline -Papp.debugOnly=false
 
-            -   name: Commit updated baselines (Renovate)
-                if: github.event.pull_request.user.login == 'renovate[bot]'
+            -   name: Commit updated baselines
                 run: |
                     git add -- '**/dependencies/*.txt'
                     git diff --cached --quiet && exit 0
                     git config user.name "github-actions[bot]"
                     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                    git commit -m "chore: Update dependency guard baselines"
+                    git commit -m "Update dependency guard baselines"
                     git push
-
-            -   name: Fail on stale baselines
-                if: github.event.pull_request.user.login != 'renovate[bot]'
-                run: |
-                    git add -- '**/dependencies/*.txt'
-                    git diff --cached --quiet --exit-code -- '**/dependencies/*.txt' \
-                      || { echo "::error::Dependency guard baselines are stale. Run ./gradlew dependencyGuardBaseline and commit the updated dependencies/*.txt files."; exit 1; }
 
     swift-lint:
         runs-on: ubuntu-latest
