@@ -1,3 +1,6 @@
+# Bazel
+/bazel-*
+
 # Built application files
 *.apk
 *.ap_

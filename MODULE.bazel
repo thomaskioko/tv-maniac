@@ -1,0 +1,24 @@
+module(name = "tv_maniac")
+
+bazel_dep(name = "rules_kmp")
+git_override(
+    module_name = "rules_kmp",
+    remote = "https://github.com/voize-gmbh/rules_kmp.git",
+    commit = "b4b52727342ffd56b00b585b758183e0312a32a1",
+    patch_strip = 1,
+    patches = ["//bazel:rules_kmp_kotlin_2_5_0.patch"],
+)
+
+kotlin = use_extension("@rules_kmp//kotlin:extensions.bzl", "kotlin")
+use_repo(kotlin, "kotlin_compiler")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+# The Metro version of gradle/libs.versions.toml.
+http_file(
+    name = "metro_compiler",
+    downloaded_file_path = "compiler-1.6.1.jar",
+    sha256 = "d203f6f6e4a8e9ddb4fbc27572211a598c4005c2a0859c22fc9ae97aee6c8ef7",
+    urls = ["https://repo1.maven.org/maven2/dev/zacsweers/metro/compiler/1.6.1/compiler-1.6.1.jar"],
+)
+
