@@ -49,8 +49,8 @@ export const runChanges = (runs) =>
 export const rollingAverage = (points, days) =>
   points.map((p, i) => {
     const from = time(p.date) - days * DAY;
-    const window = points.slice(0, i + 1).filter((q) => time(q.date) > from);
-    return { ...p, value: window.reduce((sum, q) => sum + q.value, 0) / window.length };
+    const window = numbers(points.slice(0, i + 1).filter((q) => time(q.date) > from).map((q) => q.value));
+    return { ...p, value: window.length ? window.reduce((sum, v) => sum + v, 0) / window.length : null };
   });
 
 export function tone(change, lowerIsBetter) {

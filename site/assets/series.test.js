@@ -314,3 +314,12 @@ test('should average the runs of the last 28 days given runs spread over 40 days
   ];
   assert.deepEqual(rollingAverage(runs, 28).map((p) => p.value), [10, 15, 60]);
 });
+
+test('should skip a run with no value in the average given a null in the window', () => {
+  const runs = [
+    { date: '2026-12-01', value: 10 },
+    { date: '2026-12-02', value: null },
+    { date: '2026-12-03', value: 30 },
+  ];
+  assert.deepEqual(rollingAverage(runs, 28).map((p) => p.value), [10, 10, 20]);
+});

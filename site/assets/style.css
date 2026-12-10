@@ -87,6 +87,10 @@ a.tile { display: block; text-decoration: none; }
 .chart-box [aria-label="x-axis label"], .chart-box [aria-label="y-axis label"] { font-size: 12px; fill: var(--soft); }
 .line-a path { stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; fill: none; }
 .line-b path { stroke: var(--orange); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+.rolling-a path, .rolling-b path, .rolling-c path { stroke-width: 1.5; stroke-linejoin: round; opacity: .45; fill: none; }
+.rolling-a path { stroke: var(--accent); }
+.rolling-b path { stroke: var(--orange); }
+.rolling-c path { stroke: var(--violet); }
 .line-c path { stroke: var(--violet); stroke-width: 2; stroke-dasharray: 2 3; fill: none; }
 .dots-a circle { fill: var(--accent); stroke: none; }
 .dots-b circle { fill: var(--orange); stroke: none; }
@@ -103,6 +107,10 @@ a.tile { display: block; text-decoration: none; }
 .swatch { display: inline-block; width: 16px; vertical-align: middle; margin-right: 6px; }
 .swatch.a { height: 3px; background: var(--accent); }
 .swatch.b { border-top: 2px dashed var(--orange); }
+.swatch.rolling { height: 2px; border: 0; opacity: .45; background: var(--ink); }
+.swatch.rolling.a { background: var(--accent); }
+.swatch.rolling.b { background: var(--orange); }
+.swatch.rolling.c { background: var(--violet); }
 .swatch.c { border-top: 2px dotted var(--violet); }
 
 .scroll { overflow-x: auto; }

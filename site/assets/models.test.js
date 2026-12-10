@@ -377,7 +377,7 @@ test('should chart All by default given no startup mode', () => {
 
 test('should chart the median and P90 of one mode and keep its rows given the cold mode', () => {
   const model = benchmarksModel(benchmarks, 364, 'cold');
-  assert.deepEqual(model.chart.map((r) => [r.median, r.p90, r.rolling]), [[500, 600, 500], [550, 650, 525]]);
+  assert.deepEqual(model.chart.map((r) => [r.median, r.p90, r.rolling.median]), [[500, 600, 500], [550, 650, 525]]);
   assert.deepEqual(model.startup.map((r) => r.label), ['Cold start']);
   assert.equal(model.tiles.length, 4);
 });
@@ -438,4 +438,29 @@ test('should give an empty Play vitals metric given the preview flag', () => {
 
 test('should give every benchmark metric a category and a description given the metric list', () => {
   assert.deepEqual(METRICS.filter((m) => !m.category || !m.description), []);
+});
+
+test('should average the framework size of the last 28 days given two days of sizes', () => {
+  assert.deepEqual(sizeModel(size, 28).chart.map((r) => r.rolling.total), [110e6, 115e6]);
+});
+
+test('should average the CI medians before the range and leave out days with no runs given a 7 day range', () => {
+  const twoRuns = {
+    generated: '2026-12-08T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-11-20', 1, 100), attempt('2026-12-08', 2, 200)] }],
+  };
+  const lint = ciModel(twoRuns, 7, null).rows[0];
+  assert.deepEqual(lint.daily.map((d) => [d.date, d.rolling.median]), [['2026-12-08', 150]]);
+});
+
+test('should average the build times before the range given a 3 day range', () => {
+  const chart = buildTimesModel(buildTimes, 3, 'android', null).selected.chart;
+  assert.deepEqual(chart.map((r) => [r.median, r.rolling.median]), [[330, 315]]);
+});
+
+test('should average each startup mode on the All chart given two runs', () => {
+  assert.deepEqual(
+    benchmarksModel(benchmarks, 364).chart.map((r) => [r.rolling.cold, r.rolling.warm, r.rolling.hot]),
+    [[500, 220, 70], [525, 210, 70]],
+  );
 });

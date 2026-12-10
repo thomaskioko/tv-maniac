@@ -92,6 +92,13 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
+  const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
+  const trends = series.flatMap((s, i) =>
+    s.field && data.some((r) => averaged(s, r))
+      ? [{ i, value: (r) => (averaged(s, r) ? s.value(averaged(s, r)) : null), format: (r) => (averaged(s, r) ? s.format(averaged(s, r)) : '–'), label: s.label }]
+      : [],
+  );
+  const trendLabel = (t) => (trends.length > 1 ? `${t.label}, ${ROLLING_DAYS}-day average` : `${ROLLING_DAYS}-day rolling average`);
   const present = (s, i) => i >= 0 && i < data.length && s.value(data[i]) !== null;
   const marked = (s) => (data.length <= 60 ? data : data.filter((_, i) => present(s, i) && !present(s, i - 1) && !present(s, i + 1)));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
@@ -110,6 +117,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
+        ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: `rolling-${LINE[t.i]}` })),
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
         ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
       ],
@@ -131,7 +139,8 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
         h('div', { class: 'when' }, formatDate(row.t)),
         ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
         ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
-        row.note ? h('div', { class: 'note soft' }, row.note) : null,
+        ...trends.map((t) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, trendLabel(t)), h('span', { class: 'num' }, t.format(row)))),
+        ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
       );
       tip.hidden = false;
       tip.style.left = `${px[i]}px`;
@@ -160,6 +169,9 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     'div',
     { class: 'legend' },
     series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    trends.length
+      ? h('span', {}, h('span', { class: `swatch rolling ${trends.length > 1 ? '' : LINE[trends[0].i]}`, 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
+      : null,
   );
   return h('div', {}, box, legend);
 }
@@ -276,7 +288,7 @@ function sizePage(files) {
       h('div', { class: 'muted' }, 'Binary and __text section, by day'),
       lineChart({
         rows,
-        a: { label: 'Framework binary', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
+        a: { label: 'Framework binary', field: 'total', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
         b: { label: '__text section', value: (r) => (r.text === null ? null : r.text / 1e6), format: (r) => (r.text === null ? '–' : formatMB(r.text)) },
         yLabel: 'Size (MB)',
         yFormat: (v) => v.toFixed(1),
@@ -352,6 +364,7 @@ function ciPage(files) {
         date: d.date,
         median: d.median,
         p90: d.p90,
+        rolling: d.rolling,
         extra: [
           ['Runs', String(d.runs)],
           ['Successful, timed', String(d.passed)],
@@ -381,7 +394,7 @@ function ciPage(files) {
             ),
             lineChart({
               rows,
-              a: { label: 'Median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
+              a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
               b: { label: 'P90', value: (r) => (r.p90 === null ? null : r.p90 / 60), format: (r) => formatDuration(r.p90) },
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
@@ -463,7 +476,7 @@ function buildTimesPage(files) {
             h('div', { class: 'muted' }, 'Median and P90 of the measured builds, by run'),
             lineChart({
               rows: selected.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
-              a: { label: 'Median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
+              a: { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
               b: { label: 'P90', value: (r) => r.p90, format: (r) => formatBuildTime(r.p90) },
               yLabel: 'Build time (s)',
               yFormat: (v) => v.toFixed(0),
@@ -509,9 +522,8 @@ function buildTimesPage(files) {
 }
 
 const medianLines = [
-  { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
+  { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatMs(r.median) },
   { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
-  { label: `${ROLLING_DAYS}-day rolling average`, value: (r) => r.rolling, format: (r) => formatMs(r.rolling) },
 ];
 
 const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–');
@@ -552,7 +564,7 @@ function benchmarksPage(files) {
             'section',
             { class: 'card panel chart' },
             h('h2', {}, model.modeLabel ?? 'Startup'),
-            h('div', { class: 'muted' }, model.modeLabel ? `Median and P90 time to initial display of each run, with the ${ROLLING_DAYS}-day rolling average of the median` : 'Median time to initial display of each run'),
+            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90 time to initial display of each run' : 'Median time to initial display of each run'),
             !model.chart.length
               ? h('div', { class: 'muted', style: 'margin-top:16px' }, 'No runs in this range.')
               : model.modeLabel
@@ -567,9 +579,9 @@ function benchmarksPage(files) {
                 : lineChart({
                     rows: chartRows,
                     lines: [
-                      { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
-                      { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
-                      { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
+                      { label: 'Cold start', field: 'cold', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
+                      { label: 'Warm start', field: 'warm', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
+                      { label: 'Hot start', field: 'hot', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
                     ],
                     yLabel: 'Time to initial display (ms)',
                     yFormat: (v) => v.toFixed(0),
@@ -682,7 +694,7 @@ function metricPage(files) {
                 'section',
                 { class: 'card panel chart' },
                 h('h2', {}, model.journey.label),
-                h('div', { class: 'muted' }, `Median and P90 of each run, with the ${ROLLING_DAYS}-day rolling average of the median`),
+                h('div', { class: 'muted' }, 'Median and P90 of each run'),
                 lineChart({
                   rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
                   lines: medianLines,

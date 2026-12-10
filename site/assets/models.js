@@ -11,6 +11,10 @@ import {
   dailyStats,
 } from './series.js';
 
+export const ROLLING_DAYS = 28;
+const runKey = (p) => `${p.date}|${p.commit ?? ''}`;
+const rollingByKey = (points) => new Map(rollingAverage(points, ROLLING_DAYS).map((p) => [runKey(p), p.value]));
+
 export const PAGES = {
   overview: {
     file: 'index.html',
@@ -124,11 +128,13 @@ export function sizeModel(size, days) {
   const text = metricPoints(framework, 'section/__text', days, until);
   const bridges = metricPoints(framework, 'bridge/symbols', days, until);
   const textByKey = new Map(text.map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const totalRolling = rollingByKey(sumMetrics(framework, 'section/'));
   const chart = total.map((p) => ({
     date: p.date,
     commit: p.commit,
     total: p.value,
     text: textByKey.get(`${p.date}|${p.commit}`) ?? null,
+    rolling: { total: totalRolling.get(runKey(p)) ?? null },
   }));
 
   const rows = Object.keys(modules)
@@ -164,7 +170,8 @@ export function ciModel(ci, days, selectedName) {
   const rows = latestRunJobs(ci)
     .map((job) => {
       const attempts = cutRange(job.attempts, days, until);
-      const daily = dailyStats(attempts);
+      const rolling = rollingByKey(dailyStats(job.attempts).map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
+      const daily = dailyStats(attempts).map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
       return { name: job.name, attempts, daily, ...jobStats(attempts) };
     })
     .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
@@ -239,6 +246,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
     const median = metricPoints(series, `${scenario.id}/median`, days, until);
     const p90 = metricPoints(series, `${scenario.id}/p90`, days, until);
     const p90ByKey = new Map(p90.map((p) => [`${p.date}|${p.commit}`, p.value]));
+    const rolling = rollingByKey(series[`${scenario.id}/median`] ?? []);
     const change = changePercent(median);
     return {
       ...scenario,
@@ -247,7 +255,13 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
       change,
       tone: tone(change, true),
       points: median,
-      chart: median.map((p) => ({ date: p.date, commit: p.commit, median: p.value, p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null })),
+      chart: median.map((p) => ({
+        date: p.date,
+        commit: p.commit,
+        median: p.value,
+        p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+        rolling: { median: rolling.get(runKey(p)) ?? null },
+      })),
     };
   }).filter((row) => row.points.length);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
@@ -380,15 +394,13 @@ export const METRICS = [
   { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'Play vitals: P90 of resident memory and swap.' },
 ];
 
-export const ROLLING_DAYS = 28;
-
 const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
 
 function benchmarkRow(series, metric, journey, days, until) {
   const key = `${journey.test}/${metric.metric}`;
   const median = metricPoints(series, `${key}/median`, days, until);
   const p90ByKey = new Map(metricPoints(series, `${key}/p90`, days, until).map((p) => [`${p.date}|${p.commit}`, p.value]));
-  const rollingByKey = new Map(rollingAverage(series[`${key}/median`] ?? [], ROLLING_DAYS).map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const rolling = rollingByKey(series[`${key}/median`] ?? []);
   const change = changePercent(median);
   return {
     id: journey.id,
@@ -403,7 +415,7 @@ function benchmarkRow(series, metric, journey, days, until) {
       commit: p.commit,
       median: p.value,
       p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
-      rolling: rollingByKey.get(`${p.date}|${p.commit}`),
+      rolling: { median: rolling.get(runKey(p)) ?? null },
     })),
     href: metricHref(metric, journey),
   };
@@ -422,10 +434,11 @@ export function benchmarksModel(file, days, modeId) {
   const lines = startup.slice(0, 3);
   const byRun = new Map();
   for (const row of lines) {
-    for (const p of row.points) {
-      const run = byRun.get(`${p.date}|${p.commit}`) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null };
-      run[row.id] = p.value;
-      byRun.set(`${p.date}|${p.commit}`, run);
+    for (const p of row.chart) {
+      const run = byRun.get(runKey(p)) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null, rolling: {} };
+      run[row.id] = p.median;
+      run.rolling[row.id] = p.rolling.median;
+      byRun.set(runKey(p), run);
     }
   }
   const tiles = [
