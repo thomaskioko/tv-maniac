@@ -125,7 +125,6 @@ jobs:
             -   uses: actions/checkout@v7
                 with:
                     ref: ${{ github.event.pull_request.user.login == 'renovate[bot]' && github.head_ref || '' }}
-                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
@@ -135,7 +134,8 @@ jobs:
             -   name: Update Dependency Guard Baselines
                 run: ./gradlew :app:dependencyGuardBaseline :ios-framework:dependencyGuardBaseline -Papp.debugOnly=false
 
-            -   name: Commit updated baselines
+            -   name: Commit updated baselines (Renovate)
+                if: github.event.pull_request.user.login == 'renovate[bot]'
                 run: |
                     git add -- '**/dependencies/*.txt'
                     git diff --cached --quiet && exit 0
@@ -143,6 +143,27 @@ jobs:
                     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                     git commit -m "Update dependency guard baselines"
                     git push
+
+            -   name: Open a pull request with the updated baselines
+                id: baselines-pr
+                if: github.ref == 'refs/heads/main'
+                uses: peter-evans/create-pull-request@v8
+                with:
+                    token: ${{ secrets.GH_COMMIT_PAT }}
+                    add-paths: '**/dependencies/*.txt'
+                    branch: dependency-guard-update
+                    delete-branch: true
+                    commit-message: Update dependency guard baselines
+                    title: 'chore: Update dependency guard baselines'
+                    body: |
+                        ## Description
+                        This PR updates the dependency guard baselines after a dependency changed on `main`.
+
+            -   name: Merge the pull request when its checks pass
+                if: github.ref == 'refs/heads/main' && steps.baselines-pr.outputs.pull-request-number != ''
+                run: gh pr merge "${{ steps.baselines-pr.outputs.pull-request-number }}" --auto --squash
+                env:
+                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
 
     swift-lint:
         runs-on: ubuntu-latest
