@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -47,6 +47,12 @@ const svgIcon = (path) => {
   p.setAttribute('d', path);
   svg.append(p);
   return svg;
+};
+
+const NAV_ICONS = {
+  home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+  pulse: 'M3 12h4l3-8 4 16 3-8h4',
+  wrench: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
 };
 
 const MOON = 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z';
@@ -757,12 +763,22 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 paintThemeButton();
 
 function shell(content) {
-  const items = visibleMenu(preview).map((item) =>
-    item.section
-      ? h('div', { class: 'nav-heading' }, item.section)
-      : item.linked
-        ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.label)
-        : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, item.label),
+  const entry = (item) => {
+    const kids = [item.icon ? svgIcon(NAV_ICONS[item.icon]) : null, item.label];
+    return item.linked
+      ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, kids)
+      : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, kids);
+  };
+  const block = (item) => (item.children.length ? h('div', { class: 'nav-card' }, entry(item), item.children.map(entry)) : entry(item));
+  const items = navGroups(preview, pageKey).map((group) =>
+    group.section
+      ? h(
+          'div',
+          { class: `nav-section${group.active ? ' active' : ''}`, role: 'group', 'aria-label': group.section },
+          h('div', { class: 'nav-section-head' }, svgIcon(NAV_ICONS[group.icon]), group.section),
+          group.items.map(block),
+        )
+      : group.items.map(block),
   );
   return h(
     'div',
