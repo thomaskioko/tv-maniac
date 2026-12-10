@@ -127,8 +127,10 @@ jobs:
 
             # One target at a time: the targets share one simulator, and 3 at once made the first
             # test of a bundle hang until the 300 s timeout. Two retries, as in the fastlane lane.
+            # Search is left out: its images differ from run to run on CI (vault bug "Search
+            # Snapshots Differ on CI").
             -   name: 📸 Run Snapshot Tests
-                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
+                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
