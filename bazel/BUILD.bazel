@@ -55,3 +55,11 @@ kmp_compiler_plugin(
     ],
     visibility = ["//visibility:public"],
 )
+
+# kotlinx.serialization: Kotlin/Native loads the embeddable build of the plugin.
+kmp_compiler_plugin(
+    name = "serialization",
+    id = "org.jetbrains.kotlinx.serialization",
+    native_jars = ["@maven//tools:org_jetbrains_kotlin_kotlin_serialization_compiler_plugin_embeddable"],
+    visibility = ["//visibility:public"],
+)

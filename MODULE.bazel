@@ -1,6 +1,7 @@
 module(name = "tv_maniac")
 
 bazel_dep(name = "rules_kmp")
+bazel_dep(name = "rules_java", version = "9.9.0")
 git_override(
     module_name = "rules_kmp",
     remote = "https://github.com/voize-gmbh/rules_kmp.git",
@@ -22,3 +23,5 @@ http_file(
     urls = ["https://repo1.maven.org/maven2/dev/zacsweers/metro/compiler/1.6.1/compiler-1.6.1.jar"],
 )
 
+
+include("//bazel:generated.MODULE.bazel")

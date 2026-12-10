@@ -1,0 +1,110 @@
+// Writes build/bazel/gradle-model.json in every Kotlin Multiplatform module with an iOS simulator
+// target: what bazel/generate_build_files.py needs, read from the Gradle model without a compile.
+// Run: ./gradlew -I bazel/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \
+//   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache
+// app.debugOnly=false matches the iOS builds of the Fastfile, which BuildConfig.IS_DEBUG reads.
+
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.artifacts.component.ModuleComponentSelector
+import org.gradle.api.artifacts.component.ProjectComponentSelector
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
+def target = 'iosSimulatorArm64'
+def sourceSetNames = ['commonMain', 'nativeMain', 'appleMain', 'iosMain', 'iosSimulatorArm64Main']
+
+def directDependencies = { configuration ->
+    configuration.incoming.resolutionResult.root.dependencies
+        .findAll { it instanceof ResolvedDependencyResult }
+        .collect { dependency ->
+            def requested = dependency.requested
+            if (requested instanceof ProjectComponentSelector) {
+                [project: requested.projectPath]
+            } else if (requested instanceof ModuleComponentSelector) {
+                [module: "${requested.group}:${requested.module}:${dependency.selected.moduleVersion.version}"]
+            }
+        }
+        .findAll { it != null }
+        .unique()
+}
+
+allprojects { project ->
+    project.tasks.register('bazelModel') {
+        doLast {
+            def kotlin = project.extensions.findByName('kotlin')
+            def compile = project.tasks.findByName("compileKotlin${target.capitalize()}")
+            if (kotlin == null || compile == null) return
+            def root = project.rootProject
+            def relative = { File file -> root.relativePath(file) }
+            def module = [
+                path: project.path,
+                dir: relative(project.projectDir),
+                name: project.name,
+                module_name: compile.compilerOptions.moduleName.get(),
+                extensions: project.extensions.extensionsSchema.elements.collect { it.name }.sort(),
+                opt_ins: compile.compilerOptions.optIn.get(),
+                free_args: compile.compilerOptions.freeCompilerArgs.get(),
+                plugin_jars: compile.compilerPluginClasspath == null ? [] : compile.compilerPluginClasspath.files.collect { it.name }.sort(),
+                source_dirs: sourceSetNames.collectEntries { name ->
+                    def sourceSet = kotlin.sourceSets.findByName(name)
+                    [(name): sourceSet == null ? [] : sourceSet.kotlin.srcDirs.collect(relative).sort()]
+                },
+                resource_dirs: sourceSetNames.collectEntries { name ->
+                    def sourceSet = kotlin.sourceSets.findByName(name)
+                    [(name): sourceSet == null ? [] : sourceSet.resources.srcDirs.collect(relative).sort()]
+                },
+                deps: directDependencies(project.configurations.getByName("${target}CompileKlibraries")),
+                ksp: project.configurations.names.findAll { it.startsWith('ksp') && !it.endsWith('ProcessorClasspath') }.sort()
+                    .collectEntries { name ->
+                        [(name): project.configurations.getByName(name).dependencies.collect { dependency ->
+                            dependency instanceof ProjectDependency
+                                ? [project: dependency.path]
+                                : [module: "${dependency.group}:${dependency.name}:${dependency.version}"]
+                        }]
+                    }.findAll { it.value },
+            ]
+            def buildConfig = project.extensions.findByName('buildConfig')
+            if (buildConfig != null) {
+                // A field that local.properties or the environment sets is a secret: its name only.
+                def localProperties = new Properties()
+                def localFile = root.file('local.properties')
+                if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
+                def strings = buildConfig.stringFields.get()
+                // An unset secret reads as an empty string.
+                def isSecret = { name ->
+                    localProperties.containsKey(name) || System.getenv(name) != null || strings[name] == ''
+                }
+                module.build_config = [
+                    package_name: buildConfig.packageName.get(),
+                    strings: strings.findAll { !isSecret(it.key) },
+                    secrets: strings.keySet().findAll(isSecret).toList(),
+                    booleans: buildConfig.booleanFields.get(),
+                    ints: buildConfig.intFields.get(),
+                ]
+            }
+            def sqldelight = project.extensions.findByName('sqldelight')
+            if (sqldelight != null) {
+                module.sqldelight = sqldelight.databases.collect { database ->
+                    [
+                        name: database.name,
+                        package_name: database.packageName.get(),
+                        dialect: directDependencies(project.configurations.getByName(database.name + 'DialectClasspath')),
+                    ]
+                }
+            }
+            def framework = kotlin.targets.getByName(target).binaries
+                .find { it.class.simpleName.startsWith('Framework') && it.debuggable }
+            if (framework != null) {
+                module.framework = [
+                    base_name: framework.baseName,
+                    static: framework.isStatic,
+                    free_args: framework.freeCompilerArgs,
+                    exports: directDependencies(project.configurations.getByName(framework.exportConfigurationName)),
+                ]
+            }
+            def output = project.layout.buildDirectory.file('bazel/gradle-model.json').get().asFile
+            output.parentFile.mkdirs()
+            output.text = JsonOutput.prettyPrint(JsonOutput.toJson(module))
+        }
+    }
+}

@@ -1,0 +1,2393 @@
+{
+ "artifacts": {
+  "androidx.annotation:annotation-iossimulatorarm64:1.9.1:annotation.klib": {
+   "file": "annotation.klib",
+   "sha256": "370abeae251a2f69bc38cdbed2e19ee2fab102c373875386141c34eb8075db8d",
+   "url": "https://maven.google.com/androidx/annotation/annotation-iossimulatorarm64/1.9.1/annotation-iossimulatorarm64-1.9.1.klib"
+  },
+  "androidx.datastore:datastore-core-iossimulatorarm64:1.2.1:datastore-core-iosSimulatorArm64Main-1.2.1.klib": {
+   "file": "datastore-core-iosSimulatorArm64Main-1.2.1.klib",
+   "sha256": "361772450257107970e4daa5172d2156a1c2a36e1144cd6b0a4a68649b6e658f",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-iossimulatorarm64/1.2.1/datastore-core-iossimulatorarm64-1.2.1.klib"
+  },
+  "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.2.1:datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib": {
+   "file": "datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib",
+   "sha256": "34580657e548da5fe3716b3831ec98cd09912abc1b447cef540a585ff2810980",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-okio-iossimulatorarm64/1.2.1/datastore-core-okio-iossimulatorarm64-1.2.1.klib"
+  },
+  "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.2.1:datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib": {
+   "file": "datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib",
+   "sha256": "cf99b7add1dd3790de78506cc809908d152af5e37560c5297d032fe7d0e311fd",
+   "url": "https://maven.google.com/androidx/datastore/datastore-preferences-core-iossimulatorarm64/1.2.1/datastore-preferences-core-iossimulatorarm64-1.2.1.klib"
+  },
+  "androidx.paging:paging-common-iossimulatorarm64:3.5.3:paging-common-iosSimulatorArm64Main-3.5.3.klib": {
+   "file": "paging-common-iosSimulatorArm64Main-3.5.3.klib",
+   "sha256": "6519904f5252f3f4cc3f01a9c641eff1e83181321ac18812654698bc6ddc689d",
+   "url": "https://maven.google.com/androidx/paging/paging-common-iossimulatorarm64/3.5.3/paging-common-iossimulatorarm64-3.5.3.klib"
+  },
+  "app.cash.sql-psi:core:0.7.3:core-0.7.3.jar": {
+   "file": "core-0.7.3.jar",
+   "sha256": "8c8cfe03be1d6d4d55dd49ddd5e184ccfd32060cef3618f68e8325ace67d2ea3",
+   "url": "https://repo1.maven.org/maven2/app/cash/sql-psi/core/0.7.3/core-0.7.3.jar"
+  },
+  "app.cash.sql-psi:environment:0.7.3:environment-0.7.3.jar": {
+   "file": "environment-0.7.3.jar",
+   "sha256": "a061d4c51dd48a683a9356893bddc1a1da7e6a337e90d95edb85eb585d249326",
+   "url": "https://repo1.maven.org/maven2/app/cash/sql-psi/environment/0.7.3/environment-0.7.3.jar"
+  },
+  "app.cash.sqldelight:async-extensions-iossimulatorarm64:2.3.2:async-extensions-iosSimulatorArm64Main-2.3.2.klib": {
+   "file": "async-extensions-iosSimulatorArm64Main-2.3.2.klib",
+   "sha256": "9b8b54299bf497e719ec3f620db6387675c77aab223e2b1bbad69aefec6def86",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/async-extensions-iossimulatorarm64/2.3.2/async-extensions-iossimulatorarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:compiler-env:2.3.2:compiler-env-2.3.2.jar": {
+   "file": "compiler-env-2.3.2.jar",
+   "sha256": "e40d283282a9c31a80adf2538d1d706f71dacddc5b004582694dc6d693b29a00",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/compiler-env/2.3.2/compiler-env-2.3.2.jar"
+  },
+  "app.cash.sqldelight:core:2.3.2:core-2.3.2.jar": {
+   "file": "core-2.3.2.jar",
+   "sha256": "0148c58fac1daa410fecd092a50ca02ba2ba4eae0fa3b88e5ac5e925f5392855",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/core/2.3.2/core-2.3.2.jar"
+  },
+  "app.cash.sqldelight:coroutines-extensions-iossimulatorarm64:2.3.2:coroutines-extensions-iosSimulatorArm64Main-2.3.2.klib": {
+   "file": "coroutines-extensions-iosSimulatorArm64Main-2.3.2.klib",
+   "sha256": "101402a02a3cc9c68f1be142514230185c1760041cb02c728a8259314da2a10d",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/coroutines-extensions-iossimulatorarm64/2.3.2/coroutines-extensions-iossimulatorarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:dialect-api:2.3.2:dialect-api-2.3.2.jar": {
+   "file": "dialect-api-2.3.2.jar",
+   "sha256": "6c6ddd0b0ec43e06d6d1fcd806ae2f6c8f0cc2b2db349038ea82ff1aee0440fa",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/dialect-api/2.3.2/dialect-api-2.3.2.jar"
+  },
+  "app.cash.sqldelight:gradle-plugin:2.3.2:gradle-plugin-2.3.2.jar": {
+   "file": "gradle-plugin-2.3.2.jar",
+   "sha256": "799b685eee7971a88496dfe4bc98c7dd033a375504d42437210fbe1887bb53a1",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/gradle-plugin/2.3.2/gradle-plugin-2.3.2.jar"
+  },
+  "app.cash.sqldelight:migration-env:2.3.2:migration-env-2.3.2.jar": {
+   "file": "migration-env-2.3.2.jar",
+   "sha256": "ff229c64ce752fc907514de0be543e5398e63c978476e4f34514e552cfd5d57e",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/migration-env/2.3.2/migration-env-2.3.2.jar"
+  },
+  "app.cash.sqldelight:migrations:2.3.2:migrations-2.3.2.jar": {
+   "file": "migrations-2.3.2.jar",
+   "sha256": "f0ca4fa18ff1d4cf7e86e228a6c1c7e31108654d43f325be02f614e86ef14c2d",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/migrations/2.3.2/migrations-2.3.2.jar"
+  },
+  "app.cash.sqldelight:native-driver-iossimulatorarm64:2.3.2:native-driver-iosSimulatorArm64Main-2.3.2.klib": {
+   "file": "native-driver-iosSimulatorArm64Main-2.3.2.klib",
+   "sha256": "6edce8ddb886ba4b97f54440a15d1af68f927b044a86eb3c0df46421772021d2",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/native-driver-iossimulatorarm64/2.3.2/native-driver-iossimulatorarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:runtime-iossimulatorarm64:2.3.2:runtime-iosSimulatorArm64Main-2.3.2.klib": {
+   "file": "runtime-iosSimulatorArm64Main-2.3.2.klib",
+   "sha256": "a4dd96ae6b33e9604fea8ab8a0a570ad0ef752c208632f044830197078f03396",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/runtime-iossimulatorarm64/2.3.2/runtime-iossimulatorarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:sqlite-3-18-dialect:2.3.2:sqlite-3-18-dialect-2.3.2.jar": {
+   "file": "sqlite-3-18-dialect-2.3.2.jar",
+   "sha256": "fa7cc153f58e4ab8e0e48390c7cc3c70f25406bc5bd1245cb1b6de62e93379f3",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-18-dialect/2.3.2/sqlite-3-18-dialect-2.3.2.jar"
+  },
+  "app.cash.sqldelight:sqlite-3-24-dialect:2.3.2:sqlite-3-24-dialect-2.3.2.jar": {
+   "file": "sqlite-3-24-dialect-2.3.2.jar",
+   "sha256": "7dabc76b23a19f1781704526362814fcf76f59f0bbf3489836c63d0f245f5c34",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-24-dialect/2.3.2/sqlite-3-24-dialect-2.3.2.jar"
+  },
+  "app.cash.sqldelight:sqlite-3-25-dialect:2.3.2:sqlite-3-25-dialect-2.3.2.jar": {
+   "file": "sqlite-3-25-dialect-2.3.2.jar",
+   "sha256": "cbc14eae3ce979b0fd228989f131b1c0d715b1cc87e6033954fc0f3205d75ad2",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-25-dialect/2.3.2/sqlite-3-25-dialect-2.3.2.jar"
+  },
+  "co.touchlab.crashkios:core-iossimulatorarm64:0.9.0:core.klib": {
+   "file": "core.klib",
+   "sha256": "f58ae6737729aa5038a3d9b297f4494b79c174126c6252b6dfa81e624c7c4170",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/core-iossimulatorarm64/0.9.0/core-iossimulatorarm64-0.9.0.klib"
+  },
+  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics-cinterop-crashlytics.klib": {
+   "file": "crashlytics-cinterop-crashlytics.klib",
+   "sha256": "f3f6e1d85e3a95911bafbda00e9fe541f79bbaca00fa21efc6cf79dfbd3071f3",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.9.0/crashlytics-iossimulatorarm64-0.9.0-cinterop-crashlytics.klib"
+  },
+  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics.klib": {
+   "file": "crashlytics.klib",
+   "sha256": "4a5ff1998c38b73ed76abdedc7d247f1e270d44e3825e530cd88664e94e260b1",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.9.0/crashlytics-iossimulatorarm64-0.9.0.klib"
+  },
+  "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib": {
+   "file": "kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib",
+   "sha256": "9a99b9c3688e3dd6e3663cde61841cd995e32498d2798412c767121d93f2cb99",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.0/kermit-core-iossimulatorarm64-2.2.0-cinterop-os_log.klib"
+  },
+  "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Main-2.2.0.klib": {
+   "file": "kermit-core-iosSimulatorArm64Main-2.2.0.klib",
+   "sha256": "8519d402ef06a9ffd9a17ee00dbb1908a7f3c611d9b9085343c226ce783458fc",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.0/kermit-core-iossimulatorarm64-2.2.0.klib"
+  },
+  "co.touchlab:kermit-iossimulatorarm64:2.2.0:kermit-iosSimulatorArm64Main-2.2.0.klib": {
+   "file": "kermit-iosSimulatorArm64Main-2.2.0.klib",
+   "sha256": "c312d5b1568a27055ebed42f509d62c26f74981c3598936a355140c5e4474774",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-iossimulatorarm64/2.2.0/kermit-iossimulatorarm64-2.2.0.klib"
+  },
+  "co.touchlab:sqliter-driver-iossimulatorarm64:1.3.3:sqliter-driver-cinterop-sqlite3.klib": {
+   "file": "sqliter-driver-cinterop-sqlite3.klib",
+   "sha256": "25deb1d34e6c40a64c207d6079919daa3c4fa07f3eeacbb9a6966e029c206aa9",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/sqliter-driver-iossimulatorarm64/1.3.3/sqliter-driver-iossimulatorarm64-1.3.3-cinterop-sqlite3.klib"
+  },
+  "co.touchlab:sqliter-driver-iossimulatorarm64:1.3.3:sqliter-driver.klib": {
+   "file": "sqliter-driver.klib",
+   "sha256": "c615cf2e2aabb6778ec5a6a89d26dd6472f9614f5f50cb0bd8306bd8da4ff657",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/sqliter-driver-iossimulatorarm64/1.3.3/sqliter-driver-iossimulatorarm64-1.3.3.klib"
+  },
+  "co.touchlab:stately-concurrency-iossimulatorarm64:2.1.0:stately-concurrency.klib": {
+   "file": "stately-concurrency.klib",
+   "sha256": "89591906e87daf1e0c39af826847eca175132589f258bf048c3b5a64c04d6257",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/stately-concurrency-iossimulatorarm64/2.1.0/stately-concurrency-iossimulatorarm64-2.1.0.klib"
+  },
+  "co.touchlab:stately-strict-iossimulatorarm64:2.1.0:stately-strict.klib": {
+   "file": "stately-strict.klib",
+   "sha256": "d9449e36c703b7c64b11d9945cdd899d1a5e9c334e5e1a2376f49cbb663cf5ef",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/stately-strict-iossimulatorarm64/2.1.0/stately-strict-iossimulatorarm64-2.1.0.klib"
+  },
+  "com.arkivanov.decompose:decompose-iossimulatorarm64:3.5.0:decompose-iosSimulatorArm64Main-3.5.0.klib": {
+   "file": "decompose-iosSimulatorArm64Main-3.5.0.klib",
+   "sha256": "f85c01192b9a7f74a3797ae75c5d10c6a632846843d35c111b5f57c0da9c8209",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/decompose/decompose-iossimulatorarm64/3.5.0/decompose-iossimulatorarm64-3.5.0.klib"
+  },
+  "com.arkivanov.essenty:back-handler-iossimulatorarm64:2.5.0:back-handler-iosSimulatorArm64Main-2.5.0.klib": {
+   "file": "back-handler-iosSimulatorArm64Main-2.5.0.klib",
+   "sha256": "8766b32ba906f1eda2a56102d3607f68550586417c6a7f36d378bb48a77e9795",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/back-handler-iossimulatorarm64/2.5.0/back-handler-iossimulatorarm64-2.5.0.klib"
+  },
+  "com.arkivanov.essenty:instance-keeper-iossimulatorarm64:2.5.0:instance-keeper-iosSimulatorArm64Main-2.5.0.klib": {
+   "file": "instance-keeper-iosSimulatorArm64Main-2.5.0.klib",
+   "sha256": "94bc70801df9d0e54aa0d805265b6ffec08c8a2356ece3a3a2ffc564c3e09870",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/instance-keeper-iossimulatorarm64/2.5.0/instance-keeper-iossimulatorarm64-2.5.0.klib"
+  },
+  "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.6.0:lifecycle-iosSimulatorArm64Main-2.6.0.klib": {
+   "file": "lifecycle-iosSimulatorArm64Main-2.6.0.klib",
+   "sha256": "fc1d93a177b8fcb06b838dbe1ab16d11ac34bd8c25d89e956422c84737fb2e5e",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/lifecycle-iossimulatorarm64/2.6.0/lifecycle-iossimulatorarm64-2.6.0.klib"
+  },
+  "com.arkivanov.essenty:state-keeper-iossimulatorarm64:2.5.0:state-keeper-iosSimulatorArm64Main-2.5.0.klib": {
+   "file": "state-keeper-iosSimulatorArm64Main-2.5.0.klib",
+   "sha256": "60fbd7aff6bc7ee173cf979f520648a970c5e95679b0b2339a25129af3441fae",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/state-keeper-iossimulatorarm64/2.5.0/state-keeper-iossimulatorarm64-2.5.0.klib"
+  },
+  "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.6.0:utils-internal-iosSimulatorArm64Main-2.6.0.klib": {
+   "file": "utils-internal-iosSimulatorArm64Main-2.6.0.klib",
+   "sha256": "75c16b43e5986b48c20dea6f79e49af995b887acfc5fdcdf036bbd1545c9ed8c",
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/utils-internal-iossimulatorarm64/2.6.0/utils-internal-iossimulatorarm64-2.6.0.klib"
+  },
+  "com.google.code.gson:gson:2.11.0:gson-2.11.0.jar": {
+   "file": "gson-2.11.0.jar",
+   "sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+   "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar"
+  },
+  "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar": {
+   "file": "symbol-processing-aa-embeddable-2.3.15.jar",
+   "sha256": "3136b474bce369e8ce582850ba1564f4bb69be7e484f84f6edf22f93c9fe6b6c",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.15/symbol-processing-aa-embeddable-2.3.15.jar"
+  },
+  "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar": {
+   "file": "symbol-processing-api-2.3.15.jar",
+   "sha256": "e163d606d942a37347c1dd9a9ccc65e6aeedbbc3de52c19e2cd93a394b94ca02",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-api/2.3.15/symbol-processing-api-2.3.15.jar"
+  },
+  "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar": {
+   "file": "symbol-processing-common-deps-2.3.15.jar",
+   "sha256": "ed4cdfa6a9f0f4bbcc83e9c2e1156472118ad2caee095464fab3b2fbdf351f87",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-common-deps/2.3.15/symbol-processing-common-deps-2.3.15.jar"
+  },
+  "com.google.errorprone:error_prone_annotations:2.27.0:error_prone_annotations-2.27.0.jar": {
+   "file": "error_prone_annotations-2.27.0.jar",
+   "sha256": "24c923372c58e35d0b9f16a028929bb9aedc77521867c274f2bd0735df5ba1f5",
+   "url": "https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.27.0/error_prone_annotations-2.27.0.jar"
+  },
+  "com.rickclephas.kmp:nsexception-kt-core-iossimulatorarm64:0.1.10:nsexception-kt-core.klib": {
+   "file": "nsexception-kt-core.klib",
+   "sha256": "7a3bb451fda3d97ed659f67e733ecda041af56e6bc7512fb218242ef1843b89d",
+   "url": "https://repo1.maven.org/maven2/com/rickclephas/kmp/nsexception-kt-core-iossimulatorarm64/0.1.10/nsexception-kt-core-iossimulatorarm64-0.1.10.klib"
+  },
+  "com.russhwolf:multiplatform-settings-coroutines-iossimulatorarm64:1.3.0:multiplatform-settings-coroutines-iosSimulatorArm64Main-1.3.0.klib": {
+   "file": "multiplatform-settings-coroutines-iosSimulatorArm64Main-1.3.0.klib",
+   "sha256": "4b7ea590deca60889bd6098baa06a456ec8a6a76375cd1f331faaae67c755f20",
+   "url": "https://repo1.maven.org/maven2/com/russhwolf/multiplatform-settings-coroutines-iossimulatorarm64/1.3.0/multiplatform-settings-coroutines-iossimulatorarm64-1.3.0.klib"
+  },
+  "com.russhwolf:multiplatform-settings-iossimulatorarm64:1.3.0:multiplatform-settings-iosSimulatorArm64Main-1.3.0.klib": {
+   "file": "multiplatform-settings-iosSimulatorArm64Main-1.3.0.klib",
+   "sha256": "f6c322d9346ce95013274b61f9513b5c173b3ad36add127f410b6fc9eac59bff",
+   "url": "https://repo1.maven.org/maven2/com/russhwolf/multiplatform-settings-iossimulatorarm64/1.3.0/multiplatform-settings-iossimulatorarm64-1.3.0.klib"
+  },
+  "com.squareup.okio:okio-iossimulatorarm64:3.9.1:okio.klib": {
+   "file": "okio.klib",
+   "sha256": "702d2b5cb38a4e358d187becfb126180793b8497abb12e5503b3773bc51700ce",
+   "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iossimulatorarm64/3.9.1/okio-iossimulatorarm64-3.9.1.klib"
+  },
+  "com.squareup:kotlinpoet-jvm:2.4.0:kotlinpoet-jvm-2.4.0.jar": {
+   "file": "kotlinpoet-jvm-2.4.0.jar",
+   "sha256": "e953c425aa2887b54dfa29b474915f7a50bf9f5d8cd243209dc9a039a8ab3af0",
+   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar"
+  },
+  "com.squareup:kotlinpoet-ksp:2.4.0:kotlinpoet-ksp-2.4.0.jar": {
+   "file": "kotlinpoet-ksp-2.4.0.jar",
+   "sha256": "e0d616e024d0afe39137b941f472800c144f9ae7502d862bb2d147a074b36989",
+   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-ksp/2.4.0/kotlinpoet-ksp-2.4.0.jar"
+  },
+  "dev.icerock.moko:graphics-iossimulatorarm64:0.10.2:graphics.klib": {
+   "file": "graphics.klib",
+   "sha256": "e3a435e67958396eab48bf4278b32ae690f0c8d4c71c08e5a6e786a2d3890485",
+   "url": "https://repo1.maven.org/maven2/dev/icerock/moko/graphics-iossimulatorarm64/0.10.2/graphics-iossimulatorarm64-0.10.2.klib"
+  },
+  "dev.icerock.moko:resources-iossimulatorarm64:0.27.1:resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib": {
+   "file": "resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib",
+   "sha256": "3f75d0762c42184ffd54333dcd06543fa30d24685b91cc712c4df6fcb89b7224",
+   "url": "https://repo1.maven.org/maven2/dev/icerock/moko/resources-iossimulatorarm64/0.27.1/resources-iossimulatorarm64-0.27.1-cinterop-bundleSearcher.klib"
+  },
+  "dev.icerock.moko:resources-iossimulatorarm64:0.27.1:resources-iosSimulatorArm64Main-0.27.1.klib": {
+   "file": "resources-iosSimulatorArm64Main-0.27.1.klib",
+   "sha256": "e8a59a47817641064deecdee60849aa7c16368a997e62281c3b7d71b2c47cdae",
+   "url": "https://repo1.maven.org/maven2/dev/icerock/moko/resources-iossimulatorarm64/0.27.1/resources-iossimulatorarm64-0.27.1.klib"
+  },
+  "dev.zacsweers.metro:runtime-iossimulatorarm64:1.6.1:runtime-iosSimulatorArm64Main-1.6.1.klib": {
+   "file": "runtime-iosSimulatorArm64Main-1.6.1.klib",
+   "sha256": "8d08eccde46efbb40be0b4e40c15c8995475458c409e2b4b060a4c4c43808b58",
+   "url": "https://repo1.maven.org/maven2/dev/zacsweers/metro/runtime-iossimulatorarm64/1.6.1/runtime-iossimulatorarm64-1.6.1.klib"
+  },
+  "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.8.13:annotations-iosSimulatorArm64Main-0.8.13.klib": {
+   "file": "annotations-iosSimulatorArm64Main-0.8.13.klib",
+   "sha256": "7ebf50871ee9f9b2984ff2acc054052dfc39c5498127ceae97d66d82e807a48c",
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-annotations-iossimulatorarm64/0.8.13/codegen-annotations-iossimulatorarm64-0.8.13.klib"
+  },
+  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.8.13:featureflag-annotations-iosSimulatorArm64Main-0.8.13.klib": {
+   "file": "featureflag-annotations-iosSimulatorArm64Main-0.8.13.klib",
+   "sha256": "04c32f75b061523f12b72d7fff63dbc9db2f68ca138f9057f06939a5385857b8",
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-annotations-iossimulatorarm64/0.8.13/codegen-featureflag-annotations-iossimulatorarm64-0.8.13.klib"
+  },
+  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.8.13:codegen-featureflag-processor-0.8.13.jar": {
+   "file": "codegen-featureflag-processor-0.8.13.jar",
+   "sha256": "1f00f785ab90e8f5ddb9c16e084f1182d1ec067c5d4cabbfd4d4f79cff556bf6",
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-processor/0.8.13/codegen-featureflag-processor-0.8.13.jar"
+  },
+  "io.github.thomaskioko.gradle.plugins:codegen-processor:0.8.13:codegen-processor-0.8.13.jar": {
+   "file": "codegen-processor-0.8.13.jar",
+   "sha256": "1321ea791a93f38344057102774cbddd4386411639d48e969b96ec9ff9d29408",
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-processor/0.8.13/codegen-processor-0.8.13.jar"
+  },
+  "io.ktor:ktor-client-auth-iossimulatorarm64:3.5.2:ktor-client-auth-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-auth-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "701652e1852f370c2a4711ae3b76452fa940492c1818b85fcc72934cb06124aa",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-auth-iossimulatorarm64/3.5.2/ktor-client-auth-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-client-content-negotiation-iossimulatorarm64:3.5.2:ktor-client-content-negotiation-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-content-negotiation-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "52d5523fad9f542988b8b46e66d300ffe87bcd0ef5e05255c13516c58165d18e",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-content-negotiation-iossimulatorarm64/3.5.2/ktor-client-content-negotiation-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-client-core-iossimulatorarm64:3.5.2:ktor-client-core-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-core-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "5c84f753a7770c1e342c87ddc3660385e8408491c58b71cd1a0996fb20c3f831",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-core-iossimulatorarm64/3.5.2/ktor-client-core-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-client-darwin-iossimulatorarm64:3.5.2:ktor-client-darwin-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-darwin-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "142c89f05659740427878e76ac13701bdb9f693e968dac3b47ba9336e66765c0",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-darwin-iossimulatorarm64/3.5.2/ktor-client-darwin-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-client-logging-iossimulatorarm64:3.5.2:ktor-client-logging-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-logging-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "c614b965e90192b4396984d06ea491f329c2f055fc720cc2da41ccc04a49e2a8",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-logging-iossimulatorarm64/3.5.2/ktor-client-logging-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-client-mock-iossimulatorarm64:3.5.2:ktor-client-mock-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-client-mock-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "87492e764ac741f8752ad0d5921a294558e3aff43c89cf0174771aa0957b404f",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-client-mock-iossimulatorarm64/3.5.2/ktor-client-mock-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-events-iossimulatorarm64:3.5.2:ktor-events-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-events-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "016b0bae3540eb70fd5b2d3f0458055caa6c2d79d9f2e4c1ce3b577a8ef6ea2c",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-events-iossimulatorarm64/3.5.2/ktor-events-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-http-cio-iossimulatorarm64:3.5.2:ktor-http-cio-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-http-cio-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "cb165e4cb9e1801a5e76c7b61645f3429c99bc2af81b77eb7ab0c1c9f508f8fc",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-http-cio-iossimulatorarm64/3.5.2/ktor-http-cio-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-http-iossimulatorarm64:3.5.2:ktor-http-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-http-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "ca853a309d2779fe8cef3b2d4885d28a22f86ea83131010cc79cdbecb9323a70",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-http-iossimulatorarm64/3.5.2/ktor-http-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-io-iossimulatorarm64:3.5.2:ktor-io-iosSimulatorArm64Cinterop-mutexMain-3.5.2.klib": {
+   "file": "ktor-io-iosSimulatorArm64Cinterop-mutexMain-3.5.2.klib",
+   "sha256": "8938f89bbab629c72c7025b1d424c895c84f41649d94db15eeb29d4c54bfbd9b",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-io-iossimulatorarm64/3.5.2/ktor-io-iossimulatorarm64-3.5.2-cinterop-mutex.klib"
+  },
+  "io.ktor:ktor-io-iossimulatorarm64:3.5.2:ktor-io-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-io-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "2dc67a13f0a3df351c63b33d0330bcf3a0c1f979aed8c03c3b34f429639e2071",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-io-iossimulatorarm64/3.5.2/ktor-io-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Cinterop-networkMain-3.5.2.klib": {
+   "file": "ktor-network-iosSimulatorArm64Cinterop-networkMain-3.5.2.klib",
+   "sha256": "570d0ab3d045416bfe27ddc3be5ec6c352e381e41d96e96bd8bcb2f0772fcd4c",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-network-iossimulatorarm64/3.5.2/ktor-network-iossimulatorarm64-3.5.2-cinterop-network.klib"
+  },
+  "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Cinterop-unMain-3.5.2.klib": {
+   "file": "ktor-network-iosSimulatorArm64Cinterop-unMain-3.5.2.klib",
+   "sha256": "72ab87d1fc9e9842953f070e31cbf88bb592591ba0b6db9aafcdd92162dc7082",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-network-iossimulatorarm64/3.5.2/ktor-network-iossimulatorarm64-3.5.2-cinterop-un.klib"
+  },
+  "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-network-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "edff6fa7af96f82c47f505c04fa895c32d81fb1f62b7834d86ec9e28bd7b7610",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-network-iossimulatorarm64/3.5.2/ktor-network-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-network-tls-iossimulatorarm64:3.5.2:ktor-network-tls-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-network-tls-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "e815f834e1c7d01dd6fc799a4cd9b1fbe3af4f912b021de541ebab243e646e13",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-network-tls-iossimulatorarm64/3.5.2/ktor-network-tls-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-serialization-iossimulatorarm64:3.5.2:ktor-serialization-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-serialization-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "da829ec4528fb2292a9f3f7552380909e191f119ba63a15fc838f6a92377df72",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-serialization-iossimulatorarm64/3.5.2/ktor-serialization-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-serialization-kotlinx-iossimulatorarm64:3.5.2:ktor-serialization-kotlinx-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-serialization-kotlinx-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "54ef8dd8b22e44a75450168c62ebcba6201aa69b78fc2f945a460edf659d7e2c",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-serialization-kotlinx-iossimulatorarm64/3.5.2/ktor-serialization-kotlinx-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64:3.5.2:ktor-serialization-kotlinx-json-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-serialization-kotlinx-json-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "d7f1509984952026543ae881506e1265ce80f8e76cbb746d66bdbe676f9db361",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-serialization-kotlinx-json-iossimulatorarm64/3.5.2/ktor-serialization-kotlinx-json-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-sse-iossimulatorarm64:3.5.2:ktor-sse-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-sse-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "64e89e5f798901471bd770529abbc0bed474e92ec3fef780ae01130947dd6051",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-sse-iossimulatorarm64/3.5.2/ktor-sse-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-utils-iossimulatorarm64:3.5.2:ktor-utils-iosSimulatorArm64Cinterop-threadUtilsMain-3.5.2.klib": {
+   "file": "ktor-utils-iosSimulatorArm64Cinterop-threadUtilsMain-3.5.2.klib",
+   "sha256": "83ad3e974a08c74571ffb282ab53bb1191027e45de15dac90d4e7f0530ed1dc8",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-utils-iossimulatorarm64/3.5.2/ktor-utils-iossimulatorarm64-3.5.2-cinterop-threadUtils.klib"
+  },
+  "io.ktor:ktor-utils-iossimulatorarm64:3.5.2:ktor-utils-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-utils-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "7281aaffe1589274763780e81e199ab68522a463f008dcf7dc87b7d24560feec",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-utils-iossimulatorarm64/3.5.2/ktor-utils-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-websocket-serialization-iossimulatorarm64:3.5.2:ktor-websocket-serialization-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-websocket-serialization-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "6d16e92ebe0ffb0ae273ca7f8832aaa448d9c8250dda2eac52b4c3835d6fa39c",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-websocket-serialization-iossimulatorarm64/3.5.2/ktor-websocket-serialization-iossimulatorarm64-3.5.2.klib"
+  },
+  "io.ktor:ktor-websockets-iossimulatorarm64:3.5.2:ktor-websockets-iosSimulatorArm64Main-3.5.2.klib": {
+   "file": "ktor-websockets-iosSimulatorArm64Main-3.5.2.klib",
+   "sha256": "6c1afaa02b1fdd336e1bb184020ea335d66dfcc49d6712ea3940ffe182e0e18a",
+   "url": "https://repo1.maven.org/maven2/io/ktor/ktor-websockets-iossimulatorarm64/3.5.2/ktor-websockets-iossimulatorarm64-3.5.2.klib"
+  },
+  "org.apfloat:apfloat:1.10.1:apfloat-1.10.1.jar": {
+   "file": "apfloat-1.10.1.jar",
+   "sha256": "a1480f560f37355f6c0458c523bda46658da4cd3e23cc64e309fedcd7b0782ba",
+   "url": "https://repo1.maven.org/maven2/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar"
+  },
+  "org.jetbrains.kotlin:abi-tools-api:2.3.10:abi-tools-api-2.3.10.jar": {
+   "file": "abi-tools-api-2.3.10.jar",
+   "sha256": "1369cb542ae647a9d5549e6d864921ea0f86029749591997b5e5aa161c97188b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/abi-tools-api/2.3.10/abi-tools-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.3.10:fus-statistics-gradle-plugin-2.3.10-gradle813.jar": {
+   "file": "fus-statistics-gradle-plugin-2.3.10-gradle813.jar",
+   "sha256": "691e2d2a68cb9e0a088f1957de7cfba568e249187699486123d6075fdff39d17",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.3.10/fus-statistics-gradle-plugin-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-build-statistics:2.3.10:kotlin-build-statistics-2.3.10.jar": {
+   "file": "kotlin-build-statistics-2.3.10.jar",
+   "sha256": "ac04e6f4d7a1b0d38d34c6fffd233dd12a66ce29158f25faf00c75ecacd443bc",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-build-statistics/2.3.10/kotlin-build-statistics-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-build-tools-api:2.3.10:kotlin-build-tools-api-2.3.10.jar": {
+   "file": "kotlin-build-tools-api-2.3.10.jar",
+   "sha256": "1186720b910684df9dad9cb96015ccf19176ec5655ceb09b01fbc45230bd1f64",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/2.3.10/kotlin-build-tools-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-compiler-runner:2.3.10:kotlin-compiler-runner-2.3.10.jar": {
+   "file": "kotlin-compiler-runner-2.3.10.jar",
+   "sha256": "0a9192fb80251ccad1cdbf2caba28488e8d46869d2e5e4957ca179c27c0a4ee0",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/2.3.10/kotlin-compiler-runner-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-daemon-client:2.3.10:kotlin-daemon-client-2.3.10.jar": {
+   "file": "kotlin-daemon-client-2.3.10.jar",
+   "sha256": "d21a6f77d9803a615e6d150857377e10a9e8c7cd06ae6e1c1eb99920fda38b93",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/2.3.10/kotlin-daemon-client-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.3.10:kotlin-gradle-plugin-annotations-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-annotations-2.3.10.jar",
+   "sha256": "cb3f00da7221c73b9fe395b71c5c579ee326260c573a38c219deadeef524764b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/2.3.10/kotlin-gradle-plugin-annotations-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.3.10:kotlin-gradle-plugin-api-2.3.10-gradle813.jar": {
+   "file": "kotlin-gradle-plugin-api-2.3.10-gradle813.jar",
+   "sha256": "292101c3bc45766e6029421b3899322446ccefd5abcd0278863f5210d3494922",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.3.10/kotlin-gradle-plugin-api-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto:2.3.10:kotlin-gradle-plugin-idea-proto-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-idea-proto-2.3.10.jar",
+   "sha256": "681656525912ebe0644b6b90ada1483c139c5e930d4f8ea48820dbe181cffbda",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/2.3.10/kotlin-gradle-plugin-idea-proto-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-idea:2.3.10:kotlin-gradle-plugin-idea-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-idea-2.3.10.jar",
+   "sha256": "952e73948e2a20d398c26b87a6bb70ccf66418fbaf1527c3515b188ea9d4bd60",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/2.3.10/kotlin-gradle-plugin-idea-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.10:kotlin-gradle-plugin-2.3.10-gradle813.jar": {
+   "file": "kotlin-gradle-plugin-2.3.10-gradle813.jar",
+   "sha256": "b8160f458f50923df03fd01b204d95e80f63c4adb140f8949ce50b43d794bde3",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.3.10/kotlin-gradle-plugin-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-klib-commonizer-api:2.3.10:kotlin-klib-commonizer-api-2.3.10.jar": {
+   "file": "kotlin-klib-commonizer-api-2.3.10.jar",
+   "sha256": "2b4e23a496bda46f243cbfbaa66eb1c4c901b531c1feecc69e79f1bc44f58693",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/2.3.10/kotlin-klib-commonizer-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-native-utils:2.3.10:kotlin-native-utils-2.3.10.jar": {
+   "file": "kotlin-native-utils-2.3.10.jar",
+   "sha256": "9200d16967b221aaf6014e4eb0257316798a47bb2816723d3d9c646853d72e13",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/2.3.10/kotlin-native-utils-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-reflect:2.4.20:kotlin-reflect-2.4.20.jar": {
+   "file": "kotlin-reflect-2.4.20.jar",
+   "sha256": "b4aac2a4686ffdc110602ce153e4a90ffd7f37fa86fcca9d3b3aa39c08f8c2fc",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar": {
+   "file": "kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar",
+   "sha256": "93b865bf4a2f4c33693a50eed3e5bdcae62adfdde6c7e39aa40624ce23340695",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-serialization-compiler-plugin-embeddable/2.5.0/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-stdlib:2.5.0:kotlin-stdlib-2.5.0.jar": {
+   "file": "kotlin-stdlib-2.5.0.jar",
+   "sha256": "6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-tooling-core:2.3.10:kotlin-tooling-core-2.3.10.jar": {
+   "file": "kotlin-tooling-core-2.3.10.jar",
+   "sha256": "367142781299bc0f9120c1deec0e62934a1af9ea7f01aaa9c5a5354dc5d8d7d9",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/2.3.10/kotlin-tooling-core-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-io:2.3.10:kotlin-util-io-2.3.10.jar": {
+   "file": "kotlin-util-io-2.3.10.jar",
+   "sha256": "e01c370e7f37fc4d0293b9571141f53709e5109e28ec9d5082732d3820d67f2e",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-io/2.3.10/kotlin-util-io-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-klib-metadata:2.3.10:kotlin-util-klib-metadata-2.3.10.jar": {
+   "file": "kotlin-util-klib-metadata-2.3.10.jar",
+   "sha256": "d6e054db300e5ea7b208e8e36683cd6c4d7474d88b69169515b7b0ebd7b50c8b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-klib-metadata/2.3.10/kotlin-util-klib-metadata-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-klib:2.3.10:kotlin-util-klib-2.3.10.jar": {
+   "file": "kotlin-util-klib-2.3.10.jar",
+   "sha256": "e5bde04fc8d2f21d7059f05ca74d54b5890a0b8cc2a890ff2208c2841ec765f8",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/2.3.10/kotlin-util-klib-2.3.10.jar"
+  },
+  "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.33.0:atomicfu-iosSimulatorArm64Cinterop-interopMain-0.33.0.klib": {
+   "file": "atomicfu-iosSimulatorArm64Cinterop-interopMain-0.33.0.klib",
+   "sha256": "e7de2d80b2d7254147750056e317e844bafe0f698c7b983f9bc118d21b74be4f",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/atomicfu-iossimulatorarm64/0.33.0/atomicfu-iossimulatorarm64-0.33.0-cinterop-interop.klib"
+  },
+  "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.33.0:atomicfu-iosSimulatorArm64Main-0.33.0.klib": {
+   "file": "atomicfu-iosSimulatorArm64Main-0.33.0.klib",
+   "sha256": "cbb7b7f068b56ed1d539035b022cb9ebe5d18de27ba5f00b19f8f899bf55ee96",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/atomicfu-iossimulatorarm64/0.33.0/atomicfu-iossimulatorarm64-0.33.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64:0.5.2:kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib": {
+   "file": "kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib",
+   "sha256": "f0faf6820d951ac977672cdc4424375947a1af92fdb54b0263a26616e4ab35b1",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-iossimulatorarm64/0.5.2/kotlinx-collections-immutable-iossimulatorarm64-0.5.2.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.11.0:kotlinx-coroutines-core-iosSimulatorArm64Main-1.11.0.klib": {
+   "file": "kotlinx-coroutines-core-iosSimulatorArm64Main-1.11.0.klib",
+   "sha256": "3200d59215e7f4c6ffccc32d30d05e5425d80144a8a7bafb70f99d86b9402379",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-iossimulatorarm64/1.11.0/kotlinx-coroutines-core-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0:kotlinx-coroutines-core-jvm-1.8.0.jar": {
+   "file": "kotlinx-coroutines-core-jvm-1.8.0.jar",
+   "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar"
+  },
+  "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib": {
+   "file": "kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib",
+   "sha256": "7b46934843a1bc151c5ee653e1047ee575c6a658dc8618cc3dad2a2cf0b73761",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime-iossimulatorarm64/0.8.0-0.6.x-compat/kotlinx-datetime-iossimulatorarm64-0.8.0-0.6.x-compat.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-io-bytestring-iossimulatorarm64:0.9.1:kotlinx-io-bytestring-iosSimulatorArm64Main-0.9.1.klib": {
+   "file": "kotlinx-io-bytestring-iosSimulatorArm64Main-0.9.1.klib",
+   "sha256": "d8c64b8cb4403e4e333a3fdf2258edb20c60a035b8120777a6596d230944434e",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-io-bytestring-iossimulatorarm64/0.9.1/kotlinx-io-bytestring-iossimulatorarm64-0.9.1.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64:0.9.1:kotlinx-io-core-iosSimulatorArm64Main-0.9.1.klib": {
+   "file": "kotlinx-io-core-iosSimulatorArm64Main-0.9.1.klib",
+   "sha256": "f6a5988e7ace4b3da50dfbe64db3862f0df1a2aaf0399036877d4be3b1afd568",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-io-core-iossimulatorarm64/0.9.1/kotlinx-io-core-iossimulatorarm64-0.9.1.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib": {
+   "file": "kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib",
+   "sha256": "6f4dbb2d2b56a25b8ec0fe620d2f0f6f5c88510d81d8361cf9fc1807c83e57a5",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iossimulatorarm64/1.11.0/kotlinx-serialization-core-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-json-io-iossimulatorarm64:1.11.0:kotlinx-serialization-json-io-iosSimulatorArm64Main-1.11.0.klib": {
+   "file": "kotlinx-serialization-json-io-iosSimulatorArm64Main-1.11.0.klib",
+   "sha256": "f8f6cf24dae9a2ae208f60349914cfe67c607d049626251e6c1c600f207b53b7",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-io-iossimulatorarm64/1.11.0/kotlinx-serialization-json-io-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.11.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib": {
+   "file": "kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib",
+   "sha256": "4083d68d4c3f31b9c30972c3bf5b02a6dc274f3fcafb1637182fa9b6db09bd73",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iossimulatorarm64/1.11.0/kotlinx-serialization-json-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iossimulatorarm64:1.7.3:kotlinx-serialization-protobuf.klib": {
+   "file": "kotlinx-serialization-protobuf.klib",
+   "sha256": "5617910bb0c13d013f95f6878e61bb2974e4f5e48ed15d62b36dc7b4bd12d92b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-protobuf-iossimulatorarm64/1.7.3/kotlinx-serialization-protobuf-iossimulatorarm64-1.7.3.klib"
+  },
+  "org.jetbrains:annotations:13.0:annotations-13.0.jar": {
+   "file": "annotations-13.0.jar",
+   "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+  },
+  "org.jgrapht:jgrapht-core:1.5.2:jgrapht-core-1.5.2.jar": {
+   "file": "jgrapht-core-1.5.2.jar",
+   "sha256": "dfa596e9f0d0838f1b5e81dd0cd60e3a76c2c290ac25a0a029ffde58cf5e4c14",
+   "url": "https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar"
+  },
+  "org.jheaps:jheaps:0.14:jheaps-0.14.jar": {
+   "file": "jheaps-0.14.jar",
+   "sha256": "49a9898da3758659388f1333c53ccadb6fbd142a7d18aa7b1a33577090684279",
+   "url": "https://repo1.maven.org/maven2/org/jheaps/jheaps/0.14/jheaps-0.14.jar"
+  },
+  "org.mobilenativefoundation.store:cache5-iossimulatorarm64:5.1.0-beta01:cache-iosSimulatorArm64Main-5.1.0-beta01.klib": {
+   "file": "cache-iosSimulatorArm64Main-5.1.0-beta01.klib",
+   "sha256": "6182bc58580bde49f49ee5eb021340a7df739395937279cb23e748af73833046",
+   "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/cache5-iossimulatorarm64/5.1.0-beta01/cache5-iossimulatorarm64-5.1.0-beta01.klib"
+  },
+  "org.mobilenativefoundation.store:core5-iossimulatorarm64:5.1.0-beta01:core-iosSimulatorArm64Main-5.1.0-beta01.klib": {
+   "file": "core-iosSimulatorArm64Main-5.1.0-beta01.klib",
+   "sha256": "44fa0053f8d18d91e431f19d0aaf1cb736fd5336a8be4f7366ae4277f254ed4c",
+   "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/core5-iossimulatorarm64/5.1.0-beta01/core5-iossimulatorarm64-5.1.0-beta01.klib"
+  },
+  "org.mobilenativefoundation.store:multicast5-iossimulatorarm64:5.1.0-beta01:multicast-iosSimulatorArm64Main-5.1.0-beta01.klib": {
+   "file": "multicast-iosSimulatorArm64Main-5.1.0-beta01.klib",
+   "sha256": "f008bbfe319f3dd156f4d083767e208a20d149e1fa991826e87b9bb1b3d7e941",
+   "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/multicast5-iossimulatorarm64/5.1.0-beta01/multicast5-iossimulatorarm64-5.1.0-beta01.klib"
+  },
+  "org.mobilenativefoundation.store:store5-iossimulatorarm64:5.1.0-beta01:store-iosSimulatorArm64Main-5.1.0-beta01.klib": {
+   "file": "store-iosSimulatorArm64Main-5.1.0-beta01.klib",
+   "sha256": "ed9a7636b33ed27580507d518c9c2044607ddfbfa667c0bd0501208afe509906",
+   "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
+  }
+ },
+ "inputs_sha256": "4ca1320364433aba40dc51c5583464640a037308c7551e1ffb7d72cffa82b493",
+ "platforms": {
+  "ios_simulator_arm64": {
+   "androidx.annotation:annotation": {
+    "deps": [
+     "androidx.annotation:annotation-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.9.1"
+   },
+   "androidx.annotation:annotation-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "androidx.annotation:annotation-iossimulatorarm64:1.9.1:annotation.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.9.1"
+   },
+   "androidx.datastore:datastore-core": {
+    "deps": [
+     "androidx.datastore:datastore-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.datastore:datastore-core-iossimulatorarm64": {
+    "deps": [
+     "androidx.annotation:annotation",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "androidx.datastore:datastore-core-iossimulatorarm64:1.2.1:datastore-core-iosSimulatorArm64Main-1.2.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.datastore:datastore-core-okio": {
+    "deps": [
+     "androidx.datastore:datastore-core-okio-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.datastore:datastore-core-okio-iossimulatorarm64": {
+    "deps": [
+     "androidx.datastore:datastore-core",
+     "com.squareup.okio:okio",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    ],
+    "files": [
+     "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.2.1:datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.datastore:datastore-preferences-core": {
+    "deps": [
+     "androidx.datastore:datastore-preferences-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.datastore:datastore-preferences-core-iossimulatorarm64": {
+    "deps": [
+     "androidx.datastore:datastore-core",
+     "androidx.datastore:datastore-core-okio",
+     "com.squareup.okio:okio",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-protobuf"
+    ],
+    "files": [
+     "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.2.1:datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.2.1"
+   },
+   "androidx.paging:paging-common": {
+    "deps": [
+     "androidx.paging:paging-common-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.3"
+   },
+   "androidx.paging:paging-common-iossimulatorarm64": {
+    "deps": [
+     "androidx.annotation:annotation",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "androidx.paging:paging-common-iossimulatorarm64:3.5.3:paging-common-iosSimulatorArm64Main-3.5.3.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.3"
+   },
+   "app.cash.sqldelight:async-extensions": {
+    "deps": [
+     "app.cash.sqldelight:async-extensions-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:async-extensions-iossimulatorarm64": {
+    "deps": [
+     "app.cash.sqldelight:runtime",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "app.cash.sqldelight:async-extensions-iossimulatorarm64:2.3.2:async-extensions-iosSimulatorArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:coroutines-extensions": {
+    "deps": [
+     "app.cash.sqldelight:coroutines-extensions-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:coroutines-extensions-iossimulatorarm64": {
+    "deps": [
+     "app.cash.sqldelight:async-extensions",
+     "app.cash.sqldelight:runtime",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "app.cash.sqldelight:coroutines-extensions-iossimulatorarm64:2.3.2:coroutines-extensions-iosSimulatorArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:native-driver": {
+    "deps": [
+     "app.cash.sqldelight:native-driver-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:native-driver-iossimulatorarm64": {
+    "deps": [
+     "app.cash.sqldelight:runtime",
+     "co.touchlab:sqliter-driver",
+     "co.touchlab:stately-concurrency",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:native-driver-iossimulatorarm64:2.3.2:native-driver-iosSimulatorArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:runtime": {
+    "deps": [
+     "app.cash.sqldelight:runtime-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:runtime-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:runtime-iossimulatorarm64:2.3.2:runtime-iosSimulatorArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "co.touchlab.crashkios:core": {
+    "deps": [
+     "co.touchlab.crashkios:core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.9.0"
+   },
+   "co.touchlab.crashkios:core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab.crashkios:core-iossimulatorarm64:0.9.0:core.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.9.0"
+   },
+   "co.touchlab.crashkios:crashlytics": {
+    "deps": [
+     "co.touchlab.crashkios:crashlytics-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.9.0"
+   },
+   "co.touchlab.crashkios:crashlytics-iossimulatorarm64": {
+    "deps": [
+     "co.touchlab.crashkios:core",
+     "com.rickclephas.kmp:nsexception-kt-core",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics-cinterop-crashlytics.klib",
+     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.9.0"
+   },
+   "co.touchlab:kermit": {
+    "deps": [
+     "co.touchlab:kermit-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "co.touchlab:kermit-core": {
+    "deps": [
+     "co.touchlab:kermit-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "co.touchlab:kermit-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib",
+     "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Main-2.2.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "co.touchlab:kermit-iossimulatorarm64": {
+    "deps": [
+     "co.touchlab:kermit-core",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab:kermit-iossimulatorarm64:2.2.0:kermit-iosSimulatorArm64Main-2.2.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "co.touchlab:sqliter-driver": {
+    "deps": [
+     "co.touchlab:sqliter-driver-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.3.3"
+   },
+   "co.touchlab:sqliter-driver-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab:sqliter-driver-iossimulatorarm64:1.3.3:sqliter-driver-cinterop-sqlite3.klib",
+     "co.touchlab:sqliter-driver-iossimulatorarm64:1.3.3:sqliter-driver.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.3.3"
+   },
+   "co.touchlab:stately-concurrency": {
+    "deps": [
+     "co.touchlab:stately-concurrency-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.1.0"
+   },
+   "co.touchlab:stately-concurrency-iossimulatorarm64": {
+    "deps": [
+     "co.touchlab:stately-strict",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab:stately-concurrency-iossimulatorarm64:2.1.0:stately-concurrency.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.1.0"
+   },
+   "co.touchlab:stately-strict": {
+    "deps": [
+     "co.touchlab:stately-strict-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.1.0"
+   },
+   "co.touchlab:stately-strict-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "co.touchlab:stately-strict-iossimulatorarm64:2.1.0:stately-strict.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.1.0"
+   },
+   "com.arkivanov.decompose:decompose": {
+    "deps": [
+     "com.arkivanov.decompose:decompose-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.0"
+   },
+   "com.arkivanov.decompose:decompose-iossimulatorarm64": {
+    "deps": [
+     "com.arkivanov.essenty:back-handler",
+     "com.arkivanov.essenty:instance-keeper",
+     "com.arkivanov.essenty:lifecycle",
+     "com.arkivanov.essenty:state-keeper",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "com.arkivanov.decompose:decompose-iossimulatorarm64:3.5.0:decompose-iosSimulatorArm64Main-3.5.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.0"
+   },
+   "com.arkivanov.essenty:back-handler": {
+    "deps": [
+     "com.arkivanov.essenty:back-handler-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:back-handler-iossimulatorarm64": {
+    "deps": [
+     "com.arkivanov.essenty:utils-internal",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.arkivanov.essenty:back-handler-iossimulatorarm64:2.5.0:back-handler-iosSimulatorArm64Main-2.5.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:instance-keeper": {
+    "deps": [
+     "com.arkivanov.essenty:instance-keeper-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:instance-keeper-iossimulatorarm64": {
+    "deps": [
+     "com.arkivanov.essenty:utils-internal",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.arkivanov.essenty:instance-keeper-iossimulatorarm64:2.5.0:instance-keeper-iosSimulatorArm64Main-2.5.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:lifecycle": {
+    "deps": [
+     "com.arkivanov.essenty:lifecycle-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.6.0"
+   },
+   "com.arkivanov.essenty:lifecycle-iossimulatorarm64": {
+    "deps": [
+     "com.arkivanov.essenty:utils-internal",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.6.0:lifecycle-iosSimulatorArm64Main-2.6.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.6.0"
+   },
+   "com.arkivanov.essenty:state-keeper": {
+    "deps": [
+     "com.arkivanov.essenty:state-keeper-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:state-keeper-iossimulatorarm64": {
+    "deps": [
+     "com.arkivanov.essenty:utils-internal",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    ],
+    "files": [
+     "com.arkivanov.essenty:state-keeper-iossimulatorarm64:2.5.0:state-keeper-iosSimulatorArm64Main-2.5.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "com.arkivanov.essenty:utils-internal": {
+    "deps": [
+     "com.arkivanov.essenty:utils-internal-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.6.0"
+   },
+   "com.arkivanov.essenty:utils-internal-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.6.0:utils-internal-iosSimulatorArm64Main-2.6.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.6.0"
+   },
+   "com.rickclephas.kmp:nsexception-kt-core": {
+    "deps": [
+     "com.rickclephas.kmp:nsexception-kt-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.1.10"
+   },
+   "com.rickclephas.kmp:nsexception-kt-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib-common"
+    ],
+    "files": [
+     "com.rickclephas.kmp:nsexception-kt-core-iossimulatorarm64:0.1.10:nsexception-kt-core.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.1.10"
+   },
+   "com.russhwolf:multiplatform-settings": {
+    "deps": [
+     "com.russhwolf:multiplatform-settings-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.3.0"
+   },
+   "com.russhwolf:multiplatform-settings-coroutines": {
+    "deps": [
+     "com.russhwolf:multiplatform-settings-coroutines-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.3.0"
+   },
+   "com.russhwolf:multiplatform-settings-coroutines-iossimulatorarm64": {
+    "deps": [
+     "com.russhwolf:multiplatform-settings",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "com.russhwolf:multiplatform-settings-coroutines-iossimulatorarm64:1.3.0:multiplatform-settings-coroutines-iosSimulatorArm64Main-1.3.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.3.0"
+   },
+   "com.russhwolf:multiplatform-settings-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.russhwolf:multiplatform-settings-iossimulatorarm64:1.3.0:multiplatform-settings-iosSimulatorArm64Main-1.3.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.3.0"
+   },
+   "com.squareup.okio:okio": {
+    "deps": [
+     "com.squareup.okio:okio-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.9.1"
+   },
+   "com.squareup.okio:okio-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.squareup.okio:okio-iossimulatorarm64:3.9.1:okio.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.9.1"
+   },
+   "dev.icerock.moko:graphics": {
+    "deps": [
+     "dev.icerock.moko:graphics-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.10.2"
+   },
+   "dev.icerock.moko:graphics-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "dev.icerock.moko:graphics-iossimulatorarm64:0.10.2:graphics.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.10.2"
+   },
+   "dev.icerock.moko:resources": {
+    "deps": [
+     "dev.icerock.moko:resources-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.27.1"
+   },
+   "dev.icerock.moko:resources-iossimulatorarm64": {
+    "deps": [
+     "dev.icerock.moko:graphics",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "dev.icerock.moko:resources-iossimulatorarm64:0.27.1:resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib",
+     "dev.icerock.moko:resources-iossimulatorarm64:0.27.1:resources-iosSimulatorArm64Main-0.27.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.27.1"
+   },
+   "dev.zacsweers.metro:runtime": {
+    "deps": [
+     "dev.zacsweers.metro:runtime-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "dev.zacsweers.metro:runtime-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "dev.zacsweers.metro:runtime-iossimulatorarm64:1.6.1:runtime-iosSimulatorArm64Main-1.6.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-annotations": {
+    "deps": [
+     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.8.13:annotations-iosSimulatorArm64Main-0.8.13.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations": {
+    "deps": [
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.8.13:featureflag-annotations-iosSimulatorArm64Main-0.8.13.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "io.ktor:ktor-client-auth": {
+    "deps": [
+     "io.ktor:ktor-client-auth-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-auth-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-client-core",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-auth-iossimulatorarm64:3.5.2:ktor-client-auth-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-content-negotiation": {
+    "deps": [
+     "io.ktor:ktor-client-content-negotiation-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-content-negotiation-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-client-core",
+     "io.ktor:ktor-serialization",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-content-negotiation-iossimulatorarm64:3.5.2:ktor-client-content-negotiation-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-core": {
+    "deps": [
+     "io.ktor:ktor-client-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-core-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-events",
+     "io.ktor:ktor-http",
+     "io.ktor:ktor-http-cio",
+     "io.ktor:ktor-sse",
+     "io.ktor:ktor-websocket-serialization",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-core-iossimulatorarm64:3.5.2:ktor-client-core-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-darwin": {
+    "deps": [
+     "io.ktor:ktor-client-darwin-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-darwin-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-client-core",
+     "io.ktor:ktor-network-tls",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-darwin-iossimulatorarm64:3.5.2:ktor-client-darwin-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-logging": {
+    "deps": [
+     "io.ktor:ktor-client-logging-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-logging-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-client-core",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-logging-iossimulatorarm64:3.5.2:ktor-client-logging-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-mock": {
+    "deps": [
+     "io.ktor:ktor-client-mock-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-client-mock-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-client-core",
+     "io.ktor:ktor-http",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-client-mock-iossimulatorarm64:3.5.2:ktor-client-mock-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-events": {
+    "deps": [
+     "io.ktor:ktor-events-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-events-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-events-iossimulatorarm64:3.5.2:ktor-events-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-http": {
+    "deps": [
+     "io.ktor:ktor-http-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-http-cio": {
+    "deps": [
+     "io.ktor:ktor-http-cio-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-http-cio-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-http",
+     "io.ktor:ktor-io",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-http-cio-iossimulatorarm64:3.5.2:ktor-http-cio-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-http-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "io.ktor:ktor-http-iossimulatorarm64:3.5.2:ktor-http-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-io": {
+    "deps": [
+     "io.ktor:ktor-io-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-io-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-io-core"
+    ],
+    "files": [
+     "io.ktor:ktor-io-iossimulatorarm64:3.5.2:ktor-io-iosSimulatorArm64Cinterop-mutexMain-3.5.2.klib",
+     "io.ktor:ktor-io-iossimulatorarm64:3.5.2:ktor-io-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-network": {
+    "deps": [
+     "io.ktor:ktor-network-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-network-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Cinterop-networkMain-3.5.2.klib",
+     "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Cinterop-unMain-3.5.2.klib",
+     "io.ktor:ktor-network-iossimulatorarm64:3.5.2:ktor-network-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-network-tls": {
+    "deps": [
+     "io.ktor:ktor-network-tls-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-network-tls-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-http",
+     "io.ktor:ktor-network",
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-network-tls-iossimulatorarm64:3.5.2:ktor-network-tls-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization": {
+    "deps": [
+     "io.ktor:ktor-serialization-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-websockets",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-serialization-iossimulatorarm64:3.5.2:ktor-serialization-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization-kotlinx": {
+    "deps": [
+     "io.ktor:ktor-serialization-kotlinx-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization-kotlinx-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-serialization",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "io.ktor:ktor-serialization-kotlinx-iossimulatorarm64:3.5.2:ktor-serialization-kotlinx-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization-kotlinx-json": {
+    "deps": [
+     "io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-serialization-kotlinx",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-io"
+    ],
+    "files": [
+     "io.ktor:ktor-serialization-kotlinx-json-iossimulatorarm64:3.5.2:ktor-serialization-kotlinx-json-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-sse": {
+    "deps": [
+     "io.ktor:ktor-sse-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-sse-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-sse-iossimulatorarm64:3.5.2:ktor-sse-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-utils": {
+    "deps": [
+     "io.ktor:ktor-utils-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-utils-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-io",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "io.ktor:ktor-utils-iossimulatorarm64:3.5.2:ktor-utils-iosSimulatorArm64Cinterop-threadUtilsMain-3.5.2.klib",
+     "io.ktor:ktor-utils-iossimulatorarm64:3.5.2:ktor-utils-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-websocket-serialization": {
+    "deps": [
+     "io.ktor:ktor-websocket-serialization-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-websocket-serialization-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-serialization",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-websocket-serialization-iossimulatorarm64:3.5.2:ktor-websocket-serialization-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-websockets": {
+    "deps": [
+     "io.ktor:ktor-websockets-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "io.ktor:ktor-websockets-iossimulatorarm64": {
+    "deps": [
+     "io.ktor:ktor-http",
+     "io.ktor:ktor-utils",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "io.ktor:ktor-websockets-iossimulatorarm64:3.5.2:ktor-websockets-iosSimulatorArm64Main-3.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "3.5.2"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib-common": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "org.jetbrains.kotlinx:atomicfu": {
+    "deps": [
+     "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.33.0"
+   },
+   "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.33.0:atomicfu-iosSimulatorArm64Cinterop-interopMain-0.33.0.klib",
+     "org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.33.0:atomicfu-iosSimulatorArm64Main-0.33.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.33.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64:0.5.2:kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.11.0:kotlinx-coroutines-core-iosSimulatorArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-datetime": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.8.0-0.6.x-compat"
+   },
+   "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.8.0-0.6.x-compat"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-io-bytestring-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.9.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-io-bytestring-iossimulatorarm64:0.9.1:kotlinx-io-bytestring-iosSimulatorArm64Main-0.9.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.9.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.9.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-io-bytestring"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-io-core-iossimulatorarm64:0.9.1:kotlinx-io-core-iosSimulatorArm64Main-0.9.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.9.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json-io": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-io-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json-io-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-io-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-io-iossimulatorarm64:1.11.0:kotlinx-serialization-json-io-iosSimulatorArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.11.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-protobuf": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.7.3"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iossimulatorarm64:1.7.3:kotlinx-serialization-protobuf.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.7.3"
+   },
+   "org.mobilenativefoundation.store:cache5": {
+    "deps": [
+     "org.mobilenativefoundation.store:cache5-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:cache5-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.mobilenativefoundation.store:core5"
+    ],
+    "files": [
+     "org.mobilenativefoundation.store:cache5-iossimulatorarm64:5.1.0-beta01:cache-iosSimulatorArm64Main-5.1.0-beta01.klib"
+    ],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:core5": {
+    "deps": [
+     "org.mobilenativefoundation.store:core5-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:core5-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu"
+    ],
+    "files": [
+     "org.mobilenativefoundation.store:core5-iossimulatorarm64:5.1.0-beta01:core-iosSimulatorArm64Main-5.1.0-beta01.klib"
+    ],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:multicast5": {
+    "deps": [
+     "org.mobilenativefoundation.store:multicast5-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:multicast5-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
+    ],
+    "files": [
+     "org.mobilenativefoundation.store:multicast5-iossimulatorarm64:5.1.0-beta01:multicast-iosSimulatorArm64Main-5.1.0-beta01.klib"
+    ],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:store5": {
+    "deps": [
+     "org.mobilenativefoundation.store:store5-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   },
+   "org.mobilenativefoundation.store:store5-iossimulatorarm64": {
+    "deps": [
+     "co.touchlab:kermit",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core",
+     "org.mobilenativefoundation.store:cache5",
+     "org.mobilenativefoundation.store:core5",
+     "org.mobilenativefoundation.store:multicast5"
+    ],
+    "files": [
+     "org.mobilenativefoundation.store:store5-iossimulatorarm64:5.1.0-beta01:store-iosSimulatorArm64Main-5.1.0-beta01.klib"
+    ],
+    "runtime_deps": [],
+    "version": "5.1.0-beta01"
+   }
+  },
+  "tools": {
+   "app.cash.sql-psi:core": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sql-psi:core:0.7.3:core-0.7.3.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.7.3"
+   },
+   "app.cash.sql-psi:environment": {
+    "deps": [
+     "app.cash.sql-psi:core",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sql-psi:environment:0.7.3:environment-0.7.3.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.7.3"
+   },
+   "app.cash.sqldelight:compiler-env": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:compiler-env:2.3.2:compiler-env-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:core": {
+    "deps": [
+     "app.cash.sqldelight:dialect-api",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jgrapht:jgrapht-core"
+    ],
+    "files": [
+     "app.cash.sqldelight:core:2.3.2:core-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:dialect-api": {
+    "deps": [
+     "app.cash.sql-psi:core",
+     "com.squareup:kotlinpoet",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:dialect-api:2.3.2:dialect-api-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:gradle-plugin": {
+    "deps": [
+     "app.cash.sql-psi:environment",
+     "app.cash.sqldelight:core",
+     "app.cash.sqldelight:migrations",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin"
+    ],
+    "files": [
+     "app.cash.sqldelight:gradle-plugin:2.3.2:gradle-plugin-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:migration-env": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:migration-env:2.3.2:migration-env-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:migrations": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:migrations:2.3.2:migrations-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-18-dialect": {
+    "deps": [
+     "app.cash.sqldelight:dialect-api",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-18-dialect:2.3.2:sqlite-3-18-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-24-dialect": {
+    "deps": [
+     "app.cash.sqldelight:sqlite-3-18-dialect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-24-dialect:2.3.2:sqlite-3-24-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-25-dialect": {
+    "deps": [
+     "app.cash.sqldelight:sqlite-3-24-dialect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-25-dialect:2.3.2:sqlite-3-25-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "com.google.code.gson:gson": {
+    "deps": [
+     "com.google.errorprone:error_prone_annotations"
+    ],
+    "files": [
+     "com.google.code.gson:gson:2.11.0:gson-2.11.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.11.0"
+   },
+   "com.google.devtools.ksp:symbol-processing-aa-embeddable": {
+    "deps": [
+     "com.google.devtools.ksp:symbol-processing-api",
+     "com.google.devtools.ksp:symbol-processing-common-deps",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "com.google.devtools.ksp:symbol-processing-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "com.google.devtools.ksp:symbol-processing-common-deps": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "com.google.errorprone:error_prone_annotations": {
+    "deps": [],
+    "files": [
+     "com.google.errorprone:error_prone_annotations:2.27.0:error_prone_annotations-2.27.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.27.0"
+   },
+   "com.squareup:kotlinpoet": {
+    "deps": [
+     "com.squareup:kotlinpoet-jvm"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.4.0"
+   },
+   "com.squareup:kotlinpoet-jvm": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-reflect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.squareup:kotlinpoet-jvm:2.4.0:kotlinpoet-jvm-2.4.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.4.0"
+   },
+   "com.squareup:kotlinpoet-ksp": {
+    "deps": [
+     "com.squareup:kotlinpoet",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.squareup:kotlinpoet-ksp:2.4.0:kotlinpoet-ksp-2.4.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.4.0"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor": {
+    "deps": [
+     "com.google.devtools.ksp:symbol-processing-api",
+     "com.squareup:kotlinpoet",
+     "com.squareup:kotlinpoet-ksp",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.8.13:codegen-featureflag-processor-0.8.13.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "io.github.thomaskioko.gradle.plugins:codegen-processor": {
+    "deps": [
+     "com.google.devtools.ksp:symbol-processing-api",
+     "com.squareup:kotlinpoet",
+     "com.squareup:kotlinpoet-ksp",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "io.github.thomaskioko.gradle.plugins:codegen-processor:0.8.13:codegen-processor-0.8.13.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.8.13"
+   },
+   "org.apfloat:apfloat": {
+    "deps": [],
+    "files": [
+     "org.apfloat:apfloat:1.10.1:apfloat-1.10.1.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.10.1"
+   },
+   "org.jetbrains.kotlin:abi-tools-api": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:abi-tools-api:2.3.10:abi-tools-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:fus-statistics-gradle-plugin": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.3.10:fus-statistics-gradle-plugin-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-build-statistics": {
+    "deps": [
+     "com.google.code.gson:gson",
+     "org.jetbrains.kotlin:kotlin-build-tools-api"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-build-statistics:2.3.10:kotlin-build-statistics-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-build-tools-api": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-build-tools-api:2.3.10:kotlin-build-tools-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-compiler-runner": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-daemon-client",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-compiler-runner:2.3.10:kotlin-compiler-runner-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-daemon-client": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-daemon-client:2.3.10:kotlin-daemon-client-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin": {
+    "deps": [
+     "org.jetbrains.kotlin:abi-tools-api",
+     "org.jetbrains.kotlin:fus-statistics-gradle-plugin",
+     "org.jetbrains.kotlin:kotlin-build-statistics",
+     "org.jetbrains.kotlin:kotlin-compiler-runner",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto",
+     "org.jetbrains.kotlin:kotlin-gradle-plugins-bom",
+     "org.jetbrains.kotlin:kotlin-klib-commonizer-api",
+     "org.jetbrains.kotlin:kotlin-util-klib-metadata"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.10:kotlin-gradle-plugin-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.3.10:kotlin-gradle-plugin-annotations-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-build-tools-api",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations",
+     "org.jetbrains.kotlin:kotlin-gradle-plugins-bom",
+     "org.jetbrains.kotlin:kotlin-native-utils",
+     "org.jetbrains.kotlin:kotlin-tooling-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.3.10:kotlin-gradle-plugin-api-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-idea": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations",
+     "org.jetbrains.kotlin:kotlin-tooling-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea:2.3.10:kotlin-gradle-plugin-idea-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto:2.3.10:kotlin-gradle-plugin-idea-proto-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugins-bom": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-klib-commonizer-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-native-utils"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-klib-commonizer-api:2.3.10:kotlin-klib-commonizer-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-native-utils": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io",
+     "org.jetbrains.kotlin:kotlin-util-klib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-native-utils:2.3.10:kotlin-native-utils-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-reflect": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-reflect:2.4.20:kotlin-reflect-2.4.20.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.4.20"
+   },
+   "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib": {
+    "deps": [
+     "org.jetbrains:annotations"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-stdlib:2.5.0:kotlin-stdlib-2.5.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "org.jetbrains.kotlin:kotlin-tooling-core": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-tooling-core:2.3.10:kotlin-tooling-core-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-io": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-io:2.3.10:kotlin-util-io-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-klib": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-klib:2.3.10:kotlin-util-klib-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-klib-metadata": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io",
+     "org.jetbrains.kotlin:kotlin-util-klib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-klib-metadata:2.3.10:kotlin-util-klib-metadata-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0:kotlinx-coroutines-core-jvm-1.8.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.8.0"
+   },
+   "org.jetbrains:annotations": {
+    "deps": [],
+    "files": [
+     "org.jetbrains:annotations:13.0:annotations-13.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "13.0"
+   },
+   "org.jgrapht:jgrapht-core": {
+    "deps": [
+     "org.apfloat:apfloat",
+     "org.jheaps:jheaps"
+    ],
+    "files": [
+     "org.jgrapht:jgrapht-core:1.5.2:jgrapht-core-1.5.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.5.2"
+   },
+   "org.jheaps:jheaps": {
+    "deps": [],
+    "files": [
+     "org.jheaps:jheaps:0.14:jheaps-0.14.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.14"
+   }
+  }
+ },
+ "version": 1
+}
