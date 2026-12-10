@@ -91,6 +91,3 @@ public sealed class NavDestination<out R : BaseRoute>(
             factory(route as R, componentContext)
     }
 }
-
-/** Bazel POC, Phase 4 scenario: a public change in a base module. */
-public fun phase4Marker(): Int = 1
