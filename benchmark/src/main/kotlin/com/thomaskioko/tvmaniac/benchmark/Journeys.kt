@@ -26,10 +26,18 @@ private const val STALE_ATTEMPTS: Int = 3
 private const val BACK_SETTLE_TIMEOUT_MS: Long = 5_000
 private const val TAPPABLE_SCROLL_ATTEMPTS: Int = 12
 private const val TAPPABLE_SCROLL_PERCENT: Float = 0.4f
+private const val VISIBLE_TAG_LIMIT: Int = 40
+
+private fun MacrobenchmarkScope.visibleTags(): String =
+    device.findObjects(By.res(Pattern.compile(".+")))
+        .mapNotNull { runCatching { it.resourceName }.getOrNull() }
+        .distinct()
+        .take(VISIBLE_TAG_LIMIT)
+        .joinToString()
 
 internal fun MacrobenchmarkScope.waitForTag(tag: String, timeoutMs: Long = WAIT_TIMEOUT_MS) {
     check(device.wait(Until.hasObject(By.res(tag)), timeoutMs)) {
-        "Tag '$tag' was not found within $timeoutMs ms"
+        "Tag '$tag' was not found within $timeoutMs ms. Tags on screen: ${visibleTags()}"
     }
 }
 
@@ -111,7 +119,12 @@ internal fun MacrobenchmarkScope.scrollDiscover() {
 
 internal fun MacrobenchmarkScope.openFirstShow() {
     val prefix = DiscoverTestTags.SHOW_CARD_TAG_PREFIX
-    actOn(selector = By.res(tagPrefixPattern(prefix)), name = "Tag starting with '$prefix'") { it.click() }
+    val cardTag = checkNotNull(
+        scrollToTappableTag(listTag = DiscoverTestTags.DISCOVER_LIST_TEST_TAG, pattern = tagPrefixPattern(prefix)),
+    ) {
+        "No tappable show card with tag prefix '$prefix' was found after $TAPPABLE_SCROLL_ATTEMPTS scrolls"
+    }
+    actOnTag(cardTag) { it.click() }
     waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
 }
 
