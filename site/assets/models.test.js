@@ -42,7 +42,7 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Metric details', 'App size', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'CI', 'Build times']);
 });
 
 test('should show Play vitals and Stability given the preview flag', () => {
@@ -164,7 +164,7 @@ test('should link a menu entry only when its page exists given the preview flag'
   assert.equal(linked['Play vitals'], false);
   assert.equal(linked['Build times'], true);
   assert.equal(linked['Benchmarks'], true);
-  assert.equal(linked['Metric details'], true);
+  assert.equal(linked['Android metrics'], true);
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {

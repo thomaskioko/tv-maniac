@@ -43,12 +43,12 @@ export const PAGES = {
   benchmarks: {
     file: 'benchmarks.html',
     title: 'Benchmarks',
-    subtitle: 'Macrobenchmark, nightly on the pixel6Api34 emulator',
+    subtitle: 'Nightly Macrobenchmark',
     files: ['benchmarks.json'],
   },
   metric: {
     file: 'metric.html',
-    title: 'Metric details',
+    title: 'Android metrics',
     subtitle: 'One metric, run by run',
     files: ['benchmarks.json'],
   },
@@ -58,7 +58,7 @@ const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview' },
   { section: 'Quality' },
   { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
-  { label: 'Metric details', href: 'metric.html', page: 'metric', child: true },
+  { label: 'Android metrics', href: 'metric.html', page: 'metric', child: true },
   { label: 'Play vitals', href: 'play-vitals.html', preview: true },
   { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
   { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
