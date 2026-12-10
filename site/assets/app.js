@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -13,6 +13,8 @@ const state = {
   job: params.get('job'),
   group: params.get('group'),
   scenario: params.get('scenario'),
+  metric: params.get('metric'),
+  journey: params.get('journey'),
   sort: { key: 'median', descending: true },
 };
 
@@ -82,11 +84,13 @@ const formatDate = d3.utcFormat('%-d %b %Y');
 const CHART_HEIGHT = 300;
 let chartObservers = [];
 
-function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
+const LINE = ['a', 'b', 'c'];
+
+function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
   if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
-  const series = [a, b].filter(Boolean);
+  const series = lines ?? [a, b].filter(Boolean);
   const present = (s, i) => i >= 0 && i < data.length && s.value(data[i]) !== null;
   const marked = (s) => (data.length <= 60 ? data : data.filter((_, i) => present(s, i) && !present(s, i - 1) && !present(s, i + 1)));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
@@ -105,8 +109,8 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
       x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
-        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
-        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: i ? 'dots-b' : 'dots-a' })),
+        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
+        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
       ],
     });
     const xs = plot.scale('x');
@@ -115,7 +119,7 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
     const nearest = d3.bisector((x) => x).center;
     const svg = d3.select(plot);
     const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', CHART_HEIGHT - margin.bottom).style('display', 'none');
-    const dots = series.map((s, i) => svg.append('circle').attr('class', i ? 'dot-b' : 'dot-a').attr('r', 5).style('display', 'none'));
+    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${LINE[i]}`).attr('r', 5).style('display', 'none'));
     svg.on('pointermove', (event) => {
       const [x] = d3.pointer(event, plot);
       const i = nearest(px, x);
@@ -154,7 +158,7 @@ function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
   const legend = h(
     'div',
     { class: 'legend' },
-    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${i ? 'b' : 'a'}`, 'aria-hidden': 'true' }), s.label)),
+    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
   );
   return h('div', {}, box, legend);
 }
@@ -184,7 +188,7 @@ const heading = (title, subtitle) =>
             'aria-pressed': String(r === state.range),
             onclick: () => {
               state.range = r;
-              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario }));
+              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario, metric: state.metric, journey: state.journey }));
               render();
             },
           },
@@ -503,7 +507,186 @@ function buildTimesPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, buildTimes: buildTimesPage };
+const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–');
+
+function benchmarksPage(files) {
+  const model = benchmarksModel(files.benchmarks, state.range.days);
+  return [
+    heading(PAGES.benchmarks.title, PAGES.benchmarks.subtitle),
+    h(
+      'div',
+      { class: 'tiles' },
+      visibleTiles(model.tiles, preview).map((t) => (t.href ? h('a', { class: 'tile-link', href: link(t.href) }, tileCard(t)) : tileCard(t))),
+    ),
+    model.empty
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No benchmark results yet. The nightly run adds the first ones.')
+      : [
+          h(
+            'section',
+            { class: 'card panel chart' },
+            h('h2', {}, 'Startup'),
+            h('div', { class: 'muted' }, 'Median time to initial display of each run'),
+            lineChart({
+              rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
+              lines: [
+                { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
+                { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
+                { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
+              ],
+              yLabel: 'Time to initial display (ms)',
+              yFormat: (v) => v.toFixed(0),
+              zero: true,
+              label: 'Cold, warm and hot start over time',
+            }),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Startup'), h('div', { class: 'muted' }, 'Latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table' },
+                h('div', { class: 'row head-row cols-builds' }, h('span', {}, 'Start'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
+                model.startup.map((row) =>
+                  h(
+                    'a',
+                    { class: 'row cols-builds', href: link(row.href) },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatMs(row.median)),
+                    h('span', { class: 'num r muted' }, formatMs(row.p90)),
+                    changeCell(row),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Journeys'), h('div', { class: 'muted' }, 'Frame duration and frame overrun of the latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table', style: 'min-width:720px' },
+                h(
+                  'div',
+                  { class: 'row head-row cols-journeys' },
+                  h('span', {}, 'Journey'),
+                  h('span', { class: 'r' }, 'Frame median'),
+                  h('span', { class: 'r' }, 'Frame P90'),
+                  h('span', { class: 'r' }, 'Overrun P90'),
+                  h('span', { class: 'r' }, 'Change'),
+                  h('span', {}, 'Trend'),
+                ),
+                model.journeys.map((row) =>
+                  h(
+                    'a',
+                    { class: 'row cols-journeys', href: link(row.href) },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatMs(row.median)),
+                    h('span', { class: 'num r muted' }, formatMs(row.p90)),
+                    h('span', { class: 'num r muted' }, formatMs(row.overrunP90)),
+                    changeCell(row),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+  ];
+}
+
+function metricPage(files) {
+  const model = metricModel(files.benchmarks, state.range.days, state.metric, state.journey, preview);
+  const select = (metric, journey) => {
+    state.metric = metric;
+    state.journey = journey;
+    history.replaceState(null, '', query({ metric, journey }));
+    render();
+  };
+  return [
+    h('a', { class: 'back', href: link('benchmarks.html') }, '‹ Benchmarks'),
+    heading(model.metric.label, model.metric.description),
+    h(
+      'div',
+      { class: 'metric-layout' },
+      h(
+        'nav',
+        { class: 'card panel metric-menu', 'aria-label': 'Metrics' },
+        model.menu.map((group) => [
+          h('div', { class: 'nav-heading' }, group.category),
+          group.items.map((item) =>
+            h('button', { class: 'row', 'aria-pressed': String(item.selected), onclick: () => select(item.id, null) }, item.label),
+          ),
+        ]),
+      ),
+      h(
+        'div',
+        {},
+        model.journeys.length
+          ? h(
+              'div',
+              { class: 'range tabs', role: 'group', 'aria-label': 'Journey' },
+              model.journeys.map((j) => h('button', { class: 'seg', 'aria-pressed': String(j.selected), onclick: () => select(model.metric.id, j.id) }, j.label)),
+            )
+          : null,
+        model.empty
+          ? h('div', { class: 'card empty', style: 'margin-top:24px' }, model.journey ? 'No runs in this range.' : 'No data for this metric yet.')
+          : [
+              h(
+                'section',
+                { class: 'card panel chart' },
+                h('h2', {}, model.journey.label),
+                h('div', { class: 'muted' }, 'Median and P90 of each run'),
+                lineChart({
+                  rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
+                  a: { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
+                  b: { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+                  yLabel: `${model.metric.label} (ms)`,
+                  yFormat: (v) => v.toFixed(0),
+                  zero: true,
+                  label: `${model.metric.label} of ${model.journey.label} over time`,
+                }),
+              ),
+              h(
+                'section',
+                { class: 'card panel flush' },
+                h('div', { class: 'panel-head' }, h('h2', {}, 'Runs'), h('div', { class: 'muted' }, 'Newest first, with the change against the run before')),
+                h(
+                  'div',
+                  { class: 'scroll' },
+                  h(
+                    'div',
+                    { class: 'table' },
+                    h('div', { class: 'row head-row cols-runs' }, h('span', {}, 'Date'), h('span', {}, 'Commit'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change')),
+                    model.runs.map((run) =>
+                      h(
+                        'div',
+                        { class: 'row cols-runs' },
+                        h('span', {}, formatDate(new Date(run.date))),
+                        h('a', { class: 'num', href: `https://github.com/thomaskioko/tv-maniac/commit/${run.commit}` }, run.commit.slice(0, 7)),
+                        h('span', { class: 'num r' }, formatMs(run.median)),
+                        h('span', { class: 'num r muted' }, formatMs(run.p90)),
+                        h('span', { class: `num r ${run.change === null ? 'flat' : run.change > 0.05 ? 'worse' : run.change < -0.05 ? 'better' : 'flat'}` }, run.change === null ? '–' : formatPercent(run.change)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+      ),
+    ),
+  ];
+}
+
+const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 

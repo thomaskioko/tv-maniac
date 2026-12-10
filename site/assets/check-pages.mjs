@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -37,6 +37,13 @@ const views = {
     for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
     for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
     return buildTimesModel(files['build-times'], days, null, null);
+  },
+  benchmarks: (files, days) => benchmarksModel(files.benchmarks, days),
+  metric: (files, days) => {
+    for (const metric of METRICS) {
+      for (const journey of metric.journeys ?? [null]) clean(`metric ${metric.id} ${journey?.id}`, metricModel(files.benchmarks, days, metric.id, journey?.id, true));
+    }
+    return metricModel(files.benchmarks, days, null, null);
   },
   ci: (files, days) => {
     const first = ciModel(files.ci, days, null);
