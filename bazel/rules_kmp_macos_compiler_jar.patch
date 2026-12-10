@@ -1,0 +1,16 @@
+--- a/kotlin/toolchains/BUILD.bazel
++++ b/kotlin/toolchains/BUILD.bazel
+@@ -329,7 +329,12 @@
+ 
+ java_import(
+     name = "native_compiler_linux_x86_64",
+-    jars = ["@kotlin_native_linux_x86_64//:compiler_jar"],
++    # The compiler jar is the same API in each distribution. On macOS, take it from the macOS
++    # distribution that the build already downloads, not the 1.6 GB Linux one.
++    jars = select({
++        "@platforms//os:macos": ["@kotlin_native_macos_aarch64//:compiler_jar"],
++        "//conditions:default": ["@kotlin_native_linux_x86_64//:compiler_jar"],
++    }),
+ )
+ 
+ # Replaces classes of the compiler's kotlin-native-utils module, compiled as part of it.
