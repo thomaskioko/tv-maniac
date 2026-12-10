@@ -24,7 +24,7 @@ ios_klib(
 ios_framework(
     name = "TvManiacTestTags",
     static = True,
-    bundle_id = "",
+    bundle_id = "com.thomaskioko.tvmaniac",
     kotlinc_opts = [
         "-Xadd-light-debug=enable",
     ],

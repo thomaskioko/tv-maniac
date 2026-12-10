@@ -53,6 +53,19 @@ def label(dependency):
     return "@maven//ios_simulator_arm64:" + target_name(group + ":" + module)
 
 
+def export_label(dependency):
+    """A framework exports the platform klib: the root module of a Maven library has no klib."""
+    if "project" in dependency:
+        return label(dependency)
+    group, module, _ = dependency["module"].split(":")
+    platform = "%s:%s-iossimulatorarm64" % (group, module)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "maven_lock.json")) as f:
+        artifacts = json.load(f)["artifacts"]
+    if any(a.startswith(platform + ":") for a in artifacts):
+        return "@maven//ios_simulator_arm64:" + target_name(platform)
+    return label(dependency)
+
+
 def load_closure(root):
     modules, pending = {}, list(FRAMEWORK_PROJECTS)
     while pending:
@@ -144,9 +157,9 @@ def build_file(module):
             "ios_framework(",
             '    name = "%s",' % framework["base_name"],
             "    static = %s," % framework["static"],
-            '    bundle_id = "%s",' % (bundle_ids[0] if bundle_ids else ""),
+            '    bundle_id = "%s",' % (bundle_ids[-1] if bundle_ids else ""),
             "    kotlinc_opts = %s," % starlark_list([a for a in link_args if not a.startswith("-Xbinary=bundleId=")], 4),
-            "    exports = %s," % starlark_list(sorted(label(d) for d in bazel_deps(framework["exports"])), 4),
+            "    exports = %s," % starlark_list(sorted(export_label(d) for d in bazel_deps(framework["exports"])), 4),
             ")",
         ]
     load = "load(\"//bazel:defs.bzl\", %s)\n\n" % ", ".join('"%s"' % l for l in loads)

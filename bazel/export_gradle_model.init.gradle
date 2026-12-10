@@ -112,7 +112,8 @@ allprojects { project ->
                 module.framework = [
                     base_name: framework.baseName,
                     static: framework.isStatic,
-                    free_args: framework.freeCompilerArgs,
+                    // The link puts the binary options first, so a free argument overrides one.
+                    free_args: framework.binaryOptions.collect { k, v -> "-Xbinary=$k=$v".toString() } + framework.freeCompilerArgs,
                     exports: directDependencies(project.configurations.getByName(framework.exportConfigurationName)),
                 ]
             }

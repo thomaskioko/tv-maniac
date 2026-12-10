@@ -242,8 +242,8 @@ ios_framework(
         "//i18n/api:ios_simulator_arm64",
         "//i18n/generator:ios_simulator_arm64",
         "//navigation/api:ios_simulator_arm64",
-        "@maven//ios_simulator_arm64:com_arkivanov_decompose_decompose",
-        "@maven//ios_simulator_arm64:com_arkivanov_essenty_lifecycle",
-        "@maven//ios_simulator_arm64:dev_icerock_moko_resources",
+        "@maven//ios_simulator_arm64:com_arkivanov_decompose_decompose_iossimulatorarm64",
+        "@maven//ios_simulator_arm64:com_arkivanov_essenty_lifecycle_iossimulatorarm64",
+        "@maven//ios_simulator_arm64:dev_icerock_moko_resources_iossimulatorarm64",
     ],
 )

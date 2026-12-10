@@ -1,0 +1,13 @@
+diff --git a/kotlin/private/native.bzl b/kotlin/private/native.bzl
+index 86c9244..8a039ab 100644
+--- a/kotlin/private/native.bzl
++++ b/kotlin/private/native.bzl
+@@ -389,7 +389,7 @@ def _kmp_native_framework_impl(ctx):
+         extra.append("-Xstatic-framework")
+     extra.append("-opt" if ctx.attr.release else "-g")
+     for e in exports:
+-        for k in e.klibs[:1]:
++        for k in e.klibs:
+             extra.append("-Xexport-library=" + k.path)
+     extra.extend(ctx.attr.kotlinc_opts)
+     # A static framework is an archive of the Kotlin code only; the app links the native libraries.
