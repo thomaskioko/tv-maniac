@@ -280,7 +280,15 @@ test('should list a tab for each group with the chosen one selected', () => {
   assert.deepEqual(buildTimesModel(buildTimes, 28, 'android', null).groups, [
     { id: 'configuration', label: 'Configuration time', selected: false },
     { id: 'android', label: 'Android app', selected: true },
+    { id: 'ios', label: 'iOS framework', selected: false },
   ]);
+});
+
+test('should give the iOS clean build tile given the iOS group with a run', () => {
+  const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ios_clean_build/median': [run('2026-12-07T02:00:00Z', 240)], 'ios_clean_build/p90': [run('2026-12-07T02:00:00Z', 250)] };
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'ios', null);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['ios_clean_build', 240, 250]]);
+  assert.deepEqual(model.tiles.map((t) => [t.label, t.value]), [['Clean build', '4.0 min']]);
 });
 
 test('should open the first group given a group that does not exist', () => {

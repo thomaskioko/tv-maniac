@@ -31,7 +31,7 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler scenarios on ubuntu-latest, clean and configuration builds nightly, incremental builds by hand',
+    subtitle: 'gradle-profiler on ubuntu-latest for Android and macos-26 for iOS, incremental builds by hand',
     files: ['build-times.json'],
   },
 };
@@ -181,6 +181,7 @@ const BUILD_TIMES = 'build-times/gradle-profiler.json';
 export const SCENARIO_GROUPS = [
   { id: 'configuration', label: 'Configuration time' },
   { id: 'android', label: 'Android app' },
+  { id: 'ios', label: 'iOS framework' },
 ];
 
 export const SCENARIOS = [
@@ -199,6 +200,17 @@ export const SCENARIOS = [
   { id: 'presenter_non_abi', label: 'Presenter, non-ABI change', group: 'android' },
   { id: 'ui_abi', label: 'UI, ABI change', group: 'android' },
   { id: 'ui_non_abi', label: 'UI, non-ABI change', group: 'android' },
+  { id: 'ios_clean_build', label: 'Clean build', group: 'ios', nightly: true },
+  { id: 'ios_core_api_abi', label: 'Core API, ABI change', group: 'ios' },
+  { id: 'ios_core_api_non_abi', label: 'Core API, non-ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_abi', label: 'Core implementation, ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios' },
+  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_abi', label: 'Data implementation, ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_presenter_abi', label: 'Presenter, ABI change', group: 'ios' },
+  { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
 ];
 
 export function buildTimesModel(buildTimes, days, groupId, selectedId) {
