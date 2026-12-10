@@ -1,12 +1,8 @@
 name: bazel-ios-poc
 
 # The build-ios and ios-snapshot-test jobs of ci.yml, built with Bazel only: no Gradle, Java
-# setup, Ruby or fastlane. Manual runs, to measure them against ci.yml. GitHub dispatches only a
-# workflow it knows, so a change to this file also starts a run, which saves no cache.
+# setup, Ruby or fastlane. Manual runs only, to measure them against ci.yml.
 on:
-    push:
-        branches: [ bazel-ios-poc ]
-        paths: [ .github/workflows/bazel-ios-poc.yml ]
     workflow_dispatch:
         inputs:
             save-cache:
@@ -30,6 +26,10 @@ jobs:
         timeout-minutes: 60
 
         steps:
+            # Runners of the same image differ in speed: this tells a slow runner from a slow build.
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
 
@@ -91,6 +91,10 @@ jobs:
         timeout-minutes: 60
 
         steps:
+            # Runners of the same image differ in speed: this tells a slow runner from a slow build.
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
 
