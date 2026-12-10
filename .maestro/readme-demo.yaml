@@ -8,99 +8,105 @@ name: README demo
     timeout: 30000
 - startRecording: readme-${PLATFORM}
 - swipe:
-    from:
-      id: discover_featured_pager
-    direction: LEFT
-    waitToSettleTimeoutMs: 500
+    start: 85%,30%
+    end: 15%,30%
+    duration: 300
+    waitToSettleTimeoutMs: 300
 - swipe:
-    from:
-      id: discover_featured_pager
-    direction: LEFT
-    waitToSettleTimeoutMs: 500
-- scrollUntilVisible:
-    element:
-      id: discover_show_card_trending_.*
-    direction: DOWN
-    waitToSettleTimeoutMs: 500
+    start: 85%,30%
+    end: 15%,30%
+    duration: 300
+    waitToSettleTimeoutMs: 300
 - tapOn:
-    id: discover_show_card_trending_.*
-    index: 0
-    waitToSettleTimeoutMs: 500
+    point: 50%,35%
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: show_details_screen
     timeout: 15000
-- scroll
+- swipe:
+    start: 50%,70%
+    end: 50%,40%
+    duration: 400
+    waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
       id: show_details_season_chip_.*
     direction: DOWN
-    waitToSettleTimeoutMs: 500
+    waitToSettleTimeoutMs: 300
 - tapOn:
     id: show_details_season_chip_.*
     index: 0
-    waitToSettleTimeoutMs: 500
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: season_details_rate_button
     timeout: 15000
-- scroll
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: Back
-          waitToSettleTimeoutMs: 500
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: Back
-          waitToSettleTimeoutMs: 500
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 9%,9%
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 9%,9%
+    waitToSettleTimeoutMs: 300
+- swipe:
+    start: 50%,80%
+    end: 50%,30%
+    duration: 500
+    waitToSettleTimeoutMs: 300
+- swipe:
+    start: 50%,80%
+    end: 50%,30%
+    duration: 500
+    waitToSettleTimeoutMs: 300
 - runFlow:
     when:
       platform: iOS
     commands:
       - tapOn:
           point: 13%,94%
-          waitToSettleTimeoutMs: 500
+          waitToSettleTimeoutMs: 300
 - tapOn:
-    text: Progress
-    waitToSettleTimeoutMs: 500
+    point: 38%,94%
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: progress_screen
     timeout: 15000
-- scroll
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
 - tapOn:
-    text: My Shows
-    waitToSettleTimeoutMs: 500
+    point: 62%,94%
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: my_shows_screen
     timeout: 15000
-- scroll
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
 - tapOn:
-    text: Profile
-    waitToSettleTimeoutMs: 500
+    point: 84%,94%
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: profile_screen
     timeout: 15000
-- scroll
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
 - tapOn:
-    text: Discover
-    waitToSettleTimeoutMs: 500
+    point: 16%,94%
+    waitToSettleTimeoutMs: 300
 - stopRecording

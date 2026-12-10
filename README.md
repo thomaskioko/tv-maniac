@@ -16,7 +16,7 @@
 
 | Android | iOS |
 |---|---|
-| <video src="https://github.com/user-attachments/assets/4427cfe4-7402-47fe-9a99-1652dc372041" width=350/> | <video src="https://github.com/user-attachments/assets/22f503d4-bf6f-4d80-afa0-04b6c37bf5fc" width=350/> |
+| <video src="https://github.com/user-attachments/assets/1543cb71-d47f-4532-823c-74ff4364e7f5" width=350/> | <video src="https://github.com/user-attachments/assets/a3b225d0-df40-419e-892a-718c24afc388" width=350/> |
 
 > **Under Heavy Development**
 >
