@@ -117,12 +117,15 @@ jobs:
                 run: python3 scripts/ci/check-localization.py
 
     dependency-guard:
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.event.pull_request.user.login == 'renovate[bot]'
         runs-on: ubuntu-latest
+        permissions:
+            contents: write
         steps:
             -   uses: actions/checkout@v7
                 with:
-                    token: ${{ secrets.GH_COMMIT_PAT }}
+                    ref: ${{ github.event.pull_request.user.login == 'renovate[bot]' && github.head_ref || '' }}
+                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
@@ -139,7 +142,7 @@ jobs:
                     git config user.name "github-actions[bot]"
                     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                     git commit -m "Update dependency guard baselines"
-                    git push origin HEAD:main
+                    git push
 
     swift-lint:
         runs-on: ubuntu-latest
