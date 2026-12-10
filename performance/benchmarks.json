@@ -1,0 +1,17 @@
+[
+  {
+    "date": "2026-12-10T19:26:51Z",
+    "commit": "6d749a0a2b8c8b5e5263cb96317c92f53fc2e592",
+    "event": "workflow_dispatch",
+    "values": {
+      "StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation/timeToInitialDisplayMs/median": 20.19,
+      "StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation/timeToInitialDisplayMs/p90": 29.66,
+      "StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation/timeToInitialDisplayMs/median": 80.54,
+      "StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation/timeToInitialDisplayMs/p90": 110.23,
+      "StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation/timeToInitialDisplayMs/median": 692.89,
+      "StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation/timeToInitialDisplayMs/p90": 717.34,
+      "StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation/timeToInitialDisplayMs/median": 418.71,
+      "StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation/timeToInitialDisplayMs/p90": 439.51
+    }
+  }
+]
