@@ -134,11 +134,14 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       const row = data[i];
       guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
       series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
+      const kv = (swatch, k, v, cls = '') =>
+        h('div', { class: 'kv' }, h('span', {}, ...(swatch ? [h('span', { class: `swatch ${swatch}`, 'aria-hidden': 'true' })] : []), k), h('span', { class: `num ${cls}` }, v));
+      const group = (items) => (items.length ? [h('div', { class: 'group' }, ...items)] : []);
       tip.replaceChildren(
         h('div', { class: 'when' }, formatDate(row.t)),
-        ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
-        ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
-        ...trends.map((t) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, `${ROLLING_DAYS}-day rolling average`), h('span', { class: 'num' }, t.format(row)))),
+        ...group(series.map((s, k) => kv(LINE[k], s.label, s.format(row)))),
+        ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day rolling average`, t.format(row)))),
+        ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
       );
       tip.hidden = false;
@@ -273,10 +276,7 @@ function overviewPage(files) {
 
 function sizePage(files) {
   const model = sizeModel(files.size, state.range.days);
-  const rows = model.chart.map((row) => ({
-    ...row,
-    extra: [['Commit', row.commit.slice(0, 7)]],
-  }));
+  const rows = model.chart;
   return [
     heading(PAGES.size.title, PAGES.size.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
@@ -474,7 +474,7 @@ function buildTimesPage(files) {
             h('h2', {}, selected.label),
             h('div', { class: 'muted' }, 'Median and P90, by run'),
             lineChart({
-              rows: selected.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
+              rows: selected.chart,
               a: { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
               b: { label: 'P90', value: (r) => r.p90, format: (r) => formatBuildTime(r.p90) },
               yLabel: 'Build time (s)',
@@ -529,7 +529,7 @@ const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font
 
 function benchmarksPage(files) {
   const model = benchmarksModel(files.benchmarks, state.range.days, state.mode);
-  const chartRows = model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] }));
+  const chartRows = model.chart;
   return [
     heading(PAGES.benchmarks.title, PAGES.benchmarks.subtitle),
     h(
@@ -695,7 +695,7 @@ function metricPage(files) {
                 h('h2', {}, model.journey.label),
                 h('div', { class: 'muted' }, 'Median and P90, by run'),
                 lineChart({
-                  rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
+                  rows: model.chart,
                   lines: medianLines,
                   yLabel: `${model.metric.label} (ms)`,
                   yFormat: (v) => v.toFixed(0),
