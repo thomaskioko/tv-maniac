@@ -43,22 +43,22 @@ export const PAGES = {
   benchmarks: {
     file: 'benchmarks.html',
     title: 'Benchmarks',
-    subtitle: 'Macrobenchmark, nightly on the pixel6Api34 emulator',
+    subtitle: 'Nightly Macrobenchmark',
     files: ['benchmarks.json'],
   },
   metric: {
     file: 'metric.html',
-    title: 'Metric details',
+    title: 'Android metrics',
     subtitle: 'One metric, run by run',
     files: ['benchmarks.json'],
   },
 };
 
 const MENU = [
-  { label: 'Overview', href: 'index.html', page: 'overview' },
-  { section: 'Quality' },
+  { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
+  { section: 'App performance', icon: 'pulse' },
   { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
-  { label: 'Metric details', href: 'metric.html', page: 'metric', child: true },
+  { label: 'Android metrics', href: 'metric.html', page: 'metric', child: true },
   { label: 'Play vitals', href: 'play-vitals.html', preview: true },
   { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
   { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
@@ -66,7 +66,7 @@ const MENU = [
   { label: 'Stability', href: 'stability.html', preview: true },
   { label: 'App size', href: 'size.html', page: 'size' },
   { label: 'Android', href: 'size.html#android', preview: true, child: true },
-  { section: 'Engineering' },
+  { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
 ];
@@ -74,6 +74,20 @@ const MENU = [
 const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item.href?.split('#')[0]);
 
 export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview).map((item) => ({ ...item, linked: hasPage(item) }));
+
+export const navGroups = (preview, page) =>
+  visibleMenu(preview)
+    .reduce(
+      (groups, item) => {
+        if (item.section) return [...groups, { section: item.section, icon: item.icon, items: [] }];
+        const { items } = groups.at(-1);
+        if (item.child && items.length) items.at(-1).children.push(item);
+        else items.push({ ...item, children: [] });
+        return groups;
+      },
+      [{ section: null, icon: null, items: [] }],
+    )
+    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.children.some((c) => c.page === page)) }));
 
 export function pageLink(href, { preview, range }) {
   const [target, hash] = href.split('#');

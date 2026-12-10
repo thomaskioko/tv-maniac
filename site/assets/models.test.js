@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
+import { visibleMenu, navGroups, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -42,7 +42,23 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Metric details', 'App size', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'CI', 'Build times']);
+});
+
+test('should nest Android metrics under Benchmarks given no preview flag', () => {
+  const groups = navGroups(false, 'metric');
+  assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
+  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', []]]);
+  assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
+});
+
+test('should mark Build and CI active given the CI page', () => {
+  assert.deepEqual(navGroups(false, 'ci').map((g) => g.active), [false, false, true]);
+});
+
+test('should nest the Play vitals groups given the preview flag', () => {
+  const vitals = navGroups(true, 'overview')[1].items.find((i) => i.label === 'Play vitals');
+  assert.deepEqual(vitals.children.map((c) => c.label), ['Loading', 'Rendering', 'Memory and battery']);
 });
 
 test('should show Play vitals and Stability given the preview flag', () => {
@@ -164,7 +180,7 @@ test('should link a menu entry only when its page exists given the preview flag'
   assert.equal(linked['Play vitals'], false);
   assert.equal(linked['Build times'], true);
   assert.equal(linked['Benchmarks'], true);
-  assert.equal(linked['Metric details'], true);
+  assert.equal(linked['Android metrics'], true);
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
