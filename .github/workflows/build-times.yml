@@ -43,7 +43,7 @@ jobs:
             -   name: ⏱️ Measure the build times
                 env:
                     GROUP: ${{ inputs.group || 'scheduled' }}
-                run: ./scripts/ci/measure-build-times.sh build/build-times
+                run: ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"
 
             -   name: Upload the gradle-profiler results
                 if: ${{ !cancelled() }}
@@ -51,15 +51,15 @@ jobs:
                 with:
                     name: build-times
                     path: |
-                        build/build-times/benchmark.csv
-                        build/build-times/benchmark.html
+                        ${{ runner.temp }}/build-times/benchmark.csv
+                        ${{ runner.temp }}/build-times/benchmark.html
 
             -   name: 📈 Record the build times on the metrics branch
                 id: record
                 if: ${{ github.event_name == 'schedule' || inputs.publish }}
                 env:
                     EVENT: ${{ github.event_name }}
-                run: python3 scripts/metrics/gradle-profiler-csv.py build/build-times/benchmark.csv | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
+                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/benchmark.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
 
             -   name: 🌐 Start the metrics site build
                 if: ${{ !cancelled() && steps.record.outcome == 'success' }}

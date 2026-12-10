@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-output="${1:-build/build-times}"
+output="${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/build-times}"
 warmups="${WARMUPS:-2}"
 iterations="${ITERATIONS:-10}"
 group="${GROUP:-scheduled}"
