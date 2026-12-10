@@ -109,6 +109,7 @@ private fun MacrobenchmarkScope.flingTag(tag: String) {
 }
 
 internal fun MacrobenchmarkScope.startAndWaitForDiscover() {
+    device.executeShellCommand("setprop debug.hwui.drawing_enabled true")
     startActivityAndWait()
     waitForTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG)
 }
