@@ -435,9 +435,8 @@ export function benchmarksModel(file, days, modeId) {
   const byRun = new Map();
   for (const row of lines) {
     for (const p of row.chart) {
-      const run = byRun.get(runKey(p)) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null, rolling: {} };
+      const run = byRun.get(runKey(p)) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null };
       run[row.id] = p.median;
-      run.rolling[row.id] = p.rolling.median;
       byRun.set(runKey(p), run);
     }
   }

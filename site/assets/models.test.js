@@ -458,9 +458,6 @@ test('should average the build times before the range given a 3 day range', () =
   assert.deepEqual(chart.map((r) => [r.median, r.rolling.median]), [[330, 315]]);
 });
 
-test('should average each startup mode on the All chart given two runs', () => {
-  assert.deepEqual(
-    benchmarksModel(benchmarks, 364).chart.map((r) => [r.rolling.cold, r.rolling.warm, r.rolling.hot]),
-    [[500, 220, 70], [525, 210, 70]],
-  );
+test('should give the All chart no rolling average given two runs', () => {
+  assert.ok(benchmarksModel(benchmarks, 364).chart.every((r) => r.rolling === undefined));
 });

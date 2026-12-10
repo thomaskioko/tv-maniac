@@ -93,12 +93,11 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
   const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
-  const trends = series.flatMap((s, i) =>
+  const trends = series.flatMap((s) =>
     s.field && data.some((r) => averaged(s, r))
-      ? [{ i, value: (r) => (averaged(s, r) ? s.value(averaged(s, r)) : null), format: (r) => (averaged(s, r) ? s.format(averaged(s, r)) : '–'), label: s.label }]
+      ? [{ value: (r) => (averaged(s, r) ? s.value(averaged(s, r)) : null), format: (r) => (averaged(s, r) ? s.format(averaged(s, r)) : '–') }]
       : [],
   );
-  const trendLabel = (t) => (trends.length > 1 ? `${t.label}, ${ROLLING_DAYS}-day average` : `${ROLLING_DAYS}-day rolling average`);
   const present = (s, i) => i >= 0 && i < data.length && s.value(data[i]) !== null;
   const marked = (s) => (data.length <= 60 ? data : data.filter((_, i) => present(s, i) && !present(s, i - 1) && !present(s, i + 1)));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
@@ -139,7 +138,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
         h('div', { class: 'when' }, formatDate(row.t)),
         ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
         ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
-        ...trends.map((t) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, trendLabel(t)), h('span', { class: 'num' }, t.format(row)))),
+        ...trends.map((t) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, `${ROLLING_DAYS}-day rolling average`), h('span', { class: 'num' }, t.format(row)))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
       );
       tip.hidden = false;
@@ -579,9 +578,9 @@ function benchmarksPage(files) {
                 : lineChart({
                     rows: chartRows,
                     lines: [
-                      { label: 'Cold start', field: 'cold', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
-                      { label: 'Warm start', field: 'warm', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
-                      { label: 'Hot start', field: 'hot', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
+                      { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
+                      { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
+                      { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
                     ],
                     yLabel: 'Time to initial display (ms)',
                     yFormat: (v) => v.toFixed(0),
