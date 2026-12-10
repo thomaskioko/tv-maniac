@@ -18,17 +18,23 @@ internal class StartupBenchmarks {
     val benchmarkRule = MacrobenchmarkRule()
 
     @Test
-    fun startupCompilationModePartial() = startup(CompilationMode.Partial())
+    fun shouldMeasureColdStartupGivenPartialCompilation() = startup(StartupMode.COLD, CompilationMode.Partial())
 
     @Test
-    fun startupCompilationModeNone() = startup(CompilationMode.None())
+    fun shouldMeasureWarmStartupGivenPartialCompilation() = startup(StartupMode.WARM, CompilationMode.Partial())
 
-    private fun startup(compilationMode: CompilationMode) = benchmarkRule.measureRepeated(
+    @Test
+    fun shouldMeasureHotStartupGivenPartialCompilation() = startup(StartupMode.HOT, CompilationMode.Partial())
+
+    @Test
+    fun shouldMeasureColdStartupGivenNoCompilation() = startup(StartupMode.COLD, CompilationMode.None())
+
+    private fun startup(startupMode: StartupMode, compilationMode: CompilationMode) = benchmarkRule.measureRepeated(
         packageName = TARGET_PACKAGE,
         metrics = listOf(StartupTimingMetric()),
         iterations = DEFAULT_ITERATIONS,
         compilationMode = compilationMode,
-        startupMode = StartupMode.COLD,
+        startupMode = startupMode,
         setupBlock = { pressHome() },
     ) {
         startAndWaitForDiscover()

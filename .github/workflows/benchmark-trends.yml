@@ -1,0 +1,113 @@
+name: Nightly Benchmarks
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  benchmarks:
+    name: "Run Benchmarks"
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: metrics
+      cancel-in-progress: false
+      queue: max
+
+    permissions:
+      contents: write
+      actions: write
+
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Enable KVM
+        run: ./scripts/ci/enable-kvm.sh
+
+      - name: Setup Gradle Environment
+        uses: ./.github/actions/setup-gradle
+        with:
+          app-properties: ${{ secrets.APP_PROPERTIES }}
+          gradle-cache-disabled: 'true'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Accept licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Clear Gradle Managed Devices
+        run: ./gradlew cleanManagedDevices
+
+      - name: Run the benchmarks
+        id: run
+        continue-on-error: true
+        run: ./gradlew :benchmark:pixel6Api34BenchmarkReleaseAndroidTest
+          -Papp.debugOnly=false
+          -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=macrobenchmark
+          -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+          -Pandroid.experimental.androidTest.numManagedDeviceShards=1
+
+      - name: Upload the results and test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-results
+          path: |
+            benchmark/build/outputs/managed_device_android_test_additional_output
+            benchmark/build/reports/androidTests
+            benchmark/build/outputs/androidTest-results
+          retention-days: 14
+
+      - name: Summarize the results
+        run: |
+          python3 scripts/performance/summarize.py >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/performance/summarize.py --csv > benchmark-results.csv
+
+      - name: Check the number of results
+        run: |
+          git fetch --depth=1 origin metrics:refs/remotes/origin/metrics || true
+          git show origin/metrics:performance/benchmarks.json > last-benchmarks.json 2>/dev/null || true
+          ./scripts/ci/check-benchmark-count.sh benchmark-results.csv last-benchmarks.json
+
+      - name: Record the results on the metrics branch
+        id: record
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 scripts/metrics/append.py performance/benchmarks.json --event "$EVENT" --commit "$GITHUB_SHA" < benchmark-results.csv
+
+      - name: Start the metrics site build
+        if: ${{ steps.record.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/ci/start-metrics-site.sh
+
+      - name: Fail when a benchmark failed
+        if: ${{ steps.run.outcome == 'failure' }}
+        run: |
+          echo "::error::At least one benchmark failed. The results of the others are recorded."
+          exit 1
+
+  report:
+    needs: [ benchmarks ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/report-scheduled-run
+            scripts/ci
+      - uses: ./.github/actions/report-scheduled-run
+        with:
+          needs: ${{ toJSON(needs) }}
