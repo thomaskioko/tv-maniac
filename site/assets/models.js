@@ -324,10 +324,17 @@ const BENCHMARKS = 'performance/benchmarks.json';
 const PROFILE = 'performance/baseline-profile.json';
 
 export const STARTUP_MODES = [
-  { id: 'cold', label: 'Cold start', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation' },
-  { id: 'warm', label: 'Warm start', test: 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation' },
-  { id: 'hot', label: 'Hot start', test: 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation' },
-  { id: 'cold-no-profile', label: 'Cold start, no baseline profile', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation' },
+  { id: 'cold', mode: 'cold', label: 'Cold start', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation' },
+  { id: 'warm', mode: 'warm', label: 'Warm start', test: 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation' },
+  { id: 'hot', mode: 'hot', label: 'Hot start', test: 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation' },
+  { id: 'cold-no-profile', mode: 'cold', label: 'Cold start, no baseline profile', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation' },
+];
+
+export const STARTUP_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'cold', label: 'Cold' },
+  { id: 'warm', label: 'Warm' },
+  { id: 'hot', label: 'Hot' },
 ];
 
 export const JOURNEYS = [
@@ -392,11 +399,12 @@ function benchmarkRow(series, metric, journey, days, until) {
   };
 }
 
-export function benchmarksModel(file, days) {
+export function benchmarksModel(file, days, modeId) {
+  const mode = STARTUP_TABS.find((t) => t.id === modeId) ?? STARTUP_TABS[0];
   const until = file.generated;
   const series = file.series?.[BENCHMARKS] ?? {};
   const [startupMetric, durationMetric, overrunMetric] = METRICS;
-  const startup = STARTUP_MODES.map((mode) => benchmarkRow(series, startupMetric, mode, days, until));
+  const startup = STARTUP_MODES.map((m) => ({ ...benchmarkRow(series, startupMetric, m, days, until), mode: m.mode }));
   const journeys = JOURNEYS.map((journey) => ({
     ...benchmarkRow(series, durationMetric, journey, days, until),
     overrunP90: benchmarkRow(series, overrunMetric, journey, days, until).p90,
@@ -414,10 +422,14 @@ export function benchmarksModel(file, days) {
     ...lines.map((row) => tile(row.label, row.points, formatMs, { href: row.href })),
     tile('Baseline profile rules', metricPoints(file.series?.[PROFILE] ?? {}, 'rules', days, until), formatInt, { lowerIsBetter: false }),
   ];
+  const selected = lines.find((row) => row.id === mode.id);
   return {
+    tabs: STARTUP_TABS.map((t) => ({ ...t, selected: t === mode })),
+    mode: mode.id,
+    modeLabel: selected?.label ?? null,
     tiles,
-    chart: [...byRun.values()].sort((a, b) => a.date.localeCompare(b.date)),
-    startup: startup.filter((row) => row.points.length),
+    chart: selected ? selected.chart : [...byRun.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    startup: startup.filter((row) => row.points.length && (!selected || row.mode === mode.id)),
     journeys,
     empty: startup.every((row) => !row.points.length) && !journeys.length,
   };

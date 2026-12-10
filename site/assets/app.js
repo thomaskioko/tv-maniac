@@ -15,6 +15,7 @@ const state = {
   scenario: params.get('scenario'),
   metric: params.get('metric'),
   journey: params.get('journey'),
+  mode: params.get('mode'),
   sort: { key: 'median', descending: true },
 };
 
@@ -188,7 +189,7 @@ const heading = (title, subtitle) =>
             'aria-pressed': String(r === state.range),
             onclick: () => {
               state.range = r;
-              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario, metric: state.metric, journey: state.journey }));
+              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario, metric: state.metric, journey: state.journey, mode: state.mode }));
               render();
             },
           },
@@ -510,7 +511,8 @@ function buildTimesPage(files) {
 const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–');
 
 function benchmarksPage(files) {
-  const model = benchmarksModel(files.benchmarks, state.range.days);
+  const model = benchmarksModel(files.benchmarks, state.range.days, state.mode);
+  const chartRows = model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] }));
   return [
     heading(PAGES.benchmarks.title, PAGES.benchmarks.subtitle),
     h(
@@ -522,22 +524,53 @@ function benchmarksPage(files) {
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No benchmark results yet. The nightly run adds the first ones.')
       : [
           h(
+            'div',
+            { class: 'range tabs', role: 'group', 'aria-label': 'Startup mode' },
+            model.tabs.map((t) =>
+              h(
+                'button',
+                {
+                  class: 'seg',
+                  'aria-pressed': String(t.selected),
+                  onclick: () => {
+                    state.mode = t.id === 'all' ? null : t.id;
+                    history.replaceState(null, '', query({ mode: state.mode }));
+                    render();
+                  },
+                },
+                t.label,
+              ),
+            ),
+          ),
+          h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, 'Startup'),
-            h('div', { class: 'muted' }, 'Median time to initial display of each run'),
-            lineChart({
-              rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
-              lines: [
-                { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
-                { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
-                { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
-              ],
-              yLabel: 'Time to initial display (ms)',
-              yFormat: (v) => v.toFixed(0),
-              zero: true,
-              label: 'Cold, warm and hot start over time',
-            }),
+            h('h2', {}, model.modeLabel ?? 'Startup'),
+            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90 time to initial display of each run' : 'Median time to initial display of each run'),
+            !model.chart.length
+              ? h('div', { class: 'muted', style: 'margin-top:16px' }, 'No runs in this range.')
+              : model.modeLabel
+                ? lineChart({
+                    rows: chartRows,
+                    a: { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
+                    b: { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+                    yLabel: 'Time to initial display (ms)',
+                    yFormat: (v) => v.toFixed(0),
+                    zero: true,
+                    label: `${model.modeLabel} over time`,
+                  })
+                : lineChart({
+                    rows: chartRows,
+                    lines: [
+                      { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
+                      { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
+                      { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
+                    ],
+                    yLabel: 'Time to initial display (ms)',
+                    yFormat: (v) => v.toFixed(0),
+                    zero: true,
+                    label: 'Cold, warm and hot start over time',
+                  }),
           ),
           h(
             'section',

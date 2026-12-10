@@ -369,6 +369,23 @@ test('should chart cold, warm and hot start by run given two runs', () => {
   );
 });
 
+test('should chart All by default given no startup mode', () => {
+  const model = benchmarksModel(benchmarks, 364);
+  assert.equal(model.mode, 'all');
+  assert.deepEqual(model.tabs.map((t) => [t.label, t.selected]), [['All', true], ['Cold', false], ['Warm', false], ['Hot', false]]);
+});
+
+test('should chart the median and P90 of one mode and keep its rows given the cold mode', () => {
+  const model = benchmarksModel(benchmarks, 364, 'cold');
+  assert.deepEqual(model.chart.map((r) => [r.median, r.p90]), [[500, 600], [550, 650]]);
+  assert.deepEqual(model.startup.map((r) => r.label), ['Cold start']);
+  assert.equal(model.tiles.length, 4);
+});
+
+test('should fall back to All given an unknown startup mode', () => {
+  assert.equal(benchmarksModel(benchmarks, 364, 'lukewarm').mode, 'all');
+});
+
 test('should give the startup tiles and the rule count with their change given two runs', () => {
   const tiles = benchmarksModel(benchmarks, 364).tiles;
   assert.deepEqual(tiles.map((t) => [t.label, t.value, t.changeText, t.tone]), [

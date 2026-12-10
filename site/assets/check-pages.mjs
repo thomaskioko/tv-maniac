@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -38,7 +38,10 @@ const views = {
     for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
     return buildTimesModel(files['build-times'], days, null, null);
   },
-  benchmarks: (files, days) => benchmarksModel(files.benchmarks, days),
+  benchmarks: (files, days) => {
+    for (const tab of STARTUP_TABS) clean(`benchmarks ${tab.id}`, benchmarksModel(files.benchmarks, days, tab.id));
+    return benchmarksModel(files.benchmarks, days);
+  },
   metric: (files, days) => {
     for (const metric of METRICS) {
       for (const journey of metric.journeys ?? [null]) clean(`metric ${metric.id} ${journey?.id}`, metricModel(files.benchmarks, days, metric.id, journey?.id, true));
