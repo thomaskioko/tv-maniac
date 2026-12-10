@@ -31,7 +31,7 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler scenarios on ubuntu-latest, clean and configuration builds nightly, incremental builds by hand',
+    subtitle: 'gradle-profiler on ubuntu-latest for Android and macos-26 for iOS, incremental builds by hand',
     files: ['build-times.json'],
   },
 };
@@ -178,28 +178,47 @@ export function ciModel(ci, days, selectedName) {
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';
 
-export const SCENARIOS = [
-  { id: 'clean_build', label: 'Clean build', nightly: true },
-  { id: 'configuration_time', label: 'Configuration', nightly: true },
-  { id: 'configuration_cache_reused', label: 'Configuration, cache reused', nightly: true },
-  { id: 'core_api_abi', label: 'Core API, ABI change' },
-  { id: 'core_api_non_abi', label: 'Core API, non-ABI change' },
-  { id: 'core_implementation_abi', label: 'Core implementation, ABI change' },
-  { id: 'core_implementation_non_abi', label: 'Core implementation, non-ABI change' },
-  { id: 'data_api_abi', label: 'Data API, ABI change' },
-  { id: 'data_api_non_abi', label: 'Data API, non-ABI change' },
-  { id: 'data_implementation_abi', label: 'Data implementation, ABI change' },
-  { id: 'data_implementation_non_abi', label: 'Data implementation, non-ABI change' },
-  { id: 'presenter_abi', label: 'Presenter, ABI change' },
-  { id: 'presenter_non_abi', label: 'Presenter, non-ABI change' },
-  { id: 'ui_abi', label: 'UI, ABI change' },
-  { id: 'ui_non_abi', label: 'UI, non-ABI change' },
+export const SCENARIO_GROUPS = [
+  { id: 'configuration', label: 'Configuration time' },
+  { id: 'android', label: 'Android app' },
+  { id: 'ios', label: 'iOS framework' },
 ];
 
-export function buildTimesModel(buildTimes, days, selectedId) {
+export const SCENARIOS = [
+  { id: 'configuration_time', label: 'Configuration', group: 'configuration', nightly: true },
+  { id: 'configuration_cache_reused', label: 'Configuration, cache reused', group: 'configuration', nightly: true },
+  { id: 'clean_build', label: 'Clean build', group: 'android', nightly: true },
+  { id: 'core_api_abi', label: 'Core API, ABI change', group: 'android' },
+  { id: 'core_api_non_abi', label: 'Core API, non-ABI change', group: 'android' },
+  { id: 'core_implementation_abi', label: 'Core implementation, ABI change', group: 'android' },
+  { id: 'core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'android' },
+  { id: 'data_api_abi', label: 'Data API, ABI change', group: 'android' },
+  { id: 'data_api_non_abi', label: 'Data API, non-ABI change', group: 'android' },
+  { id: 'data_implementation_abi', label: 'Data implementation, ABI change', group: 'android' },
+  { id: 'data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'android' },
+  { id: 'presenter_abi', label: 'Presenter, ABI change', group: 'android' },
+  { id: 'presenter_non_abi', label: 'Presenter, non-ABI change', group: 'android' },
+  { id: 'ui_abi', label: 'UI, ABI change', group: 'android' },
+  { id: 'ui_non_abi', label: 'UI, non-ABI change', group: 'android' },
+  { id: 'ios_clean_build', label: 'Clean build', group: 'ios', nightly: true },
+  { id: 'ios_core_api_abi', label: 'Core API, ABI change', group: 'ios' },
+  { id: 'ios_core_api_non_abi', label: 'Core API, non-ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_abi', label: 'Core implementation, ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios' },
+  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_abi', label: 'Data implementation, ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_presenter_abi', label: 'Presenter, ABI change', group: 'ios' },
+  { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
+];
+
+export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const until = buildTimes.generated;
   const series = buildTimes.series[BUILD_TIMES] ?? {};
-  const rows = SCENARIOS.map((scenario) => {
+  const group = (SCENARIO_GROUPS.find((g) => g.id === groupId) ?? SCENARIO_GROUPS[0]).id;
+  const scenarios = SCENARIOS.filter((scenario) => scenario.group === group);
+  const rows = scenarios.map((scenario) => {
     const median = metricPoints(series, `${scenario.id}/median`, days, until);
     const p90 = metricPoints(series, `${scenario.id}/p90`, days, until);
     const p90ByKey = new Map(p90.map((p) => [`${p.date}|${p.commit}`, p.value]));
@@ -215,11 +234,12 @@ export function buildTimesModel(buildTimes, days, selectedId) {
     };
   }).filter((row) => row.points.length);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
-  const tiles = SCENARIOS.filter((scenario) => scenario.nightly).map((scenario) => {
+  const tiles = scenarios.filter((scenario) => scenario.nightly).map((scenario) => {
     const row = rows.find((r) => r.id === scenario.id);
-    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?scenario=${scenario.id}` });
+    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?group=${group}&scenario=${scenario.id}` });
   });
-  return { rows, selected, tiles, empty: rows.length === 0 };
+  const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
+  return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
 }
 
 const isMissing = (value) => value === null || value === undefined;

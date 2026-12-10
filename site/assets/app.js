@@ -11,6 +11,7 @@ const pageKey = document.body.dataset.page;
 const state = {
   range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '1w'),
   job: params.get('job'),
+  group: params.get('group'),
   scenario: params.get('scenario'),
   sort: { key: 'median', descending: true },
 };
@@ -183,7 +184,7 @@ const heading = (title, subtitle) =>
             'aria-pressed': String(r === state.range),
             onclick: () => {
               state.range = r;
-              history.replaceState(null, '', query({ job: state.job }));
+              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario }));
               render();
             },
           },
@@ -422,13 +423,33 @@ function ciPage(files) {
 }
 
 function buildTimesPage(files) {
-  const model = buildTimesModel(files['build-times'], state.range.days, state.scenario);
+  const model = buildTimesModel(files['build-times'], state.range.days, state.group, state.scenario);
   const selected = model.selected;
   return [
     heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
+    h(
+      'div',
+      { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },
+      model.groups.map((g) =>
+        h(
+          'button',
+          {
+            class: 'seg',
+            'aria-pressed': String(g.selected),
+            onclick: () => {
+              state.group = g.id;
+              state.scenario = null;
+              history.replaceState(null, '', query({ group: g.id }));
+              render();
+            },
+          },
+          g.label,
+        ),
+      ),
+    ),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
-      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No build times yet.')
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No build times for this group yet.')
       : [
           h(
             'section',
@@ -464,7 +485,7 @@ function buildTimesPage(files) {
                       'aria-pressed': String(row.id === selected.id),
                       onclick: () => {
                         state.scenario = row.id;
-                        history.replaceState(null, '', query({ scenario: row.id }));
+                        history.replaceState(null, '', query({ group: model.group, scenario: row.id }));
                         render();
                       },
                     },

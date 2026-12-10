@@ -55,6 +55,8 @@ main { flex: 999 1 640px; min-width: 0; padding: 24px 32px 64px; box-sizing: bor
 .range { display: flex; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--surface); }
 .seg { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--soft); padding: 0 16px; min-height: 40px; cursor: pointer; }
 .seg[aria-pressed="true"] { background: var(--accentSoft); color: var(--onAccentSoft); }
+.tabs { width: fit-content; max-width: 100%; overflow-x: auto; margin-top: 20px; }
+.tabs .seg { white-space: nowrap; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 24px; }
 .tile { padding: 16px 20px; color: var(--ink); }

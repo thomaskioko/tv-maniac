@@ -268,38 +268,65 @@ const buildTimes = {
   },
 };
 
-test('should list the scenarios with data in scenario order given two scenarios', () => {
-  const model = buildTimesModel(buildTimes, 28, null);
-  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['clean_build', 330, 360], ['configuration_cache_reused', 0.6, 0.7]]);
-  assert.equal(model.selected.id, 'clean_build');
-  assert.deepEqual(model.selected.chart.map((p) => [p.median, p.p90]), [[300, 320], [330, 360]]);
+test('should list the configuration scenarios with data given the configuration group', () => {
+  const model = buildTimesModel(buildTimes, 28, null, null);
+  assert.equal(model.group, 'configuration');
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['configuration_cache_reused', 0.6, 0.7]]);
+  assert.equal(model.selected.id, 'configuration_cache_reused');
   assert.equal(model.empty, false);
 });
 
-test('should give a tile for each nightly scenario and mark the ones with no data empty', () => {
-  const tiles = buildTimesModel(buildTimes, 28, null).tiles;
-  assert.deepEqual(tiles.map((t) => [t.label, t.value, t.empty]), [
-    ['Clean build', '5.5 min', false],
+test('should list a tab for each group with the chosen one selected', () => {
+  assert.deepEqual(buildTimesModel(buildTimes, 28, 'android', null).groups, [
+    { id: 'configuration', label: 'Configuration time', selected: false },
+    { id: 'android', label: 'Android app', selected: true },
+    { id: 'ios', label: 'iOS framework', selected: false },
+  ]);
+});
+
+test('should give the iOS clean build tile given the iOS group with a run', () => {
+  const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ios_clean_build/median': [run('2026-12-07T02:00:00Z', 240)], 'ios_clean_build/p90': [run('2026-12-07T02:00:00Z', 250)] };
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'ios', null);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['ios_clean_build', 240, 250]]);
+  assert.deepEqual(model.tiles.map((t) => [t.label, t.value]), [['Clean build', '4.0 min']]);
+});
+
+test('should open the first group given a group that does not exist', () => {
+  assert.equal(buildTimesModel(buildTimes, 28, 'sync', null).group, 'configuration');
+});
+
+test('should chart the median and P90 of the clean build given the android group', () => {
+  const model = buildTimesModel(buildTimes, 28, 'android', null);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['clean_build', 330, 360]]);
+  assert.deepEqual(model.selected.chart.map((p) => [p.median, p.p90]), [[300, 320], [330, 360]]);
+});
+
+test('should give a tile for each nightly scenario of the group and mark the ones with no data empty', () => {
+  const configuration = buildTimesModel(buildTimes, 28, 'configuration', null).tiles;
+  assert.deepEqual(configuration.map((t) => [t.label, t.value, t.empty]), [
     ['Configuration', '–', true],
     ['Configuration, cache reused', '0.6 s', false],
   ]);
-  assert.equal(tiles[0].changeText, '+10.0%');
+  const android = buildTimesModel(buildTimes, 28, 'android', null).tiles;
+  assert.deepEqual(android.map((t) => [t.label, t.value, t.changeText]), [['Clean build', '5.5 min', '+10.0%']]);
+  assert.equal(android[0].href, 'build-times.html?group=android&scenario=clean_build');
 });
 
-test('should list a scenario run by hand in the table but give it no tile', () => {
+test('should list a scenario run by hand in its group table but give it no tile', () => {
   const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ui_abi/median': [run('2026-12-07T09:00:00Z', 41)], 'ui_abi/p90': [run('2026-12-07T09:00:00Z', 44)] };
-  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, null);
-  assert.deepEqual(model.rows.map((r) => r.id), ['clean_build', 'configuration_cache_reused', 'ui_abi']);
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'android', null);
+  assert.deepEqual(model.rows.map((r) => r.id), ['clean_build', 'ui_abi']);
   assert.ok(!model.tiles.some((t) => t.label === 'UI, ABI change'));
 });
 
-test('should chart the chosen scenario given a scenario in the link', () => {
-  assert.equal(buildTimesModel(buildTimes, 28, 'configuration_cache_reused').selected.id, 'configuration_cache_reused');
-  assert.equal(buildTimesModel(buildTimes, 28, 'removed_scenario').selected.id, 'clean_build');
+test('should chart the chosen scenario given a scenario of the group in the link', () => {
+  assert.equal(buildTimesModel(buildTimes, 28, 'configuration', 'configuration_cache_reused').selected.id, 'configuration_cache_reused');
+  assert.equal(buildTimesModel(buildTimes, 28, 'android', 'configuration_cache_reused').selected.id, 'clean_build');
+  assert.equal(buildTimesModel(buildTimes, 28, 'android', 'removed_scenario').selected.id, 'clean_build');
 });
 
 test('should be empty given a build times file with no runs', () => {
-  const model = buildTimesModel({ generated: '2026-12-08T10:00:00Z', series: { 'build-times/gradle-profiler.json': {} } }, 28, null);
+  const model = buildTimesModel({ generated: '2026-12-08T10:00:00Z', series: { 'build-times/gradle-profiler.json': {} } }, 28, 'android', null);
   assert.equal(model.empty, true);
   assert.equal(model.selected, null);
   assert.ok(model.tiles.every((t) => t.empty));
