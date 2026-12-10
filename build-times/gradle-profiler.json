@@ -1,0 +1,15 @@
+[
+  {
+    "date": "2026-12-10T11:39:13Z",
+    "commit": "ea49b031af3206311e0fd2e4001f98865697d909",
+    "event": "workflow_dispatch",
+    "values": {
+      "clean_build/median": 85.12,
+      "clean_build/p90": 88.09,
+      "configuration_time/median": 12.13,
+      "configuration_time/p90": 13.14,
+      "configuration_cache_reused/median": 0.5,
+      "configuration_cache_reused/p90": 0.64
+    }
+  }
+]
