@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel } from './models.js';
+import { visibleMenu, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -42,7 +42,7 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'App size', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Metric details', 'App size', 'CI', 'Build times']);
 });
 
 test('should show Play vitals and Stability given the preview flag', () => {
@@ -163,7 +163,8 @@ test('should link a menu entry only when its page exists given the preview flag'
   assert.equal(linked['Android'], true);
   assert.equal(linked['Play vitals'], false);
   assert.equal(linked['Build times'], true);
-  assert.equal(linked['Benchmarks'], false);
+  assert.equal(linked['Benchmarks'], true);
+  assert.equal(linked['Metric details'], true);
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
@@ -330,4 +331,133 @@ test('should be empty given a build times file with no runs', () => {
   assert.equal(model.empty, true);
   assert.equal(model.selected, null);
   assert.ok(model.tiles.every((t) => t.empty));
+});
+
+const COLD = 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation/timeToInitialDisplayMs';
+const WARM = 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation/timeToInitialDisplayMs';
+const HOT = 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation/timeToInitialDisplayMs';
+const SEARCH = 'SearchBenchmark.shouldMeasureSearchJourneyFramesGivenPartialCompilation';
+const PROFILE = 'ProfileBenchmark.shouldMeasureProfileJourneyFramesGivenPartialCompilation';
+
+const benchmarks = {
+  generated: '2026-12-08T10:00:00Z',
+  series: {
+    'performance/benchmarks.json': {
+      [`${COLD}/median`]: points([500, 550]),
+      [`${COLD}/p90`]: points([600, 650]),
+      [`${WARM}/median`]: points([220, 200]),
+      [`${WARM}/p90`]: points([300, 280]),
+      [`${HOT}/median`]: points([70, 70]),
+      [`${HOT}/p90`]: points([90, 90]),
+      [`${SEARCH}/frameDurationCpuMs/median`]: points([35, 30]),
+      [`${SEARCH}/frameDurationCpuMs/p90`]: points([66, 60]),
+      [`${SEARCH}/frameOverrunMs/median`]: points([28, 20]),
+      [`${SEARCH}/frameOverrunMs/p90`]: points([78, 70]),
+      [`${PROFILE}/frameDurationCpuMs/median`]: points([39]),
+      [`${PROFILE}/frameDurationCpuMs/p90`]: points([80]),
+      [`${PROFILE}/frameOverrunMs/median`]: points([36]),
+      [`${PROFILE}/frameOverrunMs/p90`]: points([99]),
+    },
+    'performance/baseline-profile.json': { rules: points([42518, 56203]) },
+  },
+};
+
+test('should chart cold, warm and hot start by run given two runs', () => {
+  assert.deepEqual(
+    benchmarksModel(benchmarks, 364).chart.map((r) => [r.cold, r.warm, r.hot]),
+    [[500, 220, 70], [550, 200, 70]],
+  );
+});
+
+test('should chart All by default given no startup mode', () => {
+  const model = benchmarksModel(benchmarks, 364);
+  assert.equal(model.mode, 'all');
+  assert.deepEqual(model.tabs.map((t) => [t.label, t.selected]), [['All', true], ['Cold', false], ['Warm', false], ['Hot', false]]);
+});
+
+test('should chart the median and P90 of one mode and keep its rows given the cold mode', () => {
+  const model = benchmarksModel(benchmarks, 364, 'cold');
+  assert.deepEqual(model.chart.map((r) => [r.median, r.p90, r.rolling.median]), [[500, 600, 500], [550, 650, 525]]);
+  assert.deepEqual(model.startup.map((r) => r.label), ['Cold start']);
+  assert.equal(model.tiles.length, 4);
+});
+
+test('should fall back to All given an unknown startup mode', () => {
+  assert.equal(benchmarksModel(benchmarks, 364, 'lukewarm').mode, 'all');
+});
+
+test('should give the startup tiles and the rule count with their change given two runs', () => {
+  const tiles = benchmarksModel(benchmarks, 364).tiles;
+  assert.deepEqual(tiles.map((t) => [t.label, t.value, t.changeText, t.tone]), [
+    ['Cold start', '550 ms', '+10.0%', 'worse'],
+    ['Warm start', '200 ms', '−9.1%', 'better'],
+    ['Hot start', '70 ms', '0.0%', 'flat'],
+    ['Baseline profile rules', '56,203', '+32.2%', 'better'],
+  ]);
+});
+
+test('should list the journeys with data and link each to its metric details given two journeys', () => {
+  const journeys = benchmarksModel(benchmarks, 364).journeys;
+  assert.deepEqual(
+    journeys.map((j) => [j.label, j.median, j.p90, j.overrunP90, j.href]),
+    [
+      ['Search', 30, 60, 70, 'metric.html?metric=frame-duration&journey=search'],
+      ['Profile', 39, 80, 99, 'metric.html?metric=frame-duration&journey=profile'],
+    ],
+  );
+});
+
+test('should give an empty model given a benchmarks file with no results', () => {
+  const model = benchmarksModel({ generated: '2026-12-08T10:00:00Z', series: { 'performance/benchmarks.json': {} } }, 28);
+  assert.equal(model.empty, true);
+  assert.deepEqual([model.chart, model.startup, model.journeys], [[], [], []]);
+});
+
+test('should list the runs newest first with their change given a journey and a metric', () => {
+  const model = metricModel(benchmarks, 364, 'frame-duration', 'search');
+  assert.deepEqual([model.metric.label, model.journey.label], ['Frame duration, CPU', 'Search']);
+  assert.deepEqual(model.runs.map((r) => [r.median, r.p90, r.change && Math.round(r.change)]), [[30, 60, -14], [35, 66, null]]);
+});
+
+test('should open cold start given no metric and no journey in the link', () => {
+  const model = metricModel(benchmarks, 364, null, null);
+  assert.deepEqual([model.metric.id, model.journey.id, model.journeys.map((j) => j.id)], ['startup', 'cold', ['cold', 'warm', 'hot', 'cold-no-profile']]);
+});
+
+test('should hide the Play vitals metrics given no preview flag', () => {
+  const labels = (preview) => metricModel(benchmarks, 28, null, null, preview).menu.flatMap((group) => group.items.map((item) => item.label));
+  assert.equal(labels(false).includes('Slow cold start'), false);
+  assert.equal(labels(true).includes('Slow cold start'), true);
+  assert.equal(metricModel(benchmarks, 28, 'slow-cold-start', null, false).metric.id, 'startup');
+});
+
+test('should give an empty Play vitals metric given the preview flag', () => {
+  const model = metricModel(benchmarks, 28, 'slow-cold-start', null, true);
+  assert.deepEqual([model.metric.label, model.journey, model.empty], ['Slow cold start', null, true]);
+});
+
+test('should give every benchmark metric a category and a description given the metric list', () => {
+  assert.deepEqual(METRICS.filter((m) => !m.category || !m.description), []);
+});
+
+test('should average the framework size of the last 28 days given two days of sizes', () => {
+  assert.deepEqual(sizeModel(size, 28).chart.map((r) => r.rolling.total), [110e6, 115e6]);
+});
+
+test('should average the CI medians before the range and leave out days with no runs given a 7 day range', () => {
+  const twoRuns = {
+    generated: '2026-12-08T10:00:00Z',
+    jobs: [{ name: 'lint', attempts: [attempt('2026-11-20', 1, 100), attempt('2026-12-08', 2, 200)] }],
+  };
+  const lint = ciModel(twoRuns, 7, null).rows[0];
+  assert.deepEqual(lint.daily.map((d) => [d.date, d.rolling.median]), [['2026-12-08', 150]]);
+});
+
+test('should average the build times before the range given a 3 day range', () => {
+  const chart = buildTimesModel(buildTimes, 3, 'android', null).selected.chart;
+  assert.deepEqual(chart.map((r) => [r.median, r.rolling.median]), [[330, 315]]);
+});
+
+test('should give the All chart no rolling average given two runs', () => {
+  assert.ok(benchmarksModel(benchmarks, 364).chart.every((r) => r.rolling === undefined));
 });

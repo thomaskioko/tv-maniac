@@ -40,6 +40,19 @@ export function changePercent(points) {
   return ((points.at(-1).value - first) / Math.abs(first)) * 100;
 }
 
+export const runChanges = (runs) =>
+  runs.map((run, i) => {
+    const before = runs[i - 1]?.median;
+    return { ...run, change: before ? ((run.median - before) / Math.abs(before)) * 100 : null };
+  });
+
+export const rollingAverage = (points, days) =>
+  points.map((p, i) => {
+    const from = time(p.date) - days * DAY;
+    const window = numbers(points.slice(0, i + 1).filter((q) => time(q.date) > from).map((q) => q.value));
+    return { ...p, value: window.length ? window.reduce((sum, v) => sum + v, 0) / window.length : null };
+  });
+
 export function tone(change, lowerIsBetter) {
   const worse = lowerIsBetter ? change : -change;
   if (worse > 0.05) return 'worse';

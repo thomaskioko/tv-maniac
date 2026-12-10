@@ -4,43 +4,61 @@ import {
   tone,
   worseBy,
   sumMetrics,
+  runChanges,
+  rollingAverage,
   latestRunJobs,
   jobStats,
   dailyStats,
 } from './series.js';
 
+export const ROLLING_DAYS = 28;
+const runKey = (p) => `${p.date}|${p.commit ?? ''}`;
+const rollingByKey = (points) => new Map(rollingAverage(points, ROLLING_DAYS).map((p) => [runKey(p), p.value]));
+
 export const PAGES = {
   overview: {
     file: 'index.html',
     title: 'Overview',
-    subtitle: 'Latest value and change in the selected range',
+    subtitle: 'Latest value and change in range',
     files: ['overview.json', 'size.json', 'ci.json', 'scheduled-runs.json'],
   },
   size: {
     file: 'size.html',
     title: 'App size',
-    subtitle: 'iOS framework, arm64 release build, measured daily',
+    subtitle: 'iOS framework, arm64 release, daily',
     files: ['size.json'],
   },
   ci: {
     file: 'ci.html',
     title: 'CI',
-    subtitle: 'ci.yml jobs on the main branch',
+    subtitle: 'ci.yml jobs on main',
     files: ['ci.json'],
   },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler on ubuntu-latest for Android and macos-26 for iOS, incremental builds by hand',
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS',
     files: ['build-times.json'],
+  },
+  benchmarks: {
+    file: 'benchmarks.html',
+    title: 'Benchmarks',
+    subtitle: 'Macrobenchmark, nightly on the pixel6Api34 emulator',
+    files: ['benchmarks.json'],
+  },
+  metric: {
+    file: 'metric.html',
+    title: 'Metric details',
+    subtitle: 'One metric, run by run',
+    files: ['benchmarks.json'],
   },
 };
 
 const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview' },
   { section: 'Quality' },
-  { label: 'Benchmarks', href: 'benchmarks.html', preview: true },
-  { label: 'Metric details', href: 'metric-details.html', preview: true, child: true },
+  { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
+  { label: 'Metric details', href: 'metric.html', page: 'metric', child: true },
   { label: 'Play vitals', href: 'play-vitals.html', preview: true },
   { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
   { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
@@ -79,6 +97,9 @@ export const formatPercent = (value) => `${value > 0 ? '+' : value < 0 ? '−' :
 export const formatDuration = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds >= 60 ? `${(seconds / 60).toFixed(1)} min` : `${Math.round(seconds)} s`;
 
+export const formatMs = (ms) =>
+  ms === null || ms === undefined ? '–' : Math.abs(ms) >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(Math.abs(ms) < 10 ? 1 : 0)} ms`;
+
 export const formatBuildTime = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds < 10 ? `${seconds.toFixed(1)} s` : formatDuration(seconds);
 
@@ -107,11 +128,13 @@ export function sizeModel(size, days) {
   const text = metricPoints(framework, 'section/__text', days, until);
   const bridges = metricPoints(framework, 'bridge/symbols', days, until);
   const textByKey = new Map(text.map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const totalRolling = rollingByKey(sumMetrics(framework, 'section/'));
   const chart = total.map((p) => ({
     date: p.date,
     commit: p.commit,
     total: p.value,
     text: textByKey.get(`${p.date}|${p.commit}`) ?? null,
+    rolling: { total: totalRolling.get(runKey(p)) ?? null },
   }));
 
   const rows = Object.keys(modules)
@@ -147,7 +170,8 @@ export function ciModel(ci, days, selectedName) {
   const rows = latestRunJobs(ci)
     .map((job) => {
       const attempts = cutRange(job.attempts, days, until);
-      const daily = dailyStats(attempts);
+      const rolling = rollingByKey(dailyStats(job.attempts).map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
+      const daily = dailyStats(attempts).map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
       return { name: job.name, attempts, daily, ...jobStats(attempts) };
     })
     .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
@@ -222,6 +246,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
     const median = metricPoints(series, `${scenario.id}/median`, days, until);
     const p90 = metricPoints(series, `${scenario.id}/p90`, days, until);
     const p90ByKey = new Map(p90.map((p) => [`${p.date}|${p.commit}`, p.value]));
+    const rolling = rollingByKey(series[`${scenario.id}/median`] ?? []);
     const change = changePercent(median);
     return {
       ...scenario,
@@ -230,7 +255,13 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
       change,
       tone: tone(change, true),
       points: median,
-      chart: median.map((p) => ({ date: p.date, commit: p.commit, median: p.value, p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null })),
+      chart: median.map((p) => ({
+        date: p.date,
+        commit: p.commit,
+        median: p.value,
+        p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+        rolling: { median: rolling.get(runKey(p)) ?? null },
+      })),
     };
   }).filter((row) => row.points.length);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
@@ -302,4 +333,148 @@ export function overviewModel(files, days, preview = false) {
       .map((t) => ({ label: t.label, group: group.name, href: t.href ?? group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
   );
   return { generated, groups, attention, scheduled: scheduledRunsModel(files['scheduled-runs'], generated) };
+}
+
+const BENCHMARKS = 'performance/benchmarks.json';
+const PROFILE = 'performance/baseline-profile.json';
+
+export const STARTUP_MODES = [
+  { id: 'cold', mode: 'cold', label: 'Cold start', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation' },
+  { id: 'warm', mode: 'warm', label: 'Warm start', test: 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation' },
+  { id: 'hot', mode: 'hot', label: 'Hot start', test: 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation' },
+  { id: 'cold-no-profile', mode: 'cold', label: 'Cold start, no baseline profile', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation' },
+];
+
+export const STARTUP_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'cold', label: 'Cold' },
+  { id: 'warm', label: 'Warm' },
+  { id: 'hot', label: 'Hot' },
+];
+
+export const JOURNEYS = [
+  { id: 'discover', label: 'Discover scroll', test: 'DiscoverScrollBenchmark.shouldMeasureDiscoverScrollFramesGivenPartialCompilation' },
+  { id: 'show-details', label: 'Show details scroll', test: 'ShowDetailsBenchmark.shouldMeasureShowDetailsScrollFramesGivenPartialCompilation' },
+  { id: 'search', label: 'Search', test: 'SearchBenchmark.shouldMeasureSearchJourneyFramesGivenPartialCompilation' },
+  { id: 'my-shows', label: 'My Shows', test: 'MyShowsBenchmark.shouldMeasureMyShowsJourneyFramesGivenPartialCompilation' },
+  { id: 'up-next', label: 'Up Next', test: 'UpNextBenchmark.shouldMeasureUpNextJourneyFramesGivenPartialCompilation' },
+  { id: 'profile', label: 'Profile', test: 'ProfileBenchmark.shouldMeasureProfileJourneyFramesGivenPartialCompilation' },
+];
+
+export const METRICS = [
+  {
+    id: 'startup',
+    label: 'Time to initial display',
+    category: 'Loading',
+    metric: 'timeToInitialDisplayMs',
+    journeys: STARTUP_MODES,
+    description: 'Launch to the first frame of Discover',
+  },
+  {
+    id: 'frame-duration',
+    label: 'Frame duration, CPU',
+    category: 'Rendering',
+    metric: 'frameDurationCpuMs',
+    journeys: JOURNEYS,
+    description: 'CPU time to draw each frame',
+  },
+  {
+    id: 'frame-overrun',
+    label: 'Frame overrun',
+    category: 'Rendering',
+    metric: 'frameOverrunMs',
+    journeys: JOURNEYS,
+    description: 'Time past each frame deadline. Below zero is on time.',
+  },
+  { id: 'slow-cold-start', label: 'Slow cold start', category: 'Loading', preview: true, description: 'Cold starts of 5 s or longer' },
+  { id: 'slow-warm-start', label: 'Slow warm start', category: 'Loading', preview: true, description: 'Warm starts of 2 s or longer' },
+  { id: 'slow-hot-start', label: 'Slow hot start', category: 'Loading', preview: true, description: 'Hot starts of 1.5 s or longer' },
+  { id: 'slow-rendering', label: 'Slow rendering', category: 'Rendering', preview: true, description: 'Sessions with over 25% of frames slower than 16 ms' },
+  { id: 'frozen-frames', label: 'Frozen frames', category: 'Rendering', preview: true, description: 'Sessions with over 0.1% of frames slower than 700 ms' },
+  { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'P90 of resident memory and swap' },
+];
+
+const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
+
+function benchmarkRow(series, metric, journey, days, until) {
+  const key = `${journey.test}/${metric.metric}`;
+  const median = metricPoints(series, `${key}/median`, days, until);
+  const p90ByKey = new Map(metricPoints(series, `${key}/p90`, days, until).map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const rolling = rollingByKey(series[`${key}/median`] ?? []);
+  const change = changePercent(median);
+  return {
+    id: journey.id,
+    label: journey.label,
+    median: median.at(-1)?.value ?? null,
+    p90: p90ByKey.get(`${median.at(-1)?.date}|${median.at(-1)?.commit}`) ?? null,
+    change,
+    tone: tone(change, true),
+    points: median,
+    chart: median.map((p) => ({
+      date: p.date,
+      commit: p.commit,
+      median: p.value,
+      p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+      rolling: { median: rolling.get(runKey(p)) ?? null },
+    })),
+    href: metricHref(metric, journey),
+  };
+}
+
+export function benchmarksModel(file, days, modeId) {
+  const mode = STARTUP_TABS.find((t) => t.id === modeId) ?? STARTUP_TABS[0];
+  const until = file.generated;
+  const series = file.series?.[BENCHMARKS] ?? {};
+  const [startupMetric, durationMetric, overrunMetric] = METRICS;
+  const startup = STARTUP_MODES.map((m) => ({ ...benchmarkRow(series, startupMetric, m, days, until), mode: m.mode }));
+  const journeys = JOURNEYS.map((journey) => ({
+    ...benchmarkRow(series, durationMetric, journey, days, until),
+    overrunP90: benchmarkRow(series, overrunMetric, journey, days, until).p90,
+  })).filter((row) => row.points.length);
+  const lines = startup.slice(0, 3);
+  const byRun = new Map();
+  for (const row of lines) {
+    for (const p of row.chart) {
+      const run = byRun.get(runKey(p)) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null };
+      run[row.id] = p.median;
+      byRun.set(runKey(p), run);
+    }
+  }
+  const tiles = [
+    ...lines.map((row) => tile(row.label, row.points, formatMs, { href: row.href })),
+    tile('Baseline profile rules', metricPoints(file.series?.[PROFILE] ?? {}, 'rules', days, until), formatInt, { lowerIsBetter: false }),
+  ];
+  const selected = lines.find((row) => row.id === mode.id);
+  return {
+    tabs: STARTUP_TABS.map((t) => ({ ...t, selected: t === mode })),
+    mode: mode.id,
+    modeLabel: selected?.label ?? null,
+    tiles,
+    chart: selected ? selected.chart : [...byRun.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    startup: startup.filter((row) => row.points.length && (!selected || row.mode === mode.id)),
+    journeys,
+    empty: startup.every((row) => !row.points.length) && !journeys.length,
+  };
+}
+
+export function metricModel(file, days, metricId, journeyId, preview = false) {
+  const until = file.generated;
+  const visible = METRICS.filter((m) => preview || !m.preview);
+  const metric = visible.find((m) => m.id === metricId) ?? visible[0];
+  const menu = [...new Set(visible.map((m) => m.category))].map((category) => ({
+    category,
+    items: visible.filter((m) => m.category === category).map((m) => ({ id: m.id, label: m.label, selected: m.id === metric.id })),
+  }));
+  const journey = metric.journeys?.find((j) => j.id === journeyId) ?? metric.journeys?.[0] ?? null;
+  const journeys = (metric.journeys ?? []).map((j) => ({ id: j.id, label: j.label, selected: j.id === journey?.id }));
+  const row = journey ? benchmarkRow(file.series?.[BENCHMARKS] ?? {}, metric, journey, days, until) : null;
+  return {
+    menu,
+    metric: { id: metric.id, label: metric.label, category: metric.category, description: metric.description },
+    journeys,
+    journey: journey ? { id: journey.id, label: journey.label } : null,
+    chart: row?.chart ?? [],
+    runs: runChanges(row?.chart ?? []).reverse(),
+    empty: !row?.points.length,
+  };
 }
