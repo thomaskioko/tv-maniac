@@ -14,7 +14,10 @@ extension XCUIApplication {
     }
 
     private static var fixtureDirectory: String {
-        URL(fileURLWithPath: #filePath)
+        // Bazel gives a #filePath relative to the repository; its runfiles hold the fixtures.
+        let runfiles = ProcessInfo.processInfo.environment["TEST_SRCDIR"]
+            .map { URL(fileURLWithPath: $0).appendingPathComponent("_main", isDirectory: true) }
+        return URL(fileURLWithPath: "\(#filePath)", relativeTo: runfiles).absoluteURL
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()

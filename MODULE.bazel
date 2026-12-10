@@ -2,9 +2,9 @@ module(name = "tv_maniac")
 
 bazel_dep(name = "rules_kmp")
 bazel_dep(name = "rules_java", version = "9.9.0")
+
 git_override(
     module_name = "rules_kmp",
-    remote = "https://github.com/voize-gmbh/rules_kmp.git",
     commit = "b4b52727342ffd56b00b585b758183e0312a32a1",
     patch_strip = 1,
     patches = [
@@ -12,6 +12,7 @@ git_override(
         "//bazel:rules_kmp_cached_library_path.patch",
         "//bazel:rules_kmp_export_every_klib.patch",
     ],
+    remote = "https://github.com/voize-gmbh/rules_kmp.git",
 )
 
 kotlin = use_extension("@rules_kmp//kotlin:extensions.bzl", "kotlin")
@@ -27,5 +28,21 @@ http_file(
     urls = ["https://repo1.maven.org/maven2/dev/zacsweers/metro/compiler/1.6.1/compiler-1.6.1.jar"],
 )
 
-
 include("//bazel:generated.MODULE.bazel")
+
+# The Swift app and its tests.
+bazel_dep(name = "apple_support", version = "2.13.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "rules_apple", version = "5.5.0")
+bazel_dep(name = "rules_swift", version = "4.4.0")
+bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
+
+bazel_dep(name = "rules_xcodeproj", version = "4.1.0", dev_dependency = True)
+
+swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
+swift_deps.from_package(
+    declare_swift_deps_info = True,
+    resolved = "//bazel/spm:Package.resolved",
+    swift = "//bazel/spm:Package.swift",
+)
+use_repo(swift_deps, "swift_deps_info", "swift_package", "swiftpkg_appauth_ios", "swiftpkg_firebase_ios_sdk", "swiftpkg_nuke", "swiftpkg_sentry_cocoa", "swiftpkg_swift_snapshot_testing", "swiftpkg_youtubeplayerkit")

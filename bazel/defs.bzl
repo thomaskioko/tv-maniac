@@ -1,5 +1,7 @@
 """Macros the BUILD files of bazel/generate_build_files.py call: a module's klib, and a framework."""
 
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@rules_kmp//kotlin:defs.bzl", "kmp_klib", "kmp_ksp", "kmp_native_framework")
 
 _TARGET = "ios_simulator_arm64"
@@ -92,6 +94,45 @@ def ios_klib(
             tools = ["//bazel/moko:generator"],
             visibility = ["//visibility:public"],
         )
+        # The .lproj files of the zip, without Base.lproj, which the Xcode build also leaves out.
+        lproj = []
+        for xml in native.glob(["src/commonMain/moko-resources/*/*.xml"]):
+            locale, kind = xml.split("/")[-2:]
+            locale = m["base_localization_region"] if locale == "base" else locale
+            extension = {"strings.xml": "strings", "plurals.xml": "stringsdict"}.get(kind)
+            if extension:
+                lproj.append("%s.lproj/Localizable.%s" % (locale, extension))
+        native.genrule(
+            name = "moko_lproj",
+            srcs = [":moko_resources.zip"],
+            outs = ["moko_lproj/" + f for f in lproj],
+            cmd = "unzip -q -o $< %s -d $(RULEDIR)/moko_lproj" % " ".join(lproj),
+        )
+        # moko finds its strings by the bundle identifier, in any bundle inside the app.
+        write_file(
+            name = "moko_bundle_plist",
+            out = "moko_bundle/Info.plist",
+            content = [
+                '<?xml version="1.0" encoding="UTF-8"?>',
+                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+                '<plist version="1.0">',
+                "<dict>",
+                "    <key>CFBundleDevelopmentRegion</key>",
+                "    <string>%s</string>" % m["base_localization_region"],
+                "    <key>CFBundleIdentifier</key>",
+                "    <string>%s</string>" % m["bundle_id"],
+                "</dict>",
+                "</plist>",
+            ],
+        )
+        apple_resource_bundle(
+            name = "moko_bundle",
+            bundle_id = m["bundle_id"],
+            infoplists = [":moko_bundle_plist"],
+            bundle_name = native.package_name().replace("/", "_") + "_moko",
+            resources = [":moko_lproj"],
+            visibility = ["//visibility:public"],
+        )
         srcjars[":moko_common.srcjar"] = "commonMain"
         srcjars[":moko_ios.srcjar"] = "iosMain"
     if ksp_processors:
@@ -148,6 +189,8 @@ def ios_framework(name, static, bundle_id, kotlinc_opts = [], exports = []):
         name = name,
         base_name = name,
         target = _TARGET,
+        # The link runs on the Mac either way; the app builds the framework for the iOS platform.
+        target_compatible_with = [],
         static = static,
         bundle_id = bundle_id,
         deps = [":" + _TARGET],

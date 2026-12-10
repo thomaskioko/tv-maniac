@@ -1,0 +1,190 @@
+load("@rules_apple//apple:apple.bzl", "apple_static_framework_import")
+load("@rules_apple//apple:ios.bzl", "ios_application", "ios_extension", "ios_ui_test")
+load("@rules_apple//apple/testing/default_runner:ios_xctestrun_runner.bzl", "ios_xctestrun_runner")
+load("@rules_swift//swift:swift_library.bzl", "swift_library")
+load("@rules_xcodeproj//xcodeproj:defs.bzl", "top_level_target", "xcodeproj")
+load("//bazel:swift.bzl", "MINIMUM_OS_VERSION", "SWIFT_COPTS", "TEST_DEVICE", "TEST_OS")
+
+# The Kotlin frameworks that Bazel links in //ios-framework and //core/test-tags.
+apple_static_framework_import(
+    name = "TvManiac",
+    framework_imports = ["//ios-framework:TvManiac"],
+    sdk_dylibs = [
+        "c++",
+        "sqlite3",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+apple_static_framework_import(
+    name = "TvManiacTestTags",
+    framework_imports = ["//core/test-tags:TvManiacTestTags"],
+    visibility = ["//visibility:public"],
+)
+
+# The fastlane test simulator, kept between test targets.
+ios_xctestrun_runner(
+    name = "test_runner",
+    device_type = TEST_DEVICE,
+    os_version = TEST_OS,
+    reuse_simulator = True,
+    visibility = ["//visibility:public"],
+)
+
+# The values of Config/Debug.xcconfig and version.txt that the plists and entitlements use.
+# MARKETING_VERSION drops the -debug suffix: rules_apple refuses a version with letters.
+genrule(
+    name = "debug_plists",
+    srcs = [
+        "ios/Info.plist",
+        "ios/tv-maniac.entitlements",
+        "TvManiacWidget/Info.plist",
+        "TvManiacWidget/TvManiacWidget.entitlements",
+        "//:version.txt",
+    ],
+    outs = [
+        "debug/Info.plist",
+        "debug/tv-maniac.entitlements",
+        "debug/TvManiacWidget-Info.plist",
+        "debug/TvManiacWidget.entitlements",
+    ],
+    cmd = """
+version=$$(sed -n 's/^VERSION_NUMBER = //p' $(location //:version.txt))
+build=$$(sed -n 's/^BUILD_NUMBER = //p' $(location //:version.txt))
+substitute() {
+  sed -e "s/\\$$(APP_GROUP_ID)/group.com.thomaskioko.tvmaniac.debug/g" \
+      -e "s/\\$$(BUNDLE_ID)/com.thomaskioko.tvmaniac.debug/g" \
+      -e "s/\\$$(MARKETING_VERSION)/$$version/g" \
+      -e "s/\\$$(CURRENT_PROJECT_VERSION)/$$build/g" \
+      -e "s/\\$$(PRODUCT_BUNDLE_PACKAGE_TYPE)/APPL/g" \
+      -e "s/\\$$(DEVELOPMENT_LANGUAGE)/en/g" "$$1" > "$$2"
+}
+substitute $(location ios/Info.plist) $(location debug/Info.plist)
+substitute $(location ios/tv-maniac.entitlements) $(location debug/tv-maniac.entitlements)
+substitute $(location TvManiacWidget/Info.plist) $(location debug/TvManiacWidget-Info.plist)
+# Xcode adds these keys to the widget's plist from GENERATE_INFOPLIST_FILE and the build settings.
+plutil -insert CFBundleVersion -string "$$build" $(location debug/TvManiacWidget-Info.plist)
+plutil -insert CFBundleShortVersionString -string "$$version" $(location debug/TvManiacWidget-Info.plist)
+plutil -insert CFBundleDisplayName -string TvManiacWidget $(location debug/TvManiacWidget-Info.plist)
+plutil -insert CFBundleName -string TvManiacWidget $(location debug/TvManiacWidget-Info.plist)
+substitute $(location TvManiacWidget/TvManiacWidget.entitlements) $(location debug/TvManiacWidget.entitlements)
+""",
+)
+
+swift_library(
+    name = "TvManiacWidget_lib",
+    srcs = glob(["TvManiacWidget/**/*.swift"]),
+    copts = SWIFT_COPTS,
+    module_name = "TvManiacWidget",
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Models",
+        "//ios/Packages/Widgets",
+    ],
+)
+
+ios_extension(
+    name = "TvManiacWidget",
+    bundle_id = "com.thomaskioko.tvmaniac.debug.widget",
+    bundle_name = "TvManiacWidget",
+    entitlements = "debug/TvManiacWidget.entitlements",
+    families = ["iphone"],
+    infoplists = ["debug/TvManiacWidget-Info.plist"],
+    minimum_os_version = MINIMUM_OS_VERSION,
+    # rules_apple refuses .appiconset icons for iOS 26 and later; Xcode still takes them.
+    resources = glob(
+        [
+            "TvManiacWidget/Assets.xcassets/**",
+            "TvManiacWidget/*.lproj/**",
+        ],
+        exclude = ["TvManiacWidget/Assets.xcassets/AppIcon.appiconset/**"],
+    ),
+    deps = [":TvManiacWidget_lib"],
+)
+
+swift_library(
+    name = "app_lib",
+    srcs = glob(["ios/App/**/*.swift"]),
+    copts = SWIFT_COPTS,
+    module_name = "tv_maniac",
+    deps = [
+        ":TvManiac",
+        "//ios/Packages/Calendar",
+        "//ios/Packages/CoreKit",
+        "//ios/Packages/Debug",
+        "//ios/Packages/Discover",
+        "//ios/Packages/FeatureFlags",
+        "//ios/Packages/GenreShows",
+        "//ios/Packages/Library",
+        "//ios/Packages/MoreShows",
+        "//ios/Packages/MyShows",
+        "//ios/Packages/Profile",
+        "//ios/Packages/Progress",
+        "//ios/Packages/Root",
+        "//ios/Packages/Search",
+        "//ios/Packages/SeasonDetails",
+        "//ios/Packages/Settings",
+        "//ios/Packages/ShowDetails",
+        "//ios/Packages/TraktAuthKit",
+        "//ios/Packages/TvManiacKit",
+    ],
+)
+
+ios_application(
+    name = "tv-maniac",
+    bundle_id = "com.thomaskioko.tvmaniac.debug",
+    bundle_name = "tv-maniac",
+    entitlements = "debug/tv-maniac.entitlements",
+    extensions = [":TvManiacWidget"],
+    families = ["iphone"],
+    infoplists = ["debug/Info.plist"],
+    minimum_os_version = MINIMUM_OS_VERSION,
+    resources = glob(
+        [
+            "ios/Assets.xcassets/**",
+            "ios/PrivacyInfo.xcprivacy",
+            # CI writes it from a secret; without it Firebase stays off, as in the Xcode build.
+            "ios/Firebase/Debug/GoogleService-Info.plist",
+        ],
+        allow_empty = True,
+        # rules_apple refuses .appiconset icons for iOS 26 and later; Xcode still takes them.
+        exclude = [
+            "ios/Assets.xcassets/AppIcon.appiconset/**",
+            "ios/Assets.xcassets/AppIconDebug.appiconset/**",
+        ],
+    ) + ["//i18n/generator:moko_bundle"],
+    visibility = ["//visibility:public"],
+    deps = [":app_lib"],
+)
+
+swift_library(
+    name = "tvmaniacUITests_lib",
+    testonly = True,
+    srcs = glob(["tvmaniacUITests/**/*.swift"]),
+    copts = SWIFT_COPTS,
+    module_name = "tvmaniacUITests",
+    deps = [":TvManiacTestTags"],
+)
+
+ios_ui_test(
+    name = "tvmaniacUITests",
+    minimum_os_version = MINIMUM_OS_VERSION,
+    runner = ":test_runner",
+    size = "large",
+    data = ["//core/integration/stubs/src/commonMain/resources:fixtures"],
+    test_host = ":tv-maniac",
+    visibility = ["//visibility:public"],
+    deps = [":tvmaniacUITests_lib"],
+)
+
+# An Xcode project that builds with Bazel, for local work: bazel run //ios:xcodeproj
+xcodeproj(
+    name = "xcodeproj",
+    project_name = "tv-maniac-bazel",
+    tags = ["manual"],
+    top_level_targets = [
+        top_level_target(":tv-maniac", target_environments = ["simulator"]),
+        ":tvmaniacUITests",
+        "//ios/Packages:snapshot_tests",
+    ],
+)

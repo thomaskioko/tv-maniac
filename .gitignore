@@ -122,3 +122,6 @@ release/firebase-sa.json
 release/signing.properties
 ios/Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/*.xcscheme
 .metrics-cache/
+
+# The project that rules_xcodeproj generates.
+ios/tv-maniac-bazel.xcodeproj/

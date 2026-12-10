@@ -1,0 +1,6 @@
+# The UI tests point the app at these fixtures through TVMANIAC_FIXTURE_DIR.
+filegroup(
+    name = "fixtures",
+    srcs = glob(["fixtures/**"]),
+    visibility = ["//ios:__pkg__"],
+)
