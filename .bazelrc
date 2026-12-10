@@ -6,3 +6,10 @@ build --tool_java_runtime_version=remotejdk_21
 # Gradle links the static frameworks without Kotlin/Native static caches. A cache holds every
 # cinterop wrapper of its library, and some of them call functions that iOS does not have.
 build --@rules_kmp//config:native_caches=false
+
+# Record snapshot images into the source tree:
+#   SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests
+# The test runs outside the sandbox so that it can write to ios/Packages.
+test:record --@rules_swift//swift:copt=-DSNAPSHOT_RECORD
+test:record --strategy=TestRunner=local
+test:record --nocache_test_results

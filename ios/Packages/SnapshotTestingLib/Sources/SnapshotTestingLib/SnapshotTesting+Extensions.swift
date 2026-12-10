@@ -1,6 +1,7 @@
 import DesignSystem
 import SnapshotTesting
 import SwiftUI
+import XCTest
 
 public extension SwiftUISnapshotLayout {
     static let defaultDevice = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
@@ -140,6 +141,7 @@ public extension View {
             return 30
         }(),
         file: StaticString = #file,
+        line: UInt = #line,
         testName: String
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
@@ -169,14 +171,37 @@ public extension View {
             let effectiveRecording = recording
         #endif
 
-        assertSnapshots(
-            of: viewController(liquidGlass: liquidGlass),
-            as: themes,
-            record: effectiveRecording,
-            timeout: timeout,
-            file: file,
-            testName: liquidGlass ? "\(testName)_glass" : testName
-        )
+        let snapshotDirectory = bazelSnapshotDirectory(file: file)
+        for (name, strategy) in themes {
+            let failure = verifySnapshot(
+                of: viewController(liquidGlass: liquidGlass),
+                as: strategy,
+                named: name,
+                record: effectiveRecording,
+                snapshotDirectory: snapshotDirectory,
+                timeout: timeout,
+                file: file,
+                testName: liquidGlass ? "\(testName)_glass" : testName
+            )
+            if let failure {
+                XCTFail(failure, file: file, line: line)
+            }
+        }
+    }
+
+    /// Bazel compiles `#file` relative to the repository, so the library's default folder
+    /// does not exist. The images are in the runfiles, or in SNAPSHOT_SOURCE_ROOT when recording.
+    private func bazelSnapshotDirectory(file: StaticString) -> String? {
+        let path = "\(file)"
+        let environment = ProcessInfo.processInfo.environment
+        guard !path.hasPrefix("/"),
+              let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
+        else { return nil }
+        let source = URL(fileURLWithPath: root).appendingPathComponent(path)
+        return source.deletingLastPathComponent()
+            .appendingPathComponent("__Snapshots__")
+            .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
+            .path
     }
 
     private func viewController(liquidGlass: Bool) -> UIViewController {
