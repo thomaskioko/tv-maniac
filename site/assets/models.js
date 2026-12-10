@@ -4,6 +4,7 @@ import {
   tone,
   worseBy,
   sumMetrics,
+  runChanges,
   latestRunJobs,
   jobStats,
   dailyStats,
@@ -34,13 +35,25 @@ export const PAGES = {
     subtitle: 'gradle-profiler on ubuntu-latest for Android and macos-26 for iOS, incremental builds by hand',
     files: ['build-times.json'],
   },
+  benchmarks: {
+    file: 'benchmarks.html',
+    title: 'Benchmarks',
+    subtitle: 'Macrobenchmark on the pixel6Api34 emulator, run nightly. The trend matters more than the numbers.',
+    files: ['benchmarks.json'],
+  },
+  metric: {
+    file: 'metric.html',
+    title: 'Metric details',
+    subtitle: 'One metric of one journey, run by run',
+    files: ['benchmarks.json'],
+  },
 };
 
 const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview' },
   { section: 'Quality' },
-  { label: 'Benchmarks', href: 'benchmarks.html', preview: true },
-  { label: 'Metric details', href: 'metric-details.html', preview: true, child: true },
+  { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
+  { label: 'Metric details', href: 'metric.html', page: 'metric', child: true },
   { label: 'Play vitals', href: 'play-vitals.html', preview: true },
   { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
   { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
@@ -78,6 +91,9 @@ export const formatInt = (value) => Math.round(value).toLocaleString('en');
 export const formatPercent = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`;
 export const formatDuration = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds >= 60 ? `${(seconds / 60).toFixed(1)} min` : `${Math.round(seconds)} s`;
+
+export const formatMs = (ms) =>
+  ms === null || ms === undefined ? '–' : Math.abs(ms) >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(Math.abs(ms) < 10 ? 1 : 0)} ms`;
 
 export const formatBuildTime = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds < 10 ? `${seconds.toFixed(1)} s` : formatDuration(seconds);
@@ -302,4 +318,129 @@ export function overviewModel(files, days, preview = false) {
       .map((t) => ({ label: t.label, group: group.name, href: t.href ?? group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
   );
   return { generated, groups, attention, scheduled: scheduledRunsModel(files['scheduled-runs'], generated) };
+}
+
+const BENCHMARKS = 'performance/benchmarks.json';
+const PROFILE = 'performance/baseline-profile.json';
+
+export const STARTUP_MODES = [
+  { id: 'cold', label: 'Cold start', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation' },
+  { id: 'warm', label: 'Warm start', test: 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation' },
+  { id: 'hot', label: 'Hot start', test: 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation' },
+  { id: 'cold-no-profile', label: 'Cold start, no baseline profile', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation' },
+];
+
+export const JOURNEYS = [
+  { id: 'discover', label: 'Discover scroll', test: 'DiscoverScrollBenchmark.shouldMeasureDiscoverScrollFramesGivenPartialCompilation' },
+  { id: 'show-details', label: 'Show details scroll', test: 'ShowDetailsBenchmark.shouldMeasureShowDetailsScrollFramesGivenPartialCompilation' },
+  { id: 'search', label: 'Search', test: 'SearchBenchmark.shouldMeasureSearchJourneyFramesGivenPartialCompilation' },
+  { id: 'my-shows', label: 'My Shows', test: 'MyShowsBenchmark.shouldMeasureMyShowsJourneyFramesGivenPartialCompilation' },
+  { id: 'up-next', label: 'Up Next', test: 'UpNextBenchmark.shouldMeasureUpNextJourneyFramesGivenPartialCompilation' },
+  { id: 'profile', label: 'Profile', test: 'ProfileBenchmark.shouldMeasureProfileJourneyFramesGivenPartialCompilation' },
+];
+
+export const METRICS = [
+  {
+    id: 'startup',
+    label: 'Time to initial display',
+    category: 'Loading',
+    metric: 'timeToInitialDisplayMs',
+    journeys: STARTUP_MODES,
+    description: 'Time from the launch to the first frame of Discover. Median and P90 of 10 launches.',
+  },
+  {
+    id: 'frame-duration',
+    label: 'Frame duration, CPU',
+    category: 'Rendering',
+    metric: 'frameDurationCpuMs',
+    journeys: JOURNEYS,
+    description: 'CPU time to draw each frame of the journey. Median and P90 of all frames over 10 runs.',
+  },
+  {
+    id: 'frame-overrun',
+    label: 'Frame overrun',
+    category: 'Rendering',
+    metric: 'frameOverrunMs',
+    journeys: JOURNEYS,
+    description: 'How far each frame went past its deadline. A value below zero means the frame was on time.',
+  },
+  { id: 'slow-cold-start', label: 'Slow cold start', category: 'Loading', preview: true, description: 'Play vitals: the share of cold starts that take 5 s or longer.' },
+  { id: 'slow-warm-start', label: 'Slow warm start', category: 'Loading', preview: true, description: 'Play vitals: the share of warm starts that take 2 s or longer.' },
+  { id: 'slow-hot-start', label: 'Slow hot start', category: 'Loading', preview: true, description: 'Play vitals: the share of hot starts that take 1.5 s or longer.' },
+  { id: 'slow-rendering', label: 'Slow rendering', category: 'Rendering', preview: true, description: 'Play vitals: the share of sessions with more than 25% of frames slower than 16 ms.' },
+  { id: 'frozen-frames', label: 'Frozen frames', category: 'Rendering', preview: true, description: 'Play vitals: the share of sessions with more than 0.1% of frames slower than 700 ms.' },
+  { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'Play vitals: P90 of resident memory and swap.' },
+];
+
+const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
+
+function benchmarkRow(series, metric, journey, days, until) {
+  const key = `${journey.test}/${metric.metric}`;
+  const median = metricPoints(series, `${key}/median`, days, until);
+  const p90ByKey = new Map(metricPoints(series, `${key}/p90`, days, until).map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const change = changePercent(median);
+  return {
+    id: journey.id,
+    label: journey.label,
+    median: median.at(-1)?.value ?? null,
+    p90: p90ByKey.get(`${median.at(-1)?.date}|${median.at(-1)?.commit}`) ?? null,
+    change,
+    tone: tone(change, true),
+    points: median,
+    chart: median.map((p) => ({ date: p.date, commit: p.commit, median: p.value, p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null })),
+    href: metricHref(metric, journey),
+  };
+}
+
+export function benchmarksModel(file, days) {
+  const until = file.generated;
+  const series = file.series?.[BENCHMARKS] ?? {};
+  const [startupMetric, durationMetric, overrunMetric] = METRICS;
+  const startup = STARTUP_MODES.map((mode) => benchmarkRow(series, startupMetric, mode, days, until));
+  const journeys = JOURNEYS.map((journey) => ({
+    ...benchmarkRow(series, durationMetric, journey, days, until),
+    overrunP90: benchmarkRow(series, overrunMetric, journey, days, until).p90,
+  })).filter((row) => row.points.length);
+  const lines = startup.slice(0, 3);
+  const byRun = new Map();
+  for (const row of lines) {
+    for (const p of row.points) {
+      const run = byRun.get(`${p.date}|${p.commit}`) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null };
+      run[row.id] = p.value;
+      byRun.set(`${p.date}|${p.commit}`, run);
+    }
+  }
+  const tiles = [
+    ...lines.map((row) => tile(row.label, row.points, formatMs, { href: row.href })),
+    tile('Baseline profile rules', metricPoints(file.series?.[PROFILE] ?? {}, 'rules', days, until), formatInt, { lowerIsBetter: false }),
+  ];
+  return {
+    tiles,
+    chart: [...byRun.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    startup: startup.filter((row) => row.points.length),
+    journeys,
+    empty: startup.every((row) => !row.points.length) && !journeys.length,
+  };
+}
+
+export function metricModel(file, days, metricId, journeyId, preview = false) {
+  const until = file.generated;
+  const visible = METRICS.filter((m) => preview || !m.preview);
+  const metric = visible.find((m) => m.id === metricId) ?? visible[0];
+  const menu = [...new Set(visible.map((m) => m.category))].map((category) => ({
+    category,
+    items: visible.filter((m) => m.category === category).map((m) => ({ id: m.id, label: m.label, selected: m.id === metric.id })),
+  }));
+  const journey = metric.journeys?.find((j) => j.id === journeyId) ?? metric.journeys?.[0] ?? null;
+  const journeys = (metric.journeys ?? []).map((j) => ({ id: j.id, label: j.label, selected: j.id === journey?.id }));
+  const row = journey ? benchmarkRow(file.series?.[BENCHMARKS] ?? {}, metric, journey, days, until) : null;
+  return {
+    menu,
+    metric: { id: metric.id, label: metric.label, category: metric.category, description: metric.description },
+    journeys,
+    journey: journey ? { id: journey.id, label: journey.label } : null,
+    chart: row?.chart ?? [],
+    runs: runChanges(row?.chart ?? []).reverse(),
+    empty: !row?.points.length,
+  };
 }

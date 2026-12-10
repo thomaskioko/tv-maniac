@@ -14,6 +14,7 @@ import {
   sumMetrics,
   dateTickCount,
   LOW_SAMPLE_RUNS,
+  runChanges,
 } from './series.js';
 
 const daily = (values, start = '2026-12-01') =>
@@ -289,4 +290,17 @@ test('should give no points given no finished attempts', () => {
 test('should find the latest run given 200000 attempts', () => {
   const attempts = Array.from({ length: 200000 }, (_, i) => attempt('2026-12-08', i + 1, 'success', 10));
   assert.deepEqual(latestRunJobs({ jobs: [{ name: 'lint', attempts }] }).map((j) => j.name), ['lint']);
+});
+
+test('should give each run its change against the run before given three runs', () => {
+  const runs = [{ median: 500 }, { median: 550 }, { median: 495 }];
+  assert.deepEqual(runChanges(runs).map((r) => r.change && Math.round(r.change)), [null, 10, -10]);
+});
+
+test('should give no change given the first run', () => {
+  assert.deepEqual(runChanges([{ median: 500 }]).map((r) => r.change), [null]);
+});
+
+test('should measure the change from a negative value given a frame overrun below zero', () => {
+  assert.equal(runChanges([{ median: -4 }, { median: -2 }])[1].change, 50);
 });
