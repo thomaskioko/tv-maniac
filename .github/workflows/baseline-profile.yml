@@ -54,6 +54,16 @@ jobs:
           -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
 
+      - name: Upload the test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-profile-test-reports
+          path: |
+            benchmark/build/reports/androidTests
+            benchmark/build/outputs/androidTest-results
+          retention-days: 14
+
       - name: Check the profile size
         id: profile-size
         run: ./scripts/ci/check-baseline-profile.sh
