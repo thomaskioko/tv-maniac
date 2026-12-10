@@ -1,0 +1,106 @@
+appId: ${APP_ID}
+name: README demo
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: discover_screen
+    timeout: 30000
+- startRecording: readme-${PLATFORM}
+- swipe:
+    from:
+      id: discover_featured_pager
+    direction: LEFT
+    waitToSettleTimeoutMs: 500
+- swipe:
+    from:
+      id: discover_featured_pager
+    direction: LEFT
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: discover_show_card_trending_.*
+    direction: DOWN
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: discover_show_card_trending_.*
+    index: 0
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: show_details_screen
+    timeout: 15000
+- scroll
+- scrollUntilVisible:
+    element:
+      id: show_details_season_chip_.*
+    direction: DOWN
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: show_details_season_chip_.*
+    index: 0
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: season_details_rate_button
+    timeout: 15000
+- scroll
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Back
+          waitToSettleTimeoutMs: 500
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Back
+          waitToSettleTimeoutMs: 500
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 13%,94%
+          waitToSettleTimeoutMs: 500
+- tapOn:
+    text: Progress
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: progress_screen
+    timeout: 15000
+- scroll
+- tapOn:
+    text: My Shows
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: my_shows_screen
+    timeout: 15000
+- scroll
+- tapOn:
+    text: Profile
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: profile_screen
+    timeout: 15000
+- scroll
+- tapOn:
+    text: Discover
+    waitToSettleTimeoutMs: 500
+- stopRecording
