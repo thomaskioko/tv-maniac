@@ -22,8 +22,6 @@ PLUGINS = {
     "compiler-": "//bazel:metro",
     "kotlin-serialization-compiler-plugin-embeddable-": "//bazel:serialization",
 }
-# The Gradle extension of a code generator -> the parameter of ios_klib that runs it in Bazel.
-GENERATORS = {"multiplatformResources": "moko_resources"}
 # The one dialect that bazel/sqldelight/BUILD.bazel puts on the generator classpath.
 SQLDELIGHT_DIALECT = "app.cash.sqldelight:sqlite-3-25-dialect"
 # Framework arguments of the link, as against those of the compile.
@@ -132,9 +130,8 @@ def build_file(module):
     databases = module.get("sqldelight", [])
     if databases:
         lines.append("    sqldelight = %s," % json.dumps({d["name"]: d["package_name"] for d in databases}, sort_keys=True))
-    for extension, parameter in sorted(GENERATORS.items()):
-        if extension in module["extensions"]:
-            lines.append("    %s = True," % parameter)
+    if "moko" in module:
+        lines.append("    moko_resources = %s," % json.dumps(module["moko"], sort_keys=True).replace("false", "False").replace("true", "True"))
     lines.append(")")
     loads = ["ios_klib"]
     framework = module.get("framework")
@@ -221,6 +218,9 @@ def tool_coordinates(modules):
             if group_name != SQLDELIGHT_DIALECT:
                 sys.exit("%s: add the dialect %s to bazel/sqldelight/BUILD.bazel" % (module["path"], group_name))
             tools.update([dialect, "app.cash.sqldelight:gradle-plugin:" + version, "app.cash.sqldelight:dialect-api:" + version, "app.cash.sqldelight:compiler-env:" + version, "app.cash.sqldelight:migration-env:" + version])
+        if "moko" in module:
+            [version] = [d["module"].split(":")[2] for d in module["deps"] if d.get("module", "").startswith("dev.icerock.moko:resources:")]
+            tools.add("dev.icerock.moko:resources-generator:" + version)
         for jar in module["plugin_jars"]:
             if jar.startswith("kotlin-serialization-compiler-plugin-embeddable-"):
                 version = jar[len("kotlin-serialization-compiler-plugin-embeddable-"):-len(".jar")]

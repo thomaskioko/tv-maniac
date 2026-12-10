@@ -235,10 +235,20 @@
    "sha256": "e0d616e024d0afe39137b941f472800c144f9ae7502d862bb2d147a074b36989",
    "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-ksp/2.4.0/kotlinpoet-ksp-2.4.0.jar"
   },
+  "commons-codec:commons-codec:1.15:commons-codec-1.15.jar": {
+   "file": "commons-codec-1.15.jar",
+   "sha256": "b3e9f6d63a790109bf0d056611fbed1cf69055826defeb9894a71369d246ed63",
+   "url": "https://repo1.maven.org/maven2/commons-codec/commons-codec/1.15/commons-codec-1.15.jar"
+  },
   "dev.icerock.moko:graphics-iossimulatorarm64:0.10.2:graphics.klib": {
    "file": "graphics.klib",
    "sha256": "e3a435e67958396eab48bf4278b32ae690f0c8d4c71c08e5a6e786a2d3890485",
    "url": "https://repo1.maven.org/maven2/dev/icerock/moko/graphics-iossimulatorarm64/0.10.2/graphics-iossimulatorarm64-0.10.2.klib"
+  },
+  "dev.icerock.moko:resources-generator:0.27.1:resources-generator-0.27.1.jar": {
+   "file": "resources-generator-0.27.1.jar",
+   "sha256": "819351a110c39dc8bc0b69018473c59754f3bbc6e03cbac539759ea83e476fdd",
+   "url": "https://repo1.maven.org/maven2/dev/icerock/moko/resources-generator/0.27.1/resources-generator-0.27.1.jar"
   },
   "dev.icerock.moko:resources-iossimulatorarm64:0.27.1:resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib": {
    "file": "resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib",
@@ -390,6 +400,16 @@
    "sha256": "6c1afaa02b1fdd336e1bb184020ea335d66dfcc49d6712ea3940ffe182e0e18a",
    "url": "https://repo1.maven.org/maven2/io/ktor/ktor-websockets-iossimulatorarm64/3.5.2/ktor-websockets-iossimulatorarm64-3.5.2.klib"
   },
+  "org.apache.commons:commons-lang3:3.12.0:commons-lang3-3.12.0.jar": {
+   "file": "commons-lang3-3.12.0.jar",
+   "sha256": "d919d904486c037f8d193412da0c92e22a9fa24230b9d67a57855c5c31c7e94e",
+   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.12.0/commons-lang3-3.12.0.jar"
+  },
+  "org.apache.commons:commons-text:1.10.0:commons-text-1.10.0.jar": {
+   "file": "commons-text-1.10.0.jar",
+   "sha256": "770cd903fa7b604d1f7ef7ba17f84108667294b2b478be8ed1af3bffb4ae0018",
+   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-text/1.10.0/commons-text-1.10.0.jar"
+  },
   "org.apfloat:apfloat:1.10.1:apfloat-1.10.1.jar": {
    "file": "apfloat-1.10.1.jar",
    "sha256": "a1480f560f37355f6c0458c523bda46658da4cd3e23cc64e309fedcd7b0782ba",
@@ -540,6 +560,11 @@
    "sha256": "6f4dbb2d2b56a25b8ec0fe620d2f0f6f5c88510d81d8361cf9fc1807c83e57a5",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iossimulatorarm64/1.11.0/kotlinx-serialization-core-iossimulatorarm64-1.11.0.klib"
   },
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.6.1:kotlinx-serialization-core-jvm-1.6.1.jar": {
+   "file": "kotlinx-serialization-core-jvm-1.6.1.jar",
+   "sha256": "1a30644eb263210a4de31f51a2edddf4ed39ae7c22fc955fb58256cbe1e98b3b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.6.1/kotlinx-serialization-core-jvm-1.6.1.jar"
+  },
   "org.jetbrains.kotlinx:kotlinx-serialization-json-io-iossimulatorarm64:1.11.0:kotlinx-serialization-json-io-iosSimulatorArm64Main-1.11.0.klib": {
    "file": "kotlinx-serialization-json-io-iosSimulatorArm64Main-1.11.0.klib",
    "sha256": "f8f6cf24dae9a2ae208f60349914cfe67c607d049626251e6c1c600f207b53b7",
@@ -549,6 +574,11 @@
    "file": "kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib",
    "sha256": "4083d68d4c3f31b9c30972c3bf5b02a6dc274f3fcafb1637182fa9b6db09bd73",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iossimulatorarm64/1.11.0/kotlinx-serialization-json-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.1:kotlinx-serialization-json-jvm-1.6.1.jar": {
+   "file": "kotlinx-serialization-json-jvm-1.6.1.jar",
+   "sha256": "8d2718bb042e830b12b7fb10af26d0fba43de1f1f9ffe0a6b131d4d251aac2cc",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.6.1/kotlinx-serialization-json-jvm-1.6.1.jar"
   },
   "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-iossimulatorarm64:1.7.3:kotlinx-serialization-protobuf.klib": {
    "file": "kotlinx-serialization-protobuf.klib",
@@ -591,7 +621,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "4ca1320364433aba40dc51c5583464640a037308c7551e1ffb7d72cffa82b493",
+ "inputs_sha256": "0b36362ed80d5d9c587d000116ca69e70361582a70fc43d65f828e65e955ca1e",
  "platforms": {
   "ios_simulator_arm64": {
    "androidx.annotation:annotation": {
@@ -2108,6 +2138,28 @@
     "runtime_deps": [],
     "version": "2.4.0"
    },
+   "commons-codec:commons-codec": {
+    "deps": [],
+    "files": [
+     "commons-codec:commons-codec:1.15:commons-codec-1.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.15"
+   },
+   "dev.icerock.moko:resources-generator": {
+    "deps": [
+     "com.squareup:kotlinpoet",
+     "commons-codec:commons-codec",
+     "org.apache.commons:commons-text",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+    ],
+    "files": [
+     "dev.icerock.moko:resources-generator:0.27.1:resources-generator-0.27.1.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.27.1"
+   },
    "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor": {
     "deps": [
      "com.google.devtools.ksp:symbol-processing-api",
@@ -2133,6 +2185,24 @@
     ],
     "runtime_deps": [],
     "version": "0.8.13"
+   },
+   "org.apache.commons:commons-lang3": {
+    "deps": [],
+    "files": [
+     "org.apache.commons:commons-lang3:3.12.0:commons-lang3-3.12.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "3.12.0"
+   },
+   "org.apache.commons:commons-text": {
+    "deps": [
+     "org.apache.commons:commons-lang3"
+    ],
+    "files": [
+     "org.apache.commons:commons-text:1.10.0:commons-text-1.10.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.10.0"
    },
    "org.apfloat:apfloat": {
     "deps": [],
@@ -2315,6 +2385,14 @@
     "runtime_deps": [],
     "version": "2.5.0"
    },
+   "org.jetbrains.kotlin:kotlin-stdlib-common": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
    "org.jetbrains.kotlin:kotlin-tooling-core": {
     "deps": [],
     "files": [
@@ -2359,6 +2437,53 @@
     ],
     "runtime_deps": [],
     "version": "1.8.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-bom": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlin:kotlin-stdlib-common",
+     "org.jetbrains.kotlinx:kotlinx-serialization-bom"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.6.1:kotlinx-serialization-core-jvm-1.6.1.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlin:kotlin-stdlib-common",
+     "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+     "org.jetbrains.kotlinx:kotlinx-serialization-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.1:kotlinx-serialization-json-jvm-1.6.1.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.6.1"
    },
    "org.jetbrains:annotations": {
     "deps": [],

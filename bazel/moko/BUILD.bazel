@@ -1,0 +1,17 @@
+load("@rules_java//java:java_binary.bzl", "java_binary")
+
+# moko-resources' generator as a Bazel tool; ios_klib in //bazel:defs.bzl runs it.
+# The generator classes take a few Gradle types: org/gradle holds stubs of only what they call,
+# which keeps Gradle's 186 MB API jar out. A call outside the stubs fails with NoSuchMethodError.
+# bazel/generate_build_files.py pins the jars at the version of the moko-resources library.
+java_binary(
+    name = "generator",
+    srcs = glob(["**/*.java"]),
+    main_class = "tvmaniac.bazel.moko.MokoGenerator",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@maven//tools:com_squareup_kotlinpoet",
+        "@maven//tools:dev_icerock_moko_resources_generator",
+        "@maven//tools:org_jetbrains_kotlin_kotlin_stdlib",
+    ],
+)

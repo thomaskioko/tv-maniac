@@ -25,7 +25,7 @@ def ios_klib(
         ksp_processors = [],
         ksp_native_processors = [],
         sqldelight = {},
-        moko_resources = False,
+        moko_resources = None,
         build_config = None):
     """The ios_simulator_arm64 klib of the module in this package, compiled as Gradle compiles it.
 
@@ -38,13 +38,10 @@ def ios_klib(
       ksp_processors: KSP processors over commonMain, as Gradle's kspCommonMainMetadata runs them.
       ksp_native_processors: KSP processors of the iOS simulator run (Gradle's kspIosSimulatorArm64).
       sqldelight: SQLDelight database name -> package; each runs the SQLDelight compiler on src/commonMain/sqldelight.
-      moko_resources: Whether the module has moko-resources.
+      moko_resources: The inputs of moko's generate task; the tool runs on src/commonMain/moko-resources.
       build_config: The module's BuildConfig.kt from bazel/build_config.bzl. It holds secrets, so
         the klib stays out of the cache.
     """
-    for name, used in [("moko_resources", moko_resources)]:
-        if used:
-            fail("%s is not supported yet" % name)
     srcs, files = {}, {}
     for fragment in _FRAGMENTS:
         files[fragment] = native.glob(["src/%s/kotlin/**/*.kt" % fragment], allow_empty = True)
@@ -72,6 +69,31 @@ def ios_klib(
             tools = ["//bazel/sqldelight:generator"],
         )
         srcjars[":" + database] = "commonMain"
+    if moko_resources:
+        m = moko_resources
+        native.genrule(
+            name = "moko_resources",
+            srcs = native.glob(["src/commonMain/moko-resources/**"]),
+            outs = ["moko_common.srcjar", "moko_ios.srcjar", "moko_resources.zip"],
+            cmd = " ".join([
+                "$(execpath //bazel/moko:generator)",
+                "--package", m["package_name"],
+                "--class-name", m["class_name"],
+                "--visibility", m["visibility"],
+                "--strict-line-breaks", str(m["strict_line_breaks"]).lower(),
+                "--bundle-id", m["bundle_id"],
+                "--base-localization-region", m["base_localization_region"],
+                "--resource-keys", str(m["resource_keys"]).lower(),
+                "--resources-dir", native.package_name() + "/src/commonMain/moko-resources",
+                "--common-srcjar $(location moko_common.srcjar)",
+                "--ios-srcjar $(location moko_ios.srcjar)",
+                "--resources-zip $(location moko_resources.zip)",
+            ]),
+            tools = ["//bazel/moko:generator"],
+            visibility = ["//visibility:public"],
+        )
+        srcjars[":moko_common.srcjar"] = "commonMain"
+        srcjars[":moko_ios.srcjar"] = "iosMain"
     if ksp_processors:
         kmp_ksp(
             name = "ksp_common",

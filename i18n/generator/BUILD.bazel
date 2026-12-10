@@ -21,17 +21,17 @@ ios_klib(
     deps = [
         "@maven//ios_simulator_arm64:dev_icerock_moko_resources",
     ],
-    moko_resources = True,
+    moko_resources = {"base_localization_region": "en", "bundle_id": "com.thomaskioko.tvmaniac.i18n.main", "class_name": "MR", "package_name": "com.thomaskioko.tvmaniac.i18n", "resource_keys": True, "strict_line_breaks": False, "visibility": "Public"},
 )
 
 ios_framework(
     name = "i18n",
     static = True,
-    bundle_id = "",
+    bundle_id = "com.thomaskioko.tvmaniac",
     kotlinc_opts = [
         "-Xadd-light-debug=enable",
     ],
     exports = [
-        "@maven//ios_simulator_arm64:dev_icerock_moko_resources",
+        "@maven//ios_simulator_arm64:dev_icerock_moko_resources_iossimulatorarm64",
     ],
 )

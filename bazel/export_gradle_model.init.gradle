@@ -92,6 +92,20 @@ allprojects { project ->
                     ]
                 }
             }
+            // moko-resources: the inputs of its generate task for the iOS simulator.
+            def moko = project.tasks.findByName('generateMR' + target + 'Main')
+            if (moko != null) {
+                module.moko = [
+                    package_name: moko.resourcesPackageName.get(),
+                    class_name: moko.resourcesClassName.get(),
+                    visibility: moko.resourcesVisibility.get().name(),
+                    strict_line_breaks: moko.strictLineBreaks.get(),
+                    bundle_id: moko.appleBundleIdentifier.get(),
+                    base_localization_region: moko.iosBaseLocalizationRegion.get(),
+                    // The convention plugin's generateMokoStrings writes StringResourceKey and PluralsResourceKey.
+                    resource_keys: project.tasks.names.contains('generateMokoStrings'),
+                ]
+            }
             def framework = kotlin.targets.getByName(target).binaries
                 .find { it.class.simpleName.startsWith('Framework') && it.debuggable }
             if (framework != null) {
