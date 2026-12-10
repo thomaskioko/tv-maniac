@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt } from './models.js';
+import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -508,6 +508,12 @@ function buildTimesPage(files) {
   ];
 }
 
+const medianLines = [
+  { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
+  { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+  { label: `${ROLLING_DAYS}-day rolling average`, value: (r) => r.rolling, format: (r) => formatMs(r.rolling) },
+];
+
 const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–');
 
 function benchmarksPage(files) {
@@ -546,14 +552,13 @@ function benchmarksPage(files) {
             'section',
             { class: 'card panel chart' },
             h('h2', {}, model.modeLabel ?? 'Startup'),
-            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90 time to initial display of each run' : 'Median time to initial display of each run'),
+            h('div', { class: 'muted' }, model.modeLabel ? `Median and P90 time to initial display of each run, with the ${ROLLING_DAYS}-day rolling average of the median` : 'Median time to initial display of each run'),
             !model.chart.length
               ? h('div', { class: 'muted', style: 'margin-top:16px' }, 'No runs in this range.')
               : model.modeLabel
                 ? lineChart({
                     rows: chartRows,
-                    a: { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
-                    b: { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+                    lines: medianLines,
                     yLabel: 'Time to initial display (ms)',
                     yFormat: (v) => v.toFixed(0),
                     zero: true,
@@ -677,11 +682,10 @@ function metricPage(files) {
                 'section',
                 { class: 'card panel chart' },
                 h('h2', {}, model.journey.label),
-                h('div', { class: 'muted' }, 'Median and P90 of each run'),
+                h('div', { class: 'muted' }, `Median and P90 of each run, with the ${ROLLING_DAYS}-day rolling average of the median`),
                 lineChart({
                   rows: model.chart.map((row) => ({ ...row, extra: [['Commit', row.commit.slice(0, 7)]] })),
-                  a: { label: 'Median', value: (r) => r.median, format: (r) => formatMs(r.median) },
-                  b: { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+                  lines: medianLines,
                   yLabel: `${model.metric.label} (ms)`,
                   yFormat: (v) => v.toFixed(0),
                   zero: true,

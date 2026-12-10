@@ -5,6 +5,7 @@ import {
   worseBy,
   sumMetrics,
   runChanges,
+  rollingAverage,
   latestRunJobs,
   jobStats,
   dailyStats,
@@ -379,12 +380,15 @@ export const METRICS = [
   { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'Play vitals: P90 of resident memory and swap.' },
 ];
 
+export const ROLLING_DAYS = 28;
+
 const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
 
 function benchmarkRow(series, metric, journey, days, until) {
   const key = `${journey.test}/${metric.metric}`;
   const median = metricPoints(series, `${key}/median`, days, until);
   const p90ByKey = new Map(metricPoints(series, `${key}/p90`, days, until).map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const rollingByKey = new Map(rollingAverage(series[`${key}/median`] ?? [], ROLLING_DAYS).map((p) => [`${p.date}|${p.commit}`, p.value]));
   const change = changePercent(median);
   return {
     id: journey.id,
@@ -394,7 +398,13 @@ function benchmarkRow(series, metric, journey, days, until) {
     change,
     tone: tone(change, true),
     points: median,
-    chart: median.map((p) => ({ date: p.date, commit: p.commit, median: p.value, p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null })),
+    chart: median.map((p) => ({
+      date: p.date,
+      commit: p.commit,
+      median: p.value,
+      p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+      rolling: rollingByKey.get(`${p.date}|${p.commit}`),
+    })),
     href: metricHref(metric, journey),
   };
 }

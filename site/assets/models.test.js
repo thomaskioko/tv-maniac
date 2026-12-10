@@ -377,7 +377,7 @@ test('should chart All by default given no startup mode', () => {
 
 test('should chart the median and P90 of one mode and keep its rows given the cold mode', () => {
   const model = benchmarksModel(benchmarks, 364, 'cold');
-  assert.deepEqual(model.chart.map((r) => [r.median, r.p90]), [[500, 600], [550, 650]]);
+  assert.deepEqual(model.chart.map((r) => [r.median, r.p90, r.rolling]), [[500, 600, 500], [550, 650, 525]]);
   assert.deepEqual(model.startup.map((r) => r.label), ['Cold start']);
   assert.equal(model.tiles.length, 4);
 });

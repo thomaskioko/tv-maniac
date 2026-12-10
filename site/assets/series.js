@@ -46,6 +46,13 @@ export const runChanges = (runs) =>
     return { ...run, change: before ? ((run.median - before) / Math.abs(before)) * 100 : null };
   });
 
+export const rollingAverage = (points, days) =>
+  points.map((p, i) => {
+    const from = time(p.date) - days * DAY;
+    const window = points.slice(0, i + 1).filter((q) => time(q.date) > from);
+    return { ...p, value: window.reduce((sum, q) => sum + q.value, 0) / window.length };
+  });
+
 export function tone(change, lowerIsBetter) {
   const worse = lowerIsBetter ? change : -change;
   if (worse > 0.05) return 'worse';

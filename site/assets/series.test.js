@@ -15,6 +15,7 @@ import {
   dateTickCount,
   LOW_SAMPLE_RUNS,
   runChanges,
+  rollingAverage,
 } from './series.js';
 
 const daily = (values, start = '2026-12-01') =>
@@ -303,4 +304,13 @@ test('should give no change given the first run', () => {
 
 test('should measure the change from a negative value given a frame overrun below zero', () => {
   assert.equal(runChanges([{ median: -4 }, { median: -2 }])[1].change, 50);
+});
+
+test('should average the runs of the last 28 days given runs spread over 40 days', () => {
+  const runs = [
+    { date: '2026-11-01', value: 10 },
+    { date: '2026-11-10', value: 20 },
+    { date: '2026-12-10', value: 60 },
+  ];
+  assert.deepEqual(rollingAverage(runs, 28).map((p) => p.value), [10, 15, 60]);
 });
