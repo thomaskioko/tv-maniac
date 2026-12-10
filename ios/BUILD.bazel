@@ -171,6 +171,8 @@ ios_ui_test(
     minimum_os_version = MINIMUM_OS_VERSION,
     runner = ":test_runner",
     size = "large",
+    # On CI the 17 tests took 899 s, at the 900 s limit of a large test.
+    timeout = "eternal",
     data = ["//core/integration/stubs/src/commonMain/resources:fixtures"],
     test_host = ":tv-maniac",
     visibility = ["//visibility:public"],
