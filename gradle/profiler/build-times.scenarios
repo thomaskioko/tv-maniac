@@ -1,5 +1,6 @@
 # Run with scripts/ci/measure-build-times.sh, which takes GROUP (default scheduled), WARMUPS and ITERATIONS.
-# The nightly run measures the scheduled group. The incremental scenarios run by hand: KSP 2.3.15 fails the
+# The nightly run measures the scheduled group on Linux and the ios-scheduled group on macOS. The ios groups build
+# the framework that Xcode builds; the script sets the Xcode environment that embedAndSignAppleFrameworkForXcode needs. The incremental scenarios run by hand: KSP 2.3.15 fails the
 # second ABI change in a row (google/ksp#3334), and the ABI changes need app-gradle-plugins with kotlin.explicitApi.
 
 default-scenarios = []
@@ -8,6 +9,8 @@ scenario-groups {
     scheduled = [clean_build, configuration_time, configuration_cache_reused]
     incremental = [core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
     full = [clean_build, configuration_time, configuration_cache_reused, core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
+    ios-scheduled = [ios_clean_build]
+    ios-incremental = [ios_core_api_abi, ios_core_api_non_abi, ios_core_implementation_abi, ios_core_implementation_non_abi, ios_data_api_abi, ios_data_api_non_abi, ios_data_implementation_abi, ios_data_implementation_non_abi, ios_presenter_abi, ios_presenter_non_abi]
 }
 
 base {
@@ -78,4 +81,54 @@ ui_abi = ${base} {
 
 ui_non_abi = ${base} {
     apply-non-abi-change-to = "features/show-details/ui/src/main/kotlin/com/thomaskioko/tvmaniac/showdetails/ui/ShowDetailScreen.kt"
+}
+
+ios_base = ${base} {
+    tasks = [":ios-framework:embedAndSignAppleFrameworkForXcode"]
+    gradle-args = ${base.gradle-args} ["-Papp.enableIos=true"]
+}
+
+ios_clean_build = ${ios_base} {
+    gradle-args = ${ios_base.gradle-args} ["--no-build-cache"]
+    cleanup-tasks = ["clean"]
+}
+
+ios_core_api_abi = ${ios_base} {
+    apply-abi-change-to = "core/util/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/api/ItemSyncer.kt"
+}
+
+ios_core_api_non_abi = ${ios_base} {
+    apply-non-abi-change-to = "core/util/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/api/ItemSyncer.kt"
+}
+
+ios_core_implementation_abi = ${ios_base} {
+    apply-abi-change-to = "core/util/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/DefaultDateTimeProvider.kt"
+}
+
+ios_core_implementation_non_abi = ${ios_base} {
+    apply-non-abi-change-to = "core/util/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/util/DefaultDateTimeProvider.kt"
+}
+
+ios_data_api_abi = ${ios_base} {
+    apply-abi-change-to = "data/shows/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/api/ShowReconciler.kt"
+}
+
+ios_data_api_non_abi = ${ios_base} {
+    apply-non-abi-change-to = "data/shows/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/api/ShowReconciler.kt"
+}
+
+ios_data_implementation_abi = ${ios_base} {
+    apply-abi-change-to = "data/shows/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/implementation/DefaultShowReconciler.kt"
+}
+
+ios_data_implementation_non_abi = ${ios_base} {
+    apply-non-abi-change-to = "data/shows/implementation/src/commonMain/kotlin/com/thomaskioko/tvmaniac/shows/implementation/DefaultShowReconciler.kt"
+}
+
+ios_presenter_abi = ${ios_base} {
+    apply-abi-change-to = "features/show-details/presenter/src/commonMain/kotlin/com/thomaskioko/tvmaniac/presenter/showdetails/ShowDetailsPresenter.kt"
+}
+
+ios_presenter_non_abi = ${ios_base} {
+    apply-non-abi-change-to = "features/show-details/presenter/src/commonMain/kotlin/com/thomaskioko/tvmaniac/presenter/showdetails/ShowDetailsPresenter.kt"
 }

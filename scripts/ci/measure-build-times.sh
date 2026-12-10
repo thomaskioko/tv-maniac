@@ -12,6 +12,16 @@ if [ "${#scenarios[@]}" -eq 0 ]; then
   exit 1
 fi
 
+if [[ "$group" == ios* ]]; then
+  export SDK_NAME="${SDK_NAME:-iphonesimulator}"
+  export CONFIGURATION="${CONFIGURATION:-Debug}"
+  export ARCHS="${ARCHS:-arm64}"
+  export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
+  export SCHEME_NAME="${SCHEME_NAME:-tv-maniac}"
+  export BUILT_PRODUCTS_DIR="${BUILT_PRODUCTS_DIR:-$output/xcode/Build/Products/Debug-iphonesimulator}"
+  export TARGET_BUILD_DIR="${TARGET_BUILD_DIR:-$BUILT_PRODUCTS_DIR}"
+fi
+
 gradle-profiler --benchmark \
   --project-dir . \
   --gradle-user-home "$HOME/.gradle" \
