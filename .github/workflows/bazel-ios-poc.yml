@@ -125,9 +125,10 @@ jobs:
             -   name: 🧱 Build Snapshot Tests
                 run: bazel build --profile=build-profile.json.gz //ios/Packages:snapshot_tests
 
-            # Two retries of a failed target, as the fastlane lane retries a failed test twice.
+            # One target at a time: the targets share one simulator, and 3 at once made the first
+            # test of a bundle hang until the 300 s timeout. Two retries, as in the fastlane lane.
             -   name: 📸 Run Snapshot Tests
-                run: bazel test --profile=test-profile.json.gz --flaky_test_attempts=3 //ios/Packages:snapshot_tests
+                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
