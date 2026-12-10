@@ -1,0 +1,133 @@
+name: bazel-ios-poc
+
+# The build-ios and ios-snapshot-test jobs of ci.yml, built with Bazel only: no Gradle, Java
+# setup, Ruby or fastlane. Manual runs only, to measure them against ci.yml.
+on:
+    workflow_dispatch:
+        inputs:
+            save-cache:
+                description: 'Save the Bazel caches at the end of the run'
+                type: boolean
+                default: false
+            ui-tests:
+                description: 'Run the UI tests after the build, as ci.yml does on main'
+                type: boolean
+                default: false
+
+concurrency:
+    group: bazel-ios-poc-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    XCODE_VERSION: 26.5
+
+jobs:
+    bazel-build-ios:
+        runs-on: macos-26
+        timeout-minutes: 60
+
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: build-ios
+                    cache-save: ${{ inputs.save-cache }}
+                    bazelrc: |
+                        common --color=yes --show_timestamps
+                        build --experimental_disk_cache_gc_max_size=4G
+                        test --test_env=CI
+
+            -   name: 🔑 Write the app keys to local.properties
+                env:
+                    APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
+                run: ./scripts/ci/write-local-properties.sh
+
+            -   name: 🔥 Install GoogleService-Info.plist
+                env:
+                    GOOGLE_SERVICE_INFO: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+                run: |
+                    if [ -n "$GOOGLE_SERVICE_INFO" ]; then
+                      mkdir -p ios/ios/Firebase/Debug
+                      echo "$GOOGLE_SERVICE_INFO" | base64 --decode > ios/ios/Firebase/Debug/GoogleService-Info.plist
+                    else
+                      echo "warning: GOOGLE_SERVICE_INFO_PLIST secret not set — Firebase will be disabled"
+                    fi
+
+            -   name: 🧱 Build iOS App
+                run: bazel build --profile=build-profile.json.gz //ios:tv-maniac //ios:tvmaniacUITests
+
+            -   name: 🧭 Run UI Tests
+                if: inputs.ui-tests
+                run: bazel test //ios:tvmaniacUITests
+
+            -   name: 📏 Cache sizes
+                if: ${{ !cancelled() }}
+                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo 2>/dev/null || true
+
+            -   name: Upload results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: bazel-build-ios-results
+                    path: |
+                        build-profile.json.gz
+                        bazel-testlogs/ios/tvmaniacUITests
+
+    bazel-snapshot-test:
+        runs-on: macos-26
+        timeout-minutes: 60
+
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: snapshot-test
+                    cache-save: ${{ inputs.save-cache }}
+                    bazelrc: |
+                        common --color=yes --show_timestamps
+                        build --experimental_disk_cache_gc_max_size=4G
+                        test --test_env=CI
+
+            -   name: 🔑 Write the app keys to local.properties
+                env:
+                    APP_PROPERTIES: ${{ secrets.APP_PROPERTIES }}
+                run: ./scripts/ci/write-local-properties.sh
+
+            -   name: 📸 Run Snapshot Tests
+                run: bazel test --profile=test-profile.json.gz //ios/Packages:snapshot_tests
+
+            -   name: 📏 Cache sizes
+                if: ${{ !cancelled() }}
+                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo 2>/dev/null || true
+
+            -   name: Upload results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: bazel-snapshot-test-results
+                    path: |
+                        test-profile.json.gz
+                        bazel-testlogs/ios/Packages
