@@ -13,3 +13,7 @@ build --@rules_kmp//config:native_caches=false
 test:record --@rules_swift//swift:copt=-DSNAPSHOT_RECORD
 test:record --strategy=TestRunner=local
 test:record --nocache_test_results
+
+# Xcode runs the tests of the Bazel project (bazel run //ios:xcodeproj) with no runfiles, and #file
+# is relative under Bazel: the snapshot images are read from, and recorded into, the source tree.
+build:rules_xcodeproj --test_env=SNAPSHOT_SOURCE_ROOT=$(BUILD_WORKSPACE_DIRECTORY)
