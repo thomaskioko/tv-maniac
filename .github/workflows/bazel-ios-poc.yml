@@ -1,18 +1,20 @@
 name: bazel-ios-poc
 
 # The build-ios and ios-snapshot-test jobs of ci.yml, built with Bazel only: no Gradle, Java
-# setup, Ruby or fastlane. Manual runs only, to measure them against ci.yml.
+# setup, Ruby or fastlane. The branch bazel-ios-poc takes the place of main: a push to it runs the
+# jobs as ci.yml does on main, and a pull request into it runs them as on a pull request. The
+# branch does not merge.
 on:
+    push:
+        branches: [ bazel-ios-poc ]
+    pull_request:
+        branches: [ bazel-ios-poc ]
+        types: [ opened, synchronize, reopened ]
     workflow_dispatch:
-        inputs:
-            save-cache:
-                description: 'Save the Bazel caches at the end of the run'
-                type: boolean
-                default: false
-            ui-tests:
-                description: 'Run the UI tests after the build, as ci.yml does on main'
-                type: boolean
-                default: false
+
+concurrency:
+    group: bazel-ios-poc-${{ github.ref }}-${{ github.head_ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
     contents: read
@@ -21,7 +23,43 @@ env:
     XCODE_VERSION: 26.5
 
 jobs:
+    # The two change checks of ci.yml (build-changes and ios-snapshot-changes), in one job.
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            run-build-ios: ${{ steps.files.outputs.run-build-ios }}
+            run-snapshot-test: ${{ steps.files.outputs.run-snapshot-test }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+
+            -   name: 🔎 Detect changes that the iOS jobs use
+                id: files
+                env:
+                    EVENT_NAME: ${{ github.event_name }}
+                run: ./scripts/ci/ios-changes.sh
+
+    # The committed Kotlin BUILD files must match the Gradle model, or a Gradle change breaks the
+    # iOS build without notice.
+    bazel-build-files:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.run-build-ios != 'false' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🔍 Check the generated BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
     bazel-build-ios:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
 
@@ -44,7 +82,7 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: build-ios
-                    cache-save: ${{ inputs.save-cache == true }}
+                    cache-save: ${{ github.ref == 'refs/heads/bazel-ios-poc' }}
                     bazelrc: |
                         common --color=yes --show_timestamps
                         build --experimental_disk_cache_gc_max_size=4G
@@ -54,7 +92,7 @@ jobs:
                 run: bazel build --profile=build-profile.json.gz //ios:tv-maniac //ios:tvmaniacUITests
 
             -   name: 🧭 Run UI Tests
-                if: inputs.ui-tests
+                if: github.event_name != 'pull_request'
                 run: bazel test //ios:tvmaniacUITests
 
             -   name: 📏 Cache sizes
@@ -71,8 +109,10 @@ jobs:
                         bazel-testlogs/ios/tvmaniacUITests
 
     bazel-snapshot-test:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
-        timeout-minutes: 60
+        timeout-minutes: ${{ github.ref == 'refs/heads/bazel-ios-poc' && 90 || 60 }}
 
         steps:
             # Runners of the same image differ in speed: this tells a slow runner from a slow build.
@@ -81,14 +121,13 @@ jobs:
 
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
+                with:
+                    token: ${{ github.ref == 'refs/heads/bazel-ios-poc' && secrets.GH_COMMIT_PAT || github.token }}
 
             -   name: 📀 Setup Xcode version
                 uses: maxim-lobanov/setup-xcode@v1
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 📱 Boot the test simulator
-                run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
@@ -96,11 +135,16 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: snapshot-test
-                    cache-save: ${{ inputs.save-cache == true }}
+                    cache-save: ${{ github.ref == 'refs/heads/bazel-ios-poc' }}
                     bazelrc: |
                         common --color=yes --show_timestamps
                         build --experimental_disk_cache_gc_max_size=4G
                         test --test_env=CI
+
+            # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on
+            # the 3-CPU runner. It boots during the build, so no test waits for it.
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
 
             # Built first: a test that runs during the Kotlin framework link slows both on the
             # 3-core runner (the link took 12 min next to a test, against 1.6 min alone).
@@ -115,6 +159,7 @@ jobs:
             # Search is left out: its images differ from run to run on CI (vault bug "Search
             # Snapshots Differ on CI").
             -   name: 📸 Run Snapshot Tests
+                id: snapshot-tests
                 run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
 
             -   name: 📏 Cache sizes
@@ -130,3 +175,16 @@ jobs:
                         build-profile.json.gz
                         test-profile.json.gz
                         bazel-testlogs/ios/Packages
+
+            -   name: 📸 Re-record Snapshots
+                id: record-snapshots
+                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/bazel-ios-poc'
+                run: SNAPSHOT_SOURCE_ROOT="$PWD" bazel test --config=record --local_test_jobs=1 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
+
+            -   name: 🔀 Open a pull request with the updated snapshots
+                if: failure() && steps.record-snapshots.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+                    SNAPSHOT_BASE_BRANCH: bazel-ios-poc
+                    SNAPSHOT_UPDATE_BRANCH: bazel-ios-poc-snapshot-updates
+                run: ./scripts/ci/update-ios-snapshots.sh
