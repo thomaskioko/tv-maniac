@@ -137,7 +137,7 @@ platform :ios do
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       xcargs: "-skipPackagePluginValidation",
       number_of_retries: 0,
-      fail_build: false,
+      fail_build: true,
       derived_data_path: DERIVED_DATA_PATH
     )
   end
