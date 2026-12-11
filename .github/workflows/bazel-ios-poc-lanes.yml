@@ -9,6 +9,11 @@ name: bazel-ios-poc-lanes
 # the simulator, not the device. No job signs, uploads or records on the metrics branch, and no
 # job gets the app keys or the Firebase plist.
 on:
+    # GitHub starts a workflow that is not on main by hand only after it ran once on a branch:
+    # this push run does that, and skips its job.
+    push:
+        branches: [ bazel-ios-poc ]
+        paths: [ .github/workflows/bazel-ios-poc-lanes.yml ]
     workflow_dispatch:
         inputs:
             lane:
@@ -17,7 +22,7 @@ on:
                 options: [ framework-size, release-build, build-times-clean, build-times-incremental ]
 
 concurrency:
-    group: bazel-ios-poc-lanes-${{ inputs.lane }}
+    group: bazel-ios-poc-lanes-${{ inputs.lane || github.sha }}
 
 permissions:
     contents: read
@@ -28,6 +33,7 @@ env:
 jobs:
     lane:
         name: ${{ inputs.lane }}
+        if: github.event_name == 'workflow_dispatch'
         runs-on: macos-26
         timeout-minutes: 180
 
