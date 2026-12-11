@@ -36,9 +36,19 @@ internal class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generateBaselineProfile() = rule.collect(
+    fun generateStartupProfile() = rule.collect(
         packageName = TARGET_PACKAGE,
         includeInStartupProfile = true,
+        maxIterations = MAX_PROFILE_PASSES,
+        profileBlock = {
+            startAndWaitForDiscover()
+        },
+    )
+
+    @Test
+    fun generateBaselineProfile() = rule.collect(
+        packageName = TARGET_PACKAGE,
+        includeInStartupProfile = false,
         maxIterations = MAX_PROFILE_PASSES,
         profileBlock = {
             startAndWaitForDiscover()
