@@ -25,7 +25,7 @@ export const PAGES = {
   androidSize: {
     file: 'android-size.html',
     title: 'Android size',
-    subtitle: 'Release APK after each push to main',
+    subtitle: 'Release APK and AAB after each push to main',
     files: ['size.json'],
   },
   iosSize: {
@@ -71,11 +71,6 @@ const MENU = [
   { section: 'App performance', icon: 'pulse' },
   { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
   { label: 'Android metrics', href: 'metric.html', page: 'metric', child: true },
-  { label: 'Play vitals', href: 'play-vitals.html', preview: true },
-  { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
-  { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
-  { label: 'Memory and battery', href: 'play-vitals.html#memory', preview: true, child: true },
-  { label: 'Stability', href: 'stability.html', preview: true },
   { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
   { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
   { section: 'Build and CI', icon: 'wrench' },
@@ -84,12 +79,10 @@ const MENU = [
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
 ];
 
-const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item.href?.split('#')[0]);
+export const menuLinks = () => MENU.filter((item) => item.href).map((item) => item.href);
 
-export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview).map((item) => ({ ...item, linked: hasPage(item) }));
-
-export const navGroups = (preview, page) =>
-  visibleMenu(preview)
+export const navGroups = (page) =>
+  MENU
     .reduce(
       (groups, item) => {
         if (item.section) return [...groups, { section: item.section, icon: item.icon, items: [] }];
@@ -200,6 +193,7 @@ export function sizeModel(size, days) {
   const androidTiles = [
     tile('Download size', download, formatMB),
     tile('APK size', apk, formatMB),
+    tile('AAB size', metricPoints(android, 'aab', days, until), formatMB),
     tile('First DEX file', metricPoints(r8, 'classes.dex', days, until), formatMB),
     tile('R8 class optimization', metricPoints(r8, 'classes/optimization', days, until), formatScore, { lowerIsBetter: false }),
   ];
@@ -430,12 +424,6 @@ export const METRICS = [
     journeys: JOURNEYS,
     description: 'Time past each frame deadline. Below zero is on time.',
   },
-  { id: 'slow-cold-start', label: 'Slow cold start', category: 'Loading', preview: true, description: 'Cold starts of 5 s or longer' },
-  { id: 'slow-warm-start', label: 'Slow warm start', category: 'Loading', preview: true, description: 'Warm starts of 2 s or longer' },
-  { id: 'slow-hot-start', label: 'Slow hot start', category: 'Loading', preview: true, description: 'Hot starts of 1.5 s or longer' },
-  { id: 'slow-rendering', label: 'Slow rendering', category: 'Rendering', preview: true, description: 'Sessions with over 25% of frames slower than 16 ms' },
-  { id: 'frozen-frames', label: 'Frozen frames', category: 'Rendering', preview: true, description: 'Sessions with over 0.1% of frames slower than 700 ms' },
-  { id: 'memory', label: 'Memory', category: 'Memory and battery', preview: true, description: 'P90 of resident memory and swap' },
 ];
 
 const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
@@ -501,13 +489,12 @@ export function benchmarksModel(file, days, modeId) {
   };
 }
 
-export function metricModel(file, days, metricId, journeyId, preview = false) {
+export function metricModel(file, days, metricId, journeyId) {
   const until = file.generated;
-  const visible = METRICS.filter((m) => preview || !m.preview);
-  const metric = visible.find((m) => m.id === metricId) ?? visible[0];
-  const menu = [...new Set(visible.map((m) => m.category))].map((category) => ({
+  const metric = METRICS.find((m) => m.id === metricId) ?? METRICS[0];
+  const menu = [...new Set(METRICS.map((m) => m.category))].map((category) => ({
     category,
-    items: visible.filter((m) => m.category === category).map((m) => ({ id: m.id, label: m.label, selected: m.id === metric.id })),
+    items: METRICS.filter((m) => m.category === category).map((m) => ({ id: m.id, label: m.label, selected: m.id === metric.id })),
   }));
   const journey = metric.journeys?.find((j) => j.id === journeyId) ?? metric.journeys?.[0] ?? null;
   const journeys = (metric.journeys ?? []).map((j) => ({ id: j.id, label: j.label, selected: j.id === journey?.id }));
