@@ -32,7 +32,8 @@ const clean = (label, model) => {
 
 const views = {
   overview: (files, days) => overviewModel(files, days),
-  size: (files, days) => sizeModel(files.size, days),
+  androidSize: (files, days) => sizeModel(files.size, days).android,
+  iosSize: (files, days) => sizeModel(files.size, days),
   buildTimes: (files, days) => {
     for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
     for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
