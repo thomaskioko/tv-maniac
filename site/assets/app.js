@@ -285,7 +285,22 @@ function sizePage(files) {
   const rows = model.chart;
   return [
     heading(PAGES.size.title, PAGES.size.subtitle),
-    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    h('div', { class: 'tiles', id: 'android' }, visibleTiles(model.android.tiles, preview).map(tileCard)),
+    h(
+      'section',
+      { class: 'card panel chart' },
+      h('h2', {}, 'Android app size'),
+      h('div', { class: 'muted' }, 'Release APK after each push to main'),
+      lineChart({
+        rows: model.android.chart,
+        a: { label: 'Download size', value: (r) => r.download / 1e6, format: (r) => formatMB(r.download) },
+        b: { label: 'APK size', value: (r) => (r.apk === null ? null : r.apk / 1e6), format: (r) => (r.apk === null ? '–' : formatMB(r.apk)) },
+        yLabel: 'Size (MB)',
+        yFormat: (v) => v.toFixed(1),
+        label: 'Android app size over time',
+      }),
+    ),
+    h('div', { class: 'tiles', id: 'ios' }, visibleTiles(model.tiles, preview).map(tileCard)),
     h(
       'section',
       { class: 'card panel chart' },
@@ -326,9 +341,6 @@ function sizePage(files) {
       ),
       model.modules.length ? null : h('div', { class: 'empty' }, 'No module sizes in this range.'),
     ),
-    preview
-      ? h('section', { class: 'card panel', id: 'android' }, h('h2', {}, 'Android download and install size'), h('div', { class: 'muted' }, 'No APK or AAB sizes recorded yet'))
-      : null,
   ];
 }
 
