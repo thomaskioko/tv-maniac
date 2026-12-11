@@ -1,6 +1,7 @@
 import DesignSystem
 import SnapshotTesting
 import SwiftUI
+import XCTest
 
 public extension SwiftUISnapshotLayout {
     static let defaultDevice = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
@@ -164,19 +165,31 @@ public extension View {
         // Fastlane lane, which passes SWIFT_ACTIVE_COMPILATION_CONDITIONS=SNAPSHOT_RECORD.
         // The per-call `recording` parameter still wins for one-off overrides.
         #if SNAPSHOT_RECORD
-            let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
+            for (name, strategy) in themes {
+                let message = verifySnapshot(
+                    of: viewController(liquidGlass: liquidGlass),
+                    as: strategy,
+                    named: name,
+                    record: recording ?? .all,
+                    timeout: timeout,
+                    file: file,
+                    testName: liquidGlass ? "\(testName)_glass" : testName
+                )
+                // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
+                if let message, !message.hasPrefix("Record mode is on.") {
+                    XCTFail(message, file: file)
+                }
+            }
         #else
-            let effectiveRecording = recording
+            assertSnapshots(
+                of: viewController(liquidGlass: liquidGlass),
+                as: themes,
+                record: recording,
+                timeout: timeout,
+                file: file,
+                testName: liquidGlass ? "\(testName)_glass" : testName
+            )
         #endif
-
-        assertSnapshots(
-            of: viewController(liquidGlass: liquidGlass),
-            as: themes,
-            record: effectiveRecording,
-            timeout: timeout,
-            file: file,
-            testName: liquidGlass ? "\(testName)_glass" : testName
-        )
     }
 
     private func viewController(liquidGlass: Bool) -> UIViewController {
