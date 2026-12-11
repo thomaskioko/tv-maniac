@@ -171,6 +171,7 @@ jobs:
           echo "Published **${{ needs.build.outputs.version }}-dev** build \`${{ needs.build.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
 
   report:
+    name: "Post Report"
     needs: [ check, build, deploy-play-store, deploy-firebase ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest

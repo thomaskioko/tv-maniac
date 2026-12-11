@@ -103,6 +103,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
 
   report:
+    name: "Post Report"
     needs: [ baseline_profiles ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
