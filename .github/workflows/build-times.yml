@@ -66,6 +66,7 @@ jobs:
                     path: |
                         ${{ runner.temp }}/build-times/benchmark.csv
                         ${{ runner.temp }}/build-times/benchmark.html
+                        ${{ runner.temp }}/build-times/profile.log
 
             -   name: 📈 Record the build times on the metrics branch
                 id: record
