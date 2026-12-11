@@ -29,6 +29,7 @@ jobs:
         outputs:
             run-build-ios: ${{ steps.files.outputs.run-build-ios }}
             run-snapshot-test: ${{ steps.files.outputs.run-snapshot-test }}
+            run-package-alone: ${{ steps.files.outputs.run-package-alone }}
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -135,6 +136,46 @@ jobs:
                     path: |
                         build-profile.json.gz
                         bazel-testlogs/ios/tvmaniacUITests
+
+    # A package opened alone with scripts/open-package.sh, as for SwiftUI previews: its scheme builds
+    # the Kotlin framework with Bazel in the pre-action. Uses the build-ios cache, without saving.
+    bazel-package-alone:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.run-package-alone != 'false' }}
+        runs-on: macos-26
+        timeout-minutes: 60
+
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --color=yes --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+                        build --experimental_disk_cache_gc_max_size=4G
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-build-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-build-ios-
+
+            -   name: 📦 Build the Discover package alone
+                run: ./scripts/ci/build-package-alone.sh ios/Packages/Discover
 
     bazel-snapshot-test:
         needs: changes

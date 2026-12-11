@@ -7,26 +7,29 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-for arch in ${EXCLUDED_ARCHS:-} x86_64; do
-  ARCHS="${ARCHS//$arch/}"
-done
-ARCHS="$(echo "$ARCHS" | xargs)"
-export ARCHS
-
-if [ -z "${CONFIGURATION:-}" ]; then
-  configuration_dir="$(basename "$TARGET_BUILD_DIR")"
-  export CONFIGURATION="${configuration_dir%"$EFFECTIVE_PLATFORM_NAME"}"
+# The Kotlin targets of the Bazel build are for the arm64 simulator only (_TARGET in bazel/defs.bzl).
+if [ "${PLATFORM_NAME:-iphonesimulator}" != "iphonesimulator" ]; then
+  echo "error: the Bazel build has the Kotlin framework for the arm64 simulator only, not for $PLATFORM_NAME" >&2
+  exit 1
 fi
 
-if [ -z "${SDK_NAME:-}" ]; then
-  sdk_version="$(xcrun --sdk "$SDKROOT" --show-sdk-version)"
-  export SDK_NAME="${PLATFORM_NAME}${sdk_version}"
-fi
+# Xcode starts scheme actions without the PATH of the shell.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
-export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
+mode=()
+[ "${CONFIGURATION:-Debug}" = "Release" ] && mode=(-c opt)
 
-./gradlew \
-  :ios-framework:embedAndSignAppleFrameworkForXcode \
-  :core:test-tags:embedAndSignAppleFrameworkForXcode \
-  -Papp.enableIos=true \
-  --console=plain < /dev/null
+mkdir -p "$BUILT_PRODUCTS_DIR"
+targets=(//ios-framework:TvManiac //core/test-tags:TvManiacTestTags)
+bazel build ${mode[@]+"${mode[@]}"} "${targets[@]}" < /dev/null
+
+# Bazel outputs are read-only, so each copy replaces the last one.
+bazel cquery ${mode[@]+"${mode[@]}"} --output=files "set(${targets[*]})" 2>/dev/null |
+  sed -n 's|/Info\.plist$||p' |
+  while read -r framework; do
+    destination="$BUILT_PRODUCTS_DIR/$(basename "$framework")"
+    rm -rf "$destination"
+    cp -R "$framework" "$destination"
+    chmod -R u+w "$destination"
+    echo "Kotlin framework: $destination"
+  done
