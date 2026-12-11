@@ -153,6 +153,7 @@ jobs:
           echo "Added **${{ needs.build.outputs.version }}** build \`${{ needs.build.outputs.build }}\` to the internal TestFlight groups" >> "$GITHUB_STEP_SUMMARY"
 
   report:
+    name: "Post Report"
     needs: [ check, build, deploy-testflight, distribute-testflight ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest

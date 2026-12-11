@@ -72,6 +72,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
+    name: "Post Report"
     needs: [ integration-tests ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest

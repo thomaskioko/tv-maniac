@@ -81,6 +81,7 @@ jobs:
                 run: ./scripts/ci/start-metrics-site.sh
 
     report:
+        name: "Post Report"
         needs: [ measure ]
         if: ${{ always() && github.event_name == 'schedule' }}
         runs-on: ubuntu-latest
