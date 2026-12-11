@@ -32,3 +32,7 @@ internal fun List<StartWatchingShow>.toStartWatchingShowList(): ImmutableList<Di
         )
     }
         .toImmutableList()
+
+// Bazel POC measurement: a Kotlin change.
+@Suppress("unused")
+private fun measurementMarker(): Int = 1
