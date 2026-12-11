@@ -16,5 +16,14 @@
       "download": 5848016,
       "apk": 6875265
     }
+  },
+  {
+    "date": "2026-12-11T15:39:17Z",
+    "commit": "968c2deaa9a7151134ec90a2173396a2e05ab138",
+    "event": "push",
+    "values": {
+      "download": 5848021,
+      "apk": 6875265
+    }
   }
 ]
