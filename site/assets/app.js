@@ -373,8 +373,11 @@ function sortHeader(column) {
   );
 }
 
-function ciPage(files) {
-  const model = ciModel(files.ci, state.range.days, state.job);
+const ciPage = (files) => jobsPage(PAGES.ci, ciModel(files.ci, state.range.days, state.job), 'No CI job times yet.', 'Latest run on main');
+const releasesPage = (files) =>
+  jobsPage(PAGES.releases, ciModel(files.releases, state.range.days, state.job, { allJobs: true }), 'No release runs in this range.', 'Jobs that ran in range');
+
+function jobsPage(page, model, emptyText, tableNote) {
   const selected = model.rows.find((row) => row.name === model.selected);
   const rows = selected
     ? selected.daily.map((d) => ({
@@ -395,10 +398,10 @@ function ciPage(files) {
       }))
     : [];
   return [
-    heading(PAGES.ci.title, PAGES.ci.subtitle),
+    heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
-      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet.')
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, emptyText)
       : [
           h(
             'section',
@@ -422,7 +425,7 @@ function ciPage(files) {
           h(
             'section',
             { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, 'Latest run on main')),
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, tableNote)),
             h(
               'div',
               { class: 'scroll' },
@@ -752,7 +755,7 @@ function metricPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
+const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, releases: releasesPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 

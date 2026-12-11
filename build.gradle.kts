@@ -41,5 +41,15 @@ plugins {
 metrics {
     ci {
         repository.set("thomaskioko/tv-maniac")
+        workflowGroups.put(
+            "releases.json",
+            listOf(
+                "release-android.yml",
+                "release-ios.yml",
+                "beta-release.yml",
+                "weekly-dev-build-android.yml",
+                "weekly-dev-build-ios.yml",
+            ),
+        )
     }
 }
