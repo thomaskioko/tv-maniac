@@ -60,13 +60,11 @@ class FeatureFlagsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, settleSystemSearch: true, testName: "FeatureFlagsScreen_LocalSourceState")
     }
 
-    // Off on the Bazel POC: its liquid-glass image differed on CI run 48649740076 and matched on
-    // the retry (vault bug "Flaky Snapshot Tests").
-    // func test_FeatureFlagsScreen_EmptyState() {
-    //     let view = renderScreen(state: emptyState)
-    //     view.assertSnapshot(layout: .defaultDevice, testName: "FeatureFlagsScreen_EmptyState")
-    //     view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, settleSystemSearch: true, testName: "FeatureFlagsScreen_EmptyState")
-    // }
+    func test_FeatureFlagsScreen_EmptyState() {
+        let view = renderScreen(state: emptyState)
+        view.assertSnapshot(layout: .defaultDevice, testName: "FeatureFlagsScreen_EmptyState")
+        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, settleSystemSearch: true, testName: "FeatureFlagsScreen_EmptyState")
+    }
 
     private func renderScreen(state: FeatureFlagsScreen.State) -> some View {
         FeatureFlagsScreen(
