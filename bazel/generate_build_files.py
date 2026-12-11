@@ -5,7 +5,7 @@ Reads the build/bazel/gradle-model.json files that bazel/export_gradle_model.ini
 starting at the framework modules. With --check, writes nothing and fails when a file would change.
 
     ./gradlew -I bazel/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \\
-      -Dorg.gradle.isolated-projects=false --no-configuration-cache
+      -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache
     python3 bazel/generate_build_files.py [--check]
 """
 
