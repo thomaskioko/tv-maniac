@@ -206,7 +206,7 @@ jobs:
                 env:
                     BUNDLE_TASK: ${{ github.ref == 'refs/heads/main' && ':app:bundleRelease' || '' }}
                 run: |
-                    ./gradlew :app:assembleRelease $BUNDLE_TASK \
+                    ./gradlew :app:assembleRelease ${BUNDLE_TASK:+"$BUNDLE_TASK"} \
                       -Pandroidx.baselineprofile.skipgeneration=true \
                       -Pcompose.enableCompilerMetrics=true \
                       -Pcompose.enableCompilerReports=true \
