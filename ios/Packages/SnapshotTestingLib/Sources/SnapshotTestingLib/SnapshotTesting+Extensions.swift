@@ -167,8 +167,10 @@ public extension View {
         // The per-call `recording` parameter still wins for one-off overrides.
         #if SNAPSHOT_RECORD
             let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
+            let recordRun = true
         #else
             let effectiveRecording = recording
+            let recordRun = false
         #endif
 
         let snapshotDirectory = bazelSnapshotDirectory(file: file)
@@ -183,7 +185,8 @@ public extension View {
                 file: file,
                 testName: liquidGlass ? "\(testName)_glass" : testName
             )
-            if let failure {
+            // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
+            if let failure, !(recordRun && failure.hasPrefix("Record mode is on.")) {
                 XCTFail(failure, file: file, line: line)
             }
         }
