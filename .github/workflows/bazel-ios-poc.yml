@@ -184,6 +184,11 @@ jobs:
                     restore-keys: |
                         bazel-disk-snapshot-test-
 
+            # Started before the boot: next to the boot the server took 33 to 79 s to start, and on
+            # one run more than its 120 s limit, against 2 s alone.
+            -   name: 🌿 Start the Bazel server
+                run: bazel info release
+
             # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on
             # the 3-CPU runner. It boots during the build, so no test waits for it.
             -   name: 📱 Boot the test simulator

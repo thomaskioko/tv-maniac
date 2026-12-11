@@ -14,6 +14,7 @@ STEPS = {
     "Setup Bazel": "restore",
     "Restore the Bazel disk cache": "restore",
     "Save the Bazel disk cache": "save",
+    "Start the Bazel server": "server",
     "Wait for the simulator": "sim-wait",
     "Build": "build",
     "Run Snapshot Tests": "test",
