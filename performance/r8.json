@@ -1,0 +1,19 @@
+[
+  {
+    "date": "2026-12-11T14:26:43Z",
+    "commit": "f1f7dde9ca5684d74b8c5685c07c93ddb1b8eac7",
+    "event": "push",
+    "values": {
+      "classes/shrinking": 95.95,
+      "classes/optimization": 95.38,
+      "classes/obfuscation": 95.83,
+      "fields/shrinking": 98.15,
+      "fields/optimization": 98.15,
+      "fields/obfuscation": 98.15,
+      "methods/shrinking": 99.03,
+      "methods/optimization": 98.87,
+      "methods/obfuscation": 99.1,
+      "classes.dex": 4943860
+    }
+  }
+]
