@@ -245,9 +245,10 @@ jobs:
 
             # One target at a time: the targets share one simulator, and 3 at once made the first
             # test of a bundle hang until the 300 s timeout. Two retries, as in the fastlane lane.
+            # SnapshotTesting writes each image that does not match to SNAPSHOT_ARTIFACTS.
             -   name: 📸 Run Snapshot Tests
                 id: snapshot-tests
-                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
+                run: SNAPSHOT_ARTIFACTS="$PWD/snapshot-failures" bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
 
             -   name: 🗂️ Save the Bazel disk cache
                 if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
@@ -275,6 +276,7 @@ jobs:
                         build-profile.json.gz
                         test-profile.json.gz
                         bazel-testlogs/ios/Packages
+                        snapshot-failures
 
             -   name: 📸 Re-record Snapshots
                 id: record-snapshots

@@ -88,6 +88,6 @@ def swift_package_test(name, package, srcs, deps = [], resources = [], data = []
         runner = "//ios:test_runner",
         deps = [":%s_lib" % name],
         data = data,
-        env_inherit = ["SNAPSHOT_SOURCE_ROOT"],
+        env_inherit = ["SNAPSHOT_SOURCE_ROOT", "SNAPSHOT_ARTIFACTS"],
         visibility = ["//visibility:public"],
     )
