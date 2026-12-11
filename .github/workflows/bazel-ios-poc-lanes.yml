@@ -5,9 +5,10 @@ name: bazel-ios-poc-lanes
 #   release-build             the build of fastlane build_ipa: the app in release mode with dSYMs.
 #   build-times-clean         the ios-scheduled group of build-times.yml.
 #   build-times-incremental   the ios-incremental group of build-times.yml.
-# The Kotlin targets build for the arm64 simulator only, so framework-size and release-build use
-# the simulator, not the device. No job signs, uploads or records on the metrics branch, and no
-# job gets the app keys or the Firebase plist.
+# framework-size measures the device framework, as the Gradle nightly does. release-build builds
+# for the simulator: rules_apple needs a provisioning profile for a device app, and no job gets
+# one. No job signs, uploads or records on the metrics branch, and no job gets the app keys or the
+# Firebase plist.
 on:
     # GitHub starts a workflow that is not on main by hand only after it ran once on a branch:
     # this push run does that, and skips its job.
@@ -75,11 +76,11 @@ jobs:
 
             -   name: 🧱 Link the release framework
                 if: inputs.lane == 'framework-size'
-                run: bazel build -c opt //ios-framework:TvManiac
+                run: bazel build -c opt //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
                 if: inputs.lane == 'framework-size'
-                run: ./scripts/ci/measure-ios-framework-size.sh framework-size.txt bazel-bin/ios-framework/TvManiac/TvManiac.framework/TvManiac "Bazel, release, iosSimulatorArm64"
+                run: ./scripts/ci/measure-ios-framework-size.sh framework-size.txt bazel-bin/ios-framework/TvManiac_ios_arm64/TvManiac.framework/TvManiac "Bazel, release, iosArm64"
 
             -   name: 🧱 Build the app in release mode
                 if: inputs.lane == 'release-build'
