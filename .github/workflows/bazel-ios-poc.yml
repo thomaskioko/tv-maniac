@@ -245,11 +245,9 @@ jobs:
 
             # One target at a time: the targets share one simulator, and 3 at once made the first
             # test of a bundle hang until the 300 s timeout. Two retries, as in the fastlane lane.
-            # Search is left out: its images differ from run to run on CI (vault bug "Search
-            # Snapshots Differ on CI").
             -   name: 📸 Run Snapshot Tests
                 id: snapshot-tests
-                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
+                run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
 
             -   name: 🗂️ Save the Bazel disk cache
                 if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
@@ -281,7 +279,7 @@ jobs:
             -   name: 📸 Re-record Snapshots
                 id: record-snapshots
                 if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/bazel-ios-poc'
-                run: SNAPSHOT_SOURCE_ROOT="$PWD" bazel test --config=record --local_test_jobs=1 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
+                run: SNAPSHOT_SOURCE_ROOT="$PWD" bazel test --config=record --local_test_jobs=1 //ios/Packages:snapshot_tests
 
             -   name: 🔀 Open a pull request with the updated snapshots
                 if: failure() && steps.record-snapshots.outcome == 'success'

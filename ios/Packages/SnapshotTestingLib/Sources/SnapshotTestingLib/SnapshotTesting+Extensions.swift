@@ -80,6 +80,10 @@ private final class SafeAreaWindow: UIWindow {
     }
 }
 
+/// The first settled image of a test process draws the system search field at another size when the
+/// machine is busy, so the first capture is thrown away.
+private var searchFieldWarmedUp = false
+
 private let settleStepSeconds = 0.05
 private let settledFrameCount = 10
 private let minimumSettleSeconds = 1.5
@@ -172,6 +176,11 @@ public extension View {
             let effectiveRecording = recording
             let recordRun = false
         #endif
+
+        if settlesSearchField, !searchFieldWarmedUp {
+            searchFieldWarmedUp = true
+            _ = captureSettledImage(of: viewController(liquidGlass: liquidGlass), config: layout.imageConfig(traits: .init()), traits: .init())
+        }
 
         let snapshotDirectory = bazelSnapshotDirectory(file: file)
         for (name, strategy) in themes {
