@@ -12,6 +12,8 @@ from datetime import datetime
 
 STEPS = {
     "Setup Bazel": "restore",
+    "Restore the Bazel disk cache": "restore",
+    "Save the Bazel disk cache": "save",
     "Wait for the simulator": "sim-wait",
     "Build": "build",
     "Run Snapshot Tests": "test",
@@ -40,7 +42,7 @@ def job_row(job):
             continue
         for name, key in STEPS.items():
             if name in step["name"]:
-                row[key] = minutes(step["startedAt"], step["completedAt"])
+                row[key] = round(row.get(key, 0) + minutes(step["startedAt"], step["completedAt"]), 1)
     log = job_log(job["databaseId"])
     row["critical-path-s"] = re.findall(r"Critical Path: ([\d.]+)s", log)
     row["retried"] = re.findall(r"(//\S+)\s+FLAKY", log)

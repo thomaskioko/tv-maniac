@@ -61,6 +61,9 @@ jobs:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
+        permissions:
+            contents: read
+            actions: write
         timeout-minutes: 60
 
         steps:
@@ -81,15 +84,40 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    disk-cache: build-ios
+                    disk-cache: false
                     cache-save: ${{ github.ref == 'refs/heads/bazel-ios-poc' }}
                     bazelrc: |
                         common --color=yes --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
                         build --experimental_disk_cache_gc_max_size=4G
                         test --test_env=CI
 
+            # Keyed by commit, as the Xcode cache of ci.yml: the setup-bazel disk cache is keyed by
+            # the BUILD files, so a commit that changes only sources would never save a new one.
+            -   name: 🗂️ Restore the Bazel disk cache
+                id: disk-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-build-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-build-ios-
+
             -   name: 🧱 Build iOS App
                 run: bazel build --profile=build-profile.json.gz //ios:tv-maniac //ios:tvmaniacUITests
+
+            -   name: 🗂️ Save the Bazel disk cache
+                if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-build-ios-${{ github.sha }}
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-build-ios- bazel-disk-build-ios-${{ github.sha }}
 
             -   name: 🧭 Run UI Tests
                 if: github.event_name != 'pull_request'
@@ -112,6 +140,9 @@ jobs:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
+        permissions:
+            contents: read
+            actions: write
         timeout-minutes: ${{ github.ref == 'refs/heads/bazel-ios-poc' && 90 || 60 }}
 
         steps:
@@ -134,12 +165,24 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    disk-cache: snapshot-test
+                    disk-cache: false
                     cache-save: ${{ github.ref == 'refs/heads/bazel-ios-poc' }}
                     bazelrc: |
                         common --color=yes --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
                         build --experimental_disk_cache_gc_max_size=4G
                         test --test_env=CI
+
+            # Keyed by commit, as the Xcode cache of ci.yml: the setup-bazel disk cache is keyed by
+            # the BUILD files, so a commit that changes only sources would never save a new one.
+            -   name: 🗂️ Restore the Bazel disk cache
+                id: disk-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-snapshot-test-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-snapshot-test-
 
             # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on
             # the 3-CPU runner. It boots during the build, so no test waits for it.
@@ -161,6 +204,19 @@ jobs:
             -   name: 📸 Run Snapshot Tests
                 id: snapshot-tests
                 run: bazel test --profile=test-profile.json.gz --local_test_jobs=1 --flaky_test_attempts=3 -- //ios/Packages:snapshot_tests -//ios/Packages/Search:SearchTests
+
+            -   name: 🗂️ Save the Bazel disk cache
+                if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-snapshot-test-${{ github.sha }}
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-snapshot-test- bazel-disk-snapshot-test-${{ github.sha }}
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
