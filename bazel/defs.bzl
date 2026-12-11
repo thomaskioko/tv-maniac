@@ -195,8 +195,12 @@ def ios_framework(name, static, bundle_id, kotlinc_opts = [], exports = []):
         bundle_id = bundle_id,
         deps = [":" + _TARGET],
         exports = exports,
-        kotlinc_opts = kotlinc_opts,
-        # -c opt links the release framework (-opt), as Gradle's linkRelease tasks do.
+        # -c opt links the release framework (-opt) with the release arguments of
+        # ios-framework/build.gradle.kts, which the debug model of the generator does not have.
+        kotlinc_opts = select({
+            "//bazel:opt": [o for o in kotlinc_opts if o != "-Xadd-light-debug=enable"] + ["-Xbinary=smallBinary=true"],
+            "//conditions:default": kotlinc_opts,
+        }),
         release = select({"//bazel:opt": True, "//conditions:default": False}),
         visibility = ["//visibility:public"],
     )
