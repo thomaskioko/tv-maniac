@@ -25,7 +25,7 @@ export const PAGES = {
   size: {
     file: 'size.html',
     title: 'App size',
-    subtitle: 'iOS framework, arm64 release, daily',
+    subtitle: 'iOS framework and Android APK, release builds',
     files: ['size.json'],
   },
   ci: {
@@ -65,7 +65,7 @@ const MENU = [
   { label: 'Memory and battery', href: 'play-vitals.html#memory', preview: true, child: true },
   { label: 'Stability', href: 'stability.html', preview: true },
   { label: 'App size', href: 'size.html', page: 'size' },
-  { label: 'Android', href: 'size.html#android', preview: true, child: true },
+  { label: 'Android', href: 'size.html#android', child: true },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
@@ -104,8 +104,11 @@ export const visibleTiles = (tiles, preview) => tiles.filter((t) => preview || !
 const MB = 1e6;
 const FRAMEWORK = 'size/ios-framework.json';
 const MODULES = 'size/ios-modules.json';
+const ANDROID = 'size/android.json';
+const R8 = 'performance/r8.json';
 
 export const formatMB = (bytes) => `${(bytes / MB).toFixed(2)} MB`;
+export const formatScore = (value) => `${value.toFixed(1)}%`;
 export const formatInt = (value) => Math.round(value).toLocaleString('en');
 export const formatPercent = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`;
 export const formatDuration = (seconds) =>
@@ -176,7 +179,19 @@ export function sizeModel(size, days) {
       ? { label: 'Largest module, bridge bytes', value: largest.name, change: largest.change, changeText: formatMB(largest.value), tone: 'flat', points: [], compact: true, empty: false }
       : { label: 'Largest module, bridge bytes', value: '–', change: 0, changeText: '–', tone: 'flat', points: [], empty: true },
   ];
-  return { chart, tiles, modules: ranked };
+  const android = size.series[ANDROID] ?? {};
+  const r8 = size.series[R8] ?? {};
+  const download = metricPoints(android, 'download', days, until);
+  const apk = metricPoints(android, 'apk', days, until);
+  const apkByKey = new Map(apk.map((p) => [runKey(p), p.value]));
+  const androidTiles = [
+    tile('Download size', download, formatMB),
+    tile('APK size', apk, formatMB),
+    tile('First DEX file', metricPoints(r8, 'classes.dex', days, until), formatMB),
+    tile('R8 class optimization', metricPoints(r8, 'classes/optimization', days, until), formatScore, { lowerIsBetter: false }),
+  ];
+  const androidChart = download.map((p) => ({ date: p.date, commit: p.commit, download: p.value, apk: apkByKey.get(runKey(p)) ?? null }));
+  return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
 export function ciModel(ci, days, selectedName) {
@@ -336,7 +351,11 @@ export function overviewModel(files, days, preview = false) {
       }),
     );
   const groups = [
-    { name: 'App size', href: 'size.html', tiles: size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html' })) },
+    { name: 'App size', href: 'size.html', tiles: [
+        ...size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html' })),
+        { ...size.android.tiles[0], label: 'Android download', href: 'size.html#android' },
+      ],
+    },
     { name: 'CI', href: 'ci.html', tiles: ciTiles },
   ]
     .map((group) => ({ ...group, tiles: visibleTiles(group.tiles, preview) }))

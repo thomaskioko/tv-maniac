@@ -42,13 +42,13 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'CI', 'Build times']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {
   const groups = navGroups(false, 'metric');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
-  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', []]]);
+  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', ['Android']]]);
   assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
 });
 
@@ -170,7 +170,34 @@ test('should hide a tile with no data given no preview flag and show it given th
   assert.equal(visibleTiles(tiles, true).length, 4);
   const overview = (preview) => overviewModel({ overview: { generated: size.generated }, size: partial, ci: emptyFiles.ci }, 84, preview).groups[0].tiles;
   assert.deepEqual(overview(false).map((t) => t.label), ['iOS framework', '__text section']);
-  assert.equal(overview(true).length, 3);
+  assert.equal(overview(true).length, 4);
+});
+
+const android = {
+  generated: size.generated,
+  series: {
+    'size/android.json': { download: points([5.8e6, 6e6]), apk: points([6.8e6, 7e6]) },
+    'performance/r8.json': { 'classes.dex': points([4.7e6, 4e6]), 'classes/optimization': points([95.4, 98.5]) },
+  },
+};
+
+test('should give the Android sizes and the R8 score given an Android size file and an R8 file', () => {
+  const tiles = sizeModel(android, 84).android.tiles;
+  assert.deepEqual(tiles.map((t) => [t.label, t.value, t.tone]), [
+    ['Download size', '6.00 MB', 'worse'],
+    ['APK size', '7.00 MB', 'worse'],
+    ['First DEX file', '4.00 MB', 'better'],
+    ['R8 class optimization', '98.5%', 'better'],
+  ]);
+});
+
+test('should chart the download size with the APK size of the same run given an Android size file', () => {
+  assert.deepEqual(sizeModel(android, 84).android.chart.at(-1), { date: '2026-12-02', commit: 'c1', download: 6e6, apk: 7e6 });
+});
+
+test('should link the Android download tile on the overview given an Android size file', () => {
+  const tiles = overviewModel({ overview: { generated: size.generated }, size: android, ci: emptyFiles.ci }, 84).groups[0].tiles;
+  assert.deepEqual(tiles.map((t) => [t.label, t.href]), [['Android download', 'size.html#android']]);
 });
 
 test('should link a menu entry only when its page exists given the preview flag', () => {
