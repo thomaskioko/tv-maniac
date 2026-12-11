@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
+import { PAGES, menuLinks, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -45,7 +45,7 @@ const views = {
   },
   metric: (files, days) => {
     for (const metric of METRICS) {
-      for (const journey of metric.journeys ?? [null]) clean(`metric ${metric.id} ${journey?.id}`, metricModel(files.benchmarks, days, metric.id, journey?.id, true));
+      for (const journey of metric.journeys ?? [null]) clean(`metric ${metric.id} ${journey?.id}`, metricModel(files.benchmarks, days, metric.id, journey?.id));
     }
     return metricModel(files.benchmarks, days, null, null);
   },
@@ -91,11 +91,8 @@ if (ci) {
   if (stale.length) fail(`ci page drops jobs of the latest run: ${stale.map((j) => j.name).join(', ')}`);
 }
 
-const labels = (preview) => visibleMenu(preview).map((item) => item.label);
-for (const label of ['Play vitals', 'Stability']) {
-  if (labels(false).includes(label)) fail(`${label} shows without ?preview=1`);
-  if (!labels(true).includes(label)) fail(`${label} does not show with ?preview=1`);
-}
+const pageFiles = new Set(Object.values(PAGES).map((page) => page.file));
+for (const href of menuLinks()) if (!pageFiles.has(href.split('#')[0])) fail(`the menu links to ${href}, which is no page`);
 
 for (const file of ['app.js', 'series.js', 'models.js']) {
   try {

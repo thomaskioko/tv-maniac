@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visibleMenu, navGroups, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
+import { menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -40,35 +40,24 @@ const size = {
   },
 };
 
-test('should hide Play vitals and Stability given no preview flag', () => {
-  const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Releases', 'Build times']);
+test('should list the menu in order given the menu', () => {
+  const labels = navGroups('overview').flatMap((g) => g.items.flatMap((i) => [i.label, ...i.children.map((c) => c.label)]));
+  assert.deepEqual(labels, ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Releases', 'Build times']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {
-  const groups = navGroups(false, 'metric');
+  const groups = navGroups('metric');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
   assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['Android size', []], ['iOS size', []]]);
   assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
 });
 
 test('should mark App performance active given the iOS size page', () => {
-  assert.deepEqual(navGroups(false, 'iosSize').map((g) => g.active), [false, true, false]);
+  assert.deepEqual(navGroups('iosSize').map((g) => g.active), [false, true, false]);
 });
 
 test('should mark Build and CI active given the CI page', () => {
-  assert.deepEqual(navGroups(false, 'ci').map((g) => g.active), [false, false, true]);
-});
-
-test('should nest the Play vitals groups given the preview flag', () => {
-  const vitals = navGroups(true, 'overview')[1].items.find((i) => i.label === 'Play vitals');
-  assert.deepEqual(vitals.children.map((c) => c.label), ['Loading', 'Rendering', 'Memory and battery']);
-});
-
-test('should show Play vitals and Stability given the preview flag', () => {
-  const labels = visibleMenu(true).map((item) => item.label);
-  assert.ok(labels.includes('Play vitals'));
-  assert.ok(labels.includes('Stability'));
+  assert.deepEqual(navGroups('ci').map((g) => g.active), [false, false, true]);
 });
 
 test('should list only the jobs of the latest run given a ci file with a removed job', () => {
@@ -187,7 +176,7 @@ test('should hide a tile with no data given no preview flag and show it given th
 const android = {
   generated: size.generated,
   series: {
-    'size/android.json': { download: points([5.8e6, 6e6]), apk: points([6.8e6, 7e6]) },
+    'size/android.json': { download: points([5.8e6, 6e6]), apk: points([6.8e6, 7e6]), aab: points([9e6, 9.9e6]) },
     'performance/r8.json': { 'classes.dex': points([4.7e6, 4e6]), 'classes/optimization': points([95.4, 98.5]) },
   },
 };
@@ -197,6 +186,7 @@ test('should give the Android sizes and the R8 score given an Android size file 
   assert.deepEqual(tiles.map((t) => [t.label, t.value, t.tone]), [
     ['Download size', '6.00 MB', 'worse'],
     ['APK size', '7.00 MB', 'worse'],
+    ['AAB size', '9.90 MB', 'worse'],
     ['First DEX file', '4.00 MB', 'better'],
     ['R8 class optimization', '98.5%', 'better'],
   ]);
@@ -211,15 +201,9 @@ test('should link the Android download tile on the overview given an Android siz
   assert.deepEqual(tiles.map((t) => [t.label, t.href]), [['Download size', 'android-size.html']]);
 });
 
-test('should link a menu entry only when its page exists given the preview flag', () => {
-  const linked = Object.fromEntries(visibleMenu(true).filter((item) => item.label).map((item) => [item.label, item.linked]));
-  assert.equal(linked['Overview'], true);
-  assert.equal(linked['Android size'], true);
-  assert.equal(linked['iOS size'], true);
-  assert.equal(linked['Play vitals'], false);
-  assert.equal(linked['Build times'], true);
-  assert.equal(linked['Benchmarks'], true);
-  assert.equal(linked['Android metrics'], true);
+test('should link every menu entry to a page given the menu', () => {
+  const files = new Set(Object.values(PAGES).map((page) => page.file));
+  assert.deepEqual(menuLinks().filter((href) => !files.has(href)), []);
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
@@ -477,18 +461,6 @@ test('should list the runs newest first with their change given a journey and a 
 test('should open cold start given no metric and no journey in the link', () => {
   const model = metricModel(benchmarks, 364, null, null);
   assert.deepEqual([model.metric.id, model.journey.id, model.journeys.map((j) => j.id)], ['startup', 'cold', ['cold', 'warm', 'hot', 'cold-no-profile']]);
-});
-
-test('should hide the Play vitals metrics given no preview flag', () => {
-  const labels = (preview) => metricModel(benchmarks, 28, null, null, preview).menu.flatMap((group) => group.items.map((item) => item.label));
-  assert.equal(labels(false).includes('Slow cold start'), false);
-  assert.equal(labels(true).includes('Slow cold start'), true);
-  assert.equal(metricModel(benchmarks, 28, 'slow-cold-start', null, false).metric.id, 'startup');
-});
-
-test('should give an empty Play vitals metric given the preview flag', () => {
-  const model = metricModel(benchmarks, 28, 'slow-cold-start', null, true);
-  assert.deepEqual([model.metric.label, model.journey, model.empty], ['Slow cold start', null, true]);
 });
 
 test('should give every benchmark metric a category and a description given the metric list', () => {

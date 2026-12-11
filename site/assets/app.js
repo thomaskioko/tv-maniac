@@ -681,7 +681,7 @@ function benchmarksPage(files) {
 }
 
 function metricPage(files) {
-  const model = metricModel(files.benchmarks, state.range.days, state.metric, state.journey, preview);
+  const model = metricModel(files.benchmarks, state.range.days, state.metric, state.journey);
   const select = (metric, journey) => {
     state.metric = metric;
     state.journey = journey;
@@ -787,12 +787,10 @@ paintThemeButton();
 function shell(content) {
   const entry = (item) => {
     const kids = [item.icon ? svgIcon(NAV_ICONS[item.icon]) : null, item.label];
-    return item.linked
-      ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, kids)
-      : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, kids);
+    return h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, kids);
   };
   const block = (item) => (item.children.length ? h('div', { class: 'nav-card' }, entry(item), item.children.map(entry)) : entry(item));
-  const items = navGroups(preview, pageKey).map((group) =>
+  const items = navGroups(pageKey).map((group) =>
     group.section
       ? h(
           'div',

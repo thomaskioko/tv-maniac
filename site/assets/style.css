@@ -40,17 +40,16 @@ h1, h2 { margin: 0; }
 
 .layout { display: flex; flex-wrap: wrap; }
 .nav { flex: 1 1 220px; max-width: 256px; padding: 12px; box-sizing: border-box; }
-.nav a, .nav .nav-label { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 20px; color: var(--ink); font-size: 14px; text-decoration: none; }
-.nav .nav-label { color: var(--soft); }
+.nav a { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 20px; color: var(--ink); font-size: 14px; text-decoration: none; }
 .nav a:hover { background: var(--hover); }
-.nav a.child, .nav .nav-label.child { padding-left: 28px; color: var(--soft); }
+.nav a.child { padding-left: 28px; color: var(--soft); }
 .nav a[aria-current="page"] { background: var(--accentSoft); color: var(--onAccentSoft); font-weight: 500; }
 .nav-section { margin-top: 8px; padding: 6px; border-radius: 24px; background: var(--section); }
 .nav-section.active { background: var(--sectionActive); }
 .nav-section-head { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
 .nav-section.active .nav-section-head { color: var(--onAccentSoft); }
-.nav-section > a, .nav-section > .nav-label, .nav-card { margin-top: 4px; }
-.nav-section > a, .nav-section > .nav-label { background: var(--surface); }
+.nav-section > a, .nav-card { margin-top: 4px; }
+.nav-section > a { background: var(--surface); }
 .nav-section > a[aria-current="page"] { background: var(--accentSoft); }
 .nav-card { background: var(--surface); border-radius: 20px; padding: 4px; }
 .nav svg { flex: none; }
@@ -66,7 +65,7 @@ main { flex: 999 1 640px; min-width: 0; padding: 24px 32px 64px; box-sizing: bor
 .tabs { width: fit-content; max-width: 100%; overflow-x: auto; margin-top: 20px; }
 .tabs .seg { white-space: nowrap; }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 24px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-top: 24px; }
 .tile { padding: 16px 20px; color: var(--ink); }
 .tile .value { font-size: 28px; line-height: 36px; margin-top: 8px; overflow-wrap: anywhere; }
 .tile .value.compact { font-size: 20px; line-height: 36px; }
