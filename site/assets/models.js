@@ -25,7 +25,7 @@ export const PAGES = {
   size: {
     file: 'size.html',
     title: 'App size',
-    subtitle: 'iOS framework and Android APK, release builds',
+    subtitle: 'Android APK and iOS framework, release builds',
     files: ['size.json'],
   },
   ci: {
@@ -66,6 +66,7 @@ const MENU = [
   { label: 'Stability', href: 'stability.html', preview: true },
   { label: 'App size', href: 'size.html', page: 'size' },
   { label: 'Android', href: 'size.html#android', child: true },
+  { label: 'iOS', href: 'size.html#ios', child: true },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
@@ -352,8 +353,8 @@ export function overviewModel(files, days, preview = false) {
     );
   const groups = [
     { name: 'App size', href: 'size.html', tiles: [
-        ...size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html' })),
         { ...size.android.tiles[0], label: 'Android download', href: 'size.html#android' },
+        ...size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html#ios' })),
       ],
     },
     { name: 'CI', href: 'ci.html', tiles: ciTiles },

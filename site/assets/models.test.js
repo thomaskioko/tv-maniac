@@ -42,13 +42,13 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'iOS', 'CI', 'Build times']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {
   const groups = navGroups(false, 'metric');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
-  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', ['Android']]]);
+  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', ['Android', 'iOS']]]);
   assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
 });
 
