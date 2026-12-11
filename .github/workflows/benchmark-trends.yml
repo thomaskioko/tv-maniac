@@ -105,9 +105,8 @@ jobs:
 
       - name: Summarize the results
         run: |
-          files=$(find benchmark-results -name '*-benchmarkData.json' | sort)
-          python3 scripts/performance/summarize.py $files >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/performance/summarize.py --csv $files > benchmark-results.csv
+          find benchmark-results -name '*-benchmarkData.json' -print0 | sort -z | xargs -0 python3 scripts/performance/summarize.py >> "$GITHUB_STEP_SUMMARY"
+          find benchmark-results -name '*-benchmarkData.json' -print0 | sort -z | xargs -0 python3 scripts/performance/summarize.py --csv > benchmark-results.csv
 
       - name: Read the last recorded run
         run: |
