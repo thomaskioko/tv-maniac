@@ -219,6 +219,12 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/record-r8-scores.sh
 
+            -   name: Record the Android app size on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-android-size.sh
+
             -   name: Upload Compose Compiler Metrics
                 if: ${{ !cancelled() }}
                 uses: actions/upload-artifact@v7
