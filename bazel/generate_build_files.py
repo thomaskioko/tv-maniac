@@ -29,7 +29,7 @@ LINK_ARGS = ["-Xexport-kdoc", "-Xadd-light-debug=enable"]
 # Libraries the Kotlin/Native distribution brings, which the compiler adds itself.
 DISTRIBUTION = {"org.jetbrains.kotlin:kotlin-stdlib"}
 # Kotlin/Native target platforms the Maven lock resolves.
-PLATFORMS = ["ios_simulator_arm64"]
+PLATFORMS = ["ios_simulator_arm64", "ios_arm64"]
 
 
 def target_name(coordinate):
