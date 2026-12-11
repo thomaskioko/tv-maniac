@@ -32,3 +32,7 @@ internal fun List<StartWatchingShow>.toStartWatchingShowList(): ImmutableList<Di
         )
     }
         .toImmutableList()
+
+// Bazel POC, Phase 5: a private change in a leaf Kotlin module.
+@Suppress("unused")
+private fun phase5Marker(): Int = 1
