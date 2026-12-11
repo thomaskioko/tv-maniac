@@ -26,21 +26,6 @@
 
 -renamesourcefileattribute SourceFile
 
-# --- Metro DI ---
-# Keep Metro annotations and annotated members
--keep @dev.zacsweers.metro.* class *
--keepclassmembers class * {
-    @dev.zacsweers.metro.Inject <init>(...);
-    @dev.zacsweers.metro.Provides <methods>;
-    @dev.zacsweers.metro.AssistedInject <init>(...);
-}
-
-# Keep Metro generated code (Factories, Contributions, and Implementations)
--keep class *.*Metro* { *; }
--keep class *Impl { *; }
--keep class *FactoryImpl { *; }
--keep class *BindingContainer { *; }
-
 # --- Firebase Crashlytics ---
 -keepattributes SourceFile,LineNumberTable
 -keep public class * extends java.lang.Exception
