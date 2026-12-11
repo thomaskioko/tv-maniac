@@ -177,6 +177,9 @@ jobs:
 
     build-android:
         runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            issues: write
         env:
             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -208,6 +211,19 @@ jobs:
                       -Pcompose.enableCompilerMetrics=true \
                       -Pcompose.enableCompilerReports=true \
                       -Papp.debugOnly=false
+
+            -   name: Record the R8 scores on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/record-r8-scores.sh
+
+            -   name: Record the Android app size on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-android-size.sh
 
             -   name: Upload Compose Compiler Metrics
                 if: ${{ !cancelled() }}
