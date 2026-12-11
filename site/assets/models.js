@@ -34,6 +34,12 @@ export const PAGES = {
     subtitle: 'ci.yml jobs on main',
     files: ['ci.json'],
   },
+  releases: {
+    file: 'releases.html',
+    title: 'Releases',
+    subtitle: 'Release and weekly dev build jobs',
+    files: ['releases.json'],
+  },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
@@ -69,6 +75,7 @@ const MENU = [
   { label: 'iOS', href: 'size.html#ios', child: true },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
+  { label: 'Releases', href: 'releases.html', page: 'releases' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
 ];
 
@@ -195,9 +202,10 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
-export function ciModel(ci, days, selectedName) {
+export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
-  const rows = latestRunJobs(ci)
+  const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
+  const rows = jobs
     .map((job) => {
       const attempts = cutRange(job.attempts, days, until);
       const rolling = rollingByKey(dailyStats(job.attempts).map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
@@ -225,7 +233,7 @@ export function ciModel(ci, days, selectedName) {
       points: [],
       empty: successRate === null,
     },
-    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
+    { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
   return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
 }

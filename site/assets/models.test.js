@@ -42,7 +42,7 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'iOS', 'CI', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'iOS', 'CI', 'Releases', 'Build times']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {
@@ -70,6 +70,13 @@ test('should show Play vitals and Stability given the preview flag', () => {
 test('should list only the jobs of the latest run given a ci file with a removed job', () => {
   const model = ciModel(ci, 84, null);
   assert.deepEqual(model.rows.map((row) => row.name).sort(), ['lint', 'spotless']);
+});
+
+test('should list the jobs of every workflow that ran in range given all jobs', () => {
+  const model = ciModel(ci, 28, null, { allJobs: true });
+  assert.deepEqual(model.rows.map((row) => row.name).sort(), ['lint', 'removed-job', 'spotless']);
+  assert.equal(model.tiles[3].label, 'Runs');
+  assert.deepEqual(ciModel(ci, 7, null, { allJobs: true }).rows.map((row) => row.name).sort(), ['lint', 'spotless']);
 });
 
 test('should chart the job with the longest median given no selection', () => {

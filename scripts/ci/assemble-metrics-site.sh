@@ -8,8 +8,8 @@ mkdir -p "$site/data"
 cp -R site/. "$site/"
 cp "$data"/*.json "$site/data/"
 
-for file in index.html size.html ci.html build-times.html benchmarks.html metric.html assets/app.js assets/series.js assets/models.js assets/style.css \
-  data/overview.json data/size.json data/benchmarks.json data/build-times.json data/ci.json data/scheduled-runs.json; do
+for file in index.html size.html ci.html releases.html build-times.html benchmarks.html metric.html assets/app.js assets/series.js assets/models.js assets/style.css \
+  data/overview.json data/size.json data/benchmarks.json data/build-times.json data/ci.json data/releases.json data/scheduled-runs.json; do
   if [ ! -s "$site/$file" ]; then
     echo "::error title=Site incomplete::$site/$file is missing or empty, not deploying."
     exit 1

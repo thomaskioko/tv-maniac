@@ -53,6 +53,11 @@ const views = {
     for (const row of first.rows) clean(`ci ${row.name}`, ciModel(files.ci, days, row.name));
     return first;
   },
+  releases: (files, days) => {
+    const first = ciModel(files.releases, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`releases ${row.name}`, ciModel(files.releases, days, row.name, { allJobs: true }));
+    return first;
+  },
 };
 
 for (const [key, page] of Object.entries(PAGES)) {
