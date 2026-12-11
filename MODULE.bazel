@@ -12,7 +12,6 @@ git_override(
         "//bazel:rules_kmp_cached_library_path.patch",
         "//bazel:rules_kmp_export_every_klib.patch",
         "//bazel:rules_kmp_macos_compiler_jar.patch",
-        "//bazel:rules_kmp_link_heap.patch",
     ],
     remote = "https://github.com/voize-gmbh/rules_kmp.git",
 )
