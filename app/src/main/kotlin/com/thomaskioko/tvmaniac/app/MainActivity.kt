@@ -158,3 +158,5 @@ private val lightScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
  * https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:activity/activity/src/main/java/androidx/activity/EdgeToEdge.kt;l=40-44;drc=27e7d52e8604a080133e8b842db10c89b4482598
  */
 private val darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+// Bazel POC, Phase 5: an Android-only change, which skips both iOS jobs.
