@@ -76,7 +76,10 @@ public struct ToastModifier: ViewModifier {
         dragOffsetY = 0
         Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .light)
 
-        if let duration = toast.duration, duration > 0 {
+        // A busy UI test runner can take longer than the duration to check the toast. Only a UI test
+        // sets this variable, as in CarouselView.
+        let isRunningUITests = ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
+        if let duration = toast.duration, duration > 0, !isRunningUITests {
             workItem?.cancel()
 
             let task = DispatchWorkItem {
