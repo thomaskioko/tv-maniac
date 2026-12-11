@@ -176,7 +176,7 @@ def ios_klib(
     )
 
 def ios_framework(name, static, bundle_id, kotlinc_opts = [], exports = []):
-    """The framework `name` of the module in this package, as Gradle links its debug framework.
+    """The framework `name` of the module in this package, as Gradle links its debug framework (release with -c opt).
 
     Args:
       name: The framework's base name.
@@ -196,5 +196,7 @@ def ios_framework(name, static, bundle_id, kotlinc_opts = [], exports = []):
         deps = [":" + _TARGET],
         exports = exports,
         kotlinc_opts = kotlinc_opts,
+        # -c opt links the release framework (-opt), as Gradle's linkRelease tasks do.
+        release = select({"//bazel:opt": True, "//conditions:default": False}),
         visibility = ["//visibility:public"],
     )

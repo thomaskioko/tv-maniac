@@ -1,0 +1,102 @@
+name: bazel-ios-poc-lanes
+
+# The other iOS lanes of main, built with Bazel only, and started by hand:
+#   framework-size            ios-binary-size.yml: the size of the release Kotlin framework.
+#   release-build             the build of fastlane build_ipa: the app in release mode with dSYMs.
+#   build-times-clean         the ios-scheduled group of build-times.yml.
+#   build-times-incremental   the ios-incremental group of build-times.yml.
+# The Kotlin targets build for the arm64 simulator only, so framework-size and release-build use
+# the simulator, not the device. No job signs, uploads or records on the metrics branch, and no
+# job gets the app keys or the Firebase plist.
+on:
+    workflow_dispatch:
+        inputs:
+            lane:
+                description: The lane to run
+                type: choice
+                options: [ framework-size, release-build, build-times-clean, build-times-incremental ]
+
+concurrency:
+    group: bazel-ios-poc-lanes-${{ inputs.lane }}
+
+permissions:
+    contents: read
+
+env:
+    XCODE_VERSION: 26.5
+
+jobs:
+    lane:
+        name: ${{ inputs.lane }}
+        runs-on: macos-26
+        timeout-minutes: 180
+
+        steps:
+            # Runners of the same image differ in speed: this tells a slow runner from a slow build.
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --color=yes --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+                        build --experimental_disk_cache_gc_max_size=4G
+
+            # The cache of the build-ios job of bazel-ios-poc.yml. A clean build measures without it.
+            # Release mode reuses only its tools, which build in the same mode either way.
+            -   name: 🗂️ Restore the Bazel disk cache
+                if: inputs.lane != 'build-times-clean'
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-build-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-build-ios-
+
+            -   name: 🧱 Link the release framework
+                if: inputs.lane == 'framework-size'
+                run: bazel build -c opt //ios-framework:TvManiac
+
+            -   name: 📏 Measure framework size
+                if: inputs.lane == 'framework-size'
+                run: ./scripts/ci/measure-ios-framework-size.sh framework-size.txt bazel-bin/ios-framework/TvManiac/TvManiac.framework/TvManiac "Bazel, release, iosSimulatorArm64"
+
+            -   name: 🧱 Build the app in release mode
+                if: inputs.lane == 'release-build'
+                run: bazel build -c opt --apple_generate_dsym --output_groups=+dsyms --profile=build-profile.json.gz //ios:tv-maniac
+
+            -   name: 📏 Measure the app
+                if: inputs.lane == 'release-build'
+                run: ./scripts/ci/bazel-release-build-report.sh release-build.txt
+
+            -   name: ⏱️ Measure build times
+                if: startsWith(inputs.lane, 'build-times')
+                env:
+                    GROUP: ${{ inputs.lane == 'build-times-clean' && 'ios-scheduled' || 'ios-incremental' }}
+                run: ./scripts/ci/measure-bazel-build-times.sh bazel-build-times.csv
+
+            -   name: Upload results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: bazel-${{ inputs.lane }}
+                    if-no-files-found: ignore
+                    path: |
+                        framework-size.txt
+                        release-build.txt
+                        build-profile.json.gz
+                        bazel-build-times.csv

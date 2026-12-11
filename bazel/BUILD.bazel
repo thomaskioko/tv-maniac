@@ -2,6 +2,11 @@ load("@rules_kmp//kotlin:defs.bzl", "kmp_compiler_plugin")
 
 exports_files(["rules_kmp_kotlin_2_5_0.patch"])
 
+config_setting(
+    name = "opt",
+    values = {"compilation_mode": "opt"},
+)
+
 # Metro with the options its Gradle plugin passes to compileKotlinIosSimulatorArm64 of ios-framework.
 kmp_compiler_plugin(
     name = "metro",
