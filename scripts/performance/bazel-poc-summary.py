@@ -60,6 +60,8 @@ def main(run_list):
         scenario, _, run_id = parts
         jobs = json.loads(subprocess.check_output(["gh", "run", "view", run_id, "--json", "jobs"]))["jobs"]
         for job in jobs:
+            if job["conclusion"] == "skipped":
+                continue
             if job["status"] != "completed":
                 print(scenario, run_id, job["name"], "running")
                 continue
