@@ -1,0 +1,13 @@
+--- a/kotlin/private/native.bzl
++++ b/kotlin/private/native.bzl
+@@ -193,7 +193,9 @@
+
+ # Linking a large app framework needs more heap than the compile workers have. Each link runs in
+ # its own JVM, which also returns the memory when done.
+-_LINK_HEAP = "10g"
++# 4 GB is enough for the TvManiac framework, which peaks at 4.0 GB of memory with it against 5.5 GB
++# with 10 GB. The CI runner has 7 GB in all.
++_LINK_HEAP = "4g"
+
+ def _link_resources(_os, _inputs_size):
+     # Above half of Bazel's default memory budget on 32 GB machines: one link at a time.
