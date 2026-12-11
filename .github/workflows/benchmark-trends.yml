@@ -6,22 +6,15 @@ on:
   workflow_dispatch:
 
 jobs:
-  benchmarks:
-    name: "Run Benchmarks"
+  startup:
+    name: "Startup"
     runs-on: ubuntu-latest
-
-    concurrency:
-      group: metrics
-      cancel-in-progress: false
-      queue: max
-
-    permissions:
-      contents: write
-      actions: write
-
     timeout-minutes: 90
 
-    steps:
+    env:
+      BENCHMARK: StartupBenchmarks
+
+    steps: &benchmark-steps
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -44,35 +37,82 @@ jobs:
         run: ./gradlew cleanManagedDevices
 
       - name: Run the benchmarks
-        id: run
-        continue-on-error: true
         run: ./gradlew :benchmark:pixel6Api34BenchmarkReleaseAndroidTest
           -Papp.debugOnly=false
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=macrobenchmark
-          -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+          -Pandroid.testoptions.manageddevices.emulator.gpu="software"
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
+          -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
+          -Pandroid.testInstrumentationRunnerArguments.class=com.thomaskioko.tvmaniac.benchmark.benchmark.${{ env.BENCHMARK }}
 
       - name: Upload the results and test reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: benchmark-results
+          name: benchmark-results-${{ env.BENCHMARK }}
           path: |
             benchmark/build/outputs/managed_device_android_test_additional_output
             benchmark/build/reports/androidTests
             benchmark/build/outputs/androidTest-results
           retention-days: 14
 
+  journeys:
+    name: "${{ matrix.benchmark }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        benchmark:
+          - DiscoverScrollBenchmark
+          - ShowDetailsBenchmark
+          - SearchBenchmark
+          - UpNextBenchmark
+          - MyShowsBenchmark
+          - ProfileBenchmark
+
+    env:
+      BENCHMARK: ${{ matrix.benchmark }}
+
+    steps: *benchmark-steps
+
+  record:
+    name: "Record the results"
+    needs: [ startup, journeys ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    concurrency:
+      group: metrics
+      cancel-in-progress: false
+      queue: max
+
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download the results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: benchmark-results-*
+          path: benchmark-results
+
       - name: Summarize the results
         run: |
-          python3 scripts/performance/summarize.py >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/performance/summarize.py --csv > benchmark-results.csv
+          files=$(find benchmark-results -name '*-benchmarkData.json' | sort)
+          python3 scripts/performance/summarize.py $files >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/performance/summarize.py --csv $files > benchmark-results.csv
 
-      - name: Check the number of results
+      - name: Read the last recorded run
         run: |
           git fetch --depth=1 origin metrics:refs/remotes/origin/metrics || true
           git show origin/metrics:performance/benchmarks.json > last-benchmarks.json 2>/dev/null || true
-          ./scripts/ci/check-benchmark-count.sh benchmark-results.csv last-benchmarks.json
 
       - name: Record the results on the metrics branch
         id: record
@@ -87,14 +127,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/ci/start-metrics-site.sh
 
+      - name: Check the number of results
+        run: ./scripts/ci/check-benchmark-count.sh benchmark-results.csv last-benchmarks.json
+
       - name: Fail when a benchmark failed
-        if: ${{ steps.run.outcome == 'failure' }}
+        if: ${{ always() && (needs.startup.result != 'success' || needs.journeys.result != 'success') }}
         run: |
           echo "::error::At least one benchmark failed. The results of the others are recorded."
           exit 1
 
   report:
-    needs: [ benchmarks ]
+    name: "Post Report"
+    needs: [ record ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
