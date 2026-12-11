@@ -40,3 +40,10 @@ public struct DiscoverTab: View {
         .screenTag(DiscoverTestTags.shared.SCREEN_TEST_TAG)
     }
 }
+
+/// Bazel POC measurement: a Swift-only change.
+extension DiscoverTab {
+    func phase4Marker() -> Int {
+        1
+    }
+}
