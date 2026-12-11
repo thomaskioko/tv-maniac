@@ -280,12 +280,11 @@ function overviewPage(files) {
   ];
 }
 
-function sizePage(files) {
+function androidSizePage(files) {
   const model = sizeModel(files.size, state.range.days);
-  const rows = model.chart;
   return [
-    heading(PAGES.size.title, PAGES.size.subtitle),
-    h('div', { class: 'tiles', id: 'android' }, visibleTiles(model.android.tiles, preview).map(tileCard)),
+    heading(PAGES.androidSize.title, PAGES.androidSize.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.android.tiles, preview).map(tileCard)),
     h(
       'section',
       { class: 'card panel chart' },
@@ -300,7 +299,15 @@ function sizePage(files) {
         label: 'Android app size over time',
       }),
     ),
-    h('div', { class: 'tiles', id: 'ios' }, visibleTiles(model.tiles, preview).map(tileCard)),
+  ];
+}
+
+function iosSizePage(files) {
+  const model = sizeModel(files.size, state.range.days);
+  const rows = model.chart;
+  return [
+    heading(PAGES.iosSize.title, PAGES.iosSize.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     h(
       'section',
       { class: 'card panel chart' },
@@ -755,7 +762,7 @@ function metricPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage, releases: releasesPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
+const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: releasesPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 

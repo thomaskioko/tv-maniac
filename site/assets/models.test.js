@@ -42,14 +42,18 @@ const size = {
 
 test('should hide Play vitals and Stability given no preview flag', () => {
   const labels = visibleMenu(false).map((item) => item.label);
-  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'App size', 'Android', 'iOS', 'CI', 'Releases', 'Build times']);
+  assert.deepEqual(labels.filter(Boolean), ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Releases', 'Build times']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {
   const groups = navGroups(false, 'metric');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
-  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['App size', ['Android', 'iOS']]]);
+  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['Android size', []], ['iOS size', []]]);
   assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
+});
+
+test('should mark App performance active given the iOS size page', () => {
+  assert.deepEqual(navGroups(false, 'iosSize').map((g) => g.active), [false, true, false]);
 });
 
 test('should mark Build and CI active given the CI page', () => {
@@ -117,7 +121,7 @@ test('should name the largest attributed module given a size file', () => {
 
 test('should list a worse number on the overview given a size that grew by 5 percent or more', () => {
   const model = overviewModel({ overview: { generated: size.generated }, size, ci }, 84);
-  assert.ok(model.attention.some((row) => row.label === 'iOS framework'));
+  assert.ok(model.attention.some((row) => row.label === 'Framework binary' && row.group === 'iOS size'));
 });
 
 const emptyFiles = { overview: { generated: size.generated }, size: { generated: size.generated, series: {} }, ci: { generated: size.generated, jobs: [] } };
@@ -145,8 +149,8 @@ test('should give the success rate and run count of every attempt in the range g
 
 test('should label the overview tiles in order given a size file and a ci file', () => {
   const groups = overviewModel({ overview: { generated: size.generated }, size, ci }, 84).groups;
-  assert.deepEqual(groups.map((g) => g.name), ['App size', 'CI']);
-  assert.deepEqual(groups[0].tiles.map((t) => t.label), ['iOS framework', '__text section', 'Objective-C bridge symbols']);
+  assert.deepEqual(groups.map((g) => g.name), ['iOS size', 'CI']);
+  assert.deepEqual(groups[0].tiles.map((t) => t.label), ['Framework binary', '__text section', 'Objective-C bridge symbols']);
   assert.deepEqual(groups[1].tiles.map((t) => t.label), ['lint']);
 });
 
@@ -175,9 +179,9 @@ test('should hide a tile with no data given no preview flag and show it given th
   const tiles = sizeModel(partial, 84).tiles;
   assert.deepEqual(visibleTiles(tiles, false).map((t) => t.label), ['Framework binary', '__text section']);
   assert.equal(visibleTiles(tiles, true).length, 4);
-  const overview = (preview) => overviewModel({ overview: { generated: size.generated }, size: partial, ci: emptyFiles.ci }, 84, preview).groups[0].tiles;
-  assert.deepEqual(overview(false).map((t) => t.label), ['iOS framework', '__text section']);
-  assert.equal(overview(true).length, 4);
+  const overview = (preview) => overviewModel({ overview: { generated: size.generated }, size: partial, ci: emptyFiles.ci }, 84, preview).groups.find((g) => g.name === 'iOS size').tiles;
+  assert.deepEqual(overview(false).map((t) => t.label), ['Framework binary', '__text section']);
+  assert.equal(overview(true).length, 3);
 });
 
 const android = {
@@ -204,13 +208,14 @@ test('should chart the download size with the APK size of the same run given an 
 
 test('should link the Android download tile on the overview given an Android size file', () => {
   const tiles = overviewModel({ overview: { generated: size.generated }, size: android, ci: emptyFiles.ci }, 84).groups[0].tiles;
-  assert.deepEqual(tiles.map((t) => [t.label, t.href]), [['Android download', 'size.html#android']]);
+  assert.deepEqual(tiles.map((t) => [t.label, t.href]), [['Download size', 'android-size.html']]);
 });
 
 test('should link a menu entry only when its page exists given the preview flag', () => {
   const linked = Object.fromEntries(visibleMenu(true).filter((item) => item.label).map((item) => [item.label, item.linked]));
   assert.equal(linked['Overview'], true);
-  assert.equal(linked['Android'], true);
+  assert.equal(linked['Android size'], true);
+  assert.equal(linked['iOS size'], true);
   assert.equal(linked['Play vitals'], false);
   assert.equal(linked['Build times'], true);
   assert.equal(linked['Benchmarks'], true);

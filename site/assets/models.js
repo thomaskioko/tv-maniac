@@ -22,10 +22,16 @@ export const PAGES = {
     subtitle: 'Latest value and change in range',
     files: ['overview.json', 'size.json', 'ci.json', 'scheduled-runs.json'],
   },
-  size: {
-    file: 'size.html',
-    title: 'App size',
-    subtitle: 'Android APK and iOS framework, release builds',
+  androidSize: {
+    file: 'android-size.html',
+    title: 'Android size',
+    subtitle: 'Release APK after each push to main',
+    files: ['size.json'],
+  },
+  iosSize: {
+    file: 'ios-size.html',
+    title: 'iOS size',
+    subtitle: 'Release framework, by day',
     files: ['size.json'],
   },
   ci: {
@@ -70,9 +76,8 @@ const MENU = [
   { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
   { label: 'Memory and battery', href: 'play-vitals.html#memory', preview: true, child: true },
   { label: 'Stability', href: 'stability.html', preview: true },
-  { label: 'App size', href: 'size.html', page: 'size' },
-  { label: 'Android', href: 'size.html#android', child: true },
-  { label: 'iOS', href: 'size.html#ios', child: true },
+  { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
+  { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Releases', href: 'releases.html', page: 'releases' },
@@ -360,11 +365,8 @@ export function overviewModel(files, days, preview = false) {
       }),
     );
   const groups = [
-    { name: 'App size', href: 'size.html', tiles: [
-        { ...size.android.tiles[0], label: 'Android download', href: 'size.html#android' },
-        ...size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html#ios' })),
-      ],
-    },
+    { name: 'Android size', href: 'android-size.html', tiles: [{ ...size.android.tiles[0], href: 'android-size.html' }] },
+    { name: 'iOS size', href: 'ios-size.html', tiles: size.tiles.slice(0, 3).map((t) => ({ ...t, href: 'ios-size.html' })) },
     { name: 'CI', href: 'ci.html', tiles: ciTiles },
   ]
     .map((group) => ({ ...group, tiles: visibleTiles(group.tiles, preview) }))
