@@ -7,11 +7,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# The Kotlin targets of the Bazel build are for the arm64 simulator only (_TARGET in bazel/defs.bzl).
-if [ "${PLATFORM_NAME:-iphonesimulator}" != "iphonesimulator" ]; then
-  echo "error: the Bazel build has the Kotlin framework for the arm64 simulator only, not for $PLATFORM_NAME" >&2
-  exit 1
-fi
+# The Kotlin targets of the Bazel build are for arm64 only (_TARGETS in bazel/defs.bzl).
+case "${PLATFORM_NAME:-iphonesimulator}" in
+  iphonesimulator) target=ios_simulator_arm64 ;;
+  iphoneos) target=ios_arm64 ;;
+  *) echo "error: the Bazel build has no Kotlin framework for $PLATFORM_NAME" >&2; exit 1 ;;
+esac
 
 # Xcode starts scheme actions without the PATH of the shell.
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
@@ -20,8 +21,8 @@ mode=()
 [ "${CONFIGURATION:-Debug}" = "Release" ] && mode=(-c opt)
 
 targets=(
-  //ios-framework:TvManiac
-  //core/test-tags:TvManiacTestTags
+  "//ios-framework:TvManiac_$target"
+  "//core/test-tags:TvManiacTestTags_$target"
   //i18n/generator:moko_lproj
   //i18n/generator:moko_bundle_plist
 )
