@@ -17,6 +17,7 @@ env:
 
 jobs:
   build:
+    name: Build iOS App
     runs-on: macos-26
     timeout-minutes: 60
     outputs:

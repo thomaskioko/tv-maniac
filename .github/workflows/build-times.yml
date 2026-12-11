@@ -21,6 +21,7 @@ env:
 
 jobs:
     measure:
+        name: ${{ startsWith(matrix.group, 'ios') && 'iOS Build Times' || 'Android Build Times' }}
         strategy:
             fail-fast: false
             matrix:

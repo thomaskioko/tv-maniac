@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   check:
+    name: Check for New Commits
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.dedupe.outputs.should_run }}
@@ -37,6 +38,7 @@ jobs:
           fi
 
   build:
+    name: Build Android App
     needs: check
     if: needs.check.outputs.should_run == 'true'
     runs-on: ubuntu-latest

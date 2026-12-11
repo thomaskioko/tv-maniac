@@ -15,6 +15,7 @@ env:
 
 jobs:
     measure:
+        name: Measure iOS Framework Size
         runs-on: macos-26
         timeout-minutes: 60
         concurrency:

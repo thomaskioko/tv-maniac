@@ -1,9 +1,9 @@
-name: Metrics Site
+name: Deploy GitHub Pages
 
 on:
     workflow_dispatch:
     workflow_run:
-        workflows: [ build ]
+        workflows: [ CI ]
         types: [ completed ]
         branches: [ main ]
     push:
@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
     build:
+        name: Build Metrics Site
         if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_sha == github.sha)
         runs-on: ubuntu-latest
         timeout-minutes: 30
@@ -78,6 +79,7 @@ jobs:
                     path: build/site
 
     deploy:
+        name: Deploy to GitHub Pages
         needs: build
         runs-on: ubuntu-latest
         timeout-minutes: 10
