@@ -42,7 +42,7 @@ const size = {
 
 test('should list the menu in order given the menu', () => {
   const labels = navGroups('overview').flatMap((g) => g.items.flatMap((i) => [i.label, ...i.children.map((c) => c.label)]));
-  assert.deepEqual(labels, ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Releases', 'Build times']);
+  assert.deepEqual(labels, ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Build times', 'Release jobs']);
 });
 
 test('should nest Android metrics under Benchmarks given no preview flag', () => {

@@ -42,7 +42,7 @@ export const PAGES = {
   },
   releases: {
     file: 'releases.html',
-    title: 'Releases',
+    title: 'Release jobs',
     subtitle: 'Release and weekly dev build jobs',
     files: ['releases.json'],
   },
@@ -75,8 +75,8 @@ const MENU = [
   { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
-  { label: 'Releases', href: 'releases.html', page: 'releases' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
+  { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
 export const menuLinks = () => MENU.filter((item) => item.href).map((item) => item.href);
