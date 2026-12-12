@@ -1,0 +1,6 @@
+CREATE TABLE fixture (
+  id INTEGER NOT NULL PRIMARY KEY
+);
+
+count:
+SELECT count(*) FROM fixture;

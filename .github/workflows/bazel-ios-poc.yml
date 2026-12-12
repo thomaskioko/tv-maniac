@@ -107,6 +107,9 @@ jobs:
             -   name: 🧱 Build iOS App
                 run: bazel build --profile=build-profile.json.gz //ios:tv-maniac //ios:tvmaniacUITests
 
+            -   name: 🧪 Test the Bazel rules
+                run: bazel test //bazel/rules/...
+
             -   name: 🗂️ Save the Bazel disk cache
                 if: github.ref == 'refs/heads/bazel-ios-poc' && steps.disk-cache.outputs.cache-hit != 'true'
                 uses: actions/cache/save@v6

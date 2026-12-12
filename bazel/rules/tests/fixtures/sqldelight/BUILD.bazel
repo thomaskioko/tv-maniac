@@ -1,0 +1,26 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/kmp:kmp_module.bzl", "kmp_module")
+load(":tests.bzl", "sqldelight_test_suite")
+
+kmp_module(
+    name = "sqldelight",
+    module_name = "tv-maniac.fixtures:sqldelight",
+    common_srcs = glob(["src/commonMain/kotlin/**/*.kt"]),
+    maven_deps = [
+        "app_cash_sqldelight_runtime",
+        "dev_zacsweers_metro_runtime",
+    ],
+    metro = True,
+    sqldelight = {"FixtureDatabase": "fixture.db"},
+    sqldelight_srcs = glob(["src/commonMain/sqldelight/**"]),
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":sqldelight_ios_arm64",
+        ":sqldelight_ios_simulator_arm64",
+    ],
+)
+
+sqldelight_test_suite(name = "analysis_tests")
