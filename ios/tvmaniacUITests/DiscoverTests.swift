@@ -81,20 +81,27 @@ final class DiscoverTests: XCTestCase {
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let savedPageTitle = try awaitSettledPage(in: app, expecting: "the saved page")
 
-        let autoscrolledTitle = try awaitSettledPage(
-            in: app,
-            expecting: "the page after an autoscroll",
-            timeout: Self.lessThanTwoAutoscrolls
-        ) { $0 != savedPageTitle }
+        let autoscrolledTitle = try awaitAutoscroll(in: app, from: savedPageTitle)
 
-        try awaitSettledPage(
-            in: app,
-            expecting: "the page after a second autoscroll",
-            timeout: Self.lessThanTwoAutoscrolls
-        ) { $0 != autoscrolledTitle }
+        try awaitAutoscroll(in: app, from: autoscrolledTitle)
     }
 
-    private static let lessThanTwoAutoscrolls: TimeInterval = 8
+    private func awaitAutoscroll(in app: XCUIApplication, from previousTitle: String) throws -> String {
+        let incomingTitle = try awaitSettledPage(
+            in: app,
+            expecting: "an autoscroll away from \(previousTitle)",
+            timeout: Self.oneAutoscrollPeriod,
+            onItsEdge: false
+        ) { $0 != previousTitle }
+        return try awaitSettledPage(
+            in: app,
+            expecting: "\(incomingTitle) on its edge before the next autoscroll",
+            timeout: Self.lessThanTheNextAutoscroll
+        ) { $0 == incomingTitle }
+    }
+
+    private static let oneAutoscrollPeriod: TimeInterval = 8
+    private static let lessThanTheNextAutoscroll: TimeInterval = 3
 
     private func featuredPager(in app: XCUIApplication) -> XCUIElement {
         let pager = app.awaitScreen(DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG)
@@ -107,6 +114,7 @@ final class DiscoverTests: XCTestCase {
         in app: XCUIApplication,
         expecting expectation: String,
         timeout: TimeInterval = UITestTimeouts.screen,
+        onItsEdge: Bool = true,
         where accepts: (String) -> Bool = { _ in true }
     ) throws -> String {
         let deadline = Date().addingTimeInterval(timeout)
@@ -115,7 +123,7 @@ final class DiscoverTests: XCTestCase {
         repeat {
             let carousel = featuredCarousel(in: app)
             observed = carousel?.description ?? observed
-            if let title = carousel?.settledTitle, accepts(title) {
+            if let title = onItsEdge ? carousel?.settledTitle : carousel?.pageTitle, accepts(title) {
                 settledTitle = title
             } else {
                 Thread.sleep(forTimeInterval: UITestTimeouts.shortProbe / 4)

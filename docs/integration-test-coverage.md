@@ -6,7 +6,7 @@ Use the [feature map](feature-map.md) to look up user flows. This companion list
 
 | Feature | Android | iOS |
 |---|---|---|
-| Browse featured shows | [UnauthenticatedUserJourneyTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/journey/UnauthenticatedUserJourneyTest.kt) (carousel swipe) | [DiscoverTests](../ios/tvmaniacUITests/DiscoverTests.swift) (carousel position across swipes, autoscroll, rotation and relaunch)<br>[AppLaunchTests](../ios/tvmaniacUITests/AppLaunchTests.swift) (cold launch and each main tab) |
+| Browse featured shows | [UnauthenticatedUserJourneyTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/journey/UnauthenticatedUserJourneyTest.kt) (carousel swipe) | [DiscoverTests](../ios/tvmaniacUITests/DiscoverTests.swift) (carousel position across swipes, rotation and relaunch)<br>[AppLaunchTests](../ios/tvmaniacUITests/AppLaunchTests.swift) (cold launch and each main tab) |
 | Explore a collection | None | None |
 | Browse Up Next or Start Watching | None | [DiscoverMoreNavigationTests](../ios/tvmaniacUITests/DiscoverMoreNavigationTests.swift) (both lists and an Up Next refresh error) |
 | Search by title | [SearchFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/search/SearchFlowTest.kt) (submit, recent searches and a search error)<br>[SimklSearchJourneyTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/journey/SimklSearchJourneyTest.kt) (through Simkl) | [SearchTests](../ios/tvmaniacUITests/SearchTests.swift) (a query shows its saved result) |
