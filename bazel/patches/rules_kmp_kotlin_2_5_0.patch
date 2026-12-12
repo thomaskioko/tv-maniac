@@ -1,0 +1,270 @@
+diff --color -ru a/kotlin/extensions.bzl b/kotlin/extensions.bzl
+--- a/kotlin/extensions.bzl	2026-12-10 02:56:36
++++ b/kotlin/extensions.bzl	2026-12-10 03:24:10
+@@ -15,7 +15,7 @@
+     kotlin_compiler_repository(
+         name = "kotlin_compiler",
+         urls = ["https://github.com/JetBrains/kotlin/releases/download/v{v}/kotlin-compiler-{v}.zip".format(v = KOTLIN_VERSION)],
+-        sha256 = "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd",
++        sha256 = "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+         version = KOTLIN_VERSION,
+     )
+     kotlin_native_repository(
+@@ -25,7 +25,7 @@
+             "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/{v}/kotlin-native-prebuilt-{v}-macos-aarch64.tar.gz".format(v = KOTLIN_VERSION),
+             "https://github.com/JetBrains/kotlin/releases/download/v{v}/kotlin-native-prebuilt-macos-aarch64-{v}.tar.gz".format(v = KOTLIN_VERSION),
+         ],
+-        dist_sha256 = "bf4edb526d91e17d0862102f69250525d788e79011f86c2c64362749adf260ae",
++        dist_sha256 = "70c5e9fd067b3f687ab9f176842b353972cbd675945cf2ed4a1f298c21112d19",
+         dist_strip_prefix = "kotlin-native-prebuilt-macos-aarch64-{v}".format(v = KOTLIN_VERSION),
+         # The compiler fetches these into ~/.konan on first use. They are listed in
+         # konan/konan.properties of the distribution (llvm.macos_arm64.user, libffiDir.macos_arm64).
+@@ -51,7 +51,7 @@
+             "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/{v}/kotlin-native-prebuilt-{v}-linux-x86_64.tar.gz".format(v = KOTLIN_VERSION),
+             "https://github.com/JetBrains/kotlin/releases/download/v{v}/kotlin-native-prebuilt-linux-x86_64-{v}.tar.gz".format(v = KOTLIN_VERSION),
+         ],
+-        dist_sha256 = "4935d8c8da90a2d2a8ff51da7d2c264c0d6026e1d35a8f169e218d9209965678",
++        dist_sha256 = "1f45603592211f0bd5c23d31f9846625de4bc16a68c7c50011e2e1a82782c253",
+         dist_strip_prefix = "kotlin-native-prebuilt-linux-x86_64-{v}".format(v = KOTLIN_VERSION),
+         # konan/konan.properties: llvm.linux_x64.user, libffiDir.linux_x64.
+         dependencies = {
+@@ -68,7 +68,7 @@
+             "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/{v}/kotlin-native-prebuilt-{v}-macos-aarch64.tar.gz".format(v = KOTLIN_VERSION),
+             "https://github.com/JetBrains/kotlin/releases/download/v{v}/kotlin-native-prebuilt-macos-aarch64-{v}.tar.gz".format(v = KOTLIN_VERSION),
+         ],
+-        apple_dist_sha256 = "bf4edb526d91e17d0862102f69250525d788e79011f86c2c64362749adf260ae",
++        apple_dist_sha256 = "70c5e9fd067b3f687ab9f176842b353972cbd675945cf2ed4a1f298c21112d19",
+         apple_dist_strip_prefix = "kotlin-native-prebuilt-macos-aarch64-{v}".format(v = KOTLIN_VERSION),
+         apple_toolchain_llvm = "llvm-21-x86_64-linux-essentials-116",
+     )
+@@ -98,7 +98,7 @@
+                 "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/{v}/kotlin-native-prebuilt-{v}-macos-aarch64.tar.gz".format(v = KOTLIN_VERSION),
+                 "https://github.com/JetBrains/kotlin/releases/download/v{v}/kotlin-native-prebuilt-macos-aarch64-{v}.tar.gz".format(v = KOTLIN_VERSION),
+             ],
+-            apple_dist_sha256 = "bf4edb526d91e17d0862102f69250525d788e79011f86c2c64362749adf260ae",
++            apple_dist_sha256 = "70c5e9fd067b3f687ab9f176842b353972cbd675945cf2ed4a1f298c21112d19",
+             apple_dist_strip_prefix = "kotlin-native-prebuilt-macos-aarch64-{v}".format(v = KOTLIN_VERSION),
+             apple_toolchain_llvm = "llvm-21-aarch64-linux-essentials-1",
+         )
+@@ -114,8 +114,8 @@
+         name = "kotlin_native_apple_targets_patch",
+         version = KOTLIN_VERSION,
+         files = {
+-            "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "79c1fd6f37c9b83cb9dd643a1a30d262532cfebfd143e474f9d47cd62797ed62",
+-            "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "acc6c767c189f8989ccf24d5623239e051bc670d01772a048958a42fd96192f2",
++            "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "bb92a130baca891f43348625738e49891e752f36aacf805010e3308d4402693d",
++            "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "5c70bf62fa03b3cb1428acc6810e27cba082b6f1f792ed05105095499e88d6b7",
+             "native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt": "d7be35a14d6b394637f182d62d6b9b375589875116c9d4411996acf4714a5559",
+         },
+         patches = [Label("//repositories/patches:kotlin_native_apple_targets_on_linux.patch")],
+@@ -126,8 +126,8 @@
+         name = "kotlin_native_apple_targets_patch_linux_arm64",
+         version = KOTLIN_VERSION,
+         files = {
+-            "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "79c1fd6f37c9b83cb9dd643a1a30d262532cfebfd143e474f9d47cd62797ed62",
+-            "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "acc6c767c189f8989ccf24d5623239e051bc670d01772a048958a42fd96192f2",
++            "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "bb92a130baca891f43348625738e49891e752f36aacf805010e3308d4402693d",
++            "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "5c70bf62fa03b3cb1428acc6810e27cba082b6f1f792ed05105095499e88d6b7",
+             "native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt": "d7be35a14d6b394637f182d62d6b9b375589875116c9d4411996acf4714a5559",
+         },
+         patches = [
+@@ -143,7 +143,7 @@
+         version = KOTLIN_VERSION,
+         files = {
+             "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/lower/CacheInfoBuilder.kt": "be38ad65ba00dac0eaca10dc417da84713d584e3f47aca3c32136491ad17704c",
+-            "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/serialization/CacheSerializationSupport.kt": "e5023c04cef92a6aaf5c23ec326631d74d6b265d0837e5ac826672f77d77da21",
++            "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/serialization/CacheSerializationSupport.kt": "9a8b0e8e36f67b93156adab2e6bacc586761a0e141b3f69281193a0c89879fe9",
+         },
+         patches = [Label("//repositories/patches:kotlin_native_cache_class_fields_once.patch")],
+     )
+diff --color -ru a/kotlin/version.bzl b/kotlin/version.bzl
+--- a/kotlin/version.bzl	2026-12-10 02:56:36
++++ b/kotlin/version.bzl	2026-12-10 02:56:36
+@@ -1,3 +1,3 @@
+ """The Kotlin version rules_kmp supports: its compilers, and the standard library they expect."""
+ 
+-KOTLIN_VERSION = "2.4.21"
++KOTLIN_VERSION = "2.5.0"
+diff --color -ru a/repositories/kotlin.bzl b/repositories/kotlin.bzl
+--- a/repositories/kotlin.bzl	2026-12-10 02:58:01
++++ b/repositories/kotlin.bzl	2026-12-10 02:58:35
+@@ -198,6 +198,10 @@
+         output = "apple_dist",
+     )
+     for t in _NATIVE_TARGETS:
++        if not rctx.path("apple_dist/konan/targets/" + t).exists:
++            continue
++        if rctx.path("dist/konan/targets/" + t).exists:
++            rctx.delete("dist/konan/targets/" + t)
+         rctx.rename("apple_dist/konan/targets/" + t, "dist/konan/targets/" + t)
+         cache = "klib/cache/%s-gSTATIC-system" % t
+         if rctx.path("apple_dist/" + cache).exists:
+diff --color -ru a/repositories/patches/kotlin_native_apple_targets_on_linux.patch b/repositories/patches/kotlin_native_apple_targets_on_linux.patch
+--- a/repositories/patches/kotlin_native_apple_targets_on_linux.patch	2026-12-10 03:24:10
++++ b/repositories/patches/kotlin_native_apple_targets_on_linux.patch	2026-12-10 03:24:10
+@@ -1,33 +1,7 @@
+-From 2068e032d4f64e5abd5e159e41b90117803a296c Mon Sep 17 00:00:00 2001
+-From: Reuben Morais <reuben.morais@gmail.com>
+-Date: Thu, 22 Oct 2026 18:20:53 +0200
+-Subject: [PATCH] [K/N] Allow Apple targets on non-Mac hosts with a configured
+- toolchain
+-
+-Apple targets were only enabled on macOS hosts, because the compiler finds
+-the SDK and toolchain through Xcode. Code generation itself only needs
+-LLVM, so producing static caches, for example, works on Linux once the
+-compiler is told where to find an Apple-compatible toolchain.
+-
+-On a host other than macOS, an Apple target is now enabled when the
+-properties name a toolchain for it (targetToolchain.<host>-<target>). Its
+-SDK is targetSysRoot.<target>; both are laid out as in Xcode and are
+-resolved like other dependencies, so absolute paths work too. On macOS,
+-configuredAppleToolchain=true selects the same toolchain instead of Xcode,
+-so a Mac builds static caches as other hosts do.
+-
+-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+----
+- .../jetbrains/kotlin/konan/target/Apple.kt    | 39 ++++++++++++-------
+- .../kotlin/konan/target/HostManager.kt        |  4 +-
+- .../jetbrains/kotlin/konan/target/Platform.kt | 13 +++++++
+- 3 files changed, 39 insertions(+), 17 deletions(-)
+-
+-diff --git a/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt
+-index 06f9e5966bc7..95caac44e03d 100644
+---- a/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt
+-+++ b/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt
+-@@ -30,7 +30,7 @@ class AppleConfigurablesImpl(
++diff --color -ru a/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt
++--- a/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt	2026-12-10 03:24:10
+++++ b/native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt	2026-12-10 03:24:10
++@@ -31,7 +31,7 @@
+  
+      private val sdkDependency = this.targetSysRoot!!
+      private val toolchainDependency = this.targetToolchain!!
+@@ -36,7 +10,7 @@
+  
+      override val absoluteTargetSysRoot: String get() = when (val provider = xcodePartsProvider) {
+          is XcodePartsProvider.Local -> {
+-@@ -38,41 +38,44 @@ class AppleConfigurablesImpl(
++@@ -39,22 +39,23 @@
+              val platformName = if (targetTriple.isMacabi) "MacOSX" else platformName()
+              provider.xcode.pathToPlatformSdk(platformName)
+          }
+@@ -59,43 +33,20 @@
+  
+      override val dependencies
+          get() = super.dependencies +
+--                if (InternalServer.isAvailable) listOf(
+-+                if (InternalServer.isAvailable) listOfNotNull(
++-                if (InternalServer.isAvailable && !useProvisionedXcode) listOf(
+++                if (InternalServer.isAvailable && !useProvisionedXcode) listOfNotNull(
+                      sdkDependency,
+                      toolchainDependency,
+                      xcodeAddonDependency
+-                 ) else emptyList()
+- 
+-     private val xcodePartsProvider by lazy {
+--        if (InternalServer.isAvailable) {
+--            XcodePartsProvider.InternalServer
+--        } else {
+--            val xcode = Xcode.findCurrent()
+-+        when {
+-+            InternalServer.isAvailable -> XcodePartsProvider.InternalServer
++@@ -69,6 +70,7 @@
++         when {
++             useProvisionedXcode -> XcodePartsProvider.Local(provisionedXcode())
++             InternalServer.isAvailable -> XcodePartsProvider.InternalServer
+ +            !HostManager.hostIsMac || properties.getProperty("configuredAppleToolchain") == "true" -> XcodePartsProvider.Configured
+-+            else -> {
+-+                val xcode = Xcode.findCurrent()
+- 
+--            if (properties.getProperty("ignoreXcodeVersionCheck") != "true") {
+--                properties.getProperty("minimalXcodeVersion")?.let(XcodeVersion::parse)?.let { minimalXcodeVersion ->
+--                    val currentXcodeVersion = xcode.version
+--                    checkXcodeVersion(minimalXcodeVersion, currentXcodeVersion)
+-+                if (properties.getProperty("ignoreXcodeVersionCheck") != "true") {
+-+                    properties.getProperty("minimalXcodeVersion")?.let(XcodeVersion::parse)?.let { minimalXcodeVersion ->
+-+                        val currentXcodeVersion = xcode.version
+-+                        checkXcodeVersion(minimalXcodeVersion, currentXcodeVersion)
+-+                    }
+-                 }
+--            }
+- 
+--            XcodePartsProvider.Local(xcode)
+-+                XcodePartsProvider.Local(xcode)
+-+            }
++             else -> XcodePartsProvider.Local(currentXcodeCheckingVersion())
+          }
+      }
+- 
+-@@ -85,6 +88,12 @@ class AppleConfigurablesImpl(
++@@ -110,6 +112,12 @@
+      private sealed class XcodePartsProvider {
+          class Local(val xcode: Xcode) : XcodePartsProvider()
+          object InternalServer : XcodePartsProvider()
+@@ -108,20 +59,19 @@
+      }
+  }
+  
+-diff --git a/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt
+-index a5f32023b9df..de23f22d6dfb 100644
+---- a/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt
+-+++ b/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt
+-@@ -59,7 +59,7 @@ open class HostManager() {
++diff --color -ru a/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt
++--- a/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt	2026-12-10 03:24:10
+++++ b/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt	2026-12-10 03:24:10
++@@ -59,7 +59,7 @@
+          ANDROID_ARM64,
+      )
+  
+ -    private val appleTargets = setOf(
+ +    protected val appleTargets = setOf(
+-         MACOS_X64,
+          MACOS_ARM64,
+          IOS_ARM64,
+-@@ -82,7 +82,7 @@ open class HostManager() {
++         IOS_X64,
++@@ -79,7 +79,7 @@
+          MACOS_ARM64 to commonTargets + appleTargets
+      )
+  
+@@ -130,10 +80,9 @@
+          get() = enabledByHost[host]?.toList() ?: throw TargetSupportException("Unknown host platform: $host")
+  
+      fun isEnabled(target: KonanTarget) = enabled.contains(target)
+-diff --git a/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt
+-index cbdcc2536685..ddc4899d89ad 100644
+---- a/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt
+-+++ b/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt
++diff --color -ru a/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt b/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt
++--- a/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt	2026-12-10 03:24:10
+++++ b/native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt	2026-12-10 03:24:10
+ @@ -16,6 +16,8 @@
+  
+  package org.jetbrains.kotlin.konan.target
+@@ -143,10 +92,11 @@
+  class Platform(val configurables: Configurables) : Configurables by configurables {
+  
+      val clang: ClangArgs.Native by lazy {
+-@@ -49,6 +51,17 @@ class PlatformManager private constructor(private val serialized: Serialized) :
++@@ -48,6 +50,17 @@
++     constructor(distribution: Distribution) : this(Serialized(distribution))
+  
+      private val distribution by serialized::distribution
+- 
+++
+ +    /**
+ +     * Besides the host's own targets, the Apple targets for which the properties name an Apple toolchain for this host
+ +     * (`targetToolchain.<host>-<target>`), when the host is not a Mac. Their SDK is `targetSysRoot.<target>`.
+@@ -157,10 +107,6 @@
+ +        }
+ +        super.enabled + configuredAppleTargets
+ +    }
+-+
++ 
+      private val loaders = enabled.map {
+          it to loadConfigurables(it, distribution.properties, distribution.dependenciesDir)
+-     }.toMap()
+--- 
+-2.55.0
+-

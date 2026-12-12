@@ -1,0 +1,43 @@
+name: Bazel
+
+# The Bazel builds, beside the Gradle builds of ci.yml. Not a required check.
+on:
+    push:
+        branches: [ main ]
+        paths: &bazel-files
+            - '.bazelrc'
+            - '.bazelversion'
+            - 'MODULE.bazel'
+            - 'MODULE.bazel.lock'
+            - 'REPO.bazel'
+            - 'bazel/**'
+            - '**/BUILD.bazel'
+            - '.github/workflows/bazel.yml'
+    pull_request:
+        types: [ opened, synchronize, reopened ]
+        paths: *bazel-files
+
+concurrency:
+    group: bazel-${{ github.ref }}-${{ github.head_ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
+
+jobs:
+    bazel-modules:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+            -   name: 🔗 Resolve the Bazel modules
+                run: bazel mod deps --config=ci
