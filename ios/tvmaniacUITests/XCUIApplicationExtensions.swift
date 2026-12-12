@@ -2,11 +2,15 @@ import TvManiacTestTags
 import XCTest
 
 extension XCUIApplication {
-    static func launchTvManiac(scenario: String = StubScenario.unauthenticated) -> XCUIApplication {
+    static func launchTvManiac(
+        scenario: String = StubScenario.unauthenticated,
+        environment: [String: String] = [:]
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] = scenario
         app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory
         app.launchEnvironment["TVMANIAC_CLEAR_STATE"] = "1"
+        app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         app.dismissSystemAlertIfPresent()
         app.dismissNotificationRationaleIfPresent()

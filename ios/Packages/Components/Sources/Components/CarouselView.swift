@@ -106,7 +106,7 @@ public struct CarouselView<T, Content: View>: View {
     }
 
     private func setupAutoScroll() {
-        guard items.count > 1, !isRunningUITests else { return }
+        guard items.count > 1, !holdsStillForUITests else { return }
         stopAutoScroll()
         let itemCount = items.count
         timerCancellable = Timer.publish(every: 5, on: .main, in: .common)
@@ -118,10 +118,12 @@ public struct CarouselView<T, Content: View>: View {
             }
     }
 
-    /// No test can assert which item is on screen while the carousel moves on its own. Only a UI
-    /// test sets this variable, so it doubles as the signal to hold still.
-    private var isRunningUITests: Bool {
-        ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
+    /// Most UI tests cannot assert which item is on screen while the carousel moves on its own. Only
+    /// a UI test sets the stub scenario, so it doubles as the signal to hold still, unless the test
+    /// asks for autoscroll.
+    private var holdsStillForUITests: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["TVMANIAC_STUB_SCENARIO"] != nil && environment["TVMANIAC_CAROUSEL_AUTOSCROLL"] == nil
     }
 
     private func stopAutoScroll() {
