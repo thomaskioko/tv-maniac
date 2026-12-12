@@ -1,6 +1,7 @@
 """kmp_module: the Bazel side of the app.kmp convention plugin of app-gradle-plugins."""
 
 load("@rules_kmp//kotlin:defs.bzl", "kmp_klib", "kmp_ksp")
+load("//bazel/rules/codegen/sqldelight:dialects.bzl", "SQLDELIGHT_DIALECTS")
 load(":conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
 
 visibility("//...")
@@ -58,6 +59,18 @@ def group_srcs(srcs):
             unknown.append((src, fragment))
     return struct(groups = {fragment: files[fragment] for fragment in FRAGMENTS if fragment in files}, unknown = unknown)
 
+def sqldelight_databases_error(sqldelight):
+    """The error of a `sqldelight` with more than one database, which share one source folder, or None."""
+    if len(sqldelight) > 1:
+        return "sqldelight has %s, and the generator takes one database for each module" % ", ".join(sqldelight.keys())
+    return None
+
+def sqldelight_dialect_error(dialect):
+    """The error of a `sqldelight_dialect` that the generator has no jar for, or None."""
+    if dialect not in SQLDELIGHT_DIALECTS:
+        return "sqldelight_dialect %s is not one of %s" % (dialect, SQLDELIGHT_DIALECTS)
+    return None
+
 def _kmp_module_impl(
         name,
         visibility,
@@ -74,6 +87,9 @@ def _kmp_module_impl(
         sqldelight_dialect,
         opt_ins,
         kotlinc_opts):
+    sqldelight_error = sqldelight_databases_error(sqldelight) or sqldelight_dialect_error(sqldelight_dialect)
+    if sqldelight_error:
+        fail("%s: %s" % (name, sqldelight_error))
     grouped = group_srcs(srcs)
     if grouped.unknown:
         src, fragment = grouped.unknown[0]
@@ -181,9 +197,9 @@ kmp_module = macro(
         "serialization": attr.bool(configurable = False, doc = "Compile with the kotlinx.serialization compiler plugin, as scaffold { useSerialization() } does."),
         "ksp": attr.label_list(configurable = False, doc = "KSP processors that run over commonMain, such as @maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor."),
         "ksp_native": attr.label_list(configurable = False, doc = "KSP processors that run over the native, apple and iOS fragments, and see commonMain."),
-        "sqldelight": attr.string_dict(configurable = False, doc = "SQLDelight database class -> its package, as sqldelight { databases { create(...) } } sets it."),
+        "sqldelight": attr.string_dict(configurable = False, doc = "SQLDelight database class -> its package, as sqldelight { databases { create(...) } } sets it. At most one database, because they would share the source folder."),
         "sqldelight_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/sqldelight, such as glob([\"src/commonMain/sqldelight/**\"]). The macro cannot call glob()."),
-        "sqldelight_dialect": attr.string(default = "sqlite_3_25", configurable = False, doc = "The SQLDelight dialect, as dialect(...) sets it: sqlite_3_25 is libs.sqldelight.dialect. The generator has the dialects that its BUILD file lists."),
+        "sqldelight_dialect": attr.string(default = "sqlite_3_25", configurable = False, doc = "The SQLDelight dialect, as dialect(...) sets it: sqlite_3_25 is libs.sqldelight.dialect. One of SQLDELIGHT_DIALECTS."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
         "kotlinc_opts": attr.string_list(configurable = False, doc = "Compiler arguments beyond BASE_KOTLINC_OPTS."),
     },

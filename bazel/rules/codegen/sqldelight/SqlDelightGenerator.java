@@ -23,14 +23,7 @@ import java.util.zip.ZipOutputStream;
 import kotlin.Unit;
 import kotlin.jvm.internal.DefaultConstructorMarker;
 
-/**
- * Generates the Kotlin of one SQLDelight database into a srcjar, as the Gradle task GenerateInterfaces does.
- *
- * <p>SQLDelight ships only a Gradle plugin, so this calls its compiler API, which is internal: the version is
- * pinned in MODULE.bazel, and the output must match Gradle's.
- *
- * <p>Arguments: --package, --class-name, --module-name, --dialect (such as sqlite_3_25), --source-folder, --srcjar.
- */
+/** SQLDelight ships only a Gradle plugin, so this calls its compiler API, which is internal: the version is pinned in MODULE.bazel. */
 public final class SqlDelightGenerator {
     public static void main(String[] args) throws Exception {
         Map<String, String> flags = new HashMap<>();
@@ -46,8 +39,9 @@ public final class SqlDelightGenerator {
         Constructor<SqlDelightEnvironment> constructor = SqlDelightEnvironment.class.getDeclaredConstructor(
             SqlDelightDatabaseProperties.class, SqlDelightCompilationUnit.class, boolean.class,
             SqlDelightDialect.class, String.class, List.class, List.class, int.class, DefaultConstructorMarker.class);
+        boolean verifyMigrations = true;
         SqlDelightEnvironment environment = constructor.newInstance(
-            properties, unit, true, dialect(flags.get("--dialect")), flags.get("--module-name"), null, null, 96, null);
+            properties, unit, verifyMigrations, dialect(flags.get("--dialect")), flags.get("--module-name"), null, null, 96, null);
         // The messages are timings, which Gradle logs at info level.
         SqlDelightEnvironment.CompilationStatus status = environment.generateSqlDelightFiles(message -> Unit.INSTANCE);
         if (status instanceof SqlDelightEnvironment.CompilationStatus.Failure failure) {
@@ -57,7 +51,7 @@ public final class SqlDelightGenerator {
         writeSrcjar(outDir.toPath(), Path.of(flags.get("--srcjar")));
     }
 
-    /** The dialect from its jar, such as sqlite-3-25-dialect for sqlite_3_25: each dialect jar also lists the older dialects it extends. */
+    /** The classpath also holds the older dialects that each one extends, as separate jars, so the first ServiceLoader result can be the wrong one. */
     private static SqlDelightDialect dialect(String name) {
         String jarPrefix = name.replace('_', '-') + "-dialect-";
         for (SqlDelightDialect dialect : ServiceLoader.load(SqlDelightDialect.class)) {

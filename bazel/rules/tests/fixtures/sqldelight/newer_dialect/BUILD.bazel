@@ -25,7 +25,7 @@ sqldelight_test_suite(
     name = "analysis_tests",
     module = "newer_dialect",
     database = "NoteDatabase",
-    package_name = "newer.db",
+    kotlin_package = "newer.db",
     dialect = "sqlite_3_30",
-    sq_file = "Note.sq",
+    source_files = ["Note.sq"],
 )

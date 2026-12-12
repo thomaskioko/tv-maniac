@@ -24,7 +24,7 @@ sqldelight_test_suite(
     name = "analysis_tests",
     module = "app",
     database = "FixtureDatabase",
-    package_name = "fixture.db",
+    kotlin_package = "fixture.db",
     dialect = "sqlite_3_25",
-    sq_file = "Fixture.sq",
+    source_files = ["Fixture.sq", "1.sqm", "1.db"],
 )

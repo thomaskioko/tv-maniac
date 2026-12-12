@@ -5,24 +5,25 @@ load("@rules_testing//lib:truth.bzl", "matching")
 
 visibility("//...")
 
-def _test_generator(name, module, database, package_name, dialect, sq_file):
-    package = native.package_name()
+def _test_generator(name, module, database, kotlin_package, dialect, source_files):
+    bazel_package = native.package_name()
     analysis_test(
         name = name,
         target = ":%s_%s" % (module, database),
-        impl = lambda env, target: _generator_test_impl(env, target, module, database, package_name, dialect, sq_file, package),
+        impl = lambda env, target: _generator_test_impl(env, target, module, database, kotlin_package, dialect, source_files, bazel_package),
     )
 
-def _generator_test_impl(env, target, module, database, package_name, dialect, sq_file, package):
+def _generator_test_impl(env, target, module, database, kotlin_package, dialect, source_files, bazel_package):
     srcjar = "%s_%s.srcjar" % (module, database)
     env.expect.that_target(target).default_outputs().contains_exactly(["{package}/" + srcjar])
     action = env.expect.that_target(target).action_named("Genrule")
-    action.inputs().contains_predicate(matching.file_basename_equals(sq_file))
+    for source_file in source_files:
+        action.inputs().contains_predicate(matching.file_basename_equals(source_file))
     command = action.actual.argv[-1].split(";")[-1].strip().split(" ")
     env.expect.that_str(command[0]).contains("codegen/sqldelight/generator")
     env.expect.that_collection(command[1:-1]).contains_exactly([
         "--package",
-        package_name,
+        kotlin_package,
         "--class-name",
         database,
         "--module-name",
@@ -30,7 +31,7 @@ def _generator_test_impl(env, target, module, database, package_name, dialect, s
         "--dialect",
         dialect,
         "--source-folder",
-        package + "/src/commonMain/sqldelight",
+        bazel_package + "/src/commonMain/sqldelight",
         "--srcjar",
     ]).in_order()
     env.expect.that_str(command[-1]).contains(srcjar)
@@ -48,22 +49,22 @@ def _klib_test_impl(env, klib, module, database):
     env.expect.that_collection(srcjar_args).has_size(1)
     env.expect.that_str(srcjar_args[0]).contains("commonMain=")
 
-def _test_simulator(name, module, database, **unused):
+def _test_simulator(name, module, database, **generator_args):
     _klib_test(name, "ios_simulator_arm64", module, database)
 
-def _test_device(name, module, database, **unused):
+def _test_device(name, module, database, **generator_args):
     _klib_test(name, "ios_arm64", module, database)
 
-def sqldelight_test_suite(name, module, database, package_name, dialect, sq_file):
+def sqldelight_test_suite(name, module, database, kotlin_package, dialect, source_files):
     """The analysis tests of the generator action of `module` and of the klib action of each target.
 
     Args:
       name: The name of the test suite.
       module: The name of the kmp_module in this package.
       database: The database class that kmp_module generates.
-      package_name: The package of the database class.
+      kotlin_package: The package of the database class.
       dialect: The sqldelight_dialect of the module.
-      sq_file: The name of a .sq file that the generator must get.
+      source_files: The names of the .sq, .sqm and .db files that the generator must get.
     """
     test_suite(
         name = name,
@@ -71,8 +72,8 @@ def sqldelight_test_suite(name, module, database, package_name, dialect, sq_file
         test_kwargs = {
             "module": module,
             "database": database,
-            "package_name": package_name,
+            "kotlin_package": kotlin_package,
             "dialect": dialect,
-            "sq_file": sq_file,
+            "source_files": source_files,
         },
     )

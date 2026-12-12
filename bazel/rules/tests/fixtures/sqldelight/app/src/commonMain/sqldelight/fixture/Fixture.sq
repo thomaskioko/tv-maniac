@@ -1,5 +1,6 @@
 CREATE TABLE fixture (
-  id INTEGER NOT NULL PRIMARY KEY
+  id INTEGER NOT NULL PRIMARY KEY,
+  name TEXT
 );
 
 count:
