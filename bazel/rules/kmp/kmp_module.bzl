@@ -75,9 +75,9 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metr
         target_deps = [klib_dep(dep, target) for dep in deps] + [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps]
         srcjars = {}
         if ksp:
-            ksp_common = ksp_name(name, "common", target)
+            ksp_common_name = ksp_name(name, "common", target)
             kmp_ksp(
-                name = ksp_common,
+                name = ksp_common_name,
                 mode = "common",
                 target = target,
                 srcs = common_srcs,
@@ -87,11 +87,11 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metr
                 module_name = module_name,
                 visibility = visibility,
             )
-            srcjars[":" + ksp_common] = "commonMain"
+            srcjars[":" + ksp_common_name] = "commonMain"
         if ksp_native:
-            ksp_native_run = ksp_name(name, "native", target)
+            ksp_native_name = ksp_name(name, "native", target)
             kmp_ksp(
-                name = ksp_native_run,
+                name = ksp_native_name,
                 mode = "native",
                 target = target,
                 srcs = native_srcs,
@@ -103,7 +103,7 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metr
                 module_name = module_name,
                 visibility = visibility,
             )
-            srcjars[":" + ksp_native_run] = "iosMain"
+            srcjars[":" + ksp_native_name] = "iosMain"
         kmp_klib(
             name = klib_name(name, target),
             srcs = fragment_srcs,

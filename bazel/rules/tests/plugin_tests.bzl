@@ -26,11 +26,11 @@ def _plugin_test(name, expected_target, plugins):
 
 def _plugin_test_impl(env, target, plugins):
     argv = env.expect.that_target(target).action_named("KotlinNativeCompile").actual.argv
-    jars = [arg for arg in argv if arg.startswith("-Xplugin=")]
-    env.expect.that_collection(jars).has_size(len(plugins))
-    for jar, expected in zip(jars, plugins):
-        env.expect.that_str(jar).contains(expected.jar_name)
-    expected_options = ["plugin:%s:%s" % (expected.plugin_id, option) for expected in plugins for option in expected.options]
+    plugin_args = [arg for arg in argv if arg.startswith("-Xplugin=")]
+    env.expect.that_collection(plugin_args).has_size(len(plugins))
+    for plugin_arg, expected_plugin in zip(plugin_args, plugins):
+        env.expect.that_str(plugin_arg).contains(expected_plugin.jar_name)
+    expected_options = ["plugin:%s:%s" % (expected_plugin.plugin_id, option) for expected_plugin in plugins for option in expected_plugin.options]
     env.expect.that_collection([arg for arg in argv if arg.startswith("plugin:")]).contains_exactly(expected_options).in_order()
 
 def _test_simulator(name, **kwargs):

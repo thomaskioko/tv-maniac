@@ -14,7 +14,6 @@ class GenerateNativeProcessor(private val environment: SymbolProcessorEnvironmen
   override fun process(resolver: Resolver): List<KSAnnotated> {
     resolver.getSymbolsWithAnnotation(ANNOTATION)
       .filterIsInstance<KSClassDeclaration>()
-      .filterNot { declaration -> declaration.containingFile?.filePath.orEmpty().contains("/commonMain/") }
       .forEach { declaration ->
         val name = declaration.simpleName.asString()
         val packageName = declaration.packageName.asString()

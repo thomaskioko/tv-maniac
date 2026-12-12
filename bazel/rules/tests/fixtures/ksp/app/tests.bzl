@@ -26,10 +26,10 @@ def _ksp_run(env, run_target, module, expected_target, main_class, processor_jar
     env.expect.that_str(processor_jars[0]).contains(processor_jar)
     return action
 
-def _output(env, run_target, module, mode, expected_target):
+def _expect_srcjar(env, run_target, module, mode, expected_target):
     env.expect.that_target(run_target).default_outputs().contains_exactly(["{package}/%s_ksp_%s_%s.srcjar" % (module, mode, expected_target)])
 
-def _names(argv, text):
+def _args_containing(argv, text):
     return [arg for arg in argv if text in arg]
 
 def _app_test(name, expected_target):
@@ -44,11 +44,11 @@ def _app_test(name, expected_target):
     )
 
 def _app_test_impl(env, targets, expected_target):
-    _output(env, targets.ksp_common, "app", "common", expected_target)
+    _expect_srcjar(env, targets.ksp_common, "app", "common", expected_target)
     common_run = _ksp_run(env, targets.ksp_common, "app", expected_target, "com.google.devtools.ksp.cmdline.KSPCommonMain", _COMMON_JAR)
     common_run.argv().contains("common=" + _SRC % ("app", "commonMain", "Alpha.kt"))
 
-    _output(env, targets.ksp_native, "app", "native", expected_target)
+    _expect_srcjar(env, targets.ksp_native, "app", "native", expected_target)
     native_run = _ksp_run(env, targets.ksp_native, "app", expected_target, "com.google.devtools.ksp.cmdline.KSPNativeMain", _NATIVE_JAR)
     native_run.argv().contains("-target=" + expected_target)
     native_run.argv().contains("main=" + _SRC % ("app", "nativeMain", "Gamma.kt"))
@@ -72,13 +72,13 @@ def _common_only_test(name, expected_target):
     )
 
 def _common_only_test_impl(env, targets, expected_target):
-    _output(env, targets.ksp_common, "common_only", "common", expected_target)
+    _expect_srcjar(env, targets.ksp_common, "common_only", "common", expected_target)
     common_run = _ksp_run(env, targets.ksp_common, "common_only", expected_target, "com.google.devtools.ksp.cmdline.KSPCommonMain", _COMMON_JAR)
     common_run.argv().contains("common=" + _SRC % ("common_only", "commonMain", "Zeta.kt"))
 
     argv = env.expect.that_target(targets.klib).action_named("KotlinNativeCompile").actual.argv
-    env.expect.that_collection(_names(argv, "common_only_ksp_common_%s.srcjar" % expected_target)).has_size(1)
-    env.expect.that_collection(_names(argv, "ksp_native")).has_size(0)
+    env.expect.that_collection(_args_containing(argv, "common_only_ksp_common_%s.srcjar" % expected_target)).has_size(1)
+    env.expect.that_collection(_args_containing(argv, "ksp_native")).has_size(0)
 
 def _native_only_test(name, expected_target):
     analysis_test(
@@ -91,16 +91,16 @@ def _native_only_test(name, expected_target):
     )
 
 def _native_only_test_impl(env, targets, expected_target):
-    _output(env, targets.ksp_native, "native_only", "native", expected_target)
+    _expect_srcjar(env, targets.ksp_native, "native_only", "native", expected_target)
     native_run = _ksp_run(env, targets.ksp_native, "native_only", expected_target, "com.google.devtools.ksp.cmdline.KSPNativeMain", _NATIVE_JAR)
     native_run.argv().contains("-target=" + expected_target)
     native_run.argv().contains("main=" + _SRC % ("native_only", "iosMain", "Eta.kt"))
     native_run.argv().contains("common=" + _SRC % ("native_only", "commonMain", "Plain.kt"))
-    env.expect.that_collection(_names(native_run.actual.argv, "ksp_common")).has_size(0)
+    env.expect.that_collection(_args_containing(native_run.actual.argv, "ksp_common")).has_size(0)
 
     argv = env.expect.that_target(targets.klib).action_named("KotlinNativeCompile").actual.argv
-    env.expect.that_collection(_names(argv, "native_only_ksp_native_%s.srcjar" % expected_target)).has_size(1)
-    env.expect.that_collection(_names(argv, "ksp_common")).has_size(0)
+    env.expect.that_collection(_args_containing(argv, "native_only_ksp_native_%s.srcjar" % expected_target)).has_size(1)
+    env.expect.that_collection(_args_containing(argv, "ksp_common")).has_size(0)
 
 def _test_app_simulator(name):
     _app_test(name, "ios_simulator_arm64")
