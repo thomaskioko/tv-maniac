@@ -18,13 +18,16 @@ def scheduled_workflows(directory):
     return workflows
 
 
+def latest_main_run(runs):
+    return next((run for run in runs if run["event"] in ("schedule", "workflow_dispatch")), None)
+
+
 def last_scheduled_run(file):
     output = subprocess.run(
-        ["gh", "run", "list", "--workflow", file, "--event", "schedule", "--limit", "1", "--json", "conclusion,createdAt,url"],
+        ["gh", "run", "list", "--workflow", file, "--branch", "main", "--limit", "20", "--json", "conclusion,createdAt,url,event"],
         check=True, text=True, capture_output=True,
     ).stdout
-    runs = json.loads(output)
-    return runs[0] if runs else None
+    return latest_main_run(json.loads(output))
 
 
 def collect(directory, last_run=last_scheduled_run):
