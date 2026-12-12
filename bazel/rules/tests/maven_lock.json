@@ -1,5 +1,40 @@
 {
  "artifacts": {
+  "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar": {
+   "file": "symbol-processing-aa-embeddable-2.3.15.jar",
+   "sha256": "3136b474bce369e8ce582850ba1564f4bb69be7e484f84f6edf22f93c9fe6b6c",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.15/symbol-processing-aa-embeddable-2.3.15.jar"
+  },
+  "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar": {
+   "file": "symbol-processing-api-2.3.15.jar",
+   "sha256": "e163d606d942a37347c1dd9a9ccc65e6aeedbbc3de52c19e2cd93a394b94ca02",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-api/2.3.15/symbol-processing-api-2.3.15.jar"
+  },
+  "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar": {
+   "file": "symbol-processing-common-deps-2.3.15.jar",
+   "sha256": "ed4cdfa6a9f0f4bbcc83e9c2e1156472118ad2caee095464fab3b2fbdf351f87",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-common-deps/2.3.15/symbol-processing-common-deps-2.3.15.jar"
+  },
+  "dev.zacsweers.metro:runtime-iosarm64:1.6.1:runtime-iosArm64Main-1.6.1.klib": {
+   "file": "runtime-iosArm64Main-1.6.1.klib",
+   "sha256": "20dd07bfe6a22746af1bc001d207d4cd9e3f082696f2719b442e08908bcf2466",
+   "url": "https://repo1.maven.org/maven2/dev/zacsweers/metro/runtime-iosarm64/1.6.1/runtime-iosarm64-1.6.1.klib"
+  },
+  "dev.zacsweers.metro:runtime-iossimulatorarm64:1.6.1:runtime-iosSimulatorArm64Main-1.6.1.klib": {
+   "file": "runtime-iosSimulatorArm64Main-1.6.1.klib",
+   "sha256": "8d08eccde46efbb40be0b4e40c15c8995475458c409e2b4b060a4c4c43808b58",
+   "url": "https://repo1.maven.org/maven2/dev/zacsweers/metro/runtime-iossimulatorarm64/1.6.1/runtime-iossimulatorarm64-1.6.1.klib"
+  },
+  "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar": {
+   "file": "kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar",
+   "sha256": "93b865bf4a2f4c33693a50eed3e5bdcae62adfdde6c7e39aa40624ce23340695",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-serialization-compiler-plugin-embeddable/2.5.0/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-stdlib:2.3.20:kotlin-stdlib-2.3.20.jar": {
+   "file": "kotlin-stdlib-2.3.20.jar",
+   "sha256": "0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.20/kotlin-stdlib-2.3.20.jar"
+  },
   "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64:0.5.2:kotlinx-collections-immutable-iosArm64Main-0.5.2.klib": {
    "file": "kotlinx-collections-immutable-iosArm64Main-0.5.2.klib",
    "sha256": "5e43954930c0191f3daf021805ffc81f5e358d7fff54f2ac8f50a2d8b8dcdea1",
@@ -9,16 +44,49 @@
    "file": "kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib",
    "sha256": "f0faf6820d951ac977672cdc4424375947a1af92fdb54b0263a26616e4ab35b1",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-iossimulatorarm64/0.5.2/kotlinx-collections-immutable-iossimulatorarm64-0.5.2.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0:kotlinx-serialization-core-iosArm64Main-1.11.0.klib": {
+   "file": "kotlinx-serialization-core-iosArm64Main-1.11.0.klib",
+   "sha256": "c4231813a585384c493947756ee1ffbbd4d3e0b76ac98d2ed8335909aa1316a2",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iosarm64/1.11.0/kotlinx-serialization-core-iosarm64-1.11.0.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib": {
+   "file": "kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib",
+   "sha256": "6f4dbb2d2b56a25b8ec0fe620d2f0f6f5c88510d81d8361cf9fc1807c83e57a5",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iossimulatorarm64/1.11.0/kotlinx-serialization-core-iossimulatorarm64-1.11.0.klib"
+  },
+  "org.jetbrains:annotations:13.0:annotations-13.0.jar": {
+   "file": "annotations-13.0.jar",
+   "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar"
   }
  },
- "inputs_sha256": "f3f7b7e0fc9635dfac68edaec5967e7d6da7e56a2d7046629ef262ee530d1ea7",
+ "inputs_sha256": "cbcb7d54e1aa5278b6cbb153e373debc685270ac451b5b74440abd80a09f33da",
  "platforms": {
   "ios_arm64": {
+   "dev.zacsweers.metro:runtime": {
+    "deps": [
+     "dev.zacsweers.metro:runtime-iosarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "dev.zacsweers.metro:runtime-iosarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "dev.zacsweers.metro:runtime-iosarm64:1.6.1:runtime-iosArm64Main-1.6.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
    "org.jetbrains.kotlin:kotlin-stdlib": {
     "deps": [],
     "files": [],
     "runtime_deps": [],
-    "version": "2.3.0"
+    "version": "2.3.20"
    },
    "org.jetbrains.kotlinx:kotlinx-collections-immutable": {
     "deps": [
@@ -37,14 +105,50 @@
     ],
     "runtime_deps": [],
     "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0:kotlinx-serialization-core-iosArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
    }
   },
   "ios_simulator_arm64": {
+   "dev.zacsweers.metro:runtime": {
+    "deps": [
+     "dev.zacsweers.metro:runtime-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
+   "dev.zacsweers.metro:runtime-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "dev.zacsweers.metro:runtime-iossimulatorarm64:1.6.1:runtime-iosSimulatorArm64Main-1.6.1.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.6.1"
+   },
    "org.jetbrains.kotlin:kotlin-stdlib": {
     "deps": [],
     "files": [],
     "runtime_deps": [],
-    "version": "2.3.0"
+    "version": "2.3.20"
    },
    "org.jetbrains.kotlinx:kotlinx-collections-immutable": {
     "deps": [
@@ -63,6 +167,84 @@
     ],
     "runtime_deps": [],
     "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib"
+    ],
+    "runtime_deps": [],
+    "version": "1.11.0"
+   }
+  },
+  "tools": {
+   "com.google.devtools.ksp:symbol-processing-aa-embeddable": {
+    "deps": [
+     "com.google.devtools.ksp:symbol-processing-api",
+     "com.google.devtools.ksp:symbol-processing-common-deps",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "com.google.devtools.ksp:symbol-processing-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "com.google.devtools.ksp:symbol-processing-common-deps": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.15"
+   },
+   "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.5.0"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib": {
+    "deps": [
+     "org.jetbrains:annotations"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-stdlib:2.3.20:kotlin-stdlib-2.3.20.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.20"
+   },
+   "org.jetbrains:annotations": {
+    "deps": [],
+    "files": [
+     "org.jetbrains:annotations:13.0:annotations-13.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "13.0"
    }
   }
  },

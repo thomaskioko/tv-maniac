@@ -1,0 +1,25 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+load(":tests.bzl", "ksp_test_suite")
+
+kmp_module(
+    name = "app",
+    module_name = "tv-maniac.fixtures.ksp:app",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])} |
+           {source: "nativeMain" for source in glob(["src/nativeMain/kotlin/**/*.kt"])} |
+           {source: "appleMain" for source in glob(["src/appleMain/kotlin/**/*.kt"])} |
+           {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
+    deps = ["//bazel/rules/tests/fixtures/ksp/annotations"],
+    ksp = ["//bazel/rules/tests/fixtures/ksp/processor"],
+    ksp_native = ["//bazel/rules/tests/fixtures/ksp/native_processor"],
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":app_ios_arm64",
+        ":app_ios_simulator_arm64",
+    ],
+)
+
+ksp_test_suite(name = "analysis_tests")

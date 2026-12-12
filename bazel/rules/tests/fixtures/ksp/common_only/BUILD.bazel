@@ -1,0 +1,21 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+load("//bazel/rules/tests/fixtures/ksp/app:tests.bzl", "common_only_test_suite")
+
+kmp_module(
+    name = "common_only",
+    module_name = "tv-maniac.fixtures.ksp:common_only",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
+    deps = ["//bazel/rules/tests/fixtures/ksp/annotations"],
+    ksp = ["//bazel/rules/tests/fixtures/ksp/processor"],
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":common_only_ios_arm64",
+        ":common_only_ios_simulator_arm64",
+    ],
+)
+
+common_only_test_suite(name = "analysis_tests")
