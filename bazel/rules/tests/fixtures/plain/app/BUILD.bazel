@@ -1,0 +1,24 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+load(":tests.bzl", "plain_test_suite")
+
+kmp_module(
+    name = "app",
+    module_name = "tv-maniac.fixtures.plain:app",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])} |
+           {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
+    opt_ins = ["kotlin.ExperimentalStdlibApi"],
+    kotlinc_opts = ["-Xrender-internal-diagnostic-names"],
+    deps = ["//bazel/rules/tests/fixtures/plain/base"],
+    maven_deps = ["org_jetbrains_kotlinx_kotlinx_collections_immutable"],
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":app_ios_arm64",
+        ":app_ios_simulator_arm64",
+    ],
+)
+
+plain_test_suite(name = "analysis_tests")
