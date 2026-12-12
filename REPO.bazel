@@ -3,6 +3,7 @@ ignore_directories([
     "**/build",
     "**/.gradle",
     "**/node_modules",
+    ".claude",
     "ios/SourcePackages",
     "derived_data",
     "compilation_cache",

@@ -4,8 +4,18 @@ name: Bazel
 on:
     push:
         branches: [ main ]
+        paths: &bazel-files
+            - '.bazelrc'
+            - '.bazelversion'
+            - 'MODULE.bazel'
+            - 'MODULE.bazel.lock'
+            - 'REPO.bazel'
+            - 'bazel/**'
+            - '**/BUILD.bazel'
+            - '.github/workflows/bazel.yml'
     pull_request:
         types: [ opened, synchronize, reopened ]
+        paths: *bazel-files
 
 concurrency:
     group: bazel-${{ github.ref }}-${{ github.head_ref }}
@@ -15,7 +25,6 @@ permissions:
     contents: read
 
 jobs:
-    # MODULE.bazel resolves, and MODULE.bazel.lock matches it.
     bazel-modules:
         runs-on: ubuntu-latest
         timeout-minutes: 15
