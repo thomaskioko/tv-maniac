@@ -92,7 +92,7 @@ runs:
         GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
         mkdir -p "$GRADLE_HOME_DIR"
         {
-          echo "org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+UseG1GC -XX:SoftRefLRUPolicyMSPerMB=1 -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=1g -Xmx4g"
+          echo "org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+UseG1GC -XX:SoftRefLRUPolicyMSPerMB=1 -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=2g -Xmx4g"
           echo "kotlin.daemon.jvmargs=-Xmx1g"
           echo "org.gradle.console=plain"
         } >> "$GRADLE_HOME_DIR/gradle.properties"
