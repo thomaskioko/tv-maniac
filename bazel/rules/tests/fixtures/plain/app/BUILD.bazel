@@ -5,8 +5,8 @@ load(":tests.bzl", "plain_test_suite")
 kmp_module(
     name = "app",
     module_name = "tv-maniac.fixtures.plain:app",
-    srcs = {f: "commonMain" for f in glob(["src/commonMain/kotlin/**/*.kt"])} |
-           {f: "iosMain" for f in glob(["src/iosMain/kotlin/**/*.kt"])},
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])} |
+           {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
     opt_ins = ["kotlin.ExperimentalStdlibApi"],
     kotlinc_opts = ["-Xrender-internal-diagnostic-names"],
     deps = ["//bazel/rules/tests/fixtures/plain/base"],

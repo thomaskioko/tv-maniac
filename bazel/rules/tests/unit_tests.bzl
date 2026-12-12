@@ -15,14 +15,14 @@ _dep_label_test = unittest.make(_dep_label_impl)
 
 def _klib_name_impl(ctx):
     env = unittest.begin(ctx)
-    asserts.equals(env, ["data_ios_simulator_arm64", "data_ios_arm64"], [klib_name("data", t) for t in TARGETS])
+    asserts.equals(env, ["data_ios_simulator_arm64", "data_ios_arm64"], [klib_name("data", target) for target in TARGETS])
     return unittest.end(env)
 
 _klib_name_test = unittest.make(_klib_name_impl)
 
 def _merge_order_impl(ctx):
     env = unittest.begin(ctx)
-    expected = BASE_KOTLINC_OPTS + ["-opt-in=" + o for o in BASE_OPT_INS] + ["-opt-in=my.Own", "-Xown"]
+    expected = BASE_KOTLINC_OPTS + ["-opt-in=" + opt_in for opt_in in BASE_OPT_INS] + ["-opt-in=my.Own", "-Xown"]
     asserts.equals(env, expected, merge_kotlinc_opts(["my.Own"], ["-Xown"]))
     return unittest.end(env)
 

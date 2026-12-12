@@ -5,7 +5,7 @@ load("@rules_testing//lib:analysis_test.bzl", "analysis_test", "test_suite")
 load("@rules_testing//lib:truth.bzl", "matching")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS")
 
-_EXPECTED_OPTS = BASE_KOTLINC_OPTS + ["-opt-in=" + o for o in BASE_OPT_INS] + [
+_EXPECTED_OPTS = BASE_KOTLINC_OPTS + ["-opt-in=" + opt_in for opt_in in BASE_OPT_INS] + [
     "-opt-in=kotlin.ExperimentalStdlibApi",
     "-Xrender-internal-diagnostic-names",
 ]

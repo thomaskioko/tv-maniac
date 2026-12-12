@@ -29,7 +29,7 @@ def merge_kotlinc_opts(opt_ins, kotlinc_opts):
     An option and its operand count as one, so `-api-version 2.5` stays when `-language-version 2.5` came first.
     """
     merged = {}
-    for args in [BASE_KOTLINC_OPTS, ["-opt-in=" + o for o in BASE_OPT_INS + opt_ins], kotlinc_opts]:
+    for args in [BASE_KOTLINC_OPTS, ["-opt-in=" + opt_in for opt_in in BASE_OPT_INS + opt_ins], kotlinc_opts]:
         for option in _options(args):
             merged[tuple(option)] = True
     return [arg for option in merged for arg in option]
@@ -48,7 +48,7 @@ def group_srcs(srcs):
             files.setdefault(fragment, []).append(src)
         else:
             unknown.append((src, fragment))
-    return struct(groups = {f: files[f] for f in FRAGMENTS if f in files}, unknown = unknown)
+    return struct(groups = {fragment: files[fragment] for fragment in FRAGMENTS if fragment in files}, unknown = unknown)
 
 def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, opt_ins, kotlinc_opts):
     grouped = group_srcs(srcs)
@@ -70,8 +70,8 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, opt_
             target = target,
             module_name = module_name,
             short_module_name = name,
-            deps = [klib_dep(d, target) for d in deps] +
-                   [Label("@maven//%s:%s" % (target, m)) for m in maven_deps],
+            deps = [klib_dep(dep, target) for dep in deps] +
+                   [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps],
             kotlinc_opts = opts,
             visibility = visibility,
         )
@@ -86,7 +86,7 @@ kmp_module = macro(
     implementation = _kmp_module_impl,
     attrs = {
         "module_name": attr.string(mandatory = True, configurable = False, doc = "The Gradle -module-name, such as tv-maniac.core.logger:api."),
-        "srcs": attr.label_keyed_string_dict(configurable = False, doc = "Source file -> fragment, such as {f: \"commonMain\" for f in glob([\"src/commonMain/kotlin/**/*.kt\"])}. The macro cannot call glob(), and sees only the files that it gets here."),
+        "srcs": attr.label_keyed_string_dict(configurable = False, doc = "Source file -> fragment, such as {source: \"commonMain\" for source in glob([\"src/commonMain/kotlin/**/*.kt\"])}. The macro cannot call glob(), and sees only the files that it gets here."),
         "deps": attr.label_list(configurable = False, doc = "The module packages this one depends on, such as //core/logger/api."),
         "maven_deps": attr.string_list(configurable = False, doc = "Maven target names, such as org_jetbrains_kotlinx_kotlinx_coroutines_core."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
