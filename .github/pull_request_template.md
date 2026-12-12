@@ -1,23 +1,23 @@
+<!-- For another type, add ?template={name} to the address of this page, with one of: `bug-fix.md`, `refactor.md`, `tooling.md`, `docs.md`, `test.md`. -->
+
 ## Description
-<!-- Provide a brief summary of the changes and the motivation behind them. -->
+<!-- This PR … In one to three sentences of plain words: what a person who uses the app can now do, then why. No file paths, code names or flags. -->
+
 
 ## Changes
-<!-- List the main changes introduced by this PR. -->
+<!-- At most six bullets, one for each change in behaviour, each opening with a verb: Add, Update, Fix, Remove, Move. Delete this section when the Description says it all. -->
 - 
 
-## Bug Fixes
-<!-- List any bugs that this PR fixes. -->
+## Testing
+<!-- How you checked the change, in plain words, such as "Unit tests: passed". Only checks that passed. -->
 - 
 
 ## Screenshots
-<!-- If this PR introduces UI changes, please provide screenshots or videos. -->
- <table>
-   <tr>
-     <th>iOS</th>
-     <th>Android</th>
-   </tr>
-   <tr>
-     <td><img width="300" height="700" alt="iOS" src="" /></td>
-     <td><img width="300" height="700" alt="Android" src="" /></td>
-   </tr>
- </table>
+<!-- Only when the change shows on screen: one row for each journey. Rename the section to Video, or Screenshots and video, when there is video. Delete it otherwise. -->
+| Journey | iOS | Android |
+|---|---|---|
+|  |  |  |
+
+## Related
+<!-- The issue, or the pull request below this one in a stack. Delete this section when there is nothing to link. -->
+- 
