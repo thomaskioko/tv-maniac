@@ -1,0 +1,19 @@
+load("@rules_java//java:java_binary.bzl", "java_binary")
+load(":dialects.bzl", "SQLDELIGHT_DIALECTS")
+
+java_binary(
+    name = "generator",
+    srcs = ["SqlDelightGenerator.java"],
+    main_class = "tvmaniac.bazel.sqldelight.SqlDelightGenerator",
+    visibility = ["//visibility:public"],
+    # The SQLDelight Gradle task GenerateInterfaces has migration-env on its classpath, and compiler-env holds the IntelliJ platform.
+    runtime_deps = [
+        "@maven//tools:app_cash_sqldelight_compiler_env",
+        "@maven//tools:app_cash_sqldelight_migration_env",
+    ] + ["@maven//tools:app_cash_sqldelight_%s_dialect" % dialect for dialect in SQLDELIGHT_DIALECTS],
+    deps = [
+        "@maven//tools:app_cash_sqldelight_dialect_api",
+        "@maven//tools:app_cash_sqldelight_gradle_plugin",
+        "@maven//tools:org_jetbrains_kotlin_kotlin_stdlib",
+    ],
+)

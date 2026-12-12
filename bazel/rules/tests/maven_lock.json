@@ -1,5 +1,80 @@
 {
  "artifacts": {
+  "app.cash.sql-psi:core:0.7.3:core-0.7.3.jar": {
+   "file": "core-0.7.3.jar",
+   "sha256": "8c8cfe03be1d6d4d55dd49ddd5e184ccfd32060cef3618f68e8325ace67d2ea3",
+   "url": "https://repo1.maven.org/maven2/app/cash/sql-psi/core/0.7.3/core-0.7.3.jar"
+  },
+  "app.cash.sql-psi:environment:0.7.3:environment-0.7.3.jar": {
+   "file": "environment-0.7.3.jar",
+   "sha256": "a061d4c51dd48a683a9356893bddc1a1da7e6a337e90d95edb85eb585d249326",
+   "url": "https://repo1.maven.org/maven2/app/cash/sql-psi/environment/0.7.3/environment-0.7.3.jar"
+  },
+  "app.cash.sqldelight:compiler-env:2.3.2:compiler-env-2.3.2.jar": {
+   "file": "compiler-env-2.3.2.jar",
+   "sha256": "e40d283282a9c31a80adf2538d1d706f71dacddc5b004582694dc6d693b29a00",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/compiler-env/2.3.2/compiler-env-2.3.2.jar"
+  },
+  "app.cash.sqldelight:core:2.3.2:core-2.3.2.jar": {
+   "file": "core-2.3.2.jar",
+   "sha256": "0148c58fac1daa410fecd092a50ca02ba2ba4eae0fa3b88e5ac5e925f5392855",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/core/2.3.2/core-2.3.2.jar"
+  },
+  "app.cash.sqldelight:dialect-api:2.3.2:dialect-api-2.3.2.jar": {
+   "file": "dialect-api-2.3.2.jar",
+   "sha256": "6c6ddd0b0ec43e06d6d1fcd806ae2f6c8f0cc2b2db349038ea82ff1aee0440fa",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/dialect-api/2.3.2/dialect-api-2.3.2.jar"
+  },
+  "app.cash.sqldelight:gradle-plugin:2.3.2:gradle-plugin-2.3.2.jar": {
+   "file": "gradle-plugin-2.3.2.jar",
+   "sha256": "799b685eee7971a88496dfe4bc98c7dd033a375504d42437210fbe1887bb53a1",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/gradle-plugin/2.3.2/gradle-plugin-2.3.2.jar"
+  },
+  "app.cash.sqldelight:migration-env:2.3.2:migration-env-2.3.2.jar": {
+   "file": "migration-env-2.3.2.jar",
+   "sha256": "ff229c64ce752fc907514de0be543e5398e63c978476e4f34514e552cfd5d57e",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/migration-env/2.3.2/migration-env-2.3.2.jar"
+  },
+  "app.cash.sqldelight:migrations:2.3.2:migrations-2.3.2.jar": {
+   "file": "migrations-2.3.2.jar",
+   "sha256": "f0ca4fa18ff1d4cf7e86e228a6c1c7e31108654d43f325be02f614e86ef14c2d",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/migrations/2.3.2/migrations-2.3.2.jar"
+  },
+  "app.cash.sqldelight:runtime-iosarm64:2.3.2:runtime-iosArm64Main-2.3.2.klib": {
+   "file": "runtime-iosArm64Main-2.3.2.klib",
+   "sha256": "ff12fd440fe48bc3040ac6a0159f233320f4768211483c2cee9fee2c764a9b54",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/runtime-iosarm64/2.3.2/runtime-iosarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:runtime-iossimulatorarm64:2.3.2:runtime-iosSimulatorArm64Main-2.3.2.klib": {
+   "file": "runtime-iosSimulatorArm64Main-2.3.2.klib",
+   "sha256": "a4dd96ae6b33e9604fea8ab8a0a570ad0ef752c208632f044830197078f03396",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/runtime-iossimulatorarm64/2.3.2/runtime-iossimulatorarm64-2.3.2.klib"
+  },
+  "app.cash.sqldelight:sqlite-3-18-dialect:2.3.2:sqlite-3-18-dialect-2.3.2.jar": {
+   "file": "sqlite-3-18-dialect-2.3.2.jar",
+   "sha256": "fa7cc153f58e4ab8e0e48390c7cc3c70f25406bc5bd1245cb1b6de62e93379f3",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-18-dialect/2.3.2/sqlite-3-18-dialect-2.3.2.jar"
+  },
+  "app.cash.sqldelight:sqlite-3-24-dialect:2.3.2:sqlite-3-24-dialect-2.3.2.jar": {
+   "file": "sqlite-3-24-dialect-2.3.2.jar",
+   "sha256": "7dabc76b23a19f1781704526362814fcf76f59f0bbf3489836c63d0f245f5c34",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-24-dialect/2.3.2/sqlite-3-24-dialect-2.3.2.jar"
+  },
+  "app.cash.sqldelight:sqlite-3-25-dialect:2.3.2:sqlite-3-25-dialect-2.3.2.jar": {
+   "file": "sqlite-3-25-dialect-2.3.2.jar",
+   "sha256": "cbc14eae3ce979b0fd228989f131b1c0d715b1cc87e6033954fc0f3205d75ad2",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-25-dialect/2.3.2/sqlite-3-25-dialect-2.3.2.jar"
+  },
+  "app.cash.sqldelight:sqlite-3-30-dialect:2.3.2:sqlite-3-30-dialect-2.3.2.jar": {
+   "file": "sqlite-3-30-dialect-2.3.2.jar",
+   "sha256": "fe222a8e53061b6827d66efc4a71dc4c60bab4ad9c26538ae668a5e9c32436ac",
+   "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-30-dialect/2.3.2/sqlite-3-30-dialect-2.3.2.jar"
+  },
+  "com.google.code.gson:gson:2.11.0:gson-2.11.0.jar": {
+   "file": "gson-2.11.0.jar",
+   "sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+   "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar"
+  },
   "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar": {
    "file": "symbol-processing-aa-embeddable-2.3.15.jar",
    "sha256": "3136b474bce369e8ce582850ba1564f4bb69be7e484f84f6edf22f93c9fe6b6c",
@@ -15,6 +90,16 @@
    "sha256": "ed4cdfa6a9f0f4bbcc83e9c2e1156472118ad2caee095464fab3b2fbdf351f87",
    "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-common-deps/2.3.15/symbol-processing-common-deps-2.3.15.jar"
   },
+  "com.google.errorprone:error_prone_annotations:2.27.0:error_prone_annotations-2.27.0.jar": {
+   "file": "error_prone_annotations-2.27.0.jar",
+   "sha256": "24c923372c58e35d0b9f16a028929bb9aedc77521867c274f2bd0735df5ba1f5",
+   "url": "https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.27.0/error_prone_annotations-2.27.0.jar"
+  },
+  "com.squareup:kotlinpoet-jvm:2.2.0:kotlinpoet-jvm-2.2.0.jar": {
+   "file": "kotlinpoet-jvm-2.2.0.jar",
+   "sha256": "87ba83576e2bbda929e2d4d83035eaf7984b9adc0798837b8e8d1eb4953a17da",
+   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-jvm/2.2.0/kotlinpoet-jvm-2.2.0.jar"
+  },
   "dev.zacsweers.metro:runtime-iosarm64:1.6.1:runtime-iosArm64Main-1.6.1.klib": {
    "file": "runtime-iosArm64Main-1.6.1.klib",
    "sha256": "20dd07bfe6a22746af1bc001d207d4cd9e3f082696f2719b442e08908bcf2466",
@@ -24,6 +109,81 @@
    "file": "runtime-iosSimulatorArm64Main-1.6.1.klib",
    "sha256": "8d08eccde46efbb40be0b4e40c15c8995475458c409e2b4b060a4c4c43808b58",
    "url": "https://repo1.maven.org/maven2/dev/zacsweers/metro/runtime-iossimulatorarm64/1.6.1/runtime-iossimulatorarm64-1.6.1.klib"
+  },
+  "org.apfloat:apfloat:1.10.1:apfloat-1.10.1.jar": {
+   "file": "apfloat-1.10.1.jar",
+   "sha256": "a1480f560f37355f6c0458c523bda46658da4cd3e23cc64e309fedcd7b0782ba",
+   "url": "https://repo1.maven.org/maven2/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar"
+  },
+  "org.jetbrains.kotlin:abi-tools-api:2.3.10:abi-tools-api-2.3.10.jar": {
+   "file": "abi-tools-api-2.3.10.jar",
+   "sha256": "1369cb542ae647a9d5549e6d864921ea0f86029749591997b5e5aa161c97188b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/abi-tools-api/2.3.10/abi-tools-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.3.10:fus-statistics-gradle-plugin-2.3.10-gradle813.jar": {
+   "file": "fus-statistics-gradle-plugin-2.3.10-gradle813.jar",
+   "sha256": "691e2d2a68cb9e0a088f1957de7cfba568e249187699486123d6075fdff39d17",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.3.10/fus-statistics-gradle-plugin-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-build-statistics:2.3.10:kotlin-build-statistics-2.3.10.jar": {
+   "file": "kotlin-build-statistics-2.3.10.jar",
+   "sha256": "ac04e6f4d7a1b0d38d34c6fffd233dd12a66ce29158f25faf00c75ecacd443bc",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-build-statistics/2.3.10/kotlin-build-statistics-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-build-tools-api:2.3.10:kotlin-build-tools-api-2.3.10.jar": {
+   "file": "kotlin-build-tools-api-2.3.10.jar",
+   "sha256": "1186720b910684df9dad9cb96015ccf19176ec5655ceb09b01fbc45230bd1f64",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/2.3.10/kotlin-build-tools-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-compiler-runner:2.3.10:kotlin-compiler-runner-2.3.10.jar": {
+   "file": "kotlin-compiler-runner-2.3.10.jar",
+   "sha256": "0a9192fb80251ccad1cdbf2caba28488e8d46869d2e5e4957ca179c27c0a4ee0",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/2.3.10/kotlin-compiler-runner-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-daemon-client:2.3.10:kotlin-daemon-client-2.3.10.jar": {
+   "file": "kotlin-daemon-client-2.3.10.jar",
+   "sha256": "d21a6f77d9803a615e6d150857377e10a9e8c7cd06ae6e1c1eb99920fda38b93",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/2.3.10/kotlin-daemon-client-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.3.10:kotlin-gradle-plugin-annotations-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-annotations-2.3.10.jar",
+   "sha256": "cb3f00da7221c73b9fe395b71c5c579ee326260c573a38c219deadeef524764b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/2.3.10/kotlin-gradle-plugin-annotations-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.3.10:kotlin-gradle-plugin-api-2.3.10-gradle813.jar": {
+   "file": "kotlin-gradle-plugin-api-2.3.10-gradle813.jar",
+   "sha256": "292101c3bc45766e6029421b3899322446ccefd5abcd0278863f5210d3494922",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.3.10/kotlin-gradle-plugin-api-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto:2.3.10:kotlin-gradle-plugin-idea-proto-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-idea-proto-2.3.10.jar",
+   "sha256": "681656525912ebe0644b6b90ada1483c139c5e930d4f8ea48820dbe181cffbda",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/2.3.10/kotlin-gradle-plugin-idea-proto-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin-idea:2.3.10:kotlin-gradle-plugin-idea-2.3.10.jar": {
+   "file": "kotlin-gradle-plugin-idea-2.3.10.jar",
+   "sha256": "952e73948e2a20d398c26b87a6bb70ccf66418fbaf1527c3515b188ea9d4bd60",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/2.3.10/kotlin-gradle-plugin-idea-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.10:kotlin-gradle-plugin-2.3.10-gradle813.jar": {
+   "file": "kotlin-gradle-plugin-2.3.10-gradle813.jar",
+   "sha256": "b8160f458f50923df03fd01b204d95e80f63c4adb140f8949ce50b43d794bde3",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.3.10/kotlin-gradle-plugin-2.3.10-gradle813.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-klib-commonizer-api:2.3.10:kotlin-klib-commonizer-api-2.3.10.jar": {
+   "file": "kotlin-klib-commonizer-api-2.3.10.jar",
+   "sha256": "2b4e23a496bda46f243cbfbaa66eb1c4c901b531c1feecc69e79f1bc44f58693",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/2.3.10/kotlin-klib-commonizer-api-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-native-utils:2.3.10:kotlin-native-utils-2.3.10.jar": {
+   "file": "kotlin-native-utils-2.3.10.jar",
+   "sha256": "9200d16967b221aaf6014e4eb0257316798a47bb2816723d3d9c646853d72e13",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/2.3.10/kotlin-native-utils-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-reflect:2.1.21:kotlin-reflect-2.1.21.jar": {
+   "file": "kotlin-reflect-2.1.21.jar",
+   "sha256": "bcd75a36ca4ad8e06117214ed807f8dea2fe61a71e07f91ca14f4335024b8463",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.1.21/kotlin-reflect-2.1.21.jar"
   },
   "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar": {
    "file": "kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar",
@@ -35,6 +195,26 @@
    "sha256": "0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.20/kotlin-stdlib-2.3.20.jar"
   },
+  "org.jetbrains.kotlin:kotlin-tooling-core:2.3.10:kotlin-tooling-core-2.3.10.jar": {
+   "file": "kotlin-tooling-core-2.3.10.jar",
+   "sha256": "367142781299bc0f9120c1deec0e62934a1af9ea7f01aaa9c5a5354dc5d8d7d9",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/2.3.10/kotlin-tooling-core-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-io:2.3.10:kotlin-util-io-2.3.10.jar": {
+   "file": "kotlin-util-io-2.3.10.jar",
+   "sha256": "e01c370e7f37fc4d0293b9571141f53709e5109e28ec9d5082732d3820d67f2e",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-io/2.3.10/kotlin-util-io-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-klib-metadata:2.3.10:kotlin-util-klib-metadata-2.3.10.jar": {
+   "file": "kotlin-util-klib-metadata-2.3.10.jar",
+   "sha256": "d6e054db300e5ea7b208e8e36683cd6c4d7474d88b69169515b7b0ebd7b50c8b",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-klib-metadata/2.3.10/kotlin-util-klib-metadata-2.3.10.jar"
+  },
+  "org.jetbrains.kotlin:kotlin-util-klib:2.3.10:kotlin-util-klib-2.3.10.jar": {
+   "file": "kotlin-util-klib-2.3.10.jar",
+   "sha256": "e5bde04fc8d2f21d7059f05ca74d54b5890a0b8cc2a890ff2208c2841ec765f8",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/2.3.10/kotlin-util-klib-2.3.10.jar"
+  },
   "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64:0.5.2:kotlinx-collections-immutable-iosArm64Main-0.5.2.klib": {
    "file": "kotlinx-collections-immutable-iosArm64Main-0.5.2.klib",
    "sha256": "5e43954930c0191f3daf021805ffc81f5e358d7fff54f2ac8f50a2d8b8dcdea1",
@@ -44,6 +224,11 @@
    "file": "kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib",
    "sha256": "f0faf6820d951ac977672cdc4424375947a1af92fdb54b0263a26616e4ab35b1",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-iossimulatorarm64/0.5.2/kotlinx-collections-immutable-iossimulatorarm64-0.5.2.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0:kotlinx-coroutines-core-jvm-1.8.0.jar": {
+   "file": "kotlinx-coroutines-core-jvm-1.8.0.jar",
+   "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar"
   },
   "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0:kotlinx-serialization-core-iosArm64Main-1.11.0.klib": {
    "file": "kotlinx-serialization-core-iosArm64Main-1.11.0.klib",
@@ -59,11 +244,39 @@
    "file": "annotations-13.0.jar",
    "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+  },
+  "org.jgrapht:jgrapht-core:1.5.2:jgrapht-core-1.5.2.jar": {
+   "file": "jgrapht-core-1.5.2.jar",
+   "sha256": "dfa596e9f0d0838f1b5e81dd0cd60e3a76c2c290ac25a0a029ffde58cf5e4c14",
+   "url": "https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar"
+  },
+  "org.jheaps:jheaps:0.14:jheaps-0.14.jar": {
+   "file": "jheaps-0.14.jar",
+   "sha256": "49a9898da3758659388f1333c53ccadb6fbd142a7d18aa7b1a33577090684279",
+   "url": "https://repo1.maven.org/maven2/org/jheaps/jheaps/0.14/jheaps-0.14.jar"
   }
  },
- "inputs_sha256": "cbcb7d54e1aa5278b6cbb153e373debc685270ac451b5b74440abd80a09f33da",
+ "inputs_sha256": "69c5dfb3a7fb7d17c24e84ef289ce24d81bbc1e1e260a24edf86bf0b411073e3",
  "platforms": {
   "ios_arm64": {
+   "app.cash.sqldelight:runtime": {
+    "deps": [
+     "app.cash.sqldelight:runtime-iosarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:runtime-iosarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:runtime-iosarm64:2.3.2:runtime-iosArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
    "dev.zacsweers.metro:runtime": {
     "deps": [
      "dev.zacsweers.metro:runtime-iosarm64"
@@ -126,6 +339,24 @@
    }
   },
   "ios_simulator_arm64": {
+   "app.cash.sqldelight:runtime": {
+    "deps": [
+     "app.cash.sqldelight:runtime-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:runtime-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:runtime-iossimulatorarm64:2.3.2:runtime-iosSimulatorArm64Main-2.3.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
    "dev.zacsweers.metro:runtime": {
     "deps": [
      "dev.zacsweers.metro:runtime-iossimulatorarm64"
@@ -188,6 +419,148 @@
    }
   },
   "tools": {
+   "app.cash.sql-psi:core": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sql-psi:core:0.7.3:core-0.7.3.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.7.3"
+   },
+   "app.cash.sql-psi:environment": {
+    "deps": [
+     "app.cash.sql-psi:core",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sql-psi:environment:0.7.3:environment-0.7.3.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.7.3"
+   },
+   "app.cash.sqldelight:compiler-env": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:compiler-env:2.3.2:compiler-env-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:core": {
+    "deps": [
+     "app.cash.sqldelight:dialect-api",
+     "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jgrapht:jgrapht-core"
+    ],
+    "files": [
+     "app.cash.sqldelight:core:2.3.2:core-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:dialect-api": {
+    "deps": [
+     "app.cash.sql-psi:core",
+     "com.squareup:kotlinpoet",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:dialect-api:2.3.2:dialect-api-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:gradle-plugin": {
+    "deps": [
+     "app.cash.sql-psi:environment",
+     "app.cash.sqldelight:core",
+     "app.cash.sqldelight:migrations",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin"
+    ],
+    "files": [
+     "app.cash.sqldelight:gradle-plugin:2.3.2:gradle-plugin-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:migration-env": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:migration-env:2.3.2:migration-env-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:migrations": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:migrations:2.3.2:migrations-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-18-dialect": {
+    "deps": [
+     "app.cash.sqldelight:dialect-api",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-18-dialect:2.3.2:sqlite-3-18-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-24-dialect": {
+    "deps": [
+     "app.cash.sqldelight:sqlite-3-18-dialect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-24-dialect:2.3.2:sqlite-3-24-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-25-dialect": {
+    "deps": [
+     "app.cash.sqldelight:sqlite-3-24-dialect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-25-dialect:2.3.2:sqlite-3-25-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "app.cash.sqldelight:sqlite-3-30-dialect": {
+    "deps": [
+     "app.cash.sqldelight:sqlite-3-25-dialect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "app.cash.sqldelight:sqlite-3-30-dialect:2.3.2:sqlite-3-30-dialect-2.3.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.2"
+   },
+   "com.google.code.gson:gson": {
+    "deps": [
+     "com.google.errorprone:error_prone_annotations"
+    ],
+    "files": [
+     "com.google.code.gson:gson:2.11.0:gson-2.11.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.11.0"
+   },
    "com.google.devtools.ksp:symbol-processing-aa-embeddable": {
     "deps": [
      "com.google.devtools.ksp:symbol-processing-api",
@@ -220,6 +593,196 @@
     "runtime_deps": [],
     "version": "2.3.15"
    },
+   "com.google.errorprone:error_prone_annotations": {
+    "deps": [],
+    "files": [
+     "com.google.errorprone:error_prone_annotations:2.27.0:error_prone_annotations-2.27.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.27.0"
+   },
+   "com.squareup:kotlinpoet": {
+    "deps": [
+     "com.squareup:kotlinpoet-jvm"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "com.squareup:kotlinpoet-jvm": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-reflect",
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "com.squareup:kotlinpoet-jvm:2.2.0:kotlinpoet-jvm-2.2.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.2.0"
+   },
+   "org.apfloat:apfloat": {
+    "deps": [],
+    "files": [
+     "org.apfloat:apfloat:1.10.1:apfloat-1.10.1.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.10.1"
+   },
+   "org.jetbrains.kotlin:abi-tools-api": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:abi-tools-api:2.3.10:abi-tools-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:fus-statistics-gradle-plugin": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.3.10:fus-statistics-gradle-plugin-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-build-statistics": {
+    "deps": [
+     "com.google.code.gson:gson",
+     "org.jetbrains.kotlin:kotlin-build-tools-api"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-build-statistics:2.3.10:kotlin-build-statistics-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-build-tools-api": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-build-tools-api:2.3.10:kotlin-build-tools-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-compiler-runner": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-daemon-client",
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-compiler-runner:2.3.10:kotlin-compiler-runner-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-daemon-client": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-daemon-client:2.3.10:kotlin-daemon-client-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin": {
+    "deps": [
+     "org.jetbrains.kotlin:abi-tools-api",
+     "org.jetbrains.kotlin:fus-statistics-gradle-plugin",
+     "org.jetbrains.kotlin:kotlin-build-statistics",
+     "org.jetbrains.kotlin:kotlin-compiler-runner",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto",
+     "org.jetbrains.kotlin:kotlin-gradle-plugins-bom",
+     "org.jetbrains.kotlin:kotlin-klib-commonizer-api",
+     "org.jetbrains.kotlin:kotlin-util-klib-metadata"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.10:kotlin-gradle-plugin-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.3.10:kotlin-gradle-plugin-annotations-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-build-tools-api",
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations",
+     "org.jetbrains.kotlin:kotlin-gradle-plugins-bom",
+     "org.jetbrains.kotlin:kotlin-native-utils",
+     "org.jetbrains.kotlin:kotlin-tooling-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.3.10:kotlin-gradle-plugin-api-2.3.10-gradle813.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-idea": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-annotations",
+     "org.jetbrains.kotlin:kotlin-tooling-core"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea:2.3.10:kotlin-gradle-plugin-idea-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto:2.3.10:kotlin-gradle-plugin-idea-proto-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-gradle-plugins-bom": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-klib-commonizer-api": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-native-utils"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-klib-commonizer-api:2.3.10:kotlin-klib-commonizer-api-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-native-utils": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io",
+     "org.jetbrains.kotlin:kotlin-util-klib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-native-utils:2.3.10:kotlin-native-utils-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-reflect": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-reflect:2.1.21:kotlin-reflect-2.1.21.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.1.21"
+   },
    "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable": {
     "deps": [],
     "files": [
@@ -238,6 +801,51 @@
     "runtime_deps": [],
     "version": "2.3.20"
    },
+   "org.jetbrains.kotlin:kotlin-tooling-core": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-tooling-core:2.3.10:kotlin-tooling-core-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-io": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-io:2.3.10:kotlin-util-io-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-klib": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-klib:2.3.10:kotlin-util-klib-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlin:kotlin-util-klib-metadata": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-util-io",
+     "org.jetbrains.kotlin:kotlin-util-klib"
+    ],
+    "files": [
+     "org.jetbrains.kotlin:kotlin-util-klib-metadata:2.3.10:kotlin-util-klib-metadata-2.3.10.jar"
+    ],
+    "runtime_deps": [],
+    "version": "2.3.10"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": {
+    "deps": [],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0:kotlinx-coroutines-core-jvm-1.8.0.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.8.0"
+   },
    "org.jetbrains:annotations": {
     "deps": [],
     "files": [
@@ -245,6 +853,25 @@
     ],
     "runtime_deps": [],
     "version": "13.0"
+   },
+   "org.jgrapht:jgrapht-core": {
+    "deps": [
+     "org.apfloat:apfloat",
+     "org.jheaps:jheaps"
+    ],
+    "files": [
+     "org.jgrapht:jgrapht-core:1.5.2:jgrapht-core-1.5.2.jar"
+    ],
+    "runtime_deps": [],
+    "version": "1.5.2"
+   },
+   "org.jheaps:jheaps": {
+    "deps": [],
+    "files": [
+     "org.jheaps:jheaps:0.14:jheaps-0.14.jar"
+    ],
+    "runtime_deps": [],
+    "version": "0.14"
    }
   }
  },

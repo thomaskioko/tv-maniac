@@ -2,7 +2,8 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
-load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts")
+load("//bazel/rules/codegen/sqldelight:dialects.bzl", "SQLDELIGHT_DIALECTS")
+load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts", "sqldelight_databases_error", "sqldelight_dialect_error")
 
 visibility("//...")
 
@@ -74,6 +75,27 @@ def _group_srcs_impl(ctx):
 
 _group_srcs_test = unittest.make(_group_srcs_impl)
 
+def _sqldelight_databases_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, None, sqldelight_databases_error({}))
+    asserts.equals(env, None, sqldelight_databases_error({"AppDatabase": "app.db"}))
+    error = sqldelight_databases_error({"AppDatabase": "app.db", "CacheDatabase": "cache.db"})
+    asserts.true(env, "AppDatabase" in error and "CacheDatabase" in error, "the error names the databases: %s" % error)
+    return unittest.end(env)
+
+_sqldelight_databases_test = unittest.make(_sqldelight_databases_impl)
+
+def _sqldelight_dialect_impl(ctx):
+    env = unittest.begin(ctx)
+    for dialect in SQLDELIGHT_DIALECTS:
+        asserts.equals(env, None, sqldelight_dialect_error(dialect))
+    asserts.true(env, "sqlite_3_25" in SQLDELIGHT_DIALECTS, "the default dialect is supported")
+    error = sqldelight_dialect_error("postgresql")
+    asserts.true(env, "postgresql" in error and SQLDELIGHT_DIALECTS[0] in error, "the error names the dialect and the supported ones: %s" % error)
+    return unittest.end(env)
+
+_sqldelight_dialect_test = unittest.make(_sqldelight_dialect_impl)
+
 def _conventions_impl(ctx):
     env = unittest.begin(ctx)
     index = BASE_KOTLINC_OPTS.index("-language-version")
@@ -95,5 +117,7 @@ def kmp_module_unit_tests(name):
         _merge_no_repeats_test,
         _merge_operands_test,
         _group_srcs_test,
+        _sqldelight_databases_test,
+        _sqldelight_dialect_test,
         _conventions_test,
     )
