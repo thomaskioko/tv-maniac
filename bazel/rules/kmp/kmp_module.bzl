@@ -263,7 +263,6 @@ def _kmp_module_impl(
         )
         apple_resource_bundle(
             name = moko_name + "_bundle",
-            bundle_id = settings["bundle_id"],
             bundle_name = native.package_name().replace("/", "_") + "_moko",
             infoplists = [":" + plist_name],
             resources = [":" + lproj_name],
