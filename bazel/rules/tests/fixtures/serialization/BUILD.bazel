@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bazel/rules/kmp:defs.bzl", "kmp_module")
-load("//bazel/rules/tests:plugin_tests.bzl", "plugin_test_suite")
+load("//bazel/rules/tests:plugin_tests.bzl", "plugin", "plugin_test_suite")
 
 kmp_module(
     name = "app",
@@ -20,6 +20,5 @@ build_test(
 
 plugin_test_suite(
     name = "analysis_tests",
-    jar_name = "kotlin-serialization-compiler-plugin-embeddable",
-    plugin_id = "org.jetbrains.kotlinx.serialization",
+    plugins = [plugin("kotlin-serialization-compiler-plugin-embeddable", "org.jetbrains.kotlinx.serialization")],
 )

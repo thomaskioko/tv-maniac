@@ -4,6 +4,8 @@ load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
 load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts")
 
+visibility("//...")
+
 def _dep_label_impl(ctx):
     env = unittest.begin(ctx)
     asserts.equals(env, Label("//a/b:b_ios_arm64"), klib_dep(Label("//a/b"), "ios_arm64"))

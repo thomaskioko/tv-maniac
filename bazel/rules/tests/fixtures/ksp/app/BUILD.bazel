@@ -6,9 +6,12 @@ kmp_module(
     name = "app",
     module_name = "tv-maniac.fixtures.ksp:app",
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])} |
+           {source: "nativeMain" for source in glob(["src/nativeMain/kotlin/**/*.kt"])} |
+           {source: "appleMain" for source in glob(["src/appleMain/kotlin/**/*.kt"])} |
            {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
+    deps = ["//bazel/rules/tests/fixtures/ksp/annotations"],
     ksp = ["//bazel/rules/tests/fixtures/ksp/processor"],
-    ksp_native = ["//bazel/rules/tests/fixtures/ksp/processor"],
+    ksp_native = ["//bazel/rules/tests/fixtures/ksp/native_processor"],
 )
 
 build_test(

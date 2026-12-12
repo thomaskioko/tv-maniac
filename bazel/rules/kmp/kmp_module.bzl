@@ -1,7 +1,7 @@
 """kmp_module: the Bazel side of the app.kmp convention plugin of app-gradle-plugins."""
 
 load("@rules_kmp//kotlin:defs.bzl", "kmp_klib", "kmp_ksp")
-load(":conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "REFINES", "TARGETS")
+load(":conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
 
 visibility("//...")
 
@@ -83,6 +83,7 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metr
                 srcs = common_srcs,
                 deps = target_deps,
                 processors = ksp,
+                language_version = LANGUAGE_VERSION,
                 module_name = module_name,
                 visibility = visibility,
             )
@@ -98,6 +99,7 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metr
                 srcjars = [":" + ksp_name(name, "common", target)] if ksp else [],
                 deps = target_deps,
                 processors = ksp_native,
+                language_version = LANGUAGE_VERSION,
                 module_name = module_name,
                 visibility = visibility,
             )
@@ -122,8 +124,8 @@ kmp_module = macro(
 
     Creates `name`_ios_simulator_arm64 and `name`_ios_arm64, the klibs of each target, with the
     convention options of conventions.bzl, and `name`_{fragment}, a filegroup with the sources of
-    each fragment that has some. With `ksp` or `ksp_native`, it also creates `name`_ksp_common_{target}
-    and `name`_ksp_native_{target}, whose srcjars the klib compiles as commonMain and iosMain sources.
+    each fragment that has some. With `ksp` it also creates `name`_ksp_common_{target}, and with
+    `ksp_native` `name`_ksp_native_{target}. The klib compiles their srcjars as commonMain and iosMain sources.
     """,
     implementation = _kmp_module_impl,
     attrs = {

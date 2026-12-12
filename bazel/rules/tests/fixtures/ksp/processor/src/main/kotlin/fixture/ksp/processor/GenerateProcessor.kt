@@ -11,12 +11,9 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
 private const val ANNOTATION = "fixture.ksp.Generate"
 
 class GenerateProcessor(private val environment: SymbolProcessorEnvironment) : SymbolProcessor {
-  private val isNativeRun = environment.platforms.size == 1
-
   override fun process(resolver: Resolver): List<KSAnnotated> {
     resolver.getSymbolsWithAnnotation(ANNOTATION)
       .filterIsInstance<KSClassDeclaration>()
-      .filter { declaration -> isNativeRun != declaration.isCommonSource() }
       .forEach { declaration ->
         val name = declaration.simpleName.asString()
         val packageName = declaration.packageName.asString()
@@ -27,8 +24,6 @@ class GenerateProcessor(private val environment: SymbolProcessorEnvironment) : S
     return emptyList()
   }
 }
-
-private fun KSClassDeclaration.isCommonSource(): Boolean = containingFile?.filePath.orEmpty().contains("/commonMain/")
 
 class GenerateProcessorProvider : SymbolProcessorProvider {
   override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor = GenerateProcessor(environment)

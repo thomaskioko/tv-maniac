@@ -1,14 +1,18 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bazel/rules/kmp:defs.bzl", "kmp_module")
 load("//bazel/rules/plugins:options.bzl", "METRO_OPTIONS")
-load("//bazel/rules/tests:plugin_tests.bzl", "plugin_test_suite")
+load("//bazel/rules/tests:plugin_tests.bzl", "plugin", "plugin_test_suite")
 
 kmp_module(
     name = "app",
     module_name = "tv-maniac.fixtures.metro:app",
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
-    maven_deps = ["dev_zacsweers_metro_runtime"],
+    maven_deps = [
+        "dev_zacsweers_metro_runtime",
+        "org_jetbrains_kotlinx_kotlinx_serialization_core",
+    ],
     metro = True,
+    serialization = True,
 )
 
 build_test(
@@ -21,7 +25,8 @@ build_test(
 
 plugin_test_suite(
     name = "analysis_tests",
-    jar_name = "metro_compiler",
-    plugin_id = "dev.zacsweers.metro.compiler",
-    options = METRO_OPTIONS,
+    plugins = [
+        plugin("metro_compiler", "dev.zacsweers.metro.compiler", METRO_OPTIONS),
+        plugin("kotlin-serialization-compiler-plugin-embeddable", "org.jetbrains.kotlinx.serialization"),
+    ],
 )
