@@ -8,9 +8,28 @@ load("//bazel/rules/tests:moko_tests.bzl", "moko_test_suite")
 kmp_module(
     name = "app",
     module_name = "tv-maniac.fixtures.moko:app",
-    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/fixture/*.kt"])},
     maven_deps = ["dev_icerock_moko_resources"],
-    moko = {"package_name": "fixture.moko"},
+    moko = {
+        "package_name": "fixture.moko",
+        "resource_keys": "true",
+    },
+    moko_srcs = glob(["src/commonMain/moko-resources/**"]),
+)
+
+kmp_module(
+    name = "custom",
+    module_name = "tv-maniac.fixtures.moko:custom",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/custom/*.kt"])},
+    maven_deps = ["dev_icerock_moko_resources"],
+    moko = {
+        "package_name": "fixture.custom",
+        "class_name": "Strings",
+        "visibility": "Internal",
+        "strict_line_breaks": "true",
+        "bundle_id": "fixture.custom.bundle",
+        "base_localization_region": "de",
+    },
     moko_srcs = glob(["src/commonMain/moko-resources/**"]),
 )
 
@@ -40,11 +59,16 @@ genrule(
         unpacked=$$(mktemp -d)
         unzip -q $(location :host) -d $$unpacked
         output=$$PWD/$@
-        cd $$unpacked/Payload/host.app/*.bundle
+        cd $$unpacked/Payload/host.app/bazel_rules_tests_fixtures_moko_moko.bundle
         find . -type f | sort > $$output
-        for file in Info.plist $$(find . -name Localizable.strings | sort); do
-            echo "== $$file" >> $$output
-            plutil -p $$file >> $$output
+        for key in CFBundleIdentifier CFBundleDevelopmentRegion; do
+            echo "$$key=$$(plutil -extract $$key raw -o - Info.plist)" >> $$output
+        done
+        for locale in en fr; do
+            echo "$$locale greeting=$$(plutil -extract greeting raw -o - $$locale.lproj/Localizable.strings)" >> $$output
+            for quantity in one other; do
+                echo "$$locale item_count.$$quantity=$$(plutil -extract item_count.pluraled.$$quantity raw -o - $$locale.lproj/Localizable.stringsdict)" >> $$output
+            done
         done
     """,
 )
@@ -62,6 +86,10 @@ build_test(
         ":app_moko_bundle",
         ":app_ios_arm64",
         ":app_ios_simulator_arm64",
+        ":custom_moko",
+        ":custom_moko_bundle",
+        ":custom_ios_arm64",
+        ":custom_ios_simulator_arm64",
         ":host",
     ],
 )
@@ -69,6 +97,41 @@ build_test(
 moko_test_suite(
     name = "analysis_tests",
     module = "app",
-    kotlin_package = "fixture.moko",
-    source_files = ["base/strings.xml", "fr/strings.xml"],
+    settings = {
+        "package_name": "fixture.moko",
+        "class_name": "MR",
+        "visibility": "Public",
+        "strict_line_breaks": "false",
+        "bundle_id": "fixture.moko.main",
+        "base_localization_region": "en",
+        "resource_keys": "true",
+    },
+    source_files = ["base/strings.xml", "base/plurals.xml", "fr/strings.xml", "fr/plurals.xml"],
+    lproj_files = [
+        "en.lproj/Localizable.strings",
+        "en.lproj/Localizable.stringsdict",
+        "fr.lproj/Localizable.strings",
+        "fr.lproj/Localizable.stringsdict",
+    ],
+)
+
+moko_test_suite(
+    name = "custom_analysis_tests",
+    module = "custom",
+    settings = {
+        "package_name": "fixture.custom",
+        "class_name": "Strings",
+        "visibility": "Internal",
+        "strict_line_breaks": "true",
+        "bundle_id": "fixture.custom.bundle",
+        "base_localization_region": "de",
+        "resource_keys": "false",
+    },
+    source_files = ["base/strings.xml", "base/plurals.xml", "fr/strings.xml", "fr/plurals.xml"],
+    lproj_files = [
+        "de.lproj/Localizable.strings",
+        "de.lproj/Localizable.stringsdict",
+        "fr.lproj/Localizable.strings",
+        "fr.lproj/Localizable.stringsdict",
+    ],
 )

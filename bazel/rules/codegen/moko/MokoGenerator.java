@@ -59,9 +59,6 @@ import org.gradle.api.tasks.util.PatternFilterable;
  * <p>Only strings and plurals: the module has no other moko resources, and the tool fails if one appears.
  * With --resource-keys it also writes StringResourceKey and PluralsResourceKey, as the convention plugin's
  * generateMokoStrings task does.
- *
- * <p>Arguments: --package, --class-name, --visibility, --strict-line-breaks, --bundle-id,
- * --base-localization-region, --resources-dir, --resource-keys, --common-srcjar, --ios-srcjar, --resources-zip.
  */
 public final class MokoGenerator {
     private static final String COMMON = "commonMain";
@@ -100,7 +97,7 @@ public final class MokoGenerator {
                 plurals(packageName, modifier, strictLineBreaks, new ApplePluralResourceGenerator(region, resources))),
             packageName, className, IOS, modifier, iosSources);
         ResourcesFiles iosFiles = new ResourcesFiles(
-            new ResourcesFiles.SourceSetResources(IOS, new DirTree(new File(resourcesDir.getParentFile().getParentFile(), IOS + "/moko-resources"), List.of())),
+            new ResourcesFiles.SourceSetResources(IOS, new DirTree(work.resolve("no-ios-resources").toFile(), List.of())),
             List.of(new ResourcesFiles.SourceSetResources(COMMON, common)));
         ios.generateResources(ios.generateTargetKotlin(iosFiles, metadata));
 
@@ -146,7 +143,6 @@ public final class MokoGenerator {
         }
     }
 
-    /** The files under a directory that match Gradle-style include patterns, in path order. */
     private record DirTree(File root, List<String> includes) implements FileTree {
         @Override
         public FileTree matching(Action<? super PatternFilterable> filter) {

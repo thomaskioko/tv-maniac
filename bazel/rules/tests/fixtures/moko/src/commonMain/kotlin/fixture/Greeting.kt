@@ -1,7 +1,8 @@
 package fixture
 
-import dev.icerock.moko.resources.StringResource
-import fixture.moko.MR
-import fixture.moko.greeting
+import fixture.moko.PluralsResourceKey
+import fixture.moko.StringResourceKey
 
-public val greetingResource: StringResource = MR.strings.greeting
+public val greetingKey: StringResourceKey = StringResourceKey.Greeting
+
+public val itemCountKey: PluralsResourceKey = PluralsResourceKey.ItemCount

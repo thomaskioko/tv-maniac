@@ -97,6 +97,8 @@ def moko_error(moko, moko_srcs, package):
     for key in ["strict_line_breaks", "resource_keys"]:
         if settings[key] not in MOKO_BOOLEANS:
             return "moko %s is %s, and a Bazel string dict holds \"true\" or \"false\"" % (key, settings[key])
+    if settings["resource_keys"] == "true" and settings["class_name"] != "MR":
+        return "moko class_name is %s, and resource_keys \"true\" writes key classes over MR" % settings["class_name"]
     if not moko_srcs:
         return "moko needs moko_srcs, the files of %s" % MOKO_RESOURCES_FOLDER
     for src in moko_srcs:
@@ -115,12 +117,12 @@ def _moko_resource_kind(file_name):
     return "stringsdict" if file_name.startswith("plurals") else None
 
 def moko_lproj_files(moko_srcs, base_localization_region):
-    """The files of the resource bundle, such as en.lproj/Localizable.strings, for the locales of `moko_srcs`. base is the base region."""
+    """The files of the resource bundle, such as en.lproj/Localizable.strings, for the locales of `moko_srcs`. base is the base region, and pt-rBR is pt-BR."""
     lproj_files = {}
     for src in moko_srcs:
         locale, file_name = src.name.split("/")[-2:]
         extension = _moko_resource_kind(file_name)
-        region = base_localization_region if locale == "base" else locale
+        region = base_localization_region if locale == "base" else locale.replace("-r", "-")
         lproj_files["%s.lproj/Localizable.%s" % (region, extension)] = True
     return sorted(lproj_files)
 
@@ -250,12 +252,14 @@ def _kmp_module_impl(
             srcs = [":" + resources_zip],
             outs = [lproj_name + "/" + lproj_file for lproj_file in lproj_files],
             cmd = "unzip -q -o $< %s -d $(RULEDIR)/%s" % (" ".join(lproj_files), lproj_name),
+            visibility = visibility,
         )
         plist_name = moko_name + "_bundle_plist"
         write_file(
             name = plist_name,
             out = plist_name + "/Info.plist",
             content = moko_info_plist(settings["bundle_id"], settings["base_localization_region"]),
+            visibility = visibility,
         )
         apple_resource_bundle(
             name = moko_name + "_bundle",
@@ -340,7 +344,7 @@ kmp_module = macro(
         "sqldelight": attr.string_dict(configurable = False, doc = "SQLDelight database class -> its package, as sqldelight { databases { create(...) } } sets it. At most one database, because they would share the source folder."),
         "sqldelight_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/sqldelight, such as glob([\"src/commonMain/sqldelight/**\"]). The macro cannot call glob()."),
         "sqldelight_dialect": attr.string(default = "sqlite_3_25", configurable = False, doc = "The SQLDelight dialect, as dialect(...) sets it: sqlite_3_25 is libs.sqldelight.dialect. One of SQLDELIGHT_DIALECTS."),
-        "moko": attr.string_dict(configurable = False, doc = "The settings of multiplatformResources: package_name (resourcesPackage, required), and class_name, visibility, strict_line_breaks, bundle_id, base_localization_region (iosBaseLocalizationRegion) and resource_keys, with the Gradle defaults of MOKO_DEFAULTS and bundle_id of package_name.main. A Bazel string dict holds booleans as \"true\" and \"false\"."),
+        "moko": attr.string_dict(configurable = False, doc = "The moko-resources settings, see settings.bzl: package_name (resourcesPackage, required), class_name, visibility and base_localization_region of multiplatformResources, strict_line_breaks (the Gradle property moko.resources.strictLineBreaks), bundle_id (package_name.main unless set) and resource_keys (the generateMokoStrings task of the convention plugin; \"true\" when consumers read the module through StringResourceKey, and only with class_name MR). The other defaults are MOKO_DEFAULTS. A Bazel string dict holds booleans as \"true\" and \"false\"."),
         "moko_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/moko-resources, such as glob([\"src/commonMain/moko-resources/**\"]): strings*.xml and plurals*.xml in a folder for each locale, and base for the base region. The macro cannot call glob()."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
         "kotlinc_opts": attr.string_list(configurable = False, doc = "Compiler arguments beyond BASE_KOTLINC_OPTS."),

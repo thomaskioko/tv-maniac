@@ -126,6 +126,9 @@ def _moko_error_impl(ctx):
     asserts.true(env, "Private" in moko_error({"package_name": "a.b", "visibility": "Private"}, srcs, package))
     asserts.true(env, "resource_keys" in moko_error({"package_name": "a.b", "resource_keys": "yes"}, srcs, package))
     asserts.true(env, "moko_srcs" in moko_error({"package_name": "a.b"}, [], package))
+    asserts.true(env, "class_name" in moko_error({"package_name": "a.b", "class_name": "Strings", "resource_keys": "true"}, srcs, package))
+    asserts.equals(env, None, moko_error({"package_name": "a.b", "class_name": "Strings"}, srcs, package))
+    asserts.equals(env, None, moko_error({"package_name": "a.b", "class_name": "MR", "resource_keys": "true"}, srcs, package))
     return unittest.end(env)
 
 _moko_error_test = unittest.make(_moko_error_impl)
@@ -162,6 +165,7 @@ def _moko_lproj_files_impl(ctx):
         "fr.lproj/Localizable.stringsdict",
     ], moko_lproj_files(srcs, "en"))
     asserts.equals(env, ["de.lproj/Localizable.strings"], moko_lproj_files([_moko_src("base/strings.xml")], "de"))
+    asserts.equals(env, ["pt-BR.lproj/Localizable.strings"], moko_lproj_files([_moko_src("pt-rBR/strings.xml")], "en"))
     return unittest.end(env)
 
 _moko_lproj_files_test = unittest.make(_moko_lproj_files_impl)
