@@ -1,0 +1,9 @@
+# Gradle, Xcode and Node output that Bazel must not read as packages.
+ignore_directories([
+    "**/build",
+    "**/.gradle",
+    "**/node_modules",
+    "ios/SourcePackages",
+    "derived_data",
+    "compilation_cache",
+])

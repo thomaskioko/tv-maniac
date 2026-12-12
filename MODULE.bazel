@@ -1,0 +1,23 @@
+module(name = "tv_maniac")
+
+# Kotlin Multiplatform rules. They have no release, so the commit is pinned. Bazel reads a
+# git_override only in the root module, so the override and its patches stay here.
+bazel_dep(name = "rules_kmp")
+git_override(
+    module_name = "rules_kmp",
+    commit = "b4b52727342ffd56b00b585b758183e0312a32a1",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_kmp_kotlin_2_5_0.patch",
+        "//bazel/patches:rules_kmp_cached_library_path.patch",
+        "//bazel/patches:rules_kmp_export_every_klib.patch",
+        "//bazel/patches:rules_kmp_macos_compiler_jar.patch",
+    ],
+    remote = "https://github.com/voize-gmbh/rules_kmp.git",
+)
+
+bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "platforms", version = "1.1.0")
+
+bazel_dep(name = "rules_testing", version = "0.9.0", dev_dependency = True)

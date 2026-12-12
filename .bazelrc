@@ -1,0 +1,14 @@
+common --java_language_version=21
+common --tool_java_language_version=21
+common --java_runtime_version=remotejdk_21
+common --tool_java_runtime_version=remotejdk_21
+
+# Gradle links the static frameworks without Kotlin/Native static caches. A cache holds every
+# cinterop wrapper of its library, and some of them call functions that iOS does not have.
+common --@rules_kmp//config:native_caches=false
+
+# CI: the lock file must match MODULE.bazel.
+common:ci --lockfile_mode=error
+
+# Local flags that are not for the repository, such as a disk cache path.
+try-import %workspace%/user.bazelrc
