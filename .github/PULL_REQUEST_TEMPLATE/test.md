@@ -6,9 +6,9 @@
 <!-- One bullet for each journey or case that the tests now cover. At most six. -->
 - 
 
-## Testing
-<!-- Where the tests ran and passed: locally, on CI, on which devices. -->
-- 
+## How to test
+<!-- Optional. Numbered steps to run the new tests, and what to expect. Delete this section when there is nothing to try by hand. -->
+1. 
 
 ## Screenshots
 <!-- Only when the change shows on screen: one row for each journey. Rename the section to Video, or Screenshots and video, when there is video. Delete it otherwise. -->

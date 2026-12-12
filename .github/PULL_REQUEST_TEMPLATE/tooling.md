@@ -6,9 +6,9 @@
 <!-- At most six bullets, each opening with a verb. Name a job, task or dependency in backticks only when the name is the change. -->
 - 
 
-## Testing
-<!-- The run that shows it works: a CI run, a local build. Only checks that passed. -->
-- 
+## How to test
+<!-- Optional. Numbered steps to see the change work: the job or the command to run, and what to expect. Delete this section when there is nothing to try by hand. -->
+1. 
 
 ## Related
 <!-- Release notes of an updated dependency, or the issue. Delete this section when there is nothing to link. -->

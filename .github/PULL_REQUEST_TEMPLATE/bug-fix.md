@@ -6,9 +6,9 @@
 <!-- The cause, and how this change fixes it. At most six bullets, each opening with a verb. Name code in backticks only when the name is the change. -->
 - 
 
-## Testing
-<!-- The check that shows the fix, in plain words: the test that failed before and passes now, or the steps you ran. Only checks that passed. -->
-- 
+## How to test
+<!-- Optional. Numbered steps that showed the bug, and what now happens instead. Delete this section when there is nothing to try by hand. -->
+1. 
 
 ## Screenshots
 <!-- Only when the change shows on screen: one row for each journey. Rename the section to Video, or Screenshots and video, when there is video. Delete it otherwise. -->
