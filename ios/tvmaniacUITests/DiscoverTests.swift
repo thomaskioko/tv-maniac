@@ -76,6 +76,20 @@ final class DiscoverTests: XCTestCase {
         try awaitSettledPage(in: app, expecting: "\(title) in portrait") { $0 == title }
     }
 
+    func test_Discover_FeaturedCarouselSettlesOnAPageEdgeAfterAnAutoscroll() throws {
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1"])
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let savedPageTitle = try awaitSettledPage(in: app, expecting: "the saved page")
+
+        let autoscrolledTitle = try awaitSettledPage(in: app, expecting: "the page after an autoscroll") {
+            $0 != savedPageTitle
+        }
+
+        try awaitSettledPage(in: app, expecting: "the page after a second autoscroll") {
+            $0 != savedPageTitle && $0 != autoscrolledTitle
+        }
+    }
+
     private func featuredPager(in app: XCUIApplication) -> XCUIElement {
         let pager = app.awaitScreen(DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG)
         XCTAssertEqual(pager.elementType, .scrollView, "The featured pager tag did not resolve to the scroll view.")
