@@ -1,0 +1,16 @@
+./Info.plist
+./en.lproj/Localizable.strings
+./fr.lproj/Localizable.strings
+== Info.plist
+{
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleIdentifier" => "fixture.moko.main"
+}
+== ./en.lproj/Localizable.strings
+{
+  "greeting" => "Hello"
+}
+== ./fr.lproj/Localizable.strings
+{
+  "greeting" => "Bonjour"
+}

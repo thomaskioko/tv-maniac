@@ -1,0 +1,74 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@rules_apple//apple:ios.bzl", "ios_application")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+load("//bazel/rules/tests:moko_tests.bzl", "moko_test_suite")
+
+kmp_module(
+    name = "app",
+    module_name = "tv-maniac.fixtures.moko:app",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
+    maven_deps = ["dev_icerock_moko_resources"],
+    moko = {"package_name": "fixture.moko"},
+    moko_srcs = glob(["src/commonMain/moko-resources/**"]),
+)
+
+# An apple_resource_bundle has no output until an Apple bundling rule takes it, so this app is the bundle's consumer.
+objc_library(
+    name = "host_main",
+    srcs = ["main.m"],
+)
+
+ios_application(
+    name = "host",
+    bundle_id = "fixture.moko.host",
+    families = ["iphone"],
+    infoplists = ["Info.plist"],
+    minimum_os_version = "17.0",
+    deps = [
+        ":app_moko_bundle",
+        ":host_main",
+    ],
+)
+
+genrule(
+    name = "bundle_contents",
+    srcs = [":host"],
+    outs = ["bundle_contents.txt"],
+    cmd = """
+        unpacked=$$(mktemp -d)
+        unzip -q $(location :host) -d $$unpacked
+        output=$$PWD/$@
+        cd $$unpacked/Payload/host.app/*.bundle
+        find . -type f | sort > $$output
+        for file in Info.plist $$(find . -name Localizable.strings | sort); do
+            echo "== $$file" >> $$output
+            plutil -p $$file >> $$output
+        done
+    """,
+)
+
+diff_test(
+    name = "bundle_test",
+    file1 = "bundle_contents.golden.txt",
+    file2 = ":bundle_contents",
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":app_moko",
+        ":app_moko_bundle",
+        ":app_ios_arm64",
+        ":app_ios_simulator_arm64",
+        ":host",
+    ],
+)
+
+moko_test_suite(
+    name = "analysis_tests",
+    module = "app",
+    kotlin_package = "fixture.moko",
+    source_files = ["base/strings.xml", "fr/strings.xml"],
+)
