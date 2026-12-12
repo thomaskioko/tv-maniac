@@ -57,4 +57,6 @@ jobs:
                     cache-save: ${{ github.ref == 'refs/heads/main' }}
 
             -   name: 🧪 Test the Bazel rules
+                env:
+                    BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
                 run: bazel test --config=ci //bazel/rules/...

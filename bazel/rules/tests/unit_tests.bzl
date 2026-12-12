@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
+load("//bazel/rules/codegen:build_config.bzl", "build_config_source", "kotlin_string")
 load("//bazel/rules/codegen/moko:settings.bzl", "MOKO_DEFAULTS", "MOKO_RESOURCES_FOLDER", "MOKO_SETTING_KEYS")
 load("//bazel/rules/codegen/sqldelight:dialects.bzl", "SQLDELIGHT_DIALECTS")
 load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts", "moko_error", "moko_info_plist", "moko_lproj_files", "moko_settings", "sqldelight_databases_error", "sqldelight_dialect_error")
@@ -179,6 +180,41 @@ def _moko_info_plist_impl(ctx):
 
 _moko_info_plist_test = unittest.make(_moko_info_plist_impl)
 
+def _kotlin_string_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, '"plain"', kotlin_string("plain"))
+    asserts.equals(env, '"a\\"b"', kotlin_string('a"b'))
+    asserts.equals(env, '"a\\\\b"', kotlin_string("a\\b"))
+    asserts.equals(env, '"\\$value"', kotlin_string("$value"))
+    asserts.equals(env, '"a\\nb"', kotlin_string("a\nb"))
+    return unittest.end(env)
+
+_kotlin_string_test = unittest.make(_kotlin_string_impl)
+
+def _build_config_source_impl(ctx):
+    env = unittest.begin(ctx)
+    source = build_config_source("fixture.buildconfig", {"GREETING": "hello"}, {"TOKEN": "from-the-environment"}, {"IS_DEBUG": "true", "IS_OFF": "no"}, {"RETRIES": "3"})
+    asserts.equals(env, "\n".join([
+        "package fixture.buildconfig",
+        "",
+        "public object BuildConfig {",
+        '    public const val GREETING: String = "hello"',
+        "",
+        '    public const val TOKEN: String = "from-the-environment"',
+        "",
+        "    public const val IS_DEBUG: Boolean = true",
+        "",
+        "    public const val IS_OFF: Boolean = false",
+        "",
+        "    public const val RETRIES: Int = 3",
+        "}",
+        "",
+    ]), source)
+    asserts.true(env, 'TOKEN: String = ""' in build_config_source("a.b", {}, {"TOKEN": ""}, {}, {}), "a missing secret is an empty string")
+    return unittest.end(env)
+
+_build_config_source_test = unittest.make(_build_config_source_impl)
+
 def _conventions_impl(ctx):
     env = unittest.begin(ctx)
     index = BASE_KOTLINC_OPTS.index("-language-version")
@@ -207,5 +243,7 @@ def kmp_module_unit_tests(name):
         _moko_srcs_error_test,
         _moko_lproj_files_test,
         _moko_info_plist_test,
+        _kotlin_string_test,
+        _build_config_source_test,
         _conventions_test,
     )

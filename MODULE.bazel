@@ -103,3 +103,13 @@ http_file(
     sha256 = "d203f6f6e4a8e9ddb4fbc27572211a598c4005c2a0859c22fc9ae97aee6c8ef7",
     urls = ["https://repo1.maven.org/maven2/dev/zacsweers/metro/compiler/1.6.1/compiler-1.6.1.jar"],
 )
+
+# The BuildConfig.kt of the fixture in bazel/rules/tests. A dev dependency, so that it never reaches a module that depends on tv_maniac.
+build_configs = use_extension("//bazel/rules/codegen:build_config.bzl", "build_configs", dev_dependency = True)
+build_configs.repository(
+    name = "build_config_bazel_rules_tests_fixtures_build_config",
+    package_name = "fixture.buildconfig",
+    secrets = ["BAZEL_RULES_FIXTURE_SECRET"],
+    strings = {"GREETING": "hello"},
+)
+use_repo(build_configs, "build_config_bazel_rules_tests_fixtures_build_config")
