@@ -17,8 +17,8 @@ scaffold {
         useBaselineProfile(projects.benchmark)
         useManagedDevices()
         enableAndroidTests(
-            testInstrumentationRunner = "com.thomaskioko.tvmaniac.app.test.runner.TvManiacInstrumentationRunner",
-            clearPackageData = true,
+            "com.thomaskioko.tvmaniac.app.test.runner.TvManiacInstrumentationRunner",
+            true,
         )
     }
 

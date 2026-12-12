@@ -5,9 +5,7 @@ plugins {
 scaffold {
     useMetro()
     useSerialization()
-    addAndroidTarget(
-        enableAndroidResources = true,
-    )
+    addAndroidTarget(true)
     android {
         useCompose()
         manifestPlaceholders(
