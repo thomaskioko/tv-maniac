@@ -81,14 +81,20 @@ final class DiscoverTests: XCTestCase {
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let savedPageTitle = try awaitSettledPage(in: app, expecting: "the saved page")
 
-        let autoscrolledTitle = try awaitSettledPage(in: app, expecting: "the page after an autoscroll") {
-            $0 != savedPageTitle
-        }
+        let autoscrolledTitle = try awaitSettledPage(
+            in: app,
+            expecting: "the page after an autoscroll",
+            timeout: Self.lessThanTwoAutoscrolls
+        ) { $0 != savedPageTitle }
 
-        try awaitSettledPage(in: app, expecting: "the page after a second autoscroll") {
-            $0 != savedPageTitle && $0 != autoscrolledTitle
-        }
+        try awaitSettledPage(
+            in: app,
+            expecting: "the page after a second autoscroll",
+            timeout: Self.lessThanTwoAutoscrolls
+        ) { $0 != autoscrolledTitle }
     }
+
+    private static let lessThanTwoAutoscrolls: TimeInterval = 8
 
     private func featuredPager(in app: XCUIApplication) -> XCUIElement {
         let pager = app.awaitScreen(DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG)

@@ -50,7 +50,7 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 `ios/tvmaniacUITests` drives the app through XCUITest.
 
-`XCUIApplication.launchTvManiac(scenario:)` starts the app with the [launch environment](#launch-environment) below. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
+`XCUIApplication.launchTvManiac(scenario:environment:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
 `IosTestHooks` performs the two steps Android's journey tests run inside the test process:
 
@@ -70,6 +70,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
 | `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, preferences and saved credentials before the graph is built. |
+| `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
 
