@@ -5,7 +5,8 @@ load(":tests.bzl", "plain_test_suite")
 kmp_module(
     name = "app",
     module_name = "tv-maniac.fixtures.plain:app",
-    srcs = {f: "commonMain" for f in glob(["src/commonMain/kotlin/**/*.kt"])},
+    srcs = {f: "commonMain" for f in glob(["src/commonMain/kotlin/**/*.kt"])} |
+           {f: "iosMain" for f in glob(["src/iosMain/kotlin/**/*.kt"])},
     opt_ins = ["kotlin.ExperimentalStdlibApi"],
     kotlinc_opts = ["-Xexplicit-api=strict"],
     deps = ["//bazel/rules/tests/fixtures/plain/base"],

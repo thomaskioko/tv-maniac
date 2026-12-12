@@ -13,25 +13,53 @@ def klib_dep(dep, target):
     """The klib of the module `dep` (a Label such as //a/b) for `target`, which is //a/b:b_{target}."""
     return dep.same_package_label(klib_name(dep.name, target))
 
+def _options(args):
+    """Splits compiler arguments into options: an argument that starts with -, and the arguments after it that do not."""
+    options = []
+    for arg in args:
+        if arg.startswith("-") or not options:
+            options.append([arg])
+        else:
+            options[-1].append(arg)
+    return options
+
 def merge_kotlinc_opts(opt_ins, kotlinc_opts):
-    """BASE_KOTLINC_OPTS, then -opt-in= for BASE_OPT_INS and `opt_ins`, then `kotlinc_opts`, with no repeats."""
+    """BASE_KOTLINC_OPTS, then -opt-in= for BASE_OPT_INS and `opt_ins`, then `kotlinc_opts`, with no repeats.
+
+    An option and its operand count as one, so `-api-version 2.5` stays when `-language-version 2.5` came first.
+    """
     merged = {}
-    for opt in BASE_KOTLINC_OPTS + ["-opt-in=" + o for o in BASE_OPT_INS + opt_ins] + kotlinc_opts:
-        merged[opt] = True
-    return merged.keys()
+    for args in [BASE_KOTLINC_OPTS, ["-opt-in=" + o for o in BASE_OPT_INS + opt_ins], kotlinc_opts]:
+        for option in _options(args):
+            merged[tuple(option)] = True
+    return [arg for option in merged for arg in option]
+
+def group_srcs(srcs):
+    """Groups the `srcs` of kmp_module (file -> fragment) by fragment.
+
+    Returns:
+      A struct. `groups` maps each fragment of FRAGMENTS that has files to its files, in the order
+      of FRAGMENTS. `unknown` lists the (file, fragment) pairs of a fragment that is not in FRAGMENTS.
+    """
+    files = {}
+    unknown = []
+    for src, fragment in srcs.items():
+        if fragment in FRAGMENTS:
+            files.setdefault(fragment, []).append(src)
+        else:
+            unknown.append((src, fragment))
+    return struct(groups = {f: files[f] for f in FRAGMENTS if f in files}, unknown = unknown)
 
 def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, opt_ins, kotlinc_opts):
-    files = {}
-    for src, fragment in srcs.items():
-        if fragment not in FRAGMENTS:
-            fail("%s: %s is in fragment %s, and the fragments are %s" % (name, src, fragment, FRAGMENTS))
-        files.setdefault(fragment, []).append(src)
+    grouped = group_srcs(srcs)
+    if grouped.unknown:
+        src, fragment = grouped.unknown[0]
+        fail("%s: %s is in fragment %s, and the fragments are %s" % (name, src, fragment, FRAGMENTS))
     fragment_srcs = {}
-    for fragment in FRAGMENTS:
-        if fragment in files:
-            group = "%s_%s" % (name, fragment)
-            native.filegroup(name = group, srcs = files[fragment])
-            fragment_srcs[":" + group] = fragment
+    for fragment, files in grouped.groups.items():
+        group = "%s_%s" % (name, fragment)
+        native.filegroup(name = group, srcs = files)
+        fragment_srcs[":" + group] = fragment
     opts = merge_kotlinc_opts(opt_ins, kotlinc_opts)
     for target in TARGETS:
         kmp_klib(
@@ -52,7 +80,8 @@ kmp_module = macro(
     doc = """A Kotlin Multiplatform module, as the app.kmp plugin sets it up.
 
     Creates `name`_ios_simulator_arm64 and `name`_ios_arm64, the klibs of each target, with the
-    convention options of conventions.bzl.
+    convention options of conventions.bzl, and `name`_{fragment}, a filegroup with the sources of
+    each fragment that has some.
     """,
     implementation = _kmp_module_impl,
     attrs = {

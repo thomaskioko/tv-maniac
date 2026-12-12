@@ -5,5 +5,5 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 public class Greetings {
-    public fun all(): ImmutableList<String> = persistentListOf(Greeting().hello())
+    public fun all(): ImmutableList<String> = persistentListOf(Greeting().hello(), platformName())
 }

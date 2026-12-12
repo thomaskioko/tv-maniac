@@ -5,7 +5,6 @@ Each assignment is a literal, so that the generator can read it with Python ast.
 
 visibility("//...")
 
-# The Kotlin/Native targets of each module: the simulator, and the device.
 TARGETS = ["ios_simulator_arm64", "ios_arm64"]
 
 # The source sets of an iOS compile. kmp_klib adds the leaf source set of the target itself.
@@ -16,8 +15,6 @@ REFINES = ["nativeMain:commonMain", "appleMain:nativeMain", "iosMain:appleMain"]
 KOTLIN_VERSION = "2.5.0"
 LANGUAGE_VERSION = "2.5"
 
-# BasePlugin sets the first five through compilerOptions, and the rest as free arguments, with
-# the return value checker outside tests. KotlinMultiplatformPlugin adds the iOS ones.
 BASE_KOTLINC_OPTS = [
     "-g",
     "-enable-assertions",
@@ -32,7 +29,6 @@ BASE_KOTLINC_OPTS = [
     "-Xadd-light-debug=enable",
 ]
 
-# The opt-ins of every module, without the -opt-in= prefix.
 BASE_OPT_INS = [
     "kotlin.time.ExperimentalTime",
     "kotlin.uuid.ExperimentalUuidApi",

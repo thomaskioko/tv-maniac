@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
-load("//bazel/rules/kmp:kmp_module.bzl", "klib_dep", "klib_name", "merge_kotlinc_opts")
+load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "merge_kotlinc_opts")
 
 def _dep_label_impl(ctx):
     env = unittest.begin(ctx)
@@ -37,6 +37,33 @@ def _merge_no_repeats_impl(ctx):
 
 _merge_no_repeats_test = unittest.make(_merge_no_repeats_impl)
 
+def _merge_operands_impl(ctx):
+    env = unittest.begin(ctx)
+    base = merge_kotlinc_opts([], [])
+    asserts.equals(env, base + ["-api-version", "2.5"], merge_kotlinc_opts([], ["-api-version", "2.5"]))
+    asserts.equals(env, base + ["-api-version", "2.5"], merge_kotlinc_opts([], ["-language-version", "2.5", "-api-version", "2.5"]))
+    asserts.equals(env, base + ["-language-version", "2.4"], merge_kotlinc_opts([], ["-language-version", "2.4"]))
+    return unittest.end(env)
+
+_merge_operands_test = unittest.make(_merge_operands_impl)
+
+def _group_srcs_impl(ctx):
+    env = unittest.begin(ctx)
+    grouped = group_srcs({
+        "ios/Actual.kt": "iosMain",
+        "common/B.kt": "commonMain",
+        "other/Odd.kt": "jvmMain",
+        "common/A.kt": "commonMain",
+    })
+    asserts.equals(env, ["commonMain", "iosMain"], grouped.groups.keys())
+    asserts.equals(env, ["common/B.kt", "common/A.kt"], grouped.groups["commonMain"])
+    asserts.equals(env, ["ios/Actual.kt"], grouped.groups["iosMain"])
+    asserts.equals(env, [("other/Odd.kt", "jvmMain")], grouped.unknown)
+    asserts.equals(env, [], group_srcs({}).unknown)
+    return unittest.end(env)
+
+_group_srcs_test = unittest.make(_group_srcs_impl)
+
 def _conventions_impl(ctx):
     env = unittest.begin(ctx)
     index = BASE_KOTLINC_OPTS.index("-language-version")
@@ -55,5 +82,7 @@ def kmp_module_unit_tests(name):
         _klib_name_test,
         _merge_order_test,
         _merge_no_repeats_test,
+        _merge_operands_test,
+        _group_srcs_test,
         _conventions_test,
     )

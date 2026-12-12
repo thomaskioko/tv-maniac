@@ -2,7 +2,6 @@
 # Moves the Bazel build to another Kotlin release: KOTLIN_VERSION in conventions.bzl, and
 # KOTLIN_VERSION and each sha256 value in the rules_kmp patch. Usage: scripts/update-bazel-kotlin.sh 2.5.20
 #
-# The script finds each value of the current version in the patch, so no old value stays behind.
 # It computes every value before it changes a file.
 set -euo pipefail
 
@@ -12,8 +11,11 @@ conventions="$(dirname "$0")/../bazel/rules/kmp/conventions.bzl"
 old="$(sed -n 's/^+KOTLIN_VERSION = "\(.*\)"$/\1/p' "$patch")"
 [ -n "$old" ] || { echo "error: no KOTLIN_VERSION line in $patch" >&2; exit 1; }
 grep -q "^KOTLIN_VERSION = \"$old\"$" "$conventions" || { echo "error: KOTLIN_VERSION in $conventions is not $old, the version of $patch" >&2; exit 1; }
-download="$(mktemp)"
-trap 'rm -f "$download"' EXIT
+for file in "$patch" "$conventions"; do
+  [ -w "$file" ] || { echo "error: cannot write $file" >&2; exit 1; }
+done
+download="$(mktemp)" patch_new="$(mktemp)" conventions_new="$(mktemp)"
+trap 'rm -f "$download" "$patch_new" "$conventions_new"' EXIT
 
 sha() {
   curl -fsSL -o "$download" "$1" || { echo "error: cannot download $1; is it a release with a tag?" >&2; exit 1; }
@@ -53,6 +55,8 @@ done < <(sed -n -e 's/^+ *"\([^"]*\.kt\)": "[0-9a-f]\{64\}".*/added \1/p' \
 add_edit "KOTLIN_VERSION = \"$old\"" "KOTLIN_VERSION = \"$new\"" version.bzl
 sed_args=()
 for edit in "${edits[@]}"; do sed_args+=(-e "$edit"); done
-sed -i.bak "${sed_args[@]}" "$patch" && rm "$patch.bak"
+sed "${sed_args[@]}" "$patch" > "$patch_new"
+sed "s/^KOTLIN_VERSION = \"$old\"$/KOTLIN_VERSION = \"$new\"/" "$conventions" > "$conventions_new"
+cat "$patch_new" > "$patch"
+cat "$conventions_new" > "$conventions"
 echo "conventions.bzl: KOTLIN_VERSION $old -> $new"
-sed -i.bak "s/^KOTLIN_VERSION = \"$old\"$/KOTLIN_VERSION = \"$new\"/" "$conventions" && rm "$conventions.bak"
