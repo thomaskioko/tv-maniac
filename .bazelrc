@@ -12,7 +12,8 @@ common:ci --lockfile_mode=error
 common:ci --experimental_disk_cache_gc_max_size=4G
 common:ci --color=no
 
-# Record snapshot images again: bazel test --config=record <target>
+# Run the tests again instead of using cached results. The snapshot record flags come with the
+# Swift rules.
 test:record --nocache_test_results
 
 # Local flags that are not for the repository, such as a disk cache path.
