@@ -11,7 +11,6 @@ TARGETS = ["ios_simulator_arm64", "ios_arm64"]
 FRAGMENTS = ["commonMain", "nativeMain", "appleMain", "iosMain"]
 REFINES = ["nativeMain:commonMain", "appleMain:nativeMain", "iosMain:appleMain"]
 
-# The generator check compares these with the Kotlin Gradle plugin and the rules_kmp patch.
 KOTLIN_VERSION = "2.5.0"
 LANGUAGE_VERSION = "2.5"
 
@@ -21,6 +20,7 @@ BASE_KOTLINC_OPTS = [
     "-language-version",
     "2.5",
     "-progressive",
+    "-Xexplicit-api=strict",
     "-Xconsistent-data-class-copy-visibility",
     "-Xcontext-sensitive-resolution",
     "-Xexpect-actual-classes",

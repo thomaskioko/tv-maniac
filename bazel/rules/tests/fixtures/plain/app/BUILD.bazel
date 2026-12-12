@@ -8,7 +8,7 @@ kmp_module(
     srcs = {f: "commonMain" for f in glob(["src/commonMain/kotlin/**/*.kt"])} |
            {f: "iosMain" for f in glob(["src/iosMain/kotlin/**/*.kt"])},
     opt_ins = ["kotlin.ExperimentalStdlibApi"],
-    kotlinc_opts = ["-Xexplicit-api=strict"],
+    kotlinc_opts = ["-Xrender-internal-diagnostic-names"],
     deps = ["//bazel/rules/tests/fixtures/plain/base"],
     maven_deps = ["org_jetbrains_kotlinx_kotlinx_collections_immutable"],
 )
