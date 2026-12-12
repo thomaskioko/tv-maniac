@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
-load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "merge_kotlinc_opts")
+load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts")
 
 def _dep_label_impl(ctx):
     env = unittest.begin(ctx)
@@ -19,6 +19,14 @@ def _klib_name_impl(ctx):
     return unittest.end(env)
 
 _klib_name_test = unittest.make(_klib_name_impl)
+
+def _ksp_name_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, ["data_ksp_common_ios_simulator_arm64", "data_ksp_common_ios_arm64"], [ksp_name("data", "common", target) for target in TARGETS])
+    asserts.equals(env, ["data_ksp_native_ios_simulator_arm64", "data_ksp_native_ios_arm64"], [ksp_name("data", "native", target) for target in TARGETS])
+    return unittest.end(env)
+
+_ksp_name_test = unittest.make(_ksp_name_impl)
 
 def _merge_order_impl(ctx):
     env = unittest.begin(ctx)
@@ -80,6 +88,7 @@ def kmp_module_unit_tests(name):
         name,
         _dep_label_test,
         _klib_name_test,
+        _ksp_name_test,
         _merge_order_test,
         _merge_no_repeats_test,
         _merge_operands_test,

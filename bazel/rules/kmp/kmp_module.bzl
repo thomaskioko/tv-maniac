@@ -1,13 +1,20 @@
 """kmp_module: the Bazel side of the app.kmp convention plugin of app-gradle-plugins."""
 
-load("@rules_kmp//kotlin:defs.bzl", "kmp_klib")
+load("@rules_kmp//kotlin:defs.bzl", "kmp_klib", "kmp_ksp")
 load(":conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "REFINES", "TARGETS")
 
 visibility("//...")
 
+_METRO = Label("//bazel/rules/plugins:metro")
+_SERIALIZATION = Label("//bazel/rules/plugins:serialization")
+
 def klib_name(name, target):
     """The name of the klib of module `name` for `target`."""
     return "%s_%s" % (name, target)
+
+def ksp_name(name, mode, target):
+    """The name of the KSP run of module `name` over the sources of `mode` (common or native) for `target`."""
+    return "%s_ksp_%s_%s" % (name, mode, target)
 
 def klib_dep(dep, target):
     """The klib of the module `dep` (a Label such as //a/b) for `target`, which is //a/b:b_{target}."""
@@ -50,7 +57,7 @@ def group_srcs(srcs):
             unknown.append((src, fragment))
     return struct(groups = {fragment: files[fragment] for fragment in FRAGMENTS if fragment in files}, unknown = unknown)
 
-def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, opt_ins, kotlinc_opts):
+def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, metro, serialization, ksp, ksp_native, opt_ins, kotlinc_opts):
     grouped = group_srcs(srcs)
     if grouped.unknown:
         src, fragment = grouped.unknown[0]
@@ -61,17 +68,51 @@ def _kmp_module_impl(name, visibility, module_name, srcs, deps, maven_deps, opt_
         native.filegroup(name = group, srcs = files)
         fragment_srcs[":" + group] = fragment
     opts = merge_kotlinc_opts(opt_ins, kotlinc_opts)
+    plugins = ([_METRO] if metro else []) + ([_SERIALIZATION] if serialization else [])
+    common_srcs = [fragment_src for fragment_src, fragment in fragment_srcs.items() if fragment == "commonMain"]
+    native_srcs = [fragment_src for fragment_src, fragment in fragment_srcs.items() if fragment != "commonMain"]
     for target in TARGETS:
+        target_deps = [klib_dep(dep, target) for dep in deps] + [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps]
+        srcjars = {}
+        if ksp:
+            ksp_common = ksp_name(name, "common", target)
+            kmp_ksp(
+                name = ksp_common,
+                mode = "common",
+                target = target,
+                srcs = common_srcs,
+                deps = target_deps,
+                processors = ksp,
+                module_name = module_name,
+                visibility = visibility,
+            )
+            srcjars[":" + ksp_common] = "commonMain"
+        if ksp_native:
+            ksp_native_run = ksp_name(name, "native", target)
+            kmp_ksp(
+                name = ksp_native_run,
+                mode = "native",
+                target = target,
+                srcs = native_srcs,
+                common_srcs = common_srcs,
+                srcjars = [":" + ksp_name(name, "common", target)] if ksp else [],
+                deps = target_deps,
+                processors = ksp_native,
+                module_name = module_name,
+                visibility = visibility,
+            )
+            srcjars[":" + ksp_native_run] = "iosMain"
         kmp_klib(
             name = klib_name(name, target),
             srcs = fragment_srcs,
+            srcjars = srcjars,
             fragments = FRAGMENTS,
             refines = REFINES,
             target = target,
             module_name = module_name,
             short_module_name = name,
-            deps = [klib_dep(dep, target) for dep in deps] +
-                   [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps],
+            deps = target_deps,
+            plugins = plugins,
             kotlinc_opts = opts,
             visibility = visibility,
         )
@@ -81,7 +122,8 @@ kmp_module = macro(
 
     Creates `name`_ios_simulator_arm64 and `name`_ios_arm64, the klibs of each target, with the
     convention options of conventions.bzl, and `name`_{fragment}, a filegroup with the sources of
-    each fragment that has some.
+    each fragment that has some. With `ksp` or `ksp_native`, it also creates `name`_ksp_common_{target}
+    and `name`_ksp_native_{target}, whose srcjars the klib compiles as commonMain and iosMain sources.
     """,
     implementation = _kmp_module_impl,
     attrs = {
@@ -89,6 +131,10 @@ kmp_module = macro(
         "srcs": attr.label_keyed_string_dict(configurable = False, doc = "Source file -> fragment, such as {source: \"commonMain\" for source in glob([\"src/commonMain/kotlin/**/*.kt\"])}. The macro cannot call glob(), and sees only the files that it gets here."),
         "deps": attr.label_list(configurable = False, doc = "The module packages this one depends on, such as //core/logger/api."),
         "maven_deps": attr.string_list(configurable = False, doc = "Maven target names, such as org_jetbrains_kotlinx_kotlinx_coroutines_core."),
+        "metro": attr.bool(configurable = False, doc = "Compile with the Metro compiler plugin, as scaffold { useMetro() } does."),
+        "serialization": attr.bool(configurable = False, doc = "Compile with the kotlinx.serialization compiler plugin, as scaffold { useSerialization() } does."),
+        "ksp": attr.label_list(configurable = False, doc = "KSP processors that run over commonMain, such as @maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor."),
+        "ksp_native": attr.label_list(configurable = False, doc = "KSP processors that run over the native, apple and iOS fragments, and see commonMain."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
         "kotlinc_opts": attr.string_list(configurable = False, doc = "Compiler arguments beyond BASE_KOTLINC_OPTS."),
     },

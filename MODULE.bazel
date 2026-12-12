@@ -30,4 +30,37 @@ maven.artifact(
     coordinates = "org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2",
     platforms = ["ios_simulator_arm64", "ios_arm64"],
 )
+maven.artifact(
+    coordinates = "dev.zacsweers.metro:runtime:1.6.1",
+    platforms = ["ios_simulator_arm64", "ios_arm64"],
+)
+maven.artifact(
+    coordinates = "org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0",
+    platforms = ["ios_simulator_arm64", "ios_arm64"],
+)
+maven.artifact(
+    coordinates = "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "com.google.devtools.ksp:symbol-processing-api:2.3.15",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15",
+    platforms = ["tools"],
+)
 use_repo(maven, "maven")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "metro_compiler",
+    downloaded_file_path = "compiler-1.6.1.jar",
+    sha256 = "d203f6f6e4a8e9ddb4fbc27572211a598c4005c2a0859c22fc9ae97aee6c8ef7",
+    urls = ["https://repo1.maven.org/maven2/dev/zacsweers/metro/compiler/1.6.1/compiler-1.6.1.jar"],
+)
