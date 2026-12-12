@@ -1,0 +1,8 @@
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+
+kmp_module(
+    name = "base",
+    module_name = "tv-maniac.fixtures.plain:base",
+    srcs = {f: "commonMain" for f in glob(["src/commonMain/kotlin/**/*.kt"])},
+    visibility = ["//visibility:public"],
+)
