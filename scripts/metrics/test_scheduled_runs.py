@@ -52,6 +52,17 @@ class ScheduledRunsTest(unittest.TestCase):
         self.assertEqual((weekly["conclusion"], weekly["date"], weekly["url"]), (None, None, None))
         self.assertIn("generated", data)
 
+    def test_should_take_a_manual_run_given_it_is_newer_than_the_last_scheduled_run(self):
+        runs = [
+            {"event": "push", "conclusion": "success", "createdAt": "2026-12-11T09:00:00Z", "url": "https://example.com/3"},
+            {"event": "workflow_dispatch", "conclusion": "success", "createdAt": "2026-12-10T15:57:06Z", "url": "https://example.com/2"},
+            {"event": "schedule", "conclusion": "failure", "createdAt": "2026-12-06T08:01:56Z", "url": "https://example.com/1"},
+        ]
+        self.assertEqual(scheduled_runs.latest_main_run(runs)["url"], "https://example.com/2")
+
+    def test_should_return_nothing_given_no_scheduled_or_manual_run(self):
+        self.assertIsNone(scheduled_runs.latest_main_run([{"event": "push", "conclusion": "success", "createdAt": "x", "url": "y"}]))
+
 
 if __name__ == "__main__":
     unittest.main()
