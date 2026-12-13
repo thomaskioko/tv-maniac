@@ -50,5 +50,18 @@
       "configuration_cache_reused/median": 0.58,
       "configuration_cache_reused/p90": 0.62
     }
+  },
+  {
+    "date": "2026-12-13T16:18:34Z",
+    "commit": "65676538a9900022a99a50209597fbbef7c926f1",
+    "event": "schedule",
+    "values": {
+      "clean_build/median": 102.63,
+      "clean_build/p90": 105.7,
+      "configuration_time/median": 13.94,
+      "configuration_time/p90": 15.05,
+      "configuration_cache_reused/median": 0.57,
+      "configuration_cache_reused/p90": 0.62
+    }
   }
 ]
