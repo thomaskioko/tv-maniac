@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     concurrency:
-      group: metrics
+      group: ${{ github.ref == 'refs/heads/main' && 'metrics' || github.run_id }}
       cancel-in-progress: false
       queue: max
 
@@ -55,19 +55,22 @@ jobs:
           -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
 
-      - name: Upload the test reports
-        if: ${{ failure() }}
+      - name: Upload profiles and test reports
+        if: ${{ !cancelled() && (failure() || github.ref != 'refs/heads/main') }}
         uses: actions/upload-artifact@v7
         with:
           name: baseline-profile-test-reports
           path: |
             benchmark/build/reports/androidTests
             benchmark/build/outputs/androidTest-results
+            app/src/main/generated/baselineProfiles
           retention-days: 14
 
       - name: Check the profile size
         id: profile-size
-        run: ./scripts/ci/check-baseline-profile.sh
+        run: |
+          test -s app/src/main/generated/baselineProfiles/startup-prof.txt
+          ./scripts/ci/check-baseline-profile.sh
 
       - name: Record the rule count on the metrics branch
         id: record-rules

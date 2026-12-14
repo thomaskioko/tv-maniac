@@ -43,7 +43,7 @@ internal fun MacrobenchmarkScope.waitForTag(tag: String, timeoutMs: Long = WAIT_
 
 private fun MacrobenchmarkScope.waitForTagPrefix(prefix: String) {
     check(device.wait(Until.hasObject(By.res(tagPrefixPattern(prefix))), WAIT_TIMEOUT_MS)) {
-        "No tag starting with '$prefix' was found within $WAIT_TIMEOUT_MS ms"
+        "No tag starting with '$prefix' was found within $WAIT_TIMEOUT_MS ms. Tags on screen: ${visibleTags()}"
     }
 }
 
@@ -70,7 +70,7 @@ private fun MacrobenchmarkScope.actOn(selector: BySelector, name: String, action
     var lastStale: StaleObjectException? = null
     repeat(STALE_ATTEMPTS) {
         val target = checkNotNull(device.wait(Until.findObject(selector), WAIT_TIMEOUT_MS)) {
-            "$name was not found within $WAIT_TIMEOUT_MS ms"
+            "$name was not found within $WAIT_TIMEOUT_MS ms. Tags on screen: ${visibleTags()}"
         }
         try {
             action(target)
@@ -118,12 +118,13 @@ internal fun MacrobenchmarkScope.scrollDiscover() {
     flingTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG)
 }
 
-internal fun MacrobenchmarkScope.openFirstShow() {
-    val prefix = DiscoverTestTags.SHOW_CARD_TAG_PREFIX
+internal fun MacrobenchmarkScope.openFirstShow() = openDiscoverShow(tagPrefixPattern(DiscoverTestTags.SHOW_CARD_TAG_PREFIX))
+
+internal fun MacrobenchmarkScope.openDiscoverShow(pattern: Pattern) {
     val cardTag = checkNotNull(
-        scrollToTappableTag(listTag = DiscoverTestTags.DISCOVER_LIST_TEST_TAG, pattern = tagPrefixPattern(prefix)),
+        scrollToTappableTag(listTag = DiscoverTestTags.DISCOVER_LIST_TEST_TAG, pattern = pattern),
     ) {
-        "No tappable show card with tag prefix '$prefix' was found after $TAPPABLE_SCROLL_ATTEMPTS scrolls"
+        "No tappable show card matching '$pattern' after $TAPPABLE_SCROLL_ATTEMPTS scrolls. Tags on screen: ${visibleTags()}"
     }
     actOnTag(cardTag) { it.click() }
     waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
