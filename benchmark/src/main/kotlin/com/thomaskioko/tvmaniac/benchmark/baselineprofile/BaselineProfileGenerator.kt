@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.thomaskioko.tvmaniac.benchmark.TARGET_PACKAGE
+import com.thomaskioko.tvmaniac.benchmark.changeAndRestoreHaptics
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromMyShows
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromProfile
 import com.thomaskioko.tvmaniac.benchmark.goBackToDiscoverFromSearch
@@ -15,6 +16,7 @@ import com.thomaskioko.tvmaniac.benchmark.openDiscoverShow
 import com.thomaskioko.tvmaniac.benchmark.openMyShows
 import com.thomaskioko.tvmaniac.benchmark.openProfile
 import com.thomaskioko.tvmaniac.benchmark.openUpNext
+import com.thomaskioko.tvmaniac.benchmark.recordEpisodeProgress
 import com.thomaskioko.tvmaniac.benchmark.scrollDiscover
 import com.thomaskioko.tvmaniac.benchmark.scrollMyShows
 import com.thomaskioko.tvmaniac.benchmark.scrollSearchResults
@@ -35,6 +37,7 @@ import java.util.regex.Pattern
 
 private const val MAX_PROFILE_PASSES = 5
 private const val BREAKING_BAD = 1396L
+private const val BREAKING_BAD_PILOT = 73640L
 private const val FIRST_UNSTARTED_SHOW = 900_001L
 private const val FIRST_STARTED_SHOW = 900_019L
 
@@ -69,6 +72,7 @@ internal class BaselineProfileGenerator {
         startAndWaitForDiscover()
         val card = DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_TRENDING, BREAKING_BAD)
         openDiscoverShow(Pattern.compile(Pattern.quote(card)))
+        recordEpisodeProgress(season = 1, episodeId = BREAKING_BAD_PILOT)
         scrollShowDetails()
         goBackToDiscoverFromShowDetails()
     }
@@ -104,6 +108,7 @@ internal class BaselineProfileGenerator {
     fun profile() = collect {
         startAndWaitForDiscover()
         openProfile()
+        changeAndRestoreHaptics()
         goBackToDiscoverFromProfile()
     }
 

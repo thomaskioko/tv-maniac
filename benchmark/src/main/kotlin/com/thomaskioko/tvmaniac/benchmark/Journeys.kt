@@ -14,6 +14,8 @@ import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTest
 import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import com.thomaskioko.tvmaniac.testtags.search.SearchTestTags
+import com.thomaskioko.tvmaniac.testtags.seasondetails.SeasonDetailsTestTags
+import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 import com.thomaskioko.tvmaniac.testtags.startwatching.StartWatchingTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
@@ -134,6 +136,19 @@ internal fun MacrobenchmarkScope.scrollShowDetails() {
     flingTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
 }
 
+internal fun MacrobenchmarkScope.recordEpisodeProgress(season: Long, episodeId: Long) {
+    scrollToAndClick(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG, ShowDetailsTestTags.seasonChip(season))
+    waitForTag(SeasonDetailsTestTags.SCREEN_TEST_TAG)
+    val markWatched = SeasonDetailsTestTags.markEpisodeWatchedButton(episodeId)
+    val markUnwatched = SeasonDetailsTestTags.markEpisodeUnwatchedButton(episodeId)
+    scrollToAndClick(SeasonDetailsTestTags.SEASON_DETAILS_LIST_TEST_TAG, markWatched)
+    actOnTag(markUnwatched) { it.click() }
+    actOnTag(SeasonDetailsTestTags.UNWATCH_EPISODE_DIALOG_CONFIRM_BUTTON_TEST_TAG) { it.click() }
+    waitForTag(markWatched)
+    device.pressBack()
+    waitForTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
+}
+
 internal fun MacrobenchmarkScope.goBackToDiscoverFromShowDetails() {
     goBackToDiscover(leavingTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
 }
@@ -181,6 +196,13 @@ private fun MacrobenchmarkScope.scrollToTappableTag(listTag: String, pattern: Pa
         }
     }
     return null
+}
+
+private fun MacrobenchmarkScope.scrollToAndClick(listTag: String, tag: String) {
+    checkNotNull(scrollToTappableTag(listTag, Pattern.compile(Pattern.quote(tag)))) {
+        "Could not scroll to '$tag' in '$listTag'. Tags on screen: ${visibleTags()}"
+    }
+    actOnTag(tag) { it.click() }
 }
 
 private fun MacrobenchmarkScope.findUnvisitedResultTag(visitedShowIds: Set<String>): String {
@@ -319,6 +341,22 @@ private fun MacrobenchmarkScope.markFirstEpisodeWatched(resultTag: String) {
 internal fun MacrobenchmarkScope.openProfile() {
     actOnTag(HomeTestTags.PROFILE_TAB) { it.click() }
     waitForTag(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
+}
+
+internal fun MacrobenchmarkScope.changeAndRestoreHaptics() {
+    actOnTag(ProfileTestTags.SETTINGS_BUTTON_TEST_TAG) { it.click() }
+    actOnTag(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG) { it.click() }
+    val toggle = SettingsTestTags.HAPTIC_FEEDBACK_TOGGLE_TEST_TAG
+    val original = checkNotNull(device.wait(Until.findObject(By.res(toggle)), WAIT_TIMEOUT_MS)).isChecked
+    actOnTag(toggle) { it.click() }
+    actOn(By.res(toggle).checked(!original), "Changed haptic feedback setting") { it.click() }
+    check(device.wait(Until.hasObject(By.res(toggle).checked(original)), WAIT_TIMEOUT_MS)) {
+        "Haptic feedback did not return to its original setting"
+    }
+    device.pressBack()
+    waitForTag(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
+    device.pressBack()
+    waitForTag(ProfileTestTags.SCREEN_TEST_TAG)
 }
 
 internal fun MacrobenchmarkScope.goBackToDiscoverFromProfile() {
