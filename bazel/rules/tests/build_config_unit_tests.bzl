@@ -4,7 +4,7 @@ Every value here is made up. None of them is a value of a real key or of the CI 
 """
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//bazel/rules/codegen:build_config.bzl", "build_config_error", "build_config_source", "kotlin_string", "properties_values", "secret_values")
+load("//bazel/rules/codegen:build_config.bzl", "build_config_error", "build_config_source", "environment_names", "kotlin_string", "properties_values", "secret_values", "unicode_escape_error")
 
 visibility("//...")
 
@@ -72,9 +72,22 @@ def _unicode_escapes_impl(ctx):
     asserts.equals(env, {"TEXT": "\342\202\254"}, properties_values("TEXT=\\u20ac"))
     asserts.equals(env, {"TEXT": "\000"}, properties_values("TEXT=\\u0000"))
     asserts.equals(env, {"TEXT": "caf\303\251"}, properties_values("TEXT=caf\303\251"))
+    asserts.equals(env, {"TEXT": "\360\237\230\200"}, properties_values("TEXT=\\ud83d\\ude00"))
+    asserts.equals(env, {"TEXT": "a\360\237\230\200b"}, properties_values("TEXT=a\\uD83D\\uDE00b"))
+    asserts.equals(env, {"OTHER": "\360\237\230\200", "TOKEN": "made-up"}, properties_values("OTHER=\\ud83d\\ude00\nTOKEN=made-up"))
     return unittest.end(env)
 
 _unicode_escapes_test = unittest.make(_unicode_escapes_impl)
+
+def _unicode_escape_error_impl(ctx):
+    env = unittest.begin(ctx)
+    for rest in ["12", "zz12", "d800", "", "004", "d83d\\u0041", "d83dx", "dc00", "de00\\ud83d"]:
+        asserts.true(env, unicode_escape_error(rest) != None, "the text %r is an error" % rest)
+    for rest in ["0041", "00E9", "20ac", "d83d\\ude00", "D83D\\uDE00", "0041 and more"]:
+        asserts.equals(env, None, unicode_escape_error(rest), "the text %r is valid" % rest)
+    return unittest.end(env)
+
+_unicode_escape_error_test = unittest.make(_unicode_escape_error_impl)
 
 def _continuation_impl(ctx):
     env = unittest.begin(ctx)
@@ -111,6 +124,13 @@ def _secret_missing_impl(ctx):
 
 _secret_missing_test = unittest.make(_secret_missing_impl)
 
+def _environment_names_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, ["ABSENT"], environment_names(["EMPTY", "ABSENT"], {"EMPTY": ""}))
+    return unittest.end(env)
+
+_environment_names_test = unittest.make(_environment_names_impl)
+
 def _kotlin_string_impl(ctx):
     env = unittest.begin(ctx)
     asserts.equals(env, '"plain"', kotlin_string("plain"))
@@ -124,6 +144,8 @@ def _kotlin_string_impl(ctx):
     asserts.equals(env, '"\\u0000\\u0001\\u001b\\u001f\\u007f"', kotlin_string("\000\001\033\037\177"))
     asserts.equals(env, '"it\'s"', kotlin_string("it's"))
     asserts.equals(env, '"caf\303\251 \342\202\254"', kotlin_string("caf\303\251 \342\202\254"))
+    asserts.equals(env, '"\\u0085 caf\303\251"', kotlin_string("\302\205 caf\303\251"))
+    asserts.equals(env, '"\\u0080\\u009f\302\240"', kotlin_string("\302\200\302\237\302\240"))
     return unittest.end(env)
 
 _kotlin_string_test = unittest.make(_kotlin_string_impl)
@@ -178,9 +200,11 @@ def build_config_unit_tests(name):
         _repeated_key_test,
         _escapes_test,
         _unicode_escapes_test,
+        _unicode_escape_error_test,
         _continuation_test,
         _secret_order_test,
         _secret_missing_test,
+        _environment_names_test,
         _kotlin_string_test,
         _build_config_source_test,
         _build_config_error_test,

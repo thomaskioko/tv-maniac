@@ -1,8 +1,9 @@
 """BuildConfig.kt of a module, in the shape of the BuildConfig plugin of app-gradle-plugins.
 
-It differs from the plugin in four ways: a secret that neither local.properties nor the environment holds is an empty string,
-where Gradle fails the task; BuildConfig.kt has no KDoc header; the package name is not checked; and the literal strings come
-before the secrets, where Gradle writes them in the order of their declaration.
+It differs from the plugin in five ways: a secret that neither local.properties nor the environment holds is an empty string,
+where Gradle fails the task; BuildConfig.kt has no KDoc header; the package name is not checked; the literal strings come
+before the secrets, where Gradle writes them in the order of their declaration; and a non-ASCII byte of local.properties is
+read as UTF-8, where Gradle reads it as ISO-8859-1.
 
 A repository rule, so the secret values never enter an action key or the disk cache: each one comes
 from local.properties first, then from the environment variable of the same name, as in Gradle.
@@ -45,10 +46,20 @@ _KOTLIN_ESCAPES = {
     "\n": "\\n",
     "\r": "\\r",
 }
+_KOTLIN_C1_ESCAPES = {
+    "\302" + _BYTES[code]: "\\u00" + _HEX_DIGITS[code // 16] + _HEX_DIGITS[code % 16]
+    for code in range(0x80, 0xA0)
+}
 
 def kotlin_string(value):
-    """The Kotlin string literal of `value`, with the characters that Kotlin reads inside a string escaped as KotlinPoet escapes them."""
-    return '"%s"' % "".join([_KOTLIN_ESCAPES.get(char, char) for char in value.elems()])
+    """The Kotlin string literal of `value`, with the characters that Kotlin reads inside a string escaped as KotlinPoet escapes them.
+
+    The one difference is `$`, which is written as `\\$` where KotlinPoet writes `${'$'}`, with the same result.
+    """
+    escaped = "".join([_KOTLIN_ESCAPES.get(char, char) for char in value.elems()])
+    for sequence, escape in _KOTLIN_C1_ESCAPES.items():
+        escaped = escaped.replace(sequence, escape)
+    return '"%s"' % escaped
 
 def build_config_error(booleans, ints):
     """The first boolean that is not "true" or "false" and the first int that is not a whole number, as an error text, or None."""
@@ -85,17 +96,39 @@ def build_config_source(package_name, strings, secrets, booleans, ints):
         fields.append("    public const val %s: Int = %d" % (name, int(value)))
     return "package %s\n\npublic object BuildConfig {\n%s\n}\n" % (package_name, "\n\n".join(fields))
 
-def _utf8(hex_digits):
-    if len(hex_digits) != 4 or [digit for digit in hex_digits.lower().elems() if digit not in _HEX_DIGITS]:
-        fail("local.properties has a \\u escape that is not followed by four hexadecimal digits")
-    code = int(hex_digits, 16)
+def _is_hex(digits):
+    return len(digits) == 4 and not [digit for digit in digits.lower().elems() if digit not in _HEX_DIGITS]
+
+def unicode_escape_error(rest):
+    """The error text of the \\u escape that starts `rest`, which is the text after the `\\u`, or None.
+
+    A character beyond the Basic Multilingual Plane is two escapes, a high surrogate and a low surrogate, as in java.util.Properties.
+    """
+    if not _is_hex(rest[:4]):
+        return "local.properties has a \\u escape that is not followed by four hexadecimal digits"
+    code = int(rest[:4], 16)
+    if 0xDC00 <= code and code <= 0xDFFF:
+        return "local.properties has a \\u escape of a low surrogate without a high surrogate before it"
+    if 0xD800 <= code and code <= 0xDBFF:
+        low = rest[6:10]
+        if rest[4:6] != "\\u" or not _is_hex(low) or int(low, 16) < 0xDC00 or int(low, 16) > 0xDFFF:
+            return "local.properties has a \\u escape of a high surrogate that is not followed by a \\u escape of a low surrogate"
+    return None
+
+def _utf8(rest):
+    error = unicode_escape_error(rest)
+    if error:
+        fail(error)
+    code = int(rest[:4], 16)
+    if code >= 0xD800 and code <= 0xDBFF:
+        code = 0x10000 + ((code - 0xD800) << 10) + int(rest[6:10], 16) - 0xDC00
     if code < 0x80:
         return _BYTES[code]
     if code < 0x800:
         return _BYTES[0xC0 | (code >> 6)] + _BYTES[0x80 | (code & 0x3F)]
-    if 0xD800 <= code and code <= 0xDFFF:
-        fail("local.properties has a \\u escape of a surrogate, and only characters in the Basic Multilingual Plane are supported")
-    return _BYTES[0xE0 | (code >> 12)] + _BYTES[0x80 | ((code >> 6) & 0x3F)] + _BYTES[0x80 | (code & 0x3F)]
+    if code < 0x10000:
+        return _BYTES[0xE0 | (code >> 12)] + _BYTES[0x80 | ((code >> 6) & 0x3F)] + _BYTES[0x80 | (code & 0x3F)]
+    return _BYTES[0xF0 | (code >> 18)] + _BYTES[0x80 | ((code >> 12) & 0x3F)] + _BYTES[0x80 | ((code >> 6) & 0x3F)] + _BYTES[0x80 | (code & 0x3F)]
 
 def _unescape(text):
     characters = text.elems()
@@ -109,8 +142,9 @@ def _unescape(text):
         elif index + 1 < len(characters):
             escaped = characters[index + 1]
             if escaped == "u":
-                parts.append(_utf8(text[index + 2:index + 6]))
-                skipped = 5
+                utf8 = _utf8(text[index + 2:index + 12])
+                parts.append(utf8)
+                skipped = 11 if len(utf8) == 4 else 5
             else:
                 parts.append(_PROPERTIES_ESCAPES.get(escaped, escaped))
                 skipped = 1
@@ -135,6 +169,8 @@ def _property(values, line):
 def properties_values(text):
     """The entries of a properties file, read as java.util.Properties reads it, which is how the Gradle plugin reads local.properties.
 
+    Gradle reads the raw bytes of the file as ISO-8859-1, and this parser keeps them as UTF-8.
+
     Args:
       text: The content of the file.
     """
@@ -156,6 +192,10 @@ def properties_values(text):
         _property(values, logical_line)
     return values
 
+def environment_names(names, local_values):
+    """The names of `names` that `local_values` lacks, which are the ones that the environment can supply."""
+    return [name for name in names if name not in local_values]
+
 def secret_values(names, local_values, environment_values):
     """The value of each secret in `names`: from `local_values`, else from `environment_values`, else an empty string."""
     return {name: local_values[name] if name in local_values else environment_values.get(name, "") for name in names}
@@ -167,7 +207,7 @@ def _local_values(rctx):
 
 def _build_config_impl(rctx):
     local_values = _local_values(rctx)
-    environment_values = {name: rctx.getenv(name, "") for name in rctx.attr.secrets if name not in local_values}
+    environment_values = {name: rctx.getenv(name, "") for name in environment_names(rctx.attr.secrets, local_values)}
     secrets = secret_values(rctx.attr.secrets, local_values, environment_values)
     rctx.file("BuildConfig.kt", build_config_source(rctx.attr.package_name, rctx.attr.strings, secrets, rctx.attr.booleans, rctx.attr.ints))
     rctx.file("BUILD.bazel", 'exports_files(["BuildConfig.kt"])\n')
