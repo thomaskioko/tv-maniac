@@ -4,6 +4,7 @@ load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
 load("//bazel/rules/codegen/moko:settings.bzl", "MOKO_DEFAULTS", "MOKO_RESOURCES_FOLDER", "MOKO_SETTING_KEYS")
 load("//bazel/rules/codegen/sqldelight:dialects.bzl", "SQLDELIGHT_DIALECTS")
+load("//bazel/rules/kmp:kmp_framework.bzl", "export_dep")
 load("//bazel/rules/kmp:kmp_module.bzl", "group_srcs", "klib_dep", "klib_name", "ksp_name", "merge_kotlinc_opts", "moko_error", "moko_info_plist", "moko_lproj_files", "moko_settings", "sqldelight_databases_error", "sqldelight_dialect_error")
 
 visibility("//...")
@@ -190,6 +191,14 @@ def _conventions_impl(ctx):
 
 _conventions_test = unittest.make(_conventions_impl)
 
+def _export_dep_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, Label("//core/logger/api:api_ios_arm64"), export_dep("//core/logger/api", "ios_arm64"))
+    asserts.equals(env, Label("@maven//ios_simulator_arm64:com_arkivanov_decompose_decompose"), export_dep("com_arkivanov_decompose_decompose", "ios_simulator_arm64"))
+    return unittest.end(env)
+
+_export_dep_test = unittest.make(_export_dep_impl)
+
 def kmp_module_unit_tests(name):
     unittest.suite(
         name,
@@ -208,4 +217,5 @@ def kmp_module_unit_tests(name):
         _moko_lproj_files_test,
         _moko_info_plist_test,
         _conventions_test,
+        _export_dep_test,
     )
