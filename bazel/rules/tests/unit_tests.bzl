@@ -194,7 +194,8 @@ _conventions_test = unittest.make(_conventions_impl)
 def _export_dep_impl(ctx):
     env = unittest.begin(ctx)
     asserts.equals(env, Label("//core/logger/api:api_ios_arm64"), export_dep("//core/logger/api", "ios_arm64"))
-    asserts.equals(env, Label("@maven//ios_simulator_arm64:com_arkivanov_decompose_decompose"), export_dep("com_arkivanov_decompose_decompose", "ios_simulator_arm64"))
+    asserts.equals(env, Label("@maven//ios_simulator_arm64:com_arkivanov_decompose_decompose_iossimulatorarm64"), export_dep("com_arkivanov_decompose_decompose", "ios_simulator_arm64"))
+    asserts.equals(env, Label("@maven//ios_arm64:com_arkivanov_decompose_decompose_iosarm64"), export_dep("com_arkivanov_decompose_decompose", "ios_arm64"))
     return unittest.end(env)
 
 _export_dep_test = unittest.make(_export_dep_impl)

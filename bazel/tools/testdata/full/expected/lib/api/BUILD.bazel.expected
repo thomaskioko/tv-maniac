@@ -8,4 +8,6 @@ kmp_module(
     maven_deps = [
         "org_example_runtime",
     ],
+    build_config = "@build_config_lib_api//:BuildConfig.kt",
+    visibility = ["//visibility:public"],
 )

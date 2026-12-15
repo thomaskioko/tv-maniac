@@ -16,13 +16,13 @@ def export_error(export):
     return None
 
 def export_dep(export, target):
-    """The klib of `export` for `target`: a module label such as //a/b, or the name of a Maven target."""
+    """The klib of `export` for `target`: a module label such as //a/b, or the platform artifact of a Maven library, such as com_arkivanov_decompose_decompose_iosarm64, which holds its klib files."""
     error = export_error(export)
     if error:
         fail(error)
     if export.startswith("//"):
         return klib_dep(Label(export), target)
-    return Label("@maven//%s:%s" % (target, export))
+    return Label("@maven//%s:%s_%s" % (target, export, target.replace("_", "")))
 
 def _kmp_framework_impl(name, visibility, module, static, bundle_id, link_opts, release_link_opts, exports, tags):
     for target in TARGETS:
@@ -65,6 +65,6 @@ kmp_framework = macro(
         "link_opts": attr.string_list(configurable = False, doc = "The link arguments of the debug framework in the Gradle model."),
         "release_link_opts": attr.string_list(configurable = False, doc = "The link arguments of the release framework in the Gradle model. A -c opt build uses them in place of link_opts."),
         "tags": attr.string_list(configurable = False, doc = "The tags of every target of the macro."),
-        "exports": attr.string_list(configurable = False, doc = "The libraries whose API the framework exports: a module label such as //core/logger/api, or the name of a Maven target such as com_arkivanov_decompose_decompose."),
+        "exports": attr.string_list(configurable = False, doc = "The libraries whose API the framework exports: a module label such as //core/logger/api, or the name of a Maven target such as com_arkivanov_decompose_decompose, whose platform artifact for each target (com_arkivanov_decompose_decompose_iosarm64) the framework exports."),
     },
 )

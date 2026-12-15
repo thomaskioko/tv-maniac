@@ -14,12 +14,20 @@
     "-Xexplicit-api=strict",
     "-opt-in=kotlin.time.ExperimentalTime",
     "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-opt-in=fixture.ExperimentalFixture",
     "-Xexpect-actual-classes",
     "-Xcompiler-plugin-order=dev.zacsweers.metro.compiler>org.jetbrains.kotlinx.serialization",
     "-Xown-flag",
     "-Xown-flag"
   ],
   "compiler_plugins": {
+    "org.jetbrains.kotlinx.serialization": {
+      "options": [
+        "enabled=true"
+      ],
+      "artifact": "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+    },
     "dev.zacsweers.metro.compiler": {
       "options": [
         "enabled=true",
@@ -27,11 +35,6 @@
       ],
       "artifact": "dev.zacsweers.metro:compiler:1.6.1",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
-    },
-    "org.jetbrains.kotlinx.serialization": {
-      "options": [],
-      "artifact": "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
     }
   },
   "source_dirs": {
@@ -47,13 +50,13 @@
   },
   "deps": [
     {
+      "project": ":lib:strings"
+    },
+    {
       "project": ":lib:data"
     },
     {
       "project": ":lib:api"
-    },
-    {
-      "project": ":lib:strings"
     },
     {
       "module": "org.example:runtime:1.0.0"
@@ -70,8 +73,17 @@
       "-Xbinary=bundleId=fixture.default",
       "-Xexplicit-api=strict",
       "-Xadd-light-debug=enable",
+      "-Xadd-light-debug=enable",
       "-Xbinary=bundleId=fixture.framework",
       "-Xexport-kdoc"
+    ],
+    "linker_opts": [
+      "-lsqlite3"
+    ],
+    "release_linker_opts": [
+      "-lsqlite3",
+      "-lz",
+      "-lsqlite3"
     ],
     "release_free_args": [
       "-Xbinary=bundleId=fixture.default",
@@ -82,13 +94,16 @@
     ],
     "exports": [
       {
-        "project": ":lib:api"
-      },
-      {
         "module": "org.example:exported:1.0.0"
       },
       {
+        "project": ":lib:strings"
+      },
+      {
         "module": "org.jetbrains.kotlin:kotlin-stdlib:2.5.0"
+      },
+      {
+        "project": ":lib:api"
       }
     ]
   }

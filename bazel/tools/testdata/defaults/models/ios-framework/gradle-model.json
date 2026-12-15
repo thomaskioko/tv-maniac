@@ -1,0 +1,42 @@
+{
+  "path": ":ios-framework",
+  "dir": "ios-framework",
+  "name": "ios-framework",
+  "module_name": "fixture.ios-framework",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {},
+  "source_dirs": {
+    "commonMain": [
+      "ios-framework/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [],
+  "ksp": {},
+  "framework": {
+    "base_name": "Fixture",
+    "static": true,
+    "free_args": [
+      "-Xbinary=bundleId=fixture.default"
+    ],
+    "release_free_args": [
+      "-Xbinary=bundleId=fixture.default"
+    ],
+    "linker_opts": [],
+    "release_linker_opts": [],
+    "exports": []
+  }
+}

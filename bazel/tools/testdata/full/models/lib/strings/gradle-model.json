@@ -16,7 +16,9 @@
   ],
   "compiler_plugins": {},
   "source_dirs": {
-    "commonMain": [],
+    "commonMain": [
+      "lib/strings/build/generated/moko-resources/commonMain/src"
+    ],
     "nativeMain": [],
     "appleMain": [],
     "iosMain": [

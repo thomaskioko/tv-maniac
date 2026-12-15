@@ -18,4 +18,5 @@ kmp_module(
         "visibility": "Public",
     },
     moko_srcs = glob(["src/commonMain/moko-resources/**"]),
+    visibility = ["//visibility:public"],
 )

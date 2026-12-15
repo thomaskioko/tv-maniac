@@ -29,6 +29,15 @@ kmp_framework(
     tags = ["manual", "fixture_tag"],
 )
 
+kmp_framework(
+    name = "FixtureMavenFramework",
+    module = "framework",
+    static = True,
+    bundle_id = "fixture.maven",
+    exports = ["dev_icerock_moko_resources"],
+    tags = ["manual"],
+)
+
 build_test(
     name = "build_test",
     targets = [

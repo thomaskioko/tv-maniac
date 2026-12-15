@@ -33,6 +33,8 @@
       "-Xadd-light-debug=enable"
     ],
     "release_free_args": [],
+    "linker_opts": [],
+    "release_linker_opts": [],
     "exports": []
   }
 }

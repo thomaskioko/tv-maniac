@@ -3,7 +3,8 @@
 
 Reads the gradle-model.json files that bazel/tools/export_gradle_model.init.gradle writes, starting at the
 framework modules, and the conventions of bazel/rules/kmp/conventions.bzl. With --check, writes nothing and
-fails when a file would change. Each module it cannot map exits 1 with a line that names the module.
+fails when a file would change. Each module it cannot map exits 1 with a line that names the module. A Maven coordinate that
+the lock lacks is written to bazel/generated.MODULE.bazel first, then reported with exit 1, so that bazel run @maven//:pin can pin it.
 
     ./gradlew -I bazel/tools/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \\
       -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache
@@ -33,11 +34,13 @@ SQLDELIGHT_GROUP = "app.cash.sqldelight"
 SQLDELIGHT_TOOLS = ["gradle-plugin", "dialect-api", "compiler-env", "migration-env"]
 MOKO_GROUP = "dev.icerock.moko"
 LINK_ARGUMENTS = ["-Xadd-light-debug=enable"]
+LINKER_OPTION = "-linker-option"
 BINARY_OPTION = "-Xbinary="
 BUNDLE_ID_OPTION = "-Xbinary=bundleId="
 OPT_IN = "-opt-in="
 PLUGIN_ORDER = "-Xcompiler-plugin-order="
 MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
+PUBLIC = '    visibility = ["//visibility:public"],'
 
 
 class GenerateError(Exception):
@@ -59,13 +62,18 @@ def read_assignments(path):
 
 def read_plugins(path):
     plugins = {}
-    for call in re.findall(r"^kmp_compiler_plugin\((.*?)^\)", path.read_text(), re.S | re.M):
+    for statement in ast.parse(path.read_text()).body:
+        call = statement.value if isinstance(statement, ast.Expr) else None
+        if not isinstance(call, ast.Call) or getattr(call.func, "id", None) != "kmp_compiler_plugin":
+            continue
         fields = {}
-        for field, pattern in [("name", r'name = "([^"]+)"'), ("id", r'id = "([^"]+)"'), ("native_jar", r'native_jars = \["([^"]+)"\]')]:
-            found = re.search(pattern, call)
-            if not found:
-                raise GenerateError("%s: a kmp_compiler_plugin has no literal %s, which the generator reads" % (path, field))
-            fields[field] = found.group(1)
+        for field, keyword in [("name", "name"), ("id", "id"), ("native_jar", "native_jars")]:
+            values = [argument.value for argument in call.keywords if argument.arg == keyword]
+            try:
+                value = ast.literal_eval(values[0])
+                fields[field] = value[0] if field == "native_jar" else value
+            except (IndexError, ValueError, TypeError):
+                raise GenerateError("%s:%d: a kmp_compiler_plugin has no literal %s, which the generator reads" % (path, call.lineno, keyword))
         plugins[fields["id"]] = fields
     return plugins
 
@@ -200,7 +208,13 @@ def module_plugin_names(module, plugins):
 
 
 def sqldelight_dialect(module, database, dialects):
-    [dialect] = database["dialect"]
+    if len(database["dialect"]) != 1 or "module" not in database["dialect"][0]:
+        fail_module(
+            module["path"],
+            "the database %s has %d SQLDelight dialects, and the generator takes one dialect from a Maven artifact; set one dialect(...) in its sqldelight block"
+            % (database["name"], len(database["dialect"])),
+        )
+    dialect = database["dialect"][0]
     group, artifact, version = dialect["module"].split(":")
     name = artifact[: -len("-dialect")].replace("-", "_")
     if group != SQLDELIGHT_GROUP or name not in dialects:
@@ -235,7 +249,11 @@ def starlark_dict(name, entries):
 
 
 def starlark_srcs(module, conventions):
-    fragments = [fragment for fragment in conventions["FRAGMENTS"] if module["source_dirs"].get(fragment)]
+    fragments = [
+        fragment
+        for fragment in conventions["FRAGMENTS"]
+        if "%s/src/%s/kotlin" % (module["dir"], fragment) in module["source_dirs"].get(fragment, [])
+    ]
     entries = [
         '{source: "%s" for source in glob(["src/%s/kotlin/**/*.kt"])}' % (fragment, fragment)
         for fragment in fragments
@@ -280,15 +298,17 @@ def kmp_module_call(modules, module, conventions, plugins, dialects):
         lines += ["    build_config = %s," % quote("@%s//:BuildConfig.kt" % build_config_repository(module))]
     lines += starlark_list("opt_ins", opt_ins)
     lines += starlark_list("kotlinc_opts", [argument for option in kotlinc_options for argument in option])
-    return lines + [")"]
+    return lines + [PUBLIC, ")"]
 
 
-def link_options(arguments):
-    return unique(
-        argument
+def link_options(arguments, linker_options):
+    options = [
+        (argument,)
         for argument in arguments
         if (argument.startswith(BINARY_OPTION) and not argument.startswith(BUNDLE_ID_OPTION)) or argument in LINK_ARGUMENTS
-    )
+    ]
+    options += [(LINKER_OPTION, linker_option) for linker_option in linker_options]
+    return [argument for option in unique(options) for argument in option]
 
 
 def kmp_framework_call(modules, module):
@@ -305,10 +325,10 @@ def kmp_framework_call(modules, module):
         "    static = %s," % framework["static"],
         "    bundle_id = %s," % quote(bundle_ids[-1]),
     ]
-    lines += starlark_list("link_opts", link_options(framework["free_args"]))
-    lines += starlark_list("release_link_opts", link_options(framework["release_free_args"]))
+    lines += starlark_list("link_opts", link_options(framework["free_args"], framework["linker_opts"]))
+    lines += starlark_list("release_link_opts", link_options(framework["release_free_args"], framework["release_linker_opts"]))
     lines += starlark_list("exports", sorted(exports))
-    return lines + [")"]
+    return lines + [PUBLIC, ")"]
 
 
 def build_file(modules, module, conventions, plugins, dialects):
@@ -383,16 +403,34 @@ def maven_requirements(modules, conventions, plugins, dialects):
     return platform_artifacts, tool_artifacts, http_files
 
 
-def check_lock(lock_path, platform_artifacts, tool_artifacts, platforms):
+def required_artifacts(platform_artifacts, tool_artifacts, platforms):
+    required = {coordinate: (list(platforms), path) for coordinate, path in platform_artifacts.items()}
+    for coordinate, path in tool_artifacts.items():
+        known_platforms, known_path = required.get(coordinate, ([], path))
+        required[coordinate] = (known_platforms + ["tools"], known_path)
+    return required
+
+
+def lock_problems(lock_path, required):
+    if not required:
+        return []
+    if not lock_path.exists():
+        first_path = min(path for _, path in required.values())
+        return ["%s: the Maven lock %s does not exist; pin the %d coordinates with %s" % (first_path, lock_path, len(required), LOCK_COMMAND)]
     lock = json.loads(lock_path.read_text())["platforms"]
-    wanted = {coordinate: (platforms, path) for coordinate, path in platform_artifacts.items()}
-    wanted.update({coordinate: (["tools"], path) for coordinate, path in tool_artifacts.items()})
-    for coordinate, (artifact_platforms, path) in sorted(wanted.items()):
-        for platform in artifact_platforms:
-            locked = lock.get(platform, {}).get(group_and_artifact(coordinate), {})
-            if locked.get("version") != coordinate.split(":")[2]:
-                fail_module(path, "the Maven coordinate %s is not in the lock %s; pin it with %s" % (coordinate, lock_path, LOCK_COMMAND))
-    return wanted
+    problems = []
+    for coordinate, (platforms, path) in sorted(required.items()):
+        missing = [
+            platform
+            for platform in platforms
+            if lock.get(platform, {}).get(group_and_artifact(coordinate), {}).get("version") != coordinate.split(":")[2]
+        ]
+        if missing:
+            problems.append(
+                "%s: the Maven coordinate %s is not in the lock %s for %s; pin it with %s"
+                % (path, coordinate, lock_path, ", ".join(missing), LOCK_COMMAND)
+            )
+    return problems
 
 
 def build_config_calls(modules):
@@ -417,7 +455,7 @@ def build_config_calls(modules):
 
 def module_file(modules, conventions, plugins, dialects, lock_path, root):
     platform_artifacts, tool_artifacts, http_files = maven_requirements(modules, conventions, plugins, dialects)
-    wanted = check_lock(lock_path, platform_artifacts, tool_artifacts, conventions["TARGETS"])
+    wanted = required_artifacts(platform_artifacts, tool_artifacts, conventions["TARGETS"])
     lock_label = "//%s:%s" % (lock_path.relative_to(root).parent.as_posix(), lock_path.name)
     lines = [
         HEADER,
@@ -449,7 +487,7 @@ def module_file(modules, conventions, plugins, dialects, lock_path, root):
     config_calls = build_config_calls(modules)
     if config_calls:
         lines += ["", 'build_config = use_repo_rule("//bazel/rules/codegen:build_config.bzl", "build_config")'] + config_calls
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n", lock_problems(lock_path, wanted)
 
 
 def outputs(root, model_dir, lock_path, root_projects):
@@ -461,9 +499,9 @@ def outputs(root, model_dir, lock_path, root_projects):
         "%s/BUILD.bazel" % module["dir"]: build_file(modules, module, conventions, plugins, dialects)
         for module in modules.values()
     }
-    files[MODULE_FILE] = module_file(modules, conventions, plugins, dialects, lock_path, root)
+    files[MODULE_FILE], problems = module_file(modules, conventions, plugins, dialects, lock_path, root)
     files[OPTIONS_FILE] = options_file(modules, plugins)
-    return files
+    return files, problems
 
 
 def write_outputs(root, files, check):
@@ -490,13 +528,16 @@ def main(arguments=None):
     model_dir = options.model_dir or root / "build/bazel/model"
     lock_path = (options.lock or root / DEFAULT_LOCK_FILE).resolve()
     try:
-        files = outputs(root, model_dir.resolve(), lock_path, options.root_project or DEFAULT_ROOT_PROJECTS)
+        files, problems = outputs(root, model_dir.resolve(), lock_path, options.root_project or DEFAULT_ROOT_PROJECTS)
     except GenerateError as error:
         print(error, file=sys.stderr)
         return 1
     changed = write_outputs(root, files, options.check)
     if options.check and changed:
         print("The files differ from the Gradle model, so run python3 bazel/tools/generate_build_files.py:\n  " + "\n  ".join(changed), file=sys.stderr)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems or (options.check and changed):
         return 1
     print("Changed %d files" % len(changed) if changed else "No change")
     return 0

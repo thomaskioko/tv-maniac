@@ -9,6 +9,7 @@ py_test(
     ],
     data = glob(["testdata/**"]) + [
         "//bazel/rules/kmp:conventions.bzl",
+        "//bazel/rules/plugins:BUILD.bazel",
         "//bazel/rules/plugins:options.bzl",
     ],
     legacy_create_init = 0,

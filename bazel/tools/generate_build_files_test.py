@@ -1,4 +1,4 @@
-import os
+import json
 import shutil
 import subprocess
 import sys
@@ -31,8 +31,12 @@ class GenerateBuildFilesTest(unittest.TestCase):
         copy_tree(TESTDATA / "tree", self.root)
 
     def generate(self, models, root_project, *arguments):
+        overlay = TESTDATA / models / "tree"
+        if overlay.exists():
+            copy_tree(overlay, self.root)
+        root_projects = ["--root-project", root_project] if root_project else []
         return subprocess.run(
-            [sys.executable, str(GENERATOR), "--root", str(self.root), "--model-dir", str(TESTDATA / models / "models"), "--root-project", root_project, *arguments],
+            [sys.executable, str(GENERATOR), "--root", str(self.root), "--model-dir", str(TESTDATA / models / "models"), *root_projects, *arguments],
             capture_output=True,
             text=True,
         )
@@ -121,6 +125,27 @@ class GenerateBuildFilesTest(unittest.TestCase):
     def test_should_exit_one_naming_the_module_given_a_maven_coordinate_not_in_the_lock(self):
         self.assert_fails_naming("errors/maven_lock", ":lib", ":lib", "org.example:unlocked:1.0.0", "@maven//:pin")
 
+    def test_should_exit_one_naming_the_module_given_a_source_set_that_is_not_a_fragment(self):
+        self.assert_fails_naming("errors/source_set", ":lib", ":lib", "lib/src/customMain/kotlin", "FRAGMENTS")
+
+    def test_should_exit_one_naming_the_module_given_a_database_without_one_dialect(self):
+        self.assert_fails_naming("errors/dialect_count", ":lib", ":lib", "FixtureDatabase", "dialect")
+
+    def test_should_exit_one_naming_the_file_given_a_plugin_target_that_is_not_literal(self):
+        self.assert_fails_naming("errors/plugin_build_literal", ":lib", "bazel/rules/plugins/BUILD.bazel", "kmp_compiler_plugin", "id")
+
+    def test_should_exit_one_naming_the_module_given_a_coordinate_missing_from_the_simulator_lock(self):
+        self.assert_fails_naming("errors/maven_lock_simulator", ":lib", ":lib", "org.example:runtime:1.0.0", "ios_simulator_arm64")
+
+    def test_should_exit_one_naming_the_module_given_a_coordinate_missing_from_the_device_lock(self):
+        self.assert_fails_naming("errors/maven_lock_device", ":lib", ":lib", "org.example:runtime:1.0.0", "ios_arm64")
+
+    def test_should_exit_one_naming_the_module_given_a_tool_missing_from_the_tools_lock(self):
+        self.assert_fails_naming("errors/maven_lock_tools", ":lib", ":lib", "org.example.ksp:common-processor:1.0.0", "tools")
+
+    def test_should_exit_one_naming_the_module_given_a_coordinate_that_is_both_a_dependency_and_a_tool(self):
+        self.assert_fails_naming("errors/platform_union", ":lib", ":lib", "org.example.ksp:common-processor:1.0.0", "ios_arm64")
+
     def test_should_exit_one_naming_the_module_given_a_dependency_without_a_model(self):
         self.assert_fails_naming("errors/missing_model", ":lib", ":lib", ":absent", "export")
 
@@ -132,6 +157,63 @@ class GenerateBuildFilesTest(unittest.TestCase):
 
     def test_should_exit_one_naming_the_module_given_a_plugin_that_differs_between_modules(self):
         self.assert_fails_naming("errors/plugin_differs", ":lib", ":other", "dev.zacsweers.metro.compiler", ":lib")
+
+    def test_should_write_every_output_and_name_the_pin_command_given_a_coordinate_missing_from_the_lock(self):
+        result = self.generate("lock_bump", ":lib")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        for message in [":lib", "org.example:runtime:1.1.0", "bazel run @maven//:pin"]:
+            self.assertIn(message, result.stderr)
+        self.assertIn("org.example:runtime:1.1.0", (self.root / "bazel/generated.MODULE.bazel").read_text())
+        self.assertTrue((self.root / "lib/BUILD.bazel").exists())
+        self.assertTrue((self.root / "bazel/rules/plugins/options.bzl").exists())
+
+    def test_should_exit_zero_given_the_lock_that_holds_the_written_coordinate(self):
+        self.generate("lock_bump", ":lib")
+        lock_path = self.root / "bazel/maven_lock.json"
+        lock = json.loads(lock_path.read_text())
+        for platform in ["ios_simulator_arm64", "ios_arm64"]:
+            lock["platforms"][platform]["org.example:runtime"]["version"] = "1.1.0"
+        lock_path.write_text(json.dumps(lock))
+
+        result = self.generate("lock_bump", ":lib")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.generate("lock_bump", ":lib", "--check").returncode, 0)
+
+    def test_should_write_every_output_given_a_missing_lock_file(self):
+        (self.root / "bazel/maven_lock.json").unlink()
+
+        result = self.generate("lock_bump", ":lib")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        for message in [":lib", "maven_lock.json", "bazel run @maven//:pin"]:
+            self.assertIn(message, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("org.example:runtime:1.1.0", (self.root / "bazel/generated.MODULE.bazel").read_text())
+
+    def test_should_write_nothing_given_check_and_a_coordinate_missing_from_the_lock(self):
+        result = self.generate("lock_bump", ":lib", "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("bazel run @maven//:pin", result.stderr)
+        self.assertFalse((self.root / "bazel/generated.MODULE.bazel").exists())
+        self.assertFalse((self.root / "lib/BUILD.bazel").exists())
+
+    def test_should_read_the_default_root_projects_given_no_root_project_argument(self):
+        result = self.generate("defaults", None)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "ios-framework/BUILD.bazel").exists())
+        self.assertTrue((self.root / "core/test-tags/BUILD.bazel").exists())
+
+    def test_should_read_the_plugin_targets_given_the_checked_in_plugins_build_file(self):
+        plugins = generate_build_files.read_plugins(RULES / "plugins/BUILD.bazel")
+
+        self.assertEqual(sorted(plugin["name"] for plugin in plugins.values()), ["metro", "serialization"])
+        self.assertEqual(plugins["dev.zacsweers.metro.compiler"]["native_jar"], "@metro_compiler//file")
 
     def test_should_write_nothing_and_name_the_file_given_check_and_a_differing_output(self):
         self.generate_full()

@@ -7,3 +7,7 @@ METRO_OPTIONS = [
     "enabled=true",
     "debug=false",
 ]
+
+SERIALIZATION_OPTIONS = [
+    "enabled=true",
+]

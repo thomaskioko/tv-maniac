@@ -43,6 +43,31 @@ def _test_dynamic_link(name):
         ).contains_none_of([_STATIC_OPT]),
     )
 
+def _export_test(name, target, klibs):
+    analysis_test(
+        name = name,
+        target = target,
+        impl = lambda env, target: _export_test_impl(env, target, klibs),
+    )
+
+def _export_test_impl(env, target, klibs):
+    argv = env.expect.that_target(target).action_named("KotlinNativeLink").actual.argv
+    exported = [arg for arg in argv if arg.startswith("-Xexport-library=")]
+    for klib in klibs:
+        env.expect.that_collection([arg for arg in exported if arg.endswith("/" + klib)]).has_size(1)
+
+def _test_maven_export_simulator(name):
+    _export_test(name, ":FixtureMavenFramework_ios_simulator_arm64", [
+        "resources-iosSimulatorArm64Main-0.27.1.klib",
+        "resources-iosSimulatorArm64Cinterop-bundleSearcherMain-0.27.1.klib",
+    ])
+
+def _test_maven_export_device(name):
+    _export_test(name, ":FixtureMavenFramework_ios_arm64", [
+        "resources-iosArm64Main-0.27.1.klib",
+        "resources-iosArm64Cinterop-bundleSearcherMain-0.27.1.klib",
+    ])
+
 def _alias_test(name, expected_target, config_settings):
     analysis_test(
         name = name,
@@ -58,4 +83,4 @@ def _test_alias_device(name):
     _alias_test(name, "FixtureFramework_ios_arm64", _IOS_DEVICE)
 
 def framework_test_suite(name):
-    test_suite(name = name, tests = [_test_debug_link_opts, _test_release_link_opts, _test_dynamic_link, _test_alias_simulator, _test_alias_device])
+    test_suite(name = name, tests = [_test_debug_link_opts, _test_release_link_opts, _test_dynamic_link, _test_alias_simulator, _test_alias_device, _test_maven_export_simulator, _test_maven_export_device])

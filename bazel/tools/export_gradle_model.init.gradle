@@ -13,7 +13,6 @@ import org.gradle.api.artifacts.component.ProjectComponentSelector
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
 def target = 'iosSimulatorArm64'
-def sourceSetNames = ['commonMain', 'nativeMain', 'appleMain', 'iosMain', 'iosSimulatorArm64Main']
 
 def directDependencies = { configuration ->
     configuration.incoming.resolutionResult.root.dependencies
@@ -32,6 +31,37 @@ def directDependencies = { configuration ->
 
 def sha256 = { File file ->
     MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()
+}
+
+def buildConfigSnapshots = [:]
+
+// The BuildConfig plugin reads local.properties and the environment while the projects configure, and the task runs later.
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        def buildConfig = project.extensions.findByName('buildConfig')
+        if (buildConfig == null) return
+        def localProperties = new Properties()
+        def localFile = project.rootProject.file('local.properties')
+        def sourcesKnown = true
+        try {
+            if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
+        } catch (IOException ignored) {
+            sourcesKnown = false
+        }
+        def strings = buildConfig.stringFields.get()
+        def missingKeys = buildConfig.metaClass.respondsTo(buildConfig, 'getMissingKeys') ? buildConfig.missingKeys.get() : null
+        def isSecret = { name ->
+            !sourcesKnown || missingKeys == null || localProperties.containsKey(name) || System.getenv(name) != null ||
+                missingKeys.contains(name) || strings[name] == ''
+        }
+        buildConfigSnapshots[project.path] = [
+            package_name: buildConfig.packageName.get(),
+            strings: strings.findAll { !isSecret(it.key) },
+            secrets: strings.keySet().findAll(isSecret).toList(),
+            booleans: buildConfig.booleanFields.get(),
+            ints: buildConfig.intFields.get(),
+        ]
+    }
 }
 
 allprojects { project ->
@@ -54,7 +84,10 @@ allprojects { project ->
                     def artifact = nativeArtifact ?: plugin.getPluginArtifact()
                     def version = artifact.version ?: kotlinVersion
                     def jar = compile.compilerPluginClasspath?.files?.find { it.name == "${artifact.artifactId}-${version}.jar" }
-                    jar == null ? [:] : [(id): [
+                    if (jar == null) {
+                        throw new GradleException("${project.path}: the compiler plugin ${id} applies to ${target}, and ${artifact.artifactId}-${version}.jar is not on its plugin classpath")
+                    }
+                    [(id): [
                         options: pluginArguments.findAll { it.startsWith("plugin:${id}:") }.collect { it.substring("plugin:${id}:".length()) },
                         artifact: "${artifact.groupId}:${artifact.artifactId}:${version}".toString(),
                         sha256: sha256(jar),
@@ -72,10 +105,9 @@ allprojects { project ->
                 opt_ins: compile.compilerOptions.optIn.get(),
                 free_args: compile.compilerOptions.freeCompilerArgs.get(),
                 compiler_plugins: compilerPlugins.sort(),
-                source_dirs: sourceSetNames.collectEntries { name ->
-                    def sourceSet = kotlin.sourceSets.findByName(name)
-                    [(name): sourceSet == null ? [] : sourceSet.kotlin.srcDirs.findAll { it.exists() }.collect(relative).sort()]
-                },
+                source_dirs: compilation.allKotlinSourceSets.collectEntries { sourceSet ->
+                    [(sourceSet.name): sourceSet.kotlin.srcDirs.findAll { it.exists() }.collect(relative).sort()]
+                }.sort(),
                 deps: directDependencies(project.configurations.getByName("${target}CompileKlibraries")),
                 ksp: project.configurations.names.findAll { it.startsWith('ksp') && !it.endsWith('ProcessorClasspath') }.sort()
                     .collectEntries { name ->
@@ -86,25 +118,7 @@ allprojects { project ->
                         }]
                     }.findAll { it.value },
             ]
-            def buildConfig = project.extensions.findByName('buildConfig')
-            if (buildConfig != null) {
-                // A field that local.properties or the environment sets is a secret: its name only.
-                def localProperties = new Properties()
-                def localFile = root.file('local.properties')
-                if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
-                def strings = buildConfig.stringFields.get()
-                // An unset secret reads as an empty string.
-                def isSecret = { name ->
-                    localProperties.containsKey(name) || System.getenv(name) != null || strings[name] == ''
-                }
-                module.build_config = [
-                    package_name: buildConfig.packageName.get(),
-                    strings: strings.findAll { !isSecret(it.key) },
-                    secrets: strings.keySet().findAll(isSecret).toList(),
-                    booleans: buildConfig.booleanFields.get(),
-                    ints: buildConfig.intFields.get(),
-                ]
-            }
+            if (buildConfigSnapshots.containsKey(project.path)) module.build_config = buildConfigSnapshots[project.path]
             def sqldelight = project.extensions.findByName('sqldelight')
             if (sqldelight != null) {
                 module.sqldelight = sqldelight.databases.collect { database ->
@@ -139,6 +153,8 @@ allprojects { project ->
                     static: framework.isStatic,
                     free_args: linkArguments(framework),
                     release_free_args: releaseFramework == null ? [] : linkArguments(releaseFramework),
+                    linker_opts: framework.linkerOpts,
+                    release_linker_opts: releaseFramework == null ? [] : releaseFramework.linkerOpts,
                     exports: directDependencies(project.configurations.getByName(framework.exportConfigurationName)),
                 ]
             }

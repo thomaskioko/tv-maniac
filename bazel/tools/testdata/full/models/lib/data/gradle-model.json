@@ -16,7 +16,9 @@
   ],
   "compiler_plugins": {
     "org.jetbrains.kotlinx.serialization": {
-      "options": [],
+      "options": [
+        "enabled=true"
+      ],
       "artifact": "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
     },
@@ -85,9 +87,11 @@
   "build_config": {
     "package_name": "fixture.data",
     "strings": {
+      "ZONE": "utc",
       "GREETING": "hello"
     },
     "secrets": [
+      "ZETA_KEY",
       "API_KEY"
     ],
     "booleans": {

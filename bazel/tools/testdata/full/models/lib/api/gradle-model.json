@@ -29,5 +29,14 @@
       "module": "org.example:runtime:1.0.0"
     }
   ],
-  "ksp": {}
+  "ksp": {},
+  "build_config": {
+    "package_name": "fixture.api",
+    "strings": {
+      "NAME": "api"
+    },
+    "secrets": [],
+    "booleans": {},
+    "ints": {}
+  }
 }
