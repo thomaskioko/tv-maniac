@@ -222,20 +222,6 @@ public extension DeviceAppTheme {
         }
     }
 
-    func toTheme() -> TvManiac.Theme {
-        switch self {
-        case .system: KmpTheme.systemTheme
-        case .light: KmpTheme.lightTheme
-        case .dark: KmpTheme.darkTheme
-        case .terminal: KmpTheme.terminalTheme
-        case .autumn: KmpTheme.autumnTheme
-        case .aqua: KmpTheme.aquaTheme
-        case .amber: KmpTheme.amberTheme
-        case .snow: KmpTheme.snowTheme
-        case .crimson: KmpTheme.crimsonTheme
-        }
-    }
-
     func toThemeModel() -> ThemeModel {
         switch self {
         case .system: ThemeModel.system
