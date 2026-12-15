@@ -1,9 +1,10 @@
 """BuildConfig.kt of a module, in the shape of the BuildConfig plugin of app-gradle-plugins.
 
-It differs from the plugin in five ways: a secret that neither local.properties nor the environment holds is an empty string,
+It differs from the plugin in these ways: a secret that neither local.properties nor the environment holds is an empty string,
 where Gradle fails the task; BuildConfig.kt has no KDoc header; the package name is not checked; the literal strings come
-before the secrets, where Gradle writes them in the order of their declaration; and a non-ASCII byte of local.properties is
-read as UTF-8, where Gradle reads it as ISO-8859-1.
+before the secrets, where Gradle writes them in the order of their declaration; a non-ASCII byte of local.properties is
+read as UTF-8, where Gradle reads it as ISO-8859-1; and a \\u escape of a lone surrogate fails the fetch, where Gradle keeps
+it as one UTF-16 unit.
 
 A repository rule, so the secret values never enter an action key or the disk cache: each one comes
 from local.properties first, then from the environment variable of the same name, as in Gradle.
