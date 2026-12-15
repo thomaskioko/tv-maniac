@@ -14,9 +14,7 @@ scaffold {
     useDependencyGuard("iosArm64CompileKlibraries")
     optIn("kotlin.experimental.ExperimentalObjCName")
 
-    addIosTargetsWithXcFramework(
-        frameworkName = "TvManiac",
-    ) { framework ->
+    addIosTargetsWithXcFramework("TvManiac") { framework ->
         with(framework) {
             isStatic = true
             if (debuggable) freeCompilerArgs += "-Xadd-light-debug=enable"

@@ -4,7 +4,7 @@ plugins {
 
 scaffold {
     addAndroidTarget()
-    addIosTargetsWithXcFramework(frameworkName = "TvManiacTestTags") { framework ->
+    addIosTargetsWithXcFramework("TvManiacTestTags") { framework ->
         framework.isStatic = true
     }
 }

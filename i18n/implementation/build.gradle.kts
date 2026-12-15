@@ -5,8 +5,11 @@ plugins {
 scaffold {
     useMetro()
     addAndroidTarget(
-        enableAndroidResources = true,
-        lintConfiguration = {
+        true,
+        false,
+        false,
+        { },
+        {
             baseline = file("lint-baseline.xml")
             disable += "AppBundleLocaleChanges"
         },

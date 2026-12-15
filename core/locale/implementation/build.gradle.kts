@@ -3,9 +3,7 @@ plugins {
 }
 
 scaffold {
-    addAndroidTarget(
-        withDeviceTestBuilder = true,
-    )
+    addAndroidTarget(false, true)
     useMetro()
 }
 

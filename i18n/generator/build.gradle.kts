@@ -6,16 +6,17 @@ plugins {
 
 scaffold {
     addAndroidTarget(
-        enableAndroidResources = true,
-        lintConfiguration = {
+        true,
+        false,
+        false,
+        { },
+        {
             baseline = file("lint-baseline.xml")
             disable += "UnusedResources"
         },
     )
 
-    addIosTargetsWithXcFramework(
-        frameworkName = "i18n",
-    ) { framework ->
+    addIosTargetsWithXcFramework("i18n") { framework ->
         with(framework) {
             isStatic = true
 
