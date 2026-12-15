@@ -17,16 +17,16 @@ import dev.zacsweers.metro.SingleIn
 
 @BindingContainer
 @ContributesTo(AppScope::class)
-public object WidgetPublisherBindingContainer {
+internal object WidgetPublisherBindingContainer {
 
     @Provides
     @SingleIn(AppScope::class)
-    public fun providePosterDownloader(logger: Logger): PosterDownloader = IosPosterDownloader(logger)
+    fun providePosterDownloader(logger: Logger): PosterDownloader = IosPosterDownloader(logger)
 
     @Provides
     @IntoSet
     @SingleIn(AppScope::class)
-    public fun provideWidgetPublisher(
+    fun provideWidgetPublisher(
         widgetManager: WidgetManager,
         jsonFileManager: JsonFileManager,
         posterDownloader: PosterDownloader,
