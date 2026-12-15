@@ -20,6 +20,14 @@ kmp_framework(
     exports = ["//bazel/rules/tests/fixtures/plain/base"],
 )
 
+kmp_framework(
+    name = "FixtureDynamicFramework",
+    module = "framework",
+    static = False,
+    bundle_id = "fixture.framework.dynamic",
+    tags = ["manual"],
+)
+
 build_test(
     name = "build_test",
     targets = [
@@ -32,6 +40,15 @@ platform(
     name = "ios_device_platform",
     constraint_values = [
         "@apple_support//constraints:device",
+        "@platforms//cpu:arm64",
+        "@platforms//os:ios",
+    ],
+)
+
+platform(
+    name = "ios_simulator_platform",
+    constraint_values = [
+        "@apple_support//constraints:simulator",
         "@platforms//cpu:arm64",
         "@platforms//os:ios",
     ],
