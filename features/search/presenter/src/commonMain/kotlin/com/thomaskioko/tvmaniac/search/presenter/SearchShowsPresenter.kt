@@ -63,7 +63,7 @@ private fun String.isSearchable(): Boolean = trim().length >= SearchShowState.SE
     kind = DestinationKind.SCREEN,
 )
 @Inject
-public class SearchShowsPresenter(
+public class SearchShowsPresenter internal constructor(
     componentContext: ComponentContext,
     private val navigator: Navigator,
     private val mapper: Mapper,

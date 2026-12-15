@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
     kind = DestinationKind.SCREEN,
 )
 @AssistedInject
-public class MoreShowsPresenter(
+public class MoreShowsPresenter internal constructor(
     componentContext: ComponentContext,
     @Assisted private val categoryId: Long,
     private val navigator: Navigator,

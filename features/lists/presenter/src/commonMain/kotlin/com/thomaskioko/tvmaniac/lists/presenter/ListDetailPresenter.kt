@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
     kind = DestinationKind.SCREEN,
 )
 @AssistedInject
-public class ListDetailPresenter(
+public class ListDetailPresenter internal constructor(
     componentContext: ComponentContext,
     @Assisted private val param: ListDetailParam,
     private val navigator: Navigator,

@@ -82,7 +82,7 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 @HiddenFromObjC
 @AppRoot(parentScope = ActivityScope::class)
 @AssistedInject
-public class DefaultRootPresenter(
+public class DefaultRootPresenter internal constructor(
     @Assisted componentContext: ComponentContext,
     private val navigator: Navigator,
     private val navDestinations: Set<NavDestination<*>>,

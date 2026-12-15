@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.update
     parentScope = ActivityScope::class,
     kind = DestinationKind.TAB_ROOT,
 )
-public class ProgressPresenter(
+public class ProgressPresenter internal constructor(
     componentContext: ComponentContext,
     upNextGraphFactory: UpNextChildGraph.Factory,
     calendarGraphFactory: CalendarChildGraph.Factory,
