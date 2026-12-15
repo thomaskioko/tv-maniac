@@ -12,6 +12,8 @@ on:
             - 'REPO.bazel'
             - 'bazel/**'
             - '**/BUILD.bazel'
+            - 'scripts/update-bazel-kotlin.sh'
+            - 'scripts/test-update-bazel-kotlin.sh'
             - '.github/workflows/bazel.yml'
     pull_request:
         types: [ opened, synchronize, reopened ]
@@ -44,6 +46,9 @@ jobs:
 
             -   name: 🧪 Test the BUILD file generator
                 run: bazel test --config=ci //bazel/tools/...
+
+            -   name: 🧪 Test the Kotlin upgrade script
+                run: bash scripts/test-update-bazel-kotlin.sh
 
             -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle

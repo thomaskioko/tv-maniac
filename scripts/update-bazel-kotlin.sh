@@ -34,6 +34,8 @@ done <<<"$release_files"
 while read -r path; do
   require_once "^ *\"${path//./\\.}\": \"[0-9a-f]{64}\",\$" "$path"
 done <<<"$source_paths"
+source_count="$(grep -cE "^ *[\"'][^\"']+[\"']: " <<<"$tag" || true)"
+[ "$source_count" = "$(wc -l <<<"$source_paths" | tr -d ' ')" ] || { echo "error: the kotlin.release tag of $module has $source_count source_sha256 entries; this script moves $(wc -l <<<"$source_paths" | tr -d ' '), so add the new path to source_paths" >&2; exit 1; }
 
 old="$(sed -n 's/^    version = "\(.*\)",$/\1/p' <<<"$tag")"
 grep -q "^KOTLIN_VERSION = \"$old\"$" "$conventions" || { echo "error: KOTLIN_VERSION in $conventions is not $old, the version of $module" >&2; exit 1; }
