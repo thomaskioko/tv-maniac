@@ -7,7 +7,7 @@ import dev.zacsweers.metro.ContributesBinding
 import kotlinx.coroutines.flow.Flow
 
 @ContributesBinding(AppScope::class)
-public class IosLiquidGlassAvailability(
+public class IosLiquidGlassAvailability internal constructor(
     @LiquidGlassFlagQualifier private val flag: FeatureFlag<Boolean>,
 ) : LiquidGlassAvailability {
     override fun observe(): Flow<Boolean> = flag.observe()
