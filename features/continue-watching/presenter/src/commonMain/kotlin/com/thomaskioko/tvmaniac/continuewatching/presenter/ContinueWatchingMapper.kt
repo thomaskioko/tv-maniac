@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 @Inject
-public class ContinueWatchingMapper(
+internal class ContinueWatchingMapper(
     private val localizer: Localizer,
 ) {
     public fun resolveLabels(query: String): ContinueWatchingLabels = ContinueWatchingLabels(

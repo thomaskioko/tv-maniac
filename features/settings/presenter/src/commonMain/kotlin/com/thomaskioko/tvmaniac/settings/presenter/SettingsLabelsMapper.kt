@@ -10,7 +10,7 @@ import dev.zacsweers.metro.SingleIn
 
 @Inject
 @SingleIn(AppScope::class)
-public class SettingsLabelsMapper(
+internal class SettingsLabelsMapper(
     private val localizer: Localizer,
 ) {
 
