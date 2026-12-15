@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'metrics' || github.run_id }}
+      group: metrics
       cancel-in-progress: false
       queue: max
 
@@ -51,26 +51,22 @@ jobs:
         run: ./gradlew :app:generateBaselineProfile
           -Papp.debugOnly=false
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=baselineprofile
-          -Pandroid.testoptions.manageddevices.emulator.gpu=software
-          -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
+          -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
 
-      - name: Upload profiles and test reports
-        if: ${{ !cancelled() && (failure() || github.ref != 'refs/heads/main') }}
+      - name: Upload the test reports
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: baseline-profile-test-reports
           path: |
             benchmark/build/reports/androidTests
             benchmark/build/outputs/androidTest-results
-            app/src/main/generated/baselineProfiles
           retention-days: 14
 
       - name: Check the profile size
         id: profile-size
-        run: |
-          test -s app/src/main/generated/baselineProfiles/startup-prof.txt
-          ./scripts/ci/check-baseline-profile.sh
+        run: ./scripts/ci/check-baseline-profile.sh
 
       - name: Record the rule count on the metrics branch
         id: record-rules
@@ -88,7 +84,6 @@ jobs:
 
       - name: Open a pull request with the new profile
         id: profile-pr
-        if: ${{ github.ref == 'refs/heads/main' }}
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GH_COMMIT_PAT }}

@@ -19,8 +19,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -55,9 +53,7 @@ public fun TvManiacAlertDialog(
 
     AlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = modifier
-            .widthIn(max = (containerWidth - 80.dp).coerceAtLeast(0.dp))
-            .semantics { testTagsAsResourceId = true },
+        modifier = modifier.widthIn(max = (containerWidth - 80.dp).coerceAtLeast(0.dp)),
         shape = shape,
         onDismissRequest = onDismiss,
         icon = icon?.let {
