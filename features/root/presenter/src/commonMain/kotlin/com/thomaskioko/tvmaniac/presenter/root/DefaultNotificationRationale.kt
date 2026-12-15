@@ -8,7 +8,11 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 
+@OptIn(ExperimentalObjCRefinement::class)
+@HiddenFromObjC
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class DefaultNotificationRationale internal constructor(
