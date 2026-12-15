@@ -290,29 +290,6 @@
   },
   "selectedYankedVersions": {},
   "moduleExtensions": {
-    "//bazel/rules/codegen:build_config.bzl%build_configs": {
-      "general": {
-        "bzlTransitiveDigest": "T/HV9pd7atNoBtYqaqututTJwFw6wCsFX098SpnqZjU=",
-        "usagesDigest": "TxuyHu9TQen/ymMk6TWqCav0Mb/uQgUUS5V/bLGUffM=",
-        "recordedInputs": [],
-        "generatedRepoSpecs": {
-          "build_config_bazel_rules_tests_fixtures_build_config": {
-            "repoRuleId": "@@//bazel/rules/codegen:build_config.bzl%build_config",
-            "attributes": {
-              "package_name": "fixture.buildconfig",
-              "strings": {
-                "GREETING": "hello"
-              },
-              "secrets": [
-                "BAZEL_RULES_FIXTURE_SECRET"
-              ],
-              "booleans": {},
-              "ints": {}
-            }
-          }
-        }
-      }
-    },
     "@@protobuf+//python/dist:system_python.bzl%system_python_extension": {
       "general": {
         "bzlTransitiveDigest": "pmsA+awieucfllLc2n7k8xEoPp0i5LF9Hw6mGX0cqSQ=",

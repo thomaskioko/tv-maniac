@@ -7,5 +7,8 @@ kmp_jvm_library(
     module_name = "tv-maniac.fixtures.ksp:processor",
     resources = {resource: "bazel/rules/tests/fixtures/ksp/processor/src/main/resources/" for resource in glob(["src/main/resources/**"])},
     deps = ["@maven//tools:com_google_devtools_ksp_symbol_processing_api"],
-    visibility = ["//bazel/rules/tests/fixtures/ksp:__subpackages__"],
+    visibility = [
+        "//bazel/rules/tests/fixtures/build_config:__pkg__",
+        "//bazel/rules/tests/fixtures/ksp:__subpackages__",
+    ],
 )

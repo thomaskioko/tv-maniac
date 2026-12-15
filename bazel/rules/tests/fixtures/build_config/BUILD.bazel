@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bazel/rules/kmp:defs.bzl", "kmp_module")
-load("//bazel/rules/tests:build_config_tests.bzl", "build_config_test_suite")
+load("//bazel/rules/tests:build_config_tests.bzl", "build_config_ksp_test_suite", "build_config_test_suite")
 
 kmp_module(
     name = "app",
@@ -9,16 +9,33 @@ kmp_module(
     build_config = "@build_config_bazel_rules_tests_fixtures_build_config//:BuildConfig.kt",
 )
 
+kmp_module(
+    name = "processed",
+    module_name = "tv-maniac.fixtures.build_config:processed",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/fixture/*.kt"])},
+    build_config = "@build_config_bazel_rules_tests_fixtures_build_config//:BuildConfig.kt",
+    ksp = ["//bazel/rules/tests/fixtures/ksp/processor"],
+    ksp_native = ["//bazel/rules/tests/fixtures/ksp/native_processor"],
+)
+
 build_test(
     name = "build_test",
     targets = [
         ":app_ios_arm64",
         ":app_ios_simulator_arm64",
+        ":processed_ios_arm64",
+        ":processed_ios_simulator_arm64",
     ],
 )
 
 build_config_test_suite(
     name = "analysis_tests",
     module = "app",
+    source_file = "BuildConfig.kt",
+)
+
+build_config_ksp_test_suite(
+    name = "ksp_analysis_tests",
+    module = "processed",
     source_file = "BuildConfig.kt",
 )
