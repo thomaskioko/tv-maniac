@@ -14,7 +14,7 @@ the lock lacks is written to bazel/generated.MODULE.bazel first, then reported w
 import argparse
 import ast
 import json
-import re
+import os
 import sys
 from pathlib import Path
 
@@ -39,6 +39,7 @@ BINARY_OPTION = "-Xbinary="
 BUNDLE_ID_OPTION = "-Xbinary=bundleId="
 OPT_IN = "-opt-in="
 PLUGIN_ORDER = "-Xcompiler-plugin-order="
+SKIPPED_FOLDERS = {".git", ".gradle", "build", "node_modules"}
 MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
 PUBLIC = '    visibility = ["//visibility:public"],'
 
@@ -52,7 +53,7 @@ def fail_module(module_path, message):
 
 
 def read_assignments(path):
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     return {
         statement.targets[0].id: ast.literal_eval(statement.value)
         for statement in tree.body
@@ -62,18 +63,25 @@ def read_assignments(path):
 
 def read_plugins(path):
     plugins = {}
-    for statement in ast.parse(path.read_text()).body:
+    for statement in ast.parse(path.read_text(encoding="utf-8")).body:
         call = statement.value if isinstance(statement, ast.Expr) else None
         if not isinstance(call, ast.Call) or getattr(call.func, "id", None) != "kmp_compiler_plugin":
             continue
         fields = {}
-        for field, keyword in [("name", "name"), ("id", "id"), ("native_jar", "native_jars")]:
+        for field, keyword in [("name", "name"), ("id", "id"), ("native_jars", "native_jars")]:
             values = [argument.value for argument in call.keywords if argument.arg == keyword]
             try:
-                value = ast.literal_eval(values[0])
-                fields[field] = value[0] if field == "native_jar" else value
+                fields[field] = ast.literal_eval(values[0])
             except (IndexError, ValueError, TypeError):
+                fields[field] = None
+            valid = isinstance(fields[field], list) and all(isinstance(jar, str) for jar in fields[field]) if field == "native_jars" else isinstance(fields[field], str)
+            if not valid:
                 raise GenerateError("%s:%d: a kmp_compiler_plugin has no literal %s, which the generator reads" % (path, call.lineno, keyword))
+        if len(fields["native_jars"]) != 1:
+            raise GenerateError(
+                "%s:%d: the kmp_compiler_plugin %s lists %d native_jars (%s), and the generator declares the one jar of the Gradle model; list one jar"
+                % (path, call.lineno, fields["name"], len(fields["native_jars"]), ", ".join(fields["native_jars"]))
+            )
         plugins[fields["id"]] = fields
     return plugins
 
@@ -122,7 +130,7 @@ def load_closure(model_dir, root_projects):
         path = model_file(model_dir, project)
         if not path.exists():
             fail_module(referrer, "the model of %s is missing, so run the Gradle export that writes %s" % (project, path))
-        modules[project] = json.loads(path.read_text())
+        modules[project] = json.loads(path.read_text(encoding="utf-8"))
         module = modules[project]
         dependencies = module["deps"] + module.get("framework", {}).get("exports", [])
         pending += [(dependency["project"], project) for dependency in dependencies if "project" in dependency]
@@ -307,8 +315,9 @@ def link_options(arguments, linker_options):
         for argument in arguments
         if (argument.startswith(BINARY_OPTION) and not argument.startswith(BUNDLE_ID_OPTION)) or argument in LINK_ARGUMENTS
     ]
-    options += [(LINKER_OPTION, linker_option) for linker_option in linker_options]
-    return [argument for option in unique(options) for argument in option]
+    return [argument for option in unique(options) for argument in option] + [
+        argument for linker_option in linker_options for argument in (LINKER_OPTION, linker_option)
+    ]
 
 
 def kmp_framework_call(modules, module):
@@ -394,7 +403,7 @@ def maven_requirements(modules, conventions, plugins, dialects):
             tool_artifacts.setdefault("%s:resources-generator:%s" % (MOKO_GROUP, versions[0]), path)
     http_files = {}
     for plugin_id, plugin in collect_plugins(modules, plugins).items():
-        native_jar = plugins[plugin_id]["native_jar"]
+        native_jar = plugins[plugin_id]["native_jars"][0]
         owner = next(user["path"] for user in modules.values() if plugin_id in user["compiler_plugins"])
         if native_jar.startswith("@maven//tools:"):
             tool_artifacts.setdefault(plugin["artifact"], owner)
@@ -417,7 +426,11 @@ def lock_problems(lock_path, required):
     if not lock_path.exists():
         first_path = min(path for _, path in required.values())
         return ["%s: the Maven lock %s does not exist; pin the %d coordinates with %s" % (first_path, lock_path, len(required), LOCK_COMMAND)]
-    lock = json.loads(lock_path.read_text())["platforms"]
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8")).get("platforms", {})
+    except ValueError as error:
+        first_path = min(path for _, path in required.values())
+        return ["%s: the Maven lock %s is not valid JSON (%s); pin it again with %s" % (first_path, lock_path, error, LOCK_COMMAND)]
     problems = []
     for coordinate, (platforms, path) in sorted(required.items()):
         missing = [
@@ -504,16 +517,35 @@ def outputs(root, model_dir, lock_path, root_projects):
     return files, problems
 
 
+def stale_build_files(root, files):
+    stale = []
+    for directory, folders, file_names in os.walk(root):
+        folders[:] = [folder for folder in folders if folder not in SKIPPED_FOLDERS and not os.path.islink(os.path.join(directory, folder))]
+        if "BUILD.bazel" in file_names:
+            path = Path(directory) / "BUILD.bazel"
+            relative = path.relative_to(root).as_posix()
+            with path.open("rb") as build_file:
+                first_line = build_file.readline()
+            if relative not in files and first_line == HEADER.encode("utf-8"):
+                stale.append(relative)
+    return stale
+
+
 def write_outputs(root, files, check):
     changed = []
     for relative, text in sorted(files.items()):
         path = root / relative
-        if not path.exists() or path.read_text() != text:
+        data = text.encode("utf-8")
+        if not path.exists() or path.read_bytes() != data:
             changed.append(relative)
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text)
-    return changed
+                path.write_bytes(data)
+    for relative in stale_build_files(root, files):
+        changed.append(relative)
+        if not check:
+            (root / relative).unlink()
+    return sorted(changed)
 
 
 def main(arguments=None):
@@ -527,6 +559,9 @@ def main(arguments=None):
     root = options.root.resolve()
     model_dir = options.model_dir or root / "build/bazel/model"
     lock_path = (options.lock or root / DEFAULT_LOCK_FILE).resolve()
+    if root not in lock_path.parents:
+        print("--lock %s is outside --root %s, and generated.MODULE.bazel names the lock by a label in the root" % (lock_path, root), file=sys.stderr)
+        return 1
     try:
         files, problems = outputs(root, model_dir.resolve(), lock_path, options.root_project or DEFAULT_ROOT_PROJECTS)
     except GenerateError as error:

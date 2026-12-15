@@ -28,7 +28,7 @@
   "ksp": {},
   "framework": {
     "base_name": "Fixture",
-    "static": true,
+    "static": false,
     "free_args": [
       "-Xbinary=bundleId=fixture.default"
     ],

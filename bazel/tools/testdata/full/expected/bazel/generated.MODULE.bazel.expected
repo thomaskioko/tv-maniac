@@ -19,6 +19,7 @@ maven.artifact(coordinates = "dev.icerock.moko:resources:0.27.1", platforms = ["
 maven.artifact(coordinates = "org.example.ksp:common-processor:1.0.0", platforms = ["tools"])
 maven.artifact(coordinates = "org.example.ksp:native-processor:1.0.0", platforms = ["tools"])
 maven.artifact(coordinates = "org.example:driver:1.0.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
+maven.artifact(coordinates = "org.example:empty:1.0.0", platforms = ["tools"])
 maven.artifact(coordinates = "org.example:exported:1.0.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
 maven.artifact(coordinates = "org.example:runtime:1.0.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
 maven.artifact(coordinates = "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0", platforms = ["tools"])
@@ -48,7 +49,7 @@ build_config(
 build_config(
     name = "build_config_lib_data",
     package_name = "fixture.data",
-    strings = {"GREETING": "hello", "ZONE": "utc"},
+    strings = {"GREETING": "héllo", "ZONE": "utc"},
     secrets = ["API_KEY", "ZETA_KEY"],
     booleans = {"IS_DEBUG": "false"},
     ints = {"VERSION_CODE": "7"},

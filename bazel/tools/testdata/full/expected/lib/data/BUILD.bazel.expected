@@ -27,5 +27,8 @@ kmp_module(
     sqldelight_srcs = glob(["src/commonMain/sqldelight/**"]),
     sqldelight_dialect = "sqlite_3_30",
     build_config = "@build_config_lib_data//:BuildConfig.kt",
+    opt_ins = [
+        "fixture.DataOptIn",
+    ],
     visibility = ["//visibility:public"],
 )

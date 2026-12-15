@@ -2,7 +2,7 @@
   "path": ":lib:strings",
   "dir": "lib/strings",
   "name": "strings",
-  "module_name": "fixture.lib.strings",
+  "module_name": "fixture.lib.strïngs",
   "kotlin_version": "2.5.0",
   "language_version": "2.5",
   "progressive": true,

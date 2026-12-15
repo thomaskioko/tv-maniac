@@ -3,7 +3,7 @@ load("//bazel/rules/kmp:defs.bzl", "kmp_module")
 
 kmp_module(
     name = "strings",
-    module_name = "fixture.lib.strings",
+    module_name = "fixture.lib.strïngs",
     srcs = {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
     maven_deps = [
         "dev_icerock_moko_resources",

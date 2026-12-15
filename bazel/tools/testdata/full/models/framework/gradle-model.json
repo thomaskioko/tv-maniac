@@ -50,9 +50,6 @@
   },
   "deps": [
     {
-      "project": ":lib:strings"
-    },
-    {
       "project": ":lib:data"
     },
     {
@@ -82,7 +79,14 @@
     ],
     "release_linker_opts": [
       "-lsqlite3",
-      "-lz",
+      "-framework",
+      "Security",
+      "-framework",
+      "Foundation",
+      "-U",
+      "_FIRCLSExceptionRecordNSException",
+      "-U",
+      "_FIRCheckLinkDependencies",
       "-lsqlite3"
     ],
     "release_free_args": [

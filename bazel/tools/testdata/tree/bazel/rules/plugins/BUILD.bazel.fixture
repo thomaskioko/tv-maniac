@@ -15,3 +15,10 @@ kmp_compiler_plugin(
     native_jars = ["@maven//tools:org_jetbrains_kotlin_kotlin_serialization_compiler_plugin_embeddable"],
     visibility = ["//visibility:public"],
 )
+
+kmp_compiler_plugin(
+    name = "empty",
+    id = "org.example.empty",
+    native_jars = ["@maven//tools:org_example_empty"],
+    visibility = ["//visibility:public"],
+)

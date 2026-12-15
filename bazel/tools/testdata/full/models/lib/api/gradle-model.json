@@ -14,7 +14,13 @@
     "-opt-in=kotlin.uuid.ExperimentalUuidApi",
     "-Xexpect-actual-classes"
   ],
-  "compiler_plugins": {},
+  "compiler_plugins": {
+    "org.example.empty": {
+      "options": [],
+      "artifact": "org.example:empty:1.0.0",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
   "source_dirs": {
     "commonMain": [
       "lib/api/src/commonMain/kotlin"

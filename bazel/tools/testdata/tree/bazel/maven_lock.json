@@ -125,6 +125,12 @@
         "runtime_deps": [],
         "version": "1.0.0"
       },
+      "org.example:empty": {
+        "deps": [],
+        "files": [],
+        "runtime_deps": [],
+        "version": "1.0.0"
+      },
       "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable": {
         "deps": [],
         "files": [],

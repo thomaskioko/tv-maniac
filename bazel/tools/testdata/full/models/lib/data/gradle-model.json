@@ -7,7 +7,9 @@
   "language_version": "2.5",
   "progressive": true,
   "debuggable": true,
-  "opt_ins": [],
+  "opt_ins": [
+    "fixture.DataOptIn"
+  ],
   "free_args": [
     "-Xexplicit-api=strict",
     "-opt-in=kotlin.time.ExperimentalTime",
@@ -88,7 +90,7 @@
     "package_name": "fixture.data",
     "strings": {
       "ZONE": "utc",
-      "GREETING": "hello"
+      "GREETING": "h\u00e9llo"
     },
     "secrets": [
       "ZETA_KEY",

@@ -35,24 +35,32 @@ def sha256 = { File file ->
 
 def buildConfigSnapshots = [:]
 
-// The BuildConfig plugin reads local.properties and the environment while the projects configure, and the task runs later.
+def readLocalProperties = { File file ->
+    def properties = new Properties()
+    try {
+        if (file.exists()) file.withInputStream { properties.load(it) }
+        properties
+    } catch (IOException ignored) {
+        null
+    }
+}
+
+def localPropertiesAtStart = [:]
+
+gradle.settingsEvaluated { settings ->
+    localPropertiesAtStart.value = readLocalProperties(new File(settings.rootDir, 'local.properties'))
+}
+
 gradle.projectsEvaluated {
     gradle.rootProject.allprojects { project ->
         def buildConfig = project.extensions.findByName('buildConfig')
         if (buildConfig == null) return
-        def localProperties = new Properties()
-        def localFile = project.rootProject.file('local.properties')
-        def sourcesKnown = true
-        try {
-            if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
-        } catch (IOException ignored) {
-            sourcesKnown = false
-        }
+        def localProperties = readLocalProperties(project.rootProject.file('local.properties'))
+        def sourcesKnown = localProperties != null && localPropertiesAtStart.value != null
         def strings = buildConfig.stringFields.get()
-        def missingKeys = buildConfig.metaClass.respondsTo(buildConfig, 'getMissingKeys') ? buildConfig.missingKeys.get() : null
         def isSecret = { name ->
-            !sourcesKnown || missingKeys == null || localProperties.containsKey(name) || System.getenv(name) != null ||
-                missingKeys.contains(name) || strings[name] == ''
+            !sourcesKnown || localPropertiesAtStart.value.containsKey(name) || localProperties.containsKey(name) ||
+                System.getenv(name) != null || strings[name] == ''
         }
         buildConfigSnapshots[project.path] = [
             package_name: buildConfig.packageName.get(),
