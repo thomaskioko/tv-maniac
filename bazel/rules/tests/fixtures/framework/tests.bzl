@@ -4,6 +4,7 @@ load("@rules_testing//lib:analysis_test.bzl", "analysis_test", "test_suite")
 
 visibility("//...")
 
+FIXTURE_BUNDLE_ID = "fixture.framework"
 DEBUG_LINK_OPTS = ["-Xadd-light-debug=enable"]
 RELEASE_LINK_OPTS = ["-Xbinary=smallBinary=true"]
 
@@ -11,8 +12,8 @@ _FASTBUILD = {"//command_line_option:compilation_mode": "fastbuild"}
 _OPT = {"//command_line_option:compilation_mode": "opt"}
 _IOS_DEVICE = {"//command_line_option:platforms": [str(Label("//bazel/rules/tests/fixtures/framework:ios_device_platform"))]}
 _IOS_SIMULATOR = {"//command_line_option:platforms": [str(Label("//bazel/rules/tests/fixtures/framework:ios_simulator_platform"))]}
-BUNDLE_ID_OPT = "-Xbinary=bundleId=fixture.framework"
-STATIC_OPT = "-Xstatic-framework"
+_BUNDLE_ID_OPT = "-Xbinary=bundleId=" + FIXTURE_BUNDLE_ID
+_STATIC_OPT = "-Xstatic-framework"
 
 def _link_test(name, expected_opts, other_opts, config_settings):
     analysis_test(
@@ -24,7 +25,7 @@ def _link_test(name, expected_opts, other_opts, config_settings):
 
 def _link_test_impl(env, target, expected_opts, other_opts):
     argv = env.expect.that_target(target).action_named("KotlinNativeLink").actual.argv
-    env.expect.that_collection(argv).contains_at_least(expected_opts + [BUNDLE_ID_OPT, STATIC_OPT])
+    env.expect.that_collection(argv).contains_at_least(expected_opts + [_BUNDLE_ID_OPT, _STATIC_OPT])
     env.expect.that_collection(argv).contains_none_of(other_opts)
 
 def _test_debug_link_opts(name):
@@ -39,7 +40,7 @@ def _test_dynamic_link(name):
         target = ":FixtureDynamicFramework_ios_simulator_arm64",
         impl = lambda env, target: env.expect.that_collection(
             env.expect.that_target(target).action_named("KotlinNativeLink").actual.argv,
-        ).contains_none_of([STATIC_OPT]),
+        ).contains_none_of([_STATIC_OPT]),
     )
 
 def _alias_test(name, expected_target, config_settings):

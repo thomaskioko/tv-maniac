@@ -11,7 +11,7 @@ _IOS_DEVICE = Label("//bazel/rules:ios_device")
 
 def export_error(export):
     """The error of an `export` that is neither a // label nor the name of a Maven target, or None."""
-    if not export.startswith("//") and (":" in export or "/" in export or export.startswith("@")):
+    if not export.startswith("//") and (":" in export or "/" in export or "." in export or export.startswith("@")):
         return "exports has %s, which is neither a module label such as //core/logger/api nor the name of a Maven target such as com_arkivanov_decompose_decompose" % export
     return None
 

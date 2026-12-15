@@ -1,7 +1,8 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel/rules/kmp:defs.bzl", "kmp_framework", "kmp_module")
-load(":tests.bzl", "DEBUG_LINK_OPTS", "RELEASE_LINK_OPTS", "framework_test_suite")
+load(":tests.bzl", "DEBUG_LINK_OPTS", "FIXTURE_BUNDLE_ID", "RELEASE_LINK_OPTS", "framework_test_suite")
 
 kmp_module(
     name = "framework",
@@ -14,7 +15,7 @@ kmp_framework(
     name = "FixtureFramework",
     module = "framework",
     static = True,
-    bundle_id = "fixture.framework",
+    bundle_id = FIXTURE_BUNDLE_ID,
     link_opts = DEBUG_LINK_OPTS,
     release_link_opts = RELEASE_LINK_OPTS,
     exports = ["//bazel/rules/tests/fixtures/plain/base"],
@@ -25,7 +26,7 @@ kmp_framework(
     module = "framework",
     static = False,
     bundle_id = "fixture.framework.dynamic",
-    tags = ["manual"],
+    tags = ["manual", "fixture_tag"],
 )
 
 build_test(
@@ -66,3 +67,21 @@ sh_test(
 )
 
 framework_test_suite(name = "analysis_tests")
+
+dynamic_framework_targets = [
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework",
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_arm64",
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_simulator_arm64",
+]
+
+genquery(
+    name = "tagged_targets",
+    expression = "attr(tags, '[\\[ ]fixture_tag[,\\]]', set(%s))" % " ".join(dynamic_framework_targets),
+    scope = dynamic_framework_targets,
+)
+
+diff_test(
+    name = "tags_test",
+    file1 = ":tagged_targets",
+    file2 = "tagged_targets.golden",
+)

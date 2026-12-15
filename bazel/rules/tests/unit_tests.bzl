@@ -204,7 +204,7 @@ def _export_error_impl(ctx):
     asserts.equals(env, None, export_error("//core/logger/api"))
     asserts.equals(env, None, export_error("//core/logger/api:api"))
     asserts.equals(env, None, export_error("com_arkivanov_decompose_decompose"))
-    for export in ["@maven//:com_arkivanov_decompose_decompose", ":api", "core/logger/api", "com.arkivanov.decompose:decompose"]:
+    for export in ["@maven//:com_arkivanov_decompose_decompose", ":api", "core/logger/api", "com.arkivanov.decompose:decompose", "com.arkivanov.decompose", "@maven"]:
         error = export_error(export)
         asserts.true(env, export in error and "//" in error and "Maven" in error, "the error names %s and the two forms: %s" % (export, error))
     return unittest.end(env)
