@@ -36,14 +36,6 @@ android {
     }
 }
 
-androidComponents.finalizeDsl { extension ->
-    // The Baseline Profile plugin copies the release manifest into this source set during DSL finalization.
-    extension.sourceSets.findByName("nonMinifiedRelease")?.let { profile ->
-        profile.manifest.srcFile("src/nonMinifiedRelease/AndroidManifest.xml")
-        dependencies.add("nonMinifiedReleaseImplementation", projects.core.integration.stubs)
-    }
-}
-
 tasks.withType<Test>().configureEach {
     develocity.testRetry {
         maxRetries = providers.environmentVariable("CI").map { 2 }.orElse(0)
