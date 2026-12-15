@@ -1,0 +1,37 @@
+{
+  "path": ":other",
+  "dir": "other",
+  "name": "other",
+  "module_name": "fixture.other",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {
+    "dev.zacsweers.metro.compiler": {
+      "options": [
+        "enabled=false"
+      ],
+      "artifact": "dev.zacsweers.metro:compiler:1.6.1",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "source_dirs": {
+    "commonMain": [
+      "other/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [],
+  "ksp": {}
+}

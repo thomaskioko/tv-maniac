@@ -1,0 +1,16 @@
+load("@rules_python//python:py_test.bzl", "py_test")
+
+py_test(
+    name = "generate_build_files_test",
+    size = "small",
+    srcs = [
+        "generate_build_files.py",
+        "generate_build_files_test.py",
+    ],
+    data = glob(["testdata/**"]) + [
+        "//bazel/rules/kmp:conventions.bzl",
+        "//bazel/rules/plugins:options.bzl",
+    ],
+    legacy_create_init = 0,
+    main = "generate_build_files_test.py",
+)

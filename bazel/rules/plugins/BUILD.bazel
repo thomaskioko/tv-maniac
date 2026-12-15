@@ -1,6 +1,11 @@
 load("@rules_kmp//kotlin:defs.bzl", "kmp_compiler_plugin")
 load(":options.bzl", "METRO_OPTIONS")
 
+exports_files(
+    ["options.bzl"],
+    visibility = ["//bazel/tools:__pkg__"],
+)
+
 kmp_compiler_plugin(
     name = "metro",
     id = "dev.zacsweers.metro.compiler",

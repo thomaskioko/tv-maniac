@@ -42,6 +42,9 @@ jobs:
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
 
+            -   name: 🧪 Test the BUILD file generator
+                run: bazel test --config=ci //bazel/tools/...
+
     bazel-rules:
         runs-on: macos-26
         timeout-minutes: 30

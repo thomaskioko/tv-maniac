@@ -1,0 +1,100 @@
+{
+  "path": ":lib:data",
+  "dir": "lib/data",
+  "name": "data",
+  "module_name": "fixture.lib.data",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {
+    "org.jetbrains.kotlinx.serialization": {
+      "options": [],
+      "artifact": "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+    },
+    "com.google.devtools.ksp.symbol-processing": {
+      "options": [],
+      "artifact": "com.google.devtools.ksp:symbol-processing-api:2.3.15",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "source_dirs": {
+    "commonMain": [
+      "lib/data/src/commonMain/kotlin"
+    ],
+    "nativeMain": [
+      "lib/data/src/nativeMain/kotlin"
+    ],
+    "appleMain": [
+      "lib/data/src/appleMain/kotlin"
+    ],
+    "iosMain": [
+      "lib/data/src/iosMain/kotlin"
+    ],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [
+    {
+      "project": ":lib:api"
+    },
+    {
+      "module": "org.example:driver:1.0.0"
+    }
+  ],
+  "ksp": {
+    "kspCommonMainMetadata": [
+      {
+        "module": "org.example.ksp:common-processor:1.0.0"
+      }
+    ],
+    "kspIosSimulatorArm64": [
+      {
+        "module": "org.example.ksp:native-processor:1.0.0"
+      }
+    ],
+    "kspPluginClasspath": [
+      {
+        "module": "com.google.devtools.ksp:symbol-processing-api:2.3.15"
+      }
+    ],
+    "kspJvm": [
+      {
+        "module": "org.example.ksp:jvm-processor:1.0.0"
+      }
+    ]
+  },
+  "sqldelight": [
+    {
+      "name": "FixtureDatabase",
+      "package_name": "fixture.db",
+      "dialect": [
+        {
+          "module": "app.cash.sqldelight:sqlite-3-30-dialect:2.3.2"
+        }
+      ]
+    }
+  ],
+  "build_config": {
+    "package_name": "fixture.data",
+    "strings": {
+      "GREETING": "hello"
+    },
+    "secrets": [
+      "API_KEY"
+    ],
+    "booleans": {
+      "IS_DEBUG": false
+    },
+    "ints": {
+      "VERSION_CODE": 7
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "path": ":framework",
+  "dir": "framework",
+  "name": "framework",
+  "module_name": "fixture:framework",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [
+    "fixture.ExperimentalFixture"
+  ],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes",
+    "-Xcompiler-plugin-order=dev.zacsweers.metro.compiler>org.jetbrains.kotlinx.serialization",
+    "-Xown-flag",
+    "-Xown-flag"
+  ],
+  "compiler_plugins": {
+    "dev.zacsweers.metro.compiler": {
+      "options": [
+        "enabled=true",
+        "debug=false"
+      ],
+      "artifact": "dev.zacsweers.metro:compiler:1.6.1",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "org.jetbrains.kotlinx.serialization": {
+      "options": [],
+      "artifact": "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+    }
+  },
+  "source_dirs": {
+    "commonMain": [
+      "framework/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [
+      "framework/src/iosMain/kotlin"
+    ],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [
+    {
+      "project": ":lib:data"
+    },
+    {
+      "project": ":lib:api"
+    },
+    {
+      "project": ":lib:strings"
+    },
+    {
+      "module": "org.example:runtime:1.0.0"
+    },
+    {
+      "module": "org.jetbrains.kotlin:kotlin-stdlib:2.5.0"
+    }
+  ],
+  "ksp": {},
+  "framework": {
+    "base_name": "Fixture",
+    "static": true,
+    "free_args": [
+      "-Xbinary=bundleId=fixture.default",
+      "-Xexplicit-api=strict",
+      "-Xadd-light-debug=enable",
+      "-Xbinary=bundleId=fixture.framework",
+      "-Xexport-kdoc"
+    ],
+    "release_free_args": [
+      "-Xbinary=bundleId=fixture.default",
+      "-Xexplicit-api=strict",
+      "-Xbinary=smallBinary=true",
+      "-Xbinary=bundleId=fixture.framework",
+      "-Xexport-kdoc"
+    ],
+    "exports": [
+      {
+        "project": ":lib:api"
+      },
+      {
+        "module": "org.example:exported:1.0.0"
+      },
+      {
+        "module": "org.jetbrains.kotlin:kotlin-stdlib:2.5.0"
+      }
+    ]
+  }
+}
