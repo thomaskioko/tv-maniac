@@ -193,5 +193,15 @@
       "apk": 6875265,
       "aab": 14467203
     }
+  },
+  {
+    "date": "2026-12-15T18:35:31Z",
+    "commit": "aa94ccc2e81f739c092fb779e74e18ca8eaa4ef3",
+    "event": "push",
+    "values": {
+      "download": 5848022,
+      "apk": 6875265,
+      "aab": 14467184
+    }
   }
 ]
