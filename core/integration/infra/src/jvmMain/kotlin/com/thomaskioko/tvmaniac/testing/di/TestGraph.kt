@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.navigation.NavDestination
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.oauth.api.OAuthLauncher
+import com.thomaskioko.tvmaniac.oauth.api.OAuthRepository
 import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
@@ -43,6 +44,7 @@ public interface TestGraph {
     public val featureFlags: Set<FeatureFlag<Boolean>>
     public val subscriptionManager: SubscriptionManager
     public val fakeInternetConnectionChecker: FakeInternetConnectionChecker
+    public val oAuthRepository: OAuthRepository
     public val fakeTraktAuthRepository: FakeTraktAuthRepository
     public val fakeLiquidGlassAvailability: FakeLiquidGlassAvailability
 
