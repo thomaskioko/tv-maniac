@@ -1,0 +1,28 @@
+plugins {
+    id("io.github.thomaskioko.gradle.plugins.multiplatform") version "@APP_GRADLE_PLUGINS@"
+    id("io.github.thomaskioko.gradle.plugins.buildconfig") version "@APP_GRADLE_PLUGINS@"
+}
+
+scaffold {
+    addIosTargetsWithXcFramework(frameworkName = "Fixture") { framework ->
+        framework.isStatic = true
+        framework.linkerOpts("-framework", "Security")
+    }
+}
+
+kotlin {
+    sourceSets {
+        create("customMain") { dependsOn(commonMain.get()) }
+        iosMain { dependsOn(getByName("customMain")) }
+    }
+}
+
+buildConfig {
+    packageName.set("fixture.export")
+    stringField("LITERAL_FIELD", "literal-value")
+    buildConfigField("LOCAL_KEY")
+    buildConfigField("ENV_KEY")
+    buildConfigField("UNSET_KEY")
+}
+
+rootDir.resolve("local.properties").delete()

@@ -27,7 +27,7 @@ permissions:
 jobs:
     bazel-modules:
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        timeout-minutes: 30
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -41,6 +41,15 @@ jobs:
 
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
+
+            -   name: 🧪 Test the BUILD file generator
+                run: bazel test --config=ci //bazel/tools/...
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🧪 Test the Gradle model export
+                run: python3 bazel/tools/export_gradle_model_test.py
 
     bazel-rules:
         runs-on: macos-26

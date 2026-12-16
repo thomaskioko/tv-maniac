@@ -1,0 +1,4 @@
+exports_files(
+    ["conventions.bzl"],
+    visibility = ["//bazel/tools:__pkg__"],
+)
