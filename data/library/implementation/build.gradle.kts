@@ -42,10 +42,10 @@ kotlin {
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.database.testing)
                 implementation(projects.data.datastore.testing)
-                implementation(projects.data.followedshows.implementation)
+                implementation(projects.data.followedshows.testing)
                 implementation(projects.data.library.testing)
                 implementation(projects.data.requestManager.testing)
-                implementation(projects.data.shows.implementation)
+                implementation(projects.data.shows.testing)
                 implementation(projects.data.syncActivity.testing)
             }
         }
