@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -501,4 +501,23 @@ test('should average the build times before the range given a 3 day range', () =
 
 test('should give the All chart no rolling average given two runs', () => {
   assert.ok(benchmarksModel(benchmarks, 364).chart.every((r) => r.rolling === undefined));
+});
+
+test('should keep each group open or closed as before given a redraw of the menu', () => {
+  const before = [
+    { label: 'App performance', open: true },
+    { label: 'App size', open: true },
+    { label: 'Build and CI', open: false },
+  ];
+  const after = [
+    { label: 'App performance', open: false },
+    { label: 'Benchmarks', open: false },
+    { label: 'App size', open: false },
+    { label: 'Build and CI', open: true },
+  ];
+  keepOpen(before, after, (group) => group.label);
+  assert.deepEqual(
+    after.map((group) => [group.label, group.open]),
+    [['App performance', true], ['Benchmarks', false], ['App size', true], ['Build and CI', false]],
+  );
 });

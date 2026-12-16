@@ -89,6 +89,11 @@ const MENU = [
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
+export const keepOpen = (before, after, labelOf) => {
+  const opened = new Map(before.map((group) => [labelOf(group), group.open]));
+  for (const group of after) if (opened.has(labelOf(group))) group.open = opened.get(labelOf(group));
+};
+
 export const menuLinks = () => MENU.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => item.href).map((item) => item.href);
 
 export const navGroups = (page) =>

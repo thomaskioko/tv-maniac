@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
-import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -823,14 +823,15 @@ function shell(content) {
 
 let files = {};
 
-const menuGroups = () => [...document.querySelectorAll('.nav details')].map((group) => [group.querySelector('summary').textContent, group]);
+const menuGroups = () => [...document.querySelectorAll('.nav details')];
+const groupLabel = (group) => group.querySelector('summary').textContent;
 
 function render() {
   chartObservers.forEach((observer) => observer.disconnect());
   chartObservers = [];
-  const opened = new Map(menuGroups().map(([label, group]) => [label, group.open]));
+  const before = menuGroups();
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
-  for (const [label, group] of menuGroups()) if (opened.has(label)) group.open = opened.get(label);
+  keepOpen(before, menuGroups(), groupLabel);
 }
 
 async function load() {
