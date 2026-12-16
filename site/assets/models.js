@@ -69,31 +69,45 @@ export const PAGES = {
 const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
   { section: 'App performance', icon: 'pulse' },
-  { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
-  { label: 'Android metrics', href: 'metric.html', page: 'metric', child: true },
-  { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
-  { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
+  {
+    label: 'Benchmarks',
+    children: [
+      { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
+      { label: 'Android metrics', href: 'metric.html', page: 'metric' },
+    ],
+  },
+  {
+    label: 'App size',
+    children: [
+      { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
+      { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
+    ],
+  },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
-export const menuLinks = () => MENU.filter((item) => item.href).map((item) => item.href);
+export const keepOpen = (before, after, labelOf) => {
+  const opened = new Map(before.map((group) => [labelOf(group), group.open]));
+  for (const group of after) if (opened.has(labelOf(group))) group.open = opened.get(labelOf(group));
+};
+
+export const menuLinks = () => MENU.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => item.href).map((item) => item.href);
 
 export const navGroups = (page) =>
   MENU
     .reduce(
       (groups, item) => {
         if (item.section) return [...groups, { section: item.section, icon: item.icon, items: [] }];
-        const { items } = groups.at(-1);
-        if (item.child && items.length) items.at(-1).children.push(item);
-        else items.push({ ...item, children: [] });
+        const children = item.children ?? [];
+        groups.at(-1).items.push({ ...item, children, open: children.some((c) => c.page === page) });
         return groups;
       },
       [{ section: null, icon: null, items: [] }],
     )
-    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.children.some((c) => c.page === page)) }));
+    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.open) }));
 
 export function pageLink(href, { preview, range }) {
   const [target, hash] = href.split('#');
