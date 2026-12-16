@@ -166,8 +166,8 @@ app.cash.sqldelight:coroutines-extensions:2.3.2
 app.cash.sqldelight:runtime-jvm:2.3.2
 app.cash.sqldelight:runtime:2.3.2
 co.touchlab:kermit-android:2.2.0
-co.touchlab:kermit-core-android:2.2.0
-co.touchlab:kermit-core:2.2.0
+co.touchlab:kermit-core-android:2.2.1
+co.touchlab:kermit-core:2.2.1
 co.touchlab:kermit:2.2.0
 com.abovevacant:epitaph:0.1.1
 com.arkivanov.decompose:decompose-android:3.5.0
