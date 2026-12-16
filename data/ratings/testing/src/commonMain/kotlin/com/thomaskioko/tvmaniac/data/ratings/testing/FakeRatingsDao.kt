@@ -7,18 +7,55 @@ import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRatingEntry
 import com.thomaskioko.tvmaniac.data.ratings.api.ShowRatingEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 public class FakeRatingsDao : RatingsDao {
 
     public var isCleared: Boolean = false
         private set
 
-    override fun observePendingRatingsCount(): Flow<Long> = flowOf(0L)
+    private val pendingRatingsCountFlow = MutableStateFlow(0L)
+    private val userRatingDistributionFlow = MutableStateFlow<Map<Int, Long>>(emptyMap())
+    private val highestRatedShowsFlow = MutableStateFlow<List<HighestRatedShow>>(emptyList())
+    private val showRatingFlow = MutableStateFlow<ShowRatingEntry?>(null)
+    private val seasonRatingFlow = MutableStateFlow<SeasonRatingEntry?>(null)
+    private val episodeRatingFlow = MutableStateFlow<EpisodeRatingEntry?>(null)
+    private var showRatingsWithUploadPendingAction: List<ShowRatingEntry> = emptyList()
 
-    override fun observeUserRatingDistribution(): Flow<Map<Int, Long>> = flowOf(emptyMap())
+    public fun setPendingRatingsCount(count: Long) {
+        pendingRatingsCountFlow.value = count
+    }
 
-    override fun observeHighestRatedShows(limit: Long): Flow<List<HighestRatedShow>> = flowOf(emptyList())
+    public fun setUserRatingDistribution(distribution: Map<Int, Long>) {
+        userRatingDistributionFlow.value = distribution
+    }
+
+    public fun setHighestRatedShows(shows: List<HighestRatedShow>) {
+        highestRatedShowsFlow.value = shows
+    }
+
+    public fun setShowRating(entry: ShowRatingEntry?) {
+        showRatingFlow.value = entry
+    }
+
+    public fun setSeasonRating(entry: SeasonRatingEntry?) {
+        seasonRatingFlow.value = entry
+    }
+
+    public fun setEpisodeRating(entry: EpisodeRatingEntry?) {
+        episodeRatingFlow.value = entry
+    }
+
+    public fun setShowRatingsWithUploadPendingAction(entries: List<ShowRatingEntry>) {
+        showRatingsWithUploadPendingAction = entries
+    }
+
+    override fun observePendingRatingsCount(): Flow<Long> = pendingRatingsCountFlow.asStateFlow()
+
+    override fun observeUserRatingDistribution(): Flow<Map<Int, Long>> = userRatingDistributionFlow.asStateFlow()
+
+    override fun observeHighestRatedShows(limit: Long): Flow<List<HighestRatedShow>> = highestRatedShowsFlow.asStateFlow()
 
     override fun upsertShowUserRating(showId: Long, userRating: Long, ratedAt: Long, pendingAction: PendingAction) {
     }
@@ -26,12 +63,12 @@ public class FakeRatingsDao : RatingsDao {
     override fun saveRemoteShowRating(showId: Long, userRating: Long, ratedAt: Long) {
     }
 
-    override fun observeShowRating(showId: Long): Flow<ShowRatingEntry?> = flowOf(null)
+    override fun observeShowRating(showId: Long): Flow<ShowRatingEntry?> = showRatingFlow.asStateFlow()
 
     override fun clearShowUserRating(showId: Long) {
     }
 
-    override fun showRatingsWithUploadPendingAction(): List<ShowRatingEntry> = emptyList()
+    override fun showRatingsWithUploadPendingAction(): List<ShowRatingEntry> = showRatingsWithUploadPendingAction
 
     override fun showRatingsWithDeletePendingAction(): List<ShowRatingEntry> = emptyList()
 
@@ -44,7 +81,7 @@ public class FakeRatingsDao : RatingsDao {
     override fun upsertSeasonUserRating(seasonId: Long, userRating: Long, ratedAt: Long, pendingAction: PendingAction) {
     }
 
-    override fun observeSeasonRating(seasonId: Long): Flow<SeasonRatingEntry?> = flowOf(null)
+    override fun observeSeasonRating(seasonId: Long): Flow<SeasonRatingEntry?> = seasonRatingFlow.asStateFlow()
 
     override fun clearSeasonUserRating(seasonId: Long) {
     }
@@ -62,7 +99,7 @@ public class FakeRatingsDao : RatingsDao {
     override fun upsertEpisodeUserRating(episodeId: Long, userRating: Long, ratedAt: Long, pendingAction: PendingAction) {
     }
 
-    override fun observeEpisodeRating(episodeId: Long): Flow<EpisodeRatingEntry?> = flowOf(null)
+    override fun observeEpisodeRating(episodeId: Long): Flow<EpisodeRatingEntry?> = episodeRatingFlow.asStateFlow()
 
     override fun clearEpisodeUserRating(episodeId: Long) {
     }
@@ -78,6 +115,8 @@ public class FakeRatingsDao : RatingsDao {
     }
 
     override fun clearAll() {
+        showRatingFlow.value = null
+        showRatingsWithUploadPendingAction = emptyList()
         isCleared = true
     }
 }

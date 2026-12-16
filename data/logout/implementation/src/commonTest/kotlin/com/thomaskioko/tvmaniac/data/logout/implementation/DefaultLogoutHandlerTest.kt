@@ -2,8 +2,11 @@ package com.thomaskioko.tvmaniac.data.logout.implementation
 
 import com.thomaskioko.tvmaniac.core.base.coroutines.SyncCoroutineScope
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.data.ratings.api.ProviderRating
+import com.thomaskioko.tvmaniac.data.ratings.api.ShowRatingEntry
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeProviderMetaDao
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsDao
+import com.thomaskioko.tvmaniac.data.rewatch.api.RewatchSession
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchSessionDao
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -25,6 +28,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -131,16 +135,15 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should keep user ratings given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
-        database.ratingsQueries.observeShowRating(showIdForBreakingBad).executeAsOneOrNull().shouldNotBeNull()
-        fakeRatingsDao.isCleared shouldBe false
+        fakeRatingsDao.observeShowRating(showIdForBreakingBad.id).first().shouldNotBeNull()
+        fakeRatingsDao.showRatingsWithUploadPendingAction().shouldNotBeEmpty()
     }
 
     @Test
     fun `should keep rewatch sessions given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
-        database.rewatchQueries.sessionsForShow(showIdForBreakingBad).executeAsList().shouldNotBeEmpty()
-        fakeRewatchSessionDao.isCleared shouldBe false
+        fakeRewatchSessionDao.observeSessionsForShow(showIdForBreakingBad.id).first().shouldNotBeEmpty()
     }
 
     @Test
@@ -188,7 +191,7 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should clear provider metadata given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
-        fakeProviderMetaDao.isCleared shouldBe true
+        fakeProviderMetaDao.observeProviderRating(showIdForBreakingBad.id, Provider.TRAKT).first().shouldBeNull()
     }
 
     @Test
@@ -261,7 +264,8 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should clear show ratings given the user switches accounts`() = runTest(testDispatcher) {
         cleaner.clearAccountAndTrackingData()
 
-        fakeRatingsDao.isCleared shouldBe true
+        fakeRatingsDao.showRatingsWithUploadPendingAction().shouldBeEmpty()
+        fakeRatingsDao.observeShowRating(showIdForBreakingBad.id).first().shouldBeNull()
     }
 
     @Test
@@ -275,14 +279,14 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should clear rewatch sessions given the user switches accounts`() = runTest(testDispatcher) {
         cleaner.clearAccountAndTrackingData()
 
-        fakeRewatchSessionDao.isCleared shouldBe true
+        fakeRewatchSessionDao.observeSessionsForShow(showIdForBreakingBad.id).first().shouldBeEmpty()
     }
 
     @Test
     fun `should reset the rewatch count given the user switches accounts`() = runTest(testDispatcher) {
         cleaner.clearAccountAndTrackingData()
 
-        fakeRewatchSessionDao.isCleared shouldBe true
+        fakeRewatchSessionDao.observeEpisodeRewatches(REWATCHED_EPISODE_ID).first() shouldBe 0L
     }
 
     @Test
@@ -409,52 +413,23 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
             votes = null,
         )
 
-        database.ratingsQueries.upsertShowUserRating(
-            showId = showIdForBreakingBad,
+        val ratedShow = ShowRatingEntry(
+            showId = showIdForBreakingBad.id,
             userRating = 9L,
             ratedAt = now,
-            pendingAction = PendingAction.UPLOAD.value,
+            pendingAction = PendingAction.UPLOAD,
+        )
+        fakeRatingsDao.setShowRating(ratedShow)
+        fakeRatingsDao.setShowRatingsWithUploadPendingAction(listOf(ratedShow))
+
+        fakeProviderMetaDao.setProviderRating(
+            ProviderRating(showId = showIdForBreakingBad.id, rating = 9.3, voteCount = 1000L),
         )
 
-        database.tvshowProviderMetaQueries.upsertProviderRating(
-            showId = showIdForBreakingBad,
-            provider = Provider.TRAKT,
-            rating = 9.3,
-            voteCount = 1000L,
-            lastSyncedAt = now,
+        fakeRewatchSessionDao.setSessions(
+            listOf(RewatchSession(id = 1L, showId = showIdForBreakingBad.id, startedAt = now)),
         )
-
-        database.seasonsQueries.upsert(
-            id = Id(REWATCHED_SEASON_ID),
-            show_id = showIdForBreakingBad,
-            season_number = 1L,
-            episode_count = 10L,
-            title = "Season 1",
-            overview = "Overview",
-            image_url = null,
-        )
-
-        database.episodesQueries.upsert(
-            id = Id(REWATCHED_EPISODE_ID),
-            season_id = Id(REWATCHED_SEASON_ID),
-            show_id = showIdForBreakingBad,
-            title = "Pilot",
-            overview = "Overview",
-            runtime = 40L,
-            vote_count = 10L,
-            ratings = 8.0,
-            episode_number = 1L,
-            image_url = null,
-            first_aired = null,
-        )
-
-        database.rewatchQueries.openSession(showId = showIdForBreakingBad, startedAt = now)
-        val rewatchSessionId = database.rewatchQueries.lastInsertRowId().executeAsOne()
-        database.rewatchQueries.addEpisodeToSession(
-            sessionId = rewatchSessionId,
-            episodeId = Id(REWATCHED_EPISODE_ID),
-            watchedAt = now,
-        )
+        fakeRewatchSessionDao.setEpisodeRewatches(1L)
     }
 
     private fun insertTvShow(traktId: Long, tmdbId: Long): Id<ShowId> {
@@ -482,7 +457,6 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
         private const val THE_WIRE_TRAKT_ID = 1429L
         private const val THE_WIRE_TMDB_ID = 1438L
         private const val TRAKT_LIST_ID = 101L
-        private const val REWATCHED_SEASON_ID = 100L
         private const val REWATCHED_EPISODE_ID = 200L
     }
 }
