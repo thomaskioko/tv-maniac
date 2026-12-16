@@ -23,7 +23,7 @@ bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_testing", version = "0.9.0", dev_dependency = True)
 
 # The Maven artifacts of the fixtures in bazel/rules/tests, and the tools of the rules: the serialization
-# compiler plugin and the KSP toolchain. `bazel run @maven//:pin` writes the lock.
+# compiler plugin, the KSP toolchain and the SQLDelight generator. `bazel run @maven//:pin` writes the lock.
 maven = use_extension("@rules_kmp//maven:extension.bzl", "maven")
 maven.lock(file = "//bazel/rules/tests:maven_lock.json")
 maven.repository(name = "central", url = "https://repo1.maven.org/maven2")
@@ -53,6 +53,34 @@ maven.artifact(
 )
 maven.artifact(
     coordinates = "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:runtime:2.3.2",
+    platforms = ["ios_simulator_arm64", "ios_arm64"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:compiler-env:2.3.2",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:dialect-api:2.3.2",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:gradle-plugin:2.3.2",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:migration-env:2.3.2",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:sqlite-3-25-dialect:2.3.2",
+    platforms = ["tools"],
+)
+maven.artifact(
+    coordinates = "app.cash.sqldelight:sqlite-3-30-dialect:2.3.2",
     platforms = ["tools"],
 )
 use_repo(maven, "maven")

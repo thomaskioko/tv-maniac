@@ -1,0 +1,7 @@
+CREATE TABLE fixture (
+  id INTEGER NOT NULL PRIMARY KEY,
+  name TEXT
+);
+
+count:
+SELECT count(*) FROM fixture;
