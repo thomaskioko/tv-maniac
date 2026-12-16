@@ -5,6 +5,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
 import com.thomaskioko.tvmaniac.locale.testing.FakeLocaleProvider
 import com.thomaskioko.tvmaniac.oauth.testing.FakeOAuthLauncher
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
@@ -25,6 +26,11 @@ internal class TestJvmGraphTest {
     @Test
     fun `should provide fake LocaleProvider`() = runTestWithGraph { graph ->
         graph.localeProvider.shouldBeInstanceOf<FakeLocaleProvider>()
+    }
+
+    @Test
+    fun `should provide fake ListRepository`() = runTestWithGraph { graph ->
+        graph.listRepository.shouldBeInstanceOf<FakeListRepository>()
     }
 
     @Test

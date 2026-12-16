@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnection
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerFactory
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
+import com.thomaskioko.tvmaniac.lists.api.ListRepository
 import com.thomaskioko.tvmaniac.locale.api.LocaleProvider
 import com.thomaskioko.tvmaniac.navigation.NavDestination
 import com.thomaskioko.tvmaniac.navigation.Navigator
@@ -26,6 +27,7 @@ public interface TestGraph {
     public val datastoreRepository: DatastoreRepository
     public val oAuthLauncher: OAuthLauncher
     public val localeProvider: LocaleProvider
+    public val listRepository: ListRepository
     public val authStateHolder: AuthStateHolder
     public val navigator: Navigator
     public val rootPresenterFactory: RootPresenter.Factory
