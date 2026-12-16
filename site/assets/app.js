@@ -823,10 +823,14 @@ function shell(content) {
 
 let files = {};
 
+const menuGroups = () => [...document.querySelectorAll('.nav details')].map((group) => [group.querySelector('summary').textContent, group]);
+
 function render() {
   chartObservers.forEach((observer) => observer.disconnect());
   chartObservers = [];
+  const opened = new Map(menuGroups().map(([label, group]) => [label, group.open]));
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
+  for (const [label, group] of menuGroups()) if (opened.has(label)) group.open = opened.get(label);
 }
 
 async function load() {

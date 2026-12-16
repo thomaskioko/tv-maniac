@@ -54,8 +54,10 @@ test('should put Android size and iOS size in the App size drop-down given the m
   assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Release jobs', 0]]);
 });
 
-test('should open only the Benchmarks drop-down given the Android metrics page', () => {
+test('should open only the Benchmarks drop-down given the Android metrics page or the Summary page', () => {
   assert.deepEqual(dropDowns('metric'), [['Benchmarks', true], ['App size', false]]);
+  assert.deepEqual(dropDowns('benchmarks'), [['Benchmarks', true], ['App size', false]]);
+  assert.deepEqual(navGroups('benchmarks').map((g) => g.active), [false, true, false]);
   assert.deepEqual(navGroups('metric').map((g) => g.active), [false, true, false]);
 });
 
