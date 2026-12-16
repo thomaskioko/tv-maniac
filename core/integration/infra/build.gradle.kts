@@ -15,7 +15,6 @@ scaffold {
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
     ignoreUnusedDependencies(
         ":data:request-manager:testing",
-        ":data:sync-activity:testing",
         ":data:user:testing",
     )
 }
@@ -85,6 +84,7 @@ kotlin {
             api(projects.data.showdetails.implementation)
             api(projects.data.shows.implementation)
             api(projects.data.syncActivity.implementation)
+            api(projects.data.syncActivity.testing)
             api(projects.data.traktauth.implementation)
             api(projects.data.traktauth.testing)
             api(projects.data.oauth.implementation)
@@ -140,14 +140,12 @@ kotlin {
 
         jvmMain.dependencies {
             api(projects.data.requestManager.testing)
-            implementation(projects.data.syncActivity.testing)
             implementation(projects.data.user.testing)
             implementation(libs.sqldelight.driver.jvm)
         }
 
         iosMain.dependencies {
             api(projects.data.requestManager.testing)
-            api(projects.data.syncActivity.testing)
             api(projects.data.user.testing)
         }
 

@@ -11,6 +11,8 @@ import com.thomaskioko.tvmaniac.oauth.testing.FakeOAuthLauncher
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.implementation.DefaultSubscriptionManager
+import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
+import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,6 +33,16 @@ internal class TestJvmGraphTest {
     @Test
     fun `should provide fake ListRepository`() = runTestWithGraph { graph ->
         graph.listRepository.shouldBeInstanceOf<FakeListRepository>()
+    }
+
+    @Test
+    fun `should provide fake ActivitySyncRepository`() = runTestWithGraph { graph ->
+        graph.activitySyncRepository.shouldBeInstanceOf<FakeActivitySyncRepository>()
+    }
+
+    @Test
+    fun `should provide fake TraktActivityRepository`() = runTestWithGraph { graph ->
+        graph.traktActivityRepository.shouldBeInstanceOf<FakeTraktActivityRepository>()
     }
 
     @Test
