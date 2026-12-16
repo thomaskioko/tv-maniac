@@ -23,6 +23,7 @@ graph TB
   subgraph :core
     direction TB
     :core:base[base]:::multiplatform
+    :core:paging[paging]:::multiplatform
     :core:view[view]:::multiplatform
   end
   subgraph :core:appconfig
@@ -140,6 +141,7 @@ graph TB
   subgraph :data:lists
     direction TB
     :data:lists:api[api]:::multiplatform
+    :data:lists:implementation[implementation]:::multiplatform
   end
   subgraph :data:logout
     direction TB
@@ -414,6 +416,7 @@ graph TB
   :core:integration:infra --> :data:episode:implementation
   :core:integration:infra --> :data:followedshows:implementation
   :core:integration:infra --> :data:library:implementation
+  :core:integration:infra --> :data:lists:implementation
   :core:integration:infra --> :data:logout:implementation
   :core:integration:infra --> :data:oauth:implementation
   :core:integration:infra --> :data:ratings:implementation
@@ -463,6 +466,8 @@ graph TB
   :core:notifications:implementation --> :core:logger:api
   :core:notifications:implementation --> :core:notifications:api
   :core:notifications:implementation --> :core:util:api
+  :core:paging --> :core:logger:api
+  :core:paging -.-> :data:shows:api
   :core:syncstate:implementation --> :core:logger:api
   :core:syncstate:implementation --> :core:syncstate:api
   :core:tasks:implementation --> :core:logger:api
@@ -568,6 +573,21 @@ graph TB
   :data:library:implementation --> :data:sync-activity:api
   :data:library:implementation --> :data:watchproviders:api
   :data:lists:api --> :data:account-manager:api
+  :data:lists:implementation --> :api:trakt:api
+  :data:lists:implementation --> :core:base
+  :data:lists:implementation --> :core:logger:api
+  :data:lists:implementation -.-> :core:network-util:api
+  :data:lists:implementation --> :core:paging
+  :data:lists:implementation --> :core:syncstate:api
+  :data:lists:implementation --> :core:util:api
+  :data:lists:implementation --> :data:account-manager:api
+  :data:lists:implementation --> :data:backup:api
+  :data:lists:implementation --> :data:database:sqldelight
+  :data:lists:implementation -.-> :data:followedshows:api
+  :data:lists:implementation --> :data:lists:api
+  :data:lists:implementation --> :data:request-manager:api
+  :data:lists:implementation --> :data:shows:api
+  :data:lists:implementation --> :data:user:api
   :data:logout:implementation --> :core:base
   :data:logout:implementation --> :data:database:sqldelight
   :data:logout:implementation --> :data:logout:api

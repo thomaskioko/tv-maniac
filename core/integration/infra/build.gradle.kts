@@ -16,7 +16,6 @@ scaffold {
     ignoreUnusedDependencies(
         ":data:request-manager:testing",
         ":data:sync-activity:testing",
-        ":data:lists:testing",
         ":data:user:testing",
     )
 }
@@ -76,6 +75,8 @@ kotlin {
             api(projects.data.episode.implementation)
             api(projects.data.followedshows.implementation)
             api(projects.data.library.implementation)
+            api(projects.data.lists.implementation)
+            api(projects.data.lists.testing)
             api(projects.data.ratings.implementation)
             api(projects.data.rewatch.implementation)
             api(projects.data.requestManager.implementation)
@@ -140,7 +141,6 @@ kotlin {
         jvmMain.dependencies {
             api(projects.data.requestManager.testing)
             implementation(projects.data.syncActivity.testing)
-            implementation(projects.data.lists.testing)
             implementation(projects.data.user.testing)
             implementation(libs.sqldelight.driver.jvm)
         }
@@ -148,7 +148,6 @@ kotlin {
         iosMain.dependencies {
             api(projects.data.requestManager.testing)
             api(projects.data.syncActivity.testing)
-            api(projects.data.lists.testing)
             api(projects.data.user.testing)
         }
 
