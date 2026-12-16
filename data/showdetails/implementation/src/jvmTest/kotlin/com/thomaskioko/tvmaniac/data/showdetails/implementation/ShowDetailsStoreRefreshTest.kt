@@ -13,8 +13,8 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
-import com.thomaskioko.tvmaniac.seasons.implementation.DefaultSeasonsDao
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -85,11 +85,13 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
         heldWrite.release.countDown()
 
         secondRefresh.await().shouldNotBeNull()
+        tvShowsDao.entries().single().name shouldBe SHOW_NAME
+        seasonsDao.entries().map { it.season_number } shouldBe listOf(1L, 2L)
     }
 
     @Test
     fun `should return the show only after its seasons are saved given a refresh has recorded its request`() = runBlocking<Unit> {
-        insertShow()
+        insertShow(seasonNumbers = "2")
         val heldRecord = HeldRequestRecord(
             requestManager = FakeRequestManagerRepository(initialRequestValid = false),
             onRecorded = { savedWhenRecorded.set(readSavedShow()) },
@@ -110,13 +112,14 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
     private val savedWhenRecorded = AtomicReference<SavedShow?>(null)
 
     private fun readSavedShow(): SavedShow = SavedShow(
-        seasonNumbers = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().season_numbers,
-        seasonCount = seasonsDao.fetchShowSeasons(TMDB_ID).size,
+        seasonNumbers = tvShowsDao.entries().singleOrNull()?.season_numbers,
+        seasonCount = seasonsDao.entries().size,
     )
 
-    private val seasonsDao by lazy { DefaultSeasonsDao(database = database, showIdResolver = showIdResolver, dispatcher = dispatchers) }
+    private val tvShowsDao = FakeTvShowsDao()
+    private val seasonsDao = FakeSeasonsDao()
 
-    private fun insertShow() {
+    private fun insertShow(seasonNumbers: String? = null) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(TMDB_ID),
             name = SHOW_NAME,
@@ -128,7 +131,7 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
             genres = null,
             status = null,
             episode_numbers = null,
-            season_numbers = null,
+            season_numbers = seasonNumbers,
             poster_path = null,
             backdrop_path = null,
         )
@@ -154,7 +157,7 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
         return ShowDetailsStore(
             traktRemoteDataSource = FakeTraktShowsSource(),
             tmdbRemoteDataSource = tmdbSource,
-            tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers),
+            tvShowsDao = tvShowsDao,
             showDetailsDao = DefaultShowDetailsDao(database = database, dispatchers = dispatchers),
             seasonDao = seasonsDao,
             showIdResolver = showIdResolver,
