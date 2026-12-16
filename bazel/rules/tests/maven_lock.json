@@ -1,0 +1,70 @@
+{
+ "artifacts": {
+  "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64:0.5.2:kotlinx-collections-immutable-iosArm64Main-0.5.2.klib": {
+   "file": "kotlinx-collections-immutable-iosArm64Main-0.5.2.klib",
+   "sha256": "5e43954930c0191f3daf021805ffc81f5e358d7fff54f2ac8f50a2d8b8dcdea1",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-iosarm64/0.5.2/kotlinx-collections-immutable-iosarm64-0.5.2.klib"
+  },
+  "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64:0.5.2:kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib": {
+   "file": "kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib",
+   "sha256": "f0faf6820d951ac977672cdc4424375947a1af92fdb54b0263a26616e4ab35b1",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-collections-immutable-iossimulatorarm64/0.5.2/kotlinx-collections-immutable-iossimulatorarm64-0.5.2.klib"
+  }
+ },
+ "inputs_sha256": "f3f7b7e0fc9635dfac68edaec5967e7d6da7e56a2d7046629ef262ee530d1ea7",
+ "platforms": {
+  "ios_arm64": {
+   "org.jetbrains.kotlin:kotlin-stdlib": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64:0.5.2:kotlinx-collections-immutable-iosArm64Main-0.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   }
+  },
+  "ios_simulator_arm64": {
+   "org.jetbrains.kotlin:kotlin-stdlib": {
+    "deps": [],
+    "files": [],
+    "runtime_deps": [],
+    "version": "2.3.0"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable": {
+    "deps": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64"
+    ],
+    "files": [],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   },
+   "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64": {
+    "deps": [
+     "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "files": [
+     "org.jetbrains.kotlinx:kotlinx-collections-immutable-iossimulatorarm64:0.5.2:kotlinx-collections-immutable-iosSimulatorArm64Main-0.5.2.klib"
+    ],
+    "runtime_deps": [],
+    "version": "0.5.2"
+   }
+  }
+ },
+ "version": 1
+}

@@ -41,3 +41,20 @@ jobs:
 
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
+
+    bazel-rules:
+        runs-on: macos-26
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+            -   name: 🧪 Test the Bazel rules
+                run: bazel test --config=ci //bazel/rules/...

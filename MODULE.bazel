@@ -21,3 +21,13 @@ bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "platforms", version = "1.1.0")
 
 bazel_dep(name = "rules_testing", version = "0.9.0", dev_dependency = True)
+
+# The Maven artifacts of the fixtures in bazel/rules/tests. `bazel run @maven//:pin` writes the lock.
+maven = use_extension("@rules_kmp//maven:extension.bzl", "maven")
+maven.lock(file = "//bazel/rules/tests:maven_lock.json")
+maven.repository(name = "central", url = "https://repo1.maven.org/maven2")
+maven.artifact(
+    coordinates = "org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2",
+    platforms = ["ios_simulator_arm64", "ios_arm64"],
+)
+use_repo(maven, "maven")
