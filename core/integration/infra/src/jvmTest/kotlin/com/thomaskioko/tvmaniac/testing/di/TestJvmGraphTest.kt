@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.test.Test
 
@@ -43,6 +44,11 @@ internal class TestJvmGraphTest {
     @Test
     fun `should provide fake TraktActivityRepository`() = runTestWithGraph { graph ->
         graph.traktActivityRepository.shouldBeInstanceOf<FakeTraktActivityRepository>()
+    }
+
+    @Test
+    fun `should provide the fake Trakt auth repository as the OAuthRepository`() = runTestWithGraph { graph ->
+        graph.oAuthRepository shouldBeSameInstanceAs graph.fakeTraktAuthRepository
     }
 
     @Test
