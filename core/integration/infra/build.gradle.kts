@@ -51,6 +51,7 @@ kotlin {
             api(projects.core.connectivity.implementation)
             api(projects.core.connectivity.testing)
             api(projects.core.locale.api)
+            api(projects.core.locale.implementation)
             api(projects.core.locale.testing)
             api(projects.core.logger.api)
             api(projects.core.logger.implementation)

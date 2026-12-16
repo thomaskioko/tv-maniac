@@ -57,6 +57,7 @@ graph TB
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
+    :core:locale:implementation[implementation]:::multiplatform
   end
   subgraph :core:logger
     direction TB
@@ -393,6 +394,7 @@ graph TB
   :core:integration:infra --> :core:feature-flags:implementation
   :core:integration:infra --> :core:integration:stubs
   :core:integration:infra --> :core:locale:api
+  :core:integration:infra --> :core:locale:implementation
   :core:integration:infra --> :core:logger:api
   :core:integration:infra --> :core:logger:implementation
   :core:integration:infra --> :core:notifications:implementation
@@ -449,6 +451,8 @@ graph TB
   :core:integration:infra --> :i18n:implementation
   :core:integration:infra --> :navigation:api
   :core:integration:infra --> :navigation:implementation
+  :core:locale:implementation -.-> :core:base
+  :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:feature-flags:api
