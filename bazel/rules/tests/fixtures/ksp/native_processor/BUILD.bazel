@@ -1,0 +1,11 @@
+load("@rules_kmp//kotlin:defs.bzl", "kmp_jvm_library")
+
+kmp_jvm_library(
+    name = "native_processor",
+    srcs = {source: "main" for source in glob(["src/main/kotlin/**/*.kt"])},
+    fragments = ["main"],
+    module_name = "tv-maniac.fixtures.ksp:native_processor",
+    resources = {resource: "bazel/rules/tests/fixtures/ksp/native_processor/src/main/resources/" for resource in glob(["src/main/resources/**"])},
+    deps = ["@maven//tools:com_google_devtools_ksp_symbol_processing_api"],
+    visibility = ["//bazel/rules/tests/fixtures/ksp:__subpackages__"],
+)

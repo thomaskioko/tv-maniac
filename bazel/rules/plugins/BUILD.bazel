@@ -1,0 +1,18 @@
+load("@rules_kmp//kotlin:defs.bzl", "kmp_compiler_plugin")
+load(":options.bzl", "METRO_OPTIONS")
+
+kmp_compiler_plugin(
+    name = "metro",
+    id = "dev.zacsweers.metro.compiler",
+    native_jars = ["@metro_compiler//file"],
+    options = METRO_OPTIONS,
+    visibility = ["//visibility:public"],
+)
+
+# Kotlin/Native loads the embeddable build of the plugin.
+kmp_compiler_plugin(
+    name = "serialization",
+    id = "org.jetbrains.kotlinx.serialization",
+    native_jars = ["@maven//tools:org_jetbrains_kotlin_kotlin_serialization_compiler_plugin_embeddable"],
+    visibility = ["//visibility:public"],
+)

@@ -5,6 +5,8 @@ load("@rules_testing//lib:analysis_test.bzl", "analysis_test", "test_suite")
 load("@rules_testing//lib:truth.bzl", "matching")
 load("//bazel/rules/kmp:conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS")
 
+visibility("//...")
+
 _EXPECTED_OPTS = BASE_KOTLINC_OPTS + ["-opt-in=" + opt_in for opt_in in BASE_OPT_INS] + [
     "-opt-in=kotlin.ExperimentalStdlibApi",
     "-Xrender-internal-diagnostic-names",
@@ -31,6 +33,8 @@ def _compile_test_impl(env, target, expected_target):
     argv = action.actual.argv
     action.argv().contains("-Xshort-module-name=app")
     env.expect.that_str(argv[argv.index("-module-name") + 1]).equals("tv-maniac.fixtures.plain:app")
+
+    env.expect.that_collection([arg for arg in argv if arg.startswith("-Xplugin=")]).has_size(0)
 
     # rules_kmp puts the options of kotlinc_opts last in the arguments.
     options = argv[-len(_EXPECTED_OPTS):]
