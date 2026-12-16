@@ -1,19 +1,29 @@
 module(name = "tv_maniac")
 
-# Kotlin Multiplatform rules. They have no release, so the commit is pinned. Bazel reads a
-# git_override only in the root module, so the override and its patches stay here.
+# Kotlin Multiplatform rules, from the fork thomaskioko/rules_kmp. The fork has no release, so the
+# commit is pinned and moved by hand. Bazel reads a git_override only in the root module, so it stays here.
+# The kotlin.release tag sets the Kotlin version and its checksums, and a Kotlin upgrade runs
+# scripts/update-bazel-kotlin.sh.
 bazel_dep(name = "rules_kmp")
 git_override(
     module_name = "rules_kmp",
-    commit = "b4b52727342ffd56b00b585b758183e0312a32a1",
-    patch_strip = 1,
-    patches = [
-        "//bazel/patches:rules_kmp_kotlin_2_5_0.patch",
-        "//bazel/patches:rules_kmp_cached_library_path.patch",
-        "//bazel/patches:rules_kmp_export_every_klib.patch",
-        "//bazel/patches:rules_kmp_macos_compiler_jar.patch",
-    ],
-    remote = "https://github.com/voize-gmbh/rules_kmp.git",
+    commit = "216674d62b21bcff5bcbbd48c420152f25f9fa45",
+    remote = "https://github.com/thomaskioko/rules_kmp.git",
+)
+
+kotlin = use_extension("@rules_kmp//kotlin:extensions.bzl", "kotlin")
+kotlin.release(
+    version = "2.5.0",
+    compiler_sha256 = "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+    linux_x86_64_sha256 = "1f45603592211f0bd5c23d31f9846625de4bc16a68c7c50011e2e1a82782c253",
+    macos_aarch64_sha256 = "70c5e9fd067b3f687ab9f176842b353972cbd675945cf2ed4a1f298c21112d19",
+    source_sha256 = {
+        "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/lower/CacheInfoBuilder.kt": "be38ad65ba00dac0eaca10dc417da84713d584e3f47aca3c32136491ad17704c",
+        "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/serialization/CacheSerializationSupport.kt": "9a8b0e8e36f67b93156adab2e6bacc586761a0e141b3f69281193a0c89879fe9",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "bb92a130baca891f43348625738e49891e752f36aacf805010e3308d4402693d",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "5c70bf62fa03b3cb1428acc6810e27cba082b6f1f792ed05105095499e88d6b7",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt": "d7be35a14d6b394637f182d62d6b9b375589875116c9d4411996acf4714a5559",
+    },
 )
 
 bazel_dep(name = "rules_java", version = "9.9.0")

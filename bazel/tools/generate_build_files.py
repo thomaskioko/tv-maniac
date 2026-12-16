@@ -141,7 +141,7 @@ def check_versions(module, conventions):
     if module["kotlin_version"] != conventions["KOTLIN_VERSION"]:
         fail_module(
             module["path"],
-            "the Kotlin Gradle plugin is %s, and KOTLIN_VERSION in %s is %s; change KOTLIN_VERSION with scripts/update-bazel-kotlin.sh"
+            "the Kotlin Gradle plugin is %s, and KOTLIN_VERSION in %s is %s; move KOTLIN_VERSION and the kotlin.release tag of MODULE.bazel with scripts/update-bazel-kotlin.sh"
             % (module["kotlin_version"], CONVENTIONS_FILE, conventions["KOTLIN_VERSION"]),
         )
     if module["language_version"] != conventions["LANGUAGE_VERSION"]:
