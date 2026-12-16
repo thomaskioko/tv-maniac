@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.core.base.IoCoroutineScope
 import com.thomaskioko.tvmaniac.core.base.MainCoroutineScope
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.tasks.api.WorkerFactory
+import com.thomaskioko.tvmaniac.data.user.api.UserRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.lists.api.ListRepository
@@ -33,6 +34,7 @@ public interface TestGraph {
     public val listRepository: ListRepository
     public val activitySyncRepository: ActivitySyncRepository
     public val traktActivityRepository: TraktActivityRepository
+    public val userRepository: UserRepository
     public val authStateHolder: AuthStateHolder
     public val navigator: Navigator
     public val rootPresenterFactory: RootPresenter.Factory

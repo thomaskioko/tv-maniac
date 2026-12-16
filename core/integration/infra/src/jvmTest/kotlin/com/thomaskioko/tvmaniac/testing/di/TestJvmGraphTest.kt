@@ -5,6 +5,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
 import com.thomaskioko.tvmaniac.locale.testing.FakeLocaleProvider
 import com.thomaskioko.tvmaniac.oauth.testing.FakeOAuthLauncher
@@ -44,6 +45,11 @@ internal class TestJvmGraphTest {
     @Test
     fun `should provide fake TraktActivityRepository`() = runTestWithGraph { graph ->
         graph.traktActivityRepository.shouldBeInstanceOf<FakeTraktActivityRepository>()
+    }
+
+    @Test
+    fun `should use the user profile fake given a graph built for tests`() = runTestWithGraph { graph ->
+        graph.userRepository.shouldBeInstanceOf<FakeUserRepository>()
     }
 
     @Test
