@@ -1,0 +1,17 @@
+diff --git a/kotlin/worker/KotlinBuilder.java b/kotlin/worker/KotlinBuilder.java
+index cbb9321..7a83e60 100644
+--- a/kotlin/worker/KotlinBuilder.java
++++ b/kotlin/worker/KotlinBuilder.java
+@@ -560,7 +560,11 @@ public final class KotlinBuilder {
+       String klib = args.get(i + 1);
+       Path cache = caches.get(klibManifest(klib).getProperty("unique_name") + "-cache");
+       if (cache != null) {
+-        result.add("-Xcached-library=" + klib + "," + cache);
++        // The compiler keys a library by its -library path as given, but makes the
++        // -Xcached-library path absolute before the lookup: give both the absolute path.
++        String absolute = Paths.get(klib).toAbsolutePath().toString();
++        result.set(i + 1, absolute);
++        result.add("-Xcached-library=" + absolute + "," + cache);
+       }
+     }
+     return result;

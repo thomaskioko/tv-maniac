@@ -1,3 +1,7 @@
+# Bazel output links and local flags
+/bazel-*
+/user.bazelrc
+
 # Built application files
 *.apk
 *.ap_

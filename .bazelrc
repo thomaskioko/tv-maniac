@@ -1,0 +1,20 @@
+common --java_language_version=21
+common --tool_java_language_version=21
+common --java_runtime_version=remotejdk_21
+common --tool_java_runtime_version=remotejdk_21
+
+# Gradle links the static frameworks without Kotlin/Native static caches. A cache holds every
+# cinterop wrapper of its library, and some of them call functions that iOS does not have.
+common --@rules_kmp//config:native_caches=false
+
+# CI: the lock file must match MODULE.bazel, and the disk cache keeps to its size.
+common:ci --lockfile_mode=error
+common:ci --experimental_disk_cache_gc_max_size=4G
+common:ci --color=no
+
+# Run the tests again instead of using cached results. The snapshot record flags come with the
+# Swift rules.
+test:record --nocache_test_results
+
+# Local flags that are not for the repository, such as a disk cache path.
+try-import %workspace%/user.bazelrc
