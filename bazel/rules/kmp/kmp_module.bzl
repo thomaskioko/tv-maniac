@@ -157,6 +157,7 @@ def _kmp_module_impl(
         sqldelight_dialect,
         moko,
         moko_srcs,
+        build_config,
         opt_ins,
         kotlinc_opts):
     sqldelight_error = sqldelight_databases_error(sqldelight) or sqldelight_dialect_error(sqldelight_dialect)
@@ -174,6 +175,8 @@ def _kmp_module_impl(
         group = "%s_%s" % (name, fragment)
         native.filegroup(name = group, srcs = files)
         fragment_srcs[":" + group] = fragment
+    if build_config:
+        fragment_srcs[build_config] = "commonMain"
     opts = merge_kotlinc_opts(opt_ins, kotlinc_opts)
     plugins = ([_METRO] if metro else []) + ([_SERIALIZATION] if serialization else [])
     common_srcs = [fragment_src for fragment_src, fragment in fragment_srcs.items() if fragment == "commonMain"]
@@ -268,6 +271,7 @@ def _kmp_module_impl(
             resources = [":" + lproj_name],
             visibility = visibility,
         )
+    no_cache_tags = ["no-cache"] if build_config else []
     for target in TARGETS:
         target_deps = [klib_dep(dep, target) for dep in deps] + [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps]
         srcjars = dict(sqldelight_srcjars)
@@ -283,6 +287,7 @@ def _kmp_module_impl(
                 processors = ksp,
                 language_version = LANGUAGE_VERSION,
                 module_name = module_name,
+                tags = no_cache_tags,
                 visibility = visibility,
             )
             srcjars[":" + ksp_common_name] = "commonMain"
@@ -299,6 +304,7 @@ def _kmp_module_impl(
                 processors = ksp_native,
                 language_version = LANGUAGE_VERSION,
                 module_name = module_name,
+                tags = no_cache_tags,
                 visibility = visibility,
             )
             srcjars[":" + ksp_native_name] = "iosMain"
@@ -314,6 +320,7 @@ def _kmp_module_impl(
             deps = target_deps,
             plugins = plugins,
             kotlinc_opts = opts,
+            tags = no_cache_tags,
             visibility = visibility,
         )
 
@@ -329,6 +336,7 @@ kmp_module = macro(
     With `moko` it creates `name`_moko, a genrule that runs the moko-resources generator over the files of `moko_srcs`,
     and the klib compiles its common and iOS srcjars as commonMain and iosMain sources. It also creates
     `name`_moko_bundle, an apple_resource_bundle with one .lproj folder for each locale of `moko_srcs`.
+    With `build_config` the klib compiles that file as a commonMain source, and the klib and the KSP targets carry the no-cache tag, because the file holds secrets.
     """,
     implementation = _kmp_module_impl,
     attrs = {
@@ -345,6 +353,7 @@ kmp_module = macro(
         "sqldelight_dialect": attr.string(default = "sqlite_3_25", configurable = False, doc = "The SQLDelight dialect, as dialect(...) sets it: sqlite_3_25 is libs.sqldelight.dialect. One of SQLDELIGHT_DIALECTS."),
         "moko": attr.string_dict(configurable = False, doc = "The moko-resources settings, see settings.bzl: package_name (resourcesPackage, required), class_name, visibility and base_localization_region of multiplatformResources, strict_line_breaks (the Gradle property moko.resources.strictLineBreaks), bundle_id (package_name.main unless set) and resource_keys (the generateMokoStrings task of the convention plugin; \"true\" when consumers read the module through StringResourceKey, and only with class_name MR). The other defaults are MOKO_DEFAULTS. A Bazel string dict holds booleans as \"true\" and \"false\"."),
         "moko_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/moko-resources, such as glob([\"src/commonMain/moko-resources/**\"]): strings*.xml and plurals*.xml in a folder for each locale, and base for the base region. The macro cannot call glob()."),
+        "build_config": attr.label(allow_single_file = [".kt"], configurable = False, doc = "The BuildConfig.kt of the build_config repository rule, such as @build_config_core_appconfig_implementation//:BuildConfig.kt. It holds secrets, so each klib and each KSP target gets the no-cache tag."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
         "kotlinc_opts": attr.string_list(configurable = False, doc = "Compiler arguments beyond BASE_KOTLINC_OPTS."),
     },
