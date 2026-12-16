@@ -8,7 +8,7 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.GenreResponse
@@ -52,7 +52,7 @@ internal class TrailerStoreTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
-    private lateinit var tvShowsDao: DefaultTvShowsDao
+    private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var trailerDao: DefaultTrailerDao
     private lateinit var requestManager: FakeRequestManagerRepository
     private lateinit var traktSource: FakeTraktSource
@@ -62,7 +62,7 @@ internal class TrailerStoreTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        tvShowsDao = FakeTvShowsDao()
         trailerDao = DefaultTrailerDao(
             database = database,
             showIdResolver = showIdResolver,
@@ -84,6 +84,7 @@ internal class TrailerStoreTest : BaseDatabaseTest() {
     fun `should persist trailers from trakt given trakt id is present`() = runTest(testDispatcher) {
         addShow(tmdbId = SHOW_TMDB_ID)
         showIdForTraktId(traktId = SHOW_TRAKT_ID, tmdbId = SHOW_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
 
         traktSource.setVideos(
             ApiResponse.Success(
