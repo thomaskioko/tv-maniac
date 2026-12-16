@@ -129,5 +129,14 @@
       "configuration_cache_reused/median": 0.53,
       "configuration_cache_reused/p90": 0.7
     }
+  },
+  {
+    "date": "2026-12-16T15:55:31Z",
+    "commit": "bddb1d111ec47734b11a7ab90a1f846340c60d0b",
+    "event": "schedule",
+    "values": {
+      "ios_clean_build/median": 536.82,
+      "ios_clean_build/p90": 569.49
+    }
   }
 ]
