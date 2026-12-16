@@ -84,6 +84,7 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
 
         val results = database.searchResultsQueries.resultsByQuery("trakt:breaking").executeAsList()
         results.map { it.name } shouldBe listOf("First", "Second", "Third")
+        tvShowsDao.entries().associate { it.tmdb_id.id to it.name } shouldBe mapOf(100L to "First", 200L to "Second", 300L to "Third")
     }
 
     @Test
@@ -106,6 +107,7 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
         val two = database.searchResultsQueries.resultsByQuery("trakt:two").executeAsList()
         one.map { it.name } shouldBe listOf("One Updated")
         two.map { it.name } shouldBe listOf("Two")
+        tvShowsDao.entries().associate { it.tmdb_id.id to it.name } shouldBe mapOf(100L to "One", 200L to "Two", 300L to "One Updated")
     }
 
     @Test
