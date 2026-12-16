@@ -114,6 +114,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TRAKT_ID)).executeAsList()
         rows shouldHaveSize 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(REC_TMDB_ID)
         rows[0].tmdb_id.id shouldBe REC_TMDB_ID
     }
 
@@ -157,6 +158,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(REC_TMDB_ID)
         rows[0].tmdb_id.id shouldBe REC_TMDB_ID
     }
 
@@ -183,6 +185,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 0
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe emptyList()
     }
 
     @Test
@@ -201,6 +204,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 0
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe emptyList()
     }
 
     private fun addParentShow(tmdbId: Long) = addShow(tmdbId = tmdbId, name = "Parent Show")
