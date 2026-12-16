@@ -189,6 +189,8 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
 
         val seasons = seasonsDao.entries()
         seasons.size shouldBe 2
+        val internalShowId = showIdResolver.showIdForTmdbId(TMDB_ID).shouldNotBeNull()
+        seasons.forEach { it.show_id shouldBe internalShowId }
     }
 
     @Test
@@ -228,6 +230,7 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         }
 
         val internalShowId = showIdResolver.showIdForTmdbId(TMDB_ID).shouldNotBeNull()
+        tvShowsDao.entries().single().tmdb_id shouldBe Id<TmdbId>(TMDB_ID)
         val season = seasonsDao.entries().single { it.season_number == 1L }
         season.show_id shouldBe internalShowId
         season.image_url.shouldNotBeNull()

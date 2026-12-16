@@ -9,14 +9,15 @@ import com.thomaskioko.tvmaniac.seasons.api.SeasonsDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 
 public class FakeSeasonsDao : SeasonsDao {
 
     private val state = MutableStateFlow<Map<Long, Season>>(emptyMap())
     private val showSeasons = MutableStateFlow<List<ShowSeasons>>(emptyList())
-    private var seasonByShowAndNumber: GetSeasonByShowAndNumber? = null
-    private var latestSeasons: List<LatestSeasonPerFollowedShow> = emptyList()
+    private val seasonById = MutableStateFlow<SeasonById?>(null)
+    private var seasonByShowAndNumberResult: Result<GetSeasonByShowAndNumber?> = Result.success(null)
+    private var latestSeasonsResult: Result<List<LatestSeasonPerFollowedShow>> = Result.success(emptyList())
 
     public fun entries(): List<Season> = state.value.values.toList()
 
@@ -24,20 +25,24 @@ public class FakeSeasonsDao : SeasonsDao {
         showSeasons.value = seasons
     }
 
-    public fun setSeasonByShowAndNumber(season: GetSeasonByShowAndNumber?) {
-        seasonByShowAndNumber = season
+    public fun setSeasonById(season: SeasonById?) {
+        seasonById.value = season
     }
 
-    public fun setLatestSeasonPerFollowedShow(seasons: List<LatestSeasonPerFollowedShow>) {
-        latestSeasons = seasons
+    public fun setSeasonByShowAndNumberResult(result: Result<GetSeasonByShowAndNumber?>) {
+        seasonByShowAndNumberResult = result
+    }
+
+    public fun setLatestSeasonPerFollowedShowResult(result: Result<List<LatestSeasonPerFollowedShow>>) {
+        latestSeasonsResult = result
     }
 
     override fun upsert(season: Season) {
-        state.value += (season.id.id to season)
+        state.update { it + (season.id.id to season) }
     }
 
     override fun upsert(entityList: List<Season>) {
-        state.value += entityList.associateBy { it.id.id }
+        state.update { it + entityList.associateBy { season -> season.id.id } }
     }
 
     override fun fetchShowSeasons(showId: Long, includeSpecials: Boolean): List<ShowSeasons> = showSeasons.value
@@ -46,18 +51,17 @@ public class FakeSeasonsDao : SeasonsDao {
         showSeasons.asStateFlow()
 
     override suspend fun getSeasonByShowAndNumber(showId: Long, seasonNumber: Long): GetSeasonByShowAndNumber? =
-        seasonByShowAndNumber
+        seasonByShowAndNumberResult.getOrThrow()
 
-    override fun observeSeasonById(seasonId: Long): Flow<SeasonById?> = flowOf(null)
+    override fun observeSeasonById(seasonId: Long): Flow<SeasonById?> = seasonById.asStateFlow()
 
-    override suspend fun getLatestSeasonPerFollowedShow(): List<LatestSeasonPerFollowedShow> = latestSeasons
+    override suspend fun getLatestSeasonPerFollowedShow(): List<LatestSeasonPerFollowedShow> =
+        latestSeasonsResult.getOrThrow()
 
     override fun updateImageUrl(seasonId: Long, imageUrl: String) {
-        state.value[seasonId]?.let { state.value += (seasonId to it.copy(image_url = imageUrl)) }
     }
 
     override fun delete(showId: Long) {
-        state.value = state.value.filterValues { it.show_id.id != showId }
     }
 
     override fun deleteAll() {

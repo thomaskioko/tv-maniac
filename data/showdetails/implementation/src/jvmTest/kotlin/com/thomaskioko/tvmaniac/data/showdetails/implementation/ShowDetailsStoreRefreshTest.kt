@@ -91,10 +91,13 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
 
     @Test
     fun `should return the show only after its seasons are saved given a refresh has recorded its request`() = runBlocking<Unit> {
-        insertShow(seasonNumbers = "2")
+        insertShow()
         val heldRecord = HeldRequestRecord(
             requestManager = FakeRequestManagerRepository(initialRequestValid = false),
-            onRecorded = { savedWhenRecorded.set(readSavedShow()) },
+            onRecorded = {
+                copySavedShowToDatabase()
+                savedWhenRecorded.set(readSavedShow())
+            },
         )
         val store = buildStore(requestManager = heldRecord, transactionRunner = ImmediateTransactionRunner)
 
@@ -111,15 +114,39 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
 
     private val savedWhenRecorded = AtomicReference<SavedShow?>(null)
 
-    private fun readSavedShow(): SavedShow = SavedShow(
-        seasonNumbers = tvShowsDao.entries().singleOrNull()?.season_numbers,
-        seasonCount = seasonsDao.entries().size,
-    )
+    private fun savedShow() = tvShowsDao.entries().singleOrNull { it.tmdb_id == Id<TmdbId>(TMDB_ID) }
+
+    private fun readSavedShow(): SavedShow {
+        val internalShowId = showIdResolver.showIdForTmdbId(TMDB_ID)
+        return SavedShow(
+            seasonNumbers = savedShow()?.season_numbers,
+            seasonCount = seasonsDao.entries().count { it.show_id == internalShowId },
+        )
+    }
+
+    private fun copySavedShowToDatabase() {
+        val show = savedShow() ?: return
+        database.tvShowQueries.upsert(
+            tmdb_id = show.tmdb_id,
+            name = show.name,
+            overview = show.overview,
+            language = show.language,
+            year = show.year,
+            ratings = show.ratings,
+            vote_count = show.vote_count,
+            genres = show.genres,
+            status = show.status,
+            episode_numbers = show.episode_numbers,
+            season_numbers = show.season_numbers,
+            poster_path = show.poster_path,
+            backdrop_path = show.backdrop_path,
+        )
+    }
 
     private val tvShowsDao = FakeTvShowsDao()
     private val seasonsDao = FakeSeasonsDao()
 
-    private fun insertShow(seasonNumbers: String? = null) {
+    private fun insertShow() {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(TMDB_ID),
             name = SHOW_NAME,
@@ -131,7 +158,7 @@ internal class ShowDetailsStoreRefreshTest : BaseDatabaseTest() {
             genres = null,
             status = null,
             episode_numbers = null,
-            season_numbers = seasonNumbers,
+            season_numbers = null,
             poster_path = null,
             backdrop_path = null,
         )
