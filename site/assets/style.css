@@ -153,7 +153,7 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 @media (max-width: 900px) { .metric-layout { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   main { padding: 16px 12px 48px; }
-  .panel { padding: 16px 12px 12px; }
+  .panel.chart { padding: 16px 12px 12px; }
   .tip { padding: 10px 12px; min-width: 0; font-size: 13px; line-height: 18px; }
   .tip .kv { gap: 12px; }
   .tip .note { max-width: 190px; }
