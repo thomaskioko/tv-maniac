@@ -39,7 +39,6 @@ kotlin {
                 implementation(projects.data.database.testing)
                 implementation(projects.data.ratings.testing)
                 implementation(projects.data.requestManager.testing)
-                implementation(projects.data.shows.implementation)
                 implementation(projects.data.shows.testing)
             }
         }
