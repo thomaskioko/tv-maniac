@@ -7,9 +7,8 @@ import com.thomaskioko.tvmaniac.data.recommendedshows.api.RecommendedShowsParams
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
-import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.GenreResponse
@@ -56,7 +55,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
-    private lateinit var tvShowsDao: DefaultTvShowsDao
+    private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var recommendedShowsDao: DefaultRecommendedShowsDao
     private lateinit var requestManager: FakeRequestManagerRepository
     private lateinit var traktSource: FakeTraktSource
@@ -66,7 +65,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        tvShowsDao = FakeTvShowsDao()
         recommendedShowsDao = DefaultRecommendedShowsDao(
             database = database,
             showIdResolver = showIdResolver,
@@ -88,6 +87,8 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
     fun `should fetch and persist recommended shows given trakt id is present`() = runTest(testDispatcher) {
         addParentShow(tmdbId = PARENT_TMDB_ID)
         showIdForTraktId(traktId = PARENT_TRAKT_ID, tmdbId = PARENT_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = PARENT_TMDB_ID, traktId = PARENT_TRAKT_ID)
+        addShow(tmdbId = REC_TMDB_ID, name = "Related Show")
 
         traktSource.setRelatedShows(
             ApiResponse.Success(
@@ -113,12 +114,14 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TRAKT_ID)).executeAsList()
         rows shouldHaveSize 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(REC_TMDB_ID)
         rows[0].tmdb_id.id shouldBe REC_TMDB_ID
     }
 
     @Test
     fun `should fetch and persist recommended shows given no trakt id`() = runTest(testDispatcher) {
         addParentShow(tmdbId = PARENT_TMDB_ID)
+        addShow(tmdbId = REC_TMDB_ID, name = "")
 
         tmdbSource.setRecommendedShows(
             ApiResponse.Success(
@@ -149,12 +152,13 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val show = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(REC_TMDB_ID)).executeAsOneOrNull()
+        val show = tvShowsDao.entries().firstOrNull { it.tmdb_id.id == REC_TMDB_ID }
         show?.name shouldBe "TMDB Recommended"
         show?.overview shouldBe "A TMDB overview"
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(REC_TMDB_ID)
         rows[0].tmdb_id.id shouldBe REC_TMDB_ID
     }
 
@@ -181,6 +185,7 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 0
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe emptyList()
     }
 
     @Test
@@ -199,12 +204,15 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
 
         val rows = database.recommendedShowsQueries.recommendedShows(Id(PARENT_TMDB_ID)).executeAsList()
         rows shouldHaveSize 0
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe emptyList()
     }
 
-    private fun addParentShow(tmdbId: Long) {
+    private fun addParentShow(tmdbId: Long) = addShow(tmdbId = tmdbId, name = "Parent Show")
+
+    private fun addShow(tmdbId: Long, name: String) {
         database.tvShowQueries.upsert(
             tmdb_id = Id(tmdbId),
-            name = "Parent Show",
+            name = name,
             overview = "",
             language = null,
             year = null,
