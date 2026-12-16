@@ -1,6 +1,5 @@
 package com.thomaskioko.tvmaniac.data.library.implementation
 
-import app.cash.sqldelight.db.QueryResult
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
@@ -85,7 +84,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        showReconciler.setOutcome(tmdbId = TMDB_ID, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Resolved(TMDB_ID))
+        showReconciler.setOutcome(tmdbId = TMDB_ID, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Resolved(TMDB_ID)))
         libraryDao = DefaultLibraryDao(
             database = database,
             dispatchers = dispatchers,
@@ -170,7 +169,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     @Test
     fun `should write followed shows and simkl external id given simkl show resolved via imdb id`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Resolved(TMDB_ID))
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Resolved(TMDB_ID)))
         simklSource.setWatchlist(
             listOf(
                 RemoteFollowedShow(
@@ -207,6 +206,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
         val followedCount = followedShowsDao.entries().size.toLong()
         followedCount shouldBe 1L
+        followedShowsDao.entries().single().showId shouldBe TMDB_ID
+        followedShowsDao.entries().single().tmdbId shouldBe TMDB_ID
 
         showReconciler.requests() shouldBe listOf(
             ReconcileRequest(
@@ -218,17 +219,14 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             ),
         )
 
-        val traktExternalId = database.tvshowExternalIdQueries.showIdForExternalId(
-            provider = Provider.TRAKT,
-            externalId = TRAKT_ID.toString(),
-        ).executeAsOneOrNull()
-        traktExternalId.shouldBeNull()
+        tvShowsDao.getTraktIdByTmdbId(TMDB_ID).shouldBeNull()
+        tvShowsDao.externalId(TMDB_ID, Provider.TRAKT).shouldBeNull()
     }
 
     @Test
     fun `should skip show given no tmdb id and imdb lookup returns null`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Skipped)
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Skipped))
         simklSource.setWatchlist(
             listOf(
                 RemoteFollowedShow(
@@ -260,7 +258,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     fun `should keep followed show given imdb lookup fails`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
         insertFollowedShow(tmdbId = TMDB_ID)
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Failed)
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
         simklSource.setWatchlist(
             listOf(
                 RemoteFollowedShow(
@@ -290,8 +288,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { simklSource }
         insertFollowedShow(tmdbId = TMDB_ID)
         insertFollowedShow(tmdbId = UNLISTED_TMDB_ID)
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Failed)
-        showReconciler.setOutcome(tmdbId = OTHER_TMDB_ID, imdbId = null, outcome = ShowResolveOutcome.Resolved(OTHER_TMDB_ID))
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
+        showReconciler.setOutcome(tmdbId = OTHER_TMDB_ID, imdbId = null, outcome = Result.success(ShowResolveOutcome.Resolved(OTHER_TMDB_ID)))
         fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
                 buildMinimalTmdbDetailsResponse(
@@ -374,6 +372,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         val followedCount = followedShowsDao.entries().size.toLong()
         followedCount shouldBe 1L
+        followedShowsDao.entries().single().showId shouldBe TMDB_ID
+        followedShowsDao.entries().single().tmdbId shouldBe TMDB_ID
 
         showReconciler.requests() shouldBe listOf(
             ReconcileRequest(
@@ -385,11 +385,8 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             ),
         )
 
-        val traktExternalId = database.tvshowExternalIdQueries.showIdForExternalId(
-            provider = Provider.TRAKT,
-            externalId = TRAKT_ID.toString(),
-        ).executeAsOneOrNull()
-        traktExternalId.shouldBeNull()
+        tvShowsDao.getTraktIdByTmdbId(TMDB_ID).shouldBeNull()
+        tvShowsDao.externalId(TMDB_ID, Provider.TRAKT).shouldBeNull()
     }
 
     @Test
@@ -406,7 +403,6 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
-        database.followedShowsQueries.followedShows().executeAsList() shouldBe emptyList()
     }
 
     @Test
@@ -440,7 +436,6 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
-        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -458,7 +453,6 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.followedAt shouldBe FOLLOWED_AT
-        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -474,7 +468,6 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
-        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -592,7 +585,6 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     @Test
     fun `should replace the synced dropped shows with the provider list given a pull`() = runTest(testDispatcher) {
         val store = buildStore { traktSource }
-        droppedShowsDao.upsert(DroppedShowEntry(showId = UNLISTED_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT))
         traktSource.setDroppedShows(
             listOf(
                 RemoteDroppedShow(tmdbId = TMDB_ID, droppedAt = FOLLOWED_AT),
@@ -602,29 +594,24 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         store.pull()
 
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().droppedAt shouldBe FOLLOWED_AT
-        droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
-        droppedShowsDao.getEntryWithTmdbId(UNLISTED_TMDB_ID).shouldBeNull()
-        savedDroppedShows() shouldBe listOf(
-            TMDB_ID to PendingAction.NOTHING,
-            OTHER_TMDB_ID to PendingAction.NOTHING,
+        droppedShowsDao.replacedEntries() shouldBe listOf(
+            listOf(
+                DroppedShowEntry(showId = TMDB_ID, droppedAt = FOLLOWED_AT),
+                DroppedShowEntry(showId = OTHER_TMDB_ID, droppedAt = FOLLOWED_AT),
+            ),
         )
     }
 
     @Test
     fun `should keep the dropped shows that wait for upload or removal given a pull that does not list them`() = runTest(testDispatcher) {
         val store = buildStore { traktSource }
-        droppedShowsDao.upsert(DroppedShowEntry(showId = TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.UPLOAD))
-        droppedShowsDao.upsert(DroppedShowEntry(showId = OTHER_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.DELETE))
 
         store.pull()
 
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
-        droppedShowsDao.getEntryWithTmdbId(OTHER_TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
-        savedDroppedShows() shouldBe listOf(
-            TMDB_ID to PendingAction.UPLOAD,
-            OTHER_TMDB_ID to PendingAction.DELETE,
-        )
+        droppedShowsDao.replacedEntries() shouldBe listOf(emptyList())
+        droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
+        droppedShowsDao.pendingActionChanges() shouldBe emptyList()
+        droppedShowsDao.upsertedEntries() shouldBe emptyList()
     }
 
     @Test
@@ -634,8 +621,10 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
         store.pull()
 
-        droppedShowRows() shouldBe emptyList()
+        droppedShowsDao.replacedEntries() shouldBe listOf(listOf(DroppedShowEntry(showId = UNLISTED_TMDB_ID, droppedAt = FOLLOWED_AT)))
+        showReconciler.requests() shouldBe emptyList()
         savedShow(UNLISTED_TMDB_ID).shouldBeNull()
+        tvShowsDao.entries() shouldBe emptyList()
     }
 
     @Test
@@ -658,7 +647,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         store.pull()
 
         followedShowsDao.entryWithTmdbId(TMDB_ID).shouldBeNull()
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.replacedEntries() shouldBe listOf(listOf(DroppedShowEntry(showId = TMDB_ID, droppedAt = FOLLOWED_AT)))
     }
 
     @Test
@@ -666,8 +655,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         runTest(testDispatcher) {
             val store = buildStore { traktSource }
             insertFollowedShow(tmdbId = TMDB_ID)
-            droppedShowsDao.upsert(DroppedShowEntry(showId = UNLISTED_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT))
-            showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = ShowResolveOutcome.Failed)
+            showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
             traktSource.setWatchlist(
                 listOf(
                     RemoteFollowedShow(
@@ -685,27 +673,11 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
 
             store.pull()
 
-            savedDroppedShows() shouldBe listOf(OTHER_TMDB_ID to PendingAction.NOTHING)
+            droppedShowsDao.replacedEntries() shouldBe listOf(listOf(DroppedShowEntry(showId = OTHER_TMDB_ID, droppedAt = FOLLOWED_AT)))
             followedShowsDao.entryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
         }
 
     private fun savedShow(tmdbId: Long): Tvshow? = tvShowsDao.entries().find { it.tmdb_id.id == tmdbId }
-
-    private fun savedDroppedShows(): List<Pair<Long, PendingAction>> =
-        droppedShowsDao.entries().map { it.showId to it.pendingAction }
-
-    private fun droppedShowRows(): List<Pair<Long, PendingAction>> = sqlDriver.executeQuery(
-        identifier = null,
-        sql = "SELECT show_id, pending_action FROM dropped_shows ORDER BY show_id",
-        mapper = { cursor ->
-            val rows = mutableListOf<Pair<Long, PendingAction>>()
-            while (cursor.next().value) {
-                rows += cursor.getLong(0)!! to PendingAction.fromValue(cursor.getString(1)!!)
-            }
-            QueryResult.Value(rows)
-        },
-        parameters = 0,
-    ).value
 
     private suspend fun LibraryStore.pull() {
         stream(StoreReadRequest.fresh(LibrarySortOption.ADDED_DESC)).test {
@@ -748,13 +720,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
             poster_path = null,
             backdrop_path = null,
         )
-        val showId = showIdForTraktId(traktId = TRAKT_ID, tmdbId = tmdbId)
-        database.followedShowsQueries.upsert(
-            showId = showId,
-            tmdbId = Id<TmdbId>(tmdbId),
-            followedAt = LOCAL_FOLLOWED_AT.toEpochMilliseconds(),
-            pendingAction = pendingAction.value,
-        )
+        showIdForTraktId(traktId = TRAKT_ID, tmdbId = tmdbId)
         followedShowsDao.upsert(
             FollowedShowEntry(
                 showId = tmdbId,

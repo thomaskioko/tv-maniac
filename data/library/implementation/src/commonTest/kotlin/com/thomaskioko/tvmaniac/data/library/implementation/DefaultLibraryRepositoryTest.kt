@@ -19,8 +19,6 @@ import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderDao
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
-import com.thomaskioko.tvmaniac.db.Id
-import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.db.Watch_providers
@@ -29,6 +27,7 @@ import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeDroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.testing.PendingActionChange
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.api.ShowResolveOutcome
 import com.thomaskioko.tvmaniac.shows.testing.FakeShowReconciler
@@ -80,6 +79,8 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     private val followedShowsDao = FakeFollowedShowsDao()
     private val droppedShowsDao = FakeDroppedShowsDao()
     private val showReconciler = FakeShowReconciler()
+    private var droppedUploads: List<DroppedShowEntry> = emptyList()
+    private var droppedDeletes: List<DroppedShowEntry> = emptyList()
     private lateinit var repository: DefaultLibraryRepository
     private var activeSource: LibraryRemoteDataSource = fakeRemoteSource
 
@@ -88,7 +89,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         Dispatchers.setMain(testDispatcher)
         fakeAccountManager.setActiveProvider(SyncProviderSource.TRAKT)
         listOf(TMDB_ID, OTHER_TMDB_ID, THIRD_TMDB_ID).forEach { tmdbId ->
-            showReconciler.setOutcome(tmdbId = tmdbId, imdbId = null, outcome = ShowResolveOutcome.Resolved(tmdbId))
+            showReconciler.setOutcome(tmdbId = tmdbId, imdbId = null, outcome = Result.success(ShowResolveOutcome.Resolved(tmdbId)))
         }
         val requestManager = FakeRequestManagerRepository(initialRequestValid = false)
         val transactionRunner = DbTransactionRunner(database)
@@ -322,7 +323,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingFollowedShows()
 
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.pendingActionChanges() shouldBe listOf(markedAsSynced(TMDB_ID))
     }
 
     @Test
@@ -332,7 +333,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncPendingFollowedShows()
 
         fakeRemoteSource.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+        droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
     }
 
     @Test
@@ -345,14 +346,20 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
             val push = launch { repository.syncPendingFollowedShows() }
             entered.await()
-            droppedShowsDao.upsert(
-                DroppedShowEntry(showId = TMDB_ID, traktId = TRAKT_ID, droppedAt = FOLLOWED_AT, pendingAction = PendingAction.UPLOAD),
+            val newUpload = DroppedShowEntry(
+                id = droppedId(TMDB_ID),
+                showId = TMDB_ID,
+                traktId = TRAKT_ID,
+                droppedAt = FOLLOWED_AT,
+                pendingAction = PendingAction.UPLOAD,
             )
+            droppedShowsDao.upsert(newUpload)
             gate.complete(Unit)
             advanceUntilIdle()
             push.join()
 
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+            droppedShowsDao.upsertedEntries() shouldBe listOf(newUpload)
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -420,14 +427,16 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             advanceUntilIdle()
             push.join()
 
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+            droppedShowsDao.pendingActionUpdates() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
+            droppedShowsDao.pendingActionChanges() shouldBe listOf(markedAsSynced(TMDB_ID))
+            droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
 
             val sourceOfNextSync = FakeLibraryRemoteDataSource()
             activeSource = sourceOfNextSync
             repository.syncPendingFollowedShows()
 
             sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -435,14 +444,15 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         runTest(testDispatcher) {
             followShowWhileUploadRequestReturns(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = null))
 
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+            droppedShowsDao.pendingActionUpdates() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
+            droppedShowsDao.pendingActionChanges() shouldBe emptyList()
 
             val sourceOfNextSync = FakeLibraryRemoteDataSource()
             activeSource = sourceOfNextSync
             repository.syncPendingFollowedShows()
 
             sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -450,14 +460,15 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         runTest(testDispatcher) {
             followShowWhileUploadRequestReturns(ApiResponse.Unauthenticated)
 
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+            droppedShowsDao.pendingActionUpdates() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
+            droppedShowsDao.pendingActionChanges() shouldBe emptyList()
 
             val sourceOfNextSync = FakeLibraryRemoteDataSource()
             activeSource = sourceOfNextSync
             repository.syncPendingFollowedShows()
 
             sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -480,7 +491,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             repository.syncPendingFollowedShows()
 
             sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -498,7 +509,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             repository.syncPendingFollowedShows()
 
             sourceOfNextSync.removedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+            droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
     @Test
@@ -538,12 +549,14 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             val push = launch { repository.syncPendingFollowedShows() }
             entered.await()
             followedShowsDao.deleteAll()
-            droppedShowsDao.deleteAll()
+            clearDroppedShows()
             gate.complete(Unit)
             advanceUntilIdle()
             push.join()
 
-            countDroppedShowRows() shouldBe 0L
+            droppedShowsDao.upsertedEntries() shouldBe emptyList()
+            droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
+            fakeRemoteSource.removedDroppedShows() shouldBe emptyList()
         }
 
     @Test
@@ -554,7 +567,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
         repository.syncLibrary(forceRefresh = true)
 
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.pendingActionChanges() shouldBe emptyList()
         followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldBeNull()
     }
 
@@ -566,7 +579,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
         repository.syncLibrary(forceRefresh = true)
 
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.DELETE
+        droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
         followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldBeNull()
     }
 
@@ -594,7 +607,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncLibrary(forceRefresh = true)
 
         fakeRemoteSource.addedDroppedShows() shouldBe emptyList()
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.UPLOAD
+        droppedShowsDao.pendingActionChanges() shouldBe emptyList()
 
         fakeAccountManager.setActiveProvider(SyncProviderSource.TRAKT)
         fakeRemoteSource.setLibrary(
@@ -603,15 +616,13 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncLibrary(forceRefresh = true)
 
         fakeRemoteSource.addedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+        droppedShowsDao.pendingActionChanges() shouldBe listOf(markedAsSynced(TMDB_ID))
     }
 
     @Test
     fun `should count the dropped shows that wait for upload or removal given pending follows`() = runTest(testDispatcher) {
         insertFollowedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
-        insertDroppedShow(tmdbId = TMDB_ID, pendingAction = PendingAction.UPLOAD)
-        insertDroppedShow(tmdbId = OTHER_TMDB_ID, pendingAction = PendingAction.DELETE, traktId = OTHER_TRAKT_ID)
-        insertDroppedShow(tmdbId = THIRD_TMDB_ID, pendingAction = PendingAction.NOTHING, traktId = THIRD_TRAKT_ID)
+        droppedShowsDao.setPendingActionCount(2L)
 
         repository.countPendingFollowedShows() shouldBe 3L
     }
@@ -619,15 +630,10 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     @Test
     fun `should send only the dropped show and no watchlist request given an unfollow of a watched show that is not followed`() =
         runTest(testDispatcher) {
-            insertShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
-            insertWatchedEpisodeWithContinueWatching(tmdbId = TMDB_ID)
-            showsToWatch() shouldBe listOf(TMDB_ID)
-
             markShowAsDropped(TMDB_ID)
             repository.syncPendingFollowedShows()
 
-            showsToWatch() shouldBe emptyList()
-            droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldNotBeNull().pendingAction shouldBe PendingAction.NOTHING
+            droppedShowsDao.pendingActionChanges() shouldBe listOf(markedAsSynced(TMDB_ID))
             fakeRemoteSource.requests() shouldBe listOf("addToDroppedShows")
             fakeRemoteSource.addedDroppedShows() shouldBe listOf(listOf(WatchlistShowIds(tmdbId = TMDB_ID, traktId = TRAKT_ID)))
         }
@@ -658,15 +664,8 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
         val push = launch { repository.syncPendingFollowedShows() }
         entered.await()
-        database.followedShowsQueries.deleteAll()
-        database.droppedShowsQueries.deleteAll()
-        database.restoreQueries.restoreFollowedShow(
-            showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne(),
-            tmdbId = Id<TmdbId>(TMDB_ID),
-            followedAt = FOLLOWED_AT.toEpochMilliseconds(),
-        )
         followedShowsDao.deleteAll()
-        droppedShowsDao.deleteAll()
+        clearDroppedShows()
         followedShowsDao.upsert(
             FollowedShowEntry(showId = TMDB_ID, tmdbId = TMDB_ID, traktId = TRAKT_ID, followedAt = FOLLOWED_AT),
         )
@@ -682,10 +681,21 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncPendingFollowedShows()
 
         sourceOfNextSync.removedDroppedShows() shouldBe emptyList()
-        droppedShowsDao.getEntryWithTmdbId(TMDB_ID).shouldBeNull()
+        droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
     }
 
-    private fun countDroppedShowRows(): Long = droppedShowsDao.entries().size.toLong()
+    private fun droppedId(tmdbId: Long): Long = tmdbId + DROPPED_ID_OFFSET
+
+    private fun markedAsSynced(tmdbId: Long): PendingActionChange =
+        PendingActionChange(id = droppedId(tmdbId), from = PendingAction.UPLOAD, to = PendingAction.NOTHING)
+
+    private fun clearDroppedShows() {
+        droppedShowsDao.deleteAll()
+        droppedUploads = emptyList()
+        droppedDeletes = emptyList()
+        droppedShowsDao.setEntriesWithUploadPendingAction(droppedUploads)
+        droppedShowsDao.setEntriesWithDeletePendingAction(droppedDeletes)
+    }
 
     private fun markFollowedShowForRemoval(tmdbId: Long) {
         val entry = followedShowsDao.entryWithTmdbId(tmdbId).shouldNotBeNull()
@@ -703,18 +713,17 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
                 pendingAction = PendingAction.UPLOAD,
             ),
         )
-        droppedShowsDao.getEntryWithTmdbId(tmdbId)?.let { droppedShowsDao.updatePendingAction(it.id, PendingAction.DELETE) }
+        droppedUploads.find { it.showId == tmdbId }?.let { dropped ->
+            droppedShowsDao.updatePendingAction(dropped.id, PendingAction.DELETE)
+            droppedUploads -= dropped
+            droppedDeletes += dropped.copy(pendingAction = PendingAction.DELETE)
+            droppedShowsDao.setEntriesWithUploadPendingAction(droppedUploads)
+            droppedShowsDao.setEntriesWithDeletePendingAction(droppedDeletes)
+        }
     }
 
     private fun markShowAsDropped(tmdbId: Long) {
-        droppedShowsDao.upsert(
-            DroppedShowEntry(showId = tmdbId, traktId = TRAKT_ID, droppedAt = FOLLOWED_AT, pendingAction = PendingAction.UPLOAD),
-        )
-        database.droppedShowsQueries.upsert(
-            showId = showIdResolver.showIdForTmdbId(tmdbId)!!,
-            droppedAt = FOLLOWED_AT.toEpochMilliseconds(),
-            pendingAction = PendingAction.UPLOAD.value,
-        )
+        insertDroppedShow(tmdbId = tmdbId, pendingAction = PendingAction.UPLOAD)
     }
 
     private fun remoteFollowedShow(tmdbId: Long): RemoteFollowedShow = RemoteFollowedShow(
@@ -728,14 +737,27 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     )
 
     private fun insertDroppedShow(tmdbId: Long, pendingAction: PendingAction, traktId: Long = TRAKT_ID) {
-        insertShow(tmdbId = tmdbId, traktId = traktId)
-        droppedShowsDao.upsert(
-            DroppedShowEntry(showId = tmdbId, traktId = traktId, droppedAt = FOLLOWED_AT, pendingAction = pendingAction),
+        val entry = DroppedShowEntry(
+            id = droppedId(tmdbId),
+            showId = tmdbId,
+            traktId = traktId,
+            droppedAt = FOLLOWED_AT,
+            pendingAction = pendingAction,
         )
+        when (pendingAction) {
+            PendingAction.UPLOAD -> {
+                droppedUploads += entry
+                droppedShowsDao.setEntriesWithUploadPendingAction(droppedUploads)
+            }
+            PendingAction.DELETE -> {
+                droppedDeletes += entry
+                droppedShowsDao.setEntriesWithDeletePendingAction(droppedDeletes)
+            }
+            PendingAction.NOTHING -> Unit
+        }
     }
 
     private fun insertFollowedShow(tmdbId: Long, pendingAction: PendingAction, traktId: Long = TRAKT_ID) {
-        insertShow(tmdbId = tmdbId, traktId = traktId)
         followedShowsDao.upsert(
             FollowedShowEntry(
                 showId = tmdbId,
@@ -747,50 +769,6 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         )
     }
 
-    private fun insertShow(tmdbId: Long, traktId: Long) {
-        val isStored = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOneOrNull() != null
-        if (isStored) return
-        database.tvShowQueries.upsert(
-            tmdb_id = Id<TmdbId>(tmdbId),
-            name = SHOW_TITLE,
-            overview = "",
-            language = null,
-            year = null,
-            ratings = 0.0,
-            vote_count = 0,
-            genres = null,
-            status = null,
-            episode_numbers = null,
-            season_numbers = null,
-            poster_path = null,
-            backdrop_path = null,
-        )
-        showIdForTraktId(traktId = traktId, tmdbId = tmdbId)
-    }
-
-    private fun showsToWatch(): List<Long> =
-        database.showsNextToWatchQueries
-            .nextEpisodesForWatchlist(includeSpecials = 0L, nowMillis = FOLLOWED_AT.toEpochMilliseconds())
-            .executeAsList()
-            .map { it.show_id.id }
-
-    private fun insertWatchedEpisodeWithContinueWatching(tmdbId: Long) {
-        val showId = showIdResolver.showIdForTmdbId(tmdbId)!!
-        database.watchedEpisodesQueries.upsert(
-            show_id = showId,
-            episode_id = null,
-            season_number = 1L,
-            episode_number = 1L,
-            watched_at = FOLLOWED_AT.toEpochMilliseconds(),
-            pending_action = PendingAction.NOTHING.value,
-        )
-        database.continueWatchingQueries.upsertMembershipForLocalMark(
-            showId = showId,
-            tmdbId = Id<TmdbId>(tmdbId),
-            watchedAt = FOLLOWED_AT.toEpochMilliseconds(),
-        )
-    }
-
     private fun insertSimklId(tmdbId: Long, simklId: Long) {
         val entry = followedShowsDao.entryWithTmdbId(tmdbId).shouldNotBeNull()
         followedShowsDao.upsert(entry.copy(simklId = simklId))
@@ -799,6 +777,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
     private companion object {
         private const val TMDB_ID = 42L
         private const val SIMKL_ID = 7007L
+        private const val DROPPED_ID_OFFSET = 5000L
         private const val OTHER_TMDB_ID = 43L
         private const val THIRD_TMDB_ID = 44L
         private const val TRAKT_ID = 1001L

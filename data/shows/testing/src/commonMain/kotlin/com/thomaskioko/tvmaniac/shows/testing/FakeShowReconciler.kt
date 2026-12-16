@@ -4,6 +4,8 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.shows.api.ReconciliationResult
 import com.thomaskioko.tvmaniac.shows.api.ShowReconciler
 import com.thomaskioko.tvmaniac.shows.api.ShowResolveOutcome
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 public data class ReconcileRequest(
     val tmdbId: Long?,
@@ -15,14 +17,14 @@ public data class ReconcileRequest(
 
 public class FakeShowReconciler : ShowReconciler {
 
-    private val outcomes = mutableMapOf<Pair<Long?, String?>, ShowResolveOutcome>()
-    private val requests = mutableListOf<ReconcileRequest>()
+    private val outcomes = mutableMapOf<Pair<Long?, String?>, Result<ShowResolveOutcome>>()
+    private val requests = MutableStateFlow<List<ReconcileRequest>>(emptyList())
 
-    public fun setOutcome(tmdbId: Long?, imdbId: String?, outcome: ShowResolveOutcome) {
+    public fun setOutcome(tmdbId: Long?, imdbId: String?, outcome: Result<ShowResolveOutcome>) {
         outcomes[tmdbId to imdbId] = outcome
     }
 
-    public fun requests(): List<ReconcileRequest> = requests
+    public fun requests(): List<ReconcileRequest> = requests.value
 
     override suspend fun reconcile(
         tmdbId: Long?,
@@ -32,13 +34,16 @@ public class FakeShowReconciler : ShowReconciler {
         provider: SyncProviderSource,
         result: ReconciliationResult,
     ): Pair<ShowResolveOutcome, ReconciliationResult> {
-        requests += ReconcileRequest(
-            tmdbId = tmdbId,
-            imdbId = imdbId,
-            title = title,
-            providerShowId = providerShowId,
-            provider = provider,
-        )
-        return (outcomes[tmdbId to imdbId] ?: ShowResolveOutcome.Skipped) to result
+        requests.update {
+            it + ReconcileRequest(
+                tmdbId = tmdbId,
+                imdbId = imdbId,
+                title = title,
+                providerShowId = providerShowId,
+                provider = provider,
+            )
+        }
+        val outcome = outcomes[tmdbId to imdbId]?.getOrThrow() ?: ShowResolveOutcome.Skipped
+        return outcome to result
     }
 }
