@@ -84,6 +84,8 @@ public class FakeRewatchSessionDao : RewatchSessionDao {
 
     override fun clearAll() {
         sessionsFlow.value = emptyList()
+        rewatchStatusFlow.value = RewatchStatus()
         episodeRewatchesFlow.value = 0L
+        rewatchTotalsFlow.value = RewatchTotals()
     }
 }

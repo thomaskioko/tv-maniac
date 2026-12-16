@@ -115,7 +115,12 @@ public class FakeRatingsDao : RatingsDao {
     }
 
     override fun clearAll() {
+        pendingRatingsCountFlow.value = 0L
+        userRatingDistributionFlow.value = emptyMap()
+        highestRatedShowsFlow.value = emptyList()
         showRatingFlow.value = null
+        seasonRatingFlow.value = null
+        episodeRatingFlow.value = null
         showRatingsWithUploadPendingAction = emptyList()
         isCleared = true
     }

@@ -135,6 +135,7 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should keep user ratings given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
+        database.ratingsQueries.observeShowRating(showIdForBreakingBad).executeAsOneOrNull().shouldNotBeNull()
         fakeRatingsDao.observeShowRating(showIdForBreakingBad.id).first().shouldNotBeNull()
         fakeRatingsDao.showRatingsWithUploadPendingAction().shouldNotBeEmpty()
     }
@@ -143,6 +144,7 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
     fun `should keep rewatch sessions given the user logs out`() = runTest(testDispatcher) {
         cleaner.clearAccountData()
 
+        database.rewatchQueries.sessionsForShow(showIdForBreakingBad).executeAsList().shouldNotBeEmpty()
         fakeRewatchSessionDao.observeSessionsForShow(showIdForBreakingBad.id).first().shouldNotBeEmpty()
     }
 
@@ -412,6 +414,15 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
             rating = null,
             votes = null,
         )
+
+        database.ratingsQueries.upsertShowUserRating(
+            showId = showIdForBreakingBad,
+            userRating = 9L,
+            ratedAt = now,
+            pendingAction = PendingAction.UPLOAD.value,
+        )
+
+        database.rewatchQueries.openSession(showId = showIdForBreakingBad, startedAt = now)
 
         val ratedShow = ShowRatingEntry(
             showId = showIdForBreakingBad.id,
