@@ -103,7 +103,7 @@ a.tile { display: block; text-decoration: none; }
 .dot-a { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .dot-b { fill: var(--orange); stroke: var(--surface); stroke-width: 2; }
 .dot-c { fill: var(--violet); stroke: var(--surface); stroke-width: 2; }
-.tip { position: absolute; top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); pointer-events: none; min-width: 200px; z-index: 1; }
+.tip { position: absolute; top: 8px; width: max-content; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); pointer-events: none; min-width: 200px; z-index: 1; }
 .tip .when { font-weight: 600; font-size: 15px; }
 .tip .group { margin-top: 12px; }
 .tip .group .kv:first-child { margin-top: 0; }

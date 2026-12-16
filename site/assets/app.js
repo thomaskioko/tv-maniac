@@ -1,6 +1,6 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
-import { RANGES, LOW_SAMPLE_RUNS, dateTickCount } from './series.js';
+import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
 import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -151,8 +151,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
       );
       tip.hidden = false;
-      tip.style.left = `${px[i]}px`;
-      tip.style.transform = px[i] > width * 0.68 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)';
+      tip.style.left = `${tipLeft(px[i], tip.offsetWidth, width)}px`;
     });
     svg.on('pointerleave', () => {
       guide.style('display', 'none');
