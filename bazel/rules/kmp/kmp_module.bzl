@@ -1,6 +1,9 @@
 """kmp_module: the Bazel side of the app.kmp convention plugin of app-gradle-plugins."""
 
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("@rules_kmp//kotlin:defs.bzl", "kmp_klib", "kmp_ksp")
+load("//bazel/rules/codegen/moko:settings.bzl", "MOKO_BOOLEANS", "MOKO_DEFAULTS", "MOKO_RESOURCES_FOLDER", "MOKO_SETTING_KEYS", "MOKO_VISIBILITIES")
 load("//bazel/rules/codegen/sqldelight:dialects.bzl", "SQLDELIGHT_DIALECTS")
 load(":conventions.bzl", "BASE_KOTLINC_OPTS", "BASE_OPT_INS", "FRAGMENTS", "LANGUAGE_VERSION", "REFINES", "TARGETS")
 
@@ -9,6 +12,7 @@ visibility("//...")
 _METRO = Label("//bazel/rules/plugins:metro")
 _SERIALIZATION = Label("//bazel/rules/plugins:serialization")
 _SQLDELIGHT = Label("//bazel/rules/codegen/sqldelight:generator")
+_MOKO = Label("//bazel/rules/codegen/moko:generator")
 
 def klib_name(name, target):
     """The name of the klib of module `name` for `target`."""
@@ -71,6 +75,72 @@ def sqldelight_dialect_error(dialect):
         return "sqldelight_dialect %s is not one of %s" % (dialect, SQLDELIGHT_DIALECTS)
     return None
 
+def moko_settings(moko):
+    """The settings of the moko generator: `moko` over the Gradle defaults, and bundle_id as package_name.main unless it is set."""
+    settings = dict(MOKO_DEFAULTS)
+    settings["bundle_id"] = moko["package_name"] + ".main"
+    settings.update(moko)
+    return settings
+
+def moko_error(moko, moko_srcs, package):
+    """The error of `moko` and `moko_srcs` (labels in `package`) that the generator cannot run on, or None."""
+    if not moko:
+        return "moko_srcs needs moko" if moko_srcs else None
+    unknown = [key for key in moko if key not in MOKO_SETTING_KEYS]
+    if unknown:
+        return "moko has %s, and the settings are %s" % (", ".join(unknown), ", ".join(MOKO_SETTING_KEYS))
+    if "package_name" not in moko:
+        return "moko needs package_name, as resourcesPackage of multiplatformResources"
+    settings = moko_settings(moko)
+    if settings["visibility"] not in MOKO_VISIBILITIES:
+        return "moko visibility %s is not one of %s" % (settings["visibility"], MOKO_VISIBILITIES)
+    for key in ["strict_line_breaks", "resource_keys"]:
+        if settings[key] not in MOKO_BOOLEANS:
+            return "moko %s is %s, and a Bazel string dict holds \"true\" or \"false\"" % (key, settings[key])
+    if settings["resource_keys"] == "true" and settings["class_name"] != "MR":
+        return "moko class_name is %s, and resource_keys \"true\" writes key classes over MR" % settings["class_name"]
+    if not moko_srcs:
+        return "moko needs moko_srcs, the files of %s" % MOKO_RESOURCES_FOLDER
+    for src in moko_srcs:
+        parts = src.name.split("/")
+        in_folder = src.package == package and src.name.startswith(MOKO_RESOURCES_FOLDER + "/") and len(parts) == len(MOKO_RESOURCES_FOLDER.split("/")) + 2
+        if not in_folder or not _moko_resource_kind(parts[-1]):
+            return "moko_srcs has %s, and the generator takes only strings*.xml and plurals*.xml in %s/{locale}/ of this package" % (src, MOKO_RESOURCES_FOLDER)
+    return None
+
+def _moko_resource_kind(file_name):
+    """The Apple file that a moko resource file becomes (strings or stringsdict), or None."""
+    if not file_name.endswith(".xml"):
+        return None
+    if file_name.startswith("strings"):
+        return "strings"
+    return "stringsdict" if file_name.startswith("plurals") else None
+
+def moko_lproj_files(moko_srcs, base_localization_region):
+    """The files of the resource bundle, such as en.lproj/Localizable.strings, for the locales of `moko_srcs`. base is the base region, and pt-rBR is pt-BR."""
+    lproj_files = {}
+    for src in moko_srcs:
+        locale, file_name = src.name.split("/")[-2:]
+        extension = _moko_resource_kind(file_name)
+        region = base_localization_region if locale == "base" else locale.replace("-r", "-")
+        lproj_files["%s.lproj/Localizable.%s" % (region, extension)] = True
+    return sorted(lproj_files)
+
+def moko_info_plist(bundle_id, base_localization_region):
+    """The lines of the Info.plist of the resource bundle, which moko finds its strings by."""
+    return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0">',
+        "<dict>",
+        "    <key>CFBundleDevelopmentRegion</key>",
+        "    <string>%s</string>" % base_localization_region,
+        "    <key>CFBundleIdentifier</key>",
+        "    <string>%s</string>" % bundle_id,
+        "</dict>",
+        "</plist>",
+    ]
+
 def _kmp_module_impl(
         name,
         visibility,
@@ -85,11 +155,16 @@ def _kmp_module_impl(
         sqldelight,
         sqldelight_srcs,
         sqldelight_dialect,
+        moko,
+        moko_srcs,
         opt_ins,
         kotlinc_opts):
     sqldelight_error = sqldelight_databases_error(sqldelight) or sqldelight_dialect_error(sqldelight_dialect)
     if sqldelight_error:
         fail("%s: %s" % (name, sqldelight_error))
+    moko_failure = moko_error(moko, moko_srcs, native.package_name())
+    if moko_failure:
+        fail("%s: %s" % (name, moko_failure))
     grouped = group_srcs(srcs)
     if grouped.unknown:
         src, fragment = grouped.unknown[0]
@@ -129,9 +204,74 @@ def _kmp_module_impl(
             visibility = visibility,
         )
         sqldelight_srcjars[":" + generator_name] = "commonMain"
+    moko_srcjars = {}
+    if moko:
+        settings = moko_settings(moko)
+        moko_name = name + "_moko"
+        common_srcjar = moko_name + "_common.srcjar"
+        ios_srcjar = moko_name + "_ios.srcjar"
+        resources_zip = moko_name + "_resources.zip"
+        native.genrule(
+            name = moko_name,
+            srcs = moko_srcs,
+            outs = [common_srcjar, ios_srcjar, resources_zip],
+            cmd = " ".join([
+                "$(execpath %s)" % _MOKO,
+                "--package",
+                settings["package_name"],
+                "--class-name",
+                settings["class_name"],
+                "--visibility",
+                settings["visibility"],
+                "--strict-line-breaks",
+                settings["strict_line_breaks"],
+                "--bundle-id",
+                settings["bundle_id"],
+                "--base-localization-region",
+                settings["base_localization_region"],
+                "--resource-keys",
+                settings["resource_keys"],
+                "--resources-dir",
+                native.package_name() + "/" + MOKO_RESOURCES_FOLDER,
+                "--common-srcjar",
+                "$(location %s)" % common_srcjar,
+                "--ios-srcjar",
+                "$(location %s)" % ios_srcjar,
+                "--resources-zip",
+                "$(location %s)" % resources_zip,
+            ]),
+            tools = [_MOKO],
+            visibility = visibility,
+        )
+        moko_srcjars[":" + common_srcjar] = "commonMain"
+        moko_srcjars[":" + ios_srcjar] = "iosMain"
+        lproj_name = moko_name + "_lproj"
+        lproj_files = moko_lproj_files(moko_srcs, settings["base_localization_region"])
+        native.genrule(
+            name = lproj_name,
+            srcs = [":" + resources_zip],
+            outs = [lproj_name + "/" + lproj_file for lproj_file in lproj_files],
+            cmd = "unzip -q -o $< %s -d $(RULEDIR)/%s" % (" ".join(lproj_files), lproj_name),
+            visibility = visibility,
+        )
+        plist_name = moko_name + "_bundle_plist"
+        write_file(
+            name = plist_name,
+            out = plist_name + "/Info.plist",
+            content = moko_info_plist(settings["bundle_id"], settings["base_localization_region"]),
+            visibility = visibility,
+        )
+        apple_resource_bundle(
+            name = moko_name + "_bundle",
+            bundle_name = native.package_name().replace("/", "_") + "_moko",
+            infoplists = [":" + plist_name],
+            resources = [":" + lproj_name],
+            visibility = visibility,
+        )
     for target in TARGETS:
         target_deps = [klib_dep(dep, target) for dep in deps] + [Label("@maven//%s:%s" % (target, maven_dep)) for maven_dep in maven_deps]
         srcjars = dict(sqldelight_srcjars)
+        srcjars.update(moko_srcjars)
         if ksp:
             ksp_common_name = ksp_name(name, "common", target)
             kmp_ksp(
@@ -186,6 +326,9 @@ kmp_module = macro(
     `ksp_native` `name`_ksp_native_{target}. The klib compiles their srcjars as commonMain and iosMain sources.
     With `sqldelight` it creates `name`_{database}, a genrule that runs the SQLDelight generator over the files of
     `sqldelight_srcs`, and the klib compiles its srcjar as commonMain sources.
+    With `moko` it creates `name`_moko, a genrule that runs the moko-resources generator over the files of `moko_srcs`,
+    and the klib compiles its common and iOS srcjars as commonMain and iosMain sources. It also creates
+    `name`_moko_bundle, an apple_resource_bundle with one .lproj folder for each locale of `moko_srcs`.
     """,
     implementation = _kmp_module_impl,
     attrs = {
@@ -200,6 +343,8 @@ kmp_module = macro(
         "sqldelight": attr.string_dict(configurable = False, doc = "SQLDelight database class -> its package, as sqldelight { databases { create(...) } } sets it. At most one database, because they would share the source folder."),
         "sqldelight_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/sqldelight, such as glob([\"src/commonMain/sqldelight/**\"]). The macro cannot call glob()."),
         "sqldelight_dialect": attr.string(default = "sqlite_3_25", configurable = False, doc = "The SQLDelight dialect, as dialect(...) sets it: sqlite_3_25 is libs.sqldelight.dialect. One of SQLDELIGHT_DIALECTS."),
+        "moko": attr.string_dict(configurable = False, doc = "The moko-resources settings, see settings.bzl: package_name (resourcesPackage, required), class_name, visibility and base_localization_region of multiplatformResources, strict_line_breaks (the Gradle property moko.resources.strictLineBreaks), bundle_id (package_name.main unless set) and resource_keys (the generateMokoStrings task of the convention plugin; \"true\" when consumers read the module through StringResourceKey, and only with class_name MR). The other defaults are MOKO_DEFAULTS. A Bazel string dict holds booleans as \"true\" and \"false\"."),
+        "moko_srcs": attr.label_list(configurable = False, doc = "The files of src/commonMain/moko-resources, such as glob([\"src/commonMain/moko-resources/**\"]): strings*.xml and plurals*.xml in a folder for each locale, and base for the base region. The macro cannot call glob()."),
         "opt_ins": attr.string_list(configurable = False, doc = "Opt-ins beyond BASE_OPT_INS."),
         "kotlinc_opts": attr.string_list(configurable = False, doc = "Compiler arguments beyond BASE_KOTLINC_OPTS."),
     },
