@@ -47,7 +47,7 @@ internal class TestJvmGraphTest {
     }
 
     @Test
-    fun `should provide the fake Trakt auth repository as the OAuthRepository`() = runTestWithGraph { graph ->
+    fun `should return the same Trakt sign-in fake given both accessors on one test graph`() = runTestWithGraph { graph ->
         graph.oAuthRepository shouldBeSameInstanceAs graph.fakeTraktAuthRepository
     }
 
