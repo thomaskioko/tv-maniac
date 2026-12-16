@@ -15,7 +15,6 @@ scaffold {
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
     ignoreUnusedDependencies(
         ":data:request-manager:testing",
-        ":data:user:testing",
     )
 }
 
@@ -97,6 +96,7 @@ kotlin {
             api(projects.data.startWatching.implementation)
             api(projects.data.user.api)
             api(projects.data.user.implementation)
+            api(projects.data.user.testing)
             api(projects.data.watchStatus.implementation)
             api(projects.data.watchproviders.implementation)
             api(projects.domain.episode)
@@ -140,13 +140,11 @@ kotlin {
 
         jvmMain.dependencies {
             api(projects.data.requestManager.testing)
-            implementation(projects.data.user.testing)
             implementation(libs.sqldelight.driver.jvm)
         }
 
         iosMain.dependencies {
             api(projects.data.requestManager.testing)
-            api(projects.data.user.testing)
         }
 
         androidMain.dependencies {
