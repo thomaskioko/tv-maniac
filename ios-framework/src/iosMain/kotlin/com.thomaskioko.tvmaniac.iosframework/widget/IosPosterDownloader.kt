@@ -12,7 +12,7 @@ import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
 
 @OptIn(ExperimentalForeignApi::class)
-public class IosPosterDownloader(
+internal class IosPosterDownloader(
     private val logger: Logger,
 ) : PosterDownloader {
 

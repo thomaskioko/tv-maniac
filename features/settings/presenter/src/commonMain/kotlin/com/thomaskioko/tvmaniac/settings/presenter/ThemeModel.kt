@@ -39,9 +39,9 @@ public fun AppTheme.toTheme(): Theme = Theme.valueOf(name)
 
 internal fun Theme.toAppTheme(): AppTheme = AppTheme.valueOf(name)
 
-public fun Theme.toThemeModel(): ThemeModel =
+internal fun Theme.toThemeModel(): ThemeModel =
     ThemeModel.entries.first { it.theme == this }
 
-public fun ThemeModel.toTheme(): Theme = theme
+internal fun ThemeModel.toTheme(): Theme = theme
 
 internal fun ThemeModel.toAppTheme(): AppTheme = theme.toAppTheme()

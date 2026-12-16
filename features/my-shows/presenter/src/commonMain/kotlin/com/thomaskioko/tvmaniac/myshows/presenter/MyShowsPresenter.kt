@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
     parentScope = ActivityScope::class,
     kind = DestinationKind.TAB_ROOT,
 )
-public class MyShowsPresenter(
+public class MyShowsPresenter internal constructor(
     componentContext: ComponentContext,
     localizer: Localizer,
     private val repository: WatchlistPrefsRepository,

@@ -11,7 +11,7 @@ scaffold {
 kotlin {
     sourceSets {
         androidMain.dependencies {
-            api(projects.data.lists.api)
+            implementation(projects.data.lists.api)
         }
 
         commonMain {

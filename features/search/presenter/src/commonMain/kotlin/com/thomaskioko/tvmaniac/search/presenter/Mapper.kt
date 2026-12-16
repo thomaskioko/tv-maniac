@@ -14,7 +14,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 @Inject
-public class Mapper(
+internal class Mapper(
     private val formatterUtil: FormatterUtil,
     private val localizer: Localizer,
 ) {

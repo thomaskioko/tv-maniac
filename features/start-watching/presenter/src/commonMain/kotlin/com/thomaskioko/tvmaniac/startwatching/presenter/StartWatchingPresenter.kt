@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 @ChildPresenter(scope = MyShowsChildScope::class, parentScope = MyShowsRoot::class)
 @Inject
-public class StartWatchingPresenter(
+public class StartWatchingPresenter internal constructor(
     componentContext: ComponentContext,
     repository: WatchlistPrefsRepository,
     observeStartWatchingInteractor: ObserveStartWatchingInteractor,

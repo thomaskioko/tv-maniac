@@ -46,8 +46,7 @@ extension SettingsView {
             onUpgradeClick: { presenter.dispatch(action: UpgradeToPremiumClicked()) },
             onThemeSelected: { selectedTheme in
                 store.appTheme = selectedTheme
-                let theme = selectedTheme.toTheme()
-                presenter.dispatch(action: ThemeSelected(theme: theme.toThemeModel()))
+                presenter.dispatch(action: ThemeSelected(theme: selectedTheme.toThemeModel()))
             }
         )
     }

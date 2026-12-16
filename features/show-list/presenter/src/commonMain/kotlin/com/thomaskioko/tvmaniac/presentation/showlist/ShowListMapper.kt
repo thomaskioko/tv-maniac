@@ -10,7 +10,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 @Inject
-public class ShowListMapper(
+internal class ShowListMapper(
     private val localizer: Localizer,
 ) {
     public fun toModels(lists: List<UserList>, togglingListIds: Set<Long>): ImmutableList<UserListModel> =
