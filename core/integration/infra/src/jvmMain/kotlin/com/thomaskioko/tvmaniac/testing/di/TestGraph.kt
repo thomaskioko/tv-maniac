@@ -15,6 +15,8 @@ import com.thomaskioko.tvmaniac.oauth.api.OAuthLauncher
 import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
+import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncRepository
+import com.thomaskioko.tvmaniac.syncactivity.api.TraktActivityRepository
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.testing.fixture.FakeLiquidGlassAvailability
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
@@ -28,6 +30,8 @@ public interface TestGraph {
     public val oAuthLauncher: OAuthLauncher
     public val localeProvider: LocaleProvider
     public val listRepository: ListRepository
+    public val activitySyncRepository: ActivitySyncRepository
+    public val traktActivityRepository: TraktActivityRepository
     public val authStateHolder: AuthStateHolder
     public val navigator: Navigator
     public val rootPresenterFactory: RootPresenter.Factory

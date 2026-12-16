@@ -2,14 +2,8 @@ package com.thomaskioko.tvmaniac.syncactivity.testing
 
 import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.api.model.ActivityType
-import com.thomaskioko.tvmaniac.syncactivity.implementation.DefaultActivitySyncRepository
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.SingleIn
 import kotlin.time.Instant
 
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class, replaces = [DefaultActivitySyncRepository::class])
 public class FakeActivitySyncRepository : ActivitySyncRepository {
 
     private val remoteTimestamps = mutableMapOf<ActivityType, Instant>()
