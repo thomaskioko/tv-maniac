@@ -816,7 +816,7 @@ function shell(content) {
   return h(
     'div',
     {},
-    h('div', { class: 'topbar' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, 'TM'), h('div', { class: 'brand' }, 'TvManiac'), h('div', { class: 'muted' }, 'Metrics'), h('div', { class: 'spacer' }), themeButton),
+    h('div', { class: 'topbar' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, 'TM'), h('div', { class: 'brand' }, 'TvManiac', h('span', { class: 'muted' }, 'Metrics')), h('div', { class: 'spacer' }), themeButton),
     h('div', { class: 'layout' }, h('nav', { class: 'nav', 'aria-label': 'Sections' }, items), h('main', {}, content)),
   );
 }

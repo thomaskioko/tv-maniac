@@ -36,7 +36,8 @@ h1, h2 { margin: 0; }
 
 .topbar { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .logo { width: 32px; height: 32px; border-radius: 8px; background: #0049C7; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.brand { font-size: 18px; font-weight: 500; }
+.brand { display: flex; align-items: baseline; gap: 8px; font-size: 18px; font-weight: 500; }
+.brand .muted { font-size: 14px; font-weight: 400; }
 .spacer { flex: 1; }
 .icon { border: 0; background: transparent; color: var(--soft); width: 44px; height: 44px; border-radius: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .icon:hover { background: var(--hover); }
