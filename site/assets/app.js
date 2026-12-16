@@ -55,6 +55,8 @@ const NAV_ICONS = {
   wrench: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
 };
 
+const CHEVRON = 'M6 9l6 6 6-6';
+
 const MOON = 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z';
 const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 100-10 5 5 0 000 10z';
 
@@ -784,18 +786,30 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 paintThemeButton();
 
 function shell(content) {
-  const entry = (item) => {
-    const kids = [item.icon ? svgIcon(NAV_ICONS[item.icon]) : null, item.label];
-    return h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, kids);
+  const entry = (item) =>
+    h('a', { href: link(item.href), ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.icon ? svgIcon(NAV_ICONS[item.icon]) : null, item.label);
+  const chevron = () => {
+    const icon = svgIcon(CHEVRON);
+    icon.setAttribute('class', 'chevron');
+    return icon;
   };
-  const block = (item) => (item.children.length ? h('div', { class: 'nav-card' }, entry(item), item.children.map(entry)) : entry(item));
+  const opened = (open) => (open ? { open: '' } : {});
+  const block = (item) =>
+    item.children.length
+      ? h(
+          'details',
+          { class: `nav-drop${item.open ? ' current' : ''}`, ...opened(item.open) },
+          h('summary', {}, h('span', { class: 'label' }, item.label), chevron()),
+          h('div', { class: 'nav-card' }, item.children.map(entry)),
+        )
+      : entry(item);
   const items = navGroups(pageKey).map((group) =>
     group.section
       ? h(
-          'div',
-          { class: `nav-section${group.active ? ' active' : ''}`, role: 'group', 'aria-label': group.section },
-          h('div', { class: 'nav-section-head' }, svgIcon(NAV_ICONS[group.icon]), group.section),
-          group.items.map(block),
+          'details',
+          { class: `nav-section${group.active ? ' active' : ''}`, ...opened(group.active) },
+          h('summary', { class: 'nav-section-head' }, svgIcon(NAV_ICONS[group.icon]), h('span', { class: 'label' }, group.section), chevron()),
+          h('div', { class: 'nav-section-body' }, group.items.map(block)),
         )
       : group.items.map(block),
   );

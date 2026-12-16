@@ -40,24 +40,37 @@ const size = {
   },
 };
 
+const menuLabels = (page) => navGroups(page).flatMap((g) => g.items.flatMap((i) => [i.label, ...i.children.map((c) => c.label)]));
+const dropDowns = (page) => navGroups(page).flatMap((g) => g.items.filter((i) => i.children.length).map((i) => [i.label, i.open]));
+
 test('should list the menu in order given the menu', () => {
-  const labels = navGroups('overview').flatMap((g) => g.items.flatMap((i) => [i.label, ...i.children.map((c) => c.label)]));
-  assert.deepEqual(labels, ['Overview', 'Benchmarks', 'Android metrics', 'Android size', 'iOS size', 'CI', 'Build times', 'Release jobs']);
+  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Release jobs']);
 });
 
-test('should nest Android metrics under Benchmarks given no preview flag', () => {
-  const groups = navGroups('metric');
+test('should put Android size and iOS size in the App size drop-down given the menu', () => {
+  const groups = navGroups('overview');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
-  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Android metrics']], ['Android size', []], ['iOS size', []]]);
-  assert.deepEqual(groups.map((g) => g.active), [false, true, false]);
+  assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Summary', 'Android metrics']], ['App size', ['Android size', 'iOS size']]]);
+  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Release jobs', 0]]);
 });
 
-test('should mark App performance active given the iOS size page', () => {
+test('should open only the Benchmarks drop-down given the Android metrics page', () => {
+  assert.deepEqual(dropDowns('metric'), [['Benchmarks', true], ['App size', false]]);
+  assert.deepEqual(navGroups('metric').map((g) => g.active), [false, true, false]);
+});
+
+test('should open only the App size drop-down given the iOS size page', () => {
+  assert.deepEqual(dropDowns('iosSize'), [['Benchmarks', false], ['App size', true]]);
   assert.deepEqual(navGroups('iosSize').map((g) => g.active), [false, true, false]);
 });
 
-test('should mark Build and CI active given the CI page', () => {
+test('should mark Build and CI active and open no drop-down given the CI page', () => {
+  assert.deepEqual(dropDowns('ci'), [['Benchmarks', false], ['App size', false]]);
   assert.deepEqual(navGroups('ci').map((g) => g.active), [false, false, true]);
+});
+
+test('should mark only the group with Overview active given the overview page', () => {
+  assert.deepEqual(navGroups('overview').map((g) => g.active), [true, false, false]);
 });
 
 test('should list only the jobs of the latest run given a ci file with a removed job', () => {
@@ -201,9 +214,8 @@ test('should link the Android download tile on the overview given an Android siz
   assert.deepEqual(tiles.map((t) => [t.label, t.href]), [['Download size', 'android-size.html']]);
 });
 
-test('should link every menu entry to a page given the menu', () => {
-  const files = new Set(Object.values(PAGES).map((page) => page.file));
-  assert.deepEqual(menuLinks().filter((href) => !files.has(href)), []);
+test('should link every page once from the menu given the menu', () => {
+  assert.deepEqual([...menuLinks()].sort(), Object.values(PAGES).map((page) => page.file).sort());
 });
 
 test('should count a queued run in the run count but not in the success rate given runs 100 and 101 in the range', () => {
