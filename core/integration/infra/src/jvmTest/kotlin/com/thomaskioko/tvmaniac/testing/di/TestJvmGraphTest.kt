@@ -48,7 +48,7 @@ internal class TestJvmGraphTest {
     }
 
     @Test
-    fun `should serve the user profile from the test fake given a graph built for tests`() = runTestWithGraph { graph ->
+    fun `should use the user profile fake given a graph built for tests`() = runTestWithGraph { graph ->
         graph.userRepository.shouldBeInstanceOf<FakeUserRepository>()
     }
 
