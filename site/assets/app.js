@@ -148,7 +148,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       tip.replaceChildren(
         h('div', { class: 'when' }, formatDate(row.t)),
         ...group(series.map((s, k) => kv(LINE[k], s.label, s.format(row)))),
-        ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day rolling average`, t.format(row)))),
+        ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day average`, t.format(row)))),
         ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
       );

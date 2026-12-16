@@ -17,7 +17,7 @@
     --bg: #111315; --surface: #1B1D21; --line: #2E3136; --ink: #E8EAED; --muted: #9AA0A6; --soft: #BDC1C6;
     --accent: #8AB4F8; --accentSoft: #1F3A66; --onAccentSoft: #D2E3FC; --up: #F28B82; --down: #81C995;
     --orange: #F6AE4E; --violet: #C9A6F5; --trend: #4DD0C4; --axis: #5F6368; --hover: #22262C; --section: #1F2226; --sectionActive: #1A2638;
-  --navCard: #2A2E34; --selected: #2C4A7C; --state: rgba(232, 234, 237, .08);
+    --navCard: #2A2E34; --selected: #2C4A7C; --state: rgba(232, 234, 237, .08);
     color-scheme: dark;
   }
 }
@@ -112,7 +112,7 @@ a.tile { display: block; text-decoration: none; }
 .dot-a { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .dot-b { fill: var(--orange); stroke: var(--surface); stroke-width: 2; }
 .dot-c { fill: var(--violet); stroke: var(--surface); stroke-width: 2; }
-.tip { position: absolute; top: 8px; width: max-content; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); pointer-events: none; min-width: 200px; z-index: 1; }
+.tip { position: absolute; top: 8px; width: max-content; max-width: 100%; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); pointer-events: none; min-width: 200px; z-index: 1; }
 .tip .when { font-weight: 600; font-size: 15px; }
 .tip .group { margin-top: 12px; }
 .tip .group .kv:first-child { margin-top: 0; }
@@ -150,6 +150,13 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .metric-menu { padding: 4px 0 8px; overflow: hidden; }
 .metric-menu .row { min-height: 40px; border-top: 0; }
 @media (max-width: 900px) { .metric-layout { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  main { padding: 16px 12px 48px; }
+  .panel { padding: 16px 12px 12px; }
+  .tip { padding: 10px 12px; min-width: 0; font-size: 13px; line-height: 18px; }
+  .tip .kv { gap: 12px; }
+  .tip .note { max-width: 190px; }
+}
 .cols-builds { grid-template-columns: 1.6fr 100px 100px 90px 130px; }
 .cols-attention { grid-template-columns: 1fr 140px 120px 24px; }
 .cols-scheduled { grid-template-columns: 1fr 140px 120px 24px; }
