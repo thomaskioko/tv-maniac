@@ -11,11 +11,11 @@ internal fun AuthProviderOption.toProfileAuthProvider(): ProfileAuthProvider = P
 )
 
 internal fun SyncProviderSource.toProfileSyncProvider(): ProfileSyncProvider = when (this) {
-    SyncProviderSource.TRAKT -> ProfileSyncProvider.TRAKT
-    SyncProviderSource.SIMKL -> ProfileSyncProvider.SIMKL
+    SyncProviderSource.TRAKT -> ProfileSyncProvider.Trakt
+    SyncProviderSource.SIMKL -> ProfileSyncProvider.Simkl
 }
 
 internal fun ProfileSyncProvider.toSyncProviderSource(): SyncProviderSource = when (this) {
-    ProfileSyncProvider.TRAKT -> SyncProviderSource.TRAKT
-    ProfileSyncProvider.SIMKL -> SyncProviderSource.SIMKL
+    ProfileSyncProvider.Trakt -> SyncProviderSource.TRAKT
+    ProfileSyncProvider.Simkl -> SyncProviderSource.SIMKL
 }

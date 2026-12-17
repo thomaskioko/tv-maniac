@@ -62,8 +62,8 @@ internal val unauthenticatedState = ProfileState(
     authenticated = false,
     labels = sampleProfileLabels,
     authProviders = persistentListOf(
-        ProfileAuthProvider(provider = ProfileSyncProvider.TRAKT, label = "Continue with Trakt"),
-        ProfileAuthProvider(provider = ProfileSyncProvider.SIMKL, label = "Continue with Simkl"),
+        ProfileAuthProvider(provider = ProfileSyncProvider.Trakt, label = "Continue with Trakt"),
+        ProfileAuthProvider(provider = ProfileSyncProvider.Simkl, label = "Continue with Simkl"),
     ),
 )
 

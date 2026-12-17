@@ -61,6 +61,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileRecentItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileShowItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileState
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileStats
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.SectionState
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -170,17 +171,17 @@ public class ProfilePresenter internal constructor(
     public val state: StateFlow<ProfileState> = combine(
         observeUserProfileInteractor.flow,
         accountManager.isConnected,
-        accountManager.activeProvider,
+        accountManager.activeProvider.map { it?.toProfileSyncProvider() },
         accountManager.authError,
         profileLoadingState.observable,
         uiMessageManager.message,
         sectionsFlow,
-        simklLoginFlag.observe(),
+        simklLoginFlag.observe().map { authProviderOptions(it) },
         _isAuthenticating,
-    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, simklEnabled, isAuthenticating ->
+    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, authProviders, isAuthenticating ->
         val errorMessage = authError?.toUiMessage(localizer) ?: uiMessage
         // TODO:: Remove hardcoded provider
-        val statsExpected = activeProvider == SyncProviderSource.TRAKT || activeProvider == SyncProviderSource.SIMKL
+        val statsExpected = activeProvider == ProfileSyncProvider.Trakt || activeProvider == ProfileSyncProvider.Simkl
         val profile = userProfile?.toPresentation(statsExpected = statsExpected)
         val displayName = profile?.fullName ?: profile?.username ?: ""
 
@@ -190,8 +191,8 @@ public class ProfilePresenter internal constructor(
             isAuthenticating = isAuthenticating,
             errorMessage = errorMessage,
             authenticated = isConnected,
-            activeProvider = activeProvider?.toProfileSyncProvider(),
-            authProviders = authProviderOptions(simklEnabled),
+            activeProvider = activeProvider,
+            authProviders = authProviders,
             userLists = sections.userLists,
             inProgress = sections.inProgress,
             completed = sections.completed,

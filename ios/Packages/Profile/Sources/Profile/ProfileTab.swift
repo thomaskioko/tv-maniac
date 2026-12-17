@@ -20,7 +20,7 @@ public struct ProfileTab: View {
             state: uiState.toState(),
             onSettingsClicked: { presenter.dispatch(action: ProfileActionSettingsClicked()) },
             onProviderSelected: { id in
-                presenter.dispatch(action: ProfileActionLoginClicked(provider: id == "SIMKL" ? .simkl : .trakt))
+                presenter.dispatch(action: ProfileActionLoginClicked(provider: id == ProfileSyncProvider.simkl.name ? .simkl : .trakt))
             },
             onViewListsClicked: { presenter.dispatch(action: ProfileActionViewListsClicked()) },
             onListClicked: { listId, name in
@@ -139,7 +139,7 @@ private extension ProfileState {
             SwiftAuthProvider(
                 id: option.provider.name,
                 label: option.label,
-                logoName: option.provider.name == "SIMKL" ? "SimklMono" : "TraktMono"
+                logoName: option.provider == .simkl ? "SimklMono" : "TraktMono"
             )
         }
     }

@@ -13,30 +13,25 @@ import kotlin.test.Test
 internal class ProfileProviderMapperTest {
 
     @Test
-    fun `should map each sync provider source to its profile provider given every source`() {
+    fun `should keep each signed-in provider given Trakt or Simkl is active`() {
         SyncProviderSource.entries.map { it.toProfileSyncProvider() } shouldBe
-            listOf(ProfileSyncProvider.TRAKT, ProfileSyncProvider.SIMKL)
+            listOf(ProfileSyncProvider.Trakt, ProfileSyncProvider.Simkl)
     }
 
     @Test
-    fun `should map each profile provider to its sync provider source given every provider`() {
+    fun `should sign in with the chosen provider given Trakt or Simkl is picked`() {
         ProfileSyncProvider.entries.map { it.toSyncProviderSource() } shouldBe
             listOf(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL)
     }
 
     @Test
-    fun `should have one profile provider for each sync provider source given both enums`() {
-        ProfileSyncProvider.entries.map { it.name } shouldBe SyncProviderSource.entries.map { it.name }
-    }
-
-    @Test
-    fun `should keep the provider and the label given an auth provider option`() {
+    fun `should keep the sign-in label given the Trakt and Simkl options`() {
         listOf(
             AuthProviderOption(provider = SyncProviderSource.TRAKT, label = "Continue with Trakt"),
             AuthProviderOption(provider = SyncProviderSource.SIMKL, label = "Continue with Simkl"),
         ).map { it.toProfileAuthProvider() } shouldBe listOf(
-            ProfileAuthProvider(provider = ProfileSyncProvider.TRAKT, label = "Continue with Trakt"),
-            ProfileAuthProvider(provider = ProfileSyncProvider.SIMKL, label = "Continue with Simkl"),
+            ProfileAuthProvider(provider = ProfileSyncProvider.Trakt, label = "Continue with Trakt"),
+            ProfileAuthProvider(provider = ProfileSyncProvider.Simkl, label = "Continue with Simkl"),
         )
     }
 }

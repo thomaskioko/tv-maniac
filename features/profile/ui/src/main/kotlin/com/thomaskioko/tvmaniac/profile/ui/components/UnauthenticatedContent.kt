@@ -106,7 +106,7 @@ internal fun UnauthenticatedContent(
                     text = option.label,
                     logo = providerLogo(option.provider),
                     onClick = { onProviderClick(option.provider) },
-                    modifier = if (option.provider == ProfileSyncProvider.TRAKT) {
+                    modifier = if (option.provider == ProfileSyncProvider.Trakt) {
                         Modifier.testTag(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
                     } else {
                         Modifier
@@ -119,8 +119,8 @@ internal fun UnauthenticatedContent(
 
 @DrawableRes
 private fun providerLogo(provider: ProfileSyncProvider): Int = when (provider) {
-    ProfileSyncProvider.TRAKT -> R.drawable.ic_trakt_mono
-    ProfileSyncProvider.SIMKL -> R.drawable.ic_simkl_mono
+    ProfileSyncProvider.Trakt -> R.drawable.ic_trakt_mono
+    ProfileSyncProvider.Simkl -> R.drawable.ic_simkl_mono
 }
 
 @Composable
@@ -167,8 +167,8 @@ private fun UnauthenticatedContentPreview() {
     UnauthenticatedContent(
         labels = sampleProfileLabels,
         authProviders = persistentListOf(
-            ProfileAuthProvider(ProfileSyncProvider.TRAKT, "Continue with Trakt"),
-            ProfileAuthProvider(ProfileSyncProvider.SIMKL, "Continue with Simkl"),
+            ProfileAuthProvider(ProfileSyncProvider.Trakt, "Continue with Trakt"),
+            ProfileAuthProvider(ProfileSyncProvider.Simkl, "Continue with Simkl"),
         ),
         onProviderClick = {},
         contentPadding = PaddingValues(),

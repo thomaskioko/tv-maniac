@@ -154,7 +154,7 @@ internal class ProfilePresenterTest {
             val loadedState = awaitItem()
             loadedState.userProfile shouldBe createExpectedProfileInfo(testProfile)
             loadedState.authenticated shouldBe true
-            loadedState.activeProvider shouldBe ProfileSyncProvider.TRAKT
+            loadedState.activeProvider shouldBe ProfileSyncProvider.Trakt
             loadedState.isLoading shouldBe false
         }
     }
@@ -169,7 +169,7 @@ internal class ProfilePresenterTest {
             state.authenticated shouldBe false
             state.showLoading shouldBe false
 
-            presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.TRAKT))
+            presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.Trakt))
 
             var loading = awaitItem()
             while (!loading.showLoading) {
@@ -525,7 +525,7 @@ internal class ProfilePresenterTest {
         authManager.setOnLaunchWebView { traktLaunches += 1 }
         simklAuthManager.setOnLaunchWebView { simklLaunches += 1 }
 
-        presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.SIMKL))
+        presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.Simkl))
         advanceUntilIdle()
 
         simklLaunches shouldBe 1
@@ -536,7 +536,7 @@ internal class ProfilePresenterTest {
     fun `should expose only the trakt option given the simkl flag is off`() = runTest {
         presenter.state.test {
             runCurrent()
-            expectMostRecentItem().authProviders.map { it.provider } shouldBe listOf(ProfileSyncProvider.TRAKT)
+            expectMostRecentItem().authProviders.map { it.provider } shouldBe listOf(ProfileSyncProvider.Trakt)
         }
     }
 
@@ -547,7 +547,7 @@ internal class ProfilePresenterTest {
         presenter.state.test {
             runCurrent()
             expectMostRecentItem().authProviders.map { it.provider } shouldBe
-                listOf(ProfileSyncProvider.TRAKT, ProfileSyncProvider.SIMKL)
+                listOf(ProfileSyncProvider.Trakt, ProfileSyncProvider.Simkl)
         }
     }
 
