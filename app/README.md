@@ -475,7 +475,7 @@ graph TB
   end
   subgraph :features:widget
     direction TB
-    :features:widget:ui[ui]:::android-library
+    :features:widget:implementation[implementation]:::android-library
   end
   subgraph :i18n
     direction TB
@@ -729,7 +729,7 @@ graph TB
   :app -.-> :features:watchdate-selection:nav
   :app -.-> :features:watchdate-selection:presenter
   :app -.-> :features:watchdate-selection:ui
-  :app -.-> :features:widget:ui
+  :app -.-> :features:widget:implementation
   :app -.-> :i18n:api
   :app -.-> :i18n:generator
   :app -.-> :i18n:implementation
@@ -1930,15 +1930,15 @@ graph TB
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api
   :features:watchdate-selection:ui --> :navigation:ui
-  :features:widget:ui -.-> :android-designsystem
-  :features:widget:ui --> :core:base
-  :features:widget:ui --> :core:deeplink:api
-  :features:widget:ui --> :core:logger:api
-  :features:widget:ui -.-> :core:test-tags
-  :features:widget:ui --> :data:datastore:api
-  :features:widget:ui -.-> :domain:theme
-  :features:widget:ui --> :domain:widget
-  :features:widget:ui -.-> :i18n:generator
+  :features:widget:implementation -.-> :android-designsystem
+  :features:widget:implementation --> :core:base
+  :features:widget:implementation --> :core:deeplink:api
+  :features:widget:implementation --> :core:logger:api
+  :features:widget:implementation -.-> :core:test-tags
+  :features:widget:implementation --> :data:datastore:api
+  :features:widget:implementation -.-> :domain:theme
+  :features:widget:implementation --> :domain:widget
+  :features:widget:implementation -.-> :i18n:generator
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
   :i18n:implementation --> :core:locale:api
