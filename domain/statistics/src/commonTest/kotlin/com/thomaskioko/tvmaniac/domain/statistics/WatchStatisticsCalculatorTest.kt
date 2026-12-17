@@ -306,6 +306,16 @@ internal class WatchStatisticsCalculatorTest {
     }
 
     @Test
+    fun `should rank shows by watched episode count`() {
+        val shows = calculate(
+            mostWatchedShows = listOf(mostWatched(THE_WIRE, episodeCount = 2), mostWatched(BREAKING_BAD, episodeCount = 1)),
+        ).mostWatchedShows
+
+        shows.map { it.showId } shouldBe listOf(THE_WIRE, BREAKING_BAD)
+        shows.first().episodeCount shouldBe 2
+    }
+
+    @Test
     fun `should leave out a watch status no show sits in`() {
         val counts = calculate(
             showCountsByStatus = mapOf(WatchStatus.COMPLETED to 2L),
@@ -313,6 +323,29 @@ internal class WatchStatisticsCalculatorTest {
 
         counts.keys shouldBe setOf(WatchStatus.COMPLETED)
         counts[WatchStatus.COMPLETED] shouldBe 2L
+    }
+
+    @Test
+    fun `should count a followed show with nothing watched as watchlist`() {
+        val counts = calculate(
+            showCountsByStatus = mapOf(WatchStatus.WATCHLIST to 1L),
+        ).showsByWatchStatus.associate { it.status to it.showCount }
+
+        counts[WatchStatus.WATCHLIST] shouldBe 1L
+    }
+
+    @Test
+    fun `should count a followed show once given it already has a watch status`() {
+        val counts = calculate(
+            showCountsByStatus = mapOf(WatchStatus.WATCHING to 1L),
+        ).showsByWatchStatus.associate { it.status to it.showCount }
+
+        counts shouldBe mapOf(WatchStatus.WATCHING to 1L)
+    }
+
+    @Test
+    fun `should leave out a followed show the user is unfollowing`() {
+        calculate(showCountsByStatus = emptyMap()).showsByWatchStatus.shouldBeEmptyList()
     }
 
     @Test
@@ -372,6 +405,14 @@ internal class WatchStatisticsCalculatorTest {
     private fun watch(year: Int, month: Int, day: Int, hour: Int = 12, runtime: Long? = null) =
         WatchedEpisodeRuntime(watchedAt = epochMillis(year, month, day, hour), runtimeMinutes = runtime)
 
+    private fun mostWatched(showId: Long, episodeCount: Long) = MostWatchedShow(
+        showId = showId,
+        title = "show-$showId",
+        posterPath = null,
+        episodeCount = episodeCount,
+        totalRuntimeMinutes = 0L,
+    )
+
     private fun List<*>.shouldBeEmptyList() {
         isEmpty() shouldBe true
     }
@@ -379,6 +420,9 @@ internal class WatchStatisticsCalculatorTest {
     private companion object {
         val TODAY = LocalDate(2026, 8, 3)
         val FIRST_OF_YEAR = LocalDate(TODAY.year, 1, 1)
+
+        const val BREAKING_BAD = 1396L
+        const val THE_WIRE = 1438L
 
         fun epochMillis(year: Int, month: Int, day: Int, hour: Int = 12): Long =
             LocalDateTime(year, month, day, hour, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
