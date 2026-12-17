@@ -15,7 +15,6 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.library.model.LibraryItem
 import com.thomaskioko.tvmaniac.data.library.model.WatchProvider
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.domain.library.ObserveLibraryInteractor
 import com.thomaskioko.tvmaniac.domain.library.SyncLibraryInteractor
 import com.thomaskioko.tvmaniac.library.nav.LibraryRoot
@@ -70,6 +69,12 @@ public class LibraryPresenter internal constructor(
     private val selectedGenresFlow = MutableStateFlow<Set<String>>(emptySet())
     private val selectedStatusesFlow = MutableStateFlow<Set<ShowStatus>>(emptySet())
     private val _state = MutableStateFlow(LibraryState())
+    private val listStyleSelection = kotlinx.coroutines.flow.combine(
+        repository.observeListStyle(),
+        subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
+    ) { listStyle, hasAccess ->
+        (if (hasAccess) listStyle else listStyle.freeFallback) to !hasAccess
+    }.map { (listStyle, isLocked) -> ListStyleSelection(listStyle.toPresenter(), isLocked) }
 
     init {
         observeSortOptionChanges()
@@ -80,7 +85,7 @@ public class LibraryPresenter internal constructor(
     public val state: StateFlow<LibraryState> = combine(
         _state,
         observeLibraryInteractor.flow,
-        repository.observeListStyle(),
+        listStyleSelection,
         repository.observeSortOption().map { it.toPresentation() },
         uiMessageManager.message,
         queryFlow,
@@ -88,9 +93,8 @@ public class LibraryPresenter internal constructor(
         selectedGenresFlow,
         selectedStatusesFlow,
         loadingState.observable,
-        subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
-    ) { currentState, items, listStyle, sortOption, message, query, followedOnly, selectedGenres,
-        selectedStatuses, isLoading, hasListViewTypesAccess,
+    ) { currentState, items, selection, sortOption, message, query, followedOnly, selectedGenres,
+        selectedStatuses, isLoading,
         ->
 
         val availableGenres = getAvailableGenres(items)
@@ -100,8 +104,8 @@ public class LibraryPresenter internal constructor(
 
         currentState.copy(
             query = query,
-            listStyle = if (hasListViewTypesAccess) listStyle else listStyle.freeFallback,
-            isListStyleLocked = !hasListViewTypesAccess,
+            listStyle = selection.listStyle,
+            isListStyleLocked = selection.isLocked,
             isRefreshing = isLoading,
             sortOption = sortOption,
             followedOnly = followedOnly,
@@ -237,10 +241,11 @@ public class LibraryPresenter internal constructor(
         _state.update { it.copy(isSearchActive = !it.isSearchActive) }
     }
 
-    private fun changeListStyle(listStyle: ListStyle) {
-        if (listStyle.isPremium && state.value.isListStyleLocked) return
+    private fun changeListStyle(listStyle: LibraryListStyle) {
+        val storedStyle = listStyle.toData()
+        if (storedStyle.isPremium && state.value.isListStyleLocked) return
         coroutineScope.launch {
-            repository.saveListStyle(listStyle)
+            repository.saveListStyle(storedStyle)
         }
     }
 
@@ -290,6 +295,8 @@ public class LibraryPresenter internal constructor(
         }
     }
 }
+
+private data class ListStyleSelection(val listStyle: LibraryListStyle, val isLocked: Boolean)
 
 private fun LibraryItem.toLibraryShowItem(): LibraryShowItem = LibraryShowItem(
     showId = showId,

@@ -67,7 +67,7 @@ internal class LibraryPresenterTest {
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
             val state = expectMostRecentItem()
-            state.listStyle shouldBe ListStyle.COMPACT
+            state.listStyle shouldBe LibraryListStyle.Compact
             state.isListStyleLocked shouldBe false
         }
     }
@@ -81,7 +81,7 @@ internal class LibraryPresenterTest {
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
             val state = expectMostRecentItem()
-            state.listStyle shouldBe ListStyle.LIST
+            state.listStyle shouldBe LibraryListStyle.List
             state.isListStyleLocked shouldBe true
         }
     }
@@ -94,7 +94,7 @@ internal class LibraryPresenterTest {
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
-            expectMostRecentItem().listStyle shouldBe ListStyle.GRID
+            expectMostRecentItem().listStyle shouldBe LibraryListStyle.Grid
         }
     }
 
@@ -106,13 +106,13 @@ internal class LibraryPresenterTest {
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
-            expectMostRecentItem().listStyle shouldBe ListStyle.GRID
+            expectMostRecentItem().listStyle shouldBe LibraryListStyle.Grid
 
             subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, true)
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.listStyle shouldBe ListStyle.DETAILED
+            state.listStyle shouldBe LibraryListStyle.Detailed
             state.isListStyleLocked shouldBe false
         }
     }
@@ -123,11 +123,11 @@ internal class LibraryPresenterTest {
         val presenter = createPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        presenter.dispatch(ChangeListStyleClicked(ListStyle.LIST))
+        presenter.dispatch(ChangeListStyleClicked(LibraryListStyle.List))
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.test {
-            expectMostRecentItem().listStyle shouldBe ListStyle.LIST
+            expectMostRecentItem().listStyle shouldBe LibraryListStyle.List
         }
     }
 
@@ -136,11 +136,11 @@ internal class LibraryPresenterTest {
         val presenter = createPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        presenter.dispatch(ChangeListStyleClicked(ListStyle.COMPACT))
+        presenter.dispatch(ChangeListStyleClicked(LibraryListStyle.Compact))
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.test {
-            expectMostRecentItem().listStyle shouldBe ListStyle.COMPACT
+            expectMostRecentItem().listStyle shouldBe LibraryListStyle.Compact
         }
     }
 
@@ -151,11 +151,11 @@ internal class LibraryPresenterTest {
         val presenter = createPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        presenter.dispatch(ChangeListStyleClicked(ListStyle.DETAILED))
+        presenter.dispatch(ChangeListStyleClicked(LibraryListStyle.Detailed))
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.test {
-            expectMostRecentItem().listStyle shouldBe ListStyle.LIST
+            expectMostRecentItem().listStyle shouldBe LibraryListStyle.List
         }
         libraryRepository.observeListStyle().test {
             awaitItem() shouldBe ListStyle.LIST
@@ -173,7 +173,7 @@ internal class LibraryPresenterTest {
 
         presenter.state.test {
             val state = expectMostRecentItem()
-            state.listStyle shouldBe ListStyle.GRID
+            state.listStyle shouldBe LibraryListStyle.Grid
             state.isListStyleLocked shouldBe true
         }
     }
