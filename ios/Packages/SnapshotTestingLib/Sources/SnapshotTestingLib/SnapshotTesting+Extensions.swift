@@ -148,7 +148,42 @@ private func clearButtonProbe(_ root: UIView, window: UIWindow) -> String {
     return lines.joined(separator: "\n")
 }
 
+private func clearButtonsAreFullyDrawn(in root: UIView) -> Bool {
+    var buttons: [UIButton] = []
+    func collect(_ view: UIView) {
+        if let field = view as? UISearchTextField {
+            buttons += field.subviews.compactMap { $0 as? UIButton }.filter { !$0.isHidden && $0.alpha > 0 && $0.bounds.width > 0 }
+        }
+        view.subviews.forEach(collect)
+    }
+    collect(root)
+    return buttons.allSatisfy { button in
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: button.bounds.size, format: format).image { button.layer.render(in: $0.cgContext) }
+        guard let cgImage = image.cgImage, let data = cgImage.dataProvider?.data as Data? else { return false }
+        let alphaOffset = [.premultipliedFirst, .first, .noneSkipFirst].contains(cgImage.alphaInfo) ? 0 : 3
+        return stride(from: alphaOffset, to: data.count, by: 4).contains { data[$0] == 255 }
+    }
+}
+
+private var clearAttempt = 0
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
+    var image = UIImage()
+    for attempt in 1 ... 3 {
+        clearAttempt = attempt
+        let (attemptImage, fullyDrawn) = captureSettledAttempt(of: viewController, config: config, traits: traits)
+        image = attemptImage
+        if fullyDrawn {
+            return image
+        }
+    }
+    XCTFail("The clear button of the search field never finished drawing")
+    return image
+}
+
+private func captureSettledAttempt(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> (UIImage, Bool) {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
     defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
@@ -176,20 +211,22 @@ private func captureSettledImage(of viewController: UIViewController, config: Vi
     var probeTimeline: [(TimeInterval, String)] = []
     var recentFrames: [Data?] = []
     var image = render()
-    while recentFrames.count < settledFrameCount || Set(recentFrames).count > 1 || Date().timeIntervalSince(start) < minimumSettleSeconds {
-        guard Date().timeIntervalSince(start) < maximumSettleSeconds else { break }
+    var fullyDrawn = false
+    while !fullyDrawn || recentFrames.count < settledFrameCount || Set(recentFrames).count > 1 || Date().timeIntervalSince(start) < minimumSettleSeconds {
+        guard Date().timeIntervalSince(start) < maximumSettleSeconds, fullyDrawn || Date().timeIntervalSince(start) < minimumSettleSeconds else { break }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: settleStepSeconds))
         image = render()
-        recentFrames = Array((recentFrames + [image.pngData()]).suffix(settledFrameCount))
+        fullyDrawn = clearButtonsAreFullyDrawn(in: viewController.view)
+        recentFrames = fullyDrawn ? Array((recentFrames + [image.pngData()]).suffix(settledFrameCount)) : []
         let probe = clearButtonProbe(viewController.view, window: window)
         if probe != probeTimeline.last?.1 {
             probeTimeline.append((Date().timeIntervalSince(start), probe))
         }
     }
     let timeline = probeTimeline.map { String(format: "t=%.2f\n", $0.0) + $0.1 }.joined(separator: "\n----\n")
-    XCTContext.runActivity(named: "CLEARPROBE style=\(traits.userInterfaceStyle.rawValue)") { activity in
+    XCTContext.runActivity(named: "CLEARPROBE style=\(traits.userInterfaceStyle.rawValue) attempt=\(clearAttempt)") { activity in
         let attachment = XCTAttachment(string: timeline)
-        attachment.name = "CLEARPROBE style \(traits.userInterfaceStyle.rawValue)"
+        attachment.name = "CLEARPROBE style \(traits.userInterfaceStyle.rawValue) attempt \(clearAttempt) full \(fullyDrawn)"
         attachment.lifetime = .keepAlways
         activity.add(attachment)
     }
@@ -198,7 +235,7 @@ private func captureSettledImage(of viewController: UIViewController, config: Vi
     viewController.willMove(toParent: nil)
     viewController.view.removeFromSuperview()
     viewController.removeFromParent()
-    return image
+    return (image, fullyDrawn)
 }
 
 public extension View {
