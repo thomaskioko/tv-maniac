@@ -1,11 +1,11 @@
 package com.thomaskioko.tvmaniac.search.presenter
 
-import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.search.presenter.model.CategoryItem
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
@@ -54,7 +54,7 @@ internal class Mapper(
         }.toImmutableList()
 
     public fun toCategoryItems(): ImmutableList<CategoryItem> =
-        GenreShowCategory.entries.map { category ->
+        SearchGenreCategory.entries.map { category ->
             CategoryItem(
                 category = category,
                 label = categoryLabel(category),
@@ -64,12 +64,12 @@ internal class Mapper(
     public fun categoryTitle(): String =
         localizer.getString(StringResourceKey.LabelGenreCategoryTitle)
 
-    private fun categoryLabel(category: GenreShowCategory): String {
+    private fun categoryLabel(category: SearchGenreCategory): String {
         val key = when (category) {
-            GenreShowCategory.POPULAR -> StringResourceKey.LabelGenreCategoryPopular
-            GenreShowCategory.TRENDING -> StringResourceKey.LabelGenreCategoryTrending
-            GenreShowCategory.TOP_RATED -> StringResourceKey.LabelGenreCategoryTopRated
-            GenreShowCategory.MOST_WATCHED -> StringResourceKey.LabelGenreCategoryMostWatched
+            SearchGenreCategory.Popular -> StringResourceKey.LabelGenreCategoryPopular
+            SearchGenreCategory.Trending -> StringResourceKey.LabelGenreCategoryTrending
+            SearchGenreCategory.TopRated -> StringResourceKey.LabelGenreCategoryTopRated
+            SearchGenreCategory.MostWatched -> StringResourceKey.LabelGenreCategoryMostWatched
         }
         return localizer.getString(key)
     }
