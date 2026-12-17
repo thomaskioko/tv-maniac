@@ -1707,7 +1707,6 @@ graph TB
   :features:search:ui --> :core:base
   :features:search:ui -.-> :core:test-tags
   :features:search:ui -.-> :core:view
-  :features:search:ui -.-> :data:genre:api
   :features:search:ui --> :features:search:presenter
   :features:search:ui -.-> :i18n:generator
   :features:search:ui --> :navigation:api

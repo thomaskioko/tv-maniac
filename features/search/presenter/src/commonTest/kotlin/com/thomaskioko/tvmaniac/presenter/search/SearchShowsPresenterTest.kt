@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.search.presenter.SearchSubmitted
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState
 import com.thomaskioko.tvmaniac.search.presenter.model.CategoryItem
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.search.testing.FakeSearchRepository
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -376,7 +377,7 @@ internal class SearchShowsPresenterTest {
 
             awaitItem() shouldBe settledState(
                 genreRows = genreRowModelList(),
-                selectedCategory = GenreShowCategory.TRENDING,
+                selectedCategory = SearchGenreCategory.Trending,
             )
         }
     }
@@ -389,7 +390,7 @@ internal class SearchShowsPresenterTest {
 
         genreMorePresenter.state.test {
             var state = awaitItem()
-            while (state.selectedCategory != GenreShowCategory.TRENDING) {
+            while (state.selectedCategory != SearchGenreCategory.Trending) {
                 state = awaitItem()
             }
             cancelAndIgnoreRemainingEvents()
@@ -415,11 +416,11 @@ internal class SearchShowsPresenterTest {
                 genreRows = toExpectedGenreRowModels("Loki", 84958),
             )
 
-            presenter.dispatch(CategoryChanged(GenreShowCategory.TRENDING))
+            presenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
             setGenreRows(createGenreWithShowsForCategory("Breaking Bad", 1388))
 
             awaitItem() shouldBe settledState(
-                selectedCategory = GenreShowCategory.TRENDING,
+                selectedCategory = SearchGenreCategory.Trending,
                 genreRows = toExpectedGenreRowModels("Breaking Bad", 1388),
             )
         }
@@ -648,7 +649,7 @@ internal class SearchShowsPresenterTest {
 
             val gate = CompletableDeferred<Unit>()
             gatedRepository.setFetchGate(gate)
-            categoryPresenter.dispatch(CategoryChanged(GenreShowCategory.TRENDING))
+            categoryPresenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
             runCurrent()
             expectMostRecentItem().isBrowsingGenresRefreshing() shouldBe false
 
@@ -670,7 +671,7 @@ internal class SearchShowsPresenterTest {
             expectMostRecentItem().isBrowsingGenresRefreshing() shouldBe false
 
             gatedRepository.setFetchGate(CompletableDeferred())
-            categoryPresenter.dispatch(CategoryChanged(GenreShowCategory.TRENDING))
+            categoryPresenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
             setGenreRows(emptyList())
             runCurrent()
 
@@ -689,7 +690,7 @@ internal class SearchShowsPresenterTest {
             runCurrent()
 
             val state = expectMostRecentItem()
-            state.selectedCategory shouldBe GenreShowCategory.TRENDING
+            state.selectedCategory shouldBe SearchGenreCategory.Trending
             state.isBrowsingGenresRefreshing() shouldBe false
         }
     }
@@ -708,7 +709,7 @@ internal class SearchShowsPresenterTest {
             val gate = CompletableDeferred<Unit>()
             gate.completeExceptionally(IllegalStateException("Network error"))
             gatedRepository.setFetchGate(gate)
-            categoryPresenter.dispatch(CategoryChanged(GenreShowCategory.TRENDING))
+            categoryPresenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
             advanceUntilIdle()
 
             val state = expectMostRecentItem()
@@ -738,6 +739,26 @@ internal class SearchShowsPresenterTest {
             gate.complete(Unit)
             runCurrent()
             expectMostRecentItem().isBrowsingGenresRefreshing() shouldBe false
+        }
+    }
+
+    @Test
+    fun `should fetch genre content for the selected category given reload is dispatched`() = runTest {
+        genreRepository.setGenreSlugs(listOf("drama"))
+        genreRepository.setGenreShowCategory(GenreShowCategory.TRENDING)
+        setGenreRows(createGenreWithShowsList())
+
+        presenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            advanceUntilIdle()
+            expectMostRecentItem().selectedCategory shouldBe SearchGenreCategory.Trending
+            genreRepository.clearFetchedGenreShowCategories()
+
+            presenter.dispatch(ReloadShowContent)
+            advanceUntilIdle()
+
+            expectMostRecentItem().isBrowsingGenresRefreshing() shouldBe false
+            genreRepository.fetchedGenreShowCategories() shouldBe listOf(GenreShowCategory.TRENDING)
         }
     }
 
@@ -822,7 +843,7 @@ internal class SearchShowsPresenterTest {
         query: String = "",
         genreRows: kotlinx.collections.immutable.ImmutableList<GenreRowModel> = persistentListOf(),
         searchResults: kotlinx.collections.immutable.ImmutableList<ShowItem> = persistentListOf(),
-        selectedCategory: GenreShowCategory = GenreShowCategory.POPULAR,
+        selectedCategory: SearchGenreCategory = SearchGenreCategory.Popular,
         recentSearches: kotlinx.collections.immutable.ImmutableList<String> = persistentListOf(),
     ) = SearchShowState(
         query = query,
@@ -934,12 +955,12 @@ internal class SearchShowsPresenterTest {
     private val expectedCategoryTitle = fakeLocalizer.getString(
         StringResourceKey.LabelGenreCategoryTitle,
     )
-    private val expectedCategories = GenreShowCategory.entries.map { category ->
+    private val expectedCategories = SearchGenreCategory.entries.map { category ->
         val key = when (category) {
-            GenreShowCategory.POPULAR -> StringResourceKey.LabelGenreCategoryPopular
-            GenreShowCategory.TRENDING -> StringResourceKey.LabelGenreCategoryTrending
-            GenreShowCategory.TOP_RATED -> StringResourceKey.LabelGenreCategoryTopRated
-            GenreShowCategory.MOST_WATCHED -> StringResourceKey.LabelGenreCategoryMostWatched
+            SearchGenreCategory.Popular -> StringResourceKey.LabelGenreCategoryPopular
+            SearchGenreCategory.Trending -> StringResourceKey.LabelGenreCategoryTrending
+            SearchGenreCategory.TopRated -> StringResourceKey.LabelGenreCategoryTopRated
+            SearchGenreCategory.MostWatched -> StringResourceKey.LabelGenreCategoryMostWatched
         }
         CategoryItem(category = category, label = fakeLocalizer.getString(key))
     }.toImmutableList()

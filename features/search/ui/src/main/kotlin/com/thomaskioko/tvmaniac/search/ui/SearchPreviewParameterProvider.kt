@@ -2,10 +2,10 @@ package com.thomaskioko.tvmaniac.search.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.search.presenter.SearchShowState
 import com.thomaskioko.tvmaniac.search.presenter.model.CategoryItem
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import kotlinx.collections.immutable.toImmutableList
 
@@ -23,7 +23,7 @@ internal class SearchPreviewParameterProvider : PreviewParameterProvider<SearchS
                 SearchShowState(
                     isRefreshing = false,
                     genreRows = createGenreRowList(),
-                    selectedCategory = GenreShowCategory.POPULAR,
+                    selectedCategory = SearchGenreCategory.Popular,
                     categoryTitle = "Category",
                     categories = previewCategories(),
                 ),
@@ -31,7 +31,7 @@ internal class SearchPreviewParameterProvider : PreviewParameterProvider<SearchS
                     isRefreshing = false,
                     genreRows = createGenreRowList(),
                     recentSearches = createRecentSearchesList(),
-                    selectedCategory = GenreShowCategory.POPULAR,
+                    selectedCategory = SearchGenreCategory.Popular,
                     categoryTitle = "Category",
                     categories = previewCategories(),
                 ),
@@ -112,8 +112,8 @@ internal fun createRecentSearchesList() = listOf(
 ).toImmutableList()
 
 internal fun previewCategories() = listOf(
-    CategoryItem(GenreShowCategory.POPULAR, "Popular"),
-    CategoryItem(GenreShowCategory.TRENDING, "Trending"),
-    CategoryItem(GenreShowCategory.TOP_RATED, "Top Rated"),
-    CategoryItem(GenreShowCategory.MOST_WATCHED, "Most Watched"),
+    CategoryItem(SearchGenreCategory.Popular, "Popular"),
+    CategoryItem(SearchGenreCategory.Trending, "Trending"),
+    CategoryItem(SearchGenreCategory.TopRated, "Top Rated"),
+    CategoryItem(SearchGenreCategory.MostWatched, "Most Watched"),
 ).toImmutableList()
