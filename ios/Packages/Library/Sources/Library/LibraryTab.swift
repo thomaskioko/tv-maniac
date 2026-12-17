@@ -21,7 +21,7 @@ public struct LibraryTab: View {
             onQueryChanged: { presenter.dispatch(action: LibraryQueryChanged(query: $0)) },
             onQueryCleared: { presenter.dispatch(action: ClearLibraryQuery()) },
             onLayoutSelected: { target in
-                presenter.dispatch(action: ChangeListStyleClicked(listStyle: target.toApiListStyle))
+                presenter.dispatch(action: ChangeListStyleClicked(listStyle: target.toLibraryListStyle))
             },
             onUpgradeRequested: { presenter.dispatch(action: LibraryUpgradeClicked()) },
             onToggleSearch: { presenter.dispatch(action: ToggleSearchActive()) },

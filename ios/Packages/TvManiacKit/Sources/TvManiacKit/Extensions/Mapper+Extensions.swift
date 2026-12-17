@@ -400,13 +400,28 @@ public extension ContinueWatchingListStyle {
     }
 }
 
+public extension LibraryListStyle {
+    func toSwift() -> SwiftListStyle {
+        if self == LibraryListStyle.grid {
+            return .grid
+        }
+        if self == LibraryListStyle.list {
+            return .list
+        }
+        if self == LibraryListStyle.compact {
+            return .compact
+        }
+        return .detailed
+    }
+}
+
 public extension SwiftListStyle {
-    var toApiListStyle: ApiListStyle {
+    var toLibraryListStyle: LibraryListStyle {
         switch self {
-        case .grid: ApiListStyle.grid
-        case .list: ApiListStyle.list
-        case .compact: ApiListStyle.compact
-        case .detailed: ApiListStyle.detailed
+        case .grid: LibraryListStyle.grid
+        case .list: LibraryListStyle.list
+        case .compact: LibraryListStyle.compact
+        case .detailed: LibraryListStyle.detailed
         }
     }
 }
