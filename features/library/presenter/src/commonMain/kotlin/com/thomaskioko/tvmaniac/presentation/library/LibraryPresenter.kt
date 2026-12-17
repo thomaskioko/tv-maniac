@@ -73,8 +73,8 @@ public class LibraryPresenter internal constructor(
         repository.observeListStyle(),
         subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
     ) { listStyle, hasAccess ->
-        (if (hasAccess) listStyle else listStyle.freeFallback) to !hasAccess
-    }.map { (listStyle, isLocked) -> ListStyleSelection(listStyle.toPresenter(), isLocked) }
+        ListStyleSelection((if (hasAccess) listStyle else listStyle.freeFallback).toPresenter(), !hasAccess)
+    }
 
     init {
         observeSortOptionChanges()

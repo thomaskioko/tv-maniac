@@ -7,22 +7,22 @@ import kotlin.test.Test
 class LibraryListStyleTest {
 
     @Test
-    fun `should show the grid layout given the grid style is stored`() {
+    fun `should map to the grid layout given the grid style is stored`() {
         ListStyle.GRID.toPresenter() shouldBe LibraryListStyle.Grid
     }
 
     @Test
-    fun `should show the list layout given the list style is stored`() {
+    fun `should map to the list layout given the list style is stored`() {
         ListStyle.LIST.toPresenter() shouldBe LibraryListStyle.List
     }
 
     @Test
-    fun `should show the compact layout given the compact style is stored`() {
+    fun `should map to the compact layout given the compact style is stored`() {
         ListStyle.COMPACT.toPresenter() shouldBe LibraryListStyle.Compact
     }
 
     @Test
-    fun `should show the detailed layout given the detailed style is stored`() {
+    fun `should map to the detailed layout given the detailed style is stored`() {
         ListStyle.DETAILED.toPresenter() shouldBe LibraryListStyle.Detailed
     }
 
@@ -32,22 +32,22 @@ class LibraryListStyleTest {
     }
 
     @Test
-    fun `should store the grid style given the grid layout is chosen`() {
+    fun `should map to the grid style given the grid layout`() {
         LibraryListStyle.Grid.toData() shouldBe ListStyle.GRID
     }
 
     @Test
-    fun `should store the list style given the list layout is chosen`() {
+    fun `should map to the list style given the list layout`() {
         LibraryListStyle.List.toData() shouldBe ListStyle.LIST
     }
 
     @Test
-    fun `should store the compact style given the compact layout is chosen`() {
+    fun `should map to the compact style given the compact layout`() {
         LibraryListStyle.Compact.toData() shouldBe ListStyle.COMPACT
     }
 
     @Test
-    fun `should store the detailed style given the detailed layout is chosen`() {
+    fun `should map to the detailed style given the detailed layout`() {
         LibraryListStyle.Detailed.toData() shouldBe ListStyle.DETAILED
     }
 
