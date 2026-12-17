@@ -15,8 +15,8 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
-import com.thomaskioko.tvmaniac.syncstate.DefaultSyncObserver
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
+import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -33,7 +33,7 @@ internal class PendingUploadsWorkerTest {
     private val userRepository = FakeUserRepository()
     private val accountManager = FakeAccountManager()
     private val logger = FakeLogger()
-    private val syncObserver = DefaultSyncObserver(logger)
+    private val syncObserver = FakeSyncObserver()
     private var providerFeatures = FakeProviderFeatures(supportsLists = true)
 
     private val interactor = SyncPendingUploadsInteractor(
@@ -145,6 +145,7 @@ internal class PendingUploadsWorkerTest {
 
         logger.recordedErrors.size shouldBe 0
         logger.breadcrumbs.size shouldBe 0
+        syncObserver.loggedErrors().shouldBeEmpty()
     }
 
     @Test
