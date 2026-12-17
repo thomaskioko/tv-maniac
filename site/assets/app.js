@@ -807,7 +807,7 @@ function shell(content) {
     group.section
       ? h(
           'details',
-          { class: `nav-section${group.active ? ' active' : ''}`, ...opened(group.active) },
+          { class: `nav-section${group.active ? ' active' : ''}`, ...opened(group.open) },
           h('summary', { class: 'nav-section-head' }, svgIcon(NAV_ICONS[group.icon]), h('span', { class: 'label' }, group.section), chevron()),
           h('div', { class: 'nav-section-body' }, group.items.map(block)),
         )

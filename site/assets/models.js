@@ -100,7 +100,7 @@ export const navGroups = (page) =>
   MENU
     .reduce(
       (groups, item) => {
-        if (item.section) return [...groups, { section: item.section, icon: item.icon, items: [] }];
+        if (item.section) return [...groups, { section: item.section, icon: item.icon, open: true, items: [] }];
         const children = item.children ?? [];
         groups.at(-1).items.push({ ...item, children, open: children.some((c) => c.page === page) });
         return groups;

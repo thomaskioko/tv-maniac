@@ -75,6 +75,13 @@ test('should mark only the group with Overview active given the overview page', 
   assert.deepEqual(navGroups('overview').map((g) => g.active), [true, false, false]);
 });
 
+test('should open App performance and Build and CI given any page', () => {
+  for (const page of Object.keys(PAGES)) {
+    const sections = navGroups(page).filter((g) => g.section);
+    assert.deepEqual(sections.map((g) => [g.section, g.open]), [['App performance', true], ['Build and CI', true]], page);
+  }
+});
+
 test('should list only the jobs of the latest run given a ci file with a removed job', () => {
   const model = ciModel(ci, 84, null);
   assert.deepEqual(model.rows.map((row) => row.name).sort(), ['lint', 'spotless']);
