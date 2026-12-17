@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.ui.library.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.presentation.library.LibraryListStyle
 import com.thomaskioko.tvmaniac.presentation.library.LibraryState
 import com.thomaskioko.tvmaniac.presentation.library.model.LibraryShowItem
 import com.thomaskioko.tvmaniac.presentation.library.model.ShowStatus
@@ -23,14 +23,14 @@ internal class LibraryStatePreviewParameterProvider : PreviewParameterProvider<L
         ),
         LibraryState(
             isRefreshing = false,
-            listStyle = ListStyle.GRID,
+            listStyle = LibraryListStyle.Grid,
             items = previewLibraryItems(),
             availableGenres = previewGenres(),
             availableStatuses = previewStatuses(),
         ),
         LibraryState(
             isRefreshing = false,
-            listStyle = ListStyle.LIST,
+            listStyle = LibraryListStyle.List,
             items = previewLibraryItems(),
             availableGenres = previewGenres(),
             availableStatuses = previewStatuses(),
@@ -39,28 +39,28 @@ internal class LibraryStatePreviewParameterProvider : PreviewParameterProvider<L
         ),
         LibraryState(
             isRefreshing = false,
-            listStyle = ListStyle.COMPACT,
+            listStyle = LibraryListStyle.Compact,
             items = previewLibraryItems(),
             availableGenres = previewGenres(),
             availableStatuses = previewStatuses(),
         ),
         LibraryState(
             isRefreshing = false,
-            listStyle = ListStyle.DETAILED,
+            listStyle = LibraryListStyle.Detailed,
             items = previewLibraryItems(),
             availableGenres = previewGenres(),
             availableStatuses = previewStatuses(),
         ),
         LibraryState(
             isRefreshing = true,
-            listStyle = ListStyle.GRID,
+            listStyle = LibraryListStyle.Grid,
             items = previewLibraryItems(),
         ),
         LibraryState(
             query = "Breaking",
             isSearchActive = true,
             isRefreshing = false,
-            listStyle = ListStyle.LIST,
+            listStyle = LibraryListStyle.List,
             items = persistentListOf(
                 LibraryShowItem(
                     showId = 1,

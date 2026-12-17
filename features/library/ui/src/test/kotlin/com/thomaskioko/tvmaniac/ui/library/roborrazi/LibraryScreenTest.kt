@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.presentation.library.LibraryListStyle
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.ui.library.LayoutMenu
 import com.thomaskioko.tvmaniac.ui.library.LibraryScreen
@@ -111,7 +111,7 @@ class LibraryScreenTest {
             TvManiacBackground {
                 Box(modifier = Modifier.padding(top = TopBarAnchorInset)) {
                     LayoutMenu(
-                        currentStyle = ListStyle.GRID,
+                        currentStyle = LibraryListStyle.Grid,
                         isLocked = false,
                         expanded = true,
                         onExpandedChange = {},
@@ -128,7 +128,7 @@ class LibraryScreenTest {
             TvManiacBackground {
                 Box(modifier = Modifier.padding(top = TopBarAnchorInset)) {
                     LayoutMenu(
-                        currentStyle = ListStyle.LIST,
+                        currentStyle = LibraryListStyle.List,
                         isLocked = true,
                         expanded = true,
                         onExpandedChange = {},

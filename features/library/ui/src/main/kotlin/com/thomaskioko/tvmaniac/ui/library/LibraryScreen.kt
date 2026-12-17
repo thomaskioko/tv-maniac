@@ -84,7 +84,6 @@ import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_filter
 import com.thomaskioko.tvmaniac.i18n.cd_search
@@ -107,6 +106,7 @@ import com.thomaskioko.tvmaniac.presentation.library.ChangeSortOption
 import com.thomaskioko.tvmaniac.presentation.library.ClearFilters
 import com.thomaskioko.tvmaniac.presentation.library.ClearLibraryQuery
 import com.thomaskioko.tvmaniac.presentation.library.LibraryAction
+import com.thomaskioko.tvmaniac.presentation.library.LibraryListStyle
 import com.thomaskioko.tvmaniac.presentation.library.LibraryPresenter
 import com.thomaskioko.tvmaniac.presentation.library.LibraryQueryChanged
 import com.thomaskioko.tvmaniac.presentation.library.LibraryShowClicked
@@ -209,21 +209,21 @@ internal fun LibraryScreen(
                             message = message,
                         )
                     }
-                    listStyle == ListStyle.GRID -> {
+                    listStyle == LibraryListStyle.Grid -> {
                         LibraryGridContent(
                             items = state.items,
                             scrollBehavior = scrollBehavior,
                             onItemClicked = { onAction(LibraryShowClicked(it)) },
                         )
                     }
-                    listStyle == ListStyle.LIST -> {
+                    listStyle == LibraryListStyle.List -> {
                         LibraryListContent(
                             items = state.items,
                             scrollBehavior = scrollBehavior,
                             onItemClicked = { onAction(LibraryShowClicked(it)) },
                         )
                     }
-                    listStyle == ListStyle.COMPACT -> {
+                    listStyle == LibraryListStyle.Compact -> {
                         LibraryCompactContent(
                             items = state.items,
                             scrollBehavior = scrollBehavior,
@@ -398,7 +398,7 @@ private fun CollapsedTopBarContent(
 
 @Composable
 internal fun LayoutMenu(
-    currentStyle: ListStyle,
+    currentStyle: LibraryListStyle,
     isLocked: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -426,21 +426,21 @@ internal fun LayoutMenu(
         ) {
             LayoutMenuItem(
                 label = MR.strings.label_layout_grid.resolve(context),
-                style = ListStyle.GRID,
+                style = LibraryListStyle.Grid,
                 currentStyle = currentStyle,
                 tag = LibraryTestTags.LAYOUT_MENU_ITEM_GRID_TEST_TAG,
                 onClick = {
-                    onAction(ChangeListStyleClicked(ListStyle.GRID))
+                    onAction(ChangeListStyleClicked(LibraryListStyle.Grid))
                     onExpandedChange(false)
                 },
             )
             LayoutMenuItem(
                 label = MR.strings.label_layout_list.resolve(context),
-                style = ListStyle.LIST,
+                style = LibraryListStyle.List,
                 currentStyle = currentStyle,
                 tag = LibraryTestTags.LAYOUT_MENU_ITEM_LIST_TEST_TAG,
                 onClick = {
-                    onAction(ChangeListStyleClicked(ListStyle.LIST))
+                    onAction(ChangeListStyleClicked(LibraryListStyle.List))
                     onExpandedChange(false)
                 },
             )
@@ -463,21 +463,21 @@ internal fun LayoutMenu(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     LayoutMenuItem(
                         label = MR.strings.label_layout_compact.resolve(context),
-                        style = ListStyle.COMPACT,
+                        style = LibraryListStyle.Compact,
                         currentStyle = currentStyle,
                         tag = LibraryTestTags.LAYOUT_MENU_ITEM_COMPACT_TEST_TAG,
                         onClick = {
-                            onAction(ChangeListStyleClicked(ListStyle.COMPACT))
+                            onAction(ChangeListStyleClicked(LibraryListStyle.Compact))
                             onExpandedChange(false)
                         },
                     )
                     LayoutMenuItem(
                         label = MR.strings.label_layout_detailed.resolve(context),
-                        style = ListStyle.DETAILED,
+                        style = LibraryListStyle.Detailed,
                         currentStyle = currentStyle,
                         tag = LibraryTestTags.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG,
                         onClick = {
-                            onAction(ChangeListStyleClicked(ListStyle.DETAILED))
+                            onAction(ChangeListStyleClicked(LibraryListStyle.Detailed))
                             onExpandedChange(false)
                         },
                     )
@@ -490,8 +490,8 @@ internal fun LayoutMenu(
 @Composable
 private fun LayoutMenuItem(
     label: String,
-    style: ListStyle,
-    currentStyle: ListStyle,
+    style: LibraryListStyle,
+    currentStyle: LibraryListStyle,
     tag: String,
     onClick: () -> Unit,
 ) {
@@ -508,11 +508,11 @@ private fun LayoutMenuItem(
     )
 }
 
-private fun ListStyle.icon(): ImageVector = when (this) {
-    ListStyle.GRID -> Icons.Outlined.GridView
-    ListStyle.LIST -> Icons.AutoMirrored.Outlined.List
-    ListStyle.COMPACT -> Icons.Outlined.ViewHeadline
-    ListStyle.DETAILED -> Icons.Outlined.ViewAgenda
+private fun LibraryListStyle.icon(): ImageVector = when (this) {
+    LibraryListStyle.Grid -> Icons.Outlined.GridView
+    LibraryListStyle.List -> Icons.AutoMirrored.Outlined.List
+    LibraryListStyle.Compact -> Icons.Outlined.ViewHeadline
+    LibraryListStyle.Detailed -> Icons.Outlined.ViewAgenda
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
