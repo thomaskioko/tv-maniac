@@ -9,17 +9,17 @@ graph TB
     direction TB
     :core:imageloading:api[api]:::multiplatform
   end
-  subgraph :domain
+  subgraph :core:theme
     direction TB
-    :domain:theme[theme]:::multiplatform
+    :core:theme:api[api]:::multiplatform
   end
   subgraph :i18n
     direction TB
     :i18n:generator[generator]:::multiplatform
   end
 
-  :core:imageloading:api --> :domain:theme
-  :domain:theme --> :i18n:generator
+  :core:imageloading:api --> :core:theme:api
+  :core:theme:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

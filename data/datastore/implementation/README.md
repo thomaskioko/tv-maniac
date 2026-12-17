@@ -30,14 +30,14 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :data:datastore
     direction TB
     :data:datastore:api[api]:::multiplatform
     :data:datastore:implementation[implementation]:::multiplatform
-  end
-  subgraph :domain
-    direction TB
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -46,9 +46,10 @@ graph TB
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
-  :core:imageloading:api --> :domain:theme
+  :core:imageloading:api --> :core:theme:api
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:datastore:api --> :i18n:generator
@@ -57,7 +58,6 @@ graph TB
   :data:datastore:implementation --> :core:locale:api
   :data:datastore:implementation --> :core:logger:api
   :data:datastore:implementation --> :data:datastore:api
-  :domain:theme --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.domain.theme
+package com.thomaskioko.tvmaniac.core.theme.api
 
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 

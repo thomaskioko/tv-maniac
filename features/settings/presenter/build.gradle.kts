@@ -28,7 +28,7 @@ kotlin {
                 api(projects.domain.rewatch)
                 api(projects.domain.notifications)
                 api(projects.domain.settings)
-                api(projects.domain.theme)
+                api(projects.core.theme.api)
                 api(projects.core.appconfig.api)
                 api(projects.features.settings.nav)
                 api(projects.i18n.api)

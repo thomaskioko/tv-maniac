@@ -130,7 +130,7 @@ dependencies {
     implementation(projects.data.datastore.implementation)
     implementation(projects.data.subscription.api)
     implementation(projects.data.subscription.implementation)
-    implementation(projects.domain.theme)
+    implementation(projects.core.theme.api)
     implementation(projects.domain.calendar)
     implementation(projects.domain.discover)
     implementation(projects.domain.episode)

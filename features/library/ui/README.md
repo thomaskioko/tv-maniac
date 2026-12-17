@@ -32,6 +32,10 @@ graph TB
     direction TB
     :core:tasks:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -113,7 +117,6 @@ graph TB
     :domain:library[library]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:home
     direction TB
@@ -140,12 +143,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -199,7 +203,6 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :domain:theme --> :i18n:generator
   :features:home:nav --> :navigation:api
   :features:library:nav --> :navigation:api
   :features:library:presenter --> :core:base

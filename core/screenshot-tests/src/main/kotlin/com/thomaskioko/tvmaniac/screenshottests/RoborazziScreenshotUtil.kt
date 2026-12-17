@@ -16,7 +16,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions.CompareOptions
 import com.github.takahirom.roborazzi.RoborazziOptions.RecordOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import org.robolectric.RuntimeEnvironment
 
 internal val DefaultRoborazziOptions: RoborazziOptions = RoborazziOptions(

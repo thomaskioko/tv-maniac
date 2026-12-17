@@ -7,8 +7,8 @@ import androidx.glance.material3.ColorProviders
 import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.LightColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.toColorScheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
-import com.thomaskioko.tvmaniac.domain.theme.Theme
 
 @Composable
 internal fun WidgetTheme(theme: AppTheme, content: @Composable () -> Unit) {

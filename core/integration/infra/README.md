@@ -84,6 +84,10 @@ graph TB
     :core:tasks:api[api]:::multiplatform
     :core:tasks:implementation[implementation]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -255,7 +259,6 @@ graph TB
     :domain:settings[settings]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
-    :domain:theme[theme]:::multiplatform
     :domain:user[user]:::multiplatform
   end
   subgraph :features:debug
@@ -379,7 +382,7 @@ graph TB
   :core:feature-flags:implementation --> :core:base
   :core:feature-flags:implementation --> :core:feature-flags:api
   :core:feature-flags:implementation --> :core:logger:api
-  :core:imageloading:api --> :domain:theme
+  :core:imageloading:api --> :core:theme:api
   :core:integration:infra --> :api:simkl:implementation
   :core:integration:infra --> :api:tmdb:api
   :core:integration:infra --> :api:tmdb:implementation
@@ -472,6 +475,7 @@ graph TB
   :core:syncstate:implementation --> :core:syncstate:api
   :core:tasks:implementation --> :core:logger:api
   :core:tasks:implementation --> :core:tasks:api
+  :core:theme:api --> :i18n:generator
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
@@ -823,10 +827,10 @@ graph TB
   :domain:rewatch --> :data:account-manager:api
   :domain:rewatch --> :data:rewatch:api
   :domain:settings --> :core:base
+  :domain:settings --> :core:theme:api
   :domain:settings --> :core:util:api
   :domain:settings --> :data:datastore:api
   :domain:settings --> :data:subscription:api
-  :domain:settings --> :domain:theme
   :domain:showdetails --> :core:base
   :domain:showdetails --> :core:util:api
   :domain:showdetails --> :data:cast:api
@@ -841,7 +845,6 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :domain:theme --> :i18n:generator
   :domain:user --> :core:base
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
@@ -863,19 +866,19 @@ graph TB
   :features:my-shows:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
-  :features:root:nav --> :domain:theme
+  :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
   :features:root:presenter -.-> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter --> :core:syncstate:api
+  :features:root:presenter -.-> :core:theme:api
   :features:root:presenter -.-> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
-  :features:root:presenter -.-> :domain:theme
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
@@ -892,6 +895,7 @@ graph TB
   :features:settings:presenter --> :core:base
   :features:settings:presenter --> :core:feature-flags:api
   :features:settings:presenter --> :core:logger:api
+  :features:settings:presenter --> :core:theme:api
   :features:settings:presenter --> :core:view
   :features:settings:presenter --> :data:account-manager:api
   :features:settings:presenter --> :data:backup:api
@@ -905,7 +909,6 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
-  :features:settings:presenter --> :domain:theme
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api

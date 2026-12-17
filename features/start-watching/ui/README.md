@@ -28,6 +28,10 @@ graph TB
     direction TB
     :core:syncstate:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -100,7 +104,6 @@ graph TB
     direction TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:start-watching[start-watching]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:my-shows
     direction TB
@@ -125,12 +128,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -172,7 +176,6 @@ graph TB
   :domain:start-watching --> :data:episode:api
   :domain:start-watching --> :data:start-watching:api
   :domain:start-watching --> :domain:showdetails
-  :domain:theme --> :i18n:generator
   :features:my-shows:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:start-watching:presenter --> :core:base

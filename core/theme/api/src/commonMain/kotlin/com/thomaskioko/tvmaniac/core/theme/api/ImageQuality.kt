@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.domain.theme
+package com.thomaskioko.tvmaniac.core.theme.api
 
 public enum class ImageQuality {
     AUTO,

@@ -13,7 +13,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
 
     implementation(projects.androidDesignsystem)
-    implementation(projects.domain.theme)
+    implementation(projects.core.theme.api)
 
     api(libs.androidx.compose.ui.test)
     implementation(libs.differ)
