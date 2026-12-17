@@ -385,6 +385,21 @@ public extension ApiListStyle {
     }
 }
 
+public extension ContinueWatchingListStyle {
+    func toSwift() -> SwiftListStyle {
+        if self == ContinueWatchingListStyle.grid {
+            return .grid
+        }
+        if self == ContinueWatchingListStyle.list {
+            return .list
+        }
+        if self == ContinueWatchingListStyle.compact {
+            return .compact
+        }
+        return .detailed
+    }
+}
+
 public extension SwiftListStyle {
     var toApiListStyle: ApiListStyle {
         switch self {

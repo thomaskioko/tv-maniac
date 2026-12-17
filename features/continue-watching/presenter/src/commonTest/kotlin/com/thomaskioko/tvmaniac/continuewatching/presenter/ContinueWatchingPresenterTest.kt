@@ -173,7 +173,7 @@ class ContinueWatchingPresenterTest {
 
             val state = awaitItem()
             state.query shouldBe ""
-            state.listStyle shouldBe ListStyle.GRID
+            state.listStyle shouldBe ContinueWatchingListStyle.Grid
             state.watchNextItems shouldBe expectedUiResult(cachedNextEpisodes)
 
             factory.upNextRepository.setNextEpisodesForWatchlist(updatedNextEpisodes)
@@ -313,13 +313,13 @@ class ContinueWatchingPresenterTest {
             awaitItem() shouldBe ContinueWatchingState()
 
             factory.repository.setListStyle(ListStyle.COMPACT)
-            awaitItem().listStyle shouldBe ListStyle.COMPACT
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
 
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, false)
-            awaitItem().listStyle shouldBe ListStyle.LIST
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.List
 
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, true)
-            awaitItem().listStyle shouldBe ListStyle.COMPACT
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
         }
     }
 
