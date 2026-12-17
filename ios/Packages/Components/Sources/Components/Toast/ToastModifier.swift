@@ -76,7 +76,8 @@ public struct ToastModifier: ViewModifier {
         dragOffsetY = 0
         Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .light)
 
-        if let duration = toast.duration, duration > 0 {
+        let isRunningUITests = ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
+        if let duration = toast.duration, duration > 0, !isRunningUITests {
             workItem?.cancel()
 
             let task = DispatchWorkItem {
