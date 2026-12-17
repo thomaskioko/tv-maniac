@@ -150,6 +150,7 @@ public extension View {
             return 30
         }(),
         file: StaticString = #file,
+        line: UInt = #line,
         testName: String
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
@@ -178,31 +179,43 @@ public extension View {
         // Fastlane lane, which passes SWIFT_ACTIVE_COMPILATION_CONDITIONS=SNAPSHOT_RECORD.
         // The per-call `recording` parameter still wins for one-off overrides.
         #if SNAPSHOT_RECORD
-            for (name, strategy) in themes {
-                let message = verifySnapshot(
-                    of: viewController(liquidGlass: liquidGlass),
-                    as: strategy,
-                    named: name,
-                    record: recording ?? .all,
-                    timeout: timeout,
-                    file: file,
-                    testName: liquidGlass ? "\(testName)_glass" : testName
-                )
-                // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
-                if let message, !message.hasPrefix("Record mode is on.") {
-                    XCTFail(message, file: file)
-                }
-            }
+            let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
+            let recordRun = true
         #else
-            assertSnapshots(
+            let effectiveRecording = recording
+            let recordRun = false
+        #endif
+
+        let snapshotDirectory = bazelSnapshotDirectory(file: file)
+        for (name, strategy) in themes {
+            let failure = verifySnapshot(
                 of: viewController(liquidGlass: liquidGlass),
-                as: themes,
-                record: recording,
+                as: strategy,
+                named: name,
+                record: effectiveRecording,
+                snapshotDirectory: snapshotDirectory,
                 timeout: timeout,
                 file: file,
                 testName: liquidGlass ? "\(testName)_glass" : testName
             )
-        #endif
+            // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
+            if let failure, !(recordRun && failure.hasPrefix("Record mode is on.")) {
+                XCTFail(failure, file: file, line: line)
+            }
+        }
+    }
+
+    private func bazelSnapshotDirectory(file: StaticString) -> String? {
+        let path = "\(file)"
+        let environment = ProcessInfo.processInfo.environment
+        guard !path.hasPrefix("/"),
+              let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
+        else { return nil }
+        let source = URL(fileURLWithPath: root).appendingPathComponent(path)
+        return source.deletingLastPathComponent()
+            .appendingPathComponent("__Snapshots__")
+            .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
+            .path
     }
 
     private func viewController(liquidGlass: Bool) -> UIViewController {
