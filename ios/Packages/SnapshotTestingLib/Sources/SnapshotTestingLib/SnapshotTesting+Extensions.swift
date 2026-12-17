@@ -94,6 +94,17 @@ private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIV
     _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
 }
 
+func snapshotDirectory(sourceFile: String, environment: [String: String]) -> String? {
+    guard !sourceFile.hasPrefix("/"),
+          let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
+    else { return nil }
+    let source = URL(fileURLWithPath: root).appendingPathComponent(sourceFile)
+    return source.deletingLastPathComponent()
+        .appendingPathComponent("__Snapshots__")
+        .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
+        .path
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -186,7 +197,7 @@ public extension View {
             let recordRun = false
         #endif
 
-        let snapshotDirectory = bazelSnapshotDirectory(file: file)
+        let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: ProcessInfo.processInfo.environment)
         for (name, strategy) in themes {
             let failure = verifySnapshot(
                 of: viewController(liquidGlass: liquidGlass),
@@ -203,19 +214,6 @@ public extension View {
                 XCTFail(failure, file: file, line: line)
             }
         }
-    }
-
-    private func bazelSnapshotDirectory(file: StaticString) -> String? {
-        let path = "\(file)"
-        let environment = ProcessInfo.processInfo.environment
-        guard !path.hasPrefix("/"),
-              let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
-        else { return nil }
-        let source = URL(fileURLWithPath: root).appendingPathComponent(path)
-        return source.deletingLastPathComponent()
-            .appendingPathComponent("__Snapshots__")
-            .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
-            .path
     }
 
     private func viewController(liquidGlass: Bool) -> UIViewController {
