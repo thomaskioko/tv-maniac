@@ -1,4 +1,4 @@
-# `:features:widget:ui`
+# `:features:widget:implementation`
 
 ## Module dependency graph
 
@@ -59,7 +59,7 @@ graph TB
   end
   subgraph :features:widget
     direction TB
-    :features:widget:ui[ui]:::android-library
+    :features:widget:implementation[implementation]:::android-library
   end
   subgraph :i18n
     direction TB
@@ -85,15 +85,15 @@ graph TB
   :domain:widget --> :data:datastore:api
   :domain:widget --> :data:subscription:api
   :domain:widget --> :data:upnext:api
-  :features:widget:ui -.-> :android-designsystem
-  :features:widget:ui --> :core:base
-  :features:widget:ui --> :core:deeplink:api
-  :features:widget:ui --> :core:logger:api
-  :features:widget:ui -.-> :core:test-tags
-  :features:widget:ui --> :data:datastore:api
-  :features:widget:ui -.-> :domain:theme
-  :features:widget:ui --> :domain:widget
-  :features:widget:ui -.-> :i18n:generator
+  :features:widget:implementation -.-> :android-designsystem
+  :features:widget:implementation --> :core:base
+  :features:widget:implementation --> :core:deeplink:api
+  :features:widget:implementation --> :core:logger:api
+  :features:widget:implementation -.-> :core:test-tags
+  :features:widget:implementation --> :data:datastore:api
+  :features:widget:implementation -.-> :domain:theme
+  :features:widget:implementation --> :domain:widget
+  :features:widget:implementation -.-> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

@@ -114,7 +114,7 @@ include(
     ":features:statistics:ui",
     ":features:trailers:presenter",
     ":features:trailers:ui",
-    ":features:widget:ui",
+    ":features:widget:implementation",
     ":api:simkl:api",
     ":api:simkl:implementation",
     ":api:simkl:testing",
