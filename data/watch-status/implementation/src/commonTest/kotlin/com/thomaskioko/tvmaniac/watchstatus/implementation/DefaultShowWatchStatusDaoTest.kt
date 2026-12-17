@@ -109,7 +109,7 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should count a followed show with no status as watchlist`() = runTest {
+    fun `should count a followed show with nothing watched as watchlist`() = runTest {
         follow(showId)
 
         dao.observeStatusCounts().test {
@@ -141,6 +141,16 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out a followed show the user is unfollowing`() = runTest {
+        follow(showId, pendingAction = "DELETE")
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe emptyMap()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should leave out a watchlist status given the show is no longer followed`() = runTest {
         dao.upsert(showId, WatchStatus.WATCHLIST, null, null)
 
@@ -161,7 +171,7 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should count a followed show once given it is part way through`() = runTest {
+    fun `should count a followed show once given it already has a watch status`() = runTest {
         follow(showId)
         dao.upsert(showId, WatchStatus.WATCHING, null, null)
 

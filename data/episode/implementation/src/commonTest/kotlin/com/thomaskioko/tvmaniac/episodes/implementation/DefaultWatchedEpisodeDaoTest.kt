@@ -26,6 +26,7 @@ import com.thomaskioko.tvmaniac.episodes.implementation.MockData.TEST_SHOW_OVERV
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -1193,6 +1194,80 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should return every watch oldest first given watches were written out of order`() = runTest {
+        setShowRuntime(30L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = LocalDate(2026, 8, 3).toEpochMillis())
+        markWatchedRow(episodeNumber = 2L, watchedAt = LocalDate(2024, 3, 9).toEpochMillis())
+        markWatchedRow(episodeNumber = 3L, watchedAt = LocalDate(2026, 1, 5).toEpochMillis())
+
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem() shouldBe listOf(
+                WatchedEpisodeRuntime(watchedAt = LocalDate(2024, 3, 9).toEpochMillis(), runtimeMinutes = 30L),
+                WatchedEpisodeRuntime(watchedAt = LocalDate(2026, 1, 5).toEpochMillis(), runtimeMinutes = 30L),
+                WatchedEpisodeRuntime(watchedAt = LocalDate(2026, 8, 3).toEpochMillis(), runtimeMinutes = 30L),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit empty lists given nothing has been watched`() = runTest {
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem() shouldBe emptyList()
+            cancelAndIgnoreRemainingEvents()
+        }
+        watchedEpisodeDao.observeMostWatchedShows(limit = 10).test {
+            awaitItem() shouldBe emptyList()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should return every watched show given two shows share a genre`() = runTest {
+        addShow(OTHER_SHOW_TMDB_ID, year = "2019-05-05", genres = listOf("Drama", "Comedy"))
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW, showId = showIdForTraktId(OTHER_SHOW_TMDB_ID))
+
+        watchedEpisodeDao.observeWatchedShowComposition().test {
+            awaitItem() shouldContainExactlyInAnyOrder listOf(
+                WatchedShowComposition(year = "2023-01-01", genres = listOf("Drama", "Action")),
+                WatchedShowComposition(year = "2019-05-05", genres = listOf("Drama", "Comedy")),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should return no genres given a watched show has none`() = runTest {
+        addShowWithoutGenres(OTHER_SHOW_TMDB_ID)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW, showId = showIdForTraktId(OTHER_SHOW_TMDB_ID))
+
+        watchedEpisodeDao.observeWatchedShowComposition().test {
+            awaitItem() shouldContainExactlyInAnyOrder listOf(
+                WatchedShowComposition(year = "2023-01-01", genres = listOf("Drama", "Action")),
+                WatchedShowComposition(year = "2020-01-01", genres = null),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should return no release year given a watched show has none`() = runTest {
+        addShow(OTHER_SHOW_TMDB_ID, year = null, genres = listOf("Comedy"))
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW, showId = showIdForTraktId(OTHER_SHOW_TMDB_ID))
+
+        watchedEpisodeDao.observeWatchedShowComposition().test {
+            awaitItem() shouldContainExactlyInAnyOrder listOf(
+                WatchedShowComposition(year = "2023-01-01", genres = listOf("Drama", "Action")),
+                WatchedShowComposition(year = null, genres = listOf("Comedy")),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun setShowRuntime(runtime: Long) {
         database.tvShowQueries.updateRuntime(runtime = runtime, tmdbId = Id<TmdbId>(TEST_SHOW_ID))
     }
@@ -1306,15 +1381,19 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     private fun addShowWithoutGenres(tmdbId: Long) {
+        addShow(tmdbId, year = "2020-01-01", genres = null)
+    }
+
+    private fun addShow(tmdbId: Long, year: String?, genres: List<String>?) {
         database.tvShowQueries.upsert(
             tmdb_id = Id(tmdbId),
             name = "show-$tmdbId",
             overview = "overview",
             language = "en",
-            year = "2020-01-01",
+            year = year,
             ratings = 5.0,
             vote_count = 10,
-            genres = null,
+            genres = genres,
             status = "Returning Series",
             episode_numbers = null,
             season_numbers = null,
