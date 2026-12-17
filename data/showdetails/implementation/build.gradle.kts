@@ -33,8 +33,8 @@ kotlin {
                 implementation(projects.core.util.testing)
                 implementation(projects.data.database.testing)
                 implementation(projects.data.requestManager.testing)
-                implementation(projects.data.seasons.implementation)
-                implementation(projects.data.shows.implementation)
+                implementation(projects.data.seasons.testing)
+                implementation(projects.data.shows.testing)
             }
         }
     }
