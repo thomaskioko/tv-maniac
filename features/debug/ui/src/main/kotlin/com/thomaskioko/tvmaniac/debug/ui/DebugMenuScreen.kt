@@ -63,6 +63,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.debug.presenter.BackClicked
+import com.thomaskioko.tvmaniac.debug.presenter.DebugAccountType
 import com.thomaskioko.tvmaniac.debug.presenter.DebugActions
 import com.thomaskioko.tvmaniac.debug.presenter.DebugItem
 import com.thomaskioko.tvmaniac.debug.presenter.DebugItemIcon
@@ -79,7 +80,6 @@ import com.thomaskioko.tvmaniac.i18n.label_debug_account_type_premium
 import com.thomaskioko.tvmaniac.i18n.label_debug_account_type_title
 import com.thomaskioko.tvmaniac.i18n.label_ok
 import com.thomaskioko.tvmaniac.i18n.resolve
-import com.thomaskioko.tvmaniac.subscription.api.AccountType
 import com.thomaskioko.tvmaniac.testtags.debug.DebugTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 
@@ -252,8 +252,8 @@ private fun DebugMenuItem(
 @Composable
 internal fun AccountTypeDialog(
     isVisible: Boolean,
-    current: AccountType,
-    onOverrideSelected: (AccountType) -> Unit,
+    current: DebugAccountType,
+    onOverrideSelected: (DebugAccountType) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -283,15 +283,15 @@ internal fun AccountTypeDialog(
                     )
                     AccountTypeOption(
                         label = MR.strings.label_debug_account_type_premium.resolve(context),
-                        selected = current == AccountType.Premium,
-                        onClick = { onOverrideSelected(AccountType.Premium) },
-                        modifier = Modifier.testTag(DebugTestTags.accountTypeOption(AccountType.Premium.name)),
+                        selected = current == DebugAccountType.Premium,
+                        onClick = { onOverrideSelected(DebugAccountType.Premium) },
+                        modifier = Modifier.testTag(DebugTestTags.accountTypeOption(DebugAccountType.Premium.name)),
                     )
                     AccountTypeOption(
                         label = MR.strings.label_debug_account_type_free.resolve(context),
-                        selected = current == AccountType.Free,
-                        onClick = { onOverrideSelected(AccountType.Free) },
-                        modifier = Modifier.testTag(DebugTestTags.accountTypeOption(AccountType.Free.name)),
+                        selected = current == DebugAccountType.Free,
+                        onClick = { onOverrideSelected(DebugAccountType.Free) },
+                        modifier = Modifier.testTag(DebugTestTags.accountTypeOption(DebugAccountType.Free.name)),
                     )
                 }
             },
@@ -370,7 +370,7 @@ private fun DebugMenuScreenPreview(
 private fun AccountTypeDialogPreview() {
     AccountTypeDialog(
         isVisible = true,
-        current = AccountType.Premium,
+        current = DebugAccountType.Premium,
         onOverrideSelected = {},
         onDismiss = {},
     )

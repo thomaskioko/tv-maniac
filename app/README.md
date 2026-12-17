@@ -1395,7 +1395,6 @@ graph TB
   :features:debug:ui --> :core:base
   :features:debug:ui -.-> :core:test-tags
   :features:debug:ui -.-> :core:view
-  :features:debug:ui -.-> :data:subscription:api
   :features:debug:ui --> :features:debug:presenter
   :features:debug:ui -.-> :i18n:generator
   :features:debug:ui --> :navigation:api

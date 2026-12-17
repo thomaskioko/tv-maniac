@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.debug.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.thomaskioko.tvmaniac.debug.presenter.DebugAccountType
 import com.thomaskioko.tvmaniac.debug.presenter.DebugItem
 import com.thomaskioko.tvmaniac.debug.presenter.DebugItemIcon
 import com.thomaskioko.tvmaniac.debug.presenter.DebugItemRole
@@ -12,7 +13,6 @@ import com.thomaskioko.tvmaniac.debug.presenter.TriggerDelayedDebugNotification
 import com.thomaskioko.tvmaniac.debug.presenter.TriggerLibrarySync
 import com.thomaskioko.tvmaniac.debug.presenter.TriggerTestCrash
 import com.thomaskioko.tvmaniac.debug.presenter.TriggerUpNextSync
-import com.thomaskioko.tvmaniac.subscription.api.AccountType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -25,13 +25,13 @@ internal class DebugStatePreviewParameterProvider : PreviewParameterProvider<Deb
         )
 }
 
-private fun accountTypeSubtitle(override: AccountType): String = when (override) {
-    AccountType.Premium -> "Premium"
-    AccountType.Free -> "Free"
-    AccountType.None -> "Update account type"
+private fun accountTypeSubtitle(override: DebugAccountType): String = when (override) {
+    DebugAccountType.Premium -> "Premium"
+    DebugAccountType.Free -> "Free"
+    DebugAccountType.None -> "Update account type"
 }
 
-private fun previewItems(accountType: AccountType): ImmutableList<DebugItem> = listOf(
+private fun previewItems(accountType: DebugAccountType): ImmutableList<DebugItem> = listOf(
     DebugItem(
         id = "account_type",
         icon = DebugItemIcon.Account,
@@ -98,13 +98,13 @@ private fun previewItems(accountType: AccountType): ImmutableList<DebugItem> = l
     ),
 ).toImmutableList()
 
-private fun debugState(accountType: AccountType): DebugState = DebugState(
+private fun debugState(accountType: DebugAccountType): DebugState = DebugState(
     title = "Debug Menu",
     items = previewItems(accountType),
     isLoggedIn = true,
     accountType = accountType,
 )
 
-internal val defaultDebugState: DebugState = debugState(AccountType.None)
-internal val accountTypePremiumState: DebugState = debugState(AccountType.Premium)
-internal val accountTypeFreeState: DebugState = debugState(AccountType.Free)
+internal val defaultDebugState: DebugState = debugState(DebugAccountType.None)
+internal val accountTypePremiumState: DebugState = debugState(DebugAccountType.Premium)
+internal val accountTypeFreeState: DebugState = debugState(DebugAccountType.Free)

@@ -26,7 +26,6 @@ dependencies {
     implementation(projects.androidDesignsystem)
     implementation(projects.core.testTags)
     implementation(projects.core.view)
-    implementation(projects.data.subscription.api)
     implementation(projects.i18n.generator)
     implementation(libs.androidx.compose.material3)
 

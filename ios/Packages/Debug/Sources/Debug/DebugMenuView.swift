@@ -35,7 +35,7 @@ public struct DebugMenuView: View {
 private let accountTypeItemId = "account_type"
 
 private extension DebugItem {
-    func toMenuItem(presenter: DebugPresenter, accountType: AccountType) -> DebugMenuItem {
+    func toMenuItem(presenter: DebugPresenter, accountType: DebugAccountType) -> DebugMenuItem {
         if id == accountTypeItemId {
             return DebugMenuItem(
                 id: id,
@@ -45,8 +45,8 @@ private extension DebugItem {
                 subtitle: subtitle,
                 isLoading: isLoading,
                 isEnabled: true,
-                menuOptions: AccountType.entries
-                    .filter { $0 != AccountType.none }
+                menuOptions: DebugAccountType.entries
+                    .filter { $0 != DebugAccountType.none }
                     .map { type in
                         DebugMenuOption(
                             id: type.name,
@@ -95,9 +95,9 @@ private extension DebugItemIcon {
     }
 }
 
-private extension AccountType {
+private extension DebugAccountType {
     var label: String {
-        if self == AccountType.premium {
+        if self == DebugAccountType.premium {
             return String(\.label_debug_account_type_premium)
         }
         return String(\.label_debug_account_type_free)
