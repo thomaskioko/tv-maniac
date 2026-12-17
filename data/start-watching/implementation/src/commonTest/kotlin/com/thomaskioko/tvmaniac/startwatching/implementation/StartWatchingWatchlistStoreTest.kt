@@ -161,6 +161,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         val followedCount = followedShowsDao.entries().size
         followedCount shouldBe 1
         followedShowsDao.entries().map { it.showId } shouldBe listOf(TMDB_ID)
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -223,6 +224,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
 
         var followedCount = followedShowsDao.entries().size
         followedCount shouldBe 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
 
         source.setPlanToWatch(emptyList())
         fakeRequestManager.requestValid = false
@@ -366,6 +368,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     private fun planToWatchShow() = RemotePlanToWatchShow(

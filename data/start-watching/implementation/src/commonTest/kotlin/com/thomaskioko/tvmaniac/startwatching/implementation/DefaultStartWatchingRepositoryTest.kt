@@ -125,6 +125,7 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
         repository.syncWatchlist(forceRefresh = true)
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     private suspend fun TestScope.followAndUnfollowDuringPull(forceRefresh: Boolean) {
