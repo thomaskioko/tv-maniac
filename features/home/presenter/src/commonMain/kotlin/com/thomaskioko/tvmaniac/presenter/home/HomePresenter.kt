@@ -12,7 +12,6 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.domain.user.ObserveUserProfileInteractor
 import com.thomaskioko.tvmaniac.home.nav.scope.HomeScope
-import com.thomaskioko.tvmaniac.library.nav.LibraryRoot
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.BaseRoute
 import com.thomaskioko.tvmaniac.navigation.MultiStackHostState
@@ -98,10 +97,6 @@ public class HomePresenter internal constructor(
 
     public fun onProgressClicked() {
         onTabClicked(ProgressRoot)
-    }
-
-    public fun onLibraryClicked() {
-        onTabClicked(LibraryRoot)
     }
 
     public fun onMyShowsClicked() {

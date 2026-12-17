@@ -3,7 +3,7 @@ package com.thomaskioko.tvmaniac.navigation
 /**
  * Marks a top-level destination that anchors its own back stack.
  *
- * Bottom-tab roots (Discover, Library, Profile, Progress) implement [NavRoot]. Each registered
+ * Bottom-tab roots (Discover, My Shows, Profile, Progress) implement [NavRoot]. Each registered
  * root contributes one [NavRootBinding] for polymorphic serialization, plus its own instance into
  * `Set<NavRoot>` so [Navigator] can build the back stack map for each root at instantiation.
  *

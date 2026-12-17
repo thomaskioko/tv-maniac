@@ -59,7 +59,7 @@ public class TrendingShowsPresenter(
             is ShowClicked -> navigator.navigateTo(
                 ShowDetailsRoute(ShowDetailsParam(action.traktId)),
             )
-            is OpenLibrary -> navigator.switchBackStack(LibraryRoot)
+            is OpenMyShows -> navigator.switchBackStack(MyShowsRoot)
         }
     }
 }

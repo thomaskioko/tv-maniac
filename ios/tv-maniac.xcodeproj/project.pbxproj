@@ -19,7 +19,6 @@
 		D6FE7594303E257900F89B66 /* Widgets in Frameworks */ = {isa = PBXBuildFile; productRef = D6FE7593303E257900F89B66 /* Widgets */; };
 		D6FEA700000000000001AA01 /* MyShows in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA01 /* MyShows */; };
 		D6FEA700000000000001AA02 /* Search in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA02 /* Search */; };
-		D6FEA700000000000001AA03 /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA03 /* Library */; };
 		D6FEA700000000000001AA04 /* Progress in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA04 /* Progress */; };
 		D6FEA700000000000001AA05 /* Discover in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA05 /* Discover */; };
 		D6FEA700000000000001AA06 /* Profile in Frameworks */ = {isa = PBXBuildFile; productRef = D6FEA700000000000002AA06 /* Profile */; };
@@ -116,7 +115,6 @@
 				D60D952B2CDBE1160039884B /* TvManiacKit in Frameworks */,
 				D6FEA700000000000001AA01 /* MyShows in Frameworks */,
 				D6FEA700000000000001AA02 /* Search in Frameworks */,
-				D6FEA700000000000001AA03 /* Library in Frameworks */,
 				D6FEA700000000000001AA04 /* Progress in Frameworks */,
 				D6FEA700000000000001AA05 /* Discover in Frameworks */,
 				D6FEA700000000000001AA06 /* Profile in Frameworks */,
@@ -229,7 +227,6 @@
 				D60F8D262EC8060C00916042 /* TraktAuthKit */,
 				D6FEA700000000000002AA01 /* MyShows */,
 				D6FEA700000000000002AA02 /* Search */,
-				D6FEA700000000000002AA03 /* Library */,
 				D6FEA700000000000002AA04 /* Progress */,
 				D6FEA700000000000002AA05 /* Discover */,
 				D6FEA700000000000002AA06 /* Profile */,
@@ -883,10 +880,6 @@
 		D6FEA700000000000002AA02 /* Search */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Search;
-		};
-		D6FEA700000000000002AA03 /* Library */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Library;
 		};
 		D6FEA700000000000002AA04 /* Progress */ = {
 			isa = XCSwiftPackageProductDependency;

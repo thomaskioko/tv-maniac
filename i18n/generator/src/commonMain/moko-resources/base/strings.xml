@@ -386,12 +386,8 @@
 
     <string name="label_up_to_date">All caught up</string>
 
-    <string name="label_library_title">Library</string>
-    <string name="label_library_filter_title">Filter</string>
     <string name="label_library_sort_title">Sort &amp; Filter</string>
     <string name="label_library_sort_by">SORT BY</string>
-    <string name="label_library_sort_rank_asc">Rank ↑</string>
-    <string name="label_library_sort_rank_desc">Rank ↓</string>
     <string name="label_library_sort_added_desc">Added ↓</string>
     <string name="label_library_sort_added_asc">Added ↑</string>
     <string name="label_library_sort_released_desc">Released ↓</string>
@@ -399,12 +395,8 @@
     <string name="label_library_sort_title_asc">Title ↑</string>
     <string name="label_library_sort_title_desc">Title ↓</string>
     <string name="label_library_filter_followed_only">Followed Only</string>
-    <string name="label_library_filter_genres">GENRES</string>
-    <string name="label_library_filter_status">STATUS</string>
     <string name="label_library_filter_show_more">Show more</string>
     <string name="label_library_filter_show_less">Show less</string>
-    <string name="label_library_filter_clear">Clear</string>
-    <string name="label_library_filter_apply">Filter</string>
     <string name="label_library_status_returning">Returning</string>
     <string name="label_library_status_planned">Planned</string>
     <string name="label_library_status_in_production">In Production</string>
