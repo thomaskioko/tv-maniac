@@ -8,7 +8,10 @@ extension XCUIApplication {
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] = scenario
-        app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory
+        app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory(
+            sourceFile: "\(#filePath)",
+            environment: ProcessInfo.processInfo.environment
+        )
         app.launchEnvironment["TVMANIAC_CLEAR_STATE"] = "1"
         app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
@@ -17,10 +20,10 @@ extension XCUIApplication {
         return app
     }
 
-    private static var fixtureDirectory: String {
-        let runfiles = ProcessInfo.processInfo.environment["TEST_SRCDIR"]
+    static func fixtureDirectory(sourceFile: String, environment: [String: String]) -> String {
+        let runfiles = environment["TEST_SRCDIR"]
             .map { URL(fileURLWithPath: $0).appendingPathComponent("_main", isDirectory: true) }
-        return URL(fileURLWithPath: "\(#filePath)", relativeTo: runfiles).absoluteURL
+        return URL(fileURLWithPath: sourceFile, relativeTo: runfiles).absoluteURL
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
