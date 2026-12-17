@@ -52,6 +52,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileRecentItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileShowItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileState
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileStats
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.SectionState
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
@@ -153,7 +154,7 @@ internal class ProfilePresenterTest {
             val loadedState = awaitItem()
             loadedState.userProfile shouldBe createExpectedProfileInfo(testProfile)
             loadedState.authenticated shouldBe true
-            loadedState.activeProvider shouldBe SyncProviderSource.TRAKT
+            loadedState.activeProvider shouldBe ProfileSyncProvider.TRAKT
             loadedState.isLoading shouldBe false
         }
     }
@@ -168,7 +169,7 @@ internal class ProfilePresenterTest {
             state.authenticated shouldBe false
             state.showLoading shouldBe false
 
-            presenter.dispatch(ProfileAction.LoginClicked(SyncProviderSource.TRAKT))
+            presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.TRAKT))
 
             var loading = awaitItem()
             while (!loading.showLoading) {
@@ -524,7 +525,7 @@ internal class ProfilePresenterTest {
         authManager.setOnLaunchWebView { traktLaunches += 1 }
         simklAuthManager.setOnLaunchWebView { simklLaunches += 1 }
 
-        presenter.dispatch(ProfileAction.LoginClicked(SyncProviderSource.SIMKL))
+        presenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.SIMKL))
         advanceUntilIdle()
 
         simklLaunches shouldBe 1
@@ -535,7 +536,7 @@ internal class ProfilePresenterTest {
     fun `should expose only the trakt option given the simkl flag is off`() = runTest {
         presenter.state.test {
             runCurrent()
-            expectMostRecentItem().authProviders.map { it.provider } shouldBe listOf(SyncProviderSource.TRAKT)
+            expectMostRecentItem().authProviders.map { it.provider } shouldBe listOf(ProfileSyncProvider.TRAKT)
         }
     }
 
@@ -546,7 +547,7 @@ internal class ProfilePresenterTest {
         presenter.state.test {
             runCurrent()
             expectMostRecentItem().authProviders.map { it.provider } shouldBe
-                listOf(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL)
+                listOf(ProfileSyncProvider.TRAKT, ProfileSyncProvider.SIMKL)
         }
     }
 

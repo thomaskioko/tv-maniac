@@ -1,8 +1,7 @@
 package com.thomaskioko.tvmaniac.profile.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileInfo
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileListItem
@@ -10,6 +9,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileRecentItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileShowItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileState
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileStats
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.SectionState
 import kotlinx.collections.immutable.persistentListOf
 
@@ -62,8 +62,8 @@ internal val unauthenticatedState = ProfileState(
     authenticated = false,
     labels = sampleProfileLabels,
     authProviders = persistentListOf(
-        AuthProviderOption(provider = SyncProviderSource.TRAKT, label = "Continue with Trakt"),
-        AuthProviderOption(provider = SyncProviderSource.SIMKL, label = "Continue with Simkl"),
+        ProfileAuthProvider(provider = ProfileSyncProvider.TRAKT, label = "Continue with Trakt"),
+        ProfileAuthProvider(provider = ProfileSyncProvider.SIMKL, label = "Continue with Simkl"),
     ),
 )
 

@@ -135,7 +135,7 @@ private extension ProfileState {
     }
 
     private var swiftAuthProviders: [SwiftAuthProvider] {
-        authProviders.compactMap { $0 as? AuthProviderOption }.map { option in
+        authProviders.compactMap { $0 as? ProfileAuthProvider }.map { option in
             SwiftAuthProvider(
                 id: option.provider.name,
                 label: option.label,

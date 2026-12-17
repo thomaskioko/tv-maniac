@@ -1,9 +1,9 @@
 package com.thomaskioko.tvmaniac.profile.presenter
 
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 
 public sealed interface ProfileAction {
-    public data class LoginClicked(val provider: SyncProviderSource) : ProfileAction
+    public data class LoginClicked(val provider: ProfileSyncProvider) : ProfileAction
 
     public data object SettingsClicked : ProfileAction
 

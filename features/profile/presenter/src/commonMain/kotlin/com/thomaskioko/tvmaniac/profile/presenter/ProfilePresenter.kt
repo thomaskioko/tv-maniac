@@ -53,6 +53,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.SettingsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ShowClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.StatisticsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ViewListsClicked
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileInfo
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileListItem
@@ -189,7 +190,7 @@ public class ProfilePresenter internal constructor(
             isAuthenticating = isAuthenticating,
             errorMessage = errorMessage,
             authenticated = isConnected,
-            activeProvider = activeProvider,
+            activeProvider = activeProvider?.toProfileSyncProvider(),
             authProviders = authProviderOptions(simklEnabled),
             userLists = sections.userLists,
             inProgress = sections.inProgress,
@@ -213,7 +214,7 @@ public class ProfilePresenter internal constructor(
             is LoginClicked -> {
                 _isAuthenticating.value = true
                 coroutineScope.launch {
-                    authManagers[action.provider]?.launchWebView()
+                    authManagers[action.provider.toSyncProviderSource()]?.launchWebView()
                 }
             }
             SettingsClicked -> navigator.navigateTo(SettingsRoute)
@@ -319,11 +320,11 @@ public class ProfilePresenter internal constructor(
         emit(SectionState.Error(UiMessage(errorToStringMapper.mapError(error))))
     }
 
-    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<AuthProviderOption> =
+    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<ProfileAuthProvider> =
         buildList {
             add(providerOption(SyncProviderSource.TRAKT))
             if (simklEnabled) add(providerOption(SyncProviderSource.SIMKL))
-        }.toImmutableList()
+        }.map { it.toProfileAuthProvider() }.toImmutableList()
 
     private fun providerOption(provider: SyncProviderSource): AuthProviderOption = AuthProviderOption(
         provider = provider,

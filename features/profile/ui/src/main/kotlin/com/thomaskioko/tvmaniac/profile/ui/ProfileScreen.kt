@@ -43,8 +43,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.compose.components.AvatarComponent
 import com.thomaskioko.tvmaniac.compose.components.OutlinedVerticalIconButton
 import com.thomaskioko.tvmaniac.compose.components.PosterCard
@@ -65,12 +63,14 @@ import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.LoginClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.MessageShown
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.SettingsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfilePresenter
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileInfo
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileListItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileRecentItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileShowItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileState
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.SectionState
 import com.thomaskioko.tvmaniac.profile.ui.components.FavoritesSection
 import com.thomaskioko.tvmaniac.profile.ui.components.ProfileLoadingSkeleton
@@ -202,8 +202,8 @@ private fun ProfileContent(
     completed: SectionState<ProfileShowItem>,
     recentlyWatched: SectionState<ProfileRecentItem>,
     favorites: SectionState<ProfileShowItem>,
-    authProviders: ImmutableList<AuthProviderOption>,
-    onProviderClick: (SyncProviderSource) -> Unit,
+    authProviders: ImmutableList<ProfileAuthProvider>,
+    onProviderClick: (ProfileSyncProvider) -> Unit,
     onViewLists: () -> Unit,
     onViewStatistics: () -> Unit,
     onListClick: (Long, String) -> Unit,

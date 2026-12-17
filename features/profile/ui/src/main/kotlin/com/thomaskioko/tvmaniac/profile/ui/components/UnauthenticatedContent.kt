@@ -27,15 +27,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.android.designsystem.R
 import com.thomaskioko.tvmaniac.compose.components.ProviderButton
 import com.thomaskioko.tvmaniac.compose.components.ProviderSignInCard
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.ui.sampleProfileLabels
 import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
 import kotlinx.collections.immutable.ImmutableList
@@ -44,8 +44,8 @@ import kotlinx.collections.immutable.persistentListOf
 @Composable
 internal fun UnauthenticatedContent(
     labels: ProfileLabels,
-    authProviders: ImmutableList<AuthProviderOption>,
-    onProviderClick: (SyncProviderSource) -> Unit,
+    authProviders: ImmutableList<ProfileAuthProvider>,
+    onProviderClick: (ProfileSyncProvider) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -106,7 +106,7 @@ internal fun UnauthenticatedContent(
                     text = option.label,
                     logo = providerLogo(option.provider),
                     onClick = { onProviderClick(option.provider) },
-                    modifier = if (option.provider == SyncProviderSource.TRAKT) {
+                    modifier = if (option.provider == ProfileSyncProvider.TRAKT) {
                         Modifier.testTag(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
                     } else {
                         Modifier
@@ -118,9 +118,9 @@ internal fun UnauthenticatedContent(
 }
 
 @DrawableRes
-private fun providerLogo(provider: SyncProviderSource): Int = when (provider) {
-    SyncProviderSource.TRAKT -> R.drawable.ic_trakt_mono
-    SyncProviderSource.SIMKL -> R.drawable.ic_simkl_mono
+private fun providerLogo(provider: ProfileSyncProvider): Int = when (provider) {
+    ProfileSyncProvider.TRAKT -> R.drawable.ic_trakt_mono
+    ProfileSyncProvider.SIMKL -> R.drawable.ic_simkl_mono
 }
 
 @Composable
@@ -167,8 +167,8 @@ private fun UnauthenticatedContentPreview() {
     UnauthenticatedContent(
         labels = sampleProfileLabels,
         authProviders = persistentListOf(
-            AuthProviderOption(SyncProviderSource.TRAKT, "Continue with Trakt"),
-            AuthProviderOption(SyncProviderSource.SIMKL, "Continue with Simkl"),
+            ProfileAuthProvider(ProfileSyncProvider.TRAKT, "Continue with Trakt"),
+            ProfileAuthProvider(ProfileSyncProvider.SIMKL, "Continue with Simkl"),
         ),
         onProviderClick = {},
         contentPadding = PaddingValues(),
