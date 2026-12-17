@@ -1614,7 +1614,6 @@ graph TB
   :features:profile:ui --> :core:base
   :features:profile:ui -.-> :core:test-tags
   :features:profile:ui -.-> :core:view
-  :features:profile:ui -.-> :data:account-manager:api
   :features:profile:ui -.-> :features:home:nav
   :features:profile:ui --> :features:profile:presenter
   :features:profile:ui -.-> :i18n:generator

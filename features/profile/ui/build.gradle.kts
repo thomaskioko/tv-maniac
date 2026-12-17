@@ -24,7 +24,6 @@ dependencies {
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
     implementation(libs.androidx.annotation)
-    implementation(projects.data.accountManager.api)
     implementation(projects.androidDesignsystem)
     implementation(projects.features.home.nav)
     implementation(projects.core.testTags)
