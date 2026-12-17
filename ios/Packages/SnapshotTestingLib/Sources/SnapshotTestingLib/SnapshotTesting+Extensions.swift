@@ -38,13 +38,14 @@ public extension Snapshotting where Value == UIViewController, Format == UIImage
 
     static func settledImage(
         layout: SwiftUISnapshotLayout,
-        traits: UITraitCollection
+        traits: UITraitCollection,
+        makeViewController: @escaping () -> UIViewController
     ) -> Snapshotting<UIViewController, UIImage> {
         let config = layout.imageConfig(traits: traits)
 
         return Snapshotting<UIImage, UIImage>
             .image(scale: traits.displayScale)
-            .pullback { captureSettledImage(of: $0, config: config, traits: traits) }
+            .pullback { _ in captureSettledImage(of: makeViewController, config: config, traits: traits) }
     }
 }
 
@@ -87,11 +88,11 @@ private let maximumSettleSeconds = 5.0
 
 private var systemSearchFieldIsWarm = false
 
-private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIViewController, layout: SwiftUISnapshotLayout) {
+private func warmUpSystemSearchField(with viewController: @escaping () -> UIViewController, layout: SwiftUISnapshotLayout) {
     guard !systemSearchFieldIsWarm else { return }
     systemSearchFieldIsWarm = true
     let traits = UITraitCollection(userInterfaceStyle: .light)
-    _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
+    _ = captureSettledImage(of: viewController, config: layout.imageConfig(traits: traits), traits: traits)
 }
 
 private func clearButtonProbe(_ root: UIView, window: UIWindow) -> String {
@@ -169,11 +170,11 @@ private func clearButtonsAreFullyDrawn(in root: UIView) -> Bool {
 
 private var clearAttempt = 0
 
-private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
+private func captureSettledImage(of makeViewController: () -> UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     var image = UIImage()
     for attempt in 1 ... 3 {
         clearAttempt = attempt
-        let (attemptImage, fullyDrawn) = captureSettledAttempt(of: viewController, config: config, traits: traits)
+        let (attemptImage, fullyDrawn) = captureSettledAttempt(of: makeViewController(), config: config, traits: traits)
         image = attemptImage
         if fullyDrawn {
             return image
@@ -261,12 +262,12 @@ public extension View {
         let strategy = { (style: UIUserInterfaceStyle) -> Snapshotting<UIViewController, UIImage> in
             let traits = UITraitCollection(userInterfaceStyle: style)
             return settlesSearchField
-                ? .settledImage(layout: layout, traits: traits)
+                ? .settledImage(layout: layout, traits: traits) { viewController(liquidGlass: liquidGlass) }
                 : .image(layout: layout, traits: traits)
         }
 
         if settlesSearchField {
-            warmUpSystemSearchField(with: viewController(liquidGlass: liquidGlass), layout: layout)
+            warmUpSystemSearchField(with: { viewController(liquidGlass: liquidGlass) }, layout: layout)
         }
 
         if styles.contains(.light) {
