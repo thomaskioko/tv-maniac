@@ -367,12 +367,6 @@ graph TB
     :features:home:presenter[presenter]:::multiplatform
     :features:home:ui[ui]:::android-library
   end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
-    :features:library:presenter[presenter]:::multiplatform
-    :features:library:ui[ui]:::android-library
-  end
   subgraph :features:lists
     direction TB
     :features:lists:nav[nav]:::multiplatform
@@ -678,9 +672,6 @@ graph TB
   :app -.-> :features:genre-shows:ui
   :app -.-> :features:home:nav
   :app -.-> :features:home:presenter
-  :app -.-> :features:library:nav
-  :app -.-> :features:library:presenter
-  :app -.-> :features:library:ui
   :app -.-> :features:lists:nav
   :app -.-> :features:lists:presenter
   :app -.-> :features:lists:ui
@@ -1494,7 +1485,6 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
@@ -1509,28 +1499,6 @@ graph TB
   :features:home:ui -.-> :i18n:generator
   :features:home:ui -.-> :navigation:api
   :features:home:ui -.-> :navigation:ui
-  :features:library:nav --> :navigation:api
-  :features:library:presenter --> :core:base
-  :features:library:presenter --> :core:logger:api
-  :features:library:presenter --> :core:view
-  :features:library:presenter --> :data:account-manager:api
-  :features:library:presenter --> :data:library:api
-  :features:library:presenter --> :data:subscription:api
-  :features:library:presenter --> :domain:library
-  :features:library:presenter -.-> :features:home:nav
-  :features:library:presenter --> :features:library:nav
-  :features:library:presenter -.-> :features:show-details:nav
-  :features:library:presenter --> :navigation:api
-  :features:library:ui -.-> :android-designsystem
-  :features:library:ui --> :core:base
-  :features:library:ui -.-> :core:test-tags
-  :features:library:ui -.-> :core:view
-  :features:library:ui -.-> :data:datastore:api
-  :features:library:ui -.-> :features:home:nav
-  :features:library:ui --> :features:library:presenter
-  :features:library:ui -.-> :i18n:generator
-  :features:library:ui --> :navigation:api
-  :features:library:ui --> :navigation:ui
   :features:lists:nav --> :navigation:api
   :features:lists:presenter --> :core:base
   :features:lists:presenter --> :core:logger:api

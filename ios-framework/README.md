@@ -363,11 +363,6 @@ graph TB
     :features:home:nav[nav]:::multiplatform
     :features:home:presenter[presenter]:::multiplatform
   end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
-    :features:library:presenter[presenter]:::multiplatform
-  end
   subgraph :features:lists
     direction TB
     :features:lists:nav[nav]:::multiplatform
@@ -1224,23 +1219,10 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
-  :features:library:nav --> :navigation:api
-  :features:library:presenter --> :core:base
-  :features:library:presenter --> :core:logger:api
-  :features:library:presenter --> :core:view
-  :features:library:presenter --> :data:account-manager:api
-  :features:library:presenter --> :data:library:api
-  :features:library:presenter --> :data:subscription:api
-  :features:library:presenter --> :domain:library
-  :features:library:presenter -.-> :features:home:nav
-  :features:library:presenter --> :features:library:nav
-  :features:library:presenter -.-> :features:show-details:nav
-  :features:library:presenter --> :navigation:api
   :features:lists:nav --> :navigation:api
   :features:lists:presenter --> :core:base
   :features:lists:presenter --> :core:logger:api
@@ -1636,8 +1618,6 @@ graph TB
   :ios-framework --> :features:genre-shows:presenter
   :ios-framework --> :features:home:nav
   :ios-framework --> :features:home:presenter
-  :ios-framework -.-> :features:library:nav
-  :ios-framework --> :features:library:presenter
   :ios-framework --> :features:lists:presenter
   :ios-framework --> :features:more-shows:presenter
   :ios-framework --> :features:my-shows:nav

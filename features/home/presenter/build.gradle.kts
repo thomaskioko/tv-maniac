@@ -23,7 +23,6 @@ kotlin {
                 api(projects.navigation.api)
 
                 implementation(projects.features.discover.nav)
-                implementation(projects.features.library.nav)
                 implementation(projects.features.profile.nav)
                 implementation(projects.features.progress.nav)
                 implementation(projects.features.myShows.nav)

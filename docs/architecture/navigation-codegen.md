@@ -117,7 +117,7 @@ public class DiscoverShowsPresenter(componentContext: ComponentContext) : Compon
 
 ### Tab pager page
 
-Bottom-bar tabs (Discover, Library, Progress, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
+Bottom-bar tabs (Discover, Progress, My Shows, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
 
 ```kotlin
 @Composable
