@@ -87,11 +87,11 @@ private let maximumSettleSeconds = 5.0
 
 private var systemSearchFieldIsWarm = false
 
-private func warmUpSystemSearchField(with viewController: UIViewController, layout: SwiftUISnapshotLayout) {
+private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIViewController, layout: SwiftUISnapshotLayout) {
     guard !systemSearchFieldIsWarm else { return }
     systemSearchFieldIsWarm = true
     let traits = UITraitCollection(userInterfaceStyle: .light)
-    _ = captureSettledImage(of: viewController, config: layout.imageConfig(traits: traits), traits: traits)
+    _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
 }
 
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
