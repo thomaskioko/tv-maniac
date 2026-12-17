@@ -1,7 +1,5 @@
 package com.thomaskioko.tvmaniac.debug.presenter
 
-import com.thomaskioko.tvmaniac.subscription.api.AccountType
-
 public sealed interface DebugActions
 
 public data object BackClicked : DebugActions
@@ -24,4 +22,4 @@ public data object TriggerNativeCrash : DebugActions
 
 public data object ReportTestError : DebugActions
 
-public data class SetAccountType(val accountType: AccountType) : DebugActions
+public data class SetAccountType(val accountType: DebugAccountType) : DebugActions

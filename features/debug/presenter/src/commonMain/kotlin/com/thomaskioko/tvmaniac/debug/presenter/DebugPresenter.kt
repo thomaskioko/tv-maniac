@@ -103,7 +103,7 @@ public class DebugPresenter internal constructor(
                 accountType = accountType,
             ),
             isLoggedIn = isLoggedIn,
-            accountType = accountType,
+            accountType = accountType.toDebugAccountType(),
             message = message,
         )
     }.stateIn(
@@ -139,7 +139,7 @@ public class DebugPresenter internal constructor(
             is DismissSnackbar -> coroutineScope.launch { uiMessageManager.clearMessage(action.messageId) }
             is SetAccountType -> coroutineScope.launch {
                 datastoreRepository.saveAccountType(
-                    action.accountType.takeUnless { it == AccountType.None }?.name,
+                    action.accountType.toAccountType().takeUnless { it == AccountType.None }?.name,
                 )
             }
         }

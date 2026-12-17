@@ -33,7 +33,6 @@ import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
-import com.thomaskioko.tvmaniac.subscription.api.AccountType
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
@@ -292,7 +291,7 @@ class DebugPresenterTest {
             val state = expectMostRecentItem()
             val row = state.items.first { it.id == "account_type" }
 
-            state.accountType shouldBe AccountType.None
+            state.accountType shouldBe DebugAccountType.None
             row.action shouldBe null
             row.title shouldBe localizer.getString(StringResourceKey.LabelDebugAccountTypeTitle)
             row.subtitle shouldBe localizer.getString(StringResourceKey.LabelDebugAccountTypeDescription)
@@ -304,12 +303,12 @@ class DebugPresenterTest {
         val presenter = createPresenter()
         advanceUntilIdle()
 
-        presenter.dispatch(SetAccountType(AccountType.Premium))
+        presenter.dispatch(SetAccountType(DebugAccountType.Premium))
         advanceUntilIdle()
 
         presenter.state.test {
             val state = expectMostRecentItem()
-            state.accountType shouldBe AccountType.Premium
+            state.accountType shouldBe DebugAccountType.Premium
             state.items.first { it.id == "account_type" }.subtitle shouldBe
                 localizer.getString(StringResourceKey.LabelDebugAccountTypePremium)
         }
@@ -323,13 +322,13 @@ class DebugPresenterTest {
         val presenter = createPresenter()
         advanceUntilIdle()
 
-        presenter.dispatch(SetAccountType(AccountType.Free))
+        presenter.dispatch(SetAccountType(DebugAccountType.Free))
         advanceUntilIdle()
-        presenter.dispatch(SetAccountType(AccountType.None))
+        presenter.dispatch(SetAccountType(DebugAccountType.None))
         advanceUntilIdle()
 
         presenter.state.test {
-            expectMostRecentItem().accountType shouldBe AccountType.None
+            expectMostRecentItem().accountType shouldBe DebugAccountType.None
         }
         datastoreRepository.observeAccountType().test {
             awaitItem() shouldBe null
