@@ -29,7 +29,6 @@ kotlin {
             dependencies {
                 implementation(libs.bundles.unittest)
                 implementation(libs.kotlinx.serialization.json)
-                implementation(projects.core.files.implementation)
                 implementation(projects.core.files.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.tasks.testing)
