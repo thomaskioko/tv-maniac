@@ -98,7 +98,7 @@ private func clearButtonProbe(_ root: UIView, window: UIWindow) -> String {
     var lines = ["window key=\(window.isKeyWindow) app=\(UIApplication.shared.applicationState.rawValue)"]
     func layerTree(_ layer: CALayer, depth: Int) {
         let pad = String(repeating: " ", count: depth * 2)
-        lines.append("\(pad)L \(type(of: layer)) o=\(layer.opacity) hidden=\(layer.isHidden) contents=\(layer.contents != nil) bg=\(layer.backgroundColor.map { String(describing: $0) } ?? "nil") filters=\(layer.filters?.count ?? 0) comp=\(String(describing: layer.compositingFilter)) anim=\(layer.animationKeys() ?? [])")
+        lines.append("\(pad)L \(type(of: layer)) o=\(layer.opacity) hidden=\(layer.isHidden) contents=\(layer.contents.map { String(describing: type(of: $0)) } ?? "nil") size=\(layer.bounds.size) scale=\(layer.contentsScale) bg=\(layer.backgroundColor.map { String(describing: $0) } ?? "nil") filters=\(layer.filters?.count ?? 0) comp=\(String(describing: layer.compositingFilter)) anim=\(layer.animationKeys() ?? [])")
         for sublayer in layer.sublayers ?? [] {
             layerTree(sublayer, depth: depth + 1)
         }
@@ -119,6 +119,25 @@ private func clearButtonProbe(_ root: UIView, window: UIWindow) -> String {
             for subview in field.subviews where String(describing: type(of: subview)).contains("Clear") {
                 viewTree(subview, depth: 1)
                 layerTree(subview.layer, depth: 1)
+                let size = subview.bounds.size
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let alone = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                    subview.layer.render(in: context.cgContext)
+                }
+                if let cg = alone.cgImage, let data = cg.dataProvider?.data as Data? {
+                    let alphaIndex = cg.alphaInfo == .premultipliedFirst || cg.alphaInfo == .first || cg.alphaInfo == .noneSkipFirst ? 0 : 3
+                    var total = 0
+                    var count = 0
+                    var peak = 0
+                    for offset in stride(from: alphaIndex, to: data.count, by: 4) {
+                        let value = Int(data[offset])
+                        total += value
+                        peak = max(peak, value)
+                        count += 1
+                    }
+                    lines.append("  ALONE alphaInfo=\(cg.alphaInfo.rawValue) meanAlpha=\(count > 0 ? total / count : -1) peakAlpha=\(peak)")
+                }
             }
         }
         for subview in view.subviews {
