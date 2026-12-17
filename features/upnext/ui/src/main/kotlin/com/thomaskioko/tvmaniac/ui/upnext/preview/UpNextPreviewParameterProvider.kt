@@ -1,9 +1,9 @@
 package com.thomaskioko.tvmaniac.ui.upnext.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -19,17 +19,17 @@ internal class UpNextStatePreviewParameterProvider : PreviewParameterProvider<Up
         ),
         UpNextState(
             isLoading = false,
-            sortOption = UpNextSortOption.LAST_WATCHED,
+            sortOption = UpNextSortOrder.LAST_WATCHED,
             episodes = previewEpisodes(),
         ),
         UpNextState(
             isLoading = false,
-            sortOption = UpNextSortOption.AIR_DATE,
+            sortOption = UpNextSortOrder.AIR_DATE,
             episodes = previewEpisodes(),
         ),
         UpNextState(
             isLoading = true,
-            sortOption = UpNextSortOption.LAST_WATCHED,
+            sortOption = UpNextSortOrder.LAST_WATCHED,
             episodes = previewEpisodes(),
         ),
     )
