@@ -333,7 +333,6 @@ graph TB
   :features:progress:ui --> :core:base
   :features:progress:ui -.-> :core:test-tags
   :features:progress:ui -.-> :core:view
-  :features:progress:ui -.-> :domain:continue-watching
   :features:progress:ui -.-> :features:calendar:presenter
   :features:progress:ui -.-> :features:calendar:ui
   :features:progress:ui -.-> :features:home:nav
@@ -378,7 +377,6 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
-  :features:upnext:ui -.-> :domain:continue-watching
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api

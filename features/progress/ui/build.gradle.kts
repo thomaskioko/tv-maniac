@@ -32,7 +32,6 @@ dependencies {
     implementation(projects.features.upnext.presenter)
     implementation(projects.i18n.generator)
     implementation(projects.core.view)
-    implementation(projects.domain.continueWatching)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
 

@@ -54,7 +54,6 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
 import com.thomaskioko.tvmaniac.compose.extensions.copy
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
@@ -74,6 +73,7 @@ import com.thomaskioko.tvmaniac.presentation.upnext.UpNextMessageShown
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextShowClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags.SCREEN_TEST_TAG
 import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextStatePreviewParameterProvider
@@ -326,8 +326,8 @@ private fun TopBarContent(
 
 @Composable
 private fun SortChipsRow(
-    currentSortOption: UpNextSortOption,
-    onSortOptionSelected: (UpNextSortOption) -> Unit,
+    currentSortOption: UpNextSortOrder,
+    onSortOptionSelected: (UpNextSortOrder) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -340,13 +340,13 @@ private fun SortChipsRow(
     ) {
         SelectableFilterChip(
             label = MR.strings.label_upnext_sort_last_watched.resolve(context),
-            isSelected = currentSortOption == UpNextSortOption.LAST_WATCHED,
-            onClick = { onSortOptionSelected(UpNextSortOption.LAST_WATCHED) },
+            isSelected = currentSortOption == UpNextSortOrder.LAST_WATCHED,
+            onClick = { onSortOptionSelected(UpNextSortOrder.LAST_WATCHED) },
         )
         SelectableFilterChip(
             label = MR.strings.label_upnext_sort_air_date.resolve(context),
-            isSelected = currentSortOption == UpNextSortOption.AIR_DATE,
-            onClick = { onSortOptionSelected(UpNextSortOption.AIR_DATE) },
+            isSelected = currentSortOption == UpNextSortOrder.AIR_DATE,
+            onClick = { onSortOptionSelected(UpNextSortOrder.AIR_DATE) },
         )
     }
 }

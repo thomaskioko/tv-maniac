@@ -15,7 +15,6 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.core.view.launchUpdating
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
@@ -26,6 +25,9 @@ import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
+import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOption
+import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOrder
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
@@ -43,6 +45,7 @@ import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -90,20 +94,25 @@ public class UpNextPresenter internal constructor(
     }
 
     public val state: StateFlow<UpNextState> = combine(
-        observeUpNextInteractor.flow,
+        observeUpNextInteractor.flow.map { result ->
+            UpNextContent(
+                sortOrder = result.sortOption.toUpNextSortOrder(),
+                episodes = result.episodes.map { it.toUiModel() }.toImmutableList(),
+            )
+        },
         uiMessageManager.message,
         refreshingState.observable,
         loadingState.observable,
         updatingEpisodeIdsState,
         syncObserver.isSyncing,
         episodeActionLoadingState.observable,
-    ) { result, message, isRefreshing, isLoading, updatingEpisodeIds, isSyncing, isUpdating ->
+    ) { content, message, isRefreshing, isLoading, updatingEpisodeIds, isSyncing, isUpdating ->
         UpNextState(
             isLoading = isLoading,
             isSyncing = isSyncing,
             isRefreshing = isRefreshing,
-            sortOption = result.sortOption,
-            episodes = result.episodes.map { it.toUiModel() }.toImmutableList(),
+            sortOption = content.sortOrder,
+            episodes = content.episodes,
             updatingEpisodeIds = updatingEpisodeIds,
             isUpdating = isUpdating,
             message = message,
@@ -206,9 +215,9 @@ public class UpNextPresenter internal constructor(
         }
     }
 
-    private fun changeSortOption(sortOption: UpNextSortOption) {
+    private fun changeSortOption(sortOrder: UpNextSortOrder) {
         coroutineScope.launch {
-            upNextRepository.saveUpNextSortOption(sortOption.name)
+            upNextRepository.saveUpNextSortOption(sortOrder.toUpNextSortOption().name)
         }
     }
 
@@ -239,6 +248,11 @@ public class UpNextPresenter internal constructor(
         }
     }
 }
+
+private data class UpNextContent(
+    val sortOrder: UpNextSortOrder,
+    val episodes: ImmutableList<UpNextEpisodeUiModel>,
+)
 
 private fun UpNextEpisode.toUiModel(): UpNextEpisodeUiModel {
     val season = seasonNumber.toString().padStart(2, '0')

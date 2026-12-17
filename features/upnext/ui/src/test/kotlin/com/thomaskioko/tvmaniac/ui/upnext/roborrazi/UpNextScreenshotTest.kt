@@ -3,9 +3,9 @@ package com.thomaskioko.tvmaniac.ui.upnext.roborrazi
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.ui.upnext.UpNextScreen
 import kotlinx.collections.immutable.persistentListOf
@@ -64,7 +64,7 @@ class UpNextScreenshotTest {
                 UpNextScreen(
                     state = UpNextState(
                         isLoading = false,
-                        sortOption = UpNextSortOption.LAST_WATCHED,
+                        sortOption = UpNextSortOrder.LAST_WATCHED,
                         episodes = sampleEpisodes(),
                     ),
                     onAction = {},
@@ -80,7 +80,7 @@ class UpNextScreenshotTest {
                 UpNextScreen(
                     state = UpNextState(
                         isLoading = false,
-                        sortOption = UpNextSortOption.AIR_DATE,
+                        sortOption = UpNextSortOrder.AIR_DATE,
                         episodes = sampleEpisodes(),
                     ),
                     onAction = {},
@@ -96,7 +96,7 @@ class UpNextScreenshotTest {
                 UpNextScreen(
                     state = UpNextState(
                         isLoading = true,
-                        sortOption = UpNextSortOption.LAST_WATCHED,
+                        sortOption = UpNextSortOrder.LAST_WATCHED,
                         episodes = sampleEpisodes(),
                     ),
                     onAction = {},
