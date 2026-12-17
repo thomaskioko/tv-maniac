@@ -125,6 +125,7 @@ class SnapshotWidgetPublisherTest {
         publisher.publish(listOf(show()), theme)
 
         val written = jsonFileManager.getFileContent(directory, SnapshotWidgetPublisher.SNAPSHOT_FILE_NAME, WidgetSnapshot::class)
+        written?.entries?.size shouldBe 1
         written?.entries?.single()?.posterFileName shouldBe null
     }
 
