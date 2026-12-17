@@ -297,6 +297,16 @@
                ReferencedContainer = "container:Packages/CoreKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "SnapshotTestingLibTests"
+               BuildableName = "SnapshotTestingLibTests"
+               BlueprintName = "SnapshotTestingLibTests"
+               ReferencedContainer = "container:Packages/SnapshotTestingLib">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

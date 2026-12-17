@@ -94,6 +94,17 @@ private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIV
     _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
 }
 
+func snapshotDirectory(sourceFile: String, environment: [String: String]) -> String? {
+    guard !sourceFile.hasPrefix("/"),
+          let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
+    else { return nil }
+    let source = URL(fileURLWithPath: root).appendingPathComponent(sourceFile)
+    return source.deletingLastPathComponent()
+        .appendingPathComponent("__Snapshots__")
+        .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
+        .path
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -150,6 +161,7 @@ public extension View {
             return 30
         }(),
         file: StaticString = #file,
+        line: UInt = #line,
         testName: String
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
@@ -178,31 +190,30 @@ public extension View {
         // Fastlane lane, which passes SWIFT_ACTIVE_COMPILATION_CONDITIONS=SNAPSHOT_RECORD.
         // The per-call `recording` parameter still wins for one-off overrides.
         #if SNAPSHOT_RECORD
-            for (name, strategy) in themes {
-                let message = verifySnapshot(
-                    of: viewController(liquidGlass: liquidGlass),
-                    as: strategy,
-                    named: name,
-                    record: recording ?? .all,
-                    timeout: timeout,
-                    file: file,
-                    testName: liquidGlass ? "\(testName)_glass" : testName
-                )
-                // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
-                if let message, !message.hasPrefix("Record mode is on.") {
-                    XCTFail(message, file: file)
-                }
-            }
+            let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
+            let recordRun = true
         #else
-            assertSnapshots(
+            let effectiveRecording = recording
+            let recordRun = false
+        #endif
+
+        let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: ProcessInfo.processInfo.environment)
+        for (name, strategy) in themes {
+            let failure = verifySnapshot(
                 of: viewController(liquidGlass: liquidGlass),
-                as: themes,
-                record: recording,
+                as: strategy,
+                named: name,
+                record: effectiveRecording,
+                snapshotDirectory: snapshotDirectory,
                 timeout: timeout,
                 file: file,
                 testName: liquidGlass ? "\(testName)_glass" : testName
             )
-        #endif
+            // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
+            if let failure, !(recordRun && failure.hasPrefix("Record mode is on.")) {
+                XCTFail(failure, file: file, line: line)
+            }
+        }
     }
 
     private func viewController(liquidGlass: Bool) -> UIViewController {

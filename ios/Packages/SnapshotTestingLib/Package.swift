@@ -26,6 +26,10 @@ let package = Package(
                 "DesignSystem",
             ]
         ),
+        .testTarget(
+            name: "SnapshotTestingLibTests",
+            dependencies: ["SnapshotTestingLib"]
+        ),
     ],
     swiftLanguageModes: [.v5]
 )
