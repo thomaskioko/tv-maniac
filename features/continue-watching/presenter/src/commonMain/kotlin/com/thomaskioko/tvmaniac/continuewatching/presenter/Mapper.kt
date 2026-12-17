@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.model.NextEpisodeItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedEpisodes
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedItems
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
+import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.NextEpisodeInfo
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextEpisodeInfo
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSections
@@ -73,4 +74,11 @@ private fun DomainEpisodeBadge.toPresenter(): EpisodeBadge? = when (this) {
     DomainEpisodeBadge.PREMIERE -> EpisodeBadge.PREMIERE
     DomainEpisodeBadge.NEW -> EpisodeBadge.NEW
     DomainEpisodeBadge.NONE -> null
+}
+
+internal fun ListStyle.toPresenter(): ContinueWatchingListStyle = when (this) {
+    ListStyle.GRID -> ContinueWatchingListStyle.Grid
+    ListStyle.LIST -> ContinueWatchingListStyle.List
+    ListStyle.COMPACT -> ContinueWatchingListStyle.Compact
+    ListStyle.DETAILED -> ContinueWatchingListStyle.Detailed
 }

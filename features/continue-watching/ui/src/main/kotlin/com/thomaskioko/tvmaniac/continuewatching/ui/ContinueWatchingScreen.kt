@@ -57,6 +57,7 @@ import com.thomaskioko.tvmaniac.compose.components.metadataWithAccentDots
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingAction
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingMessageShown
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingShowClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingState
@@ -67,7 +68,6 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -113,7 +113,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.GRID -> {
+                    listStyle == ContinueWatchingListStyle.Grid -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),
@@ -133,7 +133,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.COMPACT -> {
+                    listStyle == ContinueWatchingListStyle.Compact -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),
@@ -153,7 +153,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.DETAILED -> {
+                    listStyle == ContinueWatchingListStyle.Detailed -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),

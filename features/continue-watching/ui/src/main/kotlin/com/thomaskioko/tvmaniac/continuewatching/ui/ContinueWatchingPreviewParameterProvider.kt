@@ -2,13 +2,13 @@ package com.thomaskioko.tvmaniac.continuewatching.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingLabels
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingState
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.NextEpisodeItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import kotlinx.collections.immutable.toPersistentList
 
 internal val continueWatchingItems = List(3) { index ->
@@ -116,7 +116,7 @@ internal class ContinueWatchingPreviewParameterProvider : PreviewParameterProvid
             return sequenceOf(
                 ContinueWatchingState(
                     isRefreshing = false,
-                    listStyle = ListStyle.LIST,
+                    listStyle = ContinueWatchingListStyle.List,
                     labels = previewLabels,
                     watchNextItems = continueWatchingItems,
                     staleItems = staleContinueWatchingItems,
@@ -125,7 +125,7 @@ internal class ContinueWatchingPreviewParameterProvider : PreviewParameterProvid
                 ),
                 ContinueWatchingState(
                     isRefreshing = false,
-                    listStyle = ListStyle.GRID,
+                    listStyle = ContinueWatchingListStyle.Grid,
                     labels = previewLabels,
                     watchNextItems = continueWatchingItems,
                     staleItems = staleContinueWatchingItems,
@@ -134,7 +134,7 @@ internal class ContinueWatchingPreviewParameterProvider : PreviewParameterProvid
                 ),
                 ContinueWatchingState(
                     isRefreshing = false,
-                    listStyle = ListStyle.COMPACT,
+                    listStyle = ContinueWatchingListStyle.Compact,
                     labels = previewLabels,
                     watchNextItems = continueWatchingItems,
                     staleItems = staleContinueWatchingItems,
@@ -143,7 +143,7 @@ internal class ContinueWatchingPreviewParameterProvider : PreviewParameterProvid
                 ),
                 ContinueWatchingState(
                     isRefreshing = false,
-                    listStyle = ListStyle.DETAILED,
+                    listStyle = ContinueWatchingListStyle.Detailed,
                     labels = previewLabels,
                     watchNextItems = continueWatchingItems,
                     staleItems = staleContinueWatchingItems,
@@ -151,7 +151,7 @@ internal class ContinueWatchingPreviewParameterProvider : PreviewParameterProvid
                     staleEpisodes = staleEpisodes,
                 ),
                 ContinueWatchingState(
-                    listStyle = ListStyle.LIST,
+                    listStyle = ContinueWatchingListStyle.List,
                     isRefreshing = false,
                     labels = previewLabels,
                     watchNextItems = continueWatchingItems,

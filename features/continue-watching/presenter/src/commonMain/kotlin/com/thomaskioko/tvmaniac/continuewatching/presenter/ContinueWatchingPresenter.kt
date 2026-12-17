@@ -127,7 +127,7 @@ public class ContinueWatchingPresenter internal constructor(
         val sectionedEpisodes = mapper.toSectionedEpisodes(upNextSections)
         ContinueWatchingState(
             query = query,
-            listStyle = listStyle,
+            listStyle = listStyle.toPresenter(),
             isLoading = isLoading,
             isRefreshing = isUserRefreshing,
             isSyncing = isSyncing,
