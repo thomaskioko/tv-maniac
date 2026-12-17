@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.followedshows.testing
 import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.DroppedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 public data class PendingActionChange(
     val id: Long,
@@ -19,12 +21,12 @@ public class FakeDroppedShowsDao : DroppedShowsDao {
     private var deleteEntries: List<DroppedShowEntry> = emptyList()
     private var pendingActionCount: Long = 0L
 
-    private val upserts = mutableListOf<DroppedShowEntry>()
-    private val pendingActionUpdates = mutableListOf<Pair<Long, PendingAction>>()
-    private val pendingActionChanges = mutableListOf<PendingActionChange>()
-    private val pendingActionDeletions = mutableListOf<Pair<Long, PendingAction>>()
-    private val replacements = mutableListOf<List<DroppedShowEntry>>()
-    private var isDeleteAllCalled = false
+    private val upserts = MutableStateFlow<List<DroppedShowEntry>>(emptyList())
+    private val pendingActionUpdates = MutableStateFlow<List<Pair<Long, PendingAction>>>(emptyList())
+    private val pendingActionChanges = MutableStateFlow<List<PendingActionChange>>(emptyList())
+    private val pendingActionDeletions = MutableStateFlow<List<Pair<Long, PendingAction>>>(emptyList())
+    private val replacements = MutableStateFlow<List<List<DroppedShowEntry>>>(emptyList())
+    private val isDeleteAllCalled = MutableStateFlow(false)
 
     public fun setEntryWithTmdbId(tmdbId: Long, entry: DroppedShowEntry?) {
         entriesByTmdbId[tmdbId] = entry
@@ -50,29 +52,29 @@ public class FakeDroppedShowsDao : DroppedShowsDao {
         pendingActionCount = count
     }
 
-    public fun upsertedEntries(): List<DroppedShowEntry> = upserts
+    public fun upsertedEntries(): List<DroppedShowEntry> = upserts.value
 
-    public fun pendingActionUpdates(): List<Pair<Long, PendingAction>> = pendingActionUpdates
+    public fun pendingActionUpdates(): List<Pair<Long, PendingAction>> = pendingActionUpdates.value
 
-    public fun pendingActionChanges(): List<PendingActionChange> = pendingActionChanges
+    public fun pendingActionChanges(): List<PendingActionChange> = pendingActionChanges.value
 
-    public fun pendingActionDeletions(): List<Pair<Long, PendingAction>> = pendingActionDeletions
+    public fun pendingActionDeletions(): List<Pair<Long, PendingAction>> = pendingActionDeletions.value
 
-    public fun replacedEntries(): List<List<DroppedShowEntry>> = replacements
+    public fun replacedEntries(): List<List<DroppedShowEntry>> = replacements.value
 
-    public fun isDeleteAllCalled(): Boolean = isDeleteAllCalled
+    public fun isDeleteAllCalled(): Boolean = isDeleteAllCalled.value
 
     override fun getEntryWithTmdbId(tmdbId: Long): DroppedShowEntry? = entriesByTmdbId[tmdbId]
 
     override fun hasWatchedEpisodeOrContinueWatching(tmdbId: Long): Boolean = tmdbId in showIdsWithWatchedEpisode
 
     override fun upsert(entry: DroppedShowEntry): Long {
-        upserts += entry
+        upserts.update { it + entry }
         return upsertedId
     }
 
     override fun updatePendingAction(id: Long, action: PendingAction) {
-        pendingActionUpdates += id to action
+        pendingActionUpdates.update { it + (id to action) }
     }
 
     override fun entriesWithUploadPendingAction(): List<DroppedShowEntry> = uploadEntries
@@ -82,18 +84,18 @@ public class FakeDroppedShowsDao : DroppedShowsDao {
     override fun countPendingActions(): Long = pendingActionCount
 
     override fun changePendingAction(id: Long, from: PendingAction, to: PendingAction) {
-        pendingActionChanges += PendingActionChange(id = id, from = from, to = to)
+        pendingActionChanges.update { it + PendingActionChange(id = id, from = from, to = to) }
     }
 
     override fun deleteByIdWithPendingAction(id: Long, action: PendingAction) {
-        pendingActionDeletions += id to action
+        pendingActionDeletions.update { it + (id to action) }
     }
 
     override fun replaceEntriesWithNoPendingAction(entries: List<DroppedShowEntry>) {
-        replacements += entries
+        replacements.update { it + listOf(entries) }
     }
 
     override fun deleteAll() {
-        isDeleteAllCalled = true
+        isDeleteAllCalled.value = true
     }
 }

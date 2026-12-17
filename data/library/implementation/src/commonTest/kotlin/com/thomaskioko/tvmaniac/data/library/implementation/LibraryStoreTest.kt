@@ -605,13 +605,21 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     @Test
     fun `should keep the dropped shows that wait for upload or removal given a pull that does not list them`() = runTest(testDispatcher) {
         val store = buildStore { traktSource }
+        droppedShowsDao.setEntriesWithUploadPendingAction(
+            listOf(DroppedShowEntry(id = 1L, showId = TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.UPLOAD)),
+        )
+        droppedShowsDao.setEntriesWithDeletePendingAction(
+            listOf(DroppedShowEntry(id = 2L, showId = OTHER_TMDB_ID, droppedAt = LOCAL_FOLLOWED_AT, pendingAction = PendingAction.DELETE)),
+        )
 
         store.pull()
 
         droppedShowsDao.replacedEntries() shouldBe listOf(emptyList())
         droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
         droppedShowsDao.pendingActionChanges() shouldBe emptyList()
+        droppedShowsDao.pendingActionUpdates() shouldBe emptyList()
         droppedShowsDao.upsertedEntries() shouldBe emptyList()
+        droppedShowsDao.isDeleteAllCalled() shouldBe false
     }
 
     @Test
@@ -642,6 +650,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { traktSource }
         insertFollowedShow(tmdbId = TMDB_ID)
         insertWatchedEpisode(tmdbId = TMDB_ID)
+        droppedShowsDao.setShowIdsWithWatchedEpisode(setOf(TMDB_ID))
         traktSource.setDroppedShows(listOf(RemoteDroppedShow(tmdbId = TMDB_ID, droppedAt = FOLLOWED_AT)))
 
         store.pull()

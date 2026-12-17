@@ -359,6 +359,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             push.join()
 
             droppedShowsDao.upsertedEntries() shouldBe listOf(newUpload)
+            droppedShowsDao.pendingActionUpdates() shouldBe emptyList()
             droppedShowsDao.pendingActionDeletions() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
         }
 
@@ -486,6 +487,9 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             push.cancel()
             push.join()
 
+            droppedShowsDao.pendingActionUpdates() shouldBe listOf(droppedId(TMDB_ID) to PendingAction.DELETE)
+            droppedShowsDao.pendingActionChanges() shouldBe emptyList()
+
             val sourceOfNextSync = FakeLibraryRemoteDataSource()
             activeSource = sourceOfNextSync
             repository.syncPendingFollowedShows()
@@ -555,6 +559,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
             push.join()
 
             droppedShowsDao.upsertedEntries() shouldBe emptyList()
+            droppedShowsDao.replacedEntries() shouldBe emptyList()
             droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
             fakeRemoteSource.removedDroppedShows() shouldBe emptyList()
         }
@@ -568,6 +573,7 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncLibrary(forceRefresh = true)
 
         droppedShowsDao.pendingActionChanges() shouldBe emptyList()
+        droppedShowsDao.pendingActionUpdates() shouldBe emptyList()
         followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldBeNull()
     }
 
@@ -580,6 +586,8 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
         repository.syncLibrary(forceRefresh = true)
 
         droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
+        droppedShowsDao.pendingActionChanges() shouldBe emptyList()
+        droppedShowsDao.pendingActionUpdates() shouldBe emptyList()
         followedShowsDao.entryWithTmdbId(OTHER_TMDB_ID).shouldBeNull()
     }
 
@@ -682,6 +690,8 @@ internal class DefaultLibraryRepositoryTest : BaseDatabaseTest() {
 
         sourceOfNextSync.removedDroppedShows() shouldBe emptyList()
         droppedShowsDao.pendingActionDeletions() shouldBe emptyList()
+        droppedShowsDao.upsertedEntries() shouldBe emptyList()
+        droppedShowsDao.replacedEntries() shouldBe emptyList()
     }
 
     private fun droppedId(tmdbId: Long): Long = tmdbId + DROPPED_ID_OFFSET
