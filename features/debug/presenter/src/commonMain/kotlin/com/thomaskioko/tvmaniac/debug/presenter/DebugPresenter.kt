@@ -33,6 +33,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -75,20 +76,19 @@ public class DebugPresenter internal constructor(
         datastoreRepository.observeLastSyncTimestamp(),
         datastoreRepository.observeLastUpNextSyncTimestamp(),
         datastoreRepository.observeLastTokenRefreshTimestamp(),
-        datastoreRepository.observeAccountType(),
+        datastoreRepository.observeAccountType().map { AccountType.fromName(it).toDebugAccountType() },
         uiMessageManager.message,
         accountManager.isConnected,
         accountManager.activeAuthState,
     ) {
             isSchedulingDebugNotification, isSchedulingDelayedNotification, isSyncingLibrary, isSyncingUpNext,
-            lastLibrarySyncDate, lastUpNextSyncDate, lastTokenRefreshDate, accountTypeName, message, isLoggedIn, authState,
+            lastLibrarySyncDate, lastUpNextSyncDate, lastTokenRefreshDate, accountType, message, isLoggedIn, authState,
         ->
         val tokenSubtitle = formatTokenStatus(
             isLoggedIn = isLoggedIn,
             lastTokenRefreshTimestamp = lastTokenRefreshDate,
             authState = authState,
         )
-        val accountType = AccountType.fromName(accountTypeName)
 
         DebugState(
             title = localizer.getString(StringResourceKey.LabelDebugMenuTitle),
@@ -103,7 +103,7 @@ public class DebugPresenter internal constructor(
                 accountType = accountType,
             ),
             isLoggedIn = isLoggedIn,
-            accountType = accountType.toDebugAccountType(),
+            accountType = accountType,
             message = message,
         )
     }.stateIn(
@@ -163,7 +163,7 @@ public class DebugPresenter internal constructor(
         lastLibrarySyncDate: Long?,
         lastUpNextSyncDate: Long?,
         tokenSubtitle: String?,
-        accountType: AccountType,
+        accountType: DebugAccountType,
     ): ImmutableList<DebugItem> {
         val items = mutableListOf<DebugItem>()
         items += DebugItem(
@@ -249,10 +249,10 @@ public class DebugPresenter internal constructor(
         return items.toImmutableList()
     }
 
-    private fun accountTypeLabel(override: AccountType): String = when (override) {
-        AccountType.Premium -> localizer.getString(StringResourceKey.LabelDebugAccountTypePremium)
-        AccountType.Free -> localizer.getString(StringResourceKey.LabelDebugAccountTypeFree)
-        AccountType.None -> localizer.getString(StringResourceKey.LabelDebugAccountTypeDescription)
+    private fun accountTypeLabel(override: DebugAccountType): String = when (override) {
+        DebugAccountType.Premium -> localizer.getString(StringResourceKey.LabelDebugAccountTypePremium)
+        DebugAccountType.Free -> localizer.getString(StringResourceKey.LabelDebugAccountTypeFree)
+        DebugAccountType.None -> localizer.getString(StringResourceKey.LabelDebugAccountTypeDescription)
     }
 
     private fun syncSubtitle(timestamp: Long?): String =
