@@ -172,6 +172,30 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count tracked and completed shows`() = runTest {
+        val otherShowId = addShow(OTHER_TRAKT_ID)
+        dao.upsert(showId, WatchStatus.COMPLETED, null, null)
+        dao.upsert(otherShowId, WatchStatus.WATCHING, null, null)
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe mapOf(WatchStatus.COMPLETED to 1L, WatchStatus.WATCHING to 1L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should leave out a watch status no show sits in`() = runTest {
+        val otherShowId = addShow(OTHER_TRAKT_ID)
+        dao.upsert(showId, WatchStatus.COMPLETED, null, null)
+        dao.upsert(otherShowId, WatchStatus.COMPLETED, null, null)
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe mapOf(WatchStatus.COMPLETED to 2L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should return zero watch progress for a show with no episodes`() {
         dao.getWatchProgress(showId) shouldBe ShowWatchProgress(watchedCount = 0, totalCount = 0)
     }

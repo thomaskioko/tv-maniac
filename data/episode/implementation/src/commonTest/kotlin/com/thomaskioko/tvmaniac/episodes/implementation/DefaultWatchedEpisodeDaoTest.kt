@@ -12,6 +12,8 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
+import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
+import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_EPISODE_COUNT
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_ID
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_NUMBER
@@ -1115,6 +1117,100 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         )
 
         watchedAtFor(episodeNumber = 1L) shouldBe CHOSEN_TIME
+    }
+
+    @Test
+    fun `should count an undated watch in the totals given it is left out of the charts`() = runTest {
+        setShowRuntime(45L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 2L, watchedAt = WatchedDate.UNKNOWN_MILLIS)
+
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem() shouldBe listOf(
+                WatchedEpisodeRuntime(watchedAt = WatchedDate.UNKNOWN_MILLIS, runtimeMinutes = 45L),
+                WatchedEpisodeRuntime(watchedAt = NOW, runtimeMinutes = 45L),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should sum runtime from the show when the episode has none`() = runTest {
+        setShowRuntime(45L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW)
+
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem().map { it.runtimeMinutes } shouldBe listOf(45L, 45L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should prefer episode runtime over show runtime`() = runTest {
+        setShowRuntime(30L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW, episodeId = 101L)
+
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem().map { it.runtimeMinutes } shouldBe listOf(45L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should report zero runtime when neither episode nor show has one`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+
+        watchedEpisodeDao.observeWatchedAtWithRuntime().test {
+            awaitItem() shouldBe listOf(WatchedEpisodeRuntime(watchedAt = NOW, runtimeMinutes = null))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should rank shows by watched episode count`() = runTest {
+        addShowWithoutGenres(OTHER_SHOW_TMDB_ID)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW, showId = showIdForTraktId(OTHER_SHOW_TMDB_ID))
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, showId = showIdForTraktId(OTHER_SHOW_TMDB_ID))
+
+        watchedEpisodeDao.observeMostWatchedShows(limit = 10).test {
+            val shows = awaitItem()
+            shows.map { it.showId } shouldBe listOf(OTHER_SHOW_TMDB_ID, TEST_SHOW_ID)
+            shows.first().episodeCount shouldBe 2L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should leave out a show that is not watched`() = runTest {
+        addShowWithoutGenres(OTHER_SHOW_TMDB_ID)
+        markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+
+        watchedEpisodeDao.observeWatchedShowComposition().test {
+            awaitItem() shouldBe listOf(WatchedShowComposition(year = "2023-01-01", genres = listOf("Drama", "Action")))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun setShowRuntime(runtime: Long) {
+        database.tvShowQueries.updateRuntime(runtime = runtime, tmdbId = Id<TmdbId>(TEST_SHOW_ID))
+    }
+
+    private fun markWatchedRow(
+        episodeNumber: Long,
+        watchedAt: Long,
+        episodeId: Long? = null,
+        showId: Id<ShowId> = testShowId,
+    ) {
+        database.watchedEpisodesQueries.upsert(
+            show_id = showId,
+            episode_id = episodeId?.let { Id<EpisodeId>(it) },
+            season_number = SEASON_1_NUMBER,
+            episode_number = episodeNumber,
+            watched_at = watchedAt,
+            pending_action = "NOTHING",
+        )
     }
 
     private fun addSyncedWatch(episodeNumber: Long, watchedAt: Long, syncedAt: Long) {
