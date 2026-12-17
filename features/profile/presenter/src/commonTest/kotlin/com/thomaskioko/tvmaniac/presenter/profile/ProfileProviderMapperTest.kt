@@ -19,7 +19,7 @@ internal class ProfileProviderMapperTest {
     }
 
     @Test
-    fun `should sign in with the chosen provider given Trakt or Simkl is picked`() {
+    fun `should keep the sign-in provider given Trakt or Simkl is picked`() {
         ProfileSyncProvider.entries.map { it.toSyncProviderSource() } shouldBe
             listOf(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL)
     }
