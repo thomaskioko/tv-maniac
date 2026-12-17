@@ -94,6 +94,41 @@ private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIV
     _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
 }
 
+private func clearButtonProbe(_ root: UIView, window: UIWindow) -> String {
+    var lines = ["window key=\(window.isKeyWindow) app=\(UIApplication.shared.applicationState.rawValue)"]
+    func layerTree(_ layer: CALayer, depth: Int) {
+        let pad = String(repeating: " ", count: depth * 2)
+        lines.append("\(pad)L \(type(of: layer)) o=\(layer.opacity) hidden=\(layer.isHidden) contents=\(layer.contents != nil) bg=\(layer.backgroundColor.map { String(describing: $0) } ?? "nil") filters=\(layer.filters?.count ?? 0) comp=\(String(describing: layer.compositingFilter)) anim=\(layer.animationKeys() ?? [])")
+        for sublayer in layer.sublayers ?? [] {
+            layerTree(sublayer, depth: depth + 1)
+        }
+    }
+    func viewTree(_ view: UIView, depth: Int) {
+        let pad = String(repeating: " ", count: depth * 2)
+        lines.append("\(pad)V \(type(of: view)) a=\(view.alpha) hidden=\(view.isHidden) tam=\(view.tintAdjustmentMode.rawValue) tint=\(String(describing: view.tintColor)) appearance=\(view.traitCollection.activeAppearance.rawValue) style=\(view.traitCollection.userInterfaceStyle.rawValue)")
+        if let button = view as? UIButton {
+            lines.append("\(pad)  B enabled=\(button.isEnabled) hl=\(button.isHighlighted) sel=\(button.isSelected) state=\(button.state.rawValue) config=\(button.configuration != nil) image=\(String(describing: button.currentImage)) imageView=\(String(describing: button.imageView.map { "a=\($0.alpha) tint=\(String(describing: $0.tintColor))" }))")
+        }
+        for subview in view.subviews {
+            viewTree(subview, depth: depth + 1)
+        }
+    }
+    func find(_ view: UIView) {
+        if let field = view as? UISearchTextField {
+            lines.append("FIELD editing=\(field.isEditing) enabled=\(field.isEnabled) cbm=\(field.clearButtonMode.rawValue) text=\(field.text ?? "") appearance=\(field.traitCollection.activeAppearance.rawValue)")
+            for subview in field.subviews where String(describing: type(of: subview)).contains("Clear") {
+                viewTree(subview, depth: 1)
+                layerTree(subview.layer, depth: 1)
+            }
+        }
+        for subview in view.subviews {
+            find(subview)
+        }
+    }
+    find(root)
+    return lines.joined(separator: "\n")
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -119,6 +154,7 @@ private func captureSettledImage(of viewController: UIViewController, config: Vi
         }
     }
     let start = Date()
+    var probeTimeline: [(TimeInterval, String)] = []
     var recentFrames: [Data?] = []
     var image = render()
     while recentFrames.count < settledFrameCount || Set(recentFrames).count > 1 || Date().timeIntervalSince(start) < minimumSettleSeconds {
@@ -126,6 +162,17 @@ private func captureSettledImage(of viewController: UIViewController, config: Vi
         RunLoop.main.run(until: Date(timeIntervalSinceNow: settleStepSeconds))
         image = render()
         recentFrames = Array((recentFrames + [image.pngData()]).suffix(settledFrameCount))
+        let probe = clearButtonProbe(viewController.view, window: window)
+        if probe != probeTimeline.last?.1 {
+            probeTimeline.append((Date().timeIntervalSince(start), probe))
+        }
+    }
+    let timeline = probeTimeline.map { String(format: "t=%.2f\n", $0.0) + $0.1 }.joined(separator: "\n----\n")
+    XCTContext.runActivity(named: "CLEARPROBE style=\(traits.userInterfaceStyle.rawValue)") { activity in
+        let attachment = XCTAttachment(string: timeline)
+        attachment.name = "CLEARPROBE style \(traits.userInterfaceStyle.rawValue)"
+        attachment.lifetime = .keepAlways
+        activity.add(attachment)
     }
 
     window.isHidden = true
