@@ -85,6 +85,15 @@ private let settledFrameCount = 10
 private let minimumSettleSeconds = 1.5
 private let maximumSettleSeconds = 5.0
 
+private var systemSearchFieldIsWarm = false
+
+private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIViewController, layout: SwiftUISnapshotLayout) {
+    guard !systemSearchFieldIsWarm else { return }
+    systemSearchFieldIsWarm = true
+    let traits = UITraitCollection(userInterfaceStyle: .light)
+    _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -151,6 +160,10 @@ public extension View {
             return settlesSearchField
                 ? .settledImage(layout: layout, traits: traits)
                 : .image(layout: layout, traits: traits)
+        }
+
+        if settlesSearchField {
+            warmUpSystemSearchField(with: viewController(liquidGlass: liquidGlass), layout: layout)
         }
 
         if styles.contains(.light) {
