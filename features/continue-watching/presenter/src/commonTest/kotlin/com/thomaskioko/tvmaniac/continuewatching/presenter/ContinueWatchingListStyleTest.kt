@@ -27,7 +27,7 @@ class ContinueWatchingListStyleTest {
     }
 
     @Test
-    fun `should have one layout for each stored style`() {
+    fun `should return every layout once given all stored styles`() {
         ListStyle.entries.map { it.toPresenter() } shouldBe ContinueWatchingListStyle.entries
     }
 
