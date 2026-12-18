@@ -91,15 +91,7 @@ extension XCUIApplication {
     }
 
     func searchField() -> XCUIElement {
-        let taggedField = textFields[SearchTestTags.shared.SEARCH_BAR_TEST_TAG]
-        if taggedField.exists {
-            return taggedField
-        }
-        let systemField = searchFields.firstMatch
-        if systemField.waitForExistence(timeout: UITestTimeouts.shortProbe) {
-            return systemField
-        }
-        return taggedField
+        searchFields.firstMatch
     }
 
     func openShowDetailsFromSearch(
