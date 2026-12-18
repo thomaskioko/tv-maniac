@@ -59,11 +59,11 @@ public extension BackupRestoreSummary {
     }
 }
 
-// MARK: - SyncProviderSource Mapping
+// MARK: - SettingsSyncProvider Mapping
 
-public extension SyncProviderSource {
+public extension SettingsSyncProvider {
     var logoAssetName: String {
-        if self == SyncProviderSource.simkl {
+        if self == SettingsSyncProvider.simkl {
             return "SimklMono"
         }
         return "TraktMono"
