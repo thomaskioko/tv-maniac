@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 }
 
 kotlin {
@@ -29,7 +28,6 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.data.accountManager.api)
                 api(projects.data.datastore.api)
-                api(projects.data.oauth.api)
                 api(projects.data.requestManager.api)
             }
         }
@@ -49,7 +47,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.datastore.testing)

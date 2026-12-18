@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.domain)
 }
 
 scaffold {
-    useMetro()
     optIn("kotlinx.coroutines.FlowPreview")
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
@@ -12,8 +11,6 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.util.api)
                 api(projects.data.cast.api)
                 api(projects.data.episode.api)
@@ -30,7 +27,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.data.cast.testing)
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.followedshows.testing)

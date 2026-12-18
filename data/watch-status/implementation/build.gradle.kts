@@ -1,16 +1,11 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.implementation)
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.data.watchStatus.api)
                 api(projects.data.database.sqldelight)
                 api(projects.core.base)
                 api(projects.core.util.api)
@@ -22,7 +17,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.data.watchStatus.testing)
                 implementation(projects.data.database.testing)
                 implementation(projects.core.util.testing)

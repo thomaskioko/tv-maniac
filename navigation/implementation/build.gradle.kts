@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    useMetro()
     useSerialization()
 
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
@@ -14,12 +13,10 @@ kotlin {
         commonMain.dependencies {
             api(libs.coroutines.core)
             api(projects.core.base)
-            api(projects.navigation.api)
             implementation(projects.features.home.nav)
         }
 
         commonTest.dependencies {
-            implementation(libs.bundles.unittest)
             implementation(libs.kotlinx.serialization.json)
             implementation(projects.core.logger.testing)
             implementation(projects.features.discover.nav)

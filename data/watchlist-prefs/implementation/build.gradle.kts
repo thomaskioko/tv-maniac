@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.implementation)
 }
 
 kotlin {
@@ -12,13 +8,6 @@ kotlin {
             dependencies {
                 api(libs.coroutines.core)
                 api(projects.data.datastore.api)
-                api(projects.data.watchlistPrefs.api)
-            }
-        }
-
-        commonTest {
-            dependencies {
-                implementation(libs.bundles.unittest)
             }
         }
     }

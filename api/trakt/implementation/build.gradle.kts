@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
     useSerialization()
 }
 
@@ -19,7 +18,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.ktor.core)
-                api(projects.api.trakt.api)
                 api(projects.core.appconfig.api)
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
@@ -46,7 +44,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(libs.ktor.mock)
                 implementation(libs.ktor.negotiation)
                 implementation(libs.ktor.serialization.json)
