@@ -25,7 +25,7 @@ import com.thomaskioko.tvmaniac.featureflags.flags.ContinueWatchingNitroFlagQual
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.myshows.nav.scope.MyShowsChildScope
 import com.thomaskioko.tvmaniac.navigation.Navigator
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.promptForEpisodeRating
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute

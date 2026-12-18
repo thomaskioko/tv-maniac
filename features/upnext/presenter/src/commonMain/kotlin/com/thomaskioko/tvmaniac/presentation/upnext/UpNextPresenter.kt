@@ -31,7 +31,7 @@ import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOrder
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.promptForEpisodeRating
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute

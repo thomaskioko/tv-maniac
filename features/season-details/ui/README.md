@@ -209,6 +209,7 @@ graph TB
   :domain:seasondetails --> :data:seasondetails:api
   :features:episode-sheet:nav --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:season-details:presenter --> :core:base
