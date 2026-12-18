@@ -1278,10 +1278,8 @@ graph TB
   :features:profile:presenter --> :navigation:api
   :features:progress:nav --> :navigation:api
   :features:progress:presenter --> :core:base
-  :features:progress:presenter --> :features:calendar:presenter
   :features:progress:presenter -.-> :features:home:nav
   :features:progress:presenter --> :features:progress:nav
-  :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
   :features:rating-sheet:nav --> :domain:ratings

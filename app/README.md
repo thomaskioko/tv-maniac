@@ -1590,10 +1590,8 @@ graph TB
   :features:profile:ui --> :navigation:ui
   :features:progress:nav --> :navigation:api
   :features:progress:presenter --> :core:base
-  :features:progress:presenter --> :features:calendar:presenter
   :features:progress:presenter -.-> :features:home:nav
   :features:progress:presenter --> :features:progress:nav
-  :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
   :features:progress:ui -.-> :android-designsystem
   :features:progress:ui --> :core:base
