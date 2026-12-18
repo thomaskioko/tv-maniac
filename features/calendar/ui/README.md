@@ -24,6 +24,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -51,7 +55,6 @@ graph TB
   subgraph :domain
     direction TB
     :domain:calendar[calendar]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:calendar
     direction TB
@@ -77,12 +80,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -93,7 +97,6 @@ graph TB
   :domain:calendar --> :core:util:api
   :domain:calendar --> :data:calendar:api
   :domain:calendar --> :data:followedshows:api
-  :domain:theme --> :i18n:generator
   :features:calendar:presenter -.-> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view

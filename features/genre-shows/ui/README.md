@@ -24,6 +24,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -39,10 +43,6 @@ graph TB
   subgraph :data:shows
     direction TB
     :data:shows:api[api]:::multiplatform
-  end
-  subgraph :domain
-    direction TB
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:genre-shows
     direction TB
@@ -65,12 +65,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -79,7 +80,6 @@ graph TB
   :data:genre:api --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
-  :domain:theme --> :i18n:generator
   :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base

@@ -7,7 +7,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.coroutines.core)
-                api(projects.domain.theme)
+                api(projects.core.theme.api)
             }
         }
     }

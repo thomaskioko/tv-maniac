@@ -21,7 +21,7 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.data.datastore.api)
                 api(projects.data.subscription.api)
-                api(projects.domain.theme)
+                api(projects.core.theme.api)
             }
         }
 

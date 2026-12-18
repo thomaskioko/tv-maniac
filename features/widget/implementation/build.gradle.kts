@@ -24,7 +24,7 @@ dependencies {
 
     implementation(projects.androidDesignsystem)
     implementation(projects.core.testTags)
-    implementation(projects.domain.theme)
+    implementation(projects.core.theme.api)
     implementation(projects.i18n.generator)
 
     implementation(libs.androidx.annotation)

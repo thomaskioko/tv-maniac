@@ -36,6 +36,10 @@ graph TB
     direction TB
     :core:tasks:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -54,7 +58,6 @@ graph TB
   end
   subgraph :domain
     direction TB
-    :domain:theme[theme]:::multiplatform
     :domain:widget[widget]:::multiplatform
   end
   subgraph :features:widget
@@ -67,16 +70,16 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:datastore:api --> :i18n:generator
-  :domain:theme --> :i18n:generator
   :domain:widget --> :core:base
   :domain:widget --> :core:files:api
   :domain:widget --> :core:logger:api
@@ -90,8 +93,8 @@ graph TB
   :features:widget:implementation --> :core:deeplink:api
   :features:widget:implementation --> :core:logger:api
   :features:widget:implementation -.-> :core:test-tags
+  :features:widget:implementation -.-> :core:theme:api
   :features:widget:implementation --> :data:datastore:api
-  :features:widget:implementation -.-> :domain:theme
   :features:widget:implementation --> :domain:widget
   :features:widget:implementation -.-> :i18n:generator
 

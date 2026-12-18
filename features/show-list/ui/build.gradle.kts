@@ -32,7 +32,7 @@ dependencies {
 
     testImplementation(libs.robolectric.annotations)
     testImplementation(projects.core.screenshotTests)
-    testImplementation(projects.domain.theme)
+    testImplementation(projects.core.theme.api)
 
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.ui.tooling.preview)

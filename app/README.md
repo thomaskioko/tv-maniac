@@ -88,6 +88,10 @@ graph TB
     :core:tasks:api[api]:::multiplatform
     :core:tasks:implementation[implementation]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -317,7 +321,6 @@ graph TB
     :domain:statistics[statistics]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:telemetry[telemetry]:::multiplatform
-    :domain:theme[theme]:::multiplatform
     :domain:user[user]:::multiplatform
     :domain:widget[widget]:::multiplatform
   end
@@ -485,7 +488,7 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :api:simkl:api --> :core:network-util:api
   :api:simkl:implementation --> :api:simkl:api
@@ -555,6 +558,7 @@ graph TB
   :app -.-> :core:syncstate:implementation
   :app -.-> :core:tasks:api
   :app -.-> :core:tasks:implementation
+  :app -.-> :core:theme:api
   :app -.-> :core:util:api
   :app -.-> :core:util:implementation
   :app -.-> :core:view
@@ -650,7 +654,6 @@ graph TB
   :app -.-> :domain:statistics
   :app -.-> :domain:sync-activity
   :app -.-> :domain:telemetry
-  :app -.-> :domain:theme
   :app -.-> :domain:user
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
@@ -740,10 +743,10 @@ graph TB
   :core:feature-flags:implementation --> :core:base
   :core:feature-flags:implementation --> :core:feature-flags:api
   :core:feature-flags:implementation --> :core:logger:api
-  :core:imageloading:api --> :domain:theme
+  :core:imageloading:api --> :core:theme:api
   :core:imageloading:implementation --> :core:base
   :core:imageloading:implementation --> :core:imageloading:api
-  :core:imageloading:implementation --> :domain:theme
+  :core:imageloading:implementation --> :core:theme:api
   :core:locale:implementation -.-> :core:base
   :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
@@ -763,6 +766,7 @@ graph TB
   :core:syncstate:implementation --> :core:syncstate:api
   :core:tasks:implementation --> :core:logger:api
   :core:tasks:implementation --> :core:tasks:api
+  :core:theme:api --> :i18n:generator
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
@@ -1274,10 +1278,10 @@ graph TB
   :domain:seasondetails --> :data:rewatch:api
   :domain:seasondetails --> :data:seasondetails:api
   :domain:settings --> :core:base
+  :domain:settings --> :core:theme:api
   :domain:settings --> :core:util:api
   :domain:settings --> :data:datastore:api
   :domain:settings --> :data:subscription:api
-  :domain:settings --> :domain:theme
   :domain:showdetails --> :core:base
   :domain:showdetails --> :core:util:api
   :domain:showdetails --> :data:cast:api
@@ -1312,7 +1316,6 @@ graph TB
   :domain:telemetry --> :core:logger:api
   :domain:telemetry --> :data:account-manager:api
   :domain:telemetry --> :data:subscription:api
-  :domain:theme --> :i18n:generator
   :domain:user --> :core:base
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
@@ -1624,19 +1627,19 @@ graph TB
   :features:rating-sheet:ui --> :features:rating-sheet:presenter
   :features:rating-sheet:ui --> :navigation:api
   :features:rating-sheet:ui --> :navigation:ui
-  :features:root:nav --> :domain:theme
+  :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
   :features:root:presenter -.-> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter --> :core:syncstate:api
+  :features:root:presenter -.-> :core:theme:api
   :features:root:presenter -.-> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
-  :features:root:presenter -.-> :domain:theme
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
@@ -1704,6 +1707,7 @@ graph TB
   :features:settings:presenter --> :core:base
   :features:settings:presenter --> :core:feature-flags:api
   :features:settings:presenter --> :core:logger:api
+  :features:settings:presenter --> :core:theme:api
   :features:settings:presenter --> :core:view
   :features:settings:presenter --> :data:account-manager:api
   :features:settings:presenter --> :data:backup:api
@@ -1717,7 +1721,6 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
-  :features:settings:presenter --> :domain:theme
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api
@@ -1726,10 +1729,10 @@ graph TB
   :features:settings:ui -.-> :android-designsystem
   :features:settings:ui --> :core:base
   :features:settings:ui -.-> :core:test-tags
+  :features:settings:ui -.-> :core:theme:api
   :features:settings:ui -.-> :core:view
   :features:settings:ui -.-> :data:account-manager:api
   :features:settings:ui -.-> :data:datastore:api
-  :features:settings:ui -.-> :domain:theme
   :features:settings:ui --> :features:settings:presenter
   :features:settings:ui -.-> :i18n:generator
   :features:settings:ui --> :navigation:api
@@ -1897,8 +1900,8 @@ graph TB
   :features:widget:implementation --> :core:deeplink:api
   :features:widget:implementation --> :core:logger:api
   :features:widget:implementation -.-> :core:test-tags
+  :features:widget:implementation -.-> :core:theme:api
   :features:widget:implementation --> :data:datastore:api
-  :features:widget:implementation -.-> :domain:theme
   :features:widget:implementation --> :domain:widget
   :features:widget:implementation -.-> :i18n:generator
   :i18n:api --> :i18n:generator

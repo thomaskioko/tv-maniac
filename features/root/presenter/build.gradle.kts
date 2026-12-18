@@ -39,7 +39,7 @@ kotlin {
 
                 implementation(projects.core.featureFlags.api)
                 implementation(projects.core.view)
-                implementation(projects.domain.theme)
+                implementation(projects.core.theme.api)
                 implementation(projects.features.debug.nav)
                 implementation(projects.features.episodeSheet.nav)
                 implementation(projects.features.seasonDetails.nav)

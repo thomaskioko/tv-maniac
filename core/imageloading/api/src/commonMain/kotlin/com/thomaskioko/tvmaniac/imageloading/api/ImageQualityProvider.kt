@@ -1,6 +1,6 @@
 package com.thomaskioko.tvmaniac.imageloading.api
 
-import com.thomaskioko.tvmaniac.domain.theme.ImageQuality
+import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import kotlinx.coroutines.flow.Flow
 
 public interface ImageQualityProvider {

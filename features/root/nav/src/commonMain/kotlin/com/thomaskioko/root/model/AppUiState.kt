@@ -1,6 +1,6 @@
 package com.thomaskioko.root.model
 
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import kotlinx.serialization.Serializable
 
 @Serializable

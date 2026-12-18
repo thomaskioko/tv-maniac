@@ -1,20 +1,20 @@
-# `:domain:theme`
+# `:core:theme:api`
 
 ## Module dependency graph
 
 <!--region graph-->
 ```mermaid
 graph TB
-  subgraph :domain
+  subgraph :core:theme
     direction TB
-    :domain:theme[theme]:::multiplatform
+    :core:theme:api[api]:::multiplatform
   end
   subgraph :i18n
     direction TB
     :i18n:generator[generator]:::multiplatform
   end
 
-  :domain:theme --> :i18n:generator
+  :core:theme:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

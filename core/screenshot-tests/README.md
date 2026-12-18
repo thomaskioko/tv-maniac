@@ -11,9 +11,9 @@ graph TB
     :core:screenshot-tests[screenshot-tests]:::android-library
     :core:test-tags[test-tags]:::multiplatform
   end
-  subgraph :domain
+  subgraph :core:theme
     direction TB
-    :domain:theme[theme]:::multiplatform
+    :core:theme:api[api]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -21,11 +21,11 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:screenshot-tests -.-> :android-designsystem
-  :core:screenshot-tests -.-> :domain:theme
-  :domain:theme --> :i18n:generator
+  :core:screenshot-tests -.-> :core:theme:api
+  :core:theme:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

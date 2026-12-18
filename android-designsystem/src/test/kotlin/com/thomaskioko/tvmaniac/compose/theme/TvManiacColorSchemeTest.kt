@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.compose.theme
 
 import androidx.compose.ui.graphics.Color
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Test
