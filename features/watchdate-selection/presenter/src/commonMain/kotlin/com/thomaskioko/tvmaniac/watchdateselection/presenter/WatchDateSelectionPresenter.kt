@@ -28,6 +28,7 @@ import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -64,6 +65,12 @@ public class WatchDateSelectionPresenter internal constructor(
     private val logger: Logger,
     private val appScopeLauncher: AppScopeLauncher,
 ) {
+
+    private val target = when (param.target) {
+        WatchDateSelectionTarget.EPISODE -> WatchedDateTarget.EPISODE
+        WatchDateSelectionTarget.SEASON -> WatchedDateTarget.SEASON
+        WatchDateSelectionTarget.SHOW -> WatchedDateTarget.SHOW
+    }
 
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
@@ -118,12 +125,12 @@ public class WatchDateSelectionPresenter internal constructor(
         maxSelectableDate = today(),
     )
 
-    private fun isReleaseDateEnabled(episode: EpisodeById?): Boolean = when (param.target) {
+    private fun isReleaseDateEnabled(episode: EpisodeById?): Boolean = when (target) {
         WatchedDateTarget.EPISODE -> episode?.first_aired != null
         WatchedDateTarget.SEASON, WatchedDateTarget.SHOW -> true
     }
 
-    private fun isEditing(episode: EpisodeById?, rewatchCount: Long): Boolean = when (param.target) {
+    private fun isEditing(episode: EpisodeById?, rewatchCount: Long): Boolean = when (target) {
         WatchedDateTarget.EPISODE -> param.isEdit && episode != null && episode.is_watched != 0L && rewatchCount == 0L
         WatchedDateTarget.SEASON, WatchedDateTarget.SHOW -> param.isEdit
     }
@@ -162,7 +169,7 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun markParams(watchedAt: Long?, useReleaseDate: Boolean) = MarkWatchedAtParams(
-        target = param.target,
+        target = target,
         showId = param.showId,
         episodeId = param.episodeId,
         seasonNumber = param.seasonNumber,
@@ -174,7 +181,7 @@ public class WatchDateSelectionPresenter internal constructor(
     )
 
     private suspend fun ratingRouteOrNull(wasWatched: Boolean): RatingSheetRoute? {
-        if (param.target != WatchedDateTarget.EPISODE) return null
+        if (target != WatchedDateTarget.EPISODE) return null
         if (param.isEdit || wasWatched) return null
         val shouldRate = shouldPromptForRatingInteractor(
             ShouldPromptForRatingInteractor.Param(

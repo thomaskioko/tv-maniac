@@ -294,7 +294,6 @@ graph TB
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 

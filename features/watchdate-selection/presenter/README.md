@@ -173,7 +173,6 @@ graph TB
   :domain:rewatch --> :data:account-manager:api
   :domain:rewatch --> :data:rewatch:api
   :features:rating-sheet:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base
   :features:watchdate-selection:presenter --> :core:logger:api

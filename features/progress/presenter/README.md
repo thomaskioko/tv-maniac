@@ -332,7 +332,6 @@ graph TB
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 

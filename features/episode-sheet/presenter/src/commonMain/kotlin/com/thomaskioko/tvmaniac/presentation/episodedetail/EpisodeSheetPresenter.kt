@@ -39,6 +39,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -154,7 +155,7 @@ public class EpisodeSheetPresenter internal constructor(
                 navigator.navigateTo(
                     WatchDateSelectionRoute(
                         WatchDateSelectionParam(
-                            target = WatchedDateTarget.EPISODE,
+                            target = WatchDateSelectionTarget.EPISODE,
                             showId = episode.show_id.id,
                             episodeId = episode.episode_id.id,
                             seasonNumber = episode.season_number,

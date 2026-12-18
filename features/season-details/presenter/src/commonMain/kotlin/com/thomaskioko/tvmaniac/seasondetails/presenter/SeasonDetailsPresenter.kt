@@ -31,7 +31,6 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressP
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsParams
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -44,6 +43,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -173,7 +173,7 @@ public class SeasonDetailsPresenter internal constructor(
                 is EpisodeWatchedLongPressed -> navigator.navigateTo(
                     WatchDateSelectionRoute(
                         WatchDateSelectionParam(
-                            target = WatchedDateTarget.EPISODE,
+                            target = WatchDateSelectionTarget.EPISODE,
                             showId = param.showId,
                             episodeId = action.episodeId,
                             seasonNumber = action.seasonNumber,
@@ -308,7 +308,7 @@ public class SeasonDetailsPresenter internal constructor(
     private fun watchDateRouteOrNull(change: WatchChange): WatchDateSelectionRoute? = when (change) {
         is WatchChange.WatchEpisode -> WatchDateSelectionRoute(
             WatchDateSelectionParam(
-                target = WatchedDateTarget.EPISODE,
+                target = WatchDateSelectionTarget.EPISODE,
                 showId = change.params.showId,
                 episodeId = change.params.episodeId,
                 seasonNumber = change.params.seasonNumber,
@@ -318,7 +318,7 @@ public class SeasonDetailsPresenter internal constructor(
         )
         is WatchChange.WatchSeason -> WatchDateSelectionRoute(
             WatchDateSelectionParam(
-                target = WatchedDateTarget.SEASON,
+                target = WatchDateSelectionTarget.SEASON,
                 showId = change.showId,
                 seasonNumber = change.seasonNumber,
                 markPrevious = change.markPreviousSeasons,
