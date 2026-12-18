@@ -1,11 +1,11 @@
 package com.thomaskioko.tvmaniac.settings.presenter
 
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
-import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
-import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
-import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
-import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 
 public sealed interface SettingsActions
 
@@ -27,9 +27,9 @@ public data object DismissLogoutDialog : SettingsActions
 
 public data object AccountLogoutClicked : SettingsActions
 
-public data class AccountLoginClicked(val provider: SyncProviderSource) : SettingsActions
+public data class AccountLoginClicked(val provider: SettingsSyncProvider) : SettingsActions
 
-public data class SwitchProviderClicked(val provider: SyncProviderSource) : SettingsActions
+public data class SwitchProviderClicked(val provider: SettingsSyncProvider) : SettingsActions
 
 public data object ConfirmSwitchDiscard : SettingsActions
 
@@ -86,7 +86,7 @@ public data class BlurUnwatchedToggled(
 ) : SettingsActions
 
 public data class DiscoverSectionToggled(
-    val section: DiscoverSection,
+    val section: SettingsDiscoverSection,
     val visible: Boolean,
 ) : SettingsActions
 
@@ -95,15 +95,15 @@ public data class FontSizeChanged(
 ) : SettingsActions
 
 public data class PosterWidthSelected(
-    val width: PosterWidth,
+    val width: SettingsPosterWidth,
 ) : SettingsActions
 
 public data class LandscapeWidthSelected(
-    val width: PosterWidth,
+    val width: SettingsPosterWidth,
 ) : SettingsActions
 
 public data class PosterCornerStyleSelected(
-    val style: PosterCornerStyle,
+    val style: SettingsPosterCornerStyle,
 ) : SettingsActions
 
 public data object PosterStyleReset : SettingsActions
@@ -143,7 +143,7 @@ public data class AutoBackupToggled(
 ) : SettingsActions
 
 public data class AutoBackupScheduleSelected(
-    val interval: AutoBackupInterval,
+    val interval: SettingsBackupInterval,
 ) : SettingsActions
 
 public data object AutoBackupLocationClicked : SettingsActions

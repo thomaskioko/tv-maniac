@@ -1,13 +1,7 @@
 package com.thomaskioko.tvmaniac.settings.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
-import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
-import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
-import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
-import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.AutoBackupScheduleOption
 import com.thomaskioko.tvmaniac.settings.presenter.AutoBackupSettings
 import com.thomaskioko.tvmaniac.settings.presenter.BackupRestoreConfirmationDialog
@@ -23,6 +17,12 @@ import com.thomaskioko.tvmaniac.settings.presenter.SettingsPage
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
 import com.thomaskioko.tvmaniac.settings.presenter.WidgetAppearanceLabels
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -172,11 +172,11 @@ internal val defaultState = SettingsState(
 )
 
 internal val previewDiscoverSectionToggles: ImmutableList<DiscoverSectionToggle> = persistentListOf(
-    DiscoverSectionToggle(DiscoverSection.START_WATCHING, "Start Watching", visible = true),
-    DiscoverSectionToggle(DiscoverSection.TRENDING_TODAY, "Trending Today", visible = true),
-    DiscoverSectionToggle(DiscoverSection.UPCOMING, "Upcoming", visible = false),
-    DiscoverSectionToggle(DiscoverSection.POPULAR, "Popular", visible = true),
-    DiscoverSectionToggle(DiscoverSection.TOP_RATED, "Top Rated", visible = true),
+    DiscoverSectionToggle(SettingsDiscoverSection.START_WATCHING, "Start Watching", visible = true),
+    DiscoverSectionToggle(SettingsDiscoverSection.TRENDING_TODAY, "Trending Today", visible = true),
+    DiscoverSectionToggle(SettingsDiscoverSection.UPCOMING, "Upcoming", visible = false),
+    DiscoverSectionToggle(SettingsDiscoverSection.POPULAR, "Popular", visible = true),
+    DiscoverSectionToggle(SettingsDiscoverSection.TOP_RATED, "Top Rated", visible = true),
 )
 
 internal val loggedInState = SettingsState(
@@ -217,9 +217,9 @@ internal val posterStyleLockedState = posterStyleState.copy(
     ),
 )
 internal val posterStyleMixedState = posterStyleState.copy(
-    posterWidth = PosterWidth.LARGE,
-    landscapeWidth = PosterWidth.COMPACT,
-    posterCornerStyle = PosterCornerStyle.ROUNDED,
+    posterWidth = SettingsPosterWidth.LARGE,
+    landscapeWidth = SettingsPosterWidth.COMPACT,
+    posterCornerStyle = SettingsPosterCornerStyle.ROUNDED,
 )
 internal val widgetAppearanceState = loggedInState.copy(
     currentPage = SettingsPage.WIDGET_APPEARANCE,
@@ -273,10 +273,10 @@ private val autoBackupSettings = AutoBackupSettings(
     scheduleTitle = "How often",
     scheduleLabel = "Every week",
     scheduleOptions = persistentListOf(
-        AutoBackupScheduleOption(interval = AutoBackupInterval.DAILY, label = "Every day", selected = false),
-        AutoBackupScheduleOption(interval = AutoBackupInterval.WEEKLY, label = "Every week", selected = true),
-        AutoBackupScheduleOption(interval = AutoBackupInterval.FORTNIGHTLY, label = "Every two weeks", selected = false),
-        AutoBackupScheduleOption(interval = AutoBackupInterval.MONTHLY, label = "Every month", selected = false),
+        AutoBackupScheduleOption(interval = SettingsBackupInterval.DAILY, label = "Every day", selected = false),
+        AutoBackupScheduleOption(interval = SettingsBackupInterval.WEEKLY, label = "Every week", selected = true),
+        AutoBackupScheduleOption(interval = SettingsBackupInterval.FORTNIGHTLY, label = "Every two weeks", selected = false),
+        AutoBackupScheduleOption(interval = SettingsBackupInterval.MONTHLY, label = "Every month", selected = false),
     ),
     locationTitle = "Backup location",
     locationLabel = "Choose where to save backups",
@@ -360,7 +360,8 @@ internal val backupRestoreConfirmState = backupState.copy(
     ),
 )
 internal val backupRestoreConfirmConnectedState = backupState.copy(
-    activeProvider = SyncProviderSource.TRAKT,
+    activeProvider = SettingsSyncProvider.TRAKT,
+    activeProviderName = "Trakt",
     backup = backupState.backup.copy(
         confirm = BackupRestoreConfirmationDialog.Connected(
             title = "Restore this backup?",
@@ -399,7 +400,8 @@ internal val licensesState = loggedInState.copy(currentPage = SettingsPage.LICEN
 internal val accountState = loggedInState.copy(
     currentPage = SettingsPage.ACCOUNT,
     currentPageTitle = "Account",
-    activeProvider = SyncProviderSource.TRAKT,
+    activeProvider = SettingsSyncProvider.TRAKT,
+    activeProviderName = "Trakt",
     accountConnectedDescription = "Your watch history, watchlist, and episode progress sync with Trakt.",
 )
 internal val accountLoggedOutState = defaultState.copy(
@@ -407,19 +409,19 @@ internal val accountLoggedOutState = defaultState.copy(
     currentPageTitle = "Account",
     labels = loggedOutAccountLabels,
     authProviders = persistentListOf(
-        AuthProviderOption(SyncProviderSource.TRAKT, "Continue with Trakt"),
-        AuthProviderOption(SyncProviderSource.SIMKL, "Continue with Simkl"),
+        SettingsAuthProvider(SettingsSyncProvider.TRAKT, "Continue with Trakt"),
+        SettingsAuthProvider(SettingsSyncProvider.SIMKL, "Continue with Simkl"),
     ),
 )
 
 internal val accountSwitchState = accountState.copy(
-    switchTargetProvider = SyncProviderSource.SIMKL,
+    switchTargetProvider = SettingsSyncProvider.SIMKL,
     switchActionLabel = "Switch to Simkl",
 )
 
 internal val accountSwitchDialogState = accountSwitchState.copy(
     showSwitchConfirmation = true,
-    pendingSwitchProvider = SyncProviderSource.SIMKL,
+    pendingSwitchProvider = SettingsSyncProvider.SIMKL,
     switchUnsavedCount = 3,
     switchDialogTitle = "Switch to Simkl?",
     switchDialogMessage = "You have 3 unsynced items. Switching providers may cause data loss.",

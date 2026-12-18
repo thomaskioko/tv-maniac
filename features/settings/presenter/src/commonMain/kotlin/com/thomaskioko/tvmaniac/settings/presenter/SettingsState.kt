@@ -1,28 +1,28 @@
 package com.thomaskioko.tvmaniac.settings.presenter
 
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
-import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
-import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
-import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 public data class SettingsState(
     val isAuthenticated: Boolean,
-    val activeProvider: SyncProviderSource? = null,
+    val activeProvider: SettingsSyncProvider? = null,
     val activeProviderName: String? = null,
-    val authProviders: ImmutableList<AuthProviderOption> = persistentListOf(),
+    val authProviders: ImmutableList<SettingsAuthProvider> = persistentListOf(),
     val accountConnectedDescription: String? = null,
-    val switchTargetProvider: SyncProviderSource? = null,
+    val switchTargetProvider: SettingsSyncProvider? = null,
     val switchActionLabel: String? = null,
     val isSwitching: Boolean = false,
     val showSwitchConfirmation: Boolean = false,
     val switchUnsavedCount: Int = 0,
-    val pendingSwitchProvider: SyncProviderSource? = null,
+    val pendingSwitchProvider: SettingsSyncProvider? = null,
     val switchDialogTitle: String? = null,
     val switchDialogMessage: String? = null,
     val theme: ThemeModel,
@@ -53,9 +53,9 @@ public data class SettingsState(
     val blurImage: Boolean = false,
     val discoverSectionToggles: ImmutableList<DiscoverSectionToggle> = persistentListOf(),
     val fontSizePercent: Int = 100,
-    val posterWidth: PosterWidth = PosterWidth.STANDARD,
-    val landscapeWidth: PosterWidth = PosterWidth.STANDARD,
-    val posterCornerStyle: PosterCornerStyle = PosterCornerStyle.SHARP,
+    val posterWidth: SettingsPosterWidth = SettingsPosterWidth.STANDARD,
+    val landscapeWidth: SettingsPosterWidth = SettingsPosterWidth.STANDARD,
+    val posterCornerStyle: SettingsPosterCornerStyle = SettingsPosterCornerStyle.SHARP,
     val widgetTheme: ThemeModel? = null,
     val isLoading: Boolean = true,
     val isUpdating: Boolean = false,
@@ -87,7 +87,7 @@ public data class SettingsState(
 }
 
 public data class DiscoverSectionToggle(
-    val section: DiscoverSection,
+    val section: SettingsDiscoverSection,
     val label: String,
     val visible: Boolean,
 )
@@ -131,7 +131,7 @@ public data class AutoBackupSettings(
 )
 
 public data class AutoBackupScheduleOption(
-    val interval: AutoBackupInterval,
+    val interval: SettingsBackupInterval,
     val label: String,
     val selected: Boolean,
 )
