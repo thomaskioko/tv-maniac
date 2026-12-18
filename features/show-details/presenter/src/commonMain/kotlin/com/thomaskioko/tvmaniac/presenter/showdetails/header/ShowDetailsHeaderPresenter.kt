@@ -39,6 +39,7 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.toHeaderState
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
 import com.thomaskioko.tvmaniac.showlist.nav.ShowListParam
@@ -164,7 +165,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
             is ShowDetailsFollowClicked -> onFollowClicked(action.isInLibrary)
             ShowDetailsOpenShowList -> navigator.navigateTo(ShowListRoute(ShowListParam(showId = showId)))
             ShowRatingClicked -> navigator.navigateTo(
-                RatingSheetRoute(RatingSheetParam(ratingType = RatingEntityType.SHOW, id = showId)),
+                RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.SHOW, id = showId)),
             )
             ShowDetailsMoreClicked -> _state.update { it.copy(showMoreSheet = true) }
             ShowDetailsMoreDismissed -> _state.update { it.copy(showMoreSheet = false) }

@@ -32,7 +32,7 @@ import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
-import com.thomaskioko.tvmaniac.ratingsheet.nav.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -139,7 +139,7 @@ public class EpisodeSheetPresenter internal constructor(
             is EpisodeSheetAction.RatingClicked -> navigator.navigateTo(
                 RatingSheetRoute(
                     RatingSheetParam(
-                        ratingType = RatingEntityType.EPISODE,
+                        ratingType = RatingSheetType.EPISODE,
                         id = param.episodeId,
                     ),
                 ),
@@ -185,11 +185,14 @@ public class EpisodeSheetPresenter internal constructor(
             coroutineScope.launch {
                 navigator.dismissOverlay()
                 if (!wasWatched) {
-                    navigator.promptForEpisodeRating(
-                        interactor = shouldPromptForRatingInteractor,
-                        showId = episode.show_id.id,
-                        episodeId = episode.episode_id.id,
+                    val shouldPrompt = shouldPromptForRatingInteractor(
+                        ShouldPromptForRatingInteractor.Param(showId = episode.show_id.id, episodeId = episode.episode_id.id),
                     )
+                    if (shouldPrompt) {
+                        navigator.navigateTo(
+                            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = episode.episode_id.id)),
+                        )
+                    }
                 }
             }
         }
