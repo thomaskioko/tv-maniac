@@ -570,6 +570,18 @@ internal class UpNextPresenterTest {
     }
 
     @Test
+    fun `should show the Progress loading indicator given no episodes have loaded yet`() = runTest {
+        syncObserver.setSyncing(false)
+
+        val presenter = createPresenter()
+
+        presenter.showLoadingIndicator.test {
+            awaitItem() shouldBe true
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should hide the Progress loading indicator given sync finishes`() = runTest {
         upNextRepository.setNextEpisodesForWatchlist(
             listOf(createTestNextEpisode(showId = 1, showName = "Show 1")),
