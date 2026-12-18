@@ -1,8 +1,5 @@
 package com.thomaskioko.tvmaniac.myshows.presenter
 
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
-import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
-
 public sealed interface MyShowsAction {
     public data class SelectPage(val index: Int) : MyShowsAction
 
@@ -12,9 +9,9 @@ public sealed interface MyShowsAction {
 
     public data object ToggleSearch : MyShowsAction
 
-    public data class ChangeListStyle(val listStyle: ListStyle) : MyShowsAction
+    public data class ChangeListStyle(val listStyle: MyShowsListStyle) : MyShowsAction
 
     public data object UpgradeClicked : MyShowsAction
 
-    public data class ChangeSortOption(val sortOption: WatchlistSortOption) : MyShowsAction
+    public data class ChangeSortOption(val sortOption: MyShowsSortOption) : MyShowsAction
 }

@@ -23,6 +23,7 @@ import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -56,12 +57,21 @@ public class MyShowsPresenter internal constructor(
     public val startWatching: MyShowsPage =
         startWatchingPageFactory.create(childContext(key = "StartWatching"))
 
+    private val resolvedListStyle = kotlinx.coroutines.flow.combine(
+        repository.observeListStyle(),
+        subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
+    ) { listStyle, hasAccess ->
+        if (hasAccess) listStyle else listStyle.freeFallback
+    }.map { it.toPresenter() }
+
+    private val sortOption = repository.observeSortOption().map { it.toPresenter() }
+
     public val state: StateFlow<MyShowsState> = combine(
         selectedPage,
         query,
         searchActive,
-        repository.observeListStyle(),
-        repository.observeSortOption(),
+        resolvedListStyle,
+        sortOption,
         continueWatching.showRefreshIndicator,
         startWatching.showRefreshIndicator,
         subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
@@ -74,7 +84,7 @@ public class MyShowsPresenter internal constructor(
             startWatchingTitle = startWatchingTitle,
             query = currentQuery,
             isSearchActive = isSearchActive,
-            listStyle = if (hasListViewTypesAccess) listStyle else listStyle.freeFallback,
+            listStyle = listStyle,
             isListStyleLocked = !hasListViewTypesAccess,
             sortOption = sortOption,
             showRefreshIndicator = if (page == 0) continueWatchingRefreshing else startWatchingRefreshing,
@@ -96,10 +106,10 @@ public class MyShowsPresenter internal constructor(
             is MyShowsAction.QueryChanged -> updateQuery(action.query)
             is MyShowsAction.ClearQuery -> updateQuery("")
             is MyShowsAction.ToggleSearch -> toggleSearch()
-            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle)
+            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle.toData())
             is MyShowsAction.UpgradeClicked -> Unit
             is MyShowsAction.ChangeSortOption -> coroutineScope.launch {
-                repository.saveSortOption(action.sortOption)
+                repository.saveSortOption(action.sortOption.toData())
             }
         }
     }
