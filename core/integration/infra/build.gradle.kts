@@ -109,7 +109,6 @@ kotlin {
             api(projects.domain.user)
             api(projects.features.discover.nav)
             api(projects.features.home.presenter)
-            api(projects.features.library.nav)
             api(projects.features.profile.nav)
             api(projects.features.progress.nav)
             api(projects.features.root.presenter)

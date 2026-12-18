@@ -6,7 +6,6 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
-import com.thomaskioko.tvmaniac.library.nav.LibraryRoot
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.profile.nav.ProfileRoot
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
@@ -54,16 +53,6 @@ abstract class HomePresenterTest {
     }
 
     @Test
-    fun `should switch active root to Library when onLibraryClicked`() = runTest {
-        presenter.activeRoot.test {
-            awaitItem() shouldBe DiscoverRoot
-            presenter.onLibraryClicked()
-
-            awaitItem() shouldBe LibraryRoot
-        }
-    }
-
-    @Test
     fun `should switch active root to Watchlist when onMyShowsClicked`() = runTest {
         presenter.activeRoot.test {
             awaitItem() shouldBe DiscoverRoot
@@ -81,7 +70,6 @@ abstract class HomePresenterTest {
             snapshot.tabStacks.keys shouldContainExactlyInAnyOrder listOf(
                 DiscoverRoot,
                 ProgressRoot,
-                LibraryRoot,
                 ProfileRoot,
                 MyShowsRoot,
             )

@@ -9,7 +9,6 @@ import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genreshows.nav.GenreShowsRoute
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
-import com.thomaskioko.tvmaniac.library.nav.LibraryRoot
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.NavRoot
@@ -61,7 +60,6 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
         val roots: List<NavRoot> = listOf(
             DiscoverRoot,
             ProgressRoot,
-            LibraryRoot,
             MyShowsRoot,
             ProfileRoot,
         )

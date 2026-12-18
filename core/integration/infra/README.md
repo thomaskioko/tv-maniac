@@ -278,10 +278,6 @@ graph TB
     :features:home:nav[nav]:::multiplatform
     :features:home:presenter[presenter]:::multiplatform
   end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
-  end
   subgraph :features:my-shows
     direction TB
     :features:my-shows:nav[nav]:::multiplatform
@@ -448,7 +444,6 @@ graph TB
   :core:integration:infra --> :domain:user
   :core:integration:infra --> :features:discover:nav
   :core:integration:infra --> :features:home:presenter
-  :core:integration:infra --> :features:library:nav
   :core:integration:infra --> :features:my-shows:nav
   :core:integration:infra --> :features:profile:nav
   :core:integration:infra --> :features:progress:nav
@@ -857,12 +852,10 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
-  :features:library:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
