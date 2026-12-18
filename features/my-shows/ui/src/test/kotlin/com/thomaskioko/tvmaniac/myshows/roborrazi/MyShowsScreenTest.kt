@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsListStyle
 import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsState
 import com.thomaskioko.tvmaniac.myshows.ui.LayoutMenu
 import com.thomaskioko.tvmaniac.myshows.ui.MyShowsScreen
@@ -55,7 +55,7 @@ class MyShowsScreenTest {
             TvManiacBackground {
                 Box(modifier = Modifier.padding(top = TopBarAnchorInset)) {
                     LayoutMenu(
-                        currentStyle = ListStyle.GRID,
+                        currentStyle = MyShowsListStyle.Grid,
                         isLocked = false,
                         expanded = true,
                         onExpandedChange = {},
@@ -72,7 +72,7 @@ class MyShowsScreenTest {
             TvManiacBackground {
                 Box(modifier = Modifier.padding(top = TopBarAnchorInset)) {
                     LayoutMenu(
-                        currentStyle = ListStyle.LIST,
+                        currentStyle = MyShowsListStyle.List,
                         isLocked = true,
                         expanded = true,
                         onExpandedChange = {},
