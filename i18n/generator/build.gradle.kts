@@ -52,3 +52,9 @@ kotlin {
 multiplatformResources {
     resourcesPackage.set("com.thomaskioko.tvmaniac.i18n")
 }
+
+resourceGenerator {
+    swiftKeysFile.set(
+        isolated.rootProject.projectDirectory.file("ios/Packages/TvManiacKit/Sources/TvManiacKit/Extensions/StringKeys.swift"),
+    )
+}
