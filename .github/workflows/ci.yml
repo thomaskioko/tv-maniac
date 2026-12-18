@@ -116,6 +116,9 @@ jobs:
             -   name: Check Localization
                 run: python3 scripts/ci/check-localization.py
 
+            -   name: Check Swift String Keys
+                run: python3 scripts/generate-swift-string-keys.py --check
+
     dependency-guard:
         if: github.ref == 'refs/heads/main' || github.event.pull_request.user.login == 'renovate[bot]'
         runs-on: ubuntu-latest
