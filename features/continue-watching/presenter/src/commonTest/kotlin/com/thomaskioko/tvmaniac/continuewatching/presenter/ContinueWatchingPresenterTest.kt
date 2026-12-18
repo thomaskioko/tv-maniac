@@ -165,6 +165,23 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should emit the refresh indicator of the state on the page flow given syncing but content already present`() = runTest {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L)),
+        )
+
+        presenter.showRefreshIndicator.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe false
+
+            factory.syncObserver.setSyncing(true)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
     fun `should emit ContinueWatchingState with content on success`() = runTest {
         presenter.state.test {
             awaitItem() shouldBe ContinueWatchingState()
