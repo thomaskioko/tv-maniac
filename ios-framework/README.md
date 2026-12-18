@@ -1251,10 +1251,8 @@ graph TB
   :features:my-shows:presenter --> :core:base
   :features:my-shows:presenter --> :data:subscription:api
   :features:my-shows:presenter --> :data:watchlist-prefs:api
-  :features:my-shows:presenter --> :features:continue-watching:presenter
   :features:my-shows:presenter -.-> :features:home:nav
   :features:my-shows:presenter --> :features:my-shows:nav
-  :features:my-shows:presenter --> :features:start-watching:presenter
   :features:my-shows:presenter --> :i18n:api
   :features:my-shows:presenter --> :navigation:api
   :features:profile:nav --> :navigation:api
