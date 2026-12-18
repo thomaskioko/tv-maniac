@@ -74,9 +74,9 @@ public class MyShowsPresenter internal constructor(
             startWatchingTitle = startWatchingTitle,
             query = currentQuery,
             isSearchActive = isSearchActive,
-            listStyle = if (hasListViewTypesAccess) listStyle else listStyle.freeFallback,
+            listStyle = (if (hasListViewTypesAccess) listStyle else listStyle.freeFallback).toPresenter(),
             isListStyleLocked = !hasListViewTypesAccess,
-            sortOption = sortOption,
+            sortOption = sortOption.toPresenter(),
             showRefreshIndicator = if (page == 0) continueWatchingRefreshing else startWatchingRefreshing,
         )
     }.stateIn(
@@ -96,10 +96,10 @@ public class MyShowsPresenter internal constructor(
             is MyShowsAction.QueryChanged -> updateQuery(action.query)
             is MyShowsAction.ClearQuery -> updateQuery("")
             is MyShowsAction.ToggleSearch -> toggleSearch()
-            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle)
+            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle.toData())
             is MyShowsAction.UpgradeClicked -> Unit
             is MyShowsAction.ChangeSortOption -> coroutineScope.launch {
-                repository.saveSortOption(action.sortOption)
+                repository.saveSortOption(action.sortOption.toData())
             }
         }
     }

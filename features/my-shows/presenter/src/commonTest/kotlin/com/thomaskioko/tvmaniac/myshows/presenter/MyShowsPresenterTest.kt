@@ -4,8 +4,11 @@ import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
+import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
 import com.thomaskioko.tvmaniac.watchlistprefs.testing.FakeWatchlistPrefsRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +27,8 @@ class MyShowsPresenterTest {
     private val testDispatcher = StandardTestDispatcher()
     private val continueWatching = FakeMyShowsPage()
     private val startWatching = FakeMyShowsPage()
+    private val repository = FakeWatchlistPrefsRepository()
+    private val subscriptionManager = FakeSubscriptionManager()
 
     private lateinit var presenter: MyShowsPresenter
 
@@ -34,8 +39,8 @@ class MyShowsPresenterTest {
         presenter = MyShowsPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             localizer = FakeLocalizer(),
-            repository = FakeWatchlistPrefsRepository(),
-            subscriptionManager = FakeSubscriptionManager(),
+            repository = repository,
+            subscriptionManager = subscriptionManager,
             continueWatchingPageFactory = { continueWatching },
             startWatchingPageFactory = { startWatching },
         )
@@ -104,5 +109,82 @@ class MyShowsPresenterTest {
 
         continueWatching.getReceivedQueries() shouldBe listOf("lost", "")
         startWatching.getReceivedQueries() shouldBe listOf("lost", "")
+    }
+
+    @Test
+    fun `should show the stored list layout given access to list layouts`() = runTest {
+        repository.setListStyle(ListStyle.COMPACT)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().listStyle shouldBe MyShowsListStyle.Compact
+        }
+    }
+
+    @Test
+    fun `should show the free layout given the stored layout is premium and access is missing`() = runTest {
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+        repository.setListStyle(ListStyle.COMPACT)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val state = expectMostRecentItem()
+            state.listStyle shouldBe MyShowsListStyle.List
+            state.isListStyleLocked shouldBe true
+        }
+    }
+
+    @Test
+    fun `should store the chosen layout given access to list layouts`() = runTest {
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Detailed))
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().listStyle shouldBe MyShowsListStyle.Detailed
+        }
+    }
+
+    @Test
+    fun `should keep the layout given a premium layout is chosen without access`() = runTest {
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+            advanceUntilIdle()
+            expectMostRecentItem().listStyle shouldBe MyShowsListStyle.Grid
+        }
+    }
+
+    @Test
+    fun `should store the chosen layout given a free layout is chosen without access`() = runTest {
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.List))
+            advanceUntilIdle()
+            expectMostRecentItem().listStyle shouldBe MyShowsListStyle.List
+        }
+    }
+
+    @Test
+    fun `should show the stored sort order given a sort order is stored`() = runTest {
+        repository.setSortOption(WatchlistSortOption.TITLE_DESC)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().sortOption shouldBe MyShowsSortOption.TitleDesc
+        }
+    }
+
+    @Test
+    fun `should store the chosen sort order given a sort order is chosen`() = runTest {
+        presenter.state.test {
+            advanceUntilIdle()
+            presenter.dispatch(MyShowsAction.ChangeSortOption(MyShowsSortOption.ReleasedAsc))
+            advanceUntilIdle()
+            expectMostRecentItem().sortOption shouldBe MyShowsSortOption.ReleasedAsc
+        }
     }
 }
