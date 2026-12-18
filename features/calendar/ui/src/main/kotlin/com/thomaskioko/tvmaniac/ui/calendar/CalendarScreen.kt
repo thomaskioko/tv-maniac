@@ -33,6 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,11 +55,13 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_next_week
 import com.thomaskioko.tvmaniac.i18n.cd_previous_week
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.presentation.calendar.CalendarAction
+import com.thomaskioko.tvmaniac.presentation.calendar.CalendarPresenter
 import com.thomaskioko.tvmaniac.presentation.calendar.CalendarState
 import com.thomaskioko.tvmaniac.presentation.calendar.CalendarUpgradeClicked
 import com.thomaskioko.tvmaniac.presentation.calendar.EpisodeCardClicked
@@ -67,8 +71,24 @@ import com.thomaskioko.tvmaniac.presentation.calendar.NavigateToPreviousWeek
 import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarDateGroup
 import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarEpisodeItem
 import com.thomaskioko.tvmaniac.testtags.calendar.CalendarTestTags
+import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+
+@TabUi(presenter = CalendarPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun CalendarScreen(
+    presenter: CalendarPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    CalendarScreen(
+        state = state,
+        modifier = modifier,
+        onAction = presenter::dispatch,
+    )
+}
 
 @Composable
 public fun CalendarScreen(

@@ -26,6 +26,7 @@ dependencies {
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
     implementation(projects.androidDesignsystem)
+    implementation(projects.features.home.nav)
     implementation(projects.core.testTags)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)

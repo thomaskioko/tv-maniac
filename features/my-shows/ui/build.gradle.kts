@@ -27,8 +27,6 @@ dependencies {
     implementation(projects.features.myShows.nav)
     implementation(projects.androidDesignsystem)
     implementation(projects.core.testTags)
-    implementation(projects.data.datastore.api)
-    implementation(projects.data.watchlistPrefs.api)
     implementation(projects.i18n.generator)
 
     implementation(libs.androidx.compose.activity)

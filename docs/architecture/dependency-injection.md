@@ -97,7 +97,7 @@ public interface UpNextChildGraph {
 }
 ```
 
-The parent host (`ProgressPresenter`) consumes one factory per child and instantiates each through `Decompose.childContext(key)`.
+The child module binds a page factory to this graph factory (`DefaultUpNextPageFactory` implements `UpNextPageFactory` from the parent's `nav` module). The parent host (`ProgressPresenter`) injects one page factory per child and creates each page through `Decompose.childContext(key)`.
 
 ### Naming Conventions
 

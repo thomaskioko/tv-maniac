@@ -657,6 +657,7 @@ graph TB
   :app -.-> :domain:user
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
+  :app -.-> :features:calendar:ui
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
@@ -1344,10 +1345,14 @@ graph TB
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
   :features:calendar:ui -.-> :android-designsystem
+  :features:calendar:ui --> :core:base
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
+  :features:calendar:ui --> :navigation:api
+  :features:calendar:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1553,8 +1558,6 @@ graph TB
   :features:my-shows:ui -.-> :android-designsystem
   :features:my-shows:ui --> :core:base
   :features:my-shows:ui -.-> :core:test-tags
-  :features:my-shows:ui -.-> :data:datastore:api
-  :features:my-shows:ui -.-> :data:watchlist-prefs:api
   :features:my-shows:ui -.-> :features:home:nav
   :features:my-shows:ui -.-> :features:my-shows:nav
   :features:my-shows:ui --> :features:my-shows:presenter
@@ -1593,21 +1596,15 @@ graph TB
   :features:profile:ui --> :navigation:ui
   :features:progress:nav --> :navigation:api
   :features:progress:presenter --> :core:base
-  :features:progress:presenter --> :features:calendar:presenter
   :features:progress:presenter -.-> :features:home:nav
   :features:progress:presenter --> :features:progress:nav
-  :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
   :features:progress:ui -.-> :android-designsystem
   :features:progress:ui --> :core:base
   :features:progress:ui -.-> :core:test-tags
-  :features:progress:ui -.-> :core:view
-  :features:progress:ui -.-> :features:calendar:presenter
-  :features:progress:ui -.-> :features:calendar:ui
   :features:progress:ui -.-> :features:home:nav
+  :features:progress:ui -.-> :features:progress:nav
   :features:progress:ui --> :features:progress:presenter
-  :features:progress:ui -.-> :features:upnext:presenter
-  :features:progress:ui -.-> :features:upnext:ui
   :features:progress:ui -.-> :i18n:generator
   :features:progress:ui --> :navigation:api
   :features:progress:ui --> :navigation:ui
@@ -1865,6 +1862,7 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
+  :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api

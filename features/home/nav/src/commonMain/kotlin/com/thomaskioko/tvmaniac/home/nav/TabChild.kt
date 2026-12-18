@@ -4,7 +4,7 @@ import com.thomaskioko.tvmaniac.navigation.RootChild
 
 /**
  * Wraps a tab presenter as a [RootChild], in the home screen's stack or in a parent screen that
- * draws its pages from the screen contents, such as My Shows.
+ * draws its pages from the screen contents, such as My Shows and Progress.
  *
  * The screen content of each tab matches [presenter] by its concrete type, so [T] can be the
  * concrete presenter or a contract that it implements. Implements [RootChild] so each tab's back

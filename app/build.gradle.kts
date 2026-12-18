@@ -67,6 +67,7 @@ dependencies {
     implementation(projects.navigation.api)
     implementation(projects.navigation.implementation)
     implementation(projects.navigation.ui)
+    implementation(projects.features.calendar.ui)
     implementation(projects.features.continueWatching.ui)
     implementation(projects.features.debug.ui)
     implementation(projects.features.discover.ui)

@@ -65,6 +65,10 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
+  end
   subgraph :features:progress
     direction TB
     :features:progress:nav[nav]:::multiplatform
@@ -77,6 +81,7 @@ graph TB
   subgraph :navigation
     direction TB
     :navigation:api[api]:::multiplatform
+    :navigation:ui[ui]:::android-library
   end
 
   :android-designsystem -.-> :core:test-tags
@@ -110,13 +115,20 @@ graph TB
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
   :features:calendar:ui -.-> :android-designsystem
+  :features:calendar:ui --> :core:base
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
+  :features:calendar:ui --> :navigation:api
+  :features:calendar:ui --> :navigation:ui
   :features:episode-sheet:nav --> :navigation:api
+  :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :i18n:api --> :i18n:generator
+  :navigation:ui --> :core:base
+  :navigation:ui --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

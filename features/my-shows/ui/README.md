@@ -85,8 +85,6 @@ graph TB
   :features:my-shows:ui -.-> :android-designsystem
   :features:my-shows:ui --> :core:base
   :features:my-shows:ui -.-> :core:test-tags
-  :features:my-shows:ui -.-> :data:datastore:api
-  :features:my-shows:ui -.-> :data:watchlist-prefs:api
   :features:my-shows:ui -.-> :features:home:nav
   :features:my-shows:ui -.-> :features:my-shows:nav
   :features:my-shows:ui --> :features:my-shows:presenter

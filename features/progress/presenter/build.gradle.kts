@@ -11,9 +11,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(projects.core.base)
-                api(projects.features.calendar.presenter)
                 api(projects.features.progress.nav)
-                api(projects.features.upnext.presenter)
                 api(projects.navigation.api)
 
                 api(libs.decompose.decompose)
@@ -21,6 +19,12 @@ kotlin {
                 api(libs.coroutines.core)
 
                 implementation(projects.features.home.nav)
+            }
+        }
+
+        commonTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
             }
         }
     }
