@@ -3,8 +3,6 @@ package com.thomaskioko.tvmaniac.settings.presenter
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 public enum class ThemeModel(public val theme: Theme) {
     SYSTEM(Theme.SYSTEM_THEME),
@@ -32,10 +30,6 @@ public enum class ThemeModel(public val theme: Theme) {
         public val sortedByDisplayOrder: List<ThemeModel> = entries.sortedBy { it.displayOrder }
     }
 }
-
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
-public fun AppTheme.toTheme(): Theme = Theme.valueOf(name)
 
 internal fun Theme.toAppTheme(): AppTheme = AppTheme.valueOf(name)
 

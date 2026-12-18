@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.RootChild
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
+import com.thomaskioko.tvmaniac.presenter.home.HomePresenter
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastType
@@ -70,7 +71,7 @@ abstract class DefaultRootPresenterTest {
     protected lateinit var presenter: RootPresenter
 
     private val RootPresenter.activeTabStack: Flow<ChildStack<*, RootChild>>
-        get() = homePresenter.hostState.map { it.tabStacks.getValue(it.activeRoot) }
+        get() = (homeTabs as HomePresenter).hostState.map { it.tabStacks.getValue(it.activeRoot) }
 
     @BeforeTest
     fun before() {
@@ -334,6 +335,33 @@ abstract class DefaultRootPresenterTest {
                     isFetching = false,
                     appTheme = Theme.LIGHT_THEME,
                 )
+        }
+    }
+
+    @Test
+    fun `should map every saved app theme to its theme given the setting changes`() = runTest(testDispatcher) {
+        val themeBySetting = mapOf(
+            AppTheme.LIGHT_THEME to Theme.LIGHT_THEME,
+            AppTheme.DARK_THEME to Theme.DARK_THEME,
+            AppTheme.TERMINAL_THEME to Theme.TERMINAL_THEME,
+            AppTheme.AUTUMN_THEME to Theme.AUTUMN_THEME,
+            AppTheme.AQUA_THEME to Theme.AQUA_THEME,
+            AppTheme.AMBER_THEME to Theme.AMBER_THEME,
+            AppTheme.SNOW_THEME to Theme.SNOW_THEME,
+            AppTheme.CRIMSON_THEME to Theme.CRIMSON_THEME,
+        )
+
+        (themeBySetting.keys + AppTheme.SYSTEM_THEME) shouldBe AppTheme.entries.toSet()
+
+        presenter.appUiState.test {
+            awaitItem() shouldBe AppUiState()
+            awaitItem().appTheme shouldBe Theme.SYSTEM_THEME
+
+            themeBySetting.forEach { (setting, theme) ->
+                datastoreRepository.saveTheme(setting)
+
+                awaitItem().appTheme shouldBe theme
+            }
         }
     }
 

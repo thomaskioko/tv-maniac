@@ -1,13 +1,19 @@
 package com.thomaskioko.tvmaniac.watchdateselection.nav
 
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.navigation.NavRoute
 import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
+public enum class WatchDateSelectionTarget {
+    EPISODE,
+    SEASON,
+    SHOW,
+}
+
+@Serializable
 public data class WatchDateSelectionParam(
-    val target: WatchedDateTarget,
+    val target: WatchDateSelectionTarget,
     val showId: Long,
     val episodeId: Long = 0,
     val seasonNumber: Long = 0,

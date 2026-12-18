@@ -21,10 +21,12 @@ import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLinkParser
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
+import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.debug.nav.DebugRoute
 import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdInteractor
@@ -34,6 +36,8 @@ import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.home.nav.HomeTabs
+import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
@@ -43,14 +47,11 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.ScreenDestination
 import com.thomaskioko.tvmaniac.navigation.SheetChild
 import com.thomaskioko.tvmaniac.navigation.SheetDestination
-import com.thomaskioko.tvmaniac.presenter.home.HomePresenter
-import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
-import com.thomaskioko.tvmaniac.settings.presenter.toTheme
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
@@ -86,7 +87,7 @@ public class DefaultRootPresenter internal constructor(
     @Assisted componentContext: ComponentContext,
     private val navigator: Navigator,
     private val navDestinations: Set<NavDestination<*>>,
-    homeGraphFactory: HomeChildGraph.Factory,
+    homeTabsFactory: HomeTabsFactory,
     private val notificationRationale: NotificationRationale,
     private val accountManager: AccountManager,
     private val updateUserProfileData: UpdateUserProfileData,
@@ -196,7 +197,7 @@ public class DefaultRootPresenter internal constructor(
             .collectStatus(profileLoadingState, logger, uiMessageManager)
     }
 
-    override val homePresenter: HomePresenter = homeGraphFactory.createHomeGraph(this).homePresenter
+    override val homeTabs: HomeTabs = homeTabsFactory.create(this)
 
     private val sheetSlotRouter: Value<ChildSlot<*, SheetChild>> = navigator.buildOverlaySlot(
         componentContext = this,
@@ -440,3 +441,5 @@ private data class RootUiState(
     val accountLimitErrorOccurred: Boolean = false,
     val accountLimitBannerDismissed: Boolean = false,
 )
+
+private fun AppTheme.toTheme(): Theme = Theme.valueOf(name)

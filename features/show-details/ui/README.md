@@ -273,8 +273,6 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:similarshows --> :core:base
   :domain:similarshows --> :data:similar:api
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:season-details:nav --> :navigation:api
@@ -317,7 +315,6 @@ graph TB
   :features:show-details:ui --> :navigation:ui
   :features:show-list:nav --> :navigation:api
   :features:trailers:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
