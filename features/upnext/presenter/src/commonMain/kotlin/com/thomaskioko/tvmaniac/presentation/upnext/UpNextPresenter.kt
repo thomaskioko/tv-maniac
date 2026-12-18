@@ -19,7 +19,6 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -43,6 +42,7 @@ import com.thomaskioko.tvmaniac.upnext.api.UpNextRepository
 import com.thomaskioko.tvmaniac.upnext.api.model.UpNextEpisode
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import io.github.thomaskioko.codegen.annotations.DestinationKind
@@ -134,7 +134,7 @@ public class UpNextPresenter internal constructor(
             is MarkWatchedLongPressed -> navigator.navigateTo(
                 WatchDateSelectionRoute(
                     WatchDateSelectionParam(
-                        target = WatchedDateTarget.EPISODE,
+                        target = WatchDateSelectionTarget.EPISODE,
                         showId = action.showId,
                         episodeId = action.episodeId,
                         seasonNumber = action.seasonNumber,

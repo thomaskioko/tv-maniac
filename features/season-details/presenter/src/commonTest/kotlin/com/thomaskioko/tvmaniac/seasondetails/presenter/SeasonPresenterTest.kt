@@ -25,7 +25,6 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInte
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
@@ -42,6 +41,7 @@ import com.thomaskioko.tvmaniac.seasondetails.presenter.model.EpisodeDetailsMode
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -478,7 +478,7 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.EPISODE
+            route.param.target shouldBe WatchDateSelectionTarget.EPISODE
             route.param.showId shouldBe 1
             route.param.episodeId shouldBe 12345
             route.param.seasonNumber shouldBe 1
@@ -639,7 +639,7 @@ class SeasonPresenterTest {
             finalState.updatingEpisodeIds.shouldBeEmpty()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.EPISODE
+            route.param.target shouldBe WatchDateSelectionTarget.EPISODE
             route.param.showId shouldBe 1
             route.param.episodeId shouldBe 12345
             route.param.seasonNumber shouldBe 1
@@ -728,7 +728,7 @@ class SeasonPresenterTest {
             finalState.dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.SEASON
+            route.param.target shouldBe WatchDateSelectionTarget.SEASON
             route.param.showId shouldBe 1
             route.param.seasonNumber shouldBe 1
             route.param.markPrevious shouldBe true
@@ -763,7 +763,7 @@ class SeasonPresenterTest {
             finalState.dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.SEASON
+            route.param.target shouldBe WatchDateSelectionTarget.SEASON
             route.param.showId shouldBe 1
             route.param.seasonNumber shouldBe 1
             route.param.markPrevious shouldBe false
@@ -889,7 +889,7 @@ class SeasonPresenterTest {
             cancelAndIgnoreRemainingEvents()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.SEASON
+            route.param.target shouldBe WatchDateSelectionTarget.SEASON
             route.param.showId shouldBe 1
             route.param.seasonNumber shouldBe 1
             route.param.markPrevious shouldBe false
@@ -1240,7 +1240,7 @@ class SeasonPresenterTest {
             cancelAndIgnoreRemainingEvents()
 
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
-            route.param.target shouldBe WatchedDateTarget.SEASON
+            route.param.target shouldBe WatchDateSelectionTarget.SEASON
             route.param.showId shouldBe 1
             route.param.seasonNumber shouldBe 1
             route.param.markPrevious shouldBe false
