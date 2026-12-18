@@ -47,7 +47,6 @@ kotlin {
                 implementation(libs.ktor.mock)
                 implementation(libs.ktor.negotiation)
                 implementation(libs.ktor.serialization.json)
-                implementation(projects.api.trakt.api)
                 implementation(projects.api.trakt.testing)
                 implementation(projects.core.connectivity.testing)
                 implementation(projects.core.logger.testing)

@@ -16,7 +16,6 @@ kotlin {
                 api(libs.coroutines.core)
                 api(projects.core.base)
                 api(projects.data.datastore.api)
-                api(projects.data.oauth.api)
                 implementation(libs.androidx.core.ktx)
             }
         }
@@ -52,13 +51,6 @@ kotlin {
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.oauth.testing)
                 implementation(projects.data.requestManager.testing)
-            }
-        }
-
-        androidHostTest {
-            dependencies {
-                implementation(libs.coroutines.test)
-                implementation(libs.kotest.assertions)
             }
         }
     }
