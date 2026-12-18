@@ -205,8 +205,6 @@ graph TB
   :features:episode-sheet:presenter --> :i18n:api
   :features:episode-sheet:presenter -.-> :i18n:generator
   :features:episode-sheet:presenter --> :navigation:api
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
