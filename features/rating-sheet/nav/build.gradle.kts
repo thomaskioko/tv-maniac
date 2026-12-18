@@ -12,6 +12,7 @@ kotlin {
             dependencies {
                 api(projects.navigation.api)
                 api(projects.data.ratings.api)
+                api(projects.domain.ratings)
             }
         }
     }

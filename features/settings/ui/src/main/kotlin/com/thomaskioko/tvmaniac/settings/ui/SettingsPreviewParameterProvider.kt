@@ -269,7 +269,7 @@ internal val notificationsLockedState = notificationsState.copy(
 internal val privacyState = loggedInState.copy(currentPage = SettingsPage.PRIVACY, currentPageTitle = "Privacy")
 private val autoBackupSettings = AutoBackupSettings(
     title = "Automatic backup",
-    description = "Save your shows, watch history, ratings and settings to a file on a schedule",
+    subtitle = "Save your shows, watch history, ratings and settings to a file on a schedule",
     scheduleTitle = "How often",
     scheduleLabel = "Every week",
     scheduleOptions = persistentListOf(

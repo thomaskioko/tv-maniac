@@ -21,7 +21,6 @@ kotlin {
                 api(projects.domain.ratings)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
-                api(projects.features.ratingSheet.presenter)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
                 api(projects.features.progress.nav)

@@ -1079,7 +1079,7 @@ class SettingsPresenterTest {
         presenter.state.test {
             val autoBackup = expectMostRecentItem().backup.autoBackup
             autoBackup.title shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupTitle)
-            autoBackup.description shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupDescription)
+            autoBackup.subtitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupDescription)
             autoBackup.scheduleTitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupScheduleTitle)
             autoBackup.backupNowTitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupNowTitle)
         }
