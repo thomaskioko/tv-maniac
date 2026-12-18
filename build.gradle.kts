@@ -32,6 +32,13 @@ plugins {
     alias(libs.plugins.app.application) apply false
     alias(libs.plugins.app.baseline.profile) apply false
     alias(libs.plugins.app.kmp) apply false
+    alias(libs.plugins.app.nav) apply false
+    alias(libs.plugins.app.presenter) apply false
+    alias(libs.plugins.app.ui) apply false
+    alias(libs.plugins.app.domain) apply false
+    alias(libs.plugins.app.api) apply false
+    alias(libs.plugins.app.implementation) apply false
+    alias(libs.plugins.app.testing) apply false
     alias(libs.plugins.app.resource.generator) apply false
     alias(libs.plugins.app.spotless)
     alias(libs.plugins.app.metrics)

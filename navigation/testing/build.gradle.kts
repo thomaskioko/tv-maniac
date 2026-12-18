@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.testing)
 }
 
 scaffold {
@@ -9,7 +9,6 @@ scaffold {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(projects.navigation.api)
             api(libs.coroutines.core)
             api(libs.decompose.decompose)
             api(libs.turbine)

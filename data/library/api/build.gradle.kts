@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 kotlin {
@@ -10,7 +10,6 @@ kotlin {
                 api(projects.data.accountManager.api)
                 api(projects.data.database.sqldelight)
                 api(projects.data.datastore.api)
-                api(libs.coroutines.core)
             }
         }
     }

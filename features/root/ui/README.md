@@ -228,6 +228,7 @@ graph TB
   :features:root:presenter --> :navigation:api
   :features:root:ui -.-> :android-designsystem
   :features:root:ui -.-> :core:base
+  :features:root:ui -.-> :core:test-tags
   :features:root:ui -.-> :features:home:nav
   :features:root:ui -.-> :features:root:nav
   :features:root:ui --> :features:root:presenter

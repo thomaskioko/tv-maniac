@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.implementation)
 }
 
 kotlin {
@@ -21,7 +17,6 @@ kotlin {
                 api(projects.api.trakt.api)
                 api(projects.core.base)
                 api(projects.core.util.api)
-                api(projects.data.recommendedshows.api)
                 api(projects.data.requestManager.api)
                 api(projects.data.shows.api)
 
@@ -32,7 +27,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.database.testing)
                 implementation(projects.data.requestManager.testing)

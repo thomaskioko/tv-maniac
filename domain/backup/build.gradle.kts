@@ -1,16 +1,11 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.domain)
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.view)
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
@@ -19,13 +14,11 @@ kotlin {
                 api(projects.data.backup.api)
                 api(projects.data.shows.api)
                 api(projects.domain.showdetails)
-                api(libs.coroutines.core)
             }
         }
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.connectivity.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.tasks.testing)

@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 scaffold {
@@ -8,12 +8,6 @@ scaffold {
 
 kotlin {
     sourceSets {
-        commonMain {
-            dependencies {
-                api(libs.coroutines.core)
-            }
-        }
-
         commonTest {
             dependencies {
                 implementation(libs.bundles.unittest)

@@ -160,6 +160,7 @@ graph TB
   :features:trailers:presenter --> :navigation:api
   :features:trailers:ui -.-> :android-designsystem
   :features:trailers:ui --> :core:base
+  :features:trailers:ui -.-> :core:test-tags
   :features:trailers:ui --> :features:trailers:presenter
   :features:trailers:ui --> :navigation:api
   :features:trailers:ui --> :navigation:ui

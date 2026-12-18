@@ -81,6 +81,7 @@ graph TB
   :features:feature-flags:ui -.-> :android-designsystem
   :features:feature-flags:ui --> :core:base
   :features:feature-flags:ui -.-> :core:feature-flags:api
+  :features:feature-flags:ui -.-> :core:test-tags
   :features:feature-flags:ui --> :features:feature-flags:presenter
   :features:feature-flags:ui -.-> :i18n:generator
   :features:feature-flags:ui --> :navigation:api

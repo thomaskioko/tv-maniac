@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    useMetro()
     useSerialization()
 }
 
@@ -11,15 +10,12 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.core.files.api)
-
                 implementation(libs.kotlinx.serialization.json)
             }
         }
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.files.testing)
             }
         }

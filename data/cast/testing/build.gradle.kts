@@ -1,12 +1,11 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.testing)
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.data.cast.api)
                 api(projects.data.database.sqldelight)
                 api(libs.coroutines.core)
             }

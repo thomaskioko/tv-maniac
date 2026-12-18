@@ -1,10 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    useMetro()
-
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
@@ -17,7 +15,6 @@ kotlin {
                 api(projects.core.logger.api)
                 api(projects.core.util.api)
                 api(projects.data.database.sqldelight)
-                api(projects.data.followedshows.api)
 
                 implementation(libs.sqldelight.extensions)
             }
@@ -25,7 +22,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.database.testing)

@@ -1111,7 +1111,7 @@ graph TB
   :domain:widget --> :data:datastore:api
   :domain:widget --> :data:subscription:api
   :domain:widget --> :data:upnext:api
-  :features:calendar:presenter -.-> :core:base
+  :features:calendar:presenter --> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view
   :features:calendar:presenter --> :data:account-manager:api

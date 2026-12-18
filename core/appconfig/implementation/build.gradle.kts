@@ -1,17 +1,15 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
     alias(libs.plugins.app.buildconfig)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(projects.core.appconfig.api)
             api(projects.api.tmdb.api)
             api(projects.api.trakt.api)
             implementation(projects.core.base)

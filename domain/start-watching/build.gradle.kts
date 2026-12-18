@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.domain)
 }
 
 scaffold {
-    useMetro()
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
@@ -11,8 +10,6 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.networkUtil.api)
                 api(projects.data.episode.api)
@@ -23,7 +20,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.seasondetails.testing)

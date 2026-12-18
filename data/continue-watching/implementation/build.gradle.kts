@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.implementation)
 }
 
 kotlin {
@@ -20,7 +16,6 @@ kotlin {
                 api(projects.data.requestManager.api)
                 api(projects.data.shows.api)
                 api(projects.data.syncActivity.api)
-                api(projects.data.continueWatching.api)
 
                 implementation(projects.core.networkUtil.api)
                 implementation(libs.sqldelight.extensions)
@@ -29,7 +24,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.api.trakt.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.util.testing)

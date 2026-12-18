@@ -1,18 +1,11 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.domain)
 }
 
 kotlin {
     sourceSets {
-
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.data.cast.api)
                 api(projects.data.episode.api)
                 api(projects.data.rewatch.api)

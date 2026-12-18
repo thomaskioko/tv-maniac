@@ -1,12 +1,11 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
                 api(projects.core.theme.api)
             }
         }
