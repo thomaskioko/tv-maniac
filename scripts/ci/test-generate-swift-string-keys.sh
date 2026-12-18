@@ -19,6 +19,15 @@ grep -q '^    case a_key$' "$dir/Keys.swift" && grep -q '^    case `default`$' "
   && echo "PASS sorted" || { echo "FAIL sorted"; fail=1; }
 printf '<resources>\n<string name="b_key"/>\n<string name="a_key"/>\n<string name="default"/>\n<string name="new_key"/>\n</resources>\n' > "$dir/base/strings.xml"
 expect 1 "check after a key is added" --check
+printf "<resources>\n<!-- <string name=\"app_name\">App</string> -->\n<string name='quoted_key'/>\n</resources>\n" > "$dir/base/strings.xml"
+expect 0 "generate with a single-quoted key and a commented-out key"
+grep -q '^    case quoted_key$' "$dir/Keys.swift" && echo "PASS single-quoted key is found" || { echo "FAIL single-quoted key is found"; fail=1; }
+grep -q 'app_name' "$dir/Keys.swift" && { echo "FAIL commented-out key is skipped"; fail=1; } || echo "PASS commented-out key is skipped"
+printf "<resources>\n<string name='quoted_key'/>\n<string name='another_key'/>\n</resources>\n" > "$dir/base/strings.xml"
+expect 1 "check after a single-quoted key is added" --check
+expect 0 "generate again"
+printf "<resources>\n<string name='quoted_key'/>\n<string name='another_key'/>\n<!-- <string name=\"hidden_key\"/> -->\n</resources>\n" > "$dir/base/strings.xml"
+expect 0 "check after a commented-out key is added" --check
 python3 "$root/scripts/generate-swift-string-keys.py" --check > /dev/null 2>&1 \
   && echo "PASS checked-in file is current" || { echo "FAIL checked-in file is current"; fail=1; }
 exit $fail
