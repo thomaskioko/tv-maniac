@@ -9,5 +9,11 @@ kotlin {
                 api(projects.i18n.generator)
             }
         }
+
+        iosTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
+            }
+        }
     }
 }

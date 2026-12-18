@@ -109,11 +109,11 @@ private struct ProgressTabContent: View {
 private extension ProgressState {
     func toState<U: View, C: View>() -> ProgressScreen<U, C>.State {
         ProgressScreen<U, C>.State(
-            title: String(\.menu_item_progress),
+            title: String(.menu_item_progress),
             isLoading: isLoading,
             selectedPage: Int(selectedPage),
-            upNextTabTitle: String(\.label_discover_up_next),
-            calendarTabTitle: String(\.title_calendar)
+            upNextTabTitle: String(.label_discover_up_next),
+            calendarTabTitle: String(.title_calendar)
         )
     }
 }

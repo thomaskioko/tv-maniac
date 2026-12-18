@@ -33,7 +33,7 @@ public struct ShowDetailsView: View {
                 isRefreshing: hostState.isRefreshing
             ),
             toast: $toast,
-            seasonCountFormat: { count in String(\.season_count, quantity: count) },
+            seasonCountFormat: { count in String(.season_count, quantity: count) },
             onBack: { presenter.dispatch(action: ShowDetailsBackClicked()) },
             onRefresh: { presenter.dispatch(action: ShowDetailsReload()) }
         ) {

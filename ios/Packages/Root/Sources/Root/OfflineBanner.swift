@@ -13,9 +13,9 @@ struct OfflineBanner: View {
 
     var body: some View {
         TvManiacBanner(
-            message: isBackOnline ? String(\.status_connected) : String(\.status_no_connection),
+            message: isBackOnline ? String(.status_connected) : String(.status_no_connection),
             style: isBackOnline ? .success : .warning,
-            dismissAccessibilityLabel: String(\.cd_dismiss),
+            dismissAccessibilityLabel: String(.cd_dismiss),
             onDismiss: onDismiss
         )
     }

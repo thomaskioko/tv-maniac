@@ -22,8 +22,8 @@ public struct WatchDateSelectionView: View {
             releaseDateLabel: state.releaseDateLabel,
             otherDateLabel: state.otherDateLabel,
             unknownDateLabel: state.unknownDateLabel,
-            confirmLabel: String(\.label_ok),
-            cancelLabel: String(\.label_cancel),
+            confirmLabel: String(.label_ok),
+            cancelLabel: String(.label_cancel),
             isReleaseDateEnabled: state.isReleaseDateEnabled,
             onJustNow: {
                 presenter.dispatch(action: WatchDateSelectionActionJustNowSelected())

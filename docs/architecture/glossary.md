@@ -22,7 +22,7 @@ Kotlin Symbol Processing. Generates Kotlin source from annotations at compile ti
 
 ### Moko Resources
 
-A Kotlin Multiplatform library that exposes Android XML strings to iOS through a generated `MR.strings` accessor. Consumed by `Localizer`.
+A Kotlin Multiplatform library that exposes Android XML strings to iOS through a generated `MR.strings` accessor. Consumed by `Localizer`. Swift reads strings by key through `IosStrings`, with the generated `StringKey` and `PluralKey` enums.
 
 ### Robolectric
 

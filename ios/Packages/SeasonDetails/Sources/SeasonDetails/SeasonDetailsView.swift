@@ -23,8 +23,8 @@ public struct SeasonDetailsView: View {
     public var body: some View {
         SeasonDetailsScreen(
             state: uiState.toState(),
-            seasonImagesCountFormat: { count in String(\.season_images_count, quantity: count) },
-            dayLabelFormat: { count in String(\.day_label, quantity: count) },
+            seasonImagesCountFormat: { count in String(.season_images_count, quantity: count) },
+            dayLabelFormat: { count in String(.day_label, quantity: count) },
             toast: $toast,
             showGallery: $showGallery,
             onBack: { presenter.dispatch(action: SeasonDetailsBackClicked()) },
@@ -67,55 +67,55 @@ public struct SeasonDetailsView: View {
         .onChange(of: uiState.isGalleryVisible) { _, isVisible in
             showGallery = isVisible
         }
-        .alert(String(\.dialog_title_unwatched), isPresented: $showSeasonUnwatchAlert) {
-            Button(String(\.dialog_button_yes)) {
+        .alert(String(.dialog_title_unwatched), isPresented: $showSeasonUnwatchAlert) {
+            Button(String(.dialog_button_yes)) {
                 presenter.dispatch(action: ConfirmDialogAction())
             }
-            Button(String(\.dialog_button_no), role: .cancel) {
+            Button(String(.dialog_button_no), role: .cancel) {
                 presenter.dispatch(action: DismissDialog())
             }
         } message: {
-            Text(String(\.dialog_message_unwatched))
+            Text(String(.dialog_message_unwatched))
         }
-        .alert(String(\.dialog_title_watched), isPresented: $showSeasonWatchAlert) {
-            Button(String(\.dialog_button_yes)) {
+        .alert(String(.dialog_title_watched), isPresented: $showSeasonWatchAlert) {
+            Button(String(.dialog_button_yes)) {
                 presenter.dispatch(action: ConfirmDialogAction())
             }
-            Button(String(\.dialog_button_no), role: .cancel) {
+            Button(String(.dialog_button_no), role: .cancel) {
                 presenter.dispatch(action: DismissDialog())
             }
         } message: {
-            Text(String(\.dialog_message_watched))
+            Text(String(.dialog_message_watched))
         }
-        .alert(String(\.dialog_title_mark_previous), isPresented: $showMarkPreviousAlert) {
-            Button(String(\.dialog_button_mark_all)) {
+        .alert(String(.dialog_title_mark_previous), isPresented: $showMarkPreviousAlert) {
+            Button(String(.dialog_button_mark_all)) {
                 presenter.dispatch(action: ConfirmDialogAction())
             }
-            Button(String(\.dialog_button_just_this), role: .cancel) {
+            Button(String(.dialog_button_just_this), role: .cancel) {
                 presenter.dispatch(action: SecondaryDialogAction())
             }
         } message: {
-            Text(String(\.dialog_message_mark_previous))
+            Text(String(.dialog_message_mark_previous))
         }
-        .alert(String(\.dialog_title_episode_unwatched), isPresented: $showUnwatchedConfirmAlert) {
-            Button(String(\.dialog_button_yes)) {
+        .alert(String(.dialog_title_episode_unwatched), isPresented: $showUnwatchedConfirmAlert) {
+            Button(String(.dialog_button_yes)) {
                 presenter.dispatch(action: ConfirmDialogAction())
             }
-            Button(String(\.dialog_button_no), role: .cancel) {
+            Button(String(.dialog_button_no), role: .cancel) {
                 presenter.dispatch(action: DismissDialog())
             }
         } message: {
-            Text(String(\.dialog_message_episode_unwatched))
+            Text(String(.dialog_message_episode_unwatched))
         }
-        .alert(String(\.dialog_title_mark_previous_seasons), isPresented: $showMarkPreviousSeasonsAlert) {
-            Button(String(\.dialog_button_mark_all_seasons)) {
+        .alert(String(.dialog_title_mark_previous_seasons), isPresented: $showMarkPreviousSeasonsAlert) {
+            Button(String(.dialog_button_mark_all_seasons)) {
                 presenter.dispatch(action: ConfirmDialogAction())
             }
-            Button(String(\.dialog_button_just_this_season), role: .cancel) {
+            Button(String(.dialog_button_just_this_season), role: .cancel) {
                 presenter.dispatch(action: SecondaryDialogAction())
             }
         } message: {
-            Text(String(\.dialog_message_mark_previous_seasons))
+            Text(String(.dialog_message_mark_previous_seasons))
         }
     }
 }
@@ -143,12 +143,12 @@ private extension SeasonDetailsModel {
                 )
             },
             userRating: userRating as? Int,
-            errorTitle: String(\.generic_error_message),
-            errorRetryText: String(\.button_error_retry),
-            overviewTitle: String(\.title_season_overview),
-            episodesTitle: String(\.title_episodes),
-            tbdLabel: String(\.label_tbd),
-            rateLabel: String(\.label_action_rate),
+            errorTitle: String(.generic_error_message),
+            errorRetryText: String(.button_error_retry),
+            overviewTitle: String(.title_season_overview),
+            episodesTitle: String(.title_episodes),
+            tbdLabel: String(.label_tbd),
+            rateLabel: String(.label_action_rate),
             rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG
         )
     }

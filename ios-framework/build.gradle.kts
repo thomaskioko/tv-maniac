@@ -22,7 +22,6 @@ scaffold {
             freeCompilerArgs += listOf("-Xbinary=bundleId=Kotlin", "-Xexport-kdoc")
 
             export(projects.i18n.api)
-            export(projects.i18n.generator)
             export(projects.core.appconfig.api)
             export(projects.core.logger.api)
             export(projects.core.featureFlags.api)

@@ -16,15 +16,15 @@ public struct DiscoverTab: View {
     public var body: some View {
         DiscoverScreen(
             state: DiscoverScreen.State(
-                title: String(\.label_discover_title),
+                title: String(.label_discover_title),
                 isLoading: hostState.isLoading,
                 isEmpty: hostState.isEmpty,
                 showError: hostState.showError,
                 errorMessage: hostState.message?.message,
                 isRefreshing: hostState.isRefreshing,
-                emptyContentText: String(\.generic_empty_content),
-                missingApiKeyText: String(\.missing_api_key),
-                retryText: String(\.button_error_retry)
+                emptyContentText: String(.generic_empty_content),
+                missingApiKeyText: String(.missing_api_key),
+                retryText: String(.button_error_retry)
             ),
             presenter: presenter,
             toast: $toast,

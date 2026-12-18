@@ -43,7 +43,7 @@ public struct UpNextView: View {
                                     Image(systemName: "chevron.left")
                                 }
                                 .tint(theme.colors.onSurface)
-                                .accessibilityLabel(String(\.cd_back))
+                                .accessibilityLabel(String(.cd_back))
                                 .testTag(UpNextTestTags.shared.BACK_BUTTON_TEST_TAG)
                             }
                         }
@@ -58,7 +58,7 @@ public struct UpNextView: View {
                                 opacity: 1.0,
                                 leadingIcon: {
                                     GlassButton(icon: "chevron.left", action: onBack)
-                                        .accessibilityLabel(String(\.cd_back))
+                                        .accessibilityLabel(String(.cd_back))
                                         .testTag(UpNextTestTags.shared.BACK_BUTTON_TEST_TAG)
                                 }
                             ),
@@ -72,7 +72,7 @@ public struct UpNextView: View {
     }
 
     private var title: String {
-        String(\.label_discover_up_next)
+        String(.label_discover_up_next)
     }
 
     private func onBack() {
