@@ -132,7 +132,6 @@ graph TB
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
-    :features:rating-sheet:presenter[presenter]:::multiplatform
   end
   subgraph :features:root
     direction TB
@@ -268,16 +267,8 @@ graph TB
   :domain:similarshows --> :core:base
   :domain:similarshows --> :data:similar:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
-  :features:rating-sheet:presenter --> :core:base
-  :features:rating-sheet:presenter --> :core:logger:api
-  :features:rating-sheet:presenter --> :core:view
-  :features:rating-sheet:presenter --> :data:ratings:api
-  :features:rating-sheet:presenter --> :domain:ratings
-  :features:rating-sheet:presenter --> :features:rating-sheet:nav
-  :features:rating-sheet:presenter --> :i18n:api
-  :features:rating-sheet:presenter --> :i18n:generator
-  :features:rating-sheet:presenter --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
@@ -300,7 +291,6 @@ graph TB
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
   :features:show-details:presenter --> :features:rating-sheet:nav
-  :features:show-details:presenter --> :features:rating-sheet:presenter
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
   :features:show-details:presenter --> :features:show-details:nav

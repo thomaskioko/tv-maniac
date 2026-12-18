@@ -153,7 +153,6 @@ graph TB
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
-    :features:rating-sheet:presenter[presenter]:::multiplatform
   end
   subgraph :features:season-details
     direction TB
@@ -174,7 +173,6 @@ graph TB
   end
   subgraph :i18n
     direction TB
-    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -287,16 +285,8 @@ graph TB
   :features:episode-sheet:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
-  :features:rating-sheet:presenter --> :core:base
-  :features:rating-sheet:presenter --> :core:logger:api
-  :features:rating-sheet:presenter --> :core:view
-  :features:rating-sheet:presenter --> :data:ratings:api
-  :features:rating-sheet:presenter --> :domain:ratings
-  :features:rating-sheet:presenter --> :features:rating-sheet:nav
-  :features:rating-sheet:presenter --> :i18n:api
-  :features:rating-sheet:presenter --> :i18n:generator
-  :features:rating-sheet:presenter --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:upnext:presenter --> :core:base
@@ -312,7 +302,6 @@ graph TB
   :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter --> :features:rating-sheet:nav
-  :features:upnext:presenter --> :features:rating-sheet:presenter
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
@@ -327,7 +316,6 @@ graph TB
   :features:upnext:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
-  :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 
