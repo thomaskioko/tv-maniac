@@ -17,7 +17,7 @@ public struct StatisticsView: View {
     public var body: some View {
         StatisticsScreen(
             state: uiState.toState(),
-            backButtonAccessibilityLabel: String(\.cd_back),
+            backButtonAccessibilityLabel: String(.cd_back),
             onBack: { presenter.dispatch(action: StatisticsActionBackClicked()) },
             onUpgradeClicked: { presenter.dispatch(action: StatisticsActionUpgradeClicked()) },
             onShowClicked: { showId in presenter.dispatch(action: StatisticsActionShowClicked(showId: showId)) },

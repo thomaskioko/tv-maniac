@@ -46,9 +46,9 @@ extension View {
     ) -> some View {
         alert(isPresented: alerts.showingError) {
             Alert(
-                title: Text(String(\.label_error)),
-                message: Text(uiState.message?.message ?? String(\.error_generic)),
-                dismissButton: .default(Text(String(\.label_ok))) {
+                title: Text(String(.label_error)),
+                message: Text(uiState.message?.message ?? String(.error_generic)),
+                dismissButton: .default(Text(String(.label_ok))) {
                     if let message = uiState.message {
                         actions.onDismissError(message.id)
                     }
@@ -57,9 +57,9 @@ extension View {
         }
         .alert(isPresented: alerts.showingLogout) {
             Alert(
-                title: Text(String(\.trakt_dialog_logout_title)),
-                message: Text(String(\.trakt_dialog_logout_message)),
-                primaryButton: .destructive(Text(String(\.logout))) {
+                title: Text(String(.trakt_dialog_logout_title)),
+                message: Text(String(.trakt_dialog_logout_message)),
+                primaryButton: .destructive(Text(String(.logout))) {
                     actions.onLogout()
                 },
                 secondaryButton: .cancel()

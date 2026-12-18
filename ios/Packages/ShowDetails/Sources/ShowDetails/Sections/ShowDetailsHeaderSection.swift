@@ -18,12 +18,12 @@ struct ShowDetailsHeaderSection: View {
             isFollowed: state.isInLibrary,
             isInList: state.isInList,
             genres: Array(state.genres).map { $0.toSwift() },
-            trackLabel: String(\.following),
-            stopTrackingLabel: String(\.unfollow),
+            trackLabel: String(.following),
+            stopTrackingLabel: String(.unfollow),
             listActionLabel: state.listActionLabel,
-            moreLabel: String(\.label_action_more),
-            rateLabel: String(\.label_action_rate),
-            watchAgainLabel: String(\.label_action_watch_again),
+            moreLabel: String(.label_action_more),
+            rateLabel: String(.label_action_rate),
+            watchAgainLabel: String(.label_action_watch_again),
             canWatchAgain: state.canWatchAgain,
             markShowWatchedLabel: state.markShowWatchedLabel,
             canMarkShowWatched: state.canMarkShowWatched,
@@ -45,7 +45,7 @@ struct ShowDetailsHeaderSection: View {
             }
         )
         .alert(
-            String(\.label_watch_again_confirm_title),
+            String(.label_watch_again_confirm_title),
             isPresented: Binding(
                 get: { state.showWatchAgainConfirmation },
                 set: { isPresented in
@@ -55,14 +55,14 @@ struct ShowDetailsHeaderSection: View {
                 }
             )
         ) {
-            Button(String(\.label_action_watch_again)) {
+            Button(String(.label_action_watch_again)) {
                 presenter.dispatch(action: WatchAgainConfirmed())
             }
-            Button(String(\.dialog_button_no), role: .cancel) {
+            Button(String(.dialog_button_no), role: .cancel) {
                 presenter.dispatch(action: WatchAgainDismissed())
             }
         } message: {
-            Text(String(\.label_watch_again_confirm_message, parameter: state.title))
+            Text(String(.label_watch_again_confirm_message, parameter: state.title))
         }
         .alert(
             state.markShowWatchedTitle,
@@ -75,10 +75,10 @@ struct ShowDetailsHeaderSection: View {
                 }
             )
         ) {
-            Button(String(\.dialog_button_yes)) {
+            Button(String(.dialog_button_yes)) {
                 presenter.dispatch(action: MarkShowWatchedConfirmed())
             }
-            Button(String(\.dialog_button_no), role: .cancel) {
+            Button(String(.dialog_button_no), role: .cancel) {
                 presenter.dispatch(action: MarkShowWatchedDismissed())
             }
         } message: {

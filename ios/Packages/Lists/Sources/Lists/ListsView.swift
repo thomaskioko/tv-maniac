@@ -14,7 +14,7 @@ public struct ListsView: View {
     public var body: some View {
         ListsScreen(
             state: uiState.toState(),
-            backButtonAccessibilityLabel: String(\.cd_back),
+            backButtonAccessibilityLabel: String(.cd_back),
             onBack: { presenter.dispatch(action: ListsActionBackClicked()) },
             onListClicked: { listId in presenter.dispatch(action: ListsActionListClicked(listId: listId)) }
         )

@@ -98,9 +98,9 @@ private extension DebugItemIcon {
 private extension DebugAccountType {
     var label: String {
         if self == DebugAccountType.premium {
-            return String(\.label_debug_account_type_premium)
+            return String(.label_debug_account_type_premium)
         }
-        return String(\.label_debug_account_type_free)
+        return String(.label_debug_account_type_free)
     }
 }
 

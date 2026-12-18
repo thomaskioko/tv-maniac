@@ -92,10 +92,10 @@ public struct RootNavigationView: View {
             )
         ) {
             NotificationRationaleSheet(
-                title: String(\.notification_rationale_title),
-                message: String(\.notification_rationale_message),
-                enableButtonText: String(\.notification_rationale_enable),
-                dismissButtonText: String(\.notification_rationale_not_now),
+                title: String(.notification_rationale_title),
+                message: String(.notification_rationale_message),
+                enableButtonText: String(.notification_rationale_enable),
+                dismissButtonText: String(.notification_rationale_not_now),
                 onEnable: {
                     rationaleActionTaken = true
                     rootPresenter.onRationaleAccepted()

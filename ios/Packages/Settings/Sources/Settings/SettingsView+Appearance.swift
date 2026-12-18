@@ -330,7 +330,7 @@ extension SettingsView {
             importDescription: uiState.backup.importDescription,
             isImporting: uiState.backup.isImporting || uiState.backup.awaitingSource,
             summary: uiState.backup.summary?.toContent(),
-            summaryDismissAccessibilityLabel: String(\.cd_dismiss),
+            summaryDismissAccessibilityLabel: String(.cd_dismiss),
             autoBackup: autoBackupContent,
             isLocked: uiState.premium.backupLocked,
             lockedBadgeText: uiState.premium.badgeText,

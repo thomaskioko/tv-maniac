@@ -48,16 +48,16 @@ public struct SearchTab: View {
 private extension SearchShowState {
     func toState(categoryLabels: [CategoryItem]) -> SearchScreen.State {
         SearchScreen.State(
-            title: String(\.label_search_title),
+            title: String(.label_search_title),
             screenState: uiState.toScreenState(),
-            searchPlaceholder: String(\.label_search_placeholder),
-            emptyResultsMessage: String(\.label_search_empty_results),
-            retryButtonText: String(\.button_error_retry),
+            searchPlaceholder: String(.label_search_placeholder),
+            emptyResultsMessage: String(.label_search_empty_results),
+            retryButtonText: String(.button_error_retry),
             selectedCategory: categoryLabels.first { $0.category == selectedCategory }?.label ?? "",
             categories: categoryLabels.map(\.label),
             categoryTitle: categoryTitle,
-            recentSearchesTitle: String(\.label_search_recent),
-            clearRecentSearchesText: String(\.btn_search_clear_recent)
+            recentSearchesTitle: String(.label_search_recent),
+            clearRecentSearchesText: String(.btn_search_clear_recent)
         )
     }
 }

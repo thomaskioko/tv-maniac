@@ -21,6 +21,6 @@ public extension TvManiac.ShowItem {
 }
 
 private func captionComponents(year: String?, episodeCount: Int?) -> [String] {
-    let episodeCountText = episodeCount.map { String(\.plurals_search_episode_count, quantity: $0) }
+    let episodeCountText = episodeCount.map { String(.plurals_search_episode_count, quantity: $0) }
     return [year, episodeCountText].compactMap { $0 }
 }

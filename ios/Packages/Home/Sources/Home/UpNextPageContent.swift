@@ -106,12 +106,12 @@ struct UpNextPageContent: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: theme.spacing.small) {
                 FilterChip(
-                    label: String(\.label_upnext_sort_last_watched),
+                    label: String(.label_upnext_sort_last_watched),
                     isSelected: uiState.sortOption == .lastWatched,
                     onTap: { presenter.dispatch(action: UpNextChangeSortOption(sortOption: .lastWatched)) }
                 )
                 FilterChip(
-                    label: String(\.label_upnext_sort_air_date),
+                    label: String(.label_upnext_sort_air_date),
                     isSelected: uiState.sortOption == .airDate,
                     onTap: { presenter.dispatch(action: UpNextChangeSortOption(sortOption: .airDate)) }
                 )
@@ -124,7 +124,7 @@ struct UpNextPageContent: View {
     private var emptyView: some View {
         ScrollView {
             EmptyStateView(
-                title: String(\.label_upnext_empty)
+                title: String(.label_upnext_empty)
             )
             .containerRelativeFrame(.vertical)
         }

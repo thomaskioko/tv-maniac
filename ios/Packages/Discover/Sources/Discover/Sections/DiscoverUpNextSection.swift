@@ -16,7 +16,7 @@ struct DiscoverUpNextSection: View {
 
     var body: some View {
         DiscoverUpNextContent(
-            title: String(\.label_discover_up_next),
+            title: String(.label_discover_up_next),
             episodes: state.nextEpisodesSwift,
             onEpisodeClicked: { episode in
                 presenter.dispatch(action: DiscoverEpisodeLongPressed(

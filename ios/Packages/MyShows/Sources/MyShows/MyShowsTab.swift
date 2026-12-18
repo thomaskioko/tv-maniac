@@ -79,9 +79,9 @@ private struct MyShowsTabContent: View {
         .liquidGlassVariant(
             liquidGlass: { view in
                 view
-                    .navigationTitle(String(\.label_tab_my_shows))
+                    .navigationTitle(String(.label_tab_my_shows))
                     .toolbar { glassToolbarContent }
-                    .searchable(text: $localQuery, isPresented: glassSearchPresented, prompt: String(\.label_search_placeholder))
+                    .searchable(text: $localQuery, isPresented: glassSearchPresented, prompt: String(.label_search_placeholder))
                     .searchToolbarBehavior(.minimize)
                     .onChange(of: localQuery) { _, newValue in
                         presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
@@ -106,13 +106,13 @@ private struct MyShowsTabContent: View {
         .toastView(toast: $toast)
         .onChange(of: continueWatchingState.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: String(\.label_error), message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: message.id))
             }
         }
         .onChange(of: startWatchingState.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: String(\.label_error), message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: message.id))
             }
         }
@@ -168,7 +168,7 @@ private struct MyShowsTabContent: View {
             }
             ToolbarItem(placement: .principal) {
                 HStack(spacing: appTheme.spacing.xSmall) {
-                    Text(String(\.label_tab_my_shows))
+                    Text(String(.label_tab_my_shows))
                         .textStyle(appTheme.typography.titleMedium)
                         .lineLimit(1)
                         .foregroundStyle(.appOnSurface)
@@ -202,7 +202,7 @@ private struct MyShowsTabContent: View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
-            Section(String(\.label_premium_badge)) {
+            Section(String(.label_premium_badge)) {
                 layoutMenuRow(.compact)
                 layoutMenuRow(.detailed)
             }
@@ -254,7 +254,7 @@ private struct MyShowsTabContent: View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
-            Section(String(\.label_premium_badge)) {
+            Section(String(.label_premium_badge)) {
                 layoutMenuRow(.compact)
                 layoutMenuRow(.detailed)
             }
@@ -278,9 +278,9 @@ private struct MyShowsTabContent: View {
             } label: {
                 Label(label, systemImage: "lock.fill")
             }
-            .accessibilityLabel("\(label), \(String(\.cd_locked))")
-            .accessibilityHint("\(String(\.label_layouts_locked_title)). \(String(\.label_layouts_locked_message))")
-            .accessibilityAction(named: Text(String(\.label_upgrade_to_premium))) {
+            .accessibilityLabel("\(label), \(String(.cd_locked))")
+            .accessibilityHint("\(String(.label_layouts_locked_title)). \(String(.label_layouts_locked_message))")
+            .accessibilityAction(named: Text(String(.label_upgrade_to_premium))) {
                 presenter.dispatch(action: MyShowsActionUpgradeClicked())
             }
             .testTag(layoutOptionTestTag(layout))
@@ -297,15 +297,15 @@ private struct MyShowsTabContent: View {
 
     private func layoutLabel(_ layout: ApiListStyle) -> String {
         if layout == ApiListStyle.grid {
-            return String(\.label_layout_grid)
+            return String(.label_layout_grid)
         }
         if layout == ApiListStyle.list {
-            return String(\.label_layout_list)
+            return String(.label_layout_list)
         }
         if layout == ApiListStyle.compact {
-            return String(\.label_layout_compact)
+            return String(.label_layout_compact)
         }
-        return String(\.label_layout_detailed)
+        return String(.label_layout_detailed)
     }
 
     private func layoutIcon(_ layout: ApiListStyle) -> String {
@@ -340,7 +340,7 @@ private struct MyShowsTabContent: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.appOnSurfaceVariant)
 
-                TextField(String(\.label_search_placeholder), text: $localQuery)
+                TextField(String(.label_search_placeholder), text: $localQuery)
                     .textStyle(appTheme.typography.bodyMedium)
                     .focused($isSearchFocused)
                     .submitLabel(.search)
@@ -421,7 +421,7 @@ private struct MyShowsTabContent: View {
         } else if startWatchingState.isEmpty {
             EmptyStateView(
                 systemName: "play.rectangle.on.rectangle",
-                title: String(\.label_start_watching_empty)
+                title: String(.label_start_watching_empty)
             )
             .screenTag(StartWatchingTestTags.shared.EMPTY_STATE)
         } else {

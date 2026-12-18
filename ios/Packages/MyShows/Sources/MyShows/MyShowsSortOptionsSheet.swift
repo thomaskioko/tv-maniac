@@ -22,7 +22,7 @@ struct MyShowsSortOptionsSheet: View {
             .liquidGlassVariant(
                 liquidGlass: { view in
                     view
-                        .navigationTitle(String(\.label_library_sort_by))
+                        .navigationTitle(String(.label_library_sort_by))
                         .containerBackground(.clear, for: .navigation)
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
@@ -38,7 +38,7 @@ struct MyShowsSortOptionsSheet: View {
                         .background(theme.colors.background)
                         .toolbar {
                             ToolbarItem(placement: .principal) {
-                                Text(String(\.label_library_sort_by))
+                                Text(String(.label_library_sort_by))
                                     .textStyle(theme.typography.titleMedium)
                                     .foregroundColor(theme.colors.onSurface)
                             }
@@ -59,29 +59,29 @@ struct MyShowsSortOptionsSheet: View {
 
     private var sortBySection: some View {
         FilterChipSection(
-            title: String(\.label_library_sort_by),
+            title: String(.label_library_sort_by),
             items: Array(ApiWatchlistSortOption.entries),
             selectedItems: [selectedSortOption],
             labelProvider: { option in
                 if option == ApiWatchlistSortOption.addedDesc {
-                    return String(\.label_library_sort_added_desc)
+                    return String(.label_library_sort_added_desc)
                 }
                 if option == ApiWatchlistSortOption.addedAsc {
-                    return String(\.label_library_sort_added_asc)
+                    return String(.label_library_sort_added_asc)
                 }
                 if option == ApiWatchlistSortOption.releasedDesc {
-                    return String(\.label_library_sort_released_desc)
+                    return String(.label_library_sort_released_desc)
                 }
                 if option == ApiWatchlistSortOption.releasedAsc {
-                    return String(\.label_library_sort_released_asc)
+                    return String(.label_library_sort_released_asc)
                 }
                 if option == ApiWatchlistSortOption.titleAsc {
-                    return String(\.label_library_sort_title_asc)
+                    return String(.label_library_sort_title_asc)
                 }
                 if option == ApiWatchlistSortOption.titleDesc {
-                    return String(\.label_library_sort_title_desc)
+                    return String(.label_library_sort_title_desc)
                 }
-                return String(\.label_library_sort_added_desc)
+                return String(.label_library_sort_added_desc)
             },
             onItemToggle: { onSortOptionSelected($0) },
             collapsedItemCount: 6

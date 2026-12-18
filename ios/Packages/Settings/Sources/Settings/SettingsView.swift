@@ -32,7 +32,7 @@ public struct SettingsView: View {
     private var screenState: SettingsScreen<DeviceAppTheme>.State {
         SettingsScreen<DeviceAppTheme>.State(
             isLoading: uiState.isLoading,
-            rootTitle: String(\.label_settings_title),
+            rootTitle: String(.label_settings_title),
             currentPage: uiState.currentPage.toRoute(),
             rootSections: rootSections,
             themeItem: themeItem,
@@ -83,17 +83,17 @@ public struct SettingsView: View {
             )
         )
         .alert(
-            String(\.notification_permission_denied_title),
+            String(.notification_permission_denied_title),
             isPresented: $showNotificationPermissionDeniedAlert
         ) {
-            Button(String(\.notification_permission_denied_cancel), role: .cancel) {}
-            Button(String(\.notification_permission_denied_settings)) {
+            Button(String(.notification_permission_denied_cancel), role: .cancel) {}
+            Button(String(.notification_permission_denied_settings)) {
                 if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
                     openURL(settingsUrl)
                 }
             }
         } message: {
-            Text(String(\.notification_permission_denied_message))
+            Text(String(.notification_permission_denied_message))
         }
         .sheet(isPresented: $showPolicy) {
             if let url = URL(string: uiState.privacyPolicyUrl) {
