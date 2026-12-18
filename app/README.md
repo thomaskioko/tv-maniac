@@ -659,6 +659,7 @@ graph TB
   :app -.-> :features:calendar:presenter
   :app -.-> :features:calendar:ui
   :app -.-> :features:continue-watching:presenter
+  :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
   :app -.-> :features:debug:presenter
   :app -.-> :features:debug:ui
@@ -713,6 +714,7 @@ graph TB
   :app -.-> :features:show-list:presenter
   :app -.-> :features:show-list:ui
   :app -.-> :features:start-watching:presenter
+  :app -.-> :features:start-watching:ui
   :app -.-> :features:statistics:nav
   :app -.-> :features:statistics:presenter
   :app -.-> :features:statistics:ui
@@ -1369,10 +1371,14 @@ graph TB
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:continue-watching:ui -.-> :android-designsystem
+  :features:continue-watching:ui --> :core:base
   :features:continue-watching:ui -.-> :core:test-tags
   :features:continue-watching:ui -.-> :core:view
   :features:continue-watching:ui --> :features:continue-watching:presenter
+  :features:continue-watching:ui -.-> :features:home:nav
   :features:continue-watching:ui -.-> :i18n:generator
+  :features:continue-watching:ui --> :navigation:api
+  :features:continue-watching:ui --> :navigation:ui
   :features:debug:nav --> :navigation:api
   :features:debug:presenter --> :core:base
   :features:debug:presenter --> :core:logger:api
@@ -1543,10 +1549,8 @@ graph TB
   :features:my-shows:presenter --> :core:base
   :features:my-shows:presenter --> :data:subscription:api
   :features:my-shows:presenter --> :data:watchlist-prefs:api
-  :features:my-shows:presenter --> :features:continue-watching:presenter
   :features:my-shows:presenter -.-> :features:home:nav
   :features:my-shows:presenter --> :features:my-shows:nav
-  :features:my-shows:presenter --> :features:start-watching:presenter
   :features:my-shows:presenter --> :i18n:api
   :features:my-shows:presenter --> :navigation:api
   :features:my-shows:ui -.-> :android-designsystem
@@ -1554,12 +1558,9 @@ graph TB
   :features:my-shows:ui -.-> :core:test-tags
   :features:my-shows:ui -.-> :data:datastore:api
   :features:my-shows:ui -.-> :data:watchlist-prefs:api
-  :features:my-shows:ui -.-> :features:continue-watching:presenter
-  :features:my-shows:ui -.-> :features:continue-watching:ui
   :features:my-shows:ui -.-> :features:home:nav
+  :features:my-shows:ui -.-> :features:my-shows:nav
   :features:my-shows:ui --> :features:my-shows:presenter
-  :features:my-shows:ui -.-> :features:start-watching:presenter
-  :features:my-shows:ui -.-> :features:start-watching:ui
   :features:my-shows:ui -.-> :i18n:generator
   :features:my-shows:ui --> :navigation:api
   :features:my-shows:ui --> :navigation:ui
@@ -1800,10 +1801,14 @@ graph TB
   :features:start-watching:presenter -.-> :features:show-details:nav
   :features:start-watching:presenter --> :navigation:api
   :features:start-watching:ui -.-> :android-designsystem
+  :features:start-watching:ui --> :core:base
   :features:start-watching:ui -.-> :core:test-tags
   :features:start-watching:ui -.-> :core:view
+  :features:start-watching:ui -.-> :features:home:nav
   :features:start-watching:ui --> :features:start-watching:presenter
   :features:start-watching:ui -.-> :i18n:generator
+  :features:start-watching:ui --> :navigation:api
+  :features:start-watching:ui --> :navigation:ui
   :features:statistics:nav --> :navigation:api
   :features:statistics:presenter --> :core:base
   :features:statistics:presenter --> :core:logger:api

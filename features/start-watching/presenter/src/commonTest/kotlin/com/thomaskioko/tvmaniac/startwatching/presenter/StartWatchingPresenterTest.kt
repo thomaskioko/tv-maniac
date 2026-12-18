@@ -119,6 +119,21 @@ class StartWatchingPresenterTest {
     }
 
     @Test
+    fun `should show the refresh indicator on the My Shows page given syncing with shows already shown`() = runTest {
+        factory.startWatchingRepository.setStartWatchingShows(startWatchingShows)
+
+        presenter.showRefreshIndicator.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe false
+
+            factory.syncObserver.setSyncing(true)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
     fun `should not show loading given syncing but shows already present`() = runTest {
         presenter.state.test {
             awaitItem() shouldBe StartWatchingState()

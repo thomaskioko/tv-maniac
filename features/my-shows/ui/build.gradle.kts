@@ -23,11 +23,8 @@ dependencies {
     api(projects.navigation.ui)
 
     api(libs.androidx.compose.runtime)
-    implementation(projects.features.continueWatching.presenter)
-    implementation(projects.features.continueWatching.ui)
-    implementation(projects.features.startWatching.presenter)
-    implementation(projects.features.startWatching.ui)
     implementation(projects.features.home.nav)
+    implementation(projects.features.myShows.nav)
     implementation(projects.androidDesignsystem)
     implementation(projects.core.testTags)
     implementation(projects.data.datastore.api)
