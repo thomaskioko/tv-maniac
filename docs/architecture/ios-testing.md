@@ -52,10 +52,14 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 `XCUIApplication.launchTvManiac(scenario:environment:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
-`IosTestHooks` performs the two steps Android's journey tests run inside the test process:
+Under `TVMANIAC_CLEAR_STATE=1`, each store deletes its own file when Metro first creates the store, before anything opens the file:
 
-- `clearPersistentStateIfNeeded()` deletes the database, the preferences file and the saved credentials. `AppDelegate.init` calls it before the first `appGraph` access, because the SQLDelight driver holds the database file open and `createDataStore` caches one instance for the process.
-- `saveAuthStateIfNeeded(authStore:)` writes the credentials named by the scenario through the production `AuthStore`, which emits the login event `ContinueWatchingTasksInitializer` collects.
+- `DatabasePlatformBindingContainer` deletes the SQLDelight database.
+- `DataStorePlatformBindingContainer` deletes the app preferences file.
+- `IosFeatureFlagsBindingContainer` deletes the feature flag overrides that the debug menu saves.
+- `SettingsAppStorage.clearStoredValuesIfRequested()`, which `iOSApp.swift` calls, removes the settings that SwiftUI keeps in `UserDefaults`.
+
+The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticatedTrakt`, `IosAuthStore` returns stub Trakt credentials and does not read the keychain.
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
 
@@ -69,7 +73,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 |---|---|
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
-| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, preferences, feature flag overrides and saved credentials before the graph is built. |
+| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
