@@ -1,10 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.presenter)
 }
 
 scaffold {
-    useCodegen()
-
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
@@ -21,7 +19,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.featureFlags.api)
                 api(projects.core.logger.api)
                 api(projects.core.view)
@@ -34,10 +31,6 @@ kotlin {
                 api(projects.domain.user)
                 api(projects.features.profile.nav)
                 api(projects.i18n.api)
-                api(projects.navigation.api)
-
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
 
                 implementation(projects.data.user.api)
                 implementation(projects.features.home.nav)
@@ -50,7 +43,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.featureFlags.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.accountManager.testing)
@@ -63,7 +55,6 @@ kotlin {
                 implementation(projects.data.user.testing)
                 implementation(projects.i18n.generator)
                 implementation(projects.i18n.testing)
-                implementation(projects.navigation.testing)
             }
         }
     }

@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.presenter)
 }
 
 scaffold {
-    useCodegen()
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
@@ -12,7 +11,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
@@ -23,10 +21,7 @@ kotlin {
                 api(projects.domain.startWatching)
                 api(projects.features.discover.nav)
                 api(projects.i18n.api)
-                api(projects.navigation.api)
 
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
                 api(libs.kotlinx.collections)
 
                 api(projects.domain.continueWatching)
@@ -50,7 +45,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.accountManager.testing)
@@ -78,7 +72,6 @@ kotlin {
                 implementation(projects.data.upnext.testing)
                 implementation(projects.data.watchproviders.testing)
                 implementation(projects.i18n.testing)
-                implementation(projects.navigation.testing)
             }
         }
     }
