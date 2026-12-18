@@ -6,6 +6,7 @@
 - [Layers](#layers)
 - [Dependency Rules](#dependency-rules)
 - [Module Archetypes](#module-archetypes)
+- [Module Type Plugins](#module-type-plugins)
 - [Adding a New Feature](#adding-a-new-feature)
 
 The application splits into more than 330 Gradle modules grouped by layer and feature. Each module's own dependency graph is generated into its `README.md` by `./gradlew graphUpdate`; the conceptual diagram below is a hand-maintained overview. Every module depends on API contracts only; the matching implementation is selected at compile time by [Metro](glossary.md#metro). Lint rules reject any consumer that crosses the boundary into another feature's `implementation/`.
@@ -105,6 +106,74 @@ A single Kotlin Multiplatform module under `domain/{name}/` containing interacto
 - `core/integration/infra`: dependency injection overrides and shared fakes.
 - `core/integration/ui`: UI scaffolding, DSL, and the Robot pattern.
 
+## Module Type Plugins
+
+Each module applies the type plugin that matches its path, so its build file lists only the dependencies that are its own. The plugins come from [app-gradle-plugins](https://thomaskioko.github.io/app-gradle-plugins/plugins/module-types/):
+
+| Plugin alias | Applies to | Platform |
+|---|---|---|
+| `app.nav` | `features/*/nav` | Kotlin Multiplatform |
+| `app.presenter` | `features/*/presenter` | Kotlin Multiplatform |
+| `app.ui` | `features/*/ui` | Android |
+| `app.domain` | `domain/*` | Kotlin Multiplatform |
+| `app.api` | `*/api` | Kotlin Multiplatform, without an Android target |
+| `app.implementation` | `*/implementation` | Kotlin Multiplatform |
+| `app.testing` | `*/testing` | Kotlin Multiplatform, without an Android target |
+
+A plugin fails the build when the module path does not match its layer. `app.presenter` on a `nav` module is an error.
+
+### Default dependencies
+
+The plugins name no module and no library. This project names them, by type and scope, in two places:
+
+- `gradle.properties` holds project paths in `scaffold.{type}.{scope}`, separated by commas.
+- `gradle/libs.versions.toml` holds libraries in the `scaffold-{type}-{scope}` bundle.
+
+`{type}` is the plugin name, such as `presenter`. `{scope}` picks the configuration:
+
+| Scope | Kotlin Multiplatform module | Android ui module |
+|---|---|---|
+| `api` | `commonMainApi` | `api` |
+| `implementation` | `commonMainImplementation` | `implementation` |
+| `test` | `commonTestImplementation` | `testImplementation` |
+
+The project paths this project sets:
+
+```properties
+scaffold.nav.api=:navigation:api
+scaffold.presenter.api=:core:base,:navigation:api
+scaffold.presenter.test=:navigation:testing
+scaffold.ui.implementation=:android-designsystem,:core:test-tags
+scaffold.ui.test=:core:screenshot-tests
+scaffold.domain.api=:core:base
+```
+
+For example, `features/discover/presenter` gets `:core:base` and `:navigation:api` in `commonMainApi`, `:navigation:testing` in `commonTestImplementation`, Decompose and Essenty from `scaffold-presenter-api`, and the four test libraries from `scaffold-presenter-test`.
+
+The plugins read these values with a few rules:
+
+- Each entry starts with `:`. An entry such as `navigation:api` fails the build.
+- A property or bundle that you leave out adds nothing. That's why `api` and `testing` have no `scaffold.*` key.
+- A module never depends on itself. When a list names the module that applies the plugin, only that entry is skipped.
+- A path that names no project fails later, when Gradle resolves the module's dependencies.
+
+The `app.implementation` and `app.testing` plugins also add the `api` module of the same feature to `commonMainApi`, when `../api/build.gradle.kts` exists. `data/shows/implementation` gets `:data:shows:api` this way, and does not declare it.
+
+### Add or remove a default
+
+To give every module of a type a dependency, add it to the property or the bundle, and delete the same line from each build file of that type. Run `./gradlew buildHealth` afterwards.
+
+When `buildHealth` reports a default that a module does not use, take the default out of the property or the bundle, and let the modules that use it declare it. Do not add an `ignoreUnusedDependencies` entry for a default. The `app.ui` plugin is the exception: it hides its `implementation` and `test` defaults from `buildHealth`, because some screens have no previews or no tests.
+
+### Modules on a platform plugin
+
+A module stays on `app.kmp` or `app.android` when its type plugin cannot build it, or would add a default it does not use:
+
+- An `api` or `testing` module with an `androidMain` source set or `addAndroidTarget()` needs the Android target, so it applies `app.kmp`.
+- An Android-only `implementation` module, such as `features/widget/implementation`, applies `app.android`.
+- `features/root/nav` uses no navigation API, so it applies `app.kmp` rather than `app.nav`.
+- `navigation/ui` and `core/integration/ui` are not feature screens, so they keep their own plugin.
+
 ## Adding a New Feature
 
 The walkthrough below covers a feature named `trending`. Substitute the feature name in every path.
@@ -132,6 +201,6 @@ The walkthrough below covers a feature named `trending`. Substitute the feature 
 
 5. **Add the Compose screen** in `features/trending/ui/.../TrendingShowsScreen.kt`. Annotate the binding with `@ScreenUi`.
 6. **Bind the iOS view** by adding a presenter to SwiftUI view mapping in `ios/.../ScreenRegistryBootstrap.swift`.
-7. **Register the modules** in `settings.gradle.kts` and add the module dependencies to `:app` and `:ios-framework`.
+7. **Register the modules** in `settings.gradle.kts` and add the module dependencies to `:app` and `:ios-framework`. Each new build file applies its [type plugin](#module-type-plugins) and declares only the dependencies that the plugin does not add.
 
 The `/navigation` skill walks through the same flow with a checklist.
