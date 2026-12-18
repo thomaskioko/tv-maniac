@@ -524,7 +524,7 @@ public class SettingsPresenter internal constructor(
     private fun buildAutoBackupSettings(state: AutoBackupState, isBackingUp: Boolean): AutoBackupSettings =
         AutoBackupSettings(
             title = localizer.getString(StringResourceKey.SettingsAutoBackupTitle),
-            description = localizer.getString(StringResourceKey.SettingsAutoBackupDescription),
+            subtitle = localizer.getString(StringResourceKey.SettingsAutoBackupDescription),
             enabled = state.enabled,
             scheduleTitle = localizer.getString(StringResourceKey.SettingsAutoBackupScheduleTitle),
             scheduleLabel = scheduleLabel(state.interval),
