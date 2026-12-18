@@ -1185,6 +1185,7 @@ graph TB
   :features:episode-sheet:presenter --> :core:logger:api
   :features:episode-sheet:presenter --> :core:view
   :features:episode-sheet:presenter --> :data:datastore:api
+  :features:episode-sheet:presenter --> :data:episode:api
   :features:episode-sheet:presenter --> :domain:episode
   :features:episode-sheet:presenter --> :domain:followedshows
   :features:episode-sheet:presenter --> :domain:ratings
@@ -1331,7 +1332,6 @@ graph TB
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
-  :features:season-details:presenter --> :data:episode:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
@@ -1456,7 +1456,6 @@ graph TB
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base
   :features:watchdate-selection:presenter --> :core:logger:api

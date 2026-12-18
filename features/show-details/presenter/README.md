@@ -299,7 +299,6 @@ graph TB
   :features:show-details:presenter --> :navigation:api
   :features:show-list:nav --> :navigation:api
   :features:trailers:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 
