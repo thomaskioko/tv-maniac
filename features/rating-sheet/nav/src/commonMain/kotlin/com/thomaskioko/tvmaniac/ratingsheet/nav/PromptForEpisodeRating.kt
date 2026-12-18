@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.ratingsheet.presenter
+package com.thomaskioko.tvmaniac.ratingsheet.nav
 
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor

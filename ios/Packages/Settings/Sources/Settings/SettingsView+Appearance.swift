@@ -290,7 +290,7 @@ extension SettingsView {
         let autoBackup = uiState.backup.autoBackup
         return SettingsAutoBackupContent(
             title: autoBackup.title,
-            description: autoBackup.description,
+            description: autoBackup.subtitle,
             isOn: autoBackup.enabled,
             locationTitle: autoBackup.locationTitle,
             locationLabel: autoBackup.locationLabel,

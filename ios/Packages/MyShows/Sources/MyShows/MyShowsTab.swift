@@ -6,6 +6,28 @@ import TvManiacKit
 
 public struct MyShowsTab: View {
     private let presenter: MyShowsPresenter
+    private let continueWatchingPresenter: ContinueWatchingPresenter?
+    private let startWatchingPresenter: StartWatchingPresenter?
+
+    public init(presenter: MyShowsPresenter) {
+        self.presenter = presenter
+        continueWatchingPresenter = presenter.continueWatching as? ContinueWatchingPresenter
+        startWatchingPresenter = presenter.startWatching as? StartWatchingPresenter
+    }
+
+    public var body: some View {
+        if let continueWatchingPresenter, let startWatchingPresenter {
+            MyShowsTabContent(
+                presenter: presenter,
+                continueWatchingPresenter: continueWatchingPresenter,
+                startWatchingPresenter: startWatchingPresenter
+            )
+        }
+    }
+}
+
+private struct MyShowsTabContent: View {
+    private let presenter: MyShowsPresenter
     private let continueWatchingPresenter: ContinueWatchingPresenter
     private let startWatchingPresenter: StartWatchingPresenter
 
@@ -22,16 +44,20 @@ public struct MyShowsTab: View {
     @State private var localQuery: String = ""
     @FocusState private var isSearchFocused: Bool
 
-    public init(presenter: MyShowsPresenter) {
+    init(
+        presenter: MyShowsPresenter,
+        continueWatchingPresenter: ContinueWatchingPresenter,
+        startWatchingPresenter: StartWatchingPresenter
+    ) {
         self.presenter = presenter
-        continueWatchingPresenter = presenter.continueWatchingPresenter
-        startWatchingPresenter = presenter.startWatchingPresenter
+        self.continueWatchingPresenter = continueWatchingPresenter
+        self.startWatchingPresenter = startWatchingPresenter
         _uiState = .init(presenter.stateValue)
-        _continueWatchingState = .init(presenter.continueWatchingPresenter.stateValue)
-        _startWatchingState = .init(presenter.startWatchingPresenter.stateValue)
+        _continueWatchingState = .init(continueWatchingPresenter.stateValue)
+        _startWatchingState = .init(startWatchingPresenter.stateValue)
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 0) {
             pagePicker
 

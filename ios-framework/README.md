@@ -1136,7 +1136,6 @@ graph TB
   :features:continue-watching:presenter --> :domain:ratings
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter --> :features:rating-sheet:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:presenter
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
   :features:continue-watching:presenter --> :features:watchdate-selection:nav
@@ -1192,7 +1191,6 @@ graph TB
   :features:episode-sheet:presenter --> :domain:rewatch
   :features:episode-sheet:presenter --> :features:episode-sheet:nav
   :features:episode-sheet:presenter --> :features:rating-sheet:nav
-  :features:episode-sheet:presenter --> :features:rating-sheet:presenter
   :features:episode-sheet:presenter -.-> :features:season-details:nav
   :features:episode-sheet:presenter -.-> :features:show-details:nav
   :features:episode-sheet:presenter --> :features:watchdate-selection:nav
@@ -1251,10 +1249,8 @@ graph TB
   :features:my-shows:presenter --> :core:base
   :features:my-shows:presenter --> :data:subscription:api
   :features:my-shows:presenter --> :data:watchlist-prefs:api
-  :features:my-shows:presenter --> :features:continue-watching:presenter
   :features:my-shows:presenter -.-> :features:home:nav
   :features:my-shows:presenter --> :features:my-shows:nav
-  :features:my-shows:presenter --> :features:start-watching:presenter
   :features:my-shows:presenter --> :i18n:api
   :features:my-shows:presenter --> :navigation:api
   :features:profile:nav --> :navigation:api
@@ -1286,6 +1282,7 @@ graph TB
   :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:rating-sheet:presenter --> :core:base
   :features:rating-sheet:presenter --> :core:logger:api
@@ -1389,7 +1386,6 @@ graph TB
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
   :features:show-details:presenter --> :features:rating-sheet:nav
-  :features:show-details:presenter --> :features:rating-sheet:presenter
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
   :features:show-details:presenter --> :features:show-details:nav
@@ -1457,7 +1453,6 @@ graph TB
   :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter --> :features:rating-sheet:nav
-  :features:upnext:presenter --> :features:rating-sheet:presenter
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav

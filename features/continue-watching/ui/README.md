@@ -151,6 +151,10 @@ graph TB
     :features:continue-watching:presenter[presenter]:::multiplatform
     :features:continue-watching:ui[ui]:::android-library
   end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
+  end
   subgraph :features:my-shows
     direction TB
     :features:my-shows:nav[nav]:::multiplatform
@@ -158,7 +162,6 @@ graph TB
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
-    :features:rating-sheet:presenter[presenter]:::multiplatform
   end
   subgraph :features:season-details
     direction TB
@@ -180,6 +183,7 @@ graph TB
   subgraph :navigation
     direction TB
     :navigation:api[api]:::multiplatform
+    :navigation:ui[ui]:::android-library
   end
 
   :android-designsystem -.-> :core:test-tags
@@ -297,34 +301,32 @@ graph TB
   :features:continue-watching:presenter --> :domain:ratings
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter --> :features:rating-sheet:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:presenter
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
   :features:continue-watching:presenter --> :features:watchdate-selection:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:continue-watching:ui -.-> :android-designsystem
+  :features:continue-watching:ui --> :core:base
   :features:continue-watching:ui -.-> :core:test-tags
   :features:continue-watching:ui -.-> :core:view
   :features:continue-watching:ui --> :features:continue-watching:presenter
+  :features:continue-watching:ui -.-> :features:home:nav
   :features:continue-watching:ui -.-> :i18n:generator
+  :features:continue-watching:ui --> :navigation:api
+  :features:continue-watching:ui --> :navigation:ui
+  :features:home:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
-  :features:rating-sheet:presenter --> :core:base
-  :features:rating-sheet:presenter --> :core:logger:api
-  :features:rating-sheet:presenter --> :core:view
-  :features:rating-sheet:presenter --> :data:ratings:api
-  :features:rating-sheet:presenter --> :domain:ratings
-  :features:rating-sheet:presenter --> :features:rating-sheet:nav
-  :features:rating-sheet:presenter --> :i18n:api
-  :features:rating-sheet:presenter --> :i18n:generator
-  :features:rating-sheet:presenter --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
+  :navigation:ui --> :core:base
+  :navigation:ui --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

@@ -120,6 +120,7 @@ graph TB
   :domain:ratings --> :data:showdetails:api
   :domain:ratings --> :data:subscription:api
   :features:rating-sheet:nav --> :data:ratings:api
+  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:rating-sheet:presenter --> :core:base
   :features:rating-sheet:presenter --> :core:logger:api

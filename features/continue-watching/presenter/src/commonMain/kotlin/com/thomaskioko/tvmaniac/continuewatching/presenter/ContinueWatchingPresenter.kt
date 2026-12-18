@@ -22,10 +22,11 @@ import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.ContinueWatchingNitroFlagQualifier
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.myshows.nav.scope.MyShowsChildScope
 import com.thomaskioko.tvmaniac.navigation.Navigator
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.promptForEpisodeRating
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -40,6 +41,7 @@ import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +72,7 @@ public class ContinueWatchingPresenter internal constructor(
     private val mapper: ContinueWatchingMapper,
     private val logger: Logger,
     private val accountManager: AccountManager,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, MyShowsPage {
 
     private val watchlistLoadingState = ObservableLoadingCounter()
     private val userRefreshState = ObservableLoadingCounter()
@@ -147,6 +149,8 @@ public class ContinueWatchingPresenter internal constructor(
         initialValue = ContinueWatchingState(),
     )
 
+    override val showRefreshIndicator: Flow<Boolean> = state.map { it.showRefreshIndicator }
+
     public val stateValue: Value<ContinueWatchingState> = state.asValue(coroutineScope)
 
     public fun dispatch(action: ContinueWatchingAction) {
@@ -221,7 +225,7 @@ public class ContinueWatchingPresenter internal constructor(
         }
     }
 
-    public fun onQueryChanged(query: String) {
+    override fun onQueryChanged(query: String) {
         queryFlow.value = query
         observeWatchlistSectionsInteractor(query)
         observeUpNextSectionsInteractor(query)

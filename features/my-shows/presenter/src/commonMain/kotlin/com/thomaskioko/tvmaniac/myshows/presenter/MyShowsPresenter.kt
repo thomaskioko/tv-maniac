@@ -3,8 +3,6 @@ package com.thomaskioko.tvmaniac.myshows.presenter
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
-import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingPresenter
-import com.thomaskioko.tvmaniac.continuewatching.presenter.di.ContinueWatchingChildGraph
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
@@ -12,9 +10,10 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.myshows.nav.ContinueWatchingPageFactory
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
-import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingPresenter
-import com.thomaskioko.tvmaniac.startwatching.presenter.di.StartWatchingChildGraph
+import com.thomaskioko.tvmaniac.myshows.nav.StartWatchingPageFactory
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
@@ -38,8 +37,8 @@ public class MyShowsPresenter internal constructor(
     localizer: Localizer,
     private val repository: WatchlistPrefsRepository,
     subscriptionManager: SubscriptionManager,
-    continueWatchingGraphFactory: ContinueWatchingChildGraph.Factory,
-    startWatchingGraphFactory: StartWatchingChildGraph.Factory,
+    continueWatchingPageFactory: ContinueWatchingPageFactory,
+    startWatchingPageFactory: StartWatchingPageFactory,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -51,15 +50,11 @@ public class MyShowsPresenter internal constructor(
     private val query = MutableStateFlow("")
     private val searchActive = MutableStateFlow(false)
 
-    public val continueWatchingPresenter: ContinueWatchingPresenter =
-        continueWatchingGraphFactory
-            .createContinueWatchingGraph(childContext(key = "ContinueWatching"))
-            .continueWatchingPresenter
+    public val continueWatching: MyShowsPage =
+        continueWatchingPageFactory.create(childContext(key = "ContinueWatching"))
 
-    public val startWatchingPresenter: StartWatchingPresenter =
-        startWatchingGraphFactory
-            .createStartWatchingGraph(childContext(key = "StartWatching"))
-            .startWatchingPresenter
+    public val startWatching: MyShowsPage =
+        startWatchingPageFactory.create(childContext(key = "StartWatching"))
 
     public val state: StateFlow<MyShowsState> = combine(
         selectedPage,
@@ -67,10 +62,10 @@ public class MyShowsPresenter internal constructor(
         searchActive,
         repository.observeListStyle(),
         repository.observeSortOption(),
-        continueWatchingPresenter.state,
-        startWatchingPresenter.state,
+        continueWatching.showRefreshIndicator,
+        startWatching.showRefreshIndicator,
         subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
-    ) { page, currentQuery, isSearchActive, listStyle, sortOption, continueWatching, startWatching,
+    ) { page, currentQuery, isSearchActive, listStyle, sortOption, continueWatchingRefreshing, startWatchingRefreshing,
         hasListViewTypesAccess,
         ->
         MyShowsState(
@@ -82,11 +77,7 @@ public class MyShowsPresenter internal constructor(
             listStyle = if (hasListViewTypesAccess) listStyle else listStyle.freeFallback,
             isListStyleLocked = !hasListViewTypesAccess,
             sortOption = sortOption,
-            showRefreshIndicator = if (page == 0) {
-                continueWatching.showRefreshIndicator
-            } else {
-                startWatching.showRefreshIndicator
-            },
+            showRefreshIndicator = if (page == 0) continueWatchingRefreshing else startWatchingRefreshing,
         )
     }.stateIn(
         scope = coroutineScope,
@@ -122,8 +113,8 @@ public class MyShowsPresenter internal constructor(
 
     private fun updateQuery(value: String) {
         query.value = value
-        continueWatchingPresenter.onQueryChanged(value)
-        startWatchingPresenter.onQueryChanged(value)
+        continueWatching.onQueryChanged(value)
+        startWatching.onQueryChanged(value)
     }
 
     private fun toggleSearch() {
