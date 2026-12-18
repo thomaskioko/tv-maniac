@@ -657,6 +657,7 @@ graph TB
   :app -.-> :domain:user
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
+  :app -.-> :features:calendar:ui
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:debug:nav
   :app -.-> :features:debug:presenter
@@ -1341,10 +1342,14 @@ graph TB
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
   :features:calendar:ui -.-> :android-designsystem
+  :features:calendar:ui --> :core:base
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
+  :features:calendar:ui --> :navigation:api
+  :features:calendar:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1596,13 +1601,9 @@ graph TB
   :features:progress:ui -.-> :android-designsystem
   :features:progress:ui --> :core:base
   :features:progress:ui -.-> :core:test-tags
-  :features:progress:ui -.-> :core:view
-  :features:progress:ui -.-> :features:calendar:presenter
-  :features:progress:ui -.-> :features:calendar:ui
   :features:progress:ui -.-> :features:home:nav
+  :features:progress:ui -.-> :features:progress:nav
   :features:progress:ui --> :features:progress:presenter
-  :features:progress:ui -.-> :features:upnext:presenter
-  :features:progress:ui -.-> :features:upnext:ui
   :features:progress:ui -.-> :i18n:generator
   :features:progress:ui --> :navigation:api
   :features:progress:ui --> :navigation:ui
@@ -1861,6 +1862,7 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
+  :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api

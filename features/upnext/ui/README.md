@@ -146,6 +146,10 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
+  end
   subgraph :features:progress
     direction TB
     :features:progress:nav[nav]:::multiplatform
@@ -283,6 +287,7 @@ graph TB
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
   :features:episode-sheet:nav --> :navigation:api
+  :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :features:rating-sheet:nav --> :data:ratings:api
   :features:rating-sheet:nav --> :domain:ratings
@@ -310,6 +315,7 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
+  :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api
