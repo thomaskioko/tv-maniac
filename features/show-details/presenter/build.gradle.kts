@@ -39,7 +39,6 @@ kotlin {
                 api(projects.domain.lists)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
-                api(projects.features.ratingSheet.presenter)
                 api(projects.features.showDetails.nav)
                 api(projects.features.showList.nav)
                 api(projects.i18n.api)
