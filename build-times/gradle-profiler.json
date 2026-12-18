@@ -169,5 +169,18 @@
       "ios_clean_build/median": 610.3,
       "ios_clean_build/p90": 629.05
     }
+  },
+  {
+    "date": "2026-12-18T10:46:02Z",
+    "commit": "97d344d5a2e5d1bc97f45b3a39decde68d70ab78",
+    "event": "schedule",
+    "values": {
+      "clean_build/median": 113.44,
+      "clean_build/p90": 121.01,
+      "configuration_time/median": 16.83,
+      "configuration_time/p90": 18.21,
+      "configuration_cache_reused/median": 0.68,
+      "configuration_cache_reused/p90": 0.79
+    }
   }
 ]
