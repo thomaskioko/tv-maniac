@@ -9,6 +9,7 @@ py_test(
     ],
     data = glob(["testdata/**"]) + [
         "//bazel/rules/kmp:conventions.bzl",
+        "//bazel/rules/kmp:kmp_module.bzl",
         "//bazel/rules/plugins:BUILD.bazel",
         "//bazel/rules/plugins:options.bzl",
     ],

@@ -110,6 +110,14 @@ class GenerateBuildFilesTest(unittest.TestCase):
     def test_should_exit_one_naming_the_module_given_a_compiler_plugin_id_without_a_target(self):
         self.assert_fails_naming("errors/plugin_id", ":lib", ":lib", "com.example.unknown", "kmp_compiler_plugin")
 
+    def test_should_exit_one_naming_the_module_and_the_plugin_given_a_plugin_target_that_is_not_a_kmp_module_attribute(self):
+        self.assert_fails_naming("errors/plugin_attribute", ":lib", ":lib", "org.example.unlisted", "unlisted", "kmp_module")
+
+    def test_should_read_the_plugin_attributes_given_the_checked_in_kmp_module(self):
+        attributes = generate_build_files.read_plugin_attributes(RULES / "kmp/kmp_module.bzl")
+
+        self.assertEqual(attributes, {"metro", "serialization"})
+
     def test_should_exit_one_naming_the_module_given_a_missing_convention_option(self):
         self.assert_fails_naming("errors/convention_option", ":lib", ":lib", "-Xexplicit-api=strict", "BASE_KOTLINC_OPTS")
 
@@ -335,6 +343,41 @@ class GenerateBuildFilesTest(unittest.TestCase):
         self.assertIn("old/module/BUILD.bazel", result.stderr)
         self.assertNotIn("hand/BUILD.bazel", result.stderr)
         self.assertTrue(stale.exists())
+
+    def test_should_keep_a_symlinked_build_file_given_a_write_and_given_check(self):
+        self.generate_full()
+        target = self.root / "real.bazel"
+        target.write_text(generate_build_files.HEADER + "load()\n")
+        link = self.root / "linked/BUILD.bazel"
+        link.parent.mkdir()
+        link.symlink_to(target)
+
+        check = self.generate("full", ":framework", "--check")
+        write = self.generate("full", ":framework")
+
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertEqual(write.returncode, 0, write.stderr)
+        self.assertTrue(link.is_symlink())
+        self.assertTrue(target.exists())
+
+    def test_should_skip_a_folder_with_its_own_git_given_a_write_and_given_check(self):
+        self.generate_full()
+        for marker in ["directory", "file"]:
+            nested = self.root / ("repo-" + marker)
+            nested.mkdir()
+            (nested / "BUILD.bazel").write_text(generate_build_files.HEADER + "load()\n")
+            if marker == "directory":
+                (nested / ".git").mkdir()
+            else:
+                (nested / ".git").write_text("gitdir: ../elsewhere\n")
+
+        check = self.generate("full", ":framework", "--check")
+        write = self.generate("full", ":framework")
+
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertEqual(write.returncode, 0, write.stderr)
+        self.assertTrue((self.root / "repo-directory/BUILD.bazel").exists())
+        self.assertTrue((self.root / "repo-file/BUILD.bazel").exists())
 
     def test_should_write_nothing_and_name_the_file_given_check_and_a_differing_output(self):
         self.generate_full()
