@@ -12,8 +12,13 @@ on:
             - 'REPO.bazel'
             - 'bazel/**'
             - '**/BUILD.bazel'
+            - 'scripts/ci/check-bazel-build-files.sh'
             - 'scripts/update-bazel-kotlin.sh'
             - 'scripts/test-update-bazel-kotlin.sh'
+            - 'gradle/libs.versions.toml'
+            - 'gradle.properties'
+            - 'settings.gradle.kts'
+            - '**/build.gradle.kts'
             - '.github/workflows/bazel.yml'
     pull_request:
         types: [ opened, synchronize, reopened ]
@@ -56,9 +61,22 @@ jobs:
             -   name: 🧪 Test the Gradle model export
                 run: python3 bazel/tools/export_gradle_model_test.py
 
+    bazel-build-files:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🔍 Check the generated BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
     bazel-rules:
         runs-on: macos-26
-        timeout-minutes: 30
+        timeout-minutes: 60
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -77,3 +95,8 @@ jobs:
 
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
+
+            -   name: 🧱 Build the klib of every module for both targets
+                run: |
+                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
+                    bazel build --config=ci --target_pattern_file=klib-targets.txt
