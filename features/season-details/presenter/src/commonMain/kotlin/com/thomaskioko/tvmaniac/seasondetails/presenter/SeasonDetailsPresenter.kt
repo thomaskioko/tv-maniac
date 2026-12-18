@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
@@ -195,7 +196,7 @@ public class SeasonDetailsPresenter internal constructor(
                 ConfirmDialogAction -> handleConfirmDialogAction()
                 SecondaryDialogAction -> handleSecondaryDialogAction()
                 SeasonRatingClicked -> navigator.navigateTo(
-                    RatingSheetRoute(RatingSheetParam(ratingType = RatingEntityType.SEASON, id = param.seasonId)),
+                    RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.SEASON, id = param.seasonId)),
                 )
             }
         }
@@ -376,7 +377,7 @@ public class SeasonDetailsPresenter internal constructor(
             if (shouldPrompt) {
                 navigator.navigateTo(
                     RatingSheetRoute(
-                        RatingSheetParam(ratingType = RatingEntityType.EPISODE, id = params.episodeId),
+                        RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = params.episodeId),
                     ),
                 )
             }

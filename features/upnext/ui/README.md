@@ -284,8 +284,6 @@ graph TB
   :domain:sync-activity --> :data:sync-activity:api
   :features:episode-sheet:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api

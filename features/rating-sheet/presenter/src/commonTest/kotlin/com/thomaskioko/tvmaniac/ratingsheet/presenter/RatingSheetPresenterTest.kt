@@ -6,7 +6,6 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
-import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.data.ratings.api.ShowRating
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
@@ -23,6 +22,7 @@ import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsRepository
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -147,7 +147,7 @@ internal class RatingSheetPresenterTest {
             ),
         )
 
-        val presenter = createPresenter(RatingSheetParam(ratingType = RatingEntityType.SEASON, id = 2L))
+        val presenter = createPresenter(RatingSheetParam(ratingType = RatingSheetType.SEASON, id = 2L))
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
@@ -165,7 +165,7 @@ internal class RatingSheetPresenterTest {
             episodeById(title = "Sacrificial Soldiers", showName = "Lioness", seasonNumber = 1L, episodeNumber = 1L),
         )
 
-        val presenter = createPresenter(RatingSheetParam(ratingType = RatingEntityType.EPISODE, id = 3L))
+        val presenter = createPresenter(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = 3L))
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
@@ -189,7 +189,7 @@ internal class RatingSheetPresenterTest {
     }
 
     private fun createPresenter(
-        param: RatingSheetParam = RatingSheetParam(ratingType = RatingEntityType.SHOW, id = 1L),
+        param: RatingSheetParam = RatingSheetParam(ratingType = RatingSheetType.SHOW, id = 1L),
     ): RatingSheetPresenter =
         RatingSheetPresenter(
             param = param,

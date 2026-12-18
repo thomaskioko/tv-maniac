@@ -1611,8 +1611,6 @@ graph TB
   :features:progress:ui -.-> :i18n:generator
   :features:progress:ui --> :navigation:api
   :features:progress:ui --> :navigation:ui
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:rating-sheet:presenter --> :core:base
   :features:rating-sheet:presenter --> :core:logger:api
@@ -1879,7 +1877,6 @@ graph TB
   :features:watchdate-selection:presenter --> :core:util:api
   :features:watchdate-selection:presenter --> :core:view
   :features:watchdate-selection:presenter --> :data:episode:api
-  :features:watchdate-selection:presenter --> :data:ratings:api
   :features:watchdate-selection:presenter --> :domain:episode
   :features:watchdate-selection:presenter --> :domain:ratings
   :features:watchdate-selection:presenter --> :domain:rewatch

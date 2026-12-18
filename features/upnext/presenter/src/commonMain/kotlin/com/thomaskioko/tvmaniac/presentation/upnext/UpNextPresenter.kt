@@ -31,7 +31,9 @@ import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOrder
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
-import com.thomaskioko.tvmaniac.ratingsheet.nav.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -206,11 +208,14 @@ public class UpNextPresenter internal constructor(
                     episodeNumber = action.episodeNumber,
                 ),
             ).onCompletion {
-                navigator.promptForEpisodeRating(
-                    interactor = shouldPromptForRatingInteractor,
-                    showId = action.showId,
-                    episodeId = action.episodeId,
+                val shouldPrompt = shouldPromptForRatingInteractor(
+                    ShouldPromptForRatingInteractor.Param(showId = action.showId, episodeId = action.episodeId),
                 )
+                if (shouldPrompt) {
+                    navigator.navigateTo(
+                        RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = action.episodeId)),
+                    )
+                }
             }
         }
     }
