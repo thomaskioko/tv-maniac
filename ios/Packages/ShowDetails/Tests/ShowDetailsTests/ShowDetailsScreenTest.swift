@@ -33,7 +33,6 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         }
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ShowDetailsScreen_Default")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ShowDetailsScreen_Default")
     }
 
     func test_ShowDetailsScreen_DynamicTypeXXXLarge() {
@@ -48,11 +47,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         }
         .appPreview()
         .environment(\.dynamicTypeSize, .xxxLarge)
-        view.assertSnapshot(layout: .defaultDevice, styles: .dark, testName: "ShowDetailsScreen_DynamicTypeXXXLarge")
         view.assertSnapshot(
             layout: .defaultDevice,
             styles: .dark,
-            liquidGlass: true,
             testName: "ShowDetailsScreen_DynamicTypeXXXLarge"
         )
     }
@@ -69,11 +66,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         }
         .appPreview()
         .environment(\.dynamicTypeSize, .accessibility3)
-        view.assertSnapshot(layout: .defaultDevice, styles: .dark, testName: "ShowDetailsScreen_DynamicTypeAX3")
         view.assertSnapshot(
             layout: .defaultDevice,
             styles: .dark,
-            liquidGlass: true,
             testName: "ShowDetailsScreen_DynamicTypeAX3"
         )
     }
@@ -102,6 +97,5 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         }
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ShowDetailsScreen_Refreshing")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ShowDetailsScreen_Refreshing")
     }
 }

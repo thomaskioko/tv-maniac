@@ -1,4 +1,3 @@
-import DesignSystem
 import SnapshotTesting
 import SwiftUI
 import XCTest
@@ -151,7 +150,6 @@ public extension View {
         record recording: SnapshotTestingConfiguration.Record? = nil,
         layout: SwiftUISnapshotLayout = .defaultDevice,
         styles: SnapshotStyles = .all,
-        liquidGlass: Bool = false,
         settleSystemSearch: Bool = false,
         timeout: TimeInterval = {
             // Use longer timeout in CI environment
@@ -166,16 +164,15 @@ public extension View {
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
 
-        let settlesSearchField = liquidGlass && settleSystemSearch
         let strategy = { (style: UIUserInterfaceStyle) -> Snapshotting<UIViewController, UIImage> in
             let traits = UITraitCollection(userInterfaceStyle: style)
-            return settlesSearchField
+            return settleSystemSearch
                 ? .settledImage(layout: layout, traits: traits)
                 : .image(layout: layout, traits: traits)
         }
 
-        if settlesSearchField {
-            warmUpSystemSearchField(with: viewController(liquidGlass: liquidGlass), layout: layout)
+        if settleSystemSearch {
+            warmUpSystemSearchField(with: viewController(), layout: layout)
         }
 
         if styles.contains(.light) {
@@ -200,14 +197,14 @@ public extension View {
         let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: ProcessInfo.processInfo.environment)
         for (name, strategy) in themes {
             let failure = verifySnapshot(
-                of: viewController(liquidGlass: liquidGlass),
+                of: viewController(),
                 as: strategy,
                 named: name,
                 record: effectiveRecording,
                 snapshotDirectory: snapshotDirectory,
                 timeout: timeout,
                 file: file,
-                testName: liquidGlass ? "\(testName)_glass" : testName
+                testName: testName
             )
             // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
             if let failure, !(recordRun && failure.hasPrefix("Record mode is on.")) {
@@ -216,8 +213,8 @@ public extension View {
         }
     }
 
-    private func viewController(liquidGlass: Bool) -> UIViewController {
-        let viewController = UIHostingController(rootView: environment(\.liquidGlassEnabled, liquidGlass))
+    private func viewController() -> UIViewController {
+        let viewController = UIHostingController(rootView: self)
 
         let view = viewController.view!
         view.bounds = CGRect(origin: .zero, size: view.intrinsicContentSize)

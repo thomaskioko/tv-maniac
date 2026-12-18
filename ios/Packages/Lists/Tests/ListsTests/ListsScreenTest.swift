@@ -16,7 +16,6 @@ class ListsScreenTest: SnapshotTestCase {
     func test_ListsScreen_Loading() {
         let view = makeScreen(state: ListsScreen.State(title: "Lists", isLoading: true))
         view.assertSnapshot(layout: .defaultDevice, testName: "ListsScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ListsScreen_Loading")
     }
 
     func test_ListsScreen_Empty() {
@@ -28,7 +27,6 @@ class ListsScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "ListsScreen_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ListsScreen_Empty")
     }
 
     func test_ListsScreen_Content() {
@@ -40,7 +38,6 @@ class ListsScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "ListsScreen_Content")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ListsScreen_Content")
     }
 
     func test_ListsScreen_Error() {
@@ -52,7 +49,6 @@ class ListsScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "ListsScreen_Error")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ListsScreen_Error")
     }
 
     private func makeScreen(state: ListsScreen.State) -> some View {

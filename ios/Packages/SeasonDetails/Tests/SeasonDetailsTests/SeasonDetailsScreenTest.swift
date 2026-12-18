@@ -90,7 +90,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Default")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "SeasonDetailsScreen_Default")
     }
 
     func test_SeasonDetailsScreen_Error() {
@@ -129,7 +128,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Error")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "SeasonDetailsScreen_Error")
     }
 
     func test_SeasonDetailsScreen_FullyWatched() {
@@ -184,6 +182,5 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_FullyWatched")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "SeasonDetailsScreen_FullyWatched")
     }
 }
