@@ -28,7 +28,7 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.logout)
                 api(projects.domain.user)
-                api(projects.features.home.presenter)
+                api(projects.features.home.nav)
                 api(projects.features.root.nav)
                 api(projects.i18n.api)
                 api(projects.navigation.api)
@@ -43,7 +43,6 @@ kotlin {
                 implementation(projects.features.debug.nav)
                 implementation(projects.features.episodeSheet.nav)
                 implementation(projects.features.seasonDetails.nav)
-                implementation(projects.features.settings.presenter)
                 implementation(projects.features.showDetails.nav)
             }
         }
