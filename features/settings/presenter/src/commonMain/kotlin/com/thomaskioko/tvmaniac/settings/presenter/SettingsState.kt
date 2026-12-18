@@ -110,7 +110,7 @@ public data class BackupSettings(
 
 public data class AutoBackupSettings(
     val title: String = "",
-    val description: String = "",
+    val subtitle: String = "",
     val enabled: Boolean = false,
     val scheduleTitle: String = "",
     val scheduleLabel: String = "",
