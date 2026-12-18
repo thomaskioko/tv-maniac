@@ -1332,7 +1332,7 @@ graph TB
   :domain:widget --> :data:datastore:api
   :domain:widget --> :data:subscription:api
   :domain:widget --> :data:upnext:api
-  :features:calendar:presenter -.-> :core:base
+  :features:calendar:presenter --> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view
   :features:calendar:presenter --> :data:account-manager:api
@@ -1474,6 +1474,7 @@ graph TB
   :features:feature-flags:ui -.-> :android-designsystem
   :features:feature-flags:ui --> :core:base
   :features:feature-flags:ui -.-> :core:feature-flags:api
+  :features:feature-flags:ui -.-> :core:test-tags
   :features:feature-flags:ui --> :features:feature-flags:presenter
   :features:feature-flags:ui -.-> :i18n:generator
   :features:feature-flags:ui --> :navigation:api
@@ -1648,6 +1649,7 @@ graph TB
   :features:root:presenter --> :navigation:api
   :features:root:ui -.-> :android-designsystem
   :features:root:ui -.-> :core:base
+  :features:root:ui -.-> :core:test-tags
   :features:root:ui -.-> :features:home:nav
   :features:root:ui -.-> :features:root:nav
   :features:root:ui --> :features:root:presenter
@@ -1838,6 +1840,7 @@ graph TB
   :features:trailers:presenter --> :navigation:api
   :features:trailers:ui -.-> :android-designsystem
   :features:trailers:ui --> :core:base
+  :features:trailers:ui -.-> :core:test-tags
   :features:trailers:ui --> :features:trailers:presenter
   :features:trailers:ui --> :navigation:api
   :features:trailers:ui --> :navigation:ui
