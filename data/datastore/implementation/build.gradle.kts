@@ -29,7 +29,5 @@ kotlin {
                 api(libs.androidx.datastore.preference)
             }
         }
-
-        commonTest { dependencies { implementation(libs.bundles.unittest) } }
     }
 }
