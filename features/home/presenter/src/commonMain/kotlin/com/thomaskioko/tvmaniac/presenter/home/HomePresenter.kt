@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.componentCoroutineScope
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.domain.user.ObserveUserProfileInteractor
+import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.scope.HomeScope
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.BaseRoute
@@ -40,7 +41,7 @@ public class HomePresenter internal constructor(
     private val navigator: Navigator,
     private val navDestinations: Set<NavDestination<*>>,
     private val observeUserProfileInteractor: ObserveUserProfileInteractor,
-) : ComponentContext by componentContext {
+) : HomeTabs, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
 
@@ -99,7 +100,7 @@ public class HomePresenter internal constructor(
         onTabClicked(ProgressRoot)
     }
 
-    public fun onMyShowsClicked() {
+    override fun onMyShowsClicked() {
         onTabClicked(MyShowsRoot)
     }
 

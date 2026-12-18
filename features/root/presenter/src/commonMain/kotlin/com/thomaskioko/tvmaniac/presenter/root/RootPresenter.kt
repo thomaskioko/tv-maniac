@@ -6,8 +6,8 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
+import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.navigation.SheetChild
-import com.thomaskioko.tvmaniac.presenter.home.HomePresenter
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,7 @@ public interface RootPresenter {
         public operator fun invoke(componentContext: ComponentContext): RootPresenter
     }
 
-    public val homePresenter: HomePresenter
+    public val homeTabs: HomeTabs
 
     public val episodeSheetSlot: StateFlow<ChildSlot<*, SheetChild>>
 

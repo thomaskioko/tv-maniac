@@ -875,10 +875,9 @@ graph TB
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
-  :features:root:presenter --> :features:home:presenter
+  :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
-  :features:root:presenter -.-> :features:settings:presenter
   :features:root:presenter -.-> :features:show-details:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api

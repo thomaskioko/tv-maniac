@@ -20,9 +20,8 @@ dependencies {
     api(projects.features.root.presenter)
 
     implementation(projects.navigation.api)
+    implementation(projects.features.home.nav)
     implementation(projects.features.root.nav)
-    implementation(projects.features.home.ui)
-    implementation(projects.features.home.presenter)
     implementation(projects.androidDesignsystem)
     implementation(projects.core.base)
     implementation(projects.i18n.generator)

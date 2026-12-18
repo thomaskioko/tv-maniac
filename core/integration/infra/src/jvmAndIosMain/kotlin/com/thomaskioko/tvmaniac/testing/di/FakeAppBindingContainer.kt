@@ -17,6 +17,7 @@ import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.domain.episode.PendingUploadsWorker
 import com.thomaskioko.tvmaniac.domain.library.LibrarySyncWorker
 import com.thomaskioko.tvmaniac.domain.notifications.EpisodeNotificationWorker
+import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.BaseRouteSerializer
 import com.thomaskioko.tvmaniac.navigation.DefaultBaseRouteSerializer
@@ -33,6 +34,7 @@ import com.thomaskioko.tvmaniac.navigation.NavRouteSerializer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import com.thomaskioko.tvmaniac.navigation.RootChild
+import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.DefaultRootPresenter
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
 import com.thomaskioko.tvmaniac.profile.nav.ProfileRoot
@@ -238,6 +240,13 @@ public object FakeAppBindingContainer {
         navRoots = navRoots,
         crashReporter = crashReporter,
     )
+
+    @Provides
+    public fun provideHomeTabsFactory(
+        graphFactory: HomeChildGraph.Factory,
+    ): HomeTabsFactory = HomeTabsFactory { componentContext ->
+        graphFactory.createHomeGraph(componentContext).homePresenter
+    }
 
     @Provides
     public fun provideRootPresenterFactory(
