@@ -119,7 +119,7 @@ class StartWatchingPresenterTest {
     }
 
     @Test
-    fun `should emit the refresh indicator of the state on the page flow given syncing but shows already present`() = runTest {
+    fun `should show the refresh indicator on the My Shows page given syncing with shows already shown`() = runTest {
         factory.startWatchingRepository.setStartWatchingShows(startWatchingShows)
 
         presenter.showRefreshIndicator.test {

@@ -165,7 +165,7 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
-    fun `should emit the refresh indicator of the state on the page flow given syncing but content already present`() = runTest {
+    fun `should show the refresh indicator on the My Shows page given syncing with episodes already shown`() = runTest {
         factory.upNextRepository.setNextEpisodesForWatchlist(
             listOf(createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L)),
         )
