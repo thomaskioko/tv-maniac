@@ -38,24 +38,17 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
 import com.thomaskioko.tvmaniac.compose.extensions.copy
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.home.nav.TabChild
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.menu_item_progress
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_calendar
-import com.thomaskioko.tvmaniac.presentation.calendar.CalendarAction
-import com.thomaskioko.tvmaniac.presentation.calendar.CalendarState
-import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarDateGroup
-import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarEpisodeItem
+import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressAction
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressPresenter
-import com.thomaskioko.tvmaniac.presentation.progress.ProgressState
-import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
-import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
-import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
-import com.thomaskioko.tvmaniac.ui.calendar.CalendarScreen
-import com.thomaskioko.tvmaniac.ui.upnext.UpNextScreen
 import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -67,8 +60,6 @@ public fun ProgressScreen(
     modifier: Modifier = Modifier,
 ) {
     val progressState by presenter.state.collectAsState()
-    val upNextState by presenter.upNextPresenter.state.collectAsState()
-    val calendarState by presenter.calendarPresenter.state.collectAsState()
     val context = LocalContext.current
 
     val tabs = remember(context) {
@@ -79,49 +70,22 @@ public fun ProgressScreen(
     }
 
     ProgressScreen(
-        progressState = progressState,
-        upNextState = upNextState,
-        calendarState = calendarState,
-        tabs = tabs,
-        modifier = modifier,
-        progressAction = presenter::dispatch,
-        upNextAction = presenter.upNextPresenter::dispatch,
-        calendarAction = presenter.calendarPresenter::dispatch,
-    )
-}
-
-@Composable
-internal fun ProgressScreen(
-    progressState: ProgressState,
-    upNextState: UpNextState,
-    calendarState: CalendarState,
-    tabs: ImmutableList<String>,
-    modifier: Modifier,
-    progressAction: (ProgressAction) -> Unit,
-    upNextAction: (UpNextAction) -> Unit,
-    calendarAction: (CalendarAction) -> Unit,
-) {
-    ProgressScreen(
         selectedPage = progressState.selectedPage,
         isLoading = progressState.isLoading,
         tabs = tabs,
         modifier = modifier,
-        onSelectPage = { progressAction(ProgressAction.SelectPage(it)) },
-        upNextContent = {
-            UpNextScreen(
-                state = upNextState,
-                modifier = Modifier.fillMaxSize(),
-                onAction = upNextAction,
-            )
-        },
-        calendarContent = {
-            CalendarScreen(
-                state = calendarState,
-                modifier = Modifier.fillMaxSize(),
-                onAction = calendarAction,
-            )
-        },
+        onSelectPage = { presenter.dispatch(ProgressAction.SelectPage(it)) },
+        upNextContent = { ProgressPageContent(page = presenter.upNext) },
+        calendarContent = { ProgressPageContent(page = presenter.calendar) },
     )
+}
+
+@Composable
+private fun ProgressPageContent(page: ProgressPage) {
+    val child = remember(page) { TabChild(page) }
+    val screenContent = LocalScreenContents.current.first { it.matches(child) }
+
+    screenContent.content(child, Modifier.fillMaxSize())
 }
 
 @Composable
@@ -242,106 +206,21 @@ internal fun ProgressScreen(
     }
 }
 
-internal data class ProgressPreviewViewState(
-    val progressState: ProgressState,
-    val upNextState: UpNextState,
-    val calendarState: CalendarState,
-)
-
-internal class ProgressPreviewParameterProvider : PreviewParameterProvider<ProgressPreviewViewState> {
-    override val values: Sequence<ProgressPreviewViewState> = sequenceOf(
-        ProgressPreviewViewState(
-            progressState = ProgressState(selectedPage = 0),
-            upNextState = UpNextState(
-                isLoading = false,
-                episodes = previewUpNextEpisodes(),
-            ),
-            calendarState = CalendarState(
-                isLoading = false,
-                isLoggedIn = true,
-                weekLabel = "Jan 31, 2026 - Feb 6, 2026",
-                dateGroups = previewCalendarEvents(),
-            ),
-        ),
-        ProgressPreviewViewState(
-            progressState = ProgressState(selectedPage = 1),
-            upNextState = UpNextState(
-                isLoading = false,
-                episodes = previewUpNextEpisodes(),
-            ),
-            calendarState = CalendarState(
-                isLoading = false,
-                isLoggedIn = true,
-                weekLabel = "Jan 31, 2026 - Feb 6, 2026",
-                dateGroups = previewCalendarEvents(),
-            ),
-        ),
-    )
-}
-
-internal fun previewUpNextEpisodes() = persistentListOf(
-    UpNextEpisodeUiModel(
-        showId = 1,
-        showName = "Breaking Bad",
-        showStatus = "Ended",
-        showYear = "2008",
-        episodeId = 101,
-        episodeName = "Ozymandias",
-        seasonId = 10,
-        seasonNumber = 5,
-        episodeNumber = 14,
-        runtime = 47,
-        overview = "Everyone copes with radically changed circumstances.",
-        firstAired = null,
-        seasonCount = 5,
-        episodeCount = 62,
-        watchedCount = 55,
-        totalCount = 62,
-        formattedEpisodeNumber = "S05E14",
-        remainingEpisodes = 7,
-        formattedRuntime = "47m",
-        imageUrl = null,
-    ),
-)
-
-internal fun previewCalendarEvents() = persistentListOf(
-    CalendarDateGroup(
-        dateLabel = "Today, Jan 31, 2026",
-        episodes = persistentListOf(
-            CalendarEpisodeItem(
-                showId = 1,
-                episodeId = 100,
-                showTitle = "Severance",
-                posterUrl = null,
-                episodeInfo = "S02E01 · Hello, Ms. Cobel",
-                airTime = "03:00",
-                network = "Apple TV+",
-                additionalEpisodesCount = 0,
-                overview = "Mark leads the team on a new mission.",
-                rating = 8.5,
-                votes = 120,
-                runtime = 50,
-                formattedAirDate = "Friday, January 31, 2026 at 03:00",
-            ),
-        ),
-    ),
-)
-
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
 private fun ProgressScreenPreview(
     @PreviewParameter(ProgressPreviewParameterProvider::class)
-    state: ProgressPreviewViewState,
+    selectedPage: Int,
 ) {
     ProgressScreen(
-        progressState = state.progressState,
-        upNextState = state.upNextState,
-        calendarState = state.calendarState,
+        selectedPage = selectedPage,
+        isLoading = false,
         tabs = persistentListOf("Up Next", "Calendar"),
         modifier = Modifier.fillMaxSize(),
-        progressAction = {},
-        upNextAction = {},
-        calendarAction = {},
     )
+}
+
+private class ProgressPreviewParameterProvider : PreviewParameterProvider<Int> {
+    override val values: Sequence<Int> = sequenceOf(0, 1)
 }

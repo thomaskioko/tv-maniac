@@ -78,7 +78,23 @@ import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags.SCREEN_TEST_TAG
 import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextStatePreviewParameterProvider
 import io.github.thomaskioko.codegen.annotations.ScreenUi
+import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.coroutines.launch
+
+@TabUi(presenter = UpNextPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun UpNextScreen(
+    presenter: UpNextPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    UpNextScreen(
+        state = state,
+        modifier = modifier,
+        onAction = presenter::dispatch,
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
