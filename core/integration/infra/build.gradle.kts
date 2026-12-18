@@ -5,6 +5,7 @@ plugins {
 scaffold {
     useMetro()
     useSerialization()
+    testGraph()
     addAndroidTarget(true)
     android {
         useCompose()

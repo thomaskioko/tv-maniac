@@ -13,6 +13,7 @@ scaffold {
     ignoreAll()
     useDependencyGuard("iosArm64CompileKlibraries")
     optIn("kotlin.experimental.ExperimentalObjCName")
+    allowExport(projects.core.testTags, "Android and iOS UI tests share the test tags")
 
     addIosTargetsWithXcFramework("TvManiac") { framework ->
         with(framework) {
