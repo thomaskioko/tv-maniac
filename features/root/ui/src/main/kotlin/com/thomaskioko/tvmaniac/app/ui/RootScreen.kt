@@ -113,8 +113,8 @@ public fun RootScreen(
         modifier = modifier,
     ) {
         val homeDestination = remember(rootPresenter.homeTabs) { ScreenDestination(rootPresenter.homeTabs) }
-        val homeContent = LocalScreenContents.current.firstOrNull { it.matches(homeDestination) }
-        homeContent?.content?.invoke(homeDestination, Modifier.weight(1F))
+        LocalScreenContents.current.first { it.matches(homeDestination) }
+            .content(homeDestination, Modifier.weight(1F))
     }
 }
 
