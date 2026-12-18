@@ -52,14 +52,15 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 `XCUIApplication.launchTvManiac(scenario:environment:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
-Under `TVMANIAC_CLEAR_STATE=1`, each store deletes its own file when Metro first creates the store, before anything opens the file:
+Under `TVMANIAC_CLEAR_STATE=1`, three Kotlin stores delete their file when Metro first creates them, before anything opens the file:
 
 - `DatabasePlatformBindingContainer` deletes the SQLDelight database.
 - `DataStorePlatformBindingContainer` deletes the app preferences file.
 - `IosFeatureFlagsBindingContainer` deletes the feature flag overrides that the debug menu saves.
-- `SettingsAppStorage.clearStoredValuesIfRequested()`, which `iOSApp.swift` calls, removes the settings that SwiftUI keeps in `UserDefaults`.
 
-The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticatedTrakt`, `IosAuthStore` returns stub Trakt credentials and does not read the keychain.
+`iOSApp.init` also calls `SettingsAppStorage.clearStoredValuesIfRequested()`, which removes the settings keys that SwiftUI keeps in `UserDefaults`.
+
+The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticatedTrakt`, `IosAuthStore` returns stub credentials for Trakt instead of reading them from the keychain. Other providers, such as Simkl, still read the keychain.
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
 
