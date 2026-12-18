@@ -16,7 +16,6 @@ public struct ShowDetailsScreen<Content: View>: View {
         public let communityVotes: Int64?
         public let userRating: Int?
         public let numberOfSeasons: Int
-        public let isRefreshing: Bool
 
         public init(
             title: String,
@@ -28,8 +27,7 @@ public struct ShowDetailsScreen<Content: View>: View {
             communityRating: Double?,
             communityVotes: Int64?,
             userRating: Int?,
-            numberOfSeasons: Int,
-            isRefreshing: Bool
+            numberOfSeasons: Int
         ) {
             self.title = title
             self.overview = overview
@@ -41,7 +39,6 @@ public struct ShowDetailsScreen<Content: View>: View {
             self.communityVotes = communityVotes
             self.userRating = userRating
             self.numberOfSeasons = numberOfSeasons
-            self.isRefreshing = isRefreshing
         }
     }
 
@@ -153,8 +150,7 @@ private enum DimensionConstants {
             communityRating: 4.8,
             communityVotes: 12500,
             userRating: 9,
-            numberOfSeasons: 2,
-            isRefreshing: false
+            numberOfSeasons: 2
         ),
         toast: .constant(nil),
         seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },

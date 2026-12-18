@@ -12,7 +12,6 @@ public struct SeasonDetailsScreen: View {
         public let watchProgress: Float
         public let expandEpisodeItems: Bool
         public let isSeasonWatched: Bool
-        public let isRefreshing: Bool
         public let showError: Bool
         public let seasonImages: [ShowPosterImage]
         public let episodes: [SwiftEpisode]
@@ -34,7 +33,6 @@ public struct SeasonDetailsScreen: View {
             watchProgress: Float,
             expandEpisodeItems: Bool,
             isSeasonWatched: Bool,
-            isRefreshing: Bool,
             showError: Bool,
             seasonImages: [ShowPosterImage],
             episodes: [SwiftEpisode],
@@ -55,7 +53,6 @@ public struct SeasonDetailsScreen: View {
             self.watchProgress = watchProgress
             self.expandEpisodeItems = expandEpisodeItems
             self.isSeasonWatched = isSeasonWatched
-            self.isRefreshing = isRefreshing
             self.showError = showError
             self.seasonImages = seasonImages
             self.episodes = episodes
