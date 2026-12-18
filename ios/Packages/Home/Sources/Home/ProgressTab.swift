@@ -7,16 +7,46 @@ import TvManiacKit
 
 struct ProgressTab: View {
     private let presenter: ProgressPresenter
+    private let upNextPresenter: UpNextPresenter?
+    private let calendarPresenter: CalendarPresenter?
+
+    init(presenter: ProgressPresenter) {
+        self.presenter = presenter
+        upNextPresenter = presenter.upNext as? UpNextPresenter
+        calendarPresenter = presenter.calendar as? CalendarPresenter
+    }
+
+    var body: some View {
+        if let upNextPresenter, let calendarPresenter {
+            ProgressTabContent(
+                presenter: presenter,
+                upNextPresenter: upNextPresenter,
+                calendarPresenter: calendarPresenter
+            )
+        }
+    }
+}
+
+private struct ProgressTabContent: View {
+    private let presenter: ProgressPresenter
+    private let upNextPresenter: UpNextPresenter
+    private let calendarPresenter: CalendarPresenter
     @StateValue private var progressState: ProgressState
     @StateValue private var upNextState: UpNextState
     @StateValue private var calendarState: CalendarState
     @State private var toast: Toast?
 
-    init(presenter: ProgressPresenter) {
+    init(
+        presenter: ProgressPresenter,
+        upNextPresenter: UpNextPresenter,
+        calendarPresenter: CalendarPresenter
+    ) {
         self.presenter = presenter
+        self.upNextPresenter = upNextPresenter
+        self.calendarPresenter = calendarPresenter
         _progressState = .init(presenter.stateValue)
-        _upNextState = .init(presenter.upNextPresenter.stateValue)
-        _calendarState = .init(presenter.calendarPresenter.stateValue)
+        _upNextState = .init(upNextPresenter.stateValue)
+        _calendarState = .init(calendarPresenter.stateValue)
     }
 
     var body: some View {
@@ -39,7 +69,7 @@ struct ProgressTab: View {
                     title: "Error",
                     message: message.message
                 )
-                presenter.upNextPresenter.dispatch(action: UpNextMessageShown(id: message.id))
+                upNextPresenter.dispatch(action: UpNextMessageShown(id: message.id))
             }
         }
         .toastView(toast: $toast)
@@ -48,7 +78,7 @@ struct ProgressTab: View {
 
     private var upNextContent: some View {
         UpNextPageContent(
-            presenter: presenter.upNextPresenter,
+            presenter: upNextPresenter,
             uiState: upNextState
         )
     }
@@ -59,18 +89,18 @@ struct ProgressTab: View {
             lockedBadgeText: calendarState.lockedBadgeText,
             lockedActionText: calendarState.lockedActionText,
             lockedAccessibilityLabel: calendarState.lockedContentDescription,
-            onUpgradeClicked: { presenter.calendarPresenter.dispatch(action: CalendarUpgradeClicked()) },
+            onUpgradeClicked: { calendarPresenter.dispatch(action: CalendarUpgradeClicked()) },
             moreEpisodesFormat: { count in
                 String(format: calendarState.moreEpisodesFormat, count)
             },
             onPreviousWeek: {
-                presenter.calendarPresenter.dispatch(action: NavigateToPreviousWeek())
+                calendarPresenter.dispatch(action: NavigateToPreviousWeek())
             },
             onNextWeek: {
-                presenter.calendarPresenter.dispatch(action: NavigateToNextWeek())
+                calendarPresenter.dispatch(action: NavigateToNextWeek())
             },
             onEpisodeCardClicked: { episodeId in
-                presenter.calendarPresenter.dispatch(action: EpisodeCardClicked(episodeId: episodeId))
+                calendarPresenter.dispatch(action: EpisodeCardClicked(episodeId: episodeId))
             }
         )
     }
