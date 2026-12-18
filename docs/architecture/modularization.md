@@ -159,7 +159,9 @@ A few details are worth knowing:
 - A module never depends on itself. If a list names the module that applies the plugin, that one entry is skipped.
 - A path that doesn't match any project only fails once Gradle resolves the module's dependencies.
 
-The `app.implementation` and `app.testing` plugins do one more thing: when `../api/build.gradle.kts` exists, they add that `api` module to `commonMainApi`. That's how `data/shows/implementation` gets `:data:shows:api` without declaring it.
+The `app.implementation` and `app.testing` plugins do one more thing: when `../api/build.gradle.kts` exists, they add that `api` module to `commonMainApi`. For `:core:files:implementation`, the plugin finds `core/files/api/build.gradle.kts` and adds `:core:files:api`, the same dependency and scope that an `api(projects.core.files.api)` line in `commonMain` gives.
+
+So an `implementation` or `testing` module doesn't declare the `api` module of its own feature. It still declares the `api` modules of other features that it uses, such as `:core:logger:api`. A module with no `api/` folder next to it, such as `core/base/testing`, gets nothing from the plugin and declares what it needs.
 
 ### Add or remove a default
 
