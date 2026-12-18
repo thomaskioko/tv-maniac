@@ -1185,6 +1185,7 @@ graph TB
   :features:episode-sheet:presenter --> :core:logger:api
   :features:episode-sheet:presenter --> :core:view
   :features:episode-sheet:presenter --> :data:datastore:api
+  :features:episode-sheet:presenter --> :data:episode:api
   :features:episode-sheet:presenter --> :domain:episode
   :features:episode-sheet:presenter --> :domain:followedshows
   :features:episode-sheet:presenter --> :domain:ratings
@@ -1281,8 +1282,6 @@ graph TB
   :features:progress:presenter --> :features:progress:nav
   :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:rating-sheet:presenter --> :core:base
   :features:rating-sheet:presenter --> :core:logger:api
@@ -1309,10 +1308,9 @@ graph TB
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
-  :features:root:presenter --> :features:home:presenter
+  :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
-  :features:root:presenter -.-> :features:settings:presenter
   :features:root:presenter -.-> :features:show-details:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api
@@ -1333,7 +1331,6 @@ graph TB
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
-  :features:season-details:presenter --> :data:episode:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
@@ -1458,14 +1455,12 @@ graph TB
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base
   :features:watchdate-selection:presenter --> :core:logger:api
   :features:watchdate-selection:presenter --> :core:util:api
   :features:watchdate-selection:presenter --> :core:view
   :features:watchdate-selection:presenter --> :data:episode:api
-  :features:watchdate-selection:presenter --> :data:ratings:api
   :features:watchdate-selection:presenter --> :domain:episode
   :features:watchdate-selection:presenter --> :domain:ratings
   :features:watchdate-selection:presenter --> :domain:rewatch

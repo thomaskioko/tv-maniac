@@ -1,13 +1,19 @@
 package com.thomaskioko.tvmaniac.ratingsheet.nav
 
-import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.navigation.NavRoute
 import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
+public enum class RatingSheetType {
+    SHOW,
+    SEASON,
+    EPISODE,
+}
+
+@Serializable
 public data class RatingSheetParam(
-    val ratingType: RatingEntityType,
+    val ratingType: RatingSheetType,
     val id: Long,
 )
 

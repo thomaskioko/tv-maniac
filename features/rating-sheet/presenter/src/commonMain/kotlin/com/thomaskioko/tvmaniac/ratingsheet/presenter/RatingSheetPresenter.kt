@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
+import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingTargetInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.RateInteractor
@@ -21,6 +22,7 @@ import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -53,6 +55,11 @@ public class RatingSheetPresenter internal constructor(
 ) {
 
     private val coroutineScope = componentContext.coroutineScope()
+    private val ratingType = when (param.ratingType) {
+        RatingSheetType.SHOW -> RatingEntityType.SHOW
+        RatingSheetType.SEASON -> RatingEntityType.SEASON
+        RatingSheetType.EPISODE -> RatingEntityType.EPISODE
+    }
     private val uiMessageManager = UiMessageManager()
     private val ratingLoadingState = ObservableLoadingCounter()
     private val headerLabel = localizer.getString(StringResourceKey.LabelRatingSheetHeader)
@@ -92,8 +99,8 @@ public class RatingSheetPresenter internal constructor(
     public val stateValue: Value<RatingSheetState> = state.asValue(coroutineScope)
 
     init {
-        observeRatingInteractor(ObserveRatingInteractor.Param(param.ratingType, param.id))
-        observeRatingTargetInteractor(ObserveRatingTargetInteractor.Param(param.ratingType, param.id))
+        observeRatingInteractor(ObserveRatingInteractor.Param(ratingType, param.id))
+        observeRatingTargetInteractor(ObserveRatingTargetInteractor.Param(ratingType, param.id))
     }
 
     public fun dispatch(action: RatingSheetAction) {
@@ -107,7 +114,7 @@ public class RatingSheetPresenter internal constructor(
     private fun onStarSelected(rating: Int) {
         pendingSelection.value = PendingSelection.Rated(rating)
         appScopeLauncher.launch(TAG) {
-            rateInteractor(RateInteractor.Param(type = param.ratingType, id = param.id, rating = rating))
+            rateInteractor(RateInteractor.Param(type = ratingType, id = param.id, rating = rating))
                 .collectStatus(ratingLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
         }
     }
@@ -115,7 +122,7 @@ public class RatingSheetPresenter internal constructor(
     private fun onRatingCleared() {
         pendingSelection.value = PendingSelection.Cleared
         appScopeLauncher.launch(TAG) {
-            removeRatingInteractor(RemoveRatingInteractor.Param(type = param.ratingType, id = param.id))
+            removeRatingInteractor(RemoveRatingInteractor.Param(type = ratingType, id = param.id))
                 .collectStatus(ratingLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
         }
     }

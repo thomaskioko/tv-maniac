@@ -291,12 +291,9 @@ graph TB
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:my-shows:nav --> :navigation:api
-  :features:rating-sheet:nav --> :data:ratings:api
-  :features:rating-sheet:nav --> :domain:ratings
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 

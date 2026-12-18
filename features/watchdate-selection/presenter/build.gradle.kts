@@ -17,7 +17,6 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.core.view)
                 api(projects.data.episode.api)
-                api(projects.data.ratings.api)
                 api(projects.domain.episode)
                 api(projects.domain.ratings)
                 api(projects.domain.rewatch)

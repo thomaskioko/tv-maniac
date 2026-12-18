@@ -43,6 +43,6 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private func navigateToMyShows() {
-        rootPresenter?.homePresenter.onMyShowsClicked()
+        rootPresenter?.homeTabs.onMyShowsClicked()
     }
 }

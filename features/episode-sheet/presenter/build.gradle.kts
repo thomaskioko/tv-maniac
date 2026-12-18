@@ -15,6 +15,7 @@ kotlin {
                 api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.view)
+                api(projects.data.episode.api)
                 api(projects.domain.episode)
                 api(projects.domain.followedshows)
                 api(projects.domain.ratings)
