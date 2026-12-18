@@ -4,7 +4,6 @@ import SwiftUI
 
 public struct ListsScreen: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
 
     private let state: State
     private let backButtonAccessibilityLabel: String
@@ -28,39 +27,17 @@ public struct ListsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .swipeBackGesture(onSwipe: onBack)
-            .liquidGlassVariant(
-                liquidGlass: { view in
-                    view
-                        .appScreen()
-                        .navigationTitle(state.title)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button(action: onBack) {
-                                    Image(systemName: "chevron.left")
-                                }
-                                .tint(theme.colors.onSurface)
-                                .accessibilityLabel(backButtonAccessibilityLabel)
-                            }
-                        }
-                },
-                legacy: { view in
-                    view
-                        .appScreen()
-                        .navigationBarColor(backgroundColor: .clear)
-                        .overlay(
-                            GlassToolbar(
-                                title: state.title,
-                                opacity: 1.0,
-                                leadingIcon: {
-                                    GlassButton(icon: "chevron.left", action: onBack)
-                                        .accessibilityLabel(backButtonAccessibilityLabel)
-                                }
-                            ),
-                            alignment: .top
-                        )
-                        .edgesIgnoringSafeArea(.top)
+            .appScreen()
+            .navigationTitle(state.title)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onBack) {
+                        Image(systemName: "chevron.left")
+                    }
+                    .tint(theme.colors.onSurface)
+                    .accessibilityLabel(backButtonAccessibilityLabel)
                 }
-            )
+            }
     }
 
     @ViewBuilder
@@ -69,10 +46,8 @@ public struct ListsScreen: View {
             loadingPlaceholder
         } else if let errorMessage = state.errorMessage {
             EmptyStateView(systemName: "exclamationmark.triangle", title: errorMessage)
-                .padding(.top, toolbarInset)
         } else if state.lists.isEmpty {
             EmptyStateView(title: state.emptyMessage)
-                .padding(.top, toolbarInset)
         } else {
             contentScrollView
         }
@@ -88,7 +63,7 @@ public struct ListsScreen: View {
             }
             .padding(.horizontal, theme.spacing.medium)
         }
-        .contentMargins(.top, toolbarInset + theme.spacing.small)
+        .contentMargins(.top, theme.spacing.small)
     }
 
     private var contentScrollView: some View {
@@ -101,7 +76,7 @@ public struct ListsScreen: View {
             .padding(.horizontal, theme.spacing.medium)
             .padding(.bottom, theme.spacing.large)
         }
-        .contentMargins(.top, toolbarInset + theme.spacing.small)
+        .contentMargins(.top, theme.spacing.small)
     }
 
     private var gridColumns: [GridItem] {
@@ -109,11 +84,5 @@ public struct ListsScreen: View {
             GridItem(.flexible(), spacing: theme.spacing.small),
             GridItem(.flexible(), spacing: theme.spacing.small),
         ]
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return liquidGlassEnabled ? 0 : 44 + safeAreaTop
     }
 }

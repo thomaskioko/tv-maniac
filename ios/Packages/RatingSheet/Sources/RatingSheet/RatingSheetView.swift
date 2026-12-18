@@ -41,10 +41,6 @@ public struct RatingSheetView: View {
         .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(16)
-        .liquidGlassVariant(
-            liquidGlass: { view in view },
-            legacy: { view in view.presentationBackground(store.appTheme.designSystemTheme.colors.surface) }
-        )
         .appTheme()
     }
 }

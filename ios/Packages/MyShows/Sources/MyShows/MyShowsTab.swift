@@ -36,13 +36,11 @@ private struct MyShowsTabContent: View {
     @StateValue private var startWatchingState: StartWatchingState
 
     @Environment(\.appTheme) private var appTheme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
     @State private var watchNextEpisodesSwift: [SwiftNextEpisode] = []
     @State private var staleEpisodesSwift: [SwiftNextEpisode] = []
     @State private var toast: Toast?
     @State private var showSortOptions = false
     @State private var localQuery: String = ""
-    @FocusState private var isSearchFocused: Bool
 
     init(
         presenter: MyShowsPresenter,
@@ -76,24 +74,13 @@ private struct MyShowsTabContent: View {
         .appScreen()
         .navigationBarTitleDisplayMode(.inline)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: uiState.isSearchActive)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .navigationTitle(String(.label_tab_my_shows))
-                    .toolbar { glassToolbarContent }
-                    .searchable(text: $localQuery, isPresented: glassSearchPresented, prompt: String(.label_search_placeholder))
-                    .searchToolbarBehavior(.minimize)
-                    .onChange(of: localQuery) { _, newValue in
-                        presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
-                    }
-            },
-            legacy: { view in
-                view
-                    .toolbar { toolbarContent }
-                    .toolbarBackground(.appSurface, for: .navigationBar)
-                    .toolbarBackground(.visible, for: .navigationBar)
-            }
-        )
+        .navigationTitle(String(.label_tab_my_shows))
+        .toolbar { toolbarContent }
+        .searchable(text: $localQuery, isPresented: searchPresented, prompt: String(.label_search_placeholder))
+        .searchToolbarBehavior(.minimize)
+        .onChange(of: localQuery) { _, newValue in
+            presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
+        }
         .sheet(isPresented: $showSortOptions) {
             MyShowsSortOptionsSheet(
                 selectedSortOption: uiState.sortOption,
@@ -123,7 +110,7 @@ private struct MyShowsTabContent: View {
             staleEpisodesSwift = newValue.map { $0.toSwift() }
         }
         .onChange(of: uiState.query) { _, newValue in
-            if !liquidGlassEnabled || newValue.isEmpty {
+            if newValue.isEmpty {
                 localQuery = newValue
             }
         }
@@ -156,67 +143,9 @@ private struct MyShowsTabContent: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        if uiState.isSearchActive {
-            ToolbarItem(placement: .principal) {
-                expandedSearchBar
-            }
-        } else {
-            if uiState.selectedPage == 0 {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    layoutMenu
-                }
-            }
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: appTheme.spacing.xSmall) {
-                    Text(String(.label_tab_my_shows))
-                        .textStyle(appTheme.typography.titleMedium)
-                        .lineLimit(1)
-                        .foregroundStyle(.appOnSurface)
-
-                    if uiState.showRefreshIndicator {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: appTheme.colors.accent))
-                            .scaleEffect(0.7)
-                    }
-                }
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                HStack(spacing: appTheme.spacing.xSmall) {
-                    GlassButton(icon: "magnifyingglass") {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                            presenter.dispatch(action: MyShowsActionToggleSearch())
-                            isSearchFocused = true
-                        }
-                    }
-                    .testTag(MyShowsTestTags.shared.SEARCH_BUTTON_TEST_TAG)
-                    GlassButton(icon: "line.3.horizontal.decrease.circle") {
-                        showSortOptions = true
-                    }
-                    .testTag(MyShowsTestTags.shared.SORT_BUTTON_TEST_TAG)
-                }
-            }
-        }
-    }
-
-    private var layoutMenu: some View {
-        Menu {
-            layoutMenuRow(.grid)
-            layoutMenuRow(.list)
-            Section(String(.label_premium_badge)) {
-                layoutMenuRow(.compact)
-                layoutMenuRow(.detailed)
-            }
-        } label: {
-            GlassButton(icon: layoutIcon(uiState.listStyle), action: {})
-        }
-        .testTag(MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG)
-    }
-
-    @ToolbarContentBuilder
-    private var glassToolbarContent: some ToolbarContent {
         if uiState.selectedPage == 0 {
             ToolbarItem(placement: .topBarLeading) {
-                layoutMenuGlass
+                layoutMenu
             }
         }
         if uiState.showRefreshIndicator {
@@ -236,7 +165,7 @@ private struct MyShowsTabContent: View {
         }
     }
 
-    private var glassSearchPresented: Binding<Bool> {
+    private var searchPresented: Binding<Bool> {
         Binding(
             get: { uiState.isSearchActive },
             set: { presented in
@@ -250,7 +179,7 @@ private struct MyShowsTabContent: View {
         )
     }
 
-    private var layoutMenuGlass: some View {
+    private var layoutMenu: some View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
@@ -332,46 +261,6 @@ private struct MyShowsTabContent: View {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_COMPACT_TEST_TAG
         }
         return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG
-    }
-
-    private var expandedSearchBar: some View {
-        HStack(spacing: appTheme.spacing.small) {
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.appOnSurfaceVariant)
-
-                TextField(String(.label_search_placeholder), text: $localQuery)
-                    .textStyle(appTheme.typography.bodyMedium)
-                    .focused($isSearchFocused)
-                    .submitLabel(.search)
-                    .disableAutocorrection(true)
-                    .textInputAutocapitalization(.never)
-                    .onChange(of: localQuery) { _, newValue in
-                        presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
-                    }
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        if !localQuery.isEmpty {
-                            localQuery = ""
-                            presenter.dispatch(action: MyShowsActionClearQuery())
-                        } else {
-                            presenter.dispatch(action: MyShowsActionToggleSearch())
-                            isSearchFocused = false
-                        }
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.appOnSurfaceVariant)
-                }
-            }
-            .padding(.horizontal, appTheme.spacing.small)
-            .padding(.vertical, appTheme.spacing.xxSmall)
-            .background(.appSurfaceVariant.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: appTheme.shapes.medium))
-        }
-        .frame(maxWidth: .infinity)
-        .transition(.scale.combined(with: .opacity))
     }
 
     private var continueWatchingPage: some View {

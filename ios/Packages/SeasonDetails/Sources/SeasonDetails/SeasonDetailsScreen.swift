@@ -141,56 +141,27 @@ public struct SeasonDetailsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .navigationTitle(showGlass > 0 ? state.seasonName : "")
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: onBack) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .tint(appTheme.colors.onSurface)
-                        }
-                    }
-                    .overlay(
-                        ProgressView(value: state.watchProgress, total: 1)
-                            .progressViewStyle(RoundedRectProgressViewStyle())
-                            .padding(.top, toolbarInset)
-                            .offset(y: progressViewOffset)
-                            .opacity(showGlass),
-                        alignment: .top
-                    )
-                    .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
-                    .scrollEdgeEffectHidden(showGlass == 0, for: .top)
-                    .scrollEdgeEffectHidden(for: .bottom)
-                    .ignoresSafeArea(edges: .top)
-            },
-            legacy: { view in
-                view
-                    .navigationBarColor(backgroundColor: .clear)
-                    .overlay(
-                        VStack(spacing: 0) {
-                            GlassToolbar(
-                                title: state.seasonName,
-                                opacity: showGlass,
-                                isLoading: state.isRefreshing,
-                                leadingIcon: {
-                                    GlassButton(icon: "chevron.left", action: onBack)
-                                        .opacity(1 - showGlass)
-                                }
-                            )
-                            ProgressView(value: state.watchProgress, total: 1)
-                                .progressViewStyle(RoundedRectProgressViewStyle())
-                                .offset(y: progressViewOffset)
-                                .opacity(showGlass)
-                        },
-                        alignment: .top
-                    )
-                    .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
-                    .edgesIgnoringSafeArea(.top)
+        .navigationTitle(showGlass > 0 ? state.seasonName : "")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                }
+                .tint(appTheme.colors.onSurface)
             }
+        }
+        .overlay(
+            ProgressView(value: state.watchProgress, total: 1)
+                .progressViewStyle(RoundedRectProgressViewStyle())
+                .padding(.top, toolbarInset)
+                .offset(y: progressViewOffset)
+                .opacity(showGlass),
+            alignment: .top
         )
+        .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
+        .scrollEdgeEffectHidden(showGlass == 0, for: .top)
+        .scrollEdgeEffectHidden(for: .bottom)
+        .ignoresSafeArea(edges: .top)
         .sheet(isPresented: $showGallery) {
             ImageGalleryContentView(items: state.seasonImages)
         }

@@ -97,16 +97,6 @@ public struct CalendarPageContent: View {
                         }
                     }
                 }
-                .liquidGlassVariant(
-                    liquidGlass: { view in
-                        view
-                    },
-                    legacy: { view in
-                        view
-                            .toolbarBackground(.appSurface, for: .navigationBar)
-                            .toolbarBackground(.visible, for: .navigationBar)
-                    }
-                )
             } else {
                 VStack(spacing: 0) {
                     if !isLocked {
