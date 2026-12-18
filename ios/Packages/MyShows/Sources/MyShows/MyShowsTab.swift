@@ -265,12 +265,12 @@ private struct MyShowsTabContent: View {
         .testTag(MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG)
     }
 
-    private func isPremiumLayout(_ layout: ApiListStyle) -> Bool {
-        layout == ApiListStyle.compact || layout == ApiListStyle.detailed
+    private func isPremiumLayout(_ layout: MyShowsListStyle) -> Bool {
+        layout == MyShowsListStyle.compact || layout == MyShowsListStyle.detailed
     }
 
     @ViewBuilder
-    private func layoutMenuRow(_ layout: ApiListStyle) -> some View {
+    private func layoutMenuRow(_ layout: MyShowsListStyle) -> some View {
         let label = layoutLabel(layout)
         if isPremiumLayout(layout), uiState.isListStyleLocked {
             Button {
@@ -295,40 +295,40 @@ private struct MyShowsTabContent: View {
         }
     }
 
-    private func layoutLabel(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
+    private func layoutLabel(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
             return String(\.label_layout_grid)
         }
-        if layout == ApiListStyle.list {
+        if layout == MyShowsListStyle.list {
             return String(\.label_layout_list)
         }
-        if layout == ApiListStyle.compact {
+        if layout == MyShowsListStyle.compact {
             return String(\.label_layout_compact)
         }
         return String(\.label_layout_detailed)
     }
 
-    private func layoutIcon(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
+    private func layoutIcon(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
             return "rectangle.grid.2x2"
         }
-        if layout == ApiListStyle.list {
+        if layout == MyShowsListStyle.list {
             return "list.bullet"
         }
-        if layout == ApiListStyle.compact {
+        if layout == MyShowsListStyle.compact {
             return "rectangle.compress.vertical"
         }
         return "rectangle.expand.vertical"
     }
 
-    private func layoutOptionTestTag(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
+    private func layoutOptionTestTag(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_GRID_TEST_TAG
         }
-        if layout == ApiListStyle.list {
+        if layout == MyShowsListStyle.list {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_LIST_TEST_TAG
         }
-        if layout == ApiListStyle.compact {
+        if layout == MyShowsListStyle.compact {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_COMPACT_TEST_TAG
         }
         return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG

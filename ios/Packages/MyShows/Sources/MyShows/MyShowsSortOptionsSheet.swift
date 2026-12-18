@@ -8,8 +8,8 @@ struct MyShowsSortOptionsSheet: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
 
-    let selectedSortOption: ApiWatchlistSortOption
-    let onSortOptionSelected: (ApiWatchlistSortOption) -> Void
+    let selectedSortOption: MyShowsSortOption
+    let onSortOptionSelected: (MyShowsSortOption) -> Void
 
     var body: some View {
         NavigationStack {
@@ -60,25 +60,25 @@ struct MyShowsSortOptionsSheet: View {
     private var sortBySection: some View {
         FilterChipSection(
             title: String(\.label_library_sort_by),
-            items: Array(ApiWatchlistSortOption.entries),
+            items: Array(MyShowsSortOption.entries),
             selectedItems: [selectedSortOption],
             labelProvider: { option in
-                if option == ApiWatchlistSortOption.addedDesc {
+                if option == MyShowsSortOption.addeddesc {
                     return String(\.label_library_sort_added_desc)
                 }
-                if option == ApiWatchlistSortOption.addedAsc {
+                if option == MyShowsSortOption.addedasc {
                     return String(\.label_library_sort_added_asc)
                 }
-                if option == ApiWatchlistSortOption.releasedDesc {
+                if option == MyShowsSortOption.releaseddesc {
                     return String(\.label_library_sort_released_desc)
                 }
-                if option == ApiWatchlistSortOption.releasedAsc {
+                if option == MyShowsSortOption.releasedasc {
                     return String(\.label_library_sort_released_asc)
                 }
-                if option == ApiWatchlistSortOption.titleAsc {
+                if option == MyShowsSortOption.titleasc {
                     return String(\.label_library_sort_title_asc)
                 }
-                if option == ApiWatchlistSortOption.titleDesc {
+                if option == MyShowsSortOption.titledesc {
                     return String(\.label_library_sort_title_desc)
                 }
                 return String(\.label_library_sort_added_desc)
