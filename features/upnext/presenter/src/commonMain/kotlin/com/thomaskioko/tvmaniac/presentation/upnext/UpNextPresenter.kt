@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOption
 import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOrder
+import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
@@ -51,6 +52,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +83,7 @@ public class UpNextPresenter internal constructor(
     private val logger: Logger,
     syncObserver: SyncObserver,
     observeUpNextInteractor: ObserveUpNextInteractor,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, ProgressPage {
 
     private val coroutineScope = coroutineScope()
 
@@ -124,6 +126,8 @@ public class UpNextPresenter internal constructor(
         started = SharingStarted.WhileSubscribed(),
         initialValue = UpNextState(),
     )
+
+    override val showLoadingIndicator: Flow<Boolean> = state.map { it.isLoading || it.isSyncing }
 
     public val stateValue: Value<UpNextState> = state.asValue(coroutineScope)
 

@@ -138,21 +138,30 @@ Use `@ChildPresenter` on a presenter constructed by another presenter rather tha
     scope = ProgressChildScope::class,
     parentScope = ProgressRoot::class,
 )
-public class UpNextPresenter(componentContext: ComponentContext) : ComponentContext by componentContext
+public class UpNextPresenter(componentContext: ComponentContext) : ComponentContext by componentContext, ProgressPage
+
+@HiddenFromObjC
+@ContributesBinding(ProgressRoot::class)
+public class DefaultUpNextPageFactory internal constructor(
+    private val graphFactory: UpNextChildGraph.Factory,
+) : UpNextPageFactory {
+    override fun create(componentContext: ComponentContext): ProgressPage =
+        graphFactory.createUpNextGraph(componentContext).upNextPresenter
+}
 
 @Inject
 @NavDestination(route = ProgressRoot::class, parentScope = ActivityScope::class, kind = DestinationKind.TAB_ROOT)
 public class ProgressPresenter(
     componentContext: ComponentContext,
-    upNextGraphFactory: UpNextChildGraph.Factory,
-    calendarGraphFactory: CalendarChildGraph.Factory,
+    upNextPageFactory: UpNextPageFactory,
+    calendarPageFactory: CalendarPageFactory,
 ) : ComponentContext by componentContext {
-    public val upNextPresenter: UpNextPresenter =
-        upNextGraphFactory.createUpNextGraph(childContext(key = "UpNext")).upNextPresenter
-    public val calendarPresenter: CalendarPresenter =
-        calendarGraphFactory.createCalendarGraph(childContext(key = "Calendar")).calendarPresenter
+    public val upNext: ProgressPage = upNextPageFactory.create(childContext(key = "UpNext"))
+    public val calendar: ProgressPage = calendarPageFactory.create(childContext(key = "Calendar"))
 }
 ```
+
+The parent does not see the child presenter types. The page contract (`ProgressPage`) and the page factories (`UpNextPageFactory`, `CalendarPageFactory`) live in the parent's `nav` module, each child presenter implements the contract, and each child module binds its factory to its generated child graph. The parent presenter therefore uses no presenter module of another feature.
 
 The factory function name embeds the base name (`createUpNextGraph`, `createCalendarGraph`) so two child graphs contributing to the same `parentScope` do not collide.
 
