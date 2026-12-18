@@ -69,7 +69,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 |---|---|
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
-| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, preferences and saved credentials before the graph is built. |
+| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, preferences, feature flag overrides and saved credentials before the graph is built. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
