@@ -32,28 +32,30 @@ public struct RootNavigationView: View {
 
     public var body: some View {
         SplashView {
-            TabBarView(
-                presenter: rootPresenter.homePresenter,
-                navigator: navigator,
-                registry: registry
-            )
-            .overlay(alignment: .top) {
-                if accountLimitBannerVisible.boolValue {
-                    AccountLimitBanner(onDismiss: { rootPresenter.onDismissAccountLimitBanner() })
+            if let homePresenter = rootPresenter.homeTabs as? HomePresenter {
+                TabBarView(
+                    presenter: homePresenter,
+                    navigator: navigator,
+                    registry: registry
+                )
+                .overlay(alignment: .top) {
+                    if accountLimitBannerVisible.boolValue {
+                        AccountLimitBanner(onDismiss: { rootPresenter.onDismissAccountLimitBanner() })
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(), value: accountLimitBannerVisible.boolValue)
+                .overlay(alignment: .top) {
+                    if connectivityBannerState != ConnectivityBannerState.hidden {
+                        OfflineBanner(
+                            isBackOnline: connectivityBannerState == ConnectivityBannerState.backonline,
+                            onDismiss: { rootPresenter.onDismissOfflineBanner() }
+                        )
                         .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                 }
+                .animation(.spring(), value: connectivityBannerState)
             }
-            .animation(.spring(), value: accountLimitBannerVisible.boolValue)
-            .overlay(alignment: .top) {
-                if connectivityBannerState != ConnectivityBannerState.hidden {
-                    OfflineBanner(
-                        isBackOnline: connectivityBannerState == ConnectivityBannerState.backonline,
-                        onDismiss: { rootPresenter.onDismissOfflineBanner() }
-                    )
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.spring(), value: connectivityBannerState)
         }
         .appTheme()
         .hapticFeedbackEnabled(appUiState.hapticFeedbackEnabled)
