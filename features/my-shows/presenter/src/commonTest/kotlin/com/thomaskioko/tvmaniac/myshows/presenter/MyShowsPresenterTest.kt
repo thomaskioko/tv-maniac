@@ -136,9 +136,10 @@ class MyShowsPresenterTest {
 
     @Test
     fun `should store the chosen layout given access to list layouts`() = runTest {
-        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Detailed))
-
         presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().isListStyleLocked shouldBe false
+            presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Detailed))
             advanceUntilIdle()
             expectMostRecentItem().listStyle shouldBe MyShowsListStyle.Detailed
         }
