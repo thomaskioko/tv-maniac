@@ -19,6 +19,7 @@ run() {
   sed "$1" "$work/tag" > "$work/repo/MODULE.bazel"
   printf 'KOTLIN_VERSION = "%s"\n' "${2:-$old}" > "$work/repo/bazel/rules/kmp/conventions.bzl"
   cp "$work/repo/MODULE.bazel" "$work/module_before"
+  cp "$work/repo/bazel/rules/kmp/conventions.bzl" "$work/conventions_before"
   PATH="$work/bin:$PATH" bash "$work/repo/scripts/update-bazel-kotlin.sh" 9.9.9 > "$work/output" 2>&1
 }
 
@@ -26,7 +27,8 @@ expect_error() {
   local name="$1" edit="$2" version="${3:-}"
   run "$edit" "$version"
   local code=$?
-  if [ "$code" = 1 ] && cmp -s "$work/module_before" "$work/repo/MODULE.bazel" && grep -q "^error: " "$work/output"; then
+  if [ "$code" = 1 ] && cmp -s "$work/module_before" "$work/repo/MODULE.bazel" \
+    && cmp -s "$work/conventions_before" "$work/repo/bazel/rules/kmp/conventions.bzl" && grep -q "^error: " "$work/output"; then
     echo "PASS $name"
   else
     echo "FAIL $name: exit $code, $(head -1 "$work/output")"; fail=1
@@ -39,6 +41,8 @@ expect_error "upper-case checksum" '/macos_aarch64_sha256/{s/macos_aarch64_sha25
 expect_error "missing linux_x86_64_sha256" '/linux_x86_64_sha256/d'
 expect_error "two version lines" '/^    version = /p'
 expect_error "a sixth source entry" '/Platform\.kt/{p;s/Platform\.kt/Extra.kt/;}'
+expect_error "a sixth source entry with no space after the colon" '/Platform\.kt/{p;s/"native.*Platform\.kt":/"Extra.kt":/;s/: "/:"/;}'
+expect_error "short source checksum" '/Apple\.kt/s/[0-9a-f]\{64\}/abc123/'
 expect_error "conventions.bzl on another version" 's/^//' 0.0.1
 
 run 's/^//'
