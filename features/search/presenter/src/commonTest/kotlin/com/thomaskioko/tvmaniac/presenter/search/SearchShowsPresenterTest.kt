@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.genreshows.nav.GenreShowsRoute
+import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsListType
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
@@ -400,7 +401,7 @@ internal class SearchShowsPresenterTest {
             genreMorePresenter.dispatch(GenreMoreClicked(slug = "drama", name = "Drama"))
 
             awaitNavigateTo(
-                GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowCategory.TRENDING)),
+                GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.TRENDING)),
             )
         }
     }

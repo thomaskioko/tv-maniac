@@ -64,7 +64,6 @@ graph TB
   :data:genre:api --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
-  :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view

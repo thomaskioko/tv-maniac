@@ -1473,7 +1473,6 @@ graph TB
   :features:feature-flags:ui -.-> :i18n:generator
   :features:feature-flags:ui --> :navigation:api
   :features:feature-flags:ui --> :navigation:ui
-  :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view

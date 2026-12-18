@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.search.api.SearchRepository
 import com.thomaskioko.tvmaniac.search.nav.SearchRoute
 import com.thomaskioko.tvmaniac.search.presenter.model.toGenreShowCategory
+import com.thomaskioko.tvmaniac.search.presenter.model.toGenreShowsListType
 import com.thomaskioko.tvmaniac.search.presenter.model.toSearchGenreCategory
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
@@ -176,7 +177,7 @@ public class SearchShowsPresenter internal constructor(
                         GenreShowsParam(
                             slug = action.slug,
                             name = action.name,
-                            category = state.value.selectedCategory.toGenreShowCategory(),
+                            category = state.value.selectedCategory.toGenreShowsListType(),
                         ),
                     ),
                 )
