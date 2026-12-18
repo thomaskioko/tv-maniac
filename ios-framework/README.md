@@ -1206,7 +1206,6 @@ graph TB
   :features:feature-flags:presenter --> :i18n:api
   :features:feature-flags:presenter -.-> :i18n:generator
   :features:feature-flags:presenter --> :navigation:api
-  :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view
