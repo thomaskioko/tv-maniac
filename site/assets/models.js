@@ -92,8 +92,8 @@ const MENU = [
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
-  { label: 'Release jobs', href: 'releases.html', page: 'releases' },
   { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
+  { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
 export const keepOpen = (before, after, labelOf) => {
