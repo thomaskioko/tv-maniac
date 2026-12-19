@@ -195,9 +195,9 @@ jobs:
                 uses: actions/cache/restore@v6
                 with:
                     path: ~/.cache/bazel-disk
-                    key: bazel-disk-frameworks-${{ github.sha }}
+                    key: bazel-disk-ios-${{ github.sha }}
                     restore-keys: |
-                        bazel-disk-frameworks-
+                        bazel-disk-ios-
 
             -   name: 🧱 Build the release framework
                 run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64

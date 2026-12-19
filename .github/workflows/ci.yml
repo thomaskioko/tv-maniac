@@ -738,9 +738,9 @@ jobs:
                 uses: actions/cache/restore@v6
                 with:
                     path: ~/.cache/bazel-disk
-                    key: bazel-disk-frameworks-${{ github.sha }}
+                    key: bazel-disk-ios-${{ github.sha }}
                     restore-keys: |
-                        bazel-disk-frameworks-
+                        bazel-disk-ios-
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -788,9 +788,9 @@ jobs:
                 uses: actions/cache/restore@v6
                 with:
                     path: ~/.cache/bazel-disk
-                    key: bazel-disk-frameworks-${{ github.sha }}
+                    key: bazel-disk-ios-${{ github.sha }}
                     restore-keys: |
-                        bazel-disk-frameworks-
+                        bazel-disk-ios-
 
             # Bazel trims the disk cache only while its server is idle, which a job never reaches.
             -   name: 📌 Mark the start of the run
@@ -807,6 +807,14 @@ jobs:
 
             -   name: 📦 Build the Swift packages
                 run: bazel build --config=ci --config=ios-packages -- //ios/Packages/... -//ios/Packages:snapshot_tests
+
+            -   name: 📱 Build the app and the UI test bundle
+                run: bazel build --config=ci //ios:tv-maniac //ios:tvmaniacUITests
+
+            # Only main saves the cache, so the snapshot job and the nightly jobs find the test bundles in it.
+            -   name: 📸 Build the snapshot tests
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: bazel build --config=ci //ios/Packages:snapshot_tests
 
             -   name: 🧪 Test the cache, framework compare and Swift pins scripts
                 run: |
@@ -839,17 +847,86 @@ jobs:
                 uses: actions/cache/save@v6
                 with:
                     path: ~/.cache/bazel-disk
-                    key: bazel-disk-frameworks-${{ github.sha }}
+                    key: bazel-disk-ios-${{ github.sha }}
 
+            # The prefix covers bazel-disk-ios- and the bazel-disk-frameworks- of the time before one cache served the iOS app.
             -   name: 🧹 Delete the older Bazel disk caches
                 if: steps.save-disk-cache.outcome == 'success'
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh bazel-disk-frameworks- bazel-disk-frameworks-${{ github.sha }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk- bazel-disk-ios-${{ github.sha }}
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
+
+    bazel-ios-snapshot-test:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.snapshot-test != 'false' }}
+        runs-on: macos-26
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        permissions:
+            contents: read
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+                        test --test_env=CI
+
+            # Started before the boot: next to the boot the server took 33 to 79 s to start, and on one run
+            # more than its 120 s limit, against 2 s alone.
+            -   name: 🌿 Start the Bazel server
+                run: bazel info release
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on the
+            # 3-CPU runner. It boots during the build, so no test waits for it.
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
+
+            # Built first: a test that runs during the Kotlin framework link slows both on the 3-core
+            # runner (the link took 12 min next to a test, against 1.6 min alone).
+            -   name: 🧱 Build the snapshot tests
+                run: bazel build --config=ci //ios/Packages:snapshot_tests
+
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            # One target at a time: the targets share one simulator, and 3 at once made the first test of a
+            # bundle hang until the 300 s timeout. Three attempts, as fastlane retries twice.
+            # SnapshotTesting writes each image that does not match to SNAPSHOT_ARTIFACTS.
+            -   name: 📸 Run Snapshot Tests
+                run: SNAPSHOT_TESTING_RECORD=never SNAPSHOT_ARTIFACTS="$PWD/snapshot-failures" bazel test --config=ci --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
+
+            -   name: Upload the failed snapshots
+                uses: actions/upload-artifact@v7
+                if: ${{ failure() }}
+                with:
+                    name: bazel-snapshot-failures
+                    path: snapshot-failures
+                    if-no-files-found: ignore
 
     bazel-ios-framework-compare:
         needs: [ build-ios, bazel-build-ios ]
