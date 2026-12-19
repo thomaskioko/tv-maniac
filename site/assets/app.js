@@ -477,7 +477,7 @@ const jobPairChart = (pair) =>
     'section',
     { class: 'card panel chart' },
     h('h2', {}, pair.title),
-    h('div', { class: 'muted' }, `Daily median of push runs on main. ${pair.note}.`),
+    h('div', { class: 'muted' }, `Daily median of ${pair.runs} on main. ${pair.note}.`),
     h('div', { class: 'muted' }, `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}`),
     lineChart({
       rows: pair.chart,
@@ -495,7 +495,7 @@ function buildTimesPage(files) {
   const selected = model.selected;
   return [
     heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
-    jobPairsModel(files.ci, files.bazel, state.range.days).map(jobPairChart),
+    jobPairsModel(files, state.range.days).map(jobPairChart),
     h(
       'div',
       { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },

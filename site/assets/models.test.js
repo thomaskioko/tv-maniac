@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, bazelJobs, nightlyJobs } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -558,15 +558,16 @@ const pairBazel = {
 };
 
 test('should give one chart for each job pair given CI and Bazel runs', () => {
-  const pairs = jobPairsModel(pairCi, pairBazel, 30);
-  assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel]), [
-    ['Build iOS', 'build-ios', 'bazel-build-ios'],
-    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test'],
+  const pairs = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
+  assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel, p.runs]), [
+    ['Build iOS', 'build-ios', 'bazel-build-ios', 'push runs'],
+    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test', 'push runs'],
+    ['iOS release framework', 'ios-framework-size', 'bazel-ios-framework-size', 'scheduled and manual runs'],
   ]);
 });
 
 test('should take the daily median of push runs on main given pull request and scheduled runs', () => {
-  const [build] = jobPairsModel(pairCi, pairBazel, 30);
+  const [build] = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
   assert.deepEqual(build.chart, [
     { date: '2026-12-08', gradle: 700, bazel: null },
     { date: '2026-12-09', gradle: null, bazel: 120 },
@@ -577,19 +578,19 @@ test('should take the daily median of push runs on main given pull request and s
 });
 
 test('should leave the Bazel line empty given no Bazel snapshot job yet', () => {
-  const [, snapshots] = jobPairsModel(pairCi, pairBazel, 30);
+  const [, snapshots] = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
   assert.equal(snapshots.bazelMedian, null);
   assert.deepEqual(snapshots.chart.map((r) => r.gradle), [900, 1000]);
 });
 
 test('should give empty charts given no CI or Bazel data', () => {
-  const pairs = jobPairsModel(undefined, undefined, 30);
-  assert.deepEqual(pairs.map((p) => p.chart), [[], []]);
+  const pairs = jobPairsModel({}, 30);
+  assert.deepEqual(pairs.map((p) => p.chart), [[], [], []]);
 });
 
 test('should chart the Bazel line from both files given Bazel jobs in ci.yml and in the old bazel.yml', () => {
   const ci = { ...pairCi, jobs: [...pairCi.jobs, { name: 'bazel-build-ios', attempts: [pushRun('2026-12-11', 20, 90)] }], generated: '2026-12-11T10:00:00Z' };
-  const [build] = jobPairsModel(ci, pairBazel, 30);
+  const [build] = jobPairsModel({ ci, bazel: pairBazel }, 30);
   assert.deepEqual(build.chart.map((r) => [r.date, r.bazel]), [
     ['2026-12-08', null],
     ['2026-12-09', 120],
@@ -620,7 +621,7 @@ test('should list only the Bazel jobs of every workflow given CI, Bazel and nigh
   assert.deepEqual(merged.jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [
     ['bazel-rules-test', [20]],
     ['bazel-build-ios', [11]],
-    ['bazel-build-ios-release', [30]],
+    ['bazel-ios-framework-size', [30]],
   ]);
 });
 
@@ -641,7 +642,7 @@ test('should keep the history of a renamed job under its new name given the old 
     ['bazel-rules-test', [10]],
     ['bazel-tools-test', [10]],
   ]);
-  const pair = jobPairsModel(ci, bazel, 30).find((p) => p.id === 'build-ios');
+  const pair = jobPairsModel({ ci, bazel }, 30).find((p) => p.id === 'build-ios');
   assert.deepEqual(pair.chart.filter((row) => row.bazel !== null).map((row) => [row.date, row.bazel]), [['2026-12-09', 280], ['2026-12-11', 300]]);
   const nightly = {
     generated: '2026-12-12T10:00:00Z',
@@ -651,4 +652,36 @@ test('should keep the history of a renamed job under its new name given the old 
     ],
   };
   assert.deepEqual(nightlyJobs(nightly).jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [['android-device-test', [40, 41]]]);
+});
+
+test('should chart the nightly release framework pair under the new names given the old binary size and Bazel release jobs', () => {
+  const nightly = {
+    generated: '2026-12-21T10:00:00Z',
+    jobs: [
+      { name: 'iOS Binary Size / Measure iOS Framework Size', attempts: [pushRun('2026-12-18', 1, 1000, { event: 'schedule' })] },
+      { name: 'Nightly / bazel-build-ios-release', attempts: [pushRun('2026-12-19', 2, 1100, { event: 'workflow_dispatch' })] },
+      {
+        name: 'Nightly / ios-framework-size',
+        attempts: [
+          pushRun('2026-12-20', 3, 900, { event: 'schedule' }),
+          pushRun('2026-12-20', 4, 50, { headBranch: 'feature', event: 'workflow_dispatch' }),
+          pushRun('2026-12-21', 5, 60),
+        ],
+      },
+      { name: 'Nightly / bazel-ios-framework-size', attempts: [pushRun('2026-12-20', 3, 800, { event: 'schedule' })] },
+    ],
+  };
+  const pair = jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-framework-size');
+  assert.deepEqual(pair.chart, [
+    { date: '2026-12-18', gradle: 1000, bazel: null },
+    { date: '2026-12-19', gradle: null, bazel: 1100 },
+    { date: '2026-12-20', gradle: 900, bazel: 800 },
+  ]);
+});
+
+test('should load the file of every job pair on the Build times page given the job pairs', () => {
+  assert.deepEqual(
+    JOB_PAIRS.map((pair) => `${pair.file}.json`).filter((file) => !PAGES.buildTimes.files.includes(file)),
+    [],
+  );
 });

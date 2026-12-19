@@ -4,6 +4,11 @@ on:
     schedule:
         -   cron: '0 3 * * *'
     workflow_dispatch:
+        inputs:
+            publish:
+                description: Record this run's framework size on the metrics branch
+                type: boolean
+                default: false
 
 concurrency:
     group: nightly-${{ github.ref }}
@@ -120,7 +125,55 @@ jobs:
                         fastlane/logs
                         derived_data/Logs/Test
 
-    bazel-build-ios-release:
+    ios-framework-size:
+        runs-on: macos-26
+        timeout-minutes: 60
+        concurrency:
+            group: metrics
+            cancel-in-progress: false
+            queue: max
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🧱 Link release framework
+                run: ./gradlew :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+
+            -   name: 📏 Measure framework size
+                shell: bash
+                run: ./scripts/ci/measure-ios-framework-size.sh
+
+            -   name: Upload size report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-framework-size
+                    path: framework-size.txt
+
+            -   name: 📈 Record the size on the metrics branch
+                id: record
+                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                shell: bash
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-ios-framework-size.sh
+
+            -   name: 🌐 Start the metrics site build
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+                shell: bash
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/start-metrics-site.sh
+
+    bazel-ios-framework-size:
         runs-on: macos-26
         timeout-minutes: 60
         steps:
@@ -146,16 +199,31 @@ jobs:
                     restore-keys: |
                         bazel-disk-frameworks-
 
-            -   name: 📦 Build the frameworks, device and release
+            -   name: 🧱 Build the release framework
+                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+
+            -   name: 📏 Measure framework size
+                shell: bash
+                run: |
+                    binary=$(bazel cquery --config=ci -c opt --output=files //ios-framework:TvManiac_ios_arm64 | grep '/TvManiac\.framework/TvManiac$')
+                    ./scripts/ci/measure-ios-framework-size.sh bazel-framework-size.txt "$binary"
+
+            -   name: Upload size report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ios-framework-size
+                    path: bazel-framework-size.txt
+
+            -   name: 📦 Build the other frameworks, device and release
                 run: |
                     bazel build --config=ci //ios-framework:TvManiac_ios_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
                     bazel build --config=ci -c opt \
-                      //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
+                      //ios-framework:TvManiac_ios_simulator_arm64 \
                       //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
     report:
         name: "Post Report"
-        needs: [ android-device-test, ios-ui-test, bazel-build-ios-release ]
+        needs: [ android-device-test, ios-ui-test, ios-framework-size, bazel-ios-framework-size ]
         if: ${{ always() && github.ref == 'refs/heads/main' }}
         runs-on: ubuntu-latest
         timeout-minutes: 5

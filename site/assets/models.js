@@ -49,7 +49,7 @@ export const PAGES = {
   nightly: {
     file: 'nightly.html',
     title: 'Nightly jobs',
-    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml',
+    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml and ios-binary-size.yml',
     files: ['nightly.json'],
   },
   bazel: {
@@ -61,8 +61,8 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI jobs of Gradle and Bazel',
-    files: ['build-times.json', 'ci.json', 'bazel.json'],
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
+    files: ['build-times.json', 'ci.json', 'bazel.json', 'nightly.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
@@ -345,6 +345,9 @@ export const JOB_PAIRS = [
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
     note: 'bazel-build-ios builds only the framework until the Bazel iOS App story builds the app',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
   },
   {
     id: 'ios-snapshot-test',
@@ -352,11 +355,23 @@ export const JOB_PAIRS = [
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
     note: 'Bazel runs no snapshot tests until the Bazel iOS App story adds bazel-ios-snapshot-test',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
+  },
+  {
+    id: 'ios-framework-size',
+    title: 'iOS release framework',
+    gradle: 'ios-framework-size',
+    bazel: 'bazel-ios-framework-size',
+    note: 'bazel-ios-framework-size also builds the debug device and the simulator release frameworks',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
   },
 ];
 
 const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
-const pushOnMain = (a) => a.headBranch === 'main' && a.event === 'push';
 
 const RENAMED_JOBS = {
   'bazel-frameworks': 'bazel-build-ios',
@@ -364,6 +379,8 @@ const RENAMED_JOBS = {
   'bazel-modules': 'bazel-tools-test',
   'bazel-build-files': 'bazel-build-files-check',
   'Pixel 6 API 34 Integration Tests': 'android-device-test',
+  'bazel-build-ios-release': 'bazel-ios-framework-size',
+  'Measure iOS Framework Size': 'ios-framework-size',
 };
 
 function mergedJobs(files, keep = () => true) {
@@ -380,18 +397,18 @@ function mergedJobs(files, keep = () => true) {
 export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
 export const nightlyJobs = (nightly) => mergedJobs([nightly]);
 
-function dailyMedians(file, name, days, until) {
-  const job = file?.jobs.find((j) => j.name === name);
-  const attempts = cutRange((job?.attempts ?? []).filter(pushOnMain), days, until);
+function dailyMedians(file, name, events, days, until) {
+  const job = file.jobs.find((j) => j.name === name);
+  const attempts = cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
   return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
 }
 
-export function jobPairsModel(ci, bazel, days) {
-  const merged = bazelJobs(ci, bazel);
+export function jobPairsModel(files, days) {
+  const merged = bazelJobs(files.ci, files.bazel, files.nightly);
   const until = merged.generated;
   return JOB_PAIRS.map((pair) => {
-    const gradle = dailyMedians(ci, pair.gradle, days, until);
-    const bazelDays = dailyMedians(merged, pair.bazel, days, until);
+    const gradle = dailyMedians(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until);
+    const bazelDays = dailyMedians(merged, pair.bazel, pair.events, days, until);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
     const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
     return {
