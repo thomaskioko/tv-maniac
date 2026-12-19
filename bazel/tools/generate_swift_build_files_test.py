@@ -480,29 +480,34 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         self.assertIn("appauth-ios", result.stderr)
 
     def test_should_exit_one_naming_the_pin_given_a_pin_with_a_number_where_the_requirement_has_a_name(self):
-        result = self.check_pin_against_from_requirement("1.0.0-alpha", "1.0.0-1")
+        result = self.check_pin_against_from_requirement("1.0.0-10a", "1.0.0-5")
 
         self.assertEqual(result.returncode, 1)
         self.assertIn("appauth-ios", result.stderr)
 
     def test_should_exit_zero_given_a_pin_with_a_name_where_the_requirement_has_a_number(self):
-        result = self.check_pin_against_from_requirement("1.0.0-1", "1.0.0-alpha")
+        result = self.check_pin_against_from_requirement("1.0.0-5", "1.0.0-10a")
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_should_exit_zero_given_a_pin_with_one_more_identifier_than_the_requirement(self):
-        result = self.check_pin_against_from_requirement("3.1.0-beta", "3.1.0-beta.1")
+    def test_should_exit_zero_given_a_pin_with_a_larger_number_and_one_more_identifier_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.2", "3.1.0-beta.10.1")
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_should_exit_one_naming_the_pin_given_a_pin_with_one_identifier_fewer_than_the_requirement(self):
-        result = self.check_pin_against_from_requirement("3.1.0-beta.1", "3.1.0-beta")
+    def test_should_exit_one_naming_the_pin_given_a_pin_with_a_smaller_number_and_one_identifier_fewer_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.10.1", "3.1.0-beta.2")
 
         self.assertEqual(result.returncode, 1)
         self.assertIn("appauth-ios", result.stderr)
 
-    def test_should_exit_zero_given_a_pin_that_differs_from_the_requirement_only_in_build_metadata(self):
-        result = self.check_pin_against_from_requirement("3.1.0+build.9", "3.1.0+build.10")
+    def test_should_exit_zero_given_a_pin_with_a_larger_number_and_one_identifier_fewer_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.2.1", "3.1.0-beta.10")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_zero_given_a_pin_with_a_larger_number_and_other_build_metadata_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.9+build.10", "3.1.0-beta.10+build.9")
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -513,9 +518,21 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         self.assert_matches_expected("ios/Packages/Zeta/BUILD.bazel")
 
     def test_should_exit_one_naming_both_packages_given_two_declared_packages_that_export_a_product(self):
-        self.edit_model("Alpha", self.declare_zeta)
+        def share(model):
+            model["products"].append({"name": "Shared", "targets": [model["name"]], "type": {"library": ["automatic"]}})
 
-        self.assert_fails_naming(self.generate(), "Alpha", "Beta", "Zeta")
+        def edit(model):
+            self.declare_zeta(model)
+            for target in model["targets"]:
+                target["dependencies"] = [
+                    {"byName": ["Shared", None]} if dependency == {"byName": ["Beta", None]} else dependency for dependency in target["dependencies"]
+                ]
+
+        self.edit_model("Beta", share)
+        self.edit_model("Zeta", share)
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Shared", "Beta", "Zeta")
 
     def test_should_write_the_package_that_a_product_dependency_names_given_two_declared_packages_that_export_it(self):
         def edit(model):
