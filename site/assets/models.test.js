@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -527,4 +527,64 @@ test('should keep each group open or closed as before given a redraw of the menu
     after.map((group) => [group.label, group.open]),
     [['App performance', true], ['Benchmarks', false], ['App size', true], ['Build and CI', false]],
   );
+});
+
+const pushRun = (date, runId, durationSeconds, extra = {}) => ({ ...attempt(date, runId, durationSeconds), headBranch: 'main', event: 'push', ...extra });
+
+const pairCi = {
+  generated: '2026-12-10T10:00:00Z',
+  jobs: [
+    {
+      name: 'build-ios',
+      attempts: [
+        pushRun('2026-12-08', 1, 600),
+        pushRun('2026-12-08', 2, 800),
+        pushRun('2026-12-09', 3, 500, { headBranch: 'feature', event: 'pull_request' }),
+        pushRun('2026-12-10', 4, 700),
+      ],
+    },
+    { name: 'ios-snapshot-test', attempts: [pushRun('2026-12-09', 3, 900), pushRun('2026-12-10', 4, 1000)] },
+  ],
+};
+
+const pairBazel = {
+  generated: '2026-12-10T10:00:00Z',
+  jobs: [
+    {
+      name: 'Bazel / bazel-build-ios',
+      attempts: [pushRun('2026-12-09', 10, 120), pushRun('2026-12-10', 11, 100), pushRun('2026-12-10', 12, 50, { event: 'schedule' })],
+    },
+  ],
+};
+
+test('should give one chart for each job pair, the iOS line first, given CI and Bazel runs', () => {
+  const pairs = jobPairsModel(pairCi, pairBazel, 30);
+  assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel]), [
+    ['Build iOS', 'build-ios', 'bazel-build-ios'],
+    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test'],
+  ]);
+});
+
+test('should take the daily median of push runs on main given pull request and scheduled runs', () => {
+  const [build] = jobPairsModel(pairCi, pairBazel, 30);
+  assert.deepEqual(build.chart, [
+    { date: '2026-12-08', gradle: 700, bazel: null },
+    { date: '2026-12-09', gradle: null, bazel: 120 },
+    { date: '2026-12-10', gradle: 700, bazel: 100 },
+  ]);
+  assert.equal(build.gradleMedian, 700);
+  assert.equal(build.bazelMedian, 100);
+  assert.equal(build.bazelEmpty, false);
+});
+
+test('should leave the Bazel line empty given no Bazel snapshot job yet', () => {
+  const [, snapshots] = jobPairsModel(pairCi, pairBazel, 30);
+  assert.equal(snapshots.bazelEmpty, true);
+  assert.equal(snapshots.bazelMedian, null);
+  assert.deepEqual(snapshots.chart.map((r) => r.gradle), [900, 1000]);
+});
+
+test('should give empty charts given no CI or Bazel data', () => {
+  const pairs = jobPairsModel(undefined, undefined, 30);
+  assert.deepEqual(pairs.map((p) => p.chart), [[], []]);
 });

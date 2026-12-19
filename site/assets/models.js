@@ -55,8 +55,8 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS',
-    files: ['build-times.json'],
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI jobs of Gradle and Bazel',
+    files: ['build-times.json', 'ci.json', 'bazel.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
@@ -329,6 +329,49 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   });
   const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
   return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
+}
+
+export const JOB_PAIRS = [
+  {
+    id: 'build-ios',
+    title: 'Build iOS',
+    gradle: 'build-ios',
+    bazel: 'bazel-build-ios',
+    note: 'bazel-build-ios builds only the framework until the Bazel iOS App story builds the app',
+  },
+  {
+    id: 'ios-snapshot-test',
+    title: 'iOS snapshot tests',
+    gradle: 'ios-snapshot-test',
+    bazel: 'bazel-ios-snapshot-test',
+    note: 'Bazel runs no snapshot tests until the Bazel iOS App story adds bazel-ios-snapshot-test',
+  },
+];
+
+const withoutWorkflow = (name) => name.replace(/^Bazel \/ /, '');
+const pushOnMain = (a) => a.headBranch === 'main' && a.event === 'push';
+
+function dailyMedians(file, name, days, until) {
+  const job = file?.jobs.find((j) => withoutWorkflow(j.name) === name);
+  const attempts = cutRange((job?.attempts ?? []).filter(pushOnMain), days, until);
+  return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
+}
+
+export function jobPairsModel(ci, bazel, days) {
+  const until = [ci?.generated, bazel?.generated].filter(Boolean).sort().at(-1);
+  return JOB_PAIRS.map((pair) => {
+    const gradle = dailyMedians(ci, pair.gradle, days, until);
+    const bazelDays = dailyMedians(bazel, pair.bazel, days, until);
+    const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
+    const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
+    return {
+      ...pair,
+      chart: dates.map((date) => ({ date, gradle: gradle.get(date) ?? null, bazel: bazelDays.get(date) ?? null })),
+      gradleMedian: latest(gradle),
+      bazelMedian: latest(bazelDays),
+      bazelEmpty: bazelDays.size === 0,
+    };
+  });
 }
 
 const isMissing = (value) => value === null || value === undefined;

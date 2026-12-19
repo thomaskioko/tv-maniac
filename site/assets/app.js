@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
-import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -470,11 +470,30 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
+const jobPairChart = (pair) =>
+  h(
+    'section',
+    { class: 'card panel chart' },
+    h('h2', {}, pair.title),
+    h('div', { class: 'muted' }, `Daily median of push runs on main. ${pair.note}.`),
+    h('div', { class: 'muted' }, `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}`),
+    lineChart({
+      rows: pair.chart,
+      a: { label: pair.gradle, value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
+      b: { label: pair.bazel, value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
+      yLabel: 'Run time (min)',
+      yFormat: (v) => v.toFixed(1),
+      zero: true,
+      label: `${pair.title}: ${pair.gradle} and ${pair.bazel} job time over time`,
+    }),
+  );
+
 function buildTimesPage(files) {
   const model = buildTimesModel(files['build-times'], state.range.days, state.group, state.scenario);
   const selected = model.selected;
   return [
     heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
+    jobPairsModel(files.ci, files.bazel, state.range.days).map(jobPairChart),
     h(
       'div',
       { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },
