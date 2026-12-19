@@ -38,7 +38,7 @@ if grep -q '^cache list --key bazel-disk-frameworks- --ref refs/heads/main ' "$G
 expect "deletes nothing when the kept key is absent" 1 1 "" bazel-disk-frameworks-zzz
 LIST='[{"id":1,"key":"bazel-disk-frameworks-aaa"},{"id":2,"key":"bazel-disk-frameworks-bbb extra"}]' expect "deletes nothing when only a longer key holds the kept key" 1 1 "" bazel-disk-frameworks-bbb
 LIST='[{"id":1,"key":"bazel-disk-frameworks-aaa"},{"id":3,"key":"bazel-disk-frameworks-ccc"}]' GH_FAIL_CALL=1 expect "deletes nothing when the first lookup fails" 1 1 "" bazel-disk-frameworks-bbb
-GH_FAIL_CALL=1 GH_PARTIAL='[{"id":1,"key":"bazel-disk-frameworks-bbb"},{"id":2,' expect "deletes nothing when the lookup prints part of the list and fails" 1 1 "" bazel-disk-frameworks-bbb
+GH_FAIL_CALL=1 GH_PARTIAL='[{"id":1,"key":"bazel-disk-frameworks-aaa"},{"id":2,"key":"bazel-disk-frameworks-bbb"}]' expect "deletes nothing when the lookup prints the kept key and then fails" 1 1 "" bazel-disk-frameworks-bbb
 expect "rejects an empty key" 1 0 "" ""
 expect "rejects no key" 1 0 ""
 expect "rejects a key of another prefix" 1 0 "" other-key-bbb
