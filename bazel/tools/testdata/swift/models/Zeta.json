@@ -1,0 +1,28 @@
+{
+  "dependencies": [],
+  "name": "Zeta",
+  "products": [
+    {
+      "name": "Beta",
+      "targets": [
+        "Zeta"
+      ],
+      "type": {
+        "library": [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "dependencies": [],
+      "exclude": [],
+      "name": "Zeta",
+      "packageAccess": true,
+      "resources": [],
+      "settings": [],
+      "type": "regular"
+    }
+  ]
+}

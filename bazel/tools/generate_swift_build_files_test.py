@@ -105,9 +105,25 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
 
         self.edit_model(package, edit)
 
+    def check_pin_against_from_requirement(self, lower_bound, pinned):
+        self.generate_full()
+        upper_bound = "%d.0.0" % (int(lower_bound.split(".")[0]) + 1)
+        self.set_requirement("Gamma", "appauth-ios", {"range": [{"lowerBound": lower_bound, "upperBound": upper_bound}]})
+        self.set_pin("appauth-ios", pinned)
+        self.generate()
+        return self.generate("--check")
+
+    def declare_zeta(self, model):
+        model["dependencies"].append({"fileSystem": [{"identity": "zeta", "path": "/work/zeta"}]})
+
     def assert_matches_expected(self, relative, expected_name=None):
         expected = (TESTDATA / "expected" / ((expected_name or relative) + ".expected")).read_text()
         self.assertEqual((self.root / relative).read_text(), expected)
+
+    def assert_names_only_the_lockfile_update(self, result):
+        self.assertIn("MODULE.bazel.lock", result.stderr)
+        self.assertIn("bazel mod deps --lockfile_mode=update", result.stderr)
+        self.assertNotIn("--resolve", result.stderr)
 
     def assert_fails_naming(self, result, *messages):
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -432,8 +448,7 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         result = self.generate("--check")
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("MODULE.bazel.lock", result.stderr)
-        self.assertIn("bazel mod deps", result.stderr)
+        self.assert_names_only_the_lockfile_update(result)
 
     def test_should_exit_one_naming_the_lockfile_given_no_entry_for_package_resolved(self):
         self.generate_full()
@@ -442,7 +457,7 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         result = self.generate("--check")
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("MODULE.bazel.lock", result.stderr)
+        self.assert_names_only_the_lockfile_update(result)
 
     def test_should_exit_one_naming_the_lockfile_given_no_lockfile(self):
         self.generate_full()
@@ -451,7 +466,81 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         result = self.generate("--check")
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("MODULE.bazel.lock", result.stderr)
+        self.assert_names_only_the_lockfile_update(result)
+
+    def test_should_exit_zero_given_a_prerelease_requirement_and_a_pin_with_a_higher_number(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.2", "3.1.0-beta.10")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_prerelease_requirement_and_a_pin_with_a_lower_number(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.10", "3.1.0-beta.2")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_pin_with_a_number_where_the_requirement_has_a_name(self):
+        result = self.check_pin_against_from_requirement("1.0.0-alpha", "1.0.0-1")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_zero_given_a_pin_with_a_name_where_the_requirement_has_a_number(self):
+        result = self.check_pin_against_from_requirement("1.0.0-1", "1.0.0-alpha")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_zero_given_a_pin_with_one_more_identifier_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta", "3.1.0-beta.1")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_pin_with_one_identifier_fewer_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.1", "3.1.0-beta")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_zero_given_a_pin_that_differs_from_the_requirement_only_in_build_metadata(self):
+        result = self.check_pin_against_from_requirement("3.1.0+build.9", "3.1.0+build.10")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_write_the_declared_package_given_an_unrelated_package_that_exports_the_same_product(self):
+        self.generate_full()
+
+        self.assert_matches_expected("ios/Packages/Alpha/BUILD.bazel")
+        self.assert_matches_expected("ios/Packages/Zeta/BUILD.bazel")
+
+    def test_should_exit_one_naming_both_packages_given_two_declared_packages_that_export_a_product(self):
+        self.edit_model("Alpha", self.declare_zeta)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Beta", "Zeta")
+
+    def test_should_write_the_package_that_a_product_dependency_names_given_two_declared_packages_that_export_it(self):
+        def edit(model):
+            self.declare_zeta(model)
+            for target in model["targets"]:
+                target["dependencies"] = [
+                    {"product": ["Beta", "Zeta", None, None]} if dependency == {"byName": ["Beta", None]} else dependency
+                    for dependency in target["dependencies"]
+                ]
+
+        self.edit_model("Alpha", edit)
+
+        self.generate_full()
+
+        written = (self.root / "ios/Packages/Alpha/BUILD.bazel").read_text()
+        self.assertIn('"//ios/Packages/Zeta",', written)
+        self.assertNotIn("//ios/Packages/Beta", written)
+
+    def test_should_exit_one_naming_the_package_given_a_product_dependency_that_its_package_does_not_export(self):
+        def edit(model):
+            model["targets"][0]["dependencies"].append({"product": ["Missing", "Beta", None, None]})
+
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Missing", "Beta")
 
 
 if __name__ == "__main__":

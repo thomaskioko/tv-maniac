@@ -137,11 +137,9 @@ def imported_modules(directory):
 
 
 def local_products(models):
-    products = {}
-    for package, model in models.items():
-        for product in model["products"]:
-            products[product["name"]] = (package, product["targets"])
-    return products
+    return {
+        package.lower(): (package, {product["name"]: product["targets"] for product in model["products"]}) for package, model in models.items()
+    }
 
 
 def local_label(package, target):
@@ -156,6 +154,14 @@ def declared_identities(model):
     return declared["fileSystem"], declared["sourceControl"]
 
 
+def declared_owners(name, local_identities, products):
+    return [products[identity][0] for identity in sorted(local_identities & products.keys()) if name in products[identity][1]]
+
+
+def local_labels(owner, name, products):
+    return [local_label(owner, each) for each in products[owner.lower()][1][name]]
+
+
 def dependency_labels(package, model, target, products):
     own = {each["name"] for each in model["targets"]}
     local_identities, remotes = declared_identities(model)
@@ -165,22 +171,33 @@ def dependency_labels(package, model, target, products):
         name = value[0]
         if kind == "product":
             identity = value[1].lower()
-            if identity not in remotes:
+            owners = declared_owners(name, local_identities & {identity}, products)
+            if identity in remotes:
+                labels.append(remote_identity_label(identity, name))
+            elif owners:
+                labels += local_labels(owners[0], name, products)
+            else:
                 raise GenerateError(
-                    "%s: unknown dependency %s of %s, so add %s to the dependencies of %s/%s/Package.swift"
-                    % (package, value[1], target["name"], value[1], PACKAGES, package)
+                    "%s: unknown dependency %s of %s, so fix the product name or add %s to the dependencies of %s/%s/Package.swift"
+                    % (package, name, target["name"], value[1], PACKAGES, package)
                 )
-            labels.append(remote_identity_label(identity, name))
         elif name in own:
             labels.append(":" + name)
-        elif name in products and products[name][0].lower() in local_identities:
-            labels += [local_label(products[name][0], each) for each in products[name][1]]
-        elif name.lower() in remotes:
-            labels.append(remote_identity_label(name.lower(), name))
         else:
-            raise GenerateError(
-                "%s: unknown dependency %s of %s, so fix the name in %s/%s/Package.swift" % (package, name, target["name"], PACKAGES, package)
-            )
+            owners = declared_owners(name, local_identities, products)
+            if len(owners) > 1:
+                raise GenerateError(
+                    "%s: the dependency %s of %s is a product of %s, so name the package with .product(name:package:) in %s/%s/Package.swift"
+                    % (package, name, target["name"], " and ".join(owners), PACKAGES, package)
+                )
+            if owners:
+                labels += local_labels(owners[0], name, products)
+            elif name.lower() in remotes:
+                labels.append(remote_identity_label(name.lower(), name))
+            else:
+                raise GenerateError(
+                    "%s: unknown dependency %s of %s, so fix the name in %s/%s/Package.swift" % (package, name, target["name"], PACKAGES, package)
+                )
     return labels
 
 
@@ -316,12 +333,18 @@ def sentry_include(version, checksum):
     )
 
 
+def prerelease_key(prerelease):
+    if prerelease is None:
+        return (1, [])
+    return (0, [(0, int(each)) if each.isdigit() else (1, each) for each in prerelease.split(".")])
+
+
 def version_key(version, owner):
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?", version)
     if not match:
         raise GenerateError("%s: the version %s is not major.minor.patch, so fix it in the manifests or run %s --resolve on macOS" % (owner, version, COMMAND))
     major, minor, patch, prerelease = match.groups()
-    return (int(major), int(minor), int(patch), 0 if prerelease else 1, prerelease or "")
+    return (int(major), int(minor), int(patch), prerelease_key(prerelease))
 
 
 def pin_problems(root, remotes):
@@ -348,7 +371,7 @@ def pin_problems(root, remotes):
 
 
 def lock_problems(root):
-    update = "so run bazel mod deps --lockfile_mode=update, or %s --resolve on macOS" % COMMAND
+    update = "so run bazel mod deps --lockfile_mode=update"
     path = root / LOCK_FILE
     if not path.exists():
         return ["%s is missing, %s" % (LOCK_FILE, update)]

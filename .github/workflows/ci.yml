@@ -815,6 +815,7 @@ jobs:
                     bash scripts/ci/test-copy-framework-headers.sh
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
                     bash scripts/ci/test-check-bazel-spm-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
@@ -942,6 +943,7 @@ jobs:
             -   name: 📝 Commit and push the pins
                 env:
                     HEAD_REF: ${{ github.head_ref }}
+                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
                 run: |
                     tar -xf "$RUNNER_TEMP/bazel-swift-pins/bazel-swift-pins.tar"
                     git add -- bazel/spm MODULE.bazel.lock
@@ -949,4 +951,8 @@ jobs:
                     git config user.name "tvmaniac-bazel-pins"
                     git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
                     git commit -m "chore(deps): Update the Bazel Swift package pins"
+                    status=0
+                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
+                    [ "$status" = 1 ] && exit 0
+                    [ "$status" = 0 ] || exit "$status"
                     git push origin "HEAD:refs/heads/${HEAD_REF}"
