@@ -490,6 +490,22 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_should_exit_zero_given_a_pin_with_one_more_identifier_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta", "3.1.0-beta.1")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_pin_with_one_identifier_fewer_than_the_requirement(self):
+        result = self.check_pin_against_from_requirement("3.1.0-beta.1", "3.1.0-beta")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_zero_given_a_pin_that_differs_from_the_requirement_only_in_build_metadata(self):
+        result = self.check_pin_against_from_requirement("3.1.0+build.9", "3.1.0+build.10")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_should_exit_zero_given_a_pin_with_a_larger_number_and_one_more_identifier_than_the_requirement(self):
         result = self.check_pin_against_from_requirement("3.1.0-beta.2", "3.1.0-beta.10.1")
 
