@@ -363,7 +363,7 @@ const RENAMED_JOBS = {
   'bazel-rules': 'bazel-rules-test',
   'bazel-modules': 'bazel-tools-test',
   'bazel-build-files': 'bazel-build-files-check',
-  'integration-tests': 'android-device-test',
+  'Pixel 6 API 34 Integration Tests': 'android-device-test',
 };
 
 function mergedJobs(files, keep = () => true) {

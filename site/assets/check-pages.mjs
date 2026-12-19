@@ -64,6 +64,7 @@ const views = {
     const nightly = nightlyJobs(files.nightly);
     const first = ciModel(nightly, days, null, { allJobs: true });
     for (const row of first.rows) clean(`nightly ${row.name}`, ciModel(nightly, days, row.name, { allJobs: true }));
+    return first;
   },
   bazel: (files, days) => {
     const bazel = bazelJobs(files.ci, files.bazel, files.nightly);

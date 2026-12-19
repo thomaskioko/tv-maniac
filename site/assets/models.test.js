@@ -646,7 +646,7 @@ test('should keep the history of a renamed job under its new name given the old 
   const nightly = {
     generated: '2026-12-12T10:00:00Z',
     jobs: [
-      { name: 'Nightly Integration Tests / integration-tests', attempts: [pushRun('2026-12-09', 40, 2000, { event: 'schedule' })] },
+      { name: 'Nightly Integration Tests / Pixel 6 API 34 Integration Tests', attempts: [pushRun('2026-12-09', 40, 2000, { event: 'schedule' })] },
       { name: 'Nightly / android-device-test', attempts: [pushRun('2026-12-12', 41, 2100, { event: 'schedule' })] },
     ],
   };
