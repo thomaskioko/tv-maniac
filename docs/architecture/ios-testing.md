@@ -6,6 +6,7 @@
 - [Kotlin/Native Tests](#kotlinnative-tests)
 - [State Isolation](#state-isolation)
 - [Snapshot Tests](#snapshot-tests)
+  - [Recording Images](#recording-images)
 - [UI Tests](#ui-tests)
 - [Launch Environment](#launch-environment)
 - [Running Tests](#running-tests)
@@ -45,6 +46,19 @@ A missing override surfaces as an assertion reading a value an earlier test wrot
 The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds the harness. Each feature package owns a `Tests/` target that renders its `XScreen` struct in light and dark against committed PNG baselines.
 
 `XView` owns the presenter, and `XScreen` takes a `State` struct and closures. Some `XScreen` files import `TvManiac` for Kotlin types, such as `StatisticsScreen`, `DebugScreen`, `ProfileScreen` and `SettingsScreen`. The snapshot tests build the screens from literal strings and call no presenter.
+
+### Recording Images
+
+Either build system writes the images again, replacing the committed PNGs.
+
+- **Fastlane**: `bundle exec fastlane ios record_snapshots` builds with the `SNAPSHOT_RECORD` compilation condition, so it compiles every Swift target again.
+- **Bazel**: `SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests` records all 24 targets. Name one target to record one package, such as `//ios/Packages/Settings:SettingsTests`. `swift-snapshot-testing` reads `SNAPSHOT_TESTING_RECORD` when the test runs, so the run compiles no Swift target again. `SNAPSHOT_SOURCE_ROOT` makes the run write into the source folder instead of the runfiles.
+
+`bazel-ios-snapshot-test` runs with `SNAPSHOT_TESTING_RECORD=never`, so a missing or different image fails the job.
+
+`SnapshotTestingLibTests` (`//ios/Packages/SnapshotTestingLib:SnapshotTestingLibTests`) tests the harness: where the images are read from, and when a run counts as a record run.
+
+After a record run, check on disk that each image exists. A test that crashes does not show in a piped log.
 
 ## UI Tests
 
@@ -87,6 +101,9 @@ XCUITest runs in a separate process from the app, so the launch environment is t
 
 # Snapshots
 bundle exec fastlane ios snapshot_tests
+
+# Snapshots with Bazel
+bazel test --config=ci //ios/Packages:snapshot_tests
 
 # UI tests
 bundle exec fastlane ios ui_tests
