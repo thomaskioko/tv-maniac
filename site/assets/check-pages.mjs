@@ -37,7 +37,7 @@ const views = {
   buildTimes: (files, days) => {
     for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
     for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
-    for (const pair of jobPairsModel(files.ci, files.bazel, days)) clean(`buildTimes ${pair.id}`, pair);
+    for (const pair of jobPairsModel(files, days)) clean(`buildTimes ${pair.id}`, pair);
     return buildTimesModel(files['build-times'], days, null, null);
   },
   benchmarks: (files, days) => {

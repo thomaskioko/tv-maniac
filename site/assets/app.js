@@ -495,7 +495,7 @@ function buildTimesPage(files) {
   const selected = model.selected;
   return [
     heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
-    jobPairsModel(files.ci, files.bazel, state.range.days).map(jobPairChart),
+    jobPairsModel(files, state.range.days).map(jobPairChart),
     h(
       'div',
       { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },
