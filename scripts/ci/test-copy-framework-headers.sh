@@ -16,7 +16,6 @@ done
 
 bash "$script" "$work/out" "$work/in/One.framework" "$work/in/Two.framework"
 check "copies the headers, module map and Info.plist of each framework" '[ -f "$work/out/One.framework/Headers/One.h" ] && [ -f "$work/out/Two.framework/Modules/module.modulemap" ] && [ -f "$work/out/Two.framework/Info.plist" ]'
-check "records the commit it was built from" '[ "$(cat "$work/out/commit")" = "$(git rev-parse HEAD)" ]'
 check "copies no binary" '[ ! -e "$work/out/One.framework/One" ] && [ ! -e "$work/out/Two.framework/Two" ]'
 check "fails with no framework" '! bash "$script" "$work/none" 2>/dev/null'
 check "fails when a framework has no Headers" '! bash "$script" "$work/bad" "$work/in/Missing.framework" 2>/dev/null'

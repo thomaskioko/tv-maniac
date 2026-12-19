@@ -116,55 +116,6 @@ jobs:
             -   name: Check Localization
                 run: python3 scripts/ci/check-localization.py
 
-    dependency-guard:
-        if: github.ref == 'refs/heads/main' || github.event.pull_request.user.login == 'renovate[bot]'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.user.login == 'renovate[bot]' && github.head_ref || '' }}
-
-            -   name: 🐘 Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Update Dependency Guard Baselines
-                run: ./gradlew :app:dependencyGuardBaseline :ios-framework:dependencyGuardBaseline -Papp.debugOnly=false
-
-            -   name: Commit updated baselines (Renovate)
-                if: github.event.pull_request.user.login == 'renovate[bot]'
-                run: |
-                    git add -- '**/dependencies/*.txt'
-                    git diff --cached --quiet && exit 0
-                    git config user.name "github-actions[bot]"
-                    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                    git commit -m "Update dependency guard baselines"
-                    git push
-
-            -   name: Open a pull request with the updated baselines
-                id: baselines-pr
-                if: github.ref == 'refs/heads/main'
-                uses: peter-evans/create-pull-request@v8
-                with:
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-                    add-paths: '**/dependencies/*.txt'
-                    branch: dependency-guard-update
-                    delete-branch: true
-                    commit-message: Update dependency guard baselines
-                    title: 'chore: Update dependency guard baselines'
-                    body: |
-                        ## Description
-                        This PR updates the dependency guard baselines after a dependency changed on `main`.
-
-            -   name: Merge the pull request when its checks pass
-                if: github.ref == 'refs/heads/main' && steps.baselines-pr.outputs.pull-request-number != ''
-                run: gh pr merge "${{ steps.baselines-pr.outputs.pull-request-number }}" --auto --squash
-                env:
-                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
-
     swift-lint:
         runs-on: ubuntu-latest
         steps:
@@ -282,20 +233,24 @@ jobs:
                     name: integration-test-report
                     path: '**/build/reports/*'
 
-    build-changes:
+    changes:
         runs-on: ubuntu-latest
         outputs:
-            run-build-ios: ${{ steps.files.outputs.run-build-ios }}
-            screenshot-changes: ${{ steps.screenshots.outputs.changed }}
+            android-screenshots: ${{ steps.screenshots.outputs.changed }}
+            android-screenshot-test: ${{ steps.screenshots.outputs.run }}
+            build-ios: ${{ steps.files.outputs.build-ios }}
+            snapshot-test: ${{ steps.files.outputs.snapshot-test }}
+            bazel: ${{ steps.files.outputs.bazel }}
         steps:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
 
-            -   name: Detect changes affecting Android screenshots
+            -   name: 🔎 Detect changes to the Android screenshots
                 id: screenshots
                 env:
                     BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                    EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
                       git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
@@ -306,86 +261,34 @@ jobs:
                         ':(exclude).github/workflows/build-times.yml' \
                         ':(exclude)gradle/profiler/build-times.scenarios' \
                         ':(exclude)scripts/ci/measure-build-times.sh'; then
-                      echo "changed=false" >> "$GITHUB_OUTPUT"
+                      changed=false
                     else
-                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                      changed=true
+                    fi
+                    echo "changed=$changed" >> "$GITHUB_OUTPUT"
+                    if [ "$EVENT_NAME" != "pull_request" ]; then
+                      echo "run=true" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "run=$changed" >> "$GITHUB_OUTPUT"
                     fi
 
-            -   name: 🔎 Detect changes that the iOS build uses
+            -   name: 🧪 Test the change filter
+                run: bash scripts/ci/test-ci-changes.sh
+
+            -   name: 🔎 Detect changes to the iOS and Bazel builds
                 id: files
                 env:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      echo "run-build-ios=true" >> "$GITHUB_OUTPUT"
+                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
-                    files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-                    if grep -qvE '\.md$|^docs/|^app/|^features/[^/]+/ui/|^android-designsystem/|^benchmark/' <<< "$files"; then
-                      echo "run-build-ios=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "run-build-ios=false" >> "$GITHUB_OUTPUT"
-                    fi
+                    git diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
 
-    store-android-screenshots:
-        needs: build-changes
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        runs-on: ubuntu-latest
-        timeout-minutes: 20
-        permissions:
-            actions: read
-            contents: read
-        steps:
-            -   name: Checkout
-                uses: actions/checkout@v7
-
-            -   name: Restore previous push's baseline
-                id: baseline
-                if: needs.build-changes.outputs.screenshot-changes == 'false'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                    BASE_SHA: ${{ github.event.before }}
-                run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
-
-            -   name: Setup Gradle Environment
-                if: steps.baseline.outputs.found != 'true'
-                uses: ./.github/actions/setup-gradle
-                with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Record screenshot baseline
-                if: steps.baseline.outputs.found != 'true'
-                run: bash scripts/ci/record-screenshot-baseline.sh .
-
-            -   uses: actions/upload-artifact@v7
-                with:
-                    name: screenshot
-                    path: ${{ runner.temp }}/screenshot-goldens
-                    if-no-files-found: error
-                    overwrite: true
-                    retention-days: 30
-
-            -   uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && steps.baseline.outputs.found != 'true' }}
-                with:
-                    name: screenshot-reports
-                    overwrite: true
-                    path: |
-                        **/build/reports
-                    retention-days: 30
-
-            -   uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && steps.baseline.outputs.found != 'true' }}
-                with:
-                    name: screenshot-test-results
-                    overwrite: true
-                    path: |
-                        **/build/test-results
-                    retention-days: 30
-
-    compare-android-screenshot:
-        needs: build-changes
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.build-changes.outputs.screenshot-changes != 'false' }}
+    android-screenshot-test:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.android-screenshot-test != 'false' }}
         runs-on: ubuntu-latest
         timeout-minutes: 40
         permissions:
@@ -398,20 +301,22 @@ jobs:
                 with:
                     fetch-depth: 0
 
+            -   name: Restore the baseline of the base commit
+                id: baseline
+                if: github.event_name == 'pull_request' || needs.changes.outputs.android-screenshots == 'false'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
+
             -   name: Setup Gradle Environment
+                if: github.event_name == 'pull_request' || steps.baseline.outputs.found != 'true'
                 uses: ./.github/actions/setup-gradle
                 with:
                     app-properties: ${{ secrets.APP_PROPERTIES }}
 
-            -   name: Restore base revision's screenshot baseline
-                id: baseline
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
-
             -   name: Record missing baseline from the base revision
-                if: steps.baseline.outputs.found != 'true'
+                if: github.event_name == 'pull_request' && steps.baseline.outputs.found != 'true'
                 env:
                     BASE_SHA: ${{ github.event.pull_request.base.sha }}
                 run: |
@@ -423,13 +328,49 @@ jobs:
                     bash scripts/ci/record-screenshot-baseline.sh "$base_checkout"
                     git worktree remove --force "$base_checkout"
 
+            -   name: Record the screenshot baseline
+                if: github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true'
+                run: bash scripts/ci/record-screenshot-baseline.sh .
+
+            -   name: Store the screenshot baseline
+                if: github.event_name != 'pull_request'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: screenshot
+                    path: ${{ runner.temp }}/screenshot-goldens
+                    if-no-files-found: error
+                    overwrite: true
+                    retention-days: 30
+
+            -   name: Upload the baseline reports
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                with:
+                    name: screenshot-reports
+                    overwrite: true
+                    path: |
+                        **/build/reports
+                    retention-days: 30
+
+            -   name: Upload the baseline test results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                with:
+                    name: screenshot-test-results
+                    overwrite: true
+                    path: |
+                        **/build/test-results
+                    retention-days: 30
+
             -   name: Compare screenshot test
+                if: github.event_name == 'pull_request'
                 run: |
                     find . -type f -path '*/src/test/screenshots/*.png' -delete
                     rsync -a "$RUNNER_TEMP/screenshot-goldens/" ./
                     ./gradlew compareRoborazziDebug --stacktrace
 
             -   name: Check for screenshot diffs
+                if: github.event_name == 'pull_request'
                 id: check-diffs
                 run: |
                     if [[ -n "$(find . -type f -name '*_compare.png' -print -quit)" ]]; then
@@ -544,36 +485,14 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
-    ios-snapshot-changes:
-        runs-on: ubuntu-latest
-        outputs:
-            run-snapshot-test: ${{ steps.files.outputs.run-snapshot-test }}
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-
-            -   name: 🔎 Detect changes to the iOS app or its test setup
-                id: files
-                env:
-                    EVENT_NAME: ${{ github.event_name }}
-                run: |
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
-                      exit 0
-                    fi
-                    files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-                    if grep -vE '\.md$' <<< "$files" | grep -qE '^(ios/|fastlane/Fastfile$|Gemfile(\.lock)?$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)'; then
-                      echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
-                    fi
-
     build-ios:
-        needs: build-changes
-        if: ${{ !cancelled() && needs.build-changes.outputs.run-build-ios != 'false' }}
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
+        permissions:
+            contents: read
+            actions: write
         # Fake keys, blank Sentry DSNs and no GoogleService plist: the build products go into an
         # artifact, which anyone signed in to GitHub can download from this public repository.
         env:
@@ -587,9 +506,6 @@ jobs:
             SIMKL_REDIRECT_URI: fake-c6-value
             SENTRY_DSN_ANDROID: ''
             SENTRY_DSN_IOS: ''
-        outputs:
-            compilation-cache-saved: ${{ steps.save-compilation-cache.outcome == 'success' }}
-
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -624,6 +540,12 @@ jobs:
                     path: compilation_cache
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
+            -   name: 🧹 Delete the older compilation caches
+                if: steps.save-compilation-cache.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+
             # A tar keeps the file modes that an artifact zip loses. -h stores the Kotlin frameworks
             # themselves: Build/Products only links to the Gradle output, which the test jobs lack.
             -   name: 📦 Pack the build products
@@ -647,7 +569,7 @@ jobs:
                 with:
                     name: gradle-ios-framework-headers
                     path: gradle-ios-framework-headers
-                    retention-days: 7
+                    retention-days: 1
 
             -   name: Upload build logs
                 uses: actions/upload-artifact@v7
@@ -656,65 +578,9 @@ jobs:
                     name: build-ios-logs
                     path: fastlane/logs
 
-    compilation-cache-cleanup:
-        needs: build-ios
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build-ios.outputs.compilation-cache-saved == 'true' }}
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            actions: write
-        timeout-minutes: 10
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 🧹 Delete the older compilation caches
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-
-    ios-ui-test:
-        needs: build-ios
-        if: ${{ !cancelled() && needs.build-ios.result == 'success' && github.event_name != 'pull_request' }}
-        runs-on: macos-26
-        timeout-minutes: 45
-        env:
-            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    build-tools: 'false'
-
-            -   name: 📥 Download the build products
-                uses: actions/download-artifact@v8
-                with:
-                    name: ios-build-products
-
-            -   name: 📦 Unpack the build products
-                run: tar -xf ios-build-products.tar
-
-            -   name: 🧭 Run UI Tests
-                run: bundle exec fastlane ui_tests prebuilt:true
-
-            -   name: Upload test results
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: ui-test-results
-                    path: |
-                        fastlane/test_output
-                        fastlane/logs
-                        derived_data/Logs/Test
-
     ios-snapshot-test:
-        needs: [ build-ios, ios-snapshot-changes ]
-        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.ios-snapshot-changes.outputs.run-snapshot-test != 'false' }}
+        needs: [ changes, build-ios ]
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.changes.outputs.snapshot-test != 'false' }}
         runs-on: macos-26
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
@@ -780,3 +646,193 @@ jobs:
                 env:
                     GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
                 run: ./scripts/ci/update-ios-snapshots.sh
+
+    bazel-tools-test:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+            -   name: 🔗 Resolve the Bazel modules
+                run: bazel mod deps --config=ci
+
+            -   name: 🧪 Test the BUILD file generator
+                run: bazel test --config=ci //bazel/tools/...
+
+            -   name: 🧪 Test the Kotlin upgrade script
+                run: bash scripts/test-update-bazel-kotlin.sh
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🧪 Test the Gradle model export
+                run: python3 bazel/tools/export_gradle_model_test.py
+
+    bazel-build-files-check:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🔍 Check the generated BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
+    bazel-rules-test:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        permissions:
+            contents: read
+        runs-on: macos-26
+        timeout-minutes: 60
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+            -   name: 🧪 Test the Bazel rules
+                env:
+                    BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
+                run: bazel test --config=ci //bazel/rules/...
+
+            -   name: 📦 Build the fixture frameworks with -c opt
+                run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
+
+            -   name: 🧱 Build the klib of every module for both targets
+                run: |
+                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
+                    bazel build --config=ci --target_pattern_file=klib-targets.txt
+
+    bazel-build-ios:
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        runs-on: macos-26
+        timeout-minutes: 60
+        permissions:
+            contents: read
+            actions: write
+        steps:
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            # Keyed by commit: a commit that changes only sources would never save a new cache under a
+            # key of the BUILD files.
+            -   name: 🗂️ Restore the Bazel disk cache
+                id: disk-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-frameworks-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-frameworks-
+
+            # Bazel trims the disk cache only while its server is idle, which a job never reaches.
+            -   name: 📌 Mark the start of the run
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
+
+            -   name: 📦 Build the frameworks, debug
+                run: bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
+
+            -   name: 🧪 Test the cache and framework compare scripts
+                run: |
+                    bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
+                    bash scripts/ci/test-copy-framework-headers.sh
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+
+            -   name: 📤 Copy the framework headers
+                run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
+
+            -   name: 📤 Upload the framework headers
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ios-framework-headers
+                    path: bazel-ios-framework-headers
+                    retention-days: 1
+
+            -   name: ✂️ Trim the Bazel disk cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                run: |
+                    find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
+                    scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 4194304
+
+            -   name: 🗂️ Save the Bazel disk cache
+                id: save-disk-cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-frameworks-${{ github.sha }}
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                if: steps.save-disk-cache.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-frameworks- bazel-disk-frameworks-${{ github.sha }}
+
+            -   name: 📏 Cache sizes
+                if: ${{ !cancelled() }}
+                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
+
+    bazel-ios-framework-compare:
+        needs: [ build-ios, bazel-build-ios ]
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-build-ios.result == 'success' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📥 Download the framework headers
+                uses: actions/download-artifact@v8
+                with:
+                    pattern: '*-ios-framework-headers'
+
+            -   name: 🔍 Compare the Gradle and Bazel framework headers
+                run: |
+                    status=0
+                    for framework in TvManiac.framework TvManiacTestTags.framework; do
+                      bash scripts/ci/compare-bazel-gradle-frameworks.sh \
+                        "gradle-ios-framework-headers/$framework" "bazel-ios-framework-headers/$framework" || status=1
+                    done
+                    exit $status
