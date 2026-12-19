@@ -5,8 +5,8 @@
 // -Pbazel.modelDir=<folder> writes the models there; the default is build/bazel/model of the root project.
 // --console=plain keeps Metro's diagnostics-render-mode at PLAIN, which a rich console sets to RICH.
 // app.debugOnly=false matches the iOS builds of the Fastfile, which BuildConfig.IS_DEBUG reads.
-// The BuildConfig fields that buildConfigField declares are the secrets: the export reads their names from
-// secretFieldNames and never a value.
+// The BuildConfig fields that buildConfigField declares are the secrets: the export takes their names from
+// secretFieldNames and leaves their entries out of the strings, so the written model holds the names only.
 
 import groovy.json.JsonOutput
 import java.security.MessageDigest

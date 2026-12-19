@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "export-fixture"
 
-include(":lib", ":broken", ":literals")
+include(":lib", ":broken", ":literals", ":late")

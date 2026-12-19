@@ -19,6 +19,7 @@ on:
             - 'gradle.properties'
             - 'settings.gradle.kts'
             - '**/build.gradle.kts'
+            - '**/src/**'
             - '.github/workflows/bazel.yml'
     pull_request:
         types: [ opened, synchronize, reopened ]

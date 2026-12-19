@@ -21,6 +21,7 @@ CATALOG = ROOT / "gradle/libs.versions.toml"
 FAKE_LOCAL_VALUE = "fake-export-secret-41d2"
 FAKE_ENVIRONMENT_VALUE = "fake-export-secret-env-77"
 FAKE_EDITED_VALUE = "fake-edited-value"
+FAKE_LATE_VALUE = "fake-late-value"
 
 
 def catalog_version(plugin_id):
@@ -90,6 +91,7 @@ class ExportGradleModelTest(unittest.TestCase):
         cls.export = run_export(cls.project, cls.model_dir, ":lib:bazelModel")
         cls.literals_export = run_export(cls.project, cls.directory / "literals-model", ":literals:bazelModel")
         cls.edited_export = run_export(cls.project, cls.directory / "edited-model", ":literals:bazelModel", "-Pfixture.editLocal=true")
+        cls.late_export = run_export(cls.project, cls.directory / "late-model", ":late:bazelModel")
         cls.broken_export = run_export(cls.project, cls.directory / "broken-model", ":broken:bazelModel")
 
     @classmethod
@@ -128,6 +130,15 @@ class ExportGradleModelTest(unittest.TestCase):
         self.assertEqual(config["strings"]["EDITED_LITERAL"], "edited-literal")
         self.assertEqual(config["secrets"], [])
         self.assertNotIn(FAKE_EDITED_VALUE, json.dumps(config))
+
+    def test_should_name_a_key_as_secret_and_write_no_value_given_a_key_present_only_while_the_field_resolves(self):
+        self.assertEqual(self.late_export.returncode, 0, self.late_export.stderr)
+        path = self.directory / "late-model/late/gradle-model.json"
+        text = path.read_text(encoding="utf-8")
+        config = json.loads(text)["build_config"]
+        self.assertEqual(config["secrets"], ["LATE_KEY"])
+        self.assertEqual(config["strings"], {})
+        self.assertNotIn(FAKE_LATE_VALUE, text)
 
     def test_should_read_no_local_properties_and_no_environment_given_the_init_script(self):
         script = INIT_SCRIPT.read_text(encoding="utf-8")
