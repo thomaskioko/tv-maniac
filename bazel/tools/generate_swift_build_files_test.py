@@ -1,0 +1,352 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+TOOLS = Path(__file__).parent
+TESTDATA = TOOLS / "testdata" / "swift"
+GENERATOR = TOOLS / "generate_swift_build_files.py"
+
+sys.path.insert(0, str(TOOLS))
+import generate_swift_build_files
+
+CHANGED_SENTRY_MANIFEST = TESTDATA / "sentry-cocoa-Package.swift.fixture"
+
+
+def copy_tree(source, destination):
+    for path in sorted(source.rglob("*")):
+        if path.is_file():
+            relative = path.relative_to(source)
+            target = destination / (relative.with_suffix("") if relative.suffix == ".fixture" else relative)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+class GenerateSwiftBuildFilesTest(unittest.TestCase):
+    def setUp(self):
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, scratch, ignore_errors=True)
+        self.root = scratch / "root"
+        self.models = scratch / "models"
+        self.root.mkdir()
+        self.models.mkdir()
+        copy_tree(TESTDATA / "tree", self.root)
+        for model in (TESTDATA / "models").glob("*.json"):
+            shutil.copyfile(model, self.models / model.name)
+        self.resolved = scratch / "resolved.json"
+        shutil.copyfile(self.root / "bazel/spm/Package.resolved", self.resolved)
+        self.swift = scratch / "swift"
+        shutil.copyfile(TESTDATA / "fake_swift.sh", self.swift)
+        self.swift.chmod(0o755)
+        self.environment = dict(
+            os.environ,
+            FAKE_SWIFT_MODELS=str(self.models),
+            FAKE_SWIFT_RESOLVED=str(self.resolved),
+            FAKE_SWIFT_SENTRY_MANIFEST=str(CHANGED_SENTRY_MANIFEST),
+        )
+        self.git("init", "-q")
+        self.git("add", "-A")
+
+    def git(self, *arguments):
+        subprocess.run(["git", *arguments], cwd=self.root, check=True, capture_output=True)
+
+    def generate(self, *arguments):
+        return subprocess.run(
+            [sys.executable, str(GENERATOR), "--root", str(self.root), "--swift", str(self.swift), *arguments],
+            capture_output=True,
+            text=True,
+            env=self.environment,
+        )
+
+    def generate_full(self):
+        result = self.generate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def edit_model(self, package, edit):
+        path = self.models / (package + ".json")
+        model = json.loads(path.read_text())
+        edit(model)
+        path.write_text(json.dumps(model))
+
+    def edit_resolved(self, edit, path=None):
+        path = path or self.root / "bazel/spm/Package.resolved"
+        resolved = json.loads(path.read_text())
+        edit(resolved)
+        path.write_text(json.dumps(resolved))
+
+    def set_pin(self, identity, version, path=None):
+        def edit(resolved):
+            for pin in resolved["pins"]:
+                if pin["identity"] == identity:
+                    pin["state"]["version"] = version
+
+        self.edit_resolved(edit, path)
+
+    def set_requirement(self, package, identity, requirement):
+        def edit(model):
+            for dependency in model["dependencies"]:
+                source = dependency.get("sourceControl")
+                if source and source[0]["identity"] == identity:
+                    source[0]["requirement"] = requirement
+
+        self.edit_model(package, edit)
+
+    def assert_matches_expected(self, relative, expected_name=None):
+        expected = (TESTDATA / "expected" / ((expected_name or relative) + ".expected")).read_text()
+        self.assertEqual((self.root / relative).read_text(), expected)
+
+    def assert_fails_naming(self, result, *messages):
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        for message in messages:
+            self.assertIn(message, result.stderr)
+
+    def test_should_write_deps_framework_import_and_snapshot_data_given_a_package_with_a_test_target(self):
+        self.generate_full()
+        self.assert_matches_expected("ios/Packages/Alpha/BUILD.bazel")
+
+    def test_should_write_resources_and_the_test_tags_import_given_a_package_with_process_resources(self):
+        self.generate_full()
+        self.assert_matches_expected("ios/Packages/Beta/BUILD.bazel")
+
+    def test_should_write_remote_products_and_test_resources_given_a_package_with_remote_dependencies(self):
+        self.generate_full()
+        self.assert_matches_expected("ios/Packages/Gamma/BUILD.bazel")
+
+    def test_should_write_testonly_and_the_target_path_given_a_target_that_imports_xctest(self):
+        self.generate_full()
+        self.assert_matches_expected("ios/Packages/Support/BUILD.bazel")
+
+    def test_should_write_the_snapshot_suite_given_the_testables_of_the_scheme(self):
+        self.generate_full()
+        self.assert_matches_expected("ios/Packages/BUILD.bazel")
+
+    def test_should_write_one_line_for_each_remote_package_given_manifests_that_share_one(self):
+        self.generate_full()
+        self.assert_matches_expected("bazel/spm/Package.swift")
+
+    def test_should_write_the_sentry_include_given_the_version_and_the_committed_checksum(self):
+        self.generate_full()
+        self.assert_matches_expected("bazel/spm/sentry.MODULE.bazel")
+
+    def test_should_skip_a_package_given_a_folder_that_git_does_not_track(self):
+        untracked = self.root / "ios/Packages/Library"
+        untracked.mkdir()
+        (untracked / "Package.swift").write_text("// swift-tools-version: 6.2\n")
+
+        self.generate_full()
+
+        self.assertFalse((untracked / "BUILD.bazel").exists())
+
+    def test_should_exit_one_naming_the_package_given_a_resource_rule_other_than_process(self):
+        def edit(model):
+            model["targets"][0]["resources"][0]["rule"] = {"copy": {}}
+
+        self.edit_model("Beta", edit)
+
+        self.assert_fails_naming(self.generate(), "Beta", "Resources/Fonts", "process")
+
+    def test_should_exit_one_naming_the_package_given_an_unknown_dependency(self):
+        def edit(model):
+            model["targets"][0]["dependencies"].append({"byName": ["Missing", None]})
+
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Missing")
+
+    def test_should_exit_one_naming_the_package_given_a_product_of_a_package_that_is_not_a_dependency(self):
+        def edit(model):
+            model["targets"][0]["dependencies"].append({"product": ["Lost", "Lost", None, None]})
+
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Lost")
+
+    def test_should_exit_one_naming_the_package_given_a_manifest_that_swift_refuses(self):
+        (self.models / "Beta.json").unlink()
+
+        self.assert_fails_naming(self.generate(), "Beta", "dump-package")
+
+    def test_should_exit_one_naming_the_folder_given_a_target_without_sources(self):
+        shutil.rmtree(self.root / "ios/Packages/Gamma/Tests/GammaTests")
+
+        self.assert_fails_naming(self.generate(), "GammaTests", "Tests/GammaTests")
+
+    def test_should_exit_one_naming_both_packages_given_different_requirements_for_one_remote(self):
+        self.set_requirement("Gamma", "nuke", {"exact": ["12.10.0"]})
+
+        self.assert_fails_naming(self.generate(), "nuke", "Alpha", "Gamma")
+
+    def test_should_exit_one_naming_the_package_given_a_requirement_other_than_exact_or_from(self):
+        self.set_requirement("Support", "swift-snapshot-testing", {"branch": ["main"]})
+
+        self.assert_fails_naming(self.generate(), "Support", "swift-snapshot-testing", "exact", "from")
+
+    def test_should_exit_one_naming_the_package_given_a_dependency_that_is_not_a_path_or_a_url(self):
+        def edit(model):
+            model["dependencies"].append({"registry": [{"identity": "scope.name"}]})
+
+        self.edit_model("Support", edit)
+
+        self.assert_fails_naming(self.generate(), "Support", "registry")
+
+    def test_should_exit_one_naming_the_testable_given_a_scheme_entry_that_no_package_has(self):
+        scheme = self.root / "ios/tv-maniac.xcodeproj/xcshareddata/xcschemes/Snapshots.xcscheme"
+        scheme.write_text(scheme.read_text().replace('BlueprintName = "GammaTests"', 'BlueprintName = "GoneTests"'))
+
+        self.assert_fails_naming(self.generate(), "GoneTests", "Snapshots.xcscheme")
+
+    def test_should_exit_one_given_a_sentry_requirement_that_is_not_exact(self):
+        self.set_requirement("Gamma", "sentry-cocoa", {"range": [{"lowerBound": "9.30.2", "upperBound": "10.0.0"}]})
+
+        self.assert_fails_naming(self.generate(), "sentry-cocoa", "exact")
+
+    def test_should_exit_one_given_manifests_without_sentry(self):
+        def edit(model):
+            model["dependencies"] = [dependency for dependency in model["dependencies"] if "sentry-cocoa" not in json.dumps(dependency)]
+            model["targets"][0]["dependencies"] = [dep for dep in model["targets"][0]["dependencies"] if "Sentry" not in json.dumps(dep)]
+
+        self.edit_model("Gamma", edit)
+
+        self.assert_fails_naming(self.generate(), "sentry-cocoa")
+
+    def test_should_exit_one_naming_resolve_given_a_sentry_version_that_the_include_does_not_have(self):
+        self.set_requirement("Gamma", "sentry-cocoa", {"exact": ["9.31.0"]})
+
+        self.assert_fails_naming(self.generate(), "9.31.0", "--resolve")
+
+    def test_should_exit_one_given_resolve_off_macos(self):
+        with mock.patch("platform.system", return_value="Linux"), mock.patch("sys.stderr") as stderr:
+            code = generate_swift_build_files.main(["--root", str(self.root), "--swift", str(self.swift), "--resolve"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("macOS", "".join(call.args[0] for call in stderr.write.call_args_list))
+
+    def test_should_write_the_pins_and_the_sentry_checksum_of_the_checkout_given_resolve(self):
+        self.set_requirement("Gamma", "sentry-cocoa", {"exact": ["9.31.0"]})
+        self.set_pin("sentry-cocoa", "9.31.0", self.resolved)
+        (self.root / "bazel/spm/Package.resolved").unlink()
+
+        with mock.patch("platform.system", return_value="Darwin"), mock.patch.dict(os.environ, self.environment), mock.patch("sys.stdout"):
+            code = generate_swift_build_files.main(["--root", str(self.root), "--swift", str(self.swift), "--resolve"])
+
+        self.assertEqual(code, 0)
+        self.assert_matches_expected("bazel/spm/sentry.MODULE.bazel", "bazel/spm/sentry.MODULE.bazel.resolved")
+        self.assertIn("9.31.0", (self.root / "bazel/spm/Package.resolved").read_text())
+        self.assertIn('exact: "9.31.0"', (self.root / "bazel/spm/Package.swift").read_text())
+
+    def test_should_exit_zero_given_check_and_no_difference(self):
+        self.generate_full()
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+
+    def test_should_write_nothing_and_name_the_files_given_check_and_differing_outputs(self):
+        self.generate_full()
+        (self.root / "ios/Packages/Alpha/BUILD.bazel").write_text("changed\n")
+        (self.root / "bazel/spm/Package.swift").unlink()
+        before = {path: (path.read_text(), path.stat().st_mtime_ns) for path in self.root.rglob("*") if path.is_file() and ".git/" not in path.as_posix()}
+
+        result = self.generate("--check")
+
+        after = {path: (path.read_text(), path.stat().st_mtime_ns) for path in self.root.rglob("*") if path.is_file() and ".git/" not in path.as_posix()}
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ios/Packages/Alpha/BUILD.bazel", result.stderr)
+        self.assertIn("bazel/spm/Package.swift", result.stderr)
+        self.assertNotIn("ios/Packages/Beta/BUILD.bazel", result.stderr)
+        self.assertEqual(after, before)
+
+    def test_should_exit_one_given_check_and_a_changed_dependency_of_a_manifest(self):
+        self.generate_full()
+        self.set_requirement("Alpha", "nuke", {"exact": ["12.10.0"]})
+        self.set_requirement("Gamma", "nuke", {"exact": ["12.10.0"]})
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("bazel/spm/Package.swift", result.stderr)
+        self.assertIn("nuke", result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_an_exact_requirement_that_differs_from_its_pin(self):
+        self.generate_full()
+        self.set_pin("nuke", "12.9.1")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("nuke", result.stderr)
+        self.assertIn("12.9.0", result.stderr)
+        self.assertIn("12.9.1", result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_from_requirement_above_its_pin(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.0.9")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_one_naming_the_pin_given_a_from_requirement_and_a_pin_of_another_major(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "4.0.0")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_zero_given_a_from_requirement_and_a_pin_of_the_same_major_that_is_higher(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.9.9")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_zero_given_a_from_requirement_and_a_pin_that_equals_it(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.1.0")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_should_exit_one_naming_the_remote_given_no_pin(self):
+        self.generate_full()
+        self.edit_resolved(lambda resolved: resolved["pins"].remove(next(pin for pin in resolved["pins"] if pin["identity"] == "firebase-ios-sdk")))
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("firebase-ios-sdk", result.stderr)
+
+    def test_should_exit_one_naming_the_remote_given_a_pin_without_a_version(self):
+        self.generate_full()
+        self.edit_resolved(lambda resolved: next(pin for pin in resolved["pins"] if pin["identity"] == "remote")["state"].pop("version"))
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("remote", result.stderr)
+
+    def test_should_exit_one_naming_resolve_given_no_package_resolved(self):
+        self.generate_full()
+        (self.root / "bazel/spm/Package.resolved").unlink()
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Package.resolved", result.stderr)
+        self.assertIn("--resolve", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

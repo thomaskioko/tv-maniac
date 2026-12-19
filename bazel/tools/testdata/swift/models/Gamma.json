@@ -1,0 +1,198 @@
+{
+  "dependencies": [
+    {
+      "sourceControl": [
+        {
+          "identity": "firebase-ios-sdk",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/firebase/firebase-ios-sdk"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "exact": [
+              "13.1.1"
+            ]
+          },
+          "traits": []
+        }
+      ]
+    },
+    {
+      "sourceControl": [
+        {
+          "identity": "nuke",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/kean/Nuke"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "exact": [
+              "12.9.0"
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl": [
+        {
+          "identity": "sentry-cocoa",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/getsentry/sentry-cocoa"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "exact": [
+              "9.30.2"
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceControl": [
+        {
+          "identity": "appauth-ios",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/openid/AppAuth-iOS.git"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "range": [
+              {
+                "lowerBound": "3.1.0",
+                "upperBound": "4.0.0"
+              }
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fileSystem": [
+        {
+          "identity": "alpha",
+          "path": "/work/alpha"
+        }
+      ]
+    }
+  ],
+  "name": "Gamma",
+  "products": [
+    {
+      "name": "Gamma",
+      "targets": [
+        "Gamma"
+      ],
+      "type": {
+        "library": [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "dependencies": [
+        {
+          "product": [
+            "Sentry",
+            "sentry-cocoa",
+            null,
+            null
+          ]
+        },
+        {
+          "product": [
+            "FirebaseCore",
+            "firebase-ios-sdk",
+            null,
+            null
+          ]
+        },
+        {
+          "product": [
+            "Nuke",
+            "Nuke",
+            null,
+            null
+          ]
+        },
+        {
+          "product": [
+            "AppAuth",
+            "AppAuth-iOS",
+            null,
+            null
+          ]
+        },
+        {
+          "byName": [
+            "Alpha",
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "Gamma",
+      "packageAccess": true,
+      "resources": [],
+      "settings": [],
+      "type": "regular"
+    },
+    {
+      "dependencies": [
+        {
+          "byName": [
+            "Gamma",
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "GammaTests",
+      "packageAccess": true,
+      "resources": [
+        {
+          "path": "Fixtures",
+          "rule": {
+            "process": {}
+          }
+        }
+      ],
+      "settings": [],
+      "type": "test"
+    }
+  ]
+}
