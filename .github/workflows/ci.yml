@@ -563,7 +563,7 @@ jobs:
                       exit 0
                     fi
                     files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-                    if grep -vE '\.md$' <<< "$files" | grep -qE '^(ios/|fastlane/Fastfile$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)'; then
+                    if grep -vE '\.md$' <<< "$files" | grep -qE '^(ios/|fastlane/Fastfile$|Gemfile(\.lock)?$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)'; then
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
