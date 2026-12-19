@@ -17,6 +17,7 @@ permissions:
 
 concurrency:
     group: pages
+    queue: max
     cancel-in-progress: false
 
 jobs:
@@ -31,8 +32,6 @@ jobs:
         steps:
             -   name: Check out the site
                 uses: actions/checkout@v7
-                with:
-                    ref: main
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
@@ -41,6 +40,9 @@ jobs:
 
             -   name: Test the pages
                 run: node --test site/assets/
+
+            -   name: Test the metrics scripts
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: Check out the metrics branch
                 uses: actions/checkout@v7
@@ -95,3 +97,23 @@ jobs:
             -   id: deployment
                 name: Deploy to GitHub Pages
                 uses: actions/deploy-pages@v5
+
+    report:
+        name: "Post Report"
+        needs: [ build, deploy ]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}

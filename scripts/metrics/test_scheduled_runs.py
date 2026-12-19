@@ -60,6 +60,13 @@ class ScheduledRunsTest(unittest.TestCase):
         ]
         self.assertEqual(scheduled_runs.latest_main_run(runs)["url"], "https://example.com/2")
 
+    def test_should_skip_the_running_site_build_given_it_is_the_newest_manual_run(self):
+        runs = [
+            {"databaseId": 7, "event": "workflow_dispatch", "conclusion": "", "createdAt": "2026-12-19T05:30:00Z", "url": "https://example.com/7"},
+            {"databaseId": 6, "event": "schedule", "conclusion": "success", "createdAt": "2026-12-18T05:30:00Z", "url": "https://example.com/6"},
+        ]
+        self.assertEqual(scheduled_runs.latest_main_run(runs, current_run_id="7")["url"], "https://example.com/6")
+
     def test_should_return_nothing_given_no_scheduled_or_manual_run(self):
         self.assertIsNone(scheduled_runs.latest_main_run([{"event": "push", "conclusion": "success", "createdAt": "x", "url": "y"}]))
 
