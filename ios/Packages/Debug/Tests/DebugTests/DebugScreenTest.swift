@@ -64,7 +64,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen")
     }
 
     func test_DebugScreen_WithLoadingItem() {
@@ -96,7 +95,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen_WithLoadingItem")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen_WithLoadingItem")
     }
 
     func test_DebugScreen_WithDisabledItem() {
@@ -128,7 +126,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen_WithDisabledItem")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen_WithDisabledItem")
     }
 
     func test_DebugScreen_AccountType_Premium() {
@@ -142,7 +139,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen_AccountType_Premium")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen_AccountType_Premium")
     }
 
     func test_DebugScreen_AccountType_Free() {
@@ -156,7 +152,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen_AccountType_Free")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen_AccountType_Free")
     }
 
     func test_DebugScreen_AccountType_Default() {
@@ -170,7 +165,6 @@ class DebugScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DebugScreen_AccountType_Default")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DebugScreen_AccountType_Default")
     }
 
     private func accountTypeItems(selectedId: String, subtitle: String) -> [DebugMenuItem] {

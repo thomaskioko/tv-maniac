@@ -66,14 +66,6 @@ public struct RatingSheetContent: View {
         }
         .padding(.bottom, theme.spacing.large)
         .frame(maxWidth: .infinity)
-        .liquidGlassVariant(
-            liquidGlass: { view in view },
-            legacy: { view in
-                view
-                    .background(.appSurface)
-                    .clipShape(.rect(topLeadingRadius: sheetCornerRadius, topTrailingRadius: sheetCornerRadius))
-            }
-        )
     }
 
     private var grabber: some View {
@@ -191,8 +183,6 @@ private let scoresPerRow = 5
 private let scoreTileHeight: CGFloat = 56
 private let headerImageHeight: CGFloat = 72
 private let unselectedTileBorderOpacity = 0.8
-private let sheetCornerRadius: CGFloat = 16
-
 #Preview("Unrated") {
     RatingSheetContent(
         headerLabel: "You're rating",

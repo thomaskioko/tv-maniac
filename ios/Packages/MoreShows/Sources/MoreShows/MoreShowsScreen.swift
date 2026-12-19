@@ -143,45 +143,17 @@ public struct MoreShowsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .appScreen()
-                    .navigationTitle(state.title)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: onBack) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .tint(theme.colors.onSurface)
-                        }
-                    }
-            },
-            legacy: { view in
-                view
-                    .contentMargins(.top, toolbarInset + theme.spacing.medium)
-                    .appScreen()
-                    .navigationBarColor(backgroundColor: .clear)
-                    .overlay(
-                        GlassToolbar(
-                            title: state.title,
-                            opacity: 1.0,
-                            leadingIcon: {
-                                GlassButton(icon: "chevron.left", action: onBack)
-                            }
-                        ),
-                        alignment: .top
-                    )
-                    .edgesIgnoringSafeArea(.top)
+        .appScreen()
+        .navigationTitle(state.title)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                }
+                .tint(theme.colors.onSurface)
             }
-        )
+        }
         .toastView(toast: $toast)
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return 44 + safeAreaTop
     }
 }
 

@@ -29,8 +29,7 @@ public struct ShowDetailsView: View {
                 communityRating: headerState.communityRating as? Double,
                 communityVotes: headerState.communityVotes as? Int64,
                 userRating: headerState.userRating as? Int,
-                numberOfSeasons: Int(seasonsEpisodesState.numberOfSeasons),
-                isRefreshing: hostState.isRefreshing
+                numberOfSeasons: Int(seasonsEpisodesState.numberOfSeasons)
             ),
             toast: $toast,
             seasonCountFormat: { count in String(.season_count, quantity: count) },

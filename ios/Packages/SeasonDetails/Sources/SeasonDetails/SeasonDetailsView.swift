@@ -130,7 +130,6 @@ private extension SeasonDetailsModel {
             watchProgress: watchProgress,
             expandEpisodeItems: expandEpisodeItems,
             isSeasonWatched: isSeasonWatched,
-            isRefreshing: isRefreshing,
             showError: showError,
             seasonImages: seasonImages.map { $0.toSwift() },
             episodes: episodeDetailsList.map { $0.toSwift() },

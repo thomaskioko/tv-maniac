@@ -12,7 +12,6 @@ public struct SeasonDetailsScreen: View {
         public let watchProgress: Float
         public let expandEpisodeItems: Bool
         public let isSeasonWatched: Bool
-        public let isRefreshing: Bool
         public let showError: Bool
         public let seasonImages: [ShowPosterImage]
         public let episodes: [SwiftEpisode]
@@ -34,7 +33,6 @@ public struct SeasonDetailsScreen: View {
             watchProgress: Float,
             expandEpisodeItems: Bool,
             isSeasonWatched: Bool,
-            isRefreshing: Bool,
             showError: Bool,
             seasonImages: [ShowPosterImage],
             episodes: [SwiftEpisode],
@@ -55,7 +53,6 @@ public struct SeasonDetailsScreen: View {
             self.watchProgress = watchProgress
             self.expandEpisodeItems = expandEpisodeItems
             self.isSeasonWatched = isSeasonWatched
-            self.isRefreshing = isRefreshing
             self.showError = showError
             self.seasonImages = seasonImages
             self.episodes = episodes
@@ -141,56 +138,27 @@ public struct SeasonDetailsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .navigationTitle(showGlass > 0 ? state.seasonName : "")
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: onBack) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .tint(appTheme.colors.onSurface)
-                        }
-                    }
-                    .overlay(
-                        ProgressView(value: state.watchProgress, total: 1)
-                            .progressViewStyle(RoundedRectProgressViewStyle())
-                            .padding(.top, toolbarInset)
-                            .offset(y: progressViewOffset)
-                            .opacity(showGlass),
-                        alignment: .top
-                    )
-                    .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
-                    .scrollEdgeEffectHidden(showGlass == 0, for: .top)
-                    .scrollEdgeEffectHidden(for: .bottom)
-                    .ignoresSafeArea(edges: .top)
-            },
-            legacy: { view in
-                view
-                    .navigationBarColor(backgroundColor: .clear)
-                    .overlay(
-                        VStack(spacing: 0) {
-                            GlassToolbar(
-                                title: state.seasonName,
-                                opacity: showGlass,
-                                isLoading: state.isRefreshing,
-                                leadingIcon: {
-                                    GlassButton(icon: "chevron.left", action: onBack)
-                                        .opacity(1 - showGlass)
-                                }
-                            )
-                            ProgressView(value: state.watchProgress, total: 1)
-                                .progressViewStyle(RoundedRectProgressViewStyle())
-                                .offset(y: progressViewOffset)
-                                .opacity(showGlass)
-                        },
-                        alignment: .top
-                    )
-                    .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
-                    .edgesIgnoringSafeArea(.top)
+        .navigationTitle(showGlass > 0 ? state.seasonName : "")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                }
+                .tint(appTheme.colors.onSurface)
             }
+        }
+        .overlay(
+            ProgressView(value: state.watchProgress, total: 1)
+                .progressViewStyle(RoundedRectProgressViewStyle())
+                .padding(.top, toolbarInset)
+                .offset(y: progressViewOffset)
+                .opacity(showGlass),
+            alignment: .top
         )
+        .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass)
+        .scrollEdgeEffectHidden(showGlass == 0, for: .top)
+        .scrollEdgeEffectHidden(for: .bottom)
+        .ignoresSafeArea(edges: .top)
         .sheet(isPresented: $showGallery) {
             ImageGalleryContentView(items: state.seasonImages)
         }

@@ -49,10 +49,6 @@ struct EpisodeDetailSheetLoadingUi: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .liquidGlassVariant(
-            liquidGlass: { view in view },
-            legacy: { view in view.background(.appSurface) }
-        )
     }
 
     private var actionRow: some View {

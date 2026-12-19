@@ -84,10 +84,6 @@ public struct EpisodeDetailSheetContent<Actions: View>: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .liquidGlassVariant(
-            liquidGlass: { view in view },
-            legacy: { view in view.background(.appSurface) }
-        )
     }
 
     private var headerImage: some View {
