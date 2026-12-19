@@ -21,12 +21,21 @@ on:
             - '**/build.gradle.kts'
             - '**/src/**'
             - '.github/workflows/bazel.yml'
+            - '!**/*.md'
+            - '!docs/**'
+            - '!app/**'
+            - '!features/*/ui/**'
+            - '!android-designsystem/**'
+            - '!benchmark/**'
     pull_request:
         types: [ opened, synchronize, reopened ]
         paths: *bazel-files
+    schedule:
+        -   cron: '0 3 * * *'
+    workflow_dispatch:
 
 concurrency:
-    group: bazel-${{ github.ref }}-${{ github.head_ref }}
+    group: bazel-${{ github.ref }}-${{ github.head_ref }}-${{ github.event_name }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -45,7 +54,7 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
@@ -87,7 +96,7 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -118,7 +127,7 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: false
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
                     bazelrc: |
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
@@ -136,15 +145,15 @@ jobs:
 
             # Bazel trims the disk cache only while its server is idle, which a job never reaches.
             -   name: 📌 Mark the start of the run
-                if: github.ref == 'refs/heads/main'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
             -   name: 🔑 Resolve Kotlin version
                 id: kotlin
                 run: echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
-            -   name: 🗂️ Restore Kotlin/Native (konan) (pull request, no save)
-                if: github.event_name == 'pull_request'
+            -   name: 🗂️ Restore Kotlin/Native (konan), no save
+                if: github.event_name != 'push' || github.ref != 'refs/heads/main'
                 uses: actions/cache/restore@v6
                 with:
                     path: ~/.konan
@@ -153,7 +162,7 @@ jobs:
                         ${{ runner.os }}-konan-
 
             -   name: 🗂️ Restore and save Kotlin/Native (konan)
-                if: github.event_name != 'pull_request'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 uses: actions/cache@v6
                 with:
                     path: ~/.konan
@@ -164,7 +173,7 @@ jobs:
             -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
                 with:
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+                    gradle-cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
             -   name: 🐘 Size Gradle for the macOS runner
                 run: |
@@ -193,10 +202,7 @@ jobs:
                     ./gradlew --stop
 
             -   name: 📦 Build the frameworks, debug
-                run: |
-                    bazel build --config=ci \
-                      //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
-                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+                run: bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
 
             -   name: 🧪 Test the framework comparison, the cache deletion and the cache size check
                 run: |
@@ -214,20 +220,22 @@ jobs:
                       bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
 
             # Gradle is stopped before this step: the release link asks for -Xmx10g.
-            -   name: 📦 Build the frameworks, release
+            -   name: 📦 Build the frameworks, nightly device and release
+                if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
                 run: |
+                    bazel build --config=ci //ios-framework:TvManiac_ios_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
                     bazel build --config=ci -c opt \
                       //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
                       //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
             -   name: ✂️ Trim the Bazel disk cache
-                if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
                 run: |
                     find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 4194304
 
             -   name: 🗂️ Save the Bazel disk cache
-                if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
                 uses: actions/cache/save@v6
                 with:
                     path: ~/.cache/bazel-disk
@@ -253,3 +261,23 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-bazel-caches.sh bazel-disk-frameworks-${{ github.sha }}
+
+    report:
+        name: "Post Report"
+        needs: [ bazel-modules, bazel-build-files, bazel-rules, bazel-frameworks ]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}
