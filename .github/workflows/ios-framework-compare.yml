@@ -1,0 +1,31 @@
+name: iOS Framework Compare
+
+on:
+    workflow_run:
+        workflows: [ CI, Bazel ]
+        types: [ completed ]
+
+permissions:
+    contents: read
+    actions: read
+
+concurrency:
+    group: ios-framework-compare-${{ github.event.workflow_run.head_sha }}
+    cancel-in-progress: false
+
+jobs:
+    compare:
+        name: Compare the Gradle and Bazel framework headers
+        if: github.event.workflow_run.conclusion != 'cancelled'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            # The artifacts can come from a fork's pull request: the scripts only read them as text.
+            -   name: 🔍 Compare the headers, module maps and Info.plist
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                run: scripts/ci/compare-ios-framework-headers.sh "$HEAD_SHA"
