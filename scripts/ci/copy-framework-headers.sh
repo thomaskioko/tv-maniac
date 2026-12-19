@@ -11,3 +11,4 @@ for framework in "$@"; do
   mkdir -p "$out/$name"
   cp -R "$framework/Headers" "$framework/Modules" "$framework/Info.plist" "$out/$name/"
 done
+git rev-parse HEAD > "$out/commit"
