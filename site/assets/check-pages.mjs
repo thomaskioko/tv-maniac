@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, menuLinks, sizeModel, ciModel, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
+import { PAGES, menuLinks, sizeModel, ciModel, bazelJobs, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -61,8 +61,9 @@ const views = {
     return first;
   },
   bazel: (files, days) => {
-    const first = ciModel(files.bazel, days, null, { allJobs: true });
-    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(files.bazel, days, row.name, { allJobs: true }));
+    const bazel = bazelJobs(files.ci, files.bazel);
+    const first = ciModel(bazel, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(bazel, days, row.name, { allJobs: true }));
     return first;
   },
 };
