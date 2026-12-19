@@ -45,7 +45,7 @@ expect "rejects a key of another prefix" 1 0 "" other-key-bbb
 expect "rejects the prefix alone" 1 0 "" bazel-disk-frameworks-
 : > "$GH_LOG"
 if bash "$script" "" bazel-disk-frameworks-bbb > /dev/null 2>&1 || [ -s "$GH_LOG" ]; then echo "FAIL rejects an empty prefix"; fail=1; else echo "PASS rejects an empty prefix"; fi
-: > "$GH_LOG"; printf '%s' '[{"id":7,"key":"macOS-xcode-cas-app-26.5-aaa"},{"id":8,"key":"macOS-xcode-cas-app-26.5-bbb"}]' > "$GH_LIST"
-bash "$script" macOS-xcode-cas-app-26.5- macOS-xcode-cas-app-26.5-bbb > /dev/null 2>&1
-if [ "$(grep '^cache delete ' "$GH_LOG" | tr '\n' ';')" = "cache delete 7;" ] && grep -q '^cache list --key macOS-xcode-cas-app-26.5- ' "$GH_LOG"; then echo "PASS deletes the older caches of another prefix"; else echo "FAIL another prefix: $(tr '\n' ';' < "$GH_LOG")"; fail=1; fi
+: > "$GH_LOG"; printf '%s' '[{"id":6,"key":"macOS-xcode-cas-app-26.4-aaa"},{"id":7,"key":"macOS-xcode-cas-app-26.5-aaa"},{"id":8,"key":"macOS-xcode-cas-app-26.5-bbb"}]' > "$GH_LIST"
+bash "$script" macOS-xcode-cas-app- macOS-xcode-cas-app-26.5-bbb > /dev/null 2>&1
+if [ "$(grep '^cache delete ' "$GH_LOG" | sort | tr '\n' ';')" = "cache delete 6;cache delete 7;" ] && grep -q '^cache list --key macOS-xcode-cas-app- ' "$GH_LOG"; then echo "PASS deletes the older caches of another prefix and another Xcode"; else echo "FAIL another prefix: $(tr '\n' ';' < "$GH_LOG")"; fail=1; fi
 exit $fail

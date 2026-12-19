@@ -576,6 +576,8 @@ jobs:
         timeout-minutes: 60
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+        outputs:
+            compilation-cache-saved: ${{ steps.save-compilation-cache.outcome == 'success' }}
 
         steps:
             -   name: 🚚 Checkout project
@@ -616,6 +618,7 @@ jobs:
                 run: du -sh compilation_cache || true
 
             -   name: 🗂️ Save Compilation Cache
+                id: save-compilation-cache
                 if: github.ref == 'refs/heads/main' && steps.compilation-cache.outputs.cache-hit != 'true'
                 uses: actions/cache/save@v6
                 with:
@@ -638,7 +641,7 @@ jobs:
 
     compilation-cache-cleanup:
         needs: build-ios
-        if: github.ref == 'refs/heads/main'
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build-ios.outputs.compilation-cache-saved == 'true' }}
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -651,7 +654,7 @@ jobs:
             -   name: 🧹 Delete the older compilation caches
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app-${{ env.XCODE_VERSION }}- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
     ios-snapshot-test:
         needs: ios-snapshot-changes
