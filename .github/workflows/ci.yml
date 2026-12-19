@@ -835,18 +835,16 @@ jobs:
                     path: bazel-ios-framework-headers
                     retention-days: 1
 
-            # Over the limit, the check stops the save and the job still passes, so the step shows the size.
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
-                continue-on-error: true
                 run: |
                     find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 4194304
 
             -   name: 🗂️ Save the Bazel disk cache
                 id: save-disk-cache
-                if: steps.trim-disk-cache.outcome == 'success'
+                if: steps.trim-disk-cache.outputs.save == 'true'
                 uses: actions/cache/save@v6
                 with:
                     path: ~/.cache/bazel-disk
