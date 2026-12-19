@@ -1,4 +1,7 @@
 exports_files(
-    ["conventions.bzl"],
+    [
+        "conventions.bzl",
+        "kmp_module.bzl",
+    ],
     visibility = ["//bazel/tools:__pkg__"],
 )

@@ -1,9 +1,12 @@
 // Writes <model folder>/<module path>/gradle-model.json for every Kotlin Multiplatform module with an iOS
 // simulator target: what bazel/tools/generate_build_files.py needs, read from the Gradle model without a compile.
 // Run: ./gradlew -I bazel/tools/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \
-//   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache
+//   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache --console=plain
 // -Pbazel.modelDir=<folder> writes the models there; the default is build/bazel/model of the root project.
+// --console=plain keeps Metro's diagnostics-render-mode at PLAIN, which a rich console sets to RICH.
 // app.debugOnly=false matches the iOS builds of the Fastfile, which BuildConfig.IS_DEBUG reads.
+// The BuildConfig fields that buildConfigField declares are the secrets: the export takes their names from
+// secretFieldNames and leaves their entries out of the strings, so the written model holds the names only.
 
 import groovy.json.JsonOutput
 import java.security.MessageDigest
@@ -35,37 +38,15 @@ def sha256 = { File file ->
 
 def buildConfigSnapshots = [:]
 
-def readLocalProperties = { File file ->
-    def properties = new Properties()
-    try {
-        if (file.exists()) file.withInputStream { properties.load(it) }
-        properties
-    } catch (IOException ignored) {
-        null
-    }
-}
-
-def localPropertiesAtStart = [:]
-
-gradle.settingsEvaluated { settings ->
-    localPropertiesAtStart.value = readLocalProperties(new File(settings.rootDir, 'local.properties'))
-}
-
 gradle.projectsEvaluated {
     gradle.rootProject.allprojects { project ->
         def buildConfig = project.extensions.findByName('buildConfig')
         if (buildConfig == null) return
-        def localProperties = readLocalProperties(project.rootProject.file('local.properties'))
-        def sourcesKnown = localProperties != null && localPropertiesAtStart.value != null
-        def strings = buildConfig.stringFields.get()
-        def isSecret = { name ->
-            !sourcesKnown || localPropertiesAtStart.value.containsKey(name) || localProperties.containsKey(name) ||
-                System.getenv(name) != null || strings[name] == ''
-        }
+        def secretNames = buildConfig.secretFieldNames.get()
         buildConfigSnapshots[project.path] = [
             package_name: buildConfig.packageName.get(),
-            strings: strings.findAll { !isSecret(it.key) },
-            secrets: strings.keySet().findAll(isSecret).toList(),
+            strings: buildConfig.stringFields.get().findAll { !secretNames.contains(it.key) },
+            secrets: secretNames.toList().sort(),
             booleans: buildConfig.booleanFields.get(),
             ints: buildConfig.intFields.get(),
         ]

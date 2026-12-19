@@ -4,7 +4,7 @@ plugins {
 }
 
 scaffold {
-    addIosTargetsWithXcFramework(frameworkName = "Fixture") { framework ->
+    addIosTargetsWithXcFramework("Fixture") { framework ->
         framework.isStatic = true
         framework.linkerOpts("-framework", "Security")
     }

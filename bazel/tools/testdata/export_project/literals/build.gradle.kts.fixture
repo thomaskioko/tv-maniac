@@ -1,0 +1,22 @@
+plugins {
+    id("io.github.thomaskioko.gradle.plugins.multiplatform") version "@APP_GRADLE_PLUGINS@"
+    id("io.github.thomaskioko.gradle.plugins.buildconfig") version "@APP_GRADLE_PLUGINS@"
+}
+
+evaluationDependsOn(":lib")
+
+scaffold {
+    addIosTargetsWithXcFramework("Literals") { framework ->
+        framework.isStatic = true
+    }
+}
+
+buildConfig {
+    packageName.set("fixture.literals")
+    stringField("ENV_NAMED_LITERAL", "env-literal")
+    stringField("EDITED_LITERAL", "edited-literal")
+}
+
+if (providers.gradleProperty("fixture.editLocal").isPresent) {
+    rootDir.resolve("local.properties").writeText("EDITED_LITERAL=%s\n".format("fake-edited-value"))
+}
