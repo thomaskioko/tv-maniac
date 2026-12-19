@@ -619,7 +619,7 @@ jobs:
 
             -   name: 🗂️ Save Compilation Cache
                 id: save-compilation-cache
-                if: github.ref == 'refs/heads/main' && steps.compilation-cache.outputs.cache-hit != 'true'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.compilation-cache.outputs.cache-hit != 'true'
                 uses: actions/cache/save@v6
                 with:
                     path: compilation_cache
