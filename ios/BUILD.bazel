@@ -161,8 +161,12 @@ swift_library(
     deps = [":TvManiacTestTags"],
 )
 
+# On the POC, 17 UI tests took 899 s, at the 900 s limit of a large test.
 ios_ui_test(
     name = "tvmaniacUITests",
+    size = "large",
+    timeout = "eternal",
+    data = ["//core/integration/stubs/src/commonMain/resources:fixtures"],
     minimum_os_version = MINIMUM_OS_VERSION,
     runner = ":test_runner",
     test_host = ":tv-maniac",
