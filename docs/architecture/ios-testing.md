@@ -17,8 +17,8 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 | Layer | Runs | Covers | CI job |
 |---|---|---|---|
 | Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | None: run `./gradlew iosTest -Papp.enableIos=true` locally |
-| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/` |
-| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `build-ios`, on `main` only |
+| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/` or `.github/workflows/ci.yml`, other than `.md` files |
+| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `ios-ui-test` in `nightly.yml`, every night. A failed run opens an issue |
 
 `fastlane build_tvmaniac` compiles and links the app without launching it. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
 
@@ -94,4 +94,6 @@ bundle exec fastlane ios ui_tests
 
 Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
 
-CI builds the app once, in `build-ios`, which runs `build_tvmaniac`. The same job then runs `fastlane ios ui_tests prebuilt:true` against its own build products, which skips both the framework and the app build.
+CI builds once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build.
+
+The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job runs `build_tvmaniac`, then `fastlane ios ui_tests prebuilt:true`, with fake keys. When a scheduled run fails, the `Post Report` job opens an issue, and the next run that passes closes it.

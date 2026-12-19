@@ -59,5 +59,6 @@ metrics {
             ),
         )
         workflowGroups.put("bazel.json", listOf("bazel.yml"))
+        workflowGroups.put("nightly.json", listOf("nightly.yml", "nightly-integration-tests.yml"))
     }
 }

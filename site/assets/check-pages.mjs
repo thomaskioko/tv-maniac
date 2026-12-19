@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, menuLinks, sizeModel, ciModel, overviewModel, buildTimesModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
+import { PAGES, menuLinks, sizeModel, ciModel, bazelJobs, nightlyJobs, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -37,6 +37,7 @@ const views = {
   buildTimes: (files, days) => {
     for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
     for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
+    for (const pair of jobPairsModel(files.ci, files.bazel, days)) clean(`buildTimes ${pair.id}`, pair);
     return buildTimesModel(files['build-times'], days, null, null);
   },
   benchmarks: (files, days) => {
@@ -59,9 +60,16 @@ const views = {
     for (const row of first.rows) clean(`releases ${row.name}`, ciModel(files.releases, days, row.name, { allJobs: true }));
     return first;
   },
+  nightly: (files, days) => {
+    const nightly = nightlyJobs(files.nightly);
+    const first = ciModel(nightly, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`nightly ${row.name}`, ciModel(nightly, days, row.name, { allJobs: true }));
+    return first;
+  },
   bazel: (files, days) => {
-    const first = ciModel(files.bazel, days, null, { allJobs: true });
-    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(files.bazel, days, row.name, { allJobs: true }));
+    const bazel = bazelJobs(files.ci, files.bazel, files.nightly);
+    const first = ciModel(bazel, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(bazel, days, row.name, { allJobs: true }));
     return first;
   },
 };
