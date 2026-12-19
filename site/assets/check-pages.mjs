@@ -59,6 +59,11 @@ const views = {
     for (const row of first.rows) clean(`releases ${row.name}`, ciModel(files.releases, days, row.name, { allJobs: true }));
     return first;
   },
+  bazel: (files, days) => {
+    const first = ciModel(files.bazel, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(files.bazel, days, row.name, { allJobs: true }));
+    return first;
+  },
 };
 
 for (const [key, page] of Object.entries(PAGES)) {

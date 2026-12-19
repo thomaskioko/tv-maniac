@@ -44,14 +44,14 @@ const menuLabels = (page) => navGroups(page).flatMap((g) => g.items.flatMap((i) 
 const dropDowns = (page) => navGroups(page).flatMap((g) => g.items.filter((i) => i.children.length).map((i) => [i.label, i.open]));
 
 test('should list the menu in order given the menu', () => {
-  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Release jobs']);
+  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Release jobs', 'Bazel jobs']);
 });
 
 test('should put Android size and iOS size in the App size drop-down given the menu', () => {
   const groups = navGroups('overview');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
   assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Summary', 'Android metrics']], ['App size', ['Android size', 'iOS size']]]);
-  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Release jobs', 0]]);
+  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Release jobs', 0], ['Bazel jobs', 0]]);
 });
 
 test('should open only the Benchmarks drop-down given the Android metrics page or the Summary page', () => {
