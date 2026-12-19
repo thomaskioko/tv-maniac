@@ -456,7 +456,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//bazel/spm/Package.resolved 7104d73cfdfa0d79eb26ed26f09e79cbaf850a8957302fdc28c3b67b3c72a4c5"
+          "FILE:@@//bazel/spm/Package.resolved dff8485bf2973c081e3b53b19ccc71dcf7aae42716f28632677e78282e1bce59"
         ],
         "generatedRepoSpecs": {
           "swift_package": {
@@ -485,9 +485,9 @@
                 "swiftpkg_promises",
                 "swiftpkg_sentry_cocoa",
                 "swiftpkg_swift_custom_dump",
-                "swiftpkg_swift_issue_reporting",
                 "swiftpkg_swift_snapshot_testing",
                 "swiftpkg_swift_syntax",
+                "swiftpkg_xctest_dynamic_overlay",
                 "swiftpkg_youtubeplayerkit"
               ]
             }
@@ -538,9 +538,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_nuke",
-              "commit": "83e19143355b02e9261edb2323b3e1e93287ebb9",
+              "commit": "0ead44350d2737db384908569c012fe67c421e4d",
               "remote": "https://github.com/kean/Nuke",
-              "version": "12.9.0",
+              "version": "12.8.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -849,13 +849,13 @@
               "binary_target_deps": false
             }
           },
-          "swiftpkg_swift_issue_reporting": {
+          "swiftpkg_swift_syntax": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
-              "bazel_package_name": "swiftpkg_swift_issue_reporting",
-              "commit": "b23bb4493c439d3e05152bc167014235ba3d47fc",
-              "remote": "https://github.com/pointfreeco/swift-issue-reporting",
-              "version": "2.1.2",
+              "bazel_package_name": "swiftpkg_swift_syntax",
+              "commit": "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+              "remote": "https://github.com/swiftlang/swift-syntax",
+              "version": "604.0.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -870,13 +870,13 @@
               "binary_target_deps": false
             }
           },
-          "swiftpkg_swift_syntax": {
+          "swiftpkg_xctest_dynamic_overlay": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
-              "bazel_package_name": "swiftpkg_swift_syntax",
-              "commit": "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
-              "remote": "https://github.com/swiftlang/swift-syntax",
-              "version": "604.0.0",
+              "bazel_package_name": "swiftpkg_xctest_dynamic_overlay",
+              "commit": "d9308ad679143c26a30dec52daefe82f54af2b82",
+              "remote": "https://github.com/pointfreeco/xctest-dynamic-overlay",
+              "version": "1.13.1",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
