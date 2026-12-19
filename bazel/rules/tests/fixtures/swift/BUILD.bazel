@@ -1,0 +1,42 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
+load(":tests.bzl", "swift_test_suite")
+
+swift_package_library(
+    name = "Resourced",
+    package = "Fixture",
+    srcs = glob(["Sources/Resourced/**/*.swift"]),
+    resources = glob(["Sources/Resourced/Resources/**"]),
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
+    name = "Framed",
+    package = "Fixture",
+    srcs = glob(["Sources/Framed/**/*.swift"]),
+    tags = ["manual"],
+    deps = ["//ios:TvManiac"],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_test(
+    name = "ImageTests",
+    package = "Fixture",
+    srcs = glob(["Tests/ImageTests/**/*.swift"], exclude = ["Tests/ImageTests/__Snapshots__/**"]),
+    data = glob(["Tests/ImageTests/__Snapshots__/**"]),
+    tags = ["manual"],
+    deps = [":Resourced"],
+    visibility = ["//visibility:public"],
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":Resourced",
+        ":ImageTests_lib",
+        ":ImageTests",
+    ],
+)
+
+swift_test_suite(name = "analysis_tests")
