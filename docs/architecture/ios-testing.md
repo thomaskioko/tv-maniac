@@ -6,6 +6,7 @@
 - [Kotlin/Native Tests](#kotlinnative-tests)
 - [State Isolation](#state-isolation)
 - [Snapshot Tests](#snapshot-tests)
+  - [Recording Images](#recording-images)
 - [UI Tests](#ui-tests)
 - [Launch Environment](#launch-environment)
 - [Running Tests](#running-tests)
@@ -17,7 +18,7 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 | Layer | Runs | Covers | CI job |
 |---|---|---|---|
 | Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | None: run `./gradlew iosTest -Papp.enableIos=true` locally |
-| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/` or `.github/workflows/ci.yml`, other than `.md` files |
+| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test` and `bazel-ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/`, `.github/workflows/ci.yml` or `scripts/ci/boot-test-simulator.sh`, other than `.md` files |
 | UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `ios-ui-test` in `nightly.yml`, every night. A failed run opens an issue |
 
 `fastlane build_tvmaniac` compiles and links the app without launching it. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
@@ -45,6 +46,19 @@ A missing override surfaces as an assertion reading a value an earlier test wrot
 The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds the harness. Each feature package owns a `Tests/` target that renders its `XScreen` struct in light and dark against committed PNG baselines.
 
 `XView` owns the presenter, and `XScreen` takes a `State` struct and closures. Some `XScreen` files import `TvManiac` for Kotlin types, such as `StatisticsScreen`, `DebugScreen`, `ProfileScreen` and `SettingsScreen`. The snapshot tests build the screens from literal strings and call no presenter.
+
+### Recording Images
+
+Either build system writes the images again, replacing the committed PNGs.
+
+- **Fastlane**: `bundle exec fastlane ios record_snapshots` builds with the `SNAPSHOT_RECORD` compilation condition, so it compiles every Swift target again.
+- **Bazel**: `SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests` records all 24 targets, one at a time. Name one target to record one package, such as `//ios/Packages/Settings:SettingsTests`. `swift-snapshot-testing` reads `SNAPSHOT_TESTING_RECORD` when the test runs, so the run compiles no Swift target again. `SNAPSHOT_SOURCE_ROOT` makes the run write into the source folder instead of the runfiles.
+
+`bazel-ios-snapshot-test` runs with `SNAPSHOT_TESTING_RECORD=never`, so a missing or different image fails the job.
+
+`SnapshotTestingLibTests` (`//ios/Packages/SnapshotTestingLib:SnapshotTestingLibTests`) tests the harness: where the images are read from, and when a run counts as a record run.
+
+After a record run, check on disk that each image exists. A test that crashes does not show in a piped log.
 
 ## UI Tests
 
@@ -88,12 +102,15 @@ XCUITest runs in a separate process from the app, so the launch environment is t
 # Snapshots
 bundle exec fastlane ios snapshot_tests
 
+# Snapshots with Bazel, one target at a time on the shared simulator
+bazel test --config=ci --local_test_jobs=1 //ios/Packages:snapshot_tests
+
 # UI tests
 bundle exec fastlane ios ui_tests
 ```
 
 Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
 
-CI builds once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build.
+The Fastlane jobs build once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build. `bazel-ios-snapshot-test` builds the 24 snapshot targets itself, from the shared Bazel disk cache, then runs them one at a time.
 
 The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job runs `build_tvmaniac`, then `fastlane ios ui_tests prebuilt:true`, with fake keys. When a scheduled run fails, the `Post Report` job opens an issue, and the next run that passes closes it.

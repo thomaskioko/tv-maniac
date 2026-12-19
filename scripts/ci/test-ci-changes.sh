@@ -20,6 +20,7 @@ expect "runs the iOS build and the snapshot tests for a Swift change" "build-ios
 expect "skips the snapshot tests for a Markdown file under ios" "build-ios=false snapshot-test=false bazel=false bazel-rules=false" 'ios/README.md'
 expect "runs the snapshot tests for the Fastfile" "build-ios=true snapshot-test=true bazel=false bazel-rules=false" 'fastlane/Fastfile'
 expect "runs the snapshot tests for the Gemfile lock" "build-ios=true snapshot-test=true bazel=false bazel-rules=false" 'Gemfile.lock'
+expect "runs the snapshot tests for the Bazel simulator boot script" "build-ios=true snapshot-test=true bazel=false bazel-rules=false" 'scripts/ci/boot-test-simulator.sh'
 expect "runs everything for a change to ci.yml" "build-ios=true snapshot-test=true bazel=true bazel-rules=true" '.github/workflows/ci.yml'
 expect "runs the Bazel jobs for shared Kotlin sources" "build-ios=true snapshot-test=false bazel=true bazel-rules=false" 'data/shows/implementation/src/commonMain/Foo.kt'
 expect "runs the Bazel jobs for a nested BUILD file" "build-ios=true snapshot-test=false bazel=true bazel-rules=false" 'core/util/BUILD.bazel'
