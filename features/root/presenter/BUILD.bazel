@@ -4,13 +4,11 @@ load("//bazel/rules/kmp:defs.bzl", "kmp_module")
 kmp_module(
     name = "presenter",
     module_name = "tv-maniac.features.root:presenter",
-    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])} |
-           {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
         "//core/base",
         "//core/connectivity/api",
         "//core/deeplink/api",
-        "//core/feature-flags/api",
         "//core/logger/api",
         "//core/syncstate/api",
         "//core/theme/api",

@@ -20,7 +20,6 @@ import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import com.thomaskioko.tvmaniac.syncactivity.api.ActivitySyncRepository
 import com.thomaskioko.tvmaniac.syncactivity.api.TraktActivityRepository
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
-import com.thomaskioko.tvmaniac.testing.fixture.FakeLiquidGlassAvailability
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -48,7 +47,6 @@ public interface TestGraph {
     public val fakeInternetConnectionChecker: FakeInternetConnectionChecker
     public val oAuthRepository: OAuthRepository
     public val fakeTraktAuthRepository: FakeTraktAuthRepository
-    public val fakeLiquidGlassAvailability: FakeLiquidGlassAvailability
 
     @IoCoroutineScope
     public val ioCoroutineScope: CoroutineScope
