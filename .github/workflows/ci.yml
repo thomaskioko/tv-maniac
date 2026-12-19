@@ -754,7 +754,7 @@ jobs:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
         runs-on: macos-26
-        timeout-minutes: 60
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
             contents: read
             actions: write
@@ -835,15 +835,18 @@ jobs:
                     path: bazel-ios-framework-headers
                     retention-days: 1
 
+            # Over the limit, the check stops the save and the job still passes, so the step shows the size.
             -   name: ✂️ Trim the Bazel disk cache
+                id: trim-disk-cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                continue-on-error: true
                 run: |
                     find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 4194304
 
             -   name: 🗂️ Save the Bazel disk cache
                 id: save-disk-cache
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                if: steps.trim-disk-cache.outcome == 'success'
                 uses: actions/cache/save@v6
                 with:
                     path: ~/.cache/bazel-disk
@@ -918,7 +921,7 @@ jobs:
             # bundle hang until the 300 s timeout. Three attempts, as fastlane retries twice.
             # SnapshotTesting writes each image that does not match to SNAPSHOT_ARTIFACTS.
             -   name: 📸 Run Snapshot Tests
-                run: SNAPSHOT_TESTING_RECORD=never SNAPSHOT_ARTIFACTS="$PWD/snapshot-failures" bazel test --config=ci --local_test_jobs=1 --flaky_test_attempts=3 //ios/Packages:snapshot_tests
+                run: SNAPSHOT_TESTING_RECORD=never SNAPSHOT_ARTIFACTS="$PWD/snapshot-failures" bazel test --config=ci --local_test_jobs=1 --flaky_test_attempts=3 --test_output=errors //ios/Packages:snapshot_tests
 
             -   name: Upload the failed snapshots
                 uses: actions/upload-artifact@v7
