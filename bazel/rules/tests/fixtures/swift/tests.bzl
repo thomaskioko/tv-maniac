@@ -53,5 +53,14 @@ def _framework_impl(env, target):
 def _test_framework(name):
     analysis_test(name = name, target = ":Framed", impl = _framework_impl)
 
+def _tags_impl(env, target):
+    env.expect.that_target(target).tags().contains("swift_package_test")
+
+def _test_tags_of_the_test_library(name):
+    analysis_test(name = name, target = ":ImageTests_lib", impl = _tags_impl)
+
+def _test_tags_of_the_test(name):
+    analysis_test(name = name, target = ":ImageTests", impl = _tags_impl)
+
 def swift_test_suite(name):
-    test_suite(name = name, tests = [_test_resource_bundle, _test_bundle_accessor, _test_library_with_resources, _test_data, _test_framework])
+    test_suite(name = name, tests = [_test_resource_bundle, _test_bundle_accessor, _test_library_with_resources, _test_data, _test_framework, _test_tags_of_the_test_library, _test_tags_of_the_test])

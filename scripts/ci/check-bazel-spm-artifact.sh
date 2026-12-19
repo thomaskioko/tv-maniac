@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-archive="${1:-}"
-if [ ! -f "$archive" ]; then
-  echo "Usage: check-bazel-spm-artifact.sh <tar of the files that the resolve job wrote>" >&2
+folder="${1:-}"
+if [ ! -d "$folder" ]; then
+  echo "Usage: check-bazel-spm-artifact.sh <folder that holds only bazel-swift-pins.tar>" >&2
+  exit 1
+fi
+
+archive="$folder/bazel-swift-pins.tar"
+found="$(find "$folder" -mindepth 1 -maxdepth 1 | LC_ALL=C sort)"
+if [ "$found" != "$archive" ] || [ -L "$archive" ] || [ ! -f "$archive" ]; then
+  printf 'Refused, because %s must hold only the file bazel-swift-pins.tar, and it holds:\n%s\n' "$folder" "$found" >&2
   exit 1
 fi
 
@@ -14,14 +21,18 @@ if [ -z "$names" ]; then
   exit 1
 fi
 
+allowed="bazel/spm/Package.resolved
+bazel/spm/Package.swift
+bazel/spm/sentry.MODULE.bazel
+MODULE.bazel.lock"
 refused=""
 while IFS= read -r name; do
-  if [[ "$name" == *..* ]] || ! [[ "$name" =~ ^bazel/spm/[A-Za-z0-9_.-]+$ ]]; then
-    refused="$refused$name"$'\n'
+  if ! grep -qxF -- "$name" <<< "$allowed"; then
+    refused="${refused}refused: $name"$'\n'
   fi
 done <<< "$names"
 if [ -n "$refused" ]; then
-  printf 'Refused, because only files in bazel/spm/ may change:\n%s' "$refused" >&2
+  printf 'Refused, because only these files may change:\n%s\n%s' "$allowed" "$refused" >&2
   exit 1
 fi
 

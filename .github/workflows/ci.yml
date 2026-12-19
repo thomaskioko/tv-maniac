@@ -884,6 +884,7 @@ jobs:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
                 with:
+                    ref: ${{ github.event.pull_request.head.sha }}
                     persist-credentials: false
 
             -   name: 📀 Setup Xcode version
@@ -891,11 +892,21 @@ jobs:
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
             -   name: 📌 Resolve the Swift package pins
                 run: python3 bazel/tools/generate_swift_build_files.py --resolve
 
-            -   name: 📦 Pack the files of bazel/spm
-                run: tar -cf bazel-swift-pins.tar bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel
+            -   name: 🔒 Update the lockfile
+                run: bazel mod deps --lockfile_mode=update
+
+            -   name: 📦 Pack the pins and the lockfile
+                run: tar -cf bazel-swift-pins.tar bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
 
             -   name: 📤 Upload the pins
                 uses: actions/upload-artifact@v7
@@ -912,26 +923,30 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
-            -   name: 🚚 Checkout the branch
+            -   name: 🚚 Checkout the commit that failed the check
                 uses: actions/checkout@v7
                 with:
-                    ref: ${{ github.head_ref }}
+                    ref: ${{ github.event.pull_request.head.sha }}
                     token: ${{ secrets.GH_COMMIT_PAT }}
 
+            # The resolve job runs the code of the package manifests, so its artifact stays outside the checkout until the guard accepts it.
             -   name: 📥 Download the pins
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-swift-pins
+                    path: ${{ runner.temp }}/bazel-swift-pins
 
-            -   name: 🛡️ Refuse a file outside bazel/spm
-                run: ./scripts/ci/check-bazel-spm-artifact.sh bazel-swift-pins.tar
+            -   name: 🛡️ Refuse a file that the pins do not need
+                run: ./scripts/ci/check-bazel-spm-artifact.sh "$RUNNER_TEMP/bazel-swift-pins"
 
             -   name: 📝 Commit and push the pins
+                env:
+                    HEAD_REF: ${{ github.head_ref }}
                 run: |
-                    tar -xf bazel-swift-pins.tar
-                    git add -- bazel/spm
+                    tar -xf "$RUNNER_TEMP/bazel-swift-pins/bazel-swift-pins.tar"
+                    git add -- bazel/spm MODULE.bazel.lock
                     git diff --cached --quiet && exit 0
                     git config user.name "tvmaniac-bazel-pins"
                     git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
                     git commit -m "chore(deps): Update the Bazel Swift package pins"
-                    git push
+                    git push origin "HEAD:refs/heads/${HEAD_REF}"

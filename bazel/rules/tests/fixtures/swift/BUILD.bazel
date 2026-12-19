@@ -1,3 +1,4 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 load(":tests.bzl", "swift_test_suite")
@@ -30,12 +31,31 @@ swift_package_test(
     visibility = ["//visibility:public"],
 )
 
+cc_library(
+    name = "FrameworkLinkOptions",
+    linkopts = ["-Wl,-undefined,dynamic_lookup"],
+    tags = ["manual"],
+)
+
+swift_package_test(
+    name = "FramedTests",
+    package = "Fixture",
+    srcs = glob(["Tests/FramedTests/**/*.swift"]),
+    tags = ["manual"],
+    deps = [
+        ":Framed",
+        ":FrameworkLinkOptions",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 build_test(
     name = "build_test",
     targets = [
         ":Resourced",
         ":ImageTests_lib",
         ":ImageTests",
+        ":FramedTests",
     ],
 )
 

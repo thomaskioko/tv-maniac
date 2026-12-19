@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -49,8 +50,14 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
             FAKE_SWIFT_RESOLVED=str(self.resolved),
             FAKE_SWIFT_SENTRY_MANIFEST=str(CHANGED_SENTRY_MANIFEST),
         )
+        self.write_lock()
         self.git("init", "-q")
         self.git("add", "-A")
+
+    def write_lock(self):
+        digest = hashlib.sha256((self.root / "bazel/spm/Package.resolved").read_bytes()).hexdigest()
+        lines = ["REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools", "FILE:@@//bazel/spm/Package.resolved " + digest]
+        (self.root / "MODULE.bazel.lock").write_text(json.dumps({"recordedInputs": lines}, indent=2))
 
     def git(self, *arguments):
         subprocess.run(["git", *arguments], cwd=self.root, check=True, capture_output=True)
@@ -73,19 +80,21 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         edit(model)
         path.write_text(json.dumps(model))
 
-    def edit_resolved(self, edit, path=None):
+    def edit_resolved(self, edit, path=None, refresh_lock=True):
         path = path or self.root / "bazel/spm/Package.resolved"
         resolved = json.loads(path.read_text())
         edit(resolved)
         path.write_text(json.dumps(resolved))
+        if refresh_lock:
+            self.write_lock()
 
-    def set_pin(self, identity, version, path=None):
+    def set_pin(self, identity, version, path=None, refresh_lock=True):
         def edit(resolved):
             for pin in resolved["pins"]:
                 if pin["identity"] == identity:
                     pin["state"]["version"] = version
 
-        self.edit_resolved(edit, path)
+        self.edit_resolved(edit, path, refresh_lock)
 
     def set_requirement(self, package, identity, requirement):
         def edit(model):
@@ -172,7 +181,7 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
 
         self.assert_fails_naming(self.generate(), "Beta", "dump-package")
 
-    def test_should_exit_one_naming_the_folder_given_a_target_without_sources(self):
+    def test_should_exit_one_naming_the_folder_given_a_target_folder_that_is_missing(self):
         shutil.rmtree(self.root / "ios/Packages/Gamma/Tests/GammaTests")
 
         self.assert_fails_naming(self.generate(), "GammaTests", "Tests/GammaTests")
@@ -346,6 +355,103 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Package.resolved", result.stderr)
         self.assertIn("--resolve", result.stderr)
+
+    def test_should_exit_one_given_a_root_that_is_not_a_git_repository(self):
+        shutil.rmtree(self.root / ".git")
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        shutil.move(str(self.root), str(outside / "root"))
+        self.root = outside / "root"
+
+        self.assert_fails_naming(self.generate(), "git ls-files failed")
+
+    def test_should_exit_one_given_resolve_when_swift_package_resolve_fails(self):
+        self.environment["FAKE_SWIFT_RESOLVE_FAILS"] = "1"
+
+        with mock.patch("platform.system", return_value="Darwin"), mock.patch.dict(os.environ, self.environment), mock.patch("sys.stderr") as stderr:
+            code = generate_swift_build_files.main(["--root", str(self.root), "--swift", str(self.swift), "--resolve"])
+
+        written = "".join(call.args[0] for call in stderr.write.call_args_list)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(written.strip().splitlines()), 1, written)
+        self.assertIn("swift package resolve failed", written)
+
+    def test_should_exit_one_given_resolve_and_a_sentry_manifest_without_the_static_binary_target(self):
+        manifest = self.root.parent / "sentry-manifest"
+        manifest.write_text('.binaryTarget(name: "Sentry-Dynamic", url: "https://example.com/Sentry-Dynamic.xcframework.zip", checksum: "00")\n')
+        self.environment["FAKE_SWIFT_SENTRY_MANIFEST"] = str(manifest)
+
+        with mock.patch("platform.system", return_value="Darwin"), mock.patch.dict(os.environ, self.environment), mock.patch("sys.stderr") as stderr:
+            code = generate_swift_build_files.main(["--root", str(self.root), "--swift", str(self.swift), "--resolve"])
+
+        written = "".join(call.args[0] for call in stderr.write.call_args_list)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(written.strip().splitlines()), 1, written)
+        self.assertIn("Sentry.xcframework.zip", written)
+
+    def test_should_exit_one_naming_the_package_given_a_local_product_that_its_manifest_does_not_declare(self):
+        def edit(model):
+            model["dependencies"] = [dependency for dependency in model["dependencies"] if "beta" not in json.dumps(dependency)]
+
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "Beta")
+
+    def test_should_exit_one_naming_the_package_given_a_remote_product_that_its_manifest_does_not_declare(self):
+        def edit(model):
+            model["targets"][0]["dependencies"].append({"product": ["SnapshotTesting", "swift-snapshot-testing", None, None]})
+
+        self.edit_model("Alpha", edit)
+
+        self.assert_fails_naming(self.generate(), "Alpha", "swift-snapshot-testing")
+
+    def test_should_exit_one_naming_the_pin_given_a_from_requirement_and_a_prerelease_of_it(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.1.0-beta.1")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appauth-ios", result.stderr)
+
+    def test_should_exit_one_with_one_line_given_a_pinned_version_that_is_not_three_numbers(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.1")
+
+        self.assert_fails_naming(self.generate("--check"), "3.1", "appauth-ios")
+
+    def test_should_exit_one_with_one_line_given_a_from_requirement_that_is_not_three_numbers(self):
+        self.set_requirement("Gamma", "appauth-ios", {"range": [{"lowerBound": "3.1", "upperBound": "4.0.0"}]})
+
+        self.assert_fails_naming(self.generate(), "3.1", "appauth-ios")
+
+    def test_should_exit_one_naming_the_lockfile_given_a_package_resolved_that_it_does_not_record(self):
+        self.generate_full()
+        self.set_pin("appauth-ios", "3.2.1", refresh_lock=False)
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MODULE.bazel.lock", result.stderr)
+        self.assertIn("bazel mod deps", result.stderr)
+
+    def test_should_exit_one_naming_the_lockfile_given_no_entry_for_package_resolved(self):
+        self.generate_full()
+        (self.root / "MODULE.bazel.lock").write_text("{}")
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MODULE.bazel.lock", result.stderr)
+
+    def test_should_exit_one_naming_the_lockfile_given_no_lockfile(self):
+        self.generate_full()
+        (self.root / "MODULE.bazel.lock").unlink()
+
+        result = self.generate("--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("MODULE.bazel.lock", result.stderr)
 
 
 if __name__ == "__main__":

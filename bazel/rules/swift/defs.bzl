@@ -100,7 +100,7 @@ def _swift_package_test_impl(name, visibility, package, srcs, deps, resources, d
         deps = deps,
         resources = resources,
         testonly = True,
-        tags = tags,
+        tags = tags + [TEST_TAG],
         visibility = visibility,
     )
     ios_unit_test(
@@ -119,7 +119,7 @@ swift_package_test = macro(
     doc = """A test target of a Swift package, run on the simulator of `runner` with no test host.
 
     Creates `name`_lib, the testonly swift_package_library of the sources with the module name `name`, and `name`,
-    an ios_unit_test of it with the tag swift_package_test. The test inherits the environment variables of
+    an ios_unit_test of it. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the environment variables of
     swift-snapshot-testing: SNAPSHOT_SOURCE_ROOT, SNAPSHOT_ARTIFACTS and SNAPSHOT_TESTING_RECORD.
     """,
     implementation = _swift_package_test_impl,
@@ -130,6 +130,6 @@ swift_package_test = macro(
         "resources": attr.label_list(allow_files = True, configurable = False, doc = "The files of the .process() resources of the test target."),
         "data": attr.label_list(allow_files = True, configurable = False, doc = "The files that the test reads at run time, such as the reference images of a snapshot test."),
         "runner": attr.label(default = Label("//ios:test_runner"), configurable = False, doc = "The ios_xctestrun_runner that runs the test."),
-        "tags": attr.string_list(configurable = False, doc = "The tags of every target of the macro. The test target also gets swift_package_test."),
+        "tags": attr.string_list(configurable = False, doc = "The tags of every target of the macro. The test library and the test also get swift_package_test."),
     },
 )

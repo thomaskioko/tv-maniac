@@ -70,6 +70,6 @@ use_repo(
     "swiftpkg_youtubeplayerkit",
 )
 
-# The app uses only the static xcframework of Sentry. The package would fetch all seven of its binary targets, 3.1 GB.
-# scripts/ci/check-bazel-build-files.sh keeps the version and checksum equal to the manifests.
+# Only the static xcframework of Sentry, not the seven binary targets of the package (3.1 GB). The check keeps the version
+# equal to the manifests, and --resolve reads the checksum from the resolved Sentry manifest.
 include("//bazel/spm:sentry.MODULE.bazel")

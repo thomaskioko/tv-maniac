@@ -41,6 +41,7 @@ expect "runs the Bazel rule tests for a Swift macro change" "build-ios=true snap
 expect "runs the Bazel jobs for the Swift BUILD file generator" "build-ios=true snapshot-test=false bazel=true bazel-rules=true" 'bazel/tools/generate_swift_build_files.py'
 expect "runs the Bazel jobs for the Swift pins artifact check" "build-ios=true snapshot-test=false bazel=true bazel-rules=false" 'scripts/ci/check-bazel-spm-artifact.sh'
 expect "runs the Bazel jobs for the Swift package BUILD file" "build-ios=true snapshot-test=true bazel=true bazel-rules=false" 'ios/Packages/Home/BUILD.bazel'
+expect "runs the Bazel rule tests for the iOS framework imports" "build-ios=true snapshot-test=true bazel=true bazel-rules=true" 'ios/BUILD.bazel'
 expect "runs nothing for an empty diff" "build-ios=false snapshot-test=false bazel=false bazel-rules=false" ''
 
 exit $fail

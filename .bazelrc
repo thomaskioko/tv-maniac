@@ -16,8 +16,7 @@ common:ci --color=no
 build:ios-packages --platforms=@apple_support//platforms:ios_sim_arm64
 build:ios-packages --build_tag_filters=-swift_package_test
 
-# Run the tests again instead of using cached results. The snapshot record flags come with the
-# Swift rules.
+# Run the tests again instead of using cached results.
 test:record --nocache_test_results
 
 # Local flags that are not for the repository, such as a disk cache path.

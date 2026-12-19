@@ -11,6 +11,7 @@ resolved Sentry manifest. Each input it cannot map exits 1 with a line that name
 """
 
 import argparse
+import hashlib
 import json
 import platform
 import re
@@ -27,6 +28,7 @@ SPM = "bazel/spm"
 STAND_IN_FILE = SPM + "/Package.swift"
 RESOLVED_FILE = SPM + "/Package.resolved"
 SENTRY_FILE = SPM + "/sentry.MODULE.bazel"
+LOCK_FILE = "MODULE.bazel.lock"
 SENTRY_IDENTITY = "sentry-cocoa"
 SENTRY_CHECKOUT = SPM + "/.build/checkouts/sentry-cocoa/Package.swift"
 SENTRY_URL = "https://github.com/getsentry/sentry-cocoa/releases/download/%s/Sentry.xcframework.zip"
@@ -60,7 +62,8 @@ def starlark_glob(patterns, exclude=()):
 def tracked_packages(root):
     result = subprocess.run(["git", "ls-files", "-z", "--", PACKAGES + "/*/Package.swift"], cwd=root, capture_output=True, text=True)
     if result.returncode != 0:
-        raise GenerateError("%s: git ls-files failed, so the tracked packages are unknown: %s" % (PACKAGES, result.stderr.strip()))
+        lines = result.stderr.strip().splitlines()
+        raise GenerateError("%s: git ls-files failed, so the tracked packages are unknown (%s)" % (PACKAGES, lines[-1] if lines else "no message"))
     paths = [Path(path) for path in result.stdout.split("\0") if path]
     return sorted(path.parts[2] for path in paths if len(path.parts) == 4)
 
@@ -145,8 +148,17 @@ def local_label(package, target):
     return "//%s/%s" % (PACKAGES, package) if target == package else "//%s/%s:%s" % (PACKAGES, package, target)
 
 
-def dependency_labels(package, model, target, products, remotes):
+def declared_identities(model):
+    declared = {"fileSystem": set(), "sourceControl": set()}
+    for dependency in model["dependencies"]:
+        kind, value = next(iter(dependency.items()))
+        declared.get(kind, set()).add(value[0]["identity"])
+    return declared["fileSystem"], declared["sourceControl"]
+
+
+def dependency_labels(package, model, target, products):
     own = {each["name"] for each in model["targets"]}
+    local_identities, remotes = declared_identities(model)
     labels = []
     for dependency in target["dependencies"]:
         kind, value = next(iter(dependency.items()))
@@ -161,7 +173,7 @@ def dependency_labels(package, model, target, products, remotes):
             labels.append(remote_identity_label(identity, name))
         elif name in own:
             labels.append(":" + name)
-        elif name in products:
+        elif name in products and products[name][0].lower() in local_identities:
             labels += [local_label(products[name][0], each) for each in products[name][1]]
         elif name.lower() in remotes:
             labels.append(remote_identity_label(name.lower(), name))
@@ -172,7 +184,7 @@ def dependency_labels(package, model, target, products, remotes):
     return labels
 
 
-def build_file(root, package, model, products, remotes):
+def build_file(root, package, model, products):
     lines = []
     loads = set()
     for target in model["targets"]:
@@ -191,7 +203,7 @@ def build_file(root, package, model, products, remotes):
                 )
             resources.append("%s/%s/**" % (folder, resource["path"]))
         excludes = ["%s/%s/**" % (folder, each) for each in target["exclude"]]
-        deps = dependency_labels(package, model, target, products, remotes)
+        deps = dependency_labels(package, model, target, products)
         imports = imported_modules(root / PACKAGES / package / folder)
         deps += [FRAMEWORKS[each] for each in sorted(imports & FRAMEWORKS.keys())]
         rule = "swift_package_test" if test else "swift_package_library"
@@ -304,9 +316,12 @@ def sentry_include(version, checksum):
     )
 
 
-def version_tuple(version):
-    match = re.match(r"(\d+)\.(\d+)\.(\d+)", version or "")
-    return tuple(int(part) for part in match.groups()) if match else None
+def version_key(version, owner):
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?", version)
+    if not match:
+        raise GenerateError("%s: the version %s is not major.minor.patch, so fix it in the manifests or run %s --resolve on macOS" % (owner, version, COMMAND))
+    major, minor, patch, prerelease = match.groups()
+    return (int(major), int(minor), int(patch), 0 if prerelease else 1, prerelease or "")
 
 
 def pin_problems(root, remotes):
@@ -320,9 +335,11 @@ def pin_problems(root, remotes):
         pinned = pins.get(identity)
         if kind == "exact":
             met = pinned == version
+        elif pinned is None:
+            met = False
         else:
-            wanted_tuple, pinned_tuple = version_tuple(version), version_tuple(pinned)
-            met = pinned_tuple is not None and pinned_tuple[0] == wanted_tuple[0] and pinned_tuple >= wanted_tuple
+            wanted_key, pinned_key = version_key(version, identity), version_key(pinned, identity)
+            met = pinned_key[0] == wanted_key[0] and pinned_key >= wanted_key
         if not met:
             problems.append(
                 "%s needs %s %s but %s pins %s, so run %s --resolve on macOS" % (identity, kind, version, RESOLVED_FILE, pinned or "no version", COMMAND)
@@ -330,9 +347,22 @@ def pin_problems(root, remotes):
     return problems
 
 
+def lock_problems(root):
+    update = "so run bazel mod deps --lockfile_mode=update, or %s --resolve on macOS" % COMMAND
+    path = root / LOCK_FILE
+    if not path.exists():
+        return ["%s is missing, %s" % (LOCK_FILE, update)]
+    match = re.search(r"FILE:@@//bazel/spm/Package\.resolved ([0-9a-f]{64})", path.read_text(encoding="utf-8"))
+    if not match:
+        return ["%s has no entry for %s, %s" % (LOCK_FILE, RESOLVED_FILE, update)]
+    if match.group(1) != hashlib.sha256((root / RESOLVED_FILE).read_bytes()).hexdigest():
+        return ["%s records another %s than the file, %s" % (LOCK_FILE, RESOLVED_FILE, update)]
+    return []
+
+
 def outputs(root, models, remotes, checksum=None):
     products = local_products(models)
-    files = {"%s/%s/BUILD.bazel" % (PACKAGES, package): build_file(root, package, model, products, remotes) for package, model in models.items()}
+    files = {"%s/%s/BUILD.bazel" % (PACKAGES, package): build_file(root, package, model, products) for package, model in models.items()}
     files[PACKAGES + "/BUILD.bazel"] = snapshot_suite(root, models)
     files[STAND_IN_FILE] = stand_in_manifest(remotes)
     version = sentry_version(remotes)
@@ -382,6 +412,8 @@ def main(arguments=None):
         files = outputs(root, models, remotes, checksum)
         changed = write_outputs(root, files, options.check)
         problems = pin_problems(root, remotes)
+        if not options.resolve and not problems:
+            problems = lock_problems(root)
     except GenerateError as error:
         print(error, file=sys.stderr)
         return 1
