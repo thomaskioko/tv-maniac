@@ -10,17 +10,15 @@ case "$KEEP" in
   *) echo "The key to keep must start with $prefix and name a commit, not '$KEEP'" >&2; exit 1 ;;
 esac
 
-list() {
-  gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,key --jq "$1"
-}
+caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,key)
 
-count=$(list '[.[] | select(.key == env.KEEP)] | length')
+count=$(jq '[.[] | select(.key == env.KEEP)] | length' <<< "$caches")
 if [ "$count" = 0 ]; then
   echo "The cache $KEEP is not saved: deleting nothing" >&2
   exit 1
 fi
 
-list '.[] | select(.key != env.KEEP) | .id' |
-  while read -r id; do
-    gh cache delete "$id"
-  done
+ids=$(jq -r '.[] | select(.key != env.KEEP) | .id' <<< "$caches")
+for id in $ids; do
+  gh cache delete "$id"
+done

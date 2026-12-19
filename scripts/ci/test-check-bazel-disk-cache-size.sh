@@ -3,7 +3,7 @@ set -uo pipefail
 script="$(cd "$(dirname "$0")" && pwd)/check-bazel-disk-cache-size.sh"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir "$work/cache"
-head -c 204800 /dev/zero > "$work/cache/entry"
+head -c 204800 /dev/urandom > "$work/cache/entry"
 fail=0
 
 expect() {
