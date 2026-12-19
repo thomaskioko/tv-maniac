@@ -8,12 +8,11 @@ mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
 echo "$*" >> "$GH_LOG"
-case "$1 $2" in
-  "run list")
-    case "$*" in *ci.yml*) echo "$CI_RUN" ;; *) echo "$BAZEL_RUN" ;; esac ;;
-  "api repos/"*)
-    case "$2" in *"/runs/1/"*) echo "$CI_ARTIFACT" ;; *) echo "$BAZEL_ARTIFACT" ;; esac ;;
-  "run download")
+case "$1" in
+  api)
+    [ -n "${API_FAILS:-}" ] && { echo "HTTP 503" >&2; exit 1; }
+    case "$*" in *gradle-ios*) printf '%b' "${GRADLE_RUNS:-}" ;; *) printf '%b' "${BAZEL_RUNS:-}" ;; esac ;;
+  run)
     dir=$(echo "$*" | sed 's/.*--dir \([^ ]*\).*/\1/')
     for name in TvManiac TvManiacTestTags; do
       mkdir -p "$dir/$name.framework/Headers" "$dir/$name.framework/Modules"
@@ -27,23 +26,24 @@ GH
 chmod +x "$work/bin/gh"
 
 expect() {
-  local want=$1 name=$2 output
+  local want=$1 name=$2 output got
   : > "$work/gh.log"
   output=$(env PATH="$work/bin:$PATH" GH_LOG="$work/gh.log" GITHUB_REPOSITORY=owner/repo "${@:3}" bash "$script" abc123 2>&1)
-  local got=$?
+  got=$?
   if [ "$got" = "$want" ]; then echo "PASS $name -> $got"; else echo "FAIL $name -> $got, want $want"; sed 's/^/    /' <<< "$output"; fail=1; fi
   LAST="$output"
 }
+check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
 
-both=(CI_RUN="1 completed" BAZEL_RUN="2 completed" CI_ARTIFACT=gradle-ios-framework-headers BAZEL_ARTIFACT=bazel-ios-framework-headers)
-
-expect 0 "same headers in both runs" "${both[@]}"
-grep -q -- '--commit abc123' "$work/gh.log" && echo "PASS looks up the runs of the commit" || { echo "FAIL commit lookup"; fail=1; }
-expect 1 "a Bazel header differs" "${both[@]}" HEADER_EXTRA="// other"
-expect 0 "the Bazel run still running" CI_RUN="1 completed" BAZEL_RUN="2 in_progress" CI_ARTIFACT=gradle-ios-framework-headers
-grep -q 'is in_progress' <<< "$LAST" && echo "PASS says the compare runs again" || { echo "FAIL running notice"; fail=1; }
-expect 0 "no Gradle headers, as when build-ios was skipped" CI_RUN="1 completed" BAZEL_RUN="2 completed" CI_ARTIFACT= BAZEL_ARTIFACT=bazel-ios-framework-headers
-grep -q 'has no gradle-ios-framework-headers' <<< "$LAST" && echo "PASS says the artifact is missing" || { echo "FAIL missing notice"; fail=1; }
-expect 0 "no Bazel run for the commit" CI_RUN="1 completed" BAZEL_RUN="null null" CI_ARTIFACT=gradle-ios-framework-headers
-if grep -q 'run download' "$work/gh.log"; then echo "FAIL downloads with no Bazel run"; fail=1; else echo "PASS downloads nothing with no Bazel run"; fi
+expect 0 "same headers in both runs" GRADLE_RUNS='1\n' BAZEL_RUNS='2\n'
+check "filters the artifacts by the commit" "grep -qF 'head_sha == \"abc123\"' '$work/gh.log'"
+check "downloads from the run of each artifact" "grep -q 'run download 1 .*gradle-ios' '$work/gh.log' && grep -q 'run download 2 .*bazel-ios' '$work/gh.log'"
+expect 0 "a newer run of the commit has no artifact" GRADLE_RUNS='1\n' BAZEL_RUNS='7\n2\n'
+check "takes the newest run that has the artifact" "grep -q 'run download 7 ' '$work/gh.log'"
+expect 1 "a Bazel header differs" GRADLE_RUNS='1\n' BAZEL_RUNS='2\n' HEADER_EXTRA="// other"
+expect 0 "no Bazel headers yet" GRADLE_RUNS='1\n' BAZEL_RUNS=''
+check "says the Bazel headers are missing" "grep -q 'No bazel-ios-framework-headers' <<< \"\$LAST\""
+check "downloads nothing with one side missing" "! grep -q 'run download' '$work/gh.log'"
+expect 0 "no Gradle headers, as when build-ios was skipped" GRADLE_RUNS='' BAZEL_RUNS='2\n'
+expect 1 "the artifact lookup fails" API_FAILS=1
 exit $fail
