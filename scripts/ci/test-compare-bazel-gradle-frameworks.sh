@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -uo pipefail
+script="$(cd "$(dirname "$0")" && pwd)/compare-bazel-gradle-frameworks.sh"
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+fail=0
+
+make_framework() {
+  local dir=$1
+  mkdir -p "$dir/Headers" "$dir/Modules"
+  printf '@interface Demo\n@end\n' > "$dir/Headers/Demo.h"
+  printf 'framework module Demo {\n  umbrella header "Demo.h"\n}\n' > "$dir/Modules/module.modulemap"
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n  <key>CFBundleName</key>\n  <string>Demo</string>\n</dict>\n</plist>\n' > "$dir/Info.plist"
+}
+
+expect() {
+  local want=$1 name=$2 change=$3
+  rm -rf "$work/gradle.framework" "$work/bazel.framework"
+  (set -e; make_framework "$work/gradle.framework"; make_framework "$work/bazel.framework"; eval "$change")
+  local setup=$?
+  if [ "$setup" != 0 ]; then echo "FAIL $name -> the fixture setup failed with $setup"; fail=1; return; fi
+  bash "$script" "$work/gradle.framework" "$work/bazel.framework" > "$work/out.txt" 2>&1
+  local got=$?
+  if [ "$got" = "$want" ]; then echo "PASS $name -> $got"; else echo "FAIL $name -> $got, want $want"; sed 's/^/    /' "$work/out.txt"; fail=1; fi
+}
+
+expect 0 "same frameworks" ':'
+expect 0 "plist in another format" 'plutil -convert binary1 "$work/bazel.framework/Info.plist"'
+expect 1 "header differs" 'echo "// one line" >> "$work/bazel.framework/Headers/Demo.h"'
+expect 1 "module map differs" 'echo "// one line" >> "$work/bazel.framework/Modules/module.modulemap"'
+expect 1 "plist differs" 'sed -i "" "s/Demo<\/string>/Other<\/string>/" "$work/bazel.framework/Info.plist"'
+expect 1 "two different plists that plutil rejects" 'printf "<plist><dict>" > "$work/gradle.framework/Info.plist"; printf "not a plist at all" > "$work/bazel.framework/Info.plist"'
+expect 1 "both plists missing" 'rm "$work/gradle.framework/Info.plist" "$work/bazel.framework/Info.plist"'
+expect 1 "header missing" 'rm "$work/bazel.framework/Headers/Demo.h"'
+exit $fail

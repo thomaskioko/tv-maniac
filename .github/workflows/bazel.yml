@@ -12,7 +12,7 @@ on:
             - 'REPO.bazel'
             - 'bazel/**'
             - '**/BUILD.bazel'
-            - 'scripts/ci/check-bazel-build-files.sh'
+            - 'scripts/ci/*bazel*'
             - 'scripts/update-bazel-kotlin.sh'
             - 'scripts/test-update-bazel-kotlin.sh'
             - 'gradle/libs.versions.toml'
@@ -101,3 +101,101 @@ jobs:
                 run: |
                     bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
                     bazel build --config=ci --target_pattern_file=klib-targets.txt
+
+    bazel-frameworks:
+        runs-on: macos-26
+        timeout-minutes: 60
+        steps:
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    bazelrc: |
+                        common --show_timestamps
+
+            -   name: 🔑 Resolve Kotlin version
+                id: kotlin
+                run: echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+            -   name: 🗂️ Restore Kotlin/Native (konan) (pull request, no save)
+                if: github.event_name == 'pull_request'
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.konan
+                    key: ${{ runner.os }}-konan-${{ steps.kotlin.outputs.version }}
+                    restore-keys: |
+                        ${{ runner.os }}-konan-
+
+            -   name: 🗂️ Restore and save Kotlin/Native (konan)
+                if: github.event_name != 'pull_request'
+                uses: actions/cache@v6
+                with:
+                    path: ~/.konan
+                    key: ${{ runner.os }}-konan-${{ steps.kotlin.outputs.version }}
+                    restore-keys: |
+                        ${{ runner.os }}-konan-
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+                with:
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+            -   name: 🐘 Size Gradle for the macOS runner
+                run: |
+                    GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
+                    mkdir -p "$GRADLE_HOME_DIR"
+                    {
+                      echo "org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+UseG1GC -XX:SoftRefLRUPolicyMSPerMB=1 -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=2g -Xmx4g"
+                      echo "kotlin.daemon.jvmargs=-Xmx1g"
+                    } >> "$GRADLE_HOME_DIR/gradle.properties"
+
+            # The fake values only let the BuildConfig of the Gradle modules compile. The headers do not hold them.
+            -   name: 🐘 Link the Gradle frameworks
+                env:
+                    TMDB_ACCESS_TOKEN: fake-c6-value
+                    TRAKT_CLIENT_ID: fake-c6-value
+                    TRAKT_CLIENT_SECRET: fake-c6-value
+                    TRAKT_REDIRECT_URI: fake-c6-value
+                    SIMKL_CLIENT_ID: fake-c6-value
+                    SIMKL_CLIENT_SECRET: fake-c6-value
+                    SIMKL_REDIRECT_URI: fake-c6-value
+                    SENTRY_DSN_ANDROID: fake-c6-value
+                    SENTRY_DSN_IOS: fake-c6-value
+                run: |
+                    ./gradlew :ios-framework:linkDebugFrameworkIosSimulatorArm64 :core:test-tags:linkDebugFrameworkIosSimulatorArm64 \
+                      -Papp.enableIos=true --console=plain
+                    ./gradlew --stop
+
+            -   name: 📦 Build the frameworks, debug
+                run: |
+                    bazel build --config=ci \
+                      //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
+                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+
+            -   name: 🧪 Test the framework comparison
+                run: bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+
+            -   name: 🔍 Compare the headers, module maps and Info.plist files with Gradle
+                run: |
+                    scripts/ci/compare-bazel-gradle-frameworks.sh \
+                      ios-framework/build/bin/iosSimulatorArm64/debugFramework/TvManiac.framework \
+                      bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework
+                    scripts/ci/compare-bazel-gradle-frameworks.sh \
+                      core/test-tags/build/bin/iosSimulatorArm64/debugFramework/TvManiacTestTags.framework \
+                      bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
+
+            # Gradle is stopped before this step: the release link asks for -Xmx10g.
+            -   name: 📦 Build the frameworks, release
+                run: |
+                    bazel build --config=ci -c opt \
+                      //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
+                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
