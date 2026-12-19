@@ -35,7 +35,7 @@ on:
     workflow_dispatch:
 
 concurrency:
-    group: bazel-${{ github.ref }}-${{ github.head_ref }}
+    group: bazel-${{ github.ref }}-${{ github.head_ref }}-${{ github.event_name }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
@@ -96,7 +96,7 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -127,7 +127,7 @@ jobs:
                     bazelisk-cache: true
                     repository-cache: true
                     disk-cache: false
-                    cache-save: ${{ github.ref == 'refs/heads/main' }}
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
                     bazelrc: |
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
@@ -152,8 +152,8 @@ jobs:
                 id: kotlin
                 run: echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
-            -   name: 🗂️ Restore Kotlin/Native (konan) (pull request, no save)
-                if: github.event_name == 'pull_request'
+            -   name: 🗂️ Restore Kotlin/Native (konan), no save
+                if: github.event_name != 'push' || github.ref != 'refs/heads/main'
                 uses: actions/cache/restore@v6
                 with:
                     path: ~/.konan
@@ -162,7 +162,7 @@ jobs:
                         ${{ runner.os }}-konan-
 
             -   name: 🗂️ Restore and save Kotlin/Native (konan)
-                if: github.event_name != 'pull_request'
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 uses: actions/cache@v6
                 with:
                     path: ~/.konan
@@ -173,7 +173,7 @@ jobs:
             -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
                 with:
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+                    gradle-cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
             -   name: 🐘 Size Gradle for the macOS runner
                 run: |
