@@ -104,6 +104,10 @@ func snapshotDirectory(sourceFile: String, environment: [String: String]) -> Str
         .path
 }
 
+func isRecordRun(environment: [String: String]) -> Bool {
+    environment["SNAPSHOT_TESTING_RECORD"] == "all"
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -183,18 +187,16 @@ public extension View {
             themes["dark"] = strategy(.dark)
         }
 
-        // Recording mode is opted in at build time via the `record_snapshots`
-        // Fastlane lane, which passes SWIFT_ACTIVE_COMPILATION_CONDITIONS=SNAPSHOT_RECORD.
-        // The per-call `recording` parameter still wins for one-off overrides.
+        let environment = ProcessInfo.processInfo.environment
         #if SNAPSHOT_RECORD
             let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
             let recordRun = true
         #else
             let effectiveRecording = recording
-            let recordRun = false
+            let recordRun = isRecordRun(environment: environment)
         #endif
 
-        let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: ProcessInfo.processInfo.environment)
+        let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: environment)
         for (name, strategy) in themes {
             let failure = verifySnapshot(
                 of: viewController(),

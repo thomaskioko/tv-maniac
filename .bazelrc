@@ -16,8 +16,14 @@ common:ci --color=no
 build:ios-packages --platforms=@apple_support//platforms:ios_sim_arm64
 build:ios-packages --build_tag_filters=-swift_package_test
 
-# Run the tests again instead of using cached results.
+# Record mode: SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record <target>.
+# The test reads both variables at run time: swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD, and
+# snapshotDirectory in SnapshotTestingLib reads SNAPSHOT_SOURCE_ROOT, so no Swift target builds again.
+# The test runs again instead of using a cached result, one target at a time on the shared simulator.
+test:record --test_env=SNAPSHOT_TESTING_RECORD
+test:record --test_env=SNAPSHOT_SOURCE_ROOT
 test:record --nocache_test_results
+test:record --local_test_jobs=1
 
 # Local flags that are not for the repository, such as a disk cache path.
 try-import %workspace%/user.bazelrc
