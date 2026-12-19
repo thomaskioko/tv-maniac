@@ -31,7 +31,6 @@ kotlin {
 
                 api(libs.coroutines.core)
 
-                implementation(projects.core.featureFlags.api)
                 implementation(projects.core.view)
                 implementation(projects.core.theme.api)
                 implementation(projects.features.debug.nav)

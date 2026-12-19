@@ -99,7 +99,6 @@ public class DefaultRootPresenter internal constructor(
     private val syncObserver: SyncObserver,
     private val localizer: Localizer,
     private val internetConnectionChecker: InternetConnectionChecker,
-    private val liquidGlassAvailability: LiquidGlassAvailability,
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -219,8 +218,7 @@ public class DefaultRootPresenter internal constructor(
             datastoreRepository.observePosterWidth(),
             datastoreRepository.observeLandscapeWidth(),
             datastoreRepository.observePosterCornerStyle(),
-            liquidGlassAvailability.observe(),
-        ) { theme, hapticFeedbackEnabled, blurImage, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, liquidGlassEnabled ->
+        ) { theme, hapticFeedbackEnabled, blurImage, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle ->
             AppUiState(
                 isFetching = false,
                 appTheme = theme.toTheme(),
@@ -230,7 +228,6 @@ public class DefaultRootPresenter internal constructor(
                 posterWidthScale = posterWidth.scale,
                 landscapeWidthScale = landscapeWidth.scale,
                 posterCornerRadius = posterCornerStyle.cornerRadius,
-                liquidGlassEnabled = liquidGlassEnabled,
             )
         }
             .stateIn(
