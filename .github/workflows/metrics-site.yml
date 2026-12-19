@@ -32,6 +32,8 @@ jobs:
         steps:
             -   name: Check out the site
                 uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
