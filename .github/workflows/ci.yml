@@ -688,6 +688,8 @@ jobs:
             contents: read
         runs-on: ubuntu-latest
         timeout-minutes: 30
+        outputs:
+            swift-files-failed: ${{ steps.swift-files.outputs.failed }}
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -697,6 +699,14 @@ jobs:
 
             -   name: 🔍 Check the generated BUILD files
                 run: ./scripts/ci/check-bazel-build-files.sh
+
+            # Tells bazel-swift-packages-resolve whether a Renovate branch needs new pins.
+            -   name: 🔎 Find out if the Swift package files failed
+                id: swift-files
+                if: ${{ failure() }}
+                run: |
+                    if python3 bazel/tools/generate_swift_build_files.py --check; then failed=false; else failed=true; fi
+                    echo "failed=$failed" >> "$GITHUB_OUTPUT"
 
     bazel-rules-test:
         needs: changes
@@ -708,6 +718,11 @@ jobs:
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
@@ -750,6 +765,11 @@ jobs:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
 
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
                 with:
@@ -785,12 +805,17 @@ jobs:
                     bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
                     bazel build --config=ci --target_pattern_file=klib-targets.txt
 
-            -   name: 🧪 Test the cache and framework compare scripts
+            -   name: 📦 Build the Swift packages
+                run: bazel build --config=ci --config=ios-packages -- //ios/Packages/... -//ios/Packages:snapshot_tests
+
+            -   name: 🧪 Test the cache, framework compare and Swift pins scripts
                 run: |
                     bash scripts/ci/test-delete-old-caches.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
                     bash scripts/ci/test-copy-framework-headers.sh
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-check-bazel-spm-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
@@ -848,3 +873,86 @@ jobs:
                         "gradle-ios-framework-headers/$framework" "bazel-ios-framework-headers/$framework" || status=1
                     done
                     exit $status
+
+    bazel-swift-packages-resolve:
+        needs: bazel-build-files-check
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && needs.bazel-build-files-check.outputs.swift-files-failed == 'true' }}
+        permissions:
+            contents: read
+        runs-on: macos-26
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    persist-credentials: false
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            -   name: 📌 Resolve the Swift package pins
+                run: python3 bazel/tools/generate_swift_build_files.py --resolve
+
+            -   name: 🔒 Update the lockfile
+                run: bazel mod deps --lockfile_mode=update
+
+            -   name: 📦 Pack the pins and the lockfile
+                run: tar -cf bazel-swift-pins.tar bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
+
+            -   name: 📤 Upload the pins
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-swift-pins
+                    path: bazel-swift-pins.tar
+                    retention-days: 1
+
+    bazel-swift-packages-commit:
+        needs: bazel-swift-packages-resolve
+        if: ${{ !cancelled() && needs.bazel-swift-packages-resolve.result == 'success' }}
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout the commit that failed the check
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    token: ${{ secrets.GH_COMMIT_PAT }}
+
+            # The resolve job runs the code of the package manifests, so its artifact stays outside the checkout until the guard accepts it.
+            -   name: 📥 Download the pins
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-swift-pins
+                    path: ${{ runner.temp }}/bazel-swift-pins
+
+            -   name: 🛡️ Refuse a file that the pins do not need
+                run: ./scripts/ci/check-bazel-spm-artifact.sh "$RUNNER_TEMP/bazel-swift-pins"
+
+            -   name: 📝 Commit and push the pins
+                env:
+                    HEAD_REF: ${{ github.head_ref }}
+                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                run: |
+                    tar -xf "$RUNNER_TEMP/bazel-swift-pins/bazel-swift-pins.tar"
+                    git add -- bazel/spm MODULE.bazel.lock
+                    git diff --cached --quiet && exit 0
+                    git config user.name "tvmaniac-bazel-pins"
+                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
+                    git commit -m "chore(deps): Update the Bazel Swift package pins"
+                    status=0
+                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
+                    [ "$status" = 1 ] && exit 0
+                    [ "$status" = 0 ] || exit "$status"
+                    git push origin "HEAD:refs/heads/${HEAD_REF}"

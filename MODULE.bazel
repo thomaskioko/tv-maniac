@@ -31,6 +31,8 @@ bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "apple_support", version = "2.13.0")
 bazel_dep(name = "rules_apple", version = "5.5.0")
+bazel_dep(name = "rules_swift", version = "4.4.0")
+bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 bazel_dep(name = "rules_cc", version = "0.2.29", dev_dependency = True)
 
 bazel_dep(name = "rules_python", version = "2.5.2", dev_dependency = True)
@@ -51,3 +53,23 @@ build_config(
     secrets = ["BAZEL_RULES_FIXTURE_SECRET"],
     strings = {"GREETING": "hello"},
 )
+
+swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
+swift_deps.from_package(
+    resolved = "//bazel/spm:Package.resolved",
+    swift = "//bazel/spm:Package.swift",
+)
+use_repo(
+    swift_deps,
+    "swift_package",
+    "swiftpkg_appauth_ios",
+    "swiftpkg_firebase_ios_sdk",
+    "swiftpkg_nuke",
+    "swiftpkg_sentry_cocoa",
+    "swiftpkg_swift_snapshot_testing",
+    "swiftpkg_youtubeplayerkit",
+)
+
+# Only the static xcframework of Sentry, not the seven binary targets of the package (3.1 GB). The check keeps the version
+# equal to the manifests, and --resolve reads the checksum from the resolved Sentry manifest.
+include("//bazel/spm:sentry.MODULE.bazel")

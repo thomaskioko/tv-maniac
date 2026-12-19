@@ -1,0 +1,12 @@
+{
+  "originHash" : "0000",
+  "pins" : [
+    { "identity" : "appauth-ios", "kind" : "remoteSourceControl", "location" : "https://github.com/openid/AppAuth-iOS.git", "state" : { "revision" : "a", "version" : "3.2.0" } },
+    { "identity" : "firebase-ios-sdk", "kind" : "remoteSourceControl", "location" : "https://github.com/firebase/firebase-ios-sdk", "state" : { "revision" : "b", "version" : "13.1.1" } },
+    { "identity" : "nuke", "kind" : "remoteSourceControl", "location" : "https://github.com/kean/Nuke", "state" : { "revision" : "c", "version" : "12.9.0" } },
+    { "identity" : "remote", "kind" : "remoteSourceControl", "location" : "https://example.com/Remote.git", "state" : { "revision" : "d", "version" : "2.1.0" } },
+    { "identity" : "sentry-cocoa", "kind" : "remoteSourceControl", "location" : "https://github.com/getsentry/sentry-cocoa", "state" : { "revision" : "e", "version" : "9.30.2" } },
+    { "identity" : "swift-snapshot-testing", "kind" : "remoteSourceControl", "location" : "https://github.com/pointfreeco/swift-snapshot-testing.git", "state" : { "revision" : "f", "version" : "1.19.7" } }
+  ],
+  "version" : 3
+}

@@ -15,7 +15,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/openid/AppAuth-iOS.git",
-            from: "3.0.0"
+            exact: "3.1.0"
         ),
     ],
     targets: [
