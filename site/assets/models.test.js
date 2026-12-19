@@ -557,7 +557,7 @@ const pairBazel = {
   ],
 };
 
-test('should give one chart for each job pair, the iOS line first, given CI and Bazel runs', () => {
+test('should give one chart for each job pair given CI and Bazel runs', () => {
   const pairs = jobPairsModel(pairCi, pairBazel, 30);
   assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel]), [
     ['Build iOS', 'build-ios', 'bazel-build-ios'],
@@ -574,12 +574,10 @@ test('should take the daily median of push runs on main given pull request and s
   ]);
   assert.equal(build.gradleMedian, 700);
   assert.equal(build.bazelMedian, 100);
-  assert.equal(build.bazelEmpty, false);
 });
 
 test('should leave the Bazel line empty given no Bazel snapshot job yet', () => {
   const [, snapshots] = jobPairsModel(pairCi, pairBazel, 30);
-  assert.equal(snapshots.bazelEmpty, true);
   assert.equal(snapshots.bazelMedian, null);
   assert.deepEqual(snapshots.chart.map((r) => r.gradle), [900, 1000]);
 });

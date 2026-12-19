@@ -369,7 +369,6 @@ export function jobPairsModel(ci, bazel, days) {
       chart: dates.map((date) => ({ date, gradle: gradle.get(date) ?? null, bazel: bazelDays.get(date) ?? null })),
       gradleMedian: latest(gradle),
       bazelMedian: latest(bazelDays),
-      bazelEmpty: bazelDays.size === 0,
     };
   });
 }
