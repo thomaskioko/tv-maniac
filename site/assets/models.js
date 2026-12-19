@@ -369,6 +369,16 @@ export const JOB_PAIRS = [
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
   },
+  {
+    id: 'ios-ui-test',
+    title: 'iOS UI tests',
+    gradle: 'ios-ui-test',
+    bazel: 'bazel-ios-ui-test',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
+  },
 ];
 
 const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');

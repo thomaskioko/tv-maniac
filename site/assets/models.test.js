@@ -563,6 +563,7 @@ test('should give one chart for each job pair given CI and Bazel runs', () => {
     ['Build iOS', 'build-ios', 'bazel-build-ios', 'push runs'],
     ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test', 'push runs'],
     ['iOS release framework', 'ios-framework-size', 'bazel-ios-framework-size', 'scheduled and manual runs'],
+    ['iOS UI tests', 'ios-ui-test', 'bazel-ios-ui-test', 'scheduled and manual runs'],
   ]);
 });
 
@@ -585,7 +586,7 @@ test('should leave the Bazel line empty given no Bazel snapshot job yet', () => 
 
 test('should give empty charts given no CI or Bazel data', () => {
   const pairs = jobPairsModel({}, 30);
-  assert.deepEqual(pairs.map((p) => p.chart), [[], [], []]);
+  assert.deepEqual(pairs.map((p) => p.chart), [[], [], [], []]);
 });
 
 test('should chart the Bazel line from both files given Bazel jobs in ci.yml and in the old bazel.yml', () => {
@@ -676,6 +677,31 @@ test('should chart the nightly release framework pair under the new names given 
     { date: '2026-12-18', gradle: 1000, bazel: null },
     { date: '2026-12-19', gradle: null, bazel: 1100 },
     { date: '2026-12-20', gradle: 900, bazel: 800 },
+  ]);
+});
+
+test('should chart the UI test pair from scheduled and manual runs on main given nightly runs on main and a branch', () => {
+  const nightly = {
+    generated: '2026-12-22T10:00:00Z',
+    jobs: [
+      {
+        name: 'Nightly / ios-ui-test',
+        attempts: [
+          pushRun('2026-12-20', 1, 1500, { event: 'schedule' }),
+          pushRun('2026-12-21', 2, 1400, { event: 'workflow_dispatch' }),
+          pushRun('2026-12-21', 3, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
+        ],
+      },
+      {
+        name: 'Nightly / bazel-ios-ui-test',
+        attempts: [pushRun('2026-12-21', 2, 1200, { event: 'workflow_dispatch' }), pushRun('2026-12-22', 4, 90, { headBranch: 'feature', event: 'schedule' })],
+      },
+    ],
+  };
+  const pair = jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-ui-test');
+  assert.deepEqual(pair.chart, [
+    { date: '2026-12-20', gradle: 1500, bazel: null },
+    { date: '2026-12-21', gradle: 1400, bazel: 1200 },
   ]);
 });
 
