@@ -134,8 +134,7 @@ jobs:
                     restore-keys: |
                         bazel-disk-frameworks-
 
-            # Bazel trims the disk cache only while its server is idle, which a job never reaches. The
-            # trim step before the save deletes the entries that this run did not read or write.
+            # Bazel trims the disk cache only while its server is idle, which a job never reaches.
             -   name: 📌 Mark the start of the run
                 if: github.ref == 'refs/heads/main'
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
@@ -224,7 +223,9 @@ jobs:
                 if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
                 run: |
                     find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
-                    du -sh ~/.cache/bazel-disk
+                    size_kb=$(du -sk ~/.cache/bazel-disk | cut -f1)
+                    echo "Bazel disk cache: $size_kb KB"
+                    [ "$size_kb" -le 4194304 ]
 
             -   name: 🗂️ Save the Bazel disk cache
                 if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
