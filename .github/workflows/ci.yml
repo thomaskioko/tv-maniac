@@ -284,7 +284,7 @@ jobs:
                       { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
-                    git diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
+                    git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
 
     android-screenshot-test:
         needs: changes
@@ -540,12 +540,6 @@ jobs:
                     path: compilation_cache
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
-            -   name: 🧹 Delete the older compilation caches
-                if: steps.save-compilation-cache.outcome == 'success'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-
             # A tar keeps the file modes that an artifact zip loses. -h stores the Kotlin frameworks
             # themselves: Build/Products only links to the Gradle output, which the test jobs lack.
             -   name: 📦 Pack the build products
@@ -570,6 +564,12 @@ jobs:
                     name: gradle-ios-framework-headers
                     path: gradle-ios-framework-headers
                     retention-days: 1
+
+            -   name: 🧹 Delete the older compilation caches
+                if: steps.save-compilation-cache.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
             -   name: Upload build logs
                 uses: actions/upload-artifact@v7
