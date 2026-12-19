@@ -94,4 +94,7 @@ bundle exec fastlane ios ui_tests
 
 Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
 
-CI builds the app once, in `build-ios`, which runs `build_tvmaniac`. The same job then runs `fastlane ios ui_tests prebuilt:true` against its own build products, which skips both the framework and the app build.
+CI builds once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. Two jobs download that artifact and skip the framework and the app build:
+
+- `ios-snapshot-test` runs `fastlane ios snapshot_tests prebuilt:true`.
+- `ios-ui-test` runs `fastlane ios ui_tests prebuilt:true`, on `main` only.

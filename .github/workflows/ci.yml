@@ -574,8 +574,19 @@ jobs:
         if: ${{ !cancelled() && needs.build-changes.outputs.run-build-ios != 'false' }}
         runs-on: macos-26
         timeout-minutes: 60
+        # Fake keys, blank Sentry DSNs and no GoogleService plist: the build products go into an
+        # artifact, which anyone signed in to GitHub can download from this public repository.
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
         outputs:
             compilation-cache-saved: ${{ steps.save-compilation-cache.outcome == 'success' }}
 
@@ -586,20 +597,8 @@ jobs:
             -   name: 📱 Setup iOS Environment
                 uses: ./.github/actions/setup-ios
                 with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-            -   name: 🔥 Install GoogleService-Info.plist
-                env:
-                    GOOGLE_SERVICE_INFO: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
-                run: |
-                    if [ -n "$GOOGLE_SERVICE_INFO" ]; then
-                      mkdir -p ios/ios/Firebase/Debug
-                      echo "$GOOGLE_SERVICE_INFO" | base64 --decode > ios/ios/Firebase/Debug/GoogleService-Info.plist
-                    else
-                      echo "warning: GOOGLE_SERVICE_INFO_PLIST secret not set — Firebase will be disabled"
-                    fi
 
             -   name: 🗂️ Restore Compilation Cache
                 id: compilation-cache
@@ -610,8 +609,8 @@ jobs:
                     restore-keys: |
                         ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
 
-            -   name: 🧱 Build iOS App
-                run: bundle exec fastlane build_tvmaniac
+            -   name: 🧱 Build iOS App and the Snapshot Tests
+                run: bundle exec fastlane build_tvmaniac snapshots:true
 
             -   name: 📏 Compilation cache size
                 if: ${{ !cancelled() }}
@@ -625,19 +624,36 @@ jobs:
                     path: compilation_cache
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
-            -   name: 🧭 Run UI Tests
-                if: github.event_name != 'pull_request'
-                run: bundle exec fastlane ui_tests prebuilt:true
+            # A tar keeps the symlinks and the file modes that an artifact zip loses.
+            -   name: 📦 Pack the build products
+                run: |
+                    tar -cf ios-build-products.tar derived_data/Build/Products
+                    du -sh derived_data/Build/Products ios-build-products.tar
 
-            -   name: Upload test results
+            -   name: 📤 Upload the build products
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
                 with:
-                    name: ui-test-results
-                    path: |
-                        fastlane/test_output
-                        fastlane/logs
-                        derived_data/Logs/Test
+                    name: ios-build-products
+                    path: ios-build-products.tar
+                    retention-days: 1
+                    compression-level: 1
+
+            -   name: 📤 Copy the framework headers
+                run: scripts/ci/copy-framework-headers.sh gradle-ios-framework-headers ios-framework/build/xcode-frameworks/Debug/iphonesimulator*/TvManiac.framework core/test-tags/build/xcode-frameworks/Debug/iphonesimulator*/TvManiacTestTags.framework
+
+            -   name: 📤 Upload the framework headers
+                uses: actions/upload-artifact@v7
+                with:
+                    name: gradle-ios-framework-headers
+                    path: gradle-ios-framework-headers
+                    retention-days: 7
+
+            -   name: Upload build logs
+                uses: actions/upload-artifact@v7
+                if: ${{ failure() }}
+                with:
+                    name: build-ios-logs
+                    path: fastlane/logs
 
     compilation-cache-cleanup:
         needs: build-ios
@@ -656,13 +672,61 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
+    ios-ui-test:
+        needs: build-ios
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && github.event_name != 'pull_request' }}
+        runs-on: macos-26
+        timeout-minutes: 45
+        env:
+            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+                    build-tools: 'false'
+
+            -   name: 📥 Download the build products
+                uses: actions/download-artifact@v8
+                with:
+                    name: ios-build-products
+
+            -   name: 📦 Unpack the build products
+                run: tar -xf ios-build-products.tar
+
+            -   name: 🧭 Run UI Tests
+                run: bundle exec fastlane ui_tests prebuilt:true
+
+            -   name: Upload test results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: ui-test-results
+                    path: |
+                        fastlane/test_output
+                        fastlane/logs
+                        derived_data/Logs/Test
+
     ios-snapshot-test:
-        needs: ios-snapshot-changes
-        if: ${{ !cancelled() && needs.ios-snapshot-changes.outputs.run-snapshot-test != 'false' }}
+        needs: [ build-ios, ios-snapshot-changes ]
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.ios-snapshot-changes.outputs.run-snapshot-test != 'false' }}
         runs-on: macos-26
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
 
         steps:
             -   name: 🚚 Checkout project
@@ -673,29 +737,20 @@ jobs:
             -   name: 📱 Setup iOS Environment
                 uses: ./.github/actions/setup-ios
                 with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+                    build-tools: 'false'
 
-            -   name: 🗂️ Restore DerivedData
-                id: derived-data
-                uses: actions/cache/restore@v6
+            -   name: 📥 Download the build products
+                uses: actions/download-artifact@v8
                 with:
-                    path: derived_data
-                    key: ${{ runner.os }}-snapshot-derived-data-${{ hashFiles('ios/tv-maniac.xcodeproj/project.pbxproj', 'ios/Packages/**/Package.swift') }}
-                    restore-keys: |
-                        ${{ runner.os }}-snapshot-derived-data-
+                    name: ios-build-products
+
+            -   name: 📦 Unpack the build products
+                run: tar -xf ios-build-products.tar
 
             -   name: 📸 Run Snapshot Tests
                 id: snapshot-tests
-                run: bundle exec fastlane snapshot_tests
-
-            -   name: 🗂️ Save DerivedData
-                if: github.ref == 'refs/heads/main' && steps.derived-data.outputs.cache-hit != 'true'
-                uses: actions/cache/save@v6
-                with:
-                    path: derived_data
-                    key: ${{ runner.os }}-snapshot-derived-data-${{ hashFiles('ios/tv-maniac.xcodeproj/project.pbxproj', 'ios/Packages/**/Package.swift') }}
+                run: bundle exec fastlane snapshot_tests prebuilt:true
 
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
@@ -706,6 +761,13 @@ jobs:
                         fastlane/test_output
                         fastlane/logs
                         derived_data/Logs/Test
+
+            -   name: 📱 Setup the build tools to record
+                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: 'true'
 
             -   name: 📸 Re-record Snapshots
                 id: record-snapshots
