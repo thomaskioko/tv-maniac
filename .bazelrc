@@ -11,6 +11,11 @@ common --@rules_kmp//config:native_caches=false
 common:ci --lockfile_mode=error
 common:ci --color=no
 
+# The Swift libraries of ios/Packages for the simulator, without the test bundles of their tests. A swift_library
+# builds for the host unless a platform says otherwise, and the host has no UIKit.
+build:ios-packages --platforms=@apple_support//platforms:ios_sim_arm64
+build:ios-packages --build_tag_filters=-swift_package_test
+
 # Run the tests again instead of using cached results. The snapshot record flags come with the
 # Swift rules.
 test:record --nocache_test_results
