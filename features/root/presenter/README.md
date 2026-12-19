@@ -18,10 +18,6 @@ graph TB
     direction TB
     :core:deeplink:api[api]:::multiplatform
   end
-  subgraph :core:feature-flags
-    direction TB
-    :core:feature-flags:api[api]:::multiplatform
-  end
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
@@ -201,7 +197,6 @@ graph TB
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
-  :features:root:presenter -.-> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter --> :core:syncstate:api
   :features:root:presenter -.-> :core:theme:api
