@@ -119,8 +119,8 @@ swift_package_test = macro(
     doc = """A test target of a Swift package, run on the simulator of `runner` with no test host.
 
     Creates `name`_lib, the testonly swift_package_library of the sources with the module name `name`, and `name`,
-    an ios_unit_test of it. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the environment variables of
-    swift-snapshot-testing: SNAPSHOT_SOURCE_ROOT, SNAPSHOT_ARTIFACTS and SNAPSHOT_TESTING_RECORD.
+    an ios_unit_test of it. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the snapshot environment variables:
+    SNAPSHOT_TESTING_RECORD and SNAPSHOT_ARTIFACTS, read by swift-snapshot-testing, and SNAPSHOT_SOURCE_ROOT, read by SnapshotTestingLib.
     """,
     implementation = _swift_package_test_impl,
     attrs = {
