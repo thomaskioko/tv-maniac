@@ -1,16 +1,21 @@
 #!/bin/bash
-# A cache saved for each commit would fill the 10 GB limit that the repository shares with the Gradle caches.
+# A cache saved for each commit would fill the 10 GB limit that the repository shares with every other cache.
 set -euo pipefail
 
-prefix=bazel-disk-frameworks-
-export KEEP=${1:-}
+prefix=${1:-}
+export KEEP=${2:-}
+
+if [ -z "$prefix" ]; then
+  echo "Usage: delete-old-caches.sh <key prefix> <key to keep>" >&2
+  exit 1
+fi
 
 case "$KEEP" in
   "$prefix"?*) ;;
   *) echo "The key to keep must start with $prefix and name a commit, not '$KEEP'" >&2; exit 1 ;;
 esac
 
-caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,key)
+caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 1000 --json id,key)
 
 count=$(jq '[.[] | select(.key == env.KEEP)] | length' <<< "$caches")
 if [ "$count" = 0 ]; then
