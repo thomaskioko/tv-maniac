@@ -74,7 +74,7 @@ platform :ios do
 
   desc "Run UI Tests"
   # prebuilt:true runs the products build_tvmaniac left in derived data instead of
-  # building again. CI passes it so the app is compiled once per run, in build-ios.
+  # building again. ios-ui-test in nightly.yml runs build_tvmaniac first, in the same job.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
