@@ -24,11 +24,11 @@ expect() {
 }
 
 expect 0 "same frameworks" ':'
-expect 0 "plist in another format" 'plutil -convert binary1 "$work/bazel.framework/Info.plist"'
+expect 0 "plist in another format" 'python3 -I -c "import plistlib, sys; p = sys.argv[1]; d = plistlib.load(open(p, \"rb\")); open(p, \"wb\").write(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))" "$work/bazel.framework/Info.plist"'
 expect 1 "header differs" 'echo "// one line" >> "$work/bazel.framework/Headers/Demo.h"'
 expect 1 "module map differs" 'echo "// one line" >> "$work/bazel.framework/Modules/module.modulemap"'
-expect 1 "plist differs" 'sed -i "" "s/Demo<\/string>/Other<\/string>/" "$work/bazel.framework/Info.plist"'
-expect 1 "two different plists that plutil rejects" 'printf "<plist><dict>" > "$work/gradle.framework/Info.plist"; printf "not a plist at all" > "$work/bazel.framework/Info.plist"'
+expect 1 "plist differs" 'perl -pi -e "s/Demo<\/string>/Other<\/string>/" "$work/bazel.framework/Info.plist"'
+expect 1 "two different plists that do not parse" 'printf "<plist><dict>" > "$work/gradle.framework/Info.plist"; printf "not a plist at all" > "$work/bazel.framework/Info.plist"'
 expect 1 "both plists missing" 'rm "$work/gradle.framework/Info.plist" "$work/bazel.framework/Info.plist"'
 expect 1 "header missing" 'rm "$work/bazel.framework/Headers/Demo.h"'
 exit $fail
