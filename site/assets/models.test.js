@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, bazelJobs } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, bazelJobs, nightlyJobs } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -44,14 +44,14 @@ const menuLabels = (page) => navGroups(page).flatMap((g) => g.items.flatMap((i) 
 const dropDowns = (page) => navGroups(page).flatMap((g) => g.items.filter((i) => i.children.length).map((i) => [i.label, i.open]));
 
 test('should list the menu in order given the menu', () => {
-  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Bazel jobs', 'Release jobs']);
+  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Bazel jobs', 'Nightly jobs', 'Release jobs']);
 });
 
 test('should put Android size and iOS size in the App size drop-down given the menu', () => {
   const groups = navGroups('overview');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
   assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Summary', 'Android metrics']], ['App size', ['Android size', 'iOS size']]]);
-  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Bazel jobs', 0], ['Release jobs', 0]]);
+  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Bazel jobs', 0], ['Nightly jobs', 0], ['Release jobs', 0]]);
 });
 
 test('should open only the Benchmarks drop-down given the Android metrics page or the Summary page', () => {
@@ -606,15 +606,49 @@ test('should list only the Bazel jobs of every workflow given CI, Bazel and nigh
     jobs: [
       { name: 'Bazel / bazel-build-ios', attempts: [pushRun('2026-12-10', 11, 100)] },
       { name: 'Bazel / Post Report', attempts: [pushRun('2026-12-10', 11, 5)] },
+    ],
+  };
+  const nightly = {
+    generated: '2026-12-12T10:00:00Z',
+    jobs: [
       { name: 'Nightly / bazel-build-ios-release', attempts: [pushRun('2026-12-10', 30, 400, { event: 'schedule' })] },
       { name: 'Nightly / ios-ui-test', attempts: [pushRun('2026-12-10', 30, 1500, { event: 'schedule' })] },
     ],
   };
-  const merged = bazelJobs(ci, bazel);
-  assert.equal(merged.generated, '2026-12-11T10:00:00Z');
+  const merged = bazelJobs(ci, bazel, nightly);
+  assert.equal(merged.generated, '2026-12-12T10:00:00Z');
   assert.deepEqual(merged.jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [
+    ['bazel-rules-test', [20]],
     ['bazel-build-ios', [11]],
     ['bazel-build-ios-release', [30]],
-    ['bazel-rules-test', [20]],
   ]);
+});
+
+test('should keep the history of a renamed job under its new name given the old Bazel and nightly job names', () => {
+  const ci = { generated: '2026-12-11T10:00:00Z', jobs: [{ name: 'bazel-build-ios', attempts: [pushRun('2026-12-11', 20, 300)] }] };
+  const bazel = {
+    generated: '2026-12-10T10:00:00Z',
+    jobs: [
+      { name: 'Bazel / bazel-frameworks', attempts: [pushRun('2026-12-09', 10, 280)] },
+      { name: 'Bazel / bazel-rules', attempts: [pushRun('2026-12-09', 10, 90)] },
+      { name: 'Bazel / bazel-modules', attempts: [pushRun('2026-12-09', 10, 40)] },
+      { name: 'Bazel / bazel-build-files', attempts: [pushRun('2026-12-09', 10, 30)] },
+    ],
+  };
+  assert.deepEqual(bazelJobs(ci, bazel).jobs.map((j) => [j.name, j.attempts.map((a) => a.runId).sort()]).sort(), [
+    ['bazel-build-files-check', [10]],
+    ['bazel-build-ios', [10, 20]],
+    ['bazel-rules-test', [10]],
+    ['bazel-tools-test', [10]],
+  ]);
+  const pair = jobPairsModel(ci, bazel, 30).find((p) => p.id === 'build-ios');
+  assert.deepEqual(pair.chart.filter((row) => row.bazel !== null).map((row) => [row.date, row.bazel]), [['2026-12-09', 280], ['2026-12-11', 300]]);
+  const nightly = {
+    generated: '2026-12-12T10:00:00Z',
+    jobs: [
+      { name: 'Nightly Integration Tests / integration-tests', attempts: [pushRun('2026-12-09', 40, 2000, { event: 'schedule' })] },
+      { name: 'Nightly / android-device-test', attempts: [pushRun('2026-12-12', 41, 2100, { event: 'schedule' })] },
+    ],
+  };
+  assert.deepEqual(nightlyJobs(nightly).jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [['android-device-test', [40, 41]]]);
 });

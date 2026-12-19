@@ -46,11 +46,17 @@ export const PAGES = {
     subtitle: 'Release and weekly dev build jobs',
     files: ['releases.json'],
   },
+  nightly: {
+    file: 'nightly.html',
+    title: 'Nightly jobs',
+    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml',
+    files: ['nightly.json'],
+  },
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'Bazel jobs of ci.yml on main, and of the old bazel.yml and nightly.yml',
-    files: ['bazel.json', 'ci.json'],
+    subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml, and of the old bazel.yml',
+    files: ['bazel.json', 'ci.json', 'nightly.json'],
   },
   buildTimes: {
     file: 'build-times.html',
@@ -93,6 +99,7 @@ const MENU = [
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
   { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
+  { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
@@ -351,15 +358,27 @@ export const JOB_PAIRS = [
 const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
 const pushOnMain = (a) => a.headBranch === 'main' && a.event === 'push';
 
-export function bazelJobs(ci, bazel) {
+const RENAMED_JOBS = {
+  'bazel-frameworks': 'bazel-build-ios',
+  'bazel-rules': 'bazel-rules-test',
+  'bazel-modules': 'bazel-tools-test',
+  'bazel-build-files': 'bazel-build-files-check',
+  'integration-tests': 'android-device-test',
+};
+
+function mergedJobs(files, keep = () => true) {
   const byName = new Map();
-  for (const job of [...(bazel?.jobs ?? []), ...(ci?.jobs ?? [])]) {
-    const name = withoutWorkflow(job.name);
-    if (name.startsWith('bazel-')) byName.set(name, [...(byName.get(name) ?? []), ...job.attempts]);
+  for (const job of files.flatMap((file) => file?.jobs ?? [])) {
+    const short = withoutWorkflow(job.name);
+    const name = RENAMED_JOBS[short] ?? short;
+    if (keep(name)) byName.set(name, [...(byName.get(name) ?? []), ...job.attempts]);
   }
   const jobs = [...byName].map(([name, attempts]) => ({ name, attempts }));
-  return { generated: [ci?.generated, bazel?.generated].filter(Boolean).sort().at(-1), jobs };
+  return { generated: files.map((file) => file?.generated).filter(Boolean).sort().at(-1), jobs };
 }
+
+export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
+export const nightlyJobs = (nightly) => mergedJobs([nightly]);
 
 function dailyMedians(file, name, days, until) {
   const job = file?.jobs.find((j) => j.name === name);

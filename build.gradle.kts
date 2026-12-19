@@ -58,6 +58,7 @@ metrics {
                 "weekly-dev-build-ios.yml",
             ),
         )
-        workflowGroups.put("bazel.json", listOf("bazel.yml", "nightly.yml"))
+        workflowGroups.put("bazel.json", listOf("bazel.yml"))
+        workflowGroups.put("nightly.json", listOf("nightly.yml", "nightly-integration-tests.yml"))
     }
 }
