@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-script="$(cd "$(dirname "$0")" && pwd)/delete-old-bazel-caches.sh"
+script="$(cd "$(dirname "$0")" && pwd)/delete-old-caches.sh"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
@@ -26,7 +26,7 @@ expect() {
   shift 4
   : > "$GH_LOG"
   printf '%s' "${LIST:-$default_list}" > "$GH_LIST"
-  bash "$script" "$@" > "$work/out.txt" 2>&1
+  bash "$script" bazel-disk-frameworks- "$@" > "$work/out.txt" 2>&1
   local code=$? lists deletes
   lists=$(grep -c '^cache list ' "$GH_LOG")
   deletes=$(grep '^cache delete ' "$GH_LOG" | sort | tr '\n' ';')
@@ -43,4 +43,9 @@ expect "rejects an empty key" 1 0 "" ""
 expect "rejects no key" 1 0 ""
 expect "rejects a key of another prefix" 1 0 "" other-key-bbb
 expect "rejects the prefix alone" 1 0 "" bazel-disk-frameworks-
+: > "$GH_LOG"
+if bash "$script" "" bazel-disk-frameworks-bbb > /dev/null 2>&1 || [ -s "$GH_LOG" ]; then echo "FAIL rejects an empty prefix"; fail=1; else echo "PASS rejects an empty prefix"; fi
+: > "$GH_LOG"; printf '%s' '[{"id":7,"key":"macOS-xcode-cas-app-26.5-aaa"},{"id":8,"key":"macOS-xcode-cas-app-26.5-bbb"}]' > "$GH_LIST"
+bash "$script" macOS-xcode-cas-app-26.5- macOS-xcode-cas-app-26.5-bbb > /dev/null 2>&1
+if [ "$(grep '^cache delete ' "$GH_LOG" | tr '\n' ';')" = "cache delete 7;" ] && grep -q '^cache list --key macOS-xcode-cas-app-26.5- ' "$GH_LOG"; then echo "PASS deletes the older caches of another prefix"; else echo "FAIL another prefix: $(tr '\n' ';' < "$GH_LOG")"; fail=1; fi
 exit $fail

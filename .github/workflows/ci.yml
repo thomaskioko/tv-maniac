@@ -636,6 +636,23 @@ jobs:
                         fastlane/logs
                         derived_data/Logs/Test
 
+    compilation-cache-cleanup:
+        needs: build-ios
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            actions: write
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🧹 Delete the older compilation caches
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app-${{ env.XCODE_VERSION }}- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+
     ios-snapshot-test:
         needs: ios-snapshot-changes
         if: ${{ !cancelled() && needs.ios-snapshot-changes.outputs.run-snapshot-test != 'false' }}

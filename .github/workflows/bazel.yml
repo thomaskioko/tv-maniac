@@ -13,6 +13,7 @@ on:
             - 'bazel/**'
             - '**/BUILD.bazel'
             - 'scripts/ci/*bazel*'
+            - 'scripts/ci/*delete-old-caches.sh'
             - 'scripts/update-bazel-kotlin.sh'
             - 'scripts/test-update-bazel-kotlin.sh'
             - 'gradle/libs.versions.toml'
@@ -207,7 +208,7 @@ jobs:
             -   name: 🧪 Test the framework comparison, the cache deletion and the cache size check
                 run: |
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
-                    bash scripts/ci/test-delete-old-bazel-caches.sh
+                    bash scripts/ci/test-delete-old-caches.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
 
             -   name: 🔍 Compare the headers, module maps and Info.plist files with Gradle
@@ -260,7 +261,7 @@ jobs:
             -   name: 🧹 Delete the older Bazel disk caches
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-bazel-caches.sh bazel-disk-frameworks-${{ github.sha }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-frameworks- bazel-disk-frameworks-${{ github.sha }}
 
     report:
         name: "Post Report"
