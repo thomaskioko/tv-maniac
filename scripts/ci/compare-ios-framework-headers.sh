@@ -13,7 +13,7 @@ run_with_artifact() {
   runs=$(gh api --paginate "repos/$repo/actions/artifacts?name=$artifact&per_page=100" \
     --jq ".artifacts[] | select(.workflow_run.head_sha == \"$sha\" and (.expired | not)) | \"\\(.created_at) \\(.id) \\(.workflow_run.id)\"") || return 1
   [ -n "$runs" ] || return 0
-  sort -k1,1r -k2,2nr <<< "$runs" | head -n 1 | cut -d ' ' -f 3
+  sort -k1,1r -k2,2nr <<< "$runs" | awk 'NR == 1 { print $3 }'
 }
 
 gradle_run=$(run_with_artifact gradle-ios-framework-headers)
@@ -31,7 +31,7 @@ gh run download "$bazel_run" --repo "$repo" --name bazel-ios-framework-headers -
 gradle_commit=$(cat "$work/gradle-ios-framework-headers/commit")
 bazel_commit=$(cat "$work/bazel-ios-framework-headers/commit")
 if [ "$gradle_commit" != "$bazel_commit" ]; then
-  echo "::notice::The newest headers come from different builds, $gradle_commit and $bazel_commit: the compare runs again when the other finishes"
+  echo "::notice::The newest headers come from different builds, $gradle_commit and $bazel_commit: nothing to compare"
   exit 0
 fi
 

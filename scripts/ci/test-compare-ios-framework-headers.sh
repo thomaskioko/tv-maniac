@@ -12,8 +12,10 @@ case "$1" in
   api)
     [ -n "${API_FAILS:-}" ] && { echo "HTTP 503" >&2; exit 1; }
     name=$(sed 's/.*name=\([a-z-]*\).*/\1/' <<< "$*")
+    pages="$name-1.json"
+    case "$*" in *--paginate*) pages="$name-*.json" ;; esac
     while [ "$1" != "--jq" ]; do shift; done
-    for page in "$PAGES"/"$name"-*.json; do
+    for page in "$PAGES"/$pages; do
       if [ -e "$page" ]; then jq -r "$2" "$page"; fi
     done ;;
   run)

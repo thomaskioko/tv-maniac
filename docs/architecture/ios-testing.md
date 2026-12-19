@@ -17,7 +17,7 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 | Layer | Runs | Covers | CI job |
 |---|---|---|---|
 | Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | None: run `./gradlew iosTest -Papp.enableIos=true` locally |
-| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/` or `.github/workflows/ci.yml` |
+| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/` or `.github/workflows/ci.yml`, other than `.md` files |
 | UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `ios-ui-test`, on `main` only |
 
 `fastlane build_tvmaniac` compiles and links the app without launching it. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
