@@ -241,6 +241,7 @@ jobs:
             build-ios: ${{ steps.files.outputs.build-ios }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
+            bazel-rules: ${{ steps.files.outputs.bazel-rules }}
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -281,7 +282,7 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; } >> "$GITHUB_OUTPUT"
+                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
@@ -649,7 +650,7 @@ jobs:
 
     bazel-tools-test:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
         permissions:
             contents: read
         runs-on: ubuntu-latest
@@ -699,7 +700,7 @@ jobs:
 
     bazel-rules-test:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
+        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
         permissions:
             contents: read
         runs-on: macos-26
@@ -713,7 +714,18 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
+                    disk-cache: false
                     cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+                    bazelrc: |
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-frameworks-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-frameworks-
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -722,11 +734,6 @@ jobs:
 
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
-
-            -   name: 🧱 Build the klib of every module for both targets
-                run: |
-                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
-                    bazel build --config=ci --target_pattern_file=klib-targets.txt
 
     bazel-build-ios:
         needs: changes
@@ -772,6 +779,11 @@ jobs:
 
             -   name: 📦 Build the frameworks, debug
                 run: bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
+
+            -   name: 🧱 Build the klib of every module for both targets
+                run: |
+                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
+                    bazel build --config=ci --target_pattern_file=klib-targets.txt
 
             -   name: 🧪 Test the cache and framework compare scripts
                 run: |
