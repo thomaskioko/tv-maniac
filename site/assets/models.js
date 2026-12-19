@@ -49,7 +49,7 @@ export const PAGES = {
   nightly: {
     file: 'nightly.html',
     title: 'Nightly jobs',
-    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml',
+    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml and ios-binary-size.yml',
     files: ['nightly.json'],
   },
   bazel: {
@@ -347,6 +347,7 @@ export const JOB_PAIRS = [
     note: 'bazel-build-ios builds only the framework until the Bazel iOS App story builds the app',
     file: 'ci',
     events: ['push'],
+    runs: 'push runs',
   },
   {
     id: 'ios-snapshot-test',
@@ -356,6 +357,7 @@ export const JOB_PAIRS = [
     note: 'Bazel runs no snapshot tests until the Bazel iOS App story adds bazel-ios-snapshot-test',
     file: 'ci',
     events: ['push'],
+    runs: 'push runs',
   },
   {
     id: 'ios-framework-size',
@@ -365,6 +367,7 @@ export const JOB_PAIRS = [
     note: 'bazel-ios-framework-size also builds the debug device and the simulator release frameworks',
     file: 'nightly',
     events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
   },
 ];
 

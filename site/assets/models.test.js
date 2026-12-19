@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, bazelJobs, nightlyJobs } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -559,10 +559,10 @@ const pairBazel = {
 
 test('should give one chart for each job pair given CI and Bazel runs', () => {
   const pairs = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
-  assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel]), [
-    ['Build iOS', 'build-ios', 'bazel-build-ios'],
-    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test'],
-    ['iOS release framework', 'ios-framework-size', 'bazel-ios-framework-size'],
+  assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel, p.runs]), [
+    ['Build iOS', 'build-ios', 'bazel-build-ios', 'push runs'],
+    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test', 'push runs'],
+    ['iOS release framework', 'ios-framework-size', 'bazel-ios-framework-size', 'scheduled and manual runs'],
   ]);
 });
 
@@ -662,7 +662,11 @@ test('should chart the nightly release framework pair under the new names given 
       { name: 'Nightly / bazel-build-ios-release', attempts: [pushRun('2026-12-19', 2, 1100, { event: 'workflow_dispatch' })] },
       {
         name: 'Nightly / ios-framework-size',
-        attempts: [pushRun('2026-12-20', 3, 900, { event: 'schedule' }), pushRun('2026-12-20', 4, 50, { headBranch: 'feature', event: 'workflow_dispatch' })],
+        attempts: [
+          pushRun('2026-12-20', 3, 900, { event: 'schedule' }),
+          pushRun('2026-12-20', 4, 50, { headBranch: 'feature', event: 'workflow_dispatch' }),
+          pushRun('2026-12-21', 5, 60),
+        ],
       },
       { name: 'Nightly / bazel-ios-framework-size', attempts: [pushRun('2026-12-20', 3, 800, { event: 'schedule' })] },
     ],
@@ -673,4 +677,11 @@ test('should chart the nightly release framework pair under the new names given 
     { date: '2026-12-19', gradle: null, bazel: 1100 },
     { date: '2026-12-20', gradle: 900, bazel: 800 },
   ]);
+});
+
+test('should load the file of every job pair on the Build times page given the job pairs', () => {
+  assert.deepEqual(
+    JOB_PAIRS.map((pair) => `${pair.file}.json`).filter((file) => !PAGES.buildTimes.files.includes(file)),
+    [],
+  );
 });
