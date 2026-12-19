@@ -104,9 +104,6 @@ jobs:
 
     bazel-frameworks:
         runs-on: macos-26
-        permissions:
-            contents: read
-            actions: write
         timeout-minutes: 60
         steps:
             -   name: 🖥️ Runner
@@ -127,7 +124,7 @@ jobs:
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
             # Keyed by commit: a commit that changes only sources would never save a new cache under a
-            # key of the BUILD files. A pull request restores the newest cache and saves none.
+            # key of the BUILD files.
             -   name: 🗂️ Restore the Bazel disk cache
                 id: disk-cache
                 uses: actions/cache/restore@v6
@@ -136,6 +133,12 @@ jobs:
                     key: bazel-disk-frameworks-${{ github.sha }}
                     restore-keys: |
                         bazel-disk-frameworks-
+
+            # Bazel trims the disk cache only while its server is idle, which a job never reaches. The
+            # trim step before the save deletes the entries that this run did not read or write.
+            -   name: 📌 Mark the start of the run
+                if: github.ref == 'refs/heads/main'
+                run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
             -   name: 🔑 Resolve Kotlin version
                 id: kotlin
@@ -196,8 +199,10 @@ jobs:
                       //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
                       //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
-            -   name: 🧪 Test the framework comparison
-                run: bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+            -   name: 🧪 Test the framework comparison and the cache deletion
+                run: |
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-delete-old-bazel-caches.sh
 
             -   name: 🔍 Compare the headers, module maps and Info.plist files with Gradle
                 run: |
@@ -208,13 +213,18 @@ jobs:
                       core/test-tags/build/bin/iosSimulatorArm64/debugFramework/TvManiacTestTags.framework \
                       bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
 
-            # The release link of TvManiac asks for -Xmx10g and one link at a time. The heap grows only as
-            # far as the link needs (5.6 GB on a 64 GB Mac), and Gradle is stopped by now.
+            # Gradle is stopped before this step: the release link asks for -Xmx10g.
             -   name: 📦 Build the frameworks, release
                 run: |
                     bazel build --config=ci -c opt \
                       //ios-framework:TvManiac_ios_simulator_arm64 //ios-framework:TvManiac_ios_arm64 \
                       //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+
+            -   name: ✂️ Trim the Bazel disk cache
+                if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                run: |
+                    find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
+                    du -sh ~/.cache/bazel-disk
 
             -   name: 🗂️ Save the Bazel disk cache
                 if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
@@ -223,12 +233,23 @@ jobs:
                     path: ~/.cache/bazel-disk
                     key: bazel-disk-frameworks-${{ github.sha }}
 
-            -   name: 🧹 Delete the older Bazel disk caches
-                if: github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-bazel-caches.sh bazel-disk-frameworks- bazel-disk-frameworks-${{ github.sha }}
-
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
-                run: ./scripts/ci/bazel-cache-sizes.sh
+                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
+
+    bazel-frameworks-cache-cleanup:
+        needs: bazel-frameworks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            actions: write
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-bazel-caches.sh bazel-disk-frameworks-${{ github.sha }}

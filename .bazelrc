@@ -7,7 +7,7 @@ common --tool_java_runtime_version=remotejdk_21
 # cinterop wrapper of its library, and some of them call functions that iOS does not have.
 common --@rules_kmp//config:native_caches=false
 
-# CI: the lock file must match MODULE.bazel, and the disk cache keeps to its size.
+# CI: the lock file must match MODULE.bazel. A server trims the disk cache to its size only while idle.
 common:ci --lockfile_mode=error
 common:ci --experimental_disk_cache_gc_max_size=4G
 common:ci --color=no

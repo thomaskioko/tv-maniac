@@ -15,9 +15,9 @@ make_framework() {
 expect() {
   local want=$1 name=$2 change=$3
   rm -rf "$work/gradle.framework" "$work/bazel.framework"
-  make_framework "$work/gradle.framework"
-  make_framework "$work/bazel.framework"
-  eval "$change"
+  if ! (set -e; make_framework "$work/gradle.framework"; make_framework "$work/bazel.framework"; eval "$change"); then
+    echo "FAIL $name -> the fixture setup failed"; fail=1; return
+  fi
   bash "$script" "$work/gradle.framework" "$work/bazel.framework" > "$work/out.txt" 2>&1
   local got=$?
   if [ "$got" = "$want" ]; then echo "PASS $name -> $got"; else echo "FAIL $name -> $got, want $want"; sed 's/^/    /' "$work/out.txt"; fail=1; fi
@@ -28,5 +28,7 @@ expect 0 "plist in another format" 'plutil -convert binary1 "$work/bazel.framewo
 expect 1 "header differs" 'echo "// one line" >> "$work/bazel.framework/Headers/Demo.h"'
 expect 1 "module map differs" 'echo "// one line" >> "$work/bazel.framework/Modules/module.modulemap"'
 expect 1 "plist differs" 'sed -i "" "s/Demo<\/string>/Other<\/string>/" "$work/bazel.framework/Info.plist"'
+expect 1 "two different invalid plists" 'echo one > "$work/gradle.framework/Info.plist"; echo two > "$work/bazel.framework/Info.plist"'
+expect 1 "both plists missing" 'rm "$work/gradle.framework/Info.plist" "$work/bazel.framework/Info.plist"'
 expect 1 "header missing" 'rm "$work/bazel.framework/Headers/Demo.h"'
 exit $fail
