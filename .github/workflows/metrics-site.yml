@@ -9,6 +9,8 @@ on:
     push:
         tags:
             - 'v[0-9]+.[0-9]+.[0-9]+'
+    schedule:
+        -   cron: '30 5 * * *'
 
 permissions:
     contents: read
@@ -20,7 +22,7 @@ concurrency:
 jobs:
     build:
         name: Build Metrics Site
-        if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_sha == github.sha)
+        if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
@@ -30,7 +32,7 @@ jobs:
             -   name: Check out the site
                 uses: actions/checkout@v7
                 with:
-                    ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+                    ref: main
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
