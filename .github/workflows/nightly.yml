@@ -172,13 +172,17 @@ jobs:
             -   name: 🧭 Run UI Tests
                 run: bazel test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
 
+            -   name: 📋 Print the test summary
+                if: ${{ always() }}
+                run: grep -h "Executed [0-9]* tests" bazel-testlogs/ios/tvmaniacUITests/test.log | tail -1 || true
+
             -   name: 📋 Copy the test logs
-                if: ${{ !cancelled() }}
+                if: ${{ always() }}
                 run: cp -RL bazel-testlogs/ios/tvmaniacUITests bazel-ui-test-logs || true
 
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
+                if: ${{ always() }}
                 with:
                     name: bazel-ui-test-results
                     path: bazel-ui-test-logs

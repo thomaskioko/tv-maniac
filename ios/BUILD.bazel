@@ -161,7 +161,6 @@ swift_library(
     deps = [":TvManiacTestTags"],
 )
 
-# On the POC, 17 UI tests took 899 s, at the 900 s limit of a large test.
 ios_ui_test(
     name = "tvmaniacUITests",
     size = "large",
