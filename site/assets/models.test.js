@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, bazelJobs } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -585,4 +585,36 @@ test('should leave the Bazel line empty given no Bazel snapshot job yet', () => 
 test('should give empty charts given no CI or Bazel data', () => {
   const pairs = jobPairsModel(undefined, undefined, 30);
   assert.deepEqual(pairs.map((p) => p.chart), [[], []]);
+});
+
+test('should chart the Bazel line from both files given Bazel jobs in ci.yml and in the old bazel.yml', () => {
+  const ci = { ...pairCi, jobs: [...pairCi.jobs, { name: 'bazel-build-ios', attempts: [pushRun('2026-12-11', 20, 90)] }], generated: '2026-12-11T10:00:00Z' };
+  const [build] = jobPairsModel(ci, pairBazel, 30);
+  assert.deepEqual(build.chart.map((r) => [r.date, r.bazel]), [
+    ['2026-12-08', null],
+    ['2026-12-09', 120],
+    ['2026-12-10', 100],
+    ['2026-12-11', 90],
+  ]);
+  assert.equal(build.bazelMedian, 90);
+});
+
+test('should list only the Bazel jobs of every workflow given CI, Bazel and nightly jobs', () => {
+  const ci = { generated: '2026-12-11T10:00:00Z', jobs: [{ name: 'build-ios', attempts: [pushRun('2026-12-11', 20, 600)] }, { name: 'bazel-rules-test', attempts: [pushRun('2026-12-11', 20, 300)] }] };
+  const bazel = {
+    generated: '2026-12-10T10:00:00Z',
+    jobs: [
+      { name: 'Bazel / bazel-build-ios', attempts: [pushRun('2026-12-10', 11, 100)] },
+      { name: 'Bazel / Post Report', attempts: [pushRun('2026-12-10', 11, 5)] },
+      { name: 'Nightly / bazel-build-ios-release', attempts: [pushRun('2026-12-10', 30, 400, { event: 'schedule' })] },
+      { name: 'Nightly / ios-ui-test', attempts: [pushRun('2026-12-10', 30, 1500, { event: 'schedule' })] },
+    ],
+  };
+  const merged = bazelJobs(ci, bazel);
+  assert.equal(merged.generated, '2026-12-11T10:00:00Z');
+  assert.deepEqual(merged.jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [
+    ['bazel-build-ios', [11]],
+    ['bazel-build-ios-release', [30]],
+    ['bazel-rules-test', [20]],
+  ]);
 });

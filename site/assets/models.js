@@ -49,8 +49,8 @@ export const PAGES = {
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'bazel.yml jobs on pull requests and main',
-    files: ['bazel.json'],
+    subtitle: 'Bazel jobs of ci.yml on main, and of the old bazel.yml and nightly.yml',
+    files: ['bazel.json', 'ci.json'],
   },
   buildTimes: {
     file: 'build-times.html',
@@ -348,20 +348,31 @@ export const JOB_PAIRS = [
   },
 ];
 
-const withoutWorkflow = (name) => name.replace(/^Bazel \/ /, '');
+const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
 const pushOnMain = (a) => a.headBranch === 'main' && a.event === 'push';
 
+export function bazelJobs(ci, bazel) {
+  const byName = new Map();
+  for (const job of [...(bazel?.jobs ?? []), ...(ci?.jobs ?? [])]) {
+    const name = withoutWorkflow(job.name);
+    if (name.startsWith('bazel-')) byName.set(name, [...(byName.get(name) ?? []), ...job.attempts]);
+  }
+  const jobs = [...byName].map(([name, attempts]) => ({ name, attempts }));
+  return { generated: [ci?.generated, bazel?.generated].filter(Boolean).sort().at(-1), jobs };
+}
+
 function dailyMedians(file, name, days, until) {
-  const job = file?.jobs.find((j) => withoutWorkflow(j.name) === name);
+  const job = file?.jobs.find((j) => j.name === name);
   const attempts = cutRange((job?.attempts ?? []).filter(pushOnMain), days, until);
   return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
 }
 
 export function jobPairsModel(ci, bazel, days) {
-  const until = [ci?.generated, bazel?.generated].filter(Boolean).sort().at(-1);
+  const merged = bazelJobs(ci, bazel);
+  const until = merged.generated;
   return JOB_PAIRS.map((pair) => {
     const gradle = dailyMedians(ci, pair.gradle, days, until);
-    const bazelDays = dailyMedians(bazel, pair.bazel, days, until);
+    const bazelDays = dailyMedians(merged, pair.bazel, days, until);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
     const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
     return {

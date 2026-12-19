@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
-import { PAGES, navGroups, sizeModel, ciModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -385,7 +385,7 @@ const ciPage = (files) => jobsPage(PAGES.ci, ciModel(files.ci, state.range.days,
 const releasesPage = (files) =>
   jobsPage(PAGES.releases, ciModel(files.releases, state.range.days, state.job, { allJobs: true }), 'No release runs in this range.', 'Jobs that ran in range');
 const bazelPage = (files) =>
-  jobsPage(PAGES.bazel, ciModel(files.bazel, state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range');
+  jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.bazel), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range');
 
 function jobsPage(page, model, emptyText, tableNote) {
   const selected = model.rows.find((row) => row.name === model.selected);
