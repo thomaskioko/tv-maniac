@@ -46,6 +46,12 @@ export const PAGES = {
     subtitle: 'Release and weekly dev build jobs',
     files: ['releases.json'],
   },
+  bazel: {
+    file: 'bazel.html',
+    title: 'Bazel jobs',
+    subtitle: 'bazel.yml jobs on pull requests and main',
+    files: ['bazel.json'],
+  },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
@@ -87,6 +93,7 @@ const MENU = [
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
+  { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
 ];
 
 export const keepOpen = (before, after, labelOf) => {
