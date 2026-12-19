@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme>
+   <BuildAction>
+      <BuildActionEntries>
+         <BuildActionEntry>
+            <BuildableReference
+               BuildableName = "Alpha"
+               BlueprintName = "Alpha"
+               ReferencedContainer = "container:Packages/Alpha">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction>
+      <Testables>
+         <TestableReference>
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BuildableName = "GammaTests"
+               BlueprintName = "GammaTests"
+               ReferencedContainer = "container:Packages/Gamma">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference>
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BuildableName = "AlphaTests"
+               BlueprintName = "AlphaTests"
+               ReferencedContainer = "container:Packages/Alpha">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
+   </TestAction>
+</Scheme>

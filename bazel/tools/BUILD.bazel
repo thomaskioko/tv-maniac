@@ -7,7 +7,7 @@ py_test(
         "generate_build_files.py",
         "generate_build_files_test.py",
     ],
-    data = glob(["testdata/**"]) + [
+    data = glob(["testdata/**"], exclude = ["testdata/swift/**"]) + [
         "//bazel/rules/kmp:conventions.bzl",
         "//bazel/rules/kmp:kmp_module.bzl",
         "//bazel/rules/plugins:BUILD.bazel",
@@ -15,4 +15,16 @@ py_test(
     ],
     legacy_create_init = 0,
     main = "generate_build_files_test.py",
+)
+
+py_test(
+    name = "generate_swift_build_files_test",
+    size = "small",
+    srcs = [
+        "generate_swift_build_files.py",
+        "generate_swift_build_files_test.py",
+    ],
+    data = glob(["testdata/swift/**"]),
+    legacy_create_init = 0,
+    main = "generate_swift_build_files_test.py",
 )

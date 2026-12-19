@@ -1,0 +1,4 @@
+ios/SourcePackages
+derived_data
+compilation_cache
+bazel/spm/.build

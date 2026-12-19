@@ -7,3 +7,4 @@ set -euo pipefail
 ./gradlew -I bazel/tools/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \
   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache --console=plain
 python3 bazel/tools/generate_build_files.py --check
+python3 bazel/tools/generate_swift_build_files.py --check
