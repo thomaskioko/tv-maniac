@@ -20,6 +20,8 @@ FIXTURE = ROOT / "bazel/tools/testdata/export_project"
 CATALOG = ROOT / "gradle/libs.versions.toml"
 FAKE_LOCAL_VALUE = "fake-export-secret-41d2"
 FAKE_ENVIRONMENT_VALUE = "fake-export-secret-env-77"
+FAKE_EDITED_VALUE = "fake-edited-value"
+FAKE_LATE_VALUE = "fake-late-value"
 
 
 def catalog_version(plugin_id):
@@ -60,14 +62,16 @@ def copy_fixture(destination):
     )
 
 
-def run_export(project_dir, model_dir, task):
+def run_export(project_dir, model_dir, task, *extra_arguments):
     environment = {name: value for name, value in os.environ.items() if name != "APP_PROPERTIES"}
     environment["ENV_KEY"] = FAKE_ENVIRONMENT_VALUE
+    environment["ENV_NAMED_LITERAL"] = FAKE_ENVIRONMENT_VALUE
     return subprocess.run(
         [
             str(ROOT / "gradlew"), "-p", str(project_dir), "-I", str(INIT_SCRIPT), task,
             "-Dorg.gradle.isolated-projects=false", "--no-configuration-cache", "--console=plain", "-q",
             "-Pbazel.modelDir=%s" % model_dir,
+            *extra_arguments,
         ],
         capture_output=True,
         text=True,
@@ -85,6 +89,9 @@ class ExportGradleModelTest(unittest.TestCase):
         (cls.project / "local.properties").write_text("LOCAL_KEY=%s\n" % FAKE_LOCAL_VALUE, encoding="utf-8")
         cls.model_dir = cls.directory / "model"
         cls.export = run_export(cls.project, cls.model_dir, ":lib:bazelModel")
+        cls.literals_export = run_export(cls.project, cls.directory / "literals-model", ":literals:bazelModel")
+        cls.edited_export = run_export(cls.project, cls.directory / "edited-model", ":literals:bazelModel", "-Pfixture.editLocal=true")
+        cls.late_export = run_export(cls.project, cls.directory / "late-model", ":late:bazelModel")
         cls.broken_export = run_export(cls.project, cls.directory / "broken-model", ":broken:bazelModel")
 
     @classmethod
@@ -107,6 +114,36 @@ class ExportGradleModelTest(unittest.TestCase):
         text = (self.model_dir / "lib/gradle-model.json").read_text(encoding="utf-8")
         self.assertNotIn(FAKE_LOCAL_VALUE, text)
         self.assertNotIn(FAKE_ENVIRONMENT_VALUE, text)
+
+    def literals_model(self, export, model_folder):
+        self.assertEqual(export.returncode, 0, export.stderr)
+        return json.loads((self.directory / model_folder / "literals/gradle-model.json").read_text(encoding="utf-8"))["build_config"]
+
+    def test_should_keep_a_literal_string_field_given_an_environment_variable_with_its_name(self):
+        config = self.literals_model(self.literals_export, "literals-model")
+        self.assertEqual(config["strings"]["ENV_NAMED_LITERAL"], "env-literal")
+        self.assertNotIn("ENV_NAMED_LITERAL", config["secrets"])
+        self.assertNotIn(FAKE_ENVIRONMENT_VALUE, json.dumps(config))
+
+    def test_should_keep_a_literal_string_field_given_a_local_file_edited_while_the_project_configures(self):
+        config = self.literals_model(self.edited_export, "edited-model")
+        self.assertEqual(config["strings"]["EDITED_LITERAL"], "edited-literal")
+        self.assertEqual(config["secrets"], [])
+        self.assertNotIn(FAKE_EDITED_VALUE, json.dumps(config))
+
+    def test_should_name_a_key_as_secret_and_write_no_value_given_a_key_present_only_while_the_field_resolves(self):
+        self.assertEqual(self.late_export.returncode, 0, self.late_export.stderr)
+        path = self.directory / "late-model/late/gradle-model.json"
+        text = path.read_text(encoding="utf-8")
+        config = json.loads(text)["build_config"]
+        self.assertEqual(config["secrets"], ["LATE_KEY"])
+        self.assertEqual(config["strings"], {})
+        self.assertNotIn(FAKE_LATE_VALUE, text)
+
+    def test_should_read_no_local_properties_and_no_environment_given_the_init_script(self):
+        script = INIT_SCRIPT.read_text(encoding="utf-8")
+        self.assertNotIn("local.properties", script)
+        self.assertNotIn("System.getenv", script)
 
     def test_should_list_a_custom_source_set_given_an_intermediate_source_set(self):
         self.assertEqual(self.model()["source_dirs"]["customMain"], ["lib/src/customMain/kotlin"])
