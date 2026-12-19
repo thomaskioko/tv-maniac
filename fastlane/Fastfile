@@ -63,7 +63,6 @@ platform :ios do
       destination: TEST_DESTINATION,
       skip_detect_devices: true,
       test_without_building: true,
-      skip_package_dependencies_resolution: prebuilt,
       result_bundle: true,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       xcargs: "-retry-tests-on-failure -skipPackagePluginValidation",
@@ -92,7 +91,6 @@ platform :ios do
 
     run_tests(
       test_without_building: prebuilt,
-      skip_package_dependencies_resolution: prebuilt,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       deployment_target_version: IOS_DEPLOYMENT_TARGET,
       project: "ios/tv-maniac.xcodeproj",

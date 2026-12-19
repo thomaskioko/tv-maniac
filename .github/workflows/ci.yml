@@ -553,7 +553,7 @@ jobs:
                 with:
                     fetch-depth: 2
 
-            -   name: 🔎 Detect changes under ios/
+            -   name: 🔎 Detect changes to the iOS app or its test setup
                 id: files
                 env:
                     EVENT_NAME: ${{ github.event_name }}
@@ -563,7 +563,7 @@ jobs:
                       exit 0
                     fi
                     files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-                    if grep -vE '\.md$' <<< "$files" | grep -q '^ios/'; then
+                    if grep -vE '\.md$' <<< "$files" | grep -qE '^(ios/|fastlane/Fastfile$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)'; then
                       echo "run-snapshot-test=true" >> "$GITHUB_OUTPUT"
                     else
                       echo "run-snapshot-test=false" >> "$GITHUB_OUTPUT"
@@ -624,10 +624,11 @@ jobs:
                     path: compilation_cache
                     key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
 
-            # A tar keeps the symlinks and the file modes that an artifact zip loses.
+            # A tar keeps the file modes that an artifact zip loses. -h stores the Kotlin frameworks
+            # themselves: Build/Products only links to the Gradle output, which the test jobs lack.
             -   name: 📦 Pack the build products
                 run: |
-                    tar -cf ios-build-products.tar derived_data/Build/Products
+                    tar -chf ios-build-products.tar derived_data/Build/Products
                     du -sh derived_data/Build/Products ios-build-products.tar
 
             -   name: 📤 Upload the build products
