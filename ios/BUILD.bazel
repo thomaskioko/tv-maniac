@@ -163,6 +163,9 @@ swift_library(
 
 ios_ui_test(
     name = "tvmaniacUITests",
+    size = "large",
+    timeout = "eternal",
+    data = ["//core/integration/stubs/src/commonMain/resources:fixtures"],
     minimum_os_version = MINIMUM_OS_VERSION,
     runner = ":test_runner",
     test_host = ":tv-maniac",
