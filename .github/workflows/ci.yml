@@ -811,10 +811,24 @@ jobs:
             -   name: 📱 Build the app and the UI test bundle
                 run: bazel build --config=ci //ios:tv-maniac //ios:tvmaniacUITests
 
-            # Only main saves the cache, so the snapshot job and the nightly jobs find the test bundles in it.
-            -   name: 📸 Build the snapshot tests
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                run: bazel build --config=ci //ios/Packages:snapshot_tests
+            # rules_apple has no build-for-testing mode, so the bundles go to bazel-ios-snapshot-test as an
+            # artifact, as build-ios hands its products to ios-snapshot-test.
+            -   name: 📸 Build the snapshot test bundles
+                run: |
+                    bazel query --config=ci 'tests(//ios/Packages:snapshot_tests)' | sed 's/$/.__internal__.__test_bundle/' > snapshot-bundle-targets.txt
+                    bazel build --config=ci --target_pattern_file=snapshot-bundle-targets.txt
+                    mkdir snapshot-test-bundles
+                    bazel cquery --config=ci --output=files --target_pattern_file=snapshot-bundle-targets.txt | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
+                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq "$(wc -l < snapshot-bundle-targets.txt)"
+                    du -sh snapshot-test-bundles
+
+            -   name: 📤 Upload the snapshot test bundles
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-snapshot-test-bundles
+                    path: snapshot-test-bundles
+                    retention-days: 1
+                    compression-level: 0
 
             -   name: 🧪 Test the cache, framework compare and Swift pins scripts
                 run: |
@@ -824,6 +838,7 @@ jobs:
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
                     bash scripts/ci/test-check-bazel-spm-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
@@ -861,8 +876,8 @@ jobs:
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
     bazel-ios-snapshot-test:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.snapshot-test != 'false' }}
+        needs: [ changes, bazel-build-ios ]
+        if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.changes.outputs.snapshot-test != 'false' }}
         runs-on: macos-26
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
@@ -876,49 +891,23 @@ jobs:
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    disk-cache: false
-                    cache-save: false
-                    bazelrc: |
-                        common --show_timestamps
-                        build --disk_cache=/Users/runner/.cache/bazel-disk
-                        test --test_env=CI
-
-            # Started before the boot: next to the boot the server took 33 to 79 s to start, and on one run
-            # more than its 120 s limit, against 2 s alone.
-            -   name: 🌿 Start the Bazel server
-                run: bazel info release
-
-            -   name: 🗂️ Restore the Bazel disk cache
-                uses: actions/cache/restore@v6
-                with:
-                    path: ~/.cache/bazel-disk
-                    key: bazel-disk-ios-${{ github.sha }}
-                    restore-keys: |
-                        bazel-disk-ios-
-
-            # Built first: a test that runs during the Kotlin framework link slows both on the 3-core
-            # runner (the link took 12 min next to a test, against 1.6 min alone).
-            -   name: 🧱 Build the snapshot tests
-                run: bazel build --config=ci //ios/Packages:snapshot_tests
-
-            # Booted after the build: during the analysis or the build, the boot and Bazel slowed each
-            # other on the 3-CPU runner.
             -   name: 📱 Boot the test simulator
                 run: ./scripts/ci/boot-test-simulator.sh
+
+            -   name: 📥 Download the snapshot test bundles
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-snapshot-test-bundles
+                    path: snapshot-test-bundles
 
             -   name: ⏳ Wait for the simulator
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
-            # One target at a time: the targets share one simulator, and 3 at once made the first test of a
-            # bundle hang until the 300 s timeout. Three attempts, as fastlane retries twice.
-            # SnapshotTesting writes each image that does not match to SNAPSHOT_ARTIFACTS.
+            # One bundle at a time: the bundles share one simulator, and 3 at once made the first test of a
+            # bundle hang until the 300 s timeout. SnapshotTesting writes each image that does not match to
+            # snapshot-failures.
             -   name: 📸 Run Snapshot Tests
-                run: SNAPSHOT_TESTING_RECORD=never SNAPSHOT_ARTIFACTS="$PWD/snapshot-failures" bazel test --config=ci --local_test_jobs=1 --flaky_test_attempts=3 --test_output=errors //ios/Packages:snapshot_tests
+                run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
 
             -   name: Upload the failed snapshots
                 uses: actions/upload-artifact@v7
