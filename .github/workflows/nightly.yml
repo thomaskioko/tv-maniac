@@ -69,7 +69,7 @@ jobs:
                         -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
 
             -   name: 📊 Upload Test Reports
-                if: ${{ !cancelled() }}
+                if: ${{ always() }}
                 uses: actions/upload-artifact@v7
                 with:
                     name: integration-test-reports
@@ -117,7 +117,7 @@ jobs:
 
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
+                if: ${{ always() }}
                 with:
                     name: ui-test-results
                     path: |
