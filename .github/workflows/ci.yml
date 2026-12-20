@@ -921,8 +921,9 @@ jobs:
                     path: snapshot-failures
                     if-no-files-found: ignore
 
+    # After both snapshot jobs, so that the graph of the run keeps the Gradle and the Bazel jobs in two lanes.
     bazel-ios-framework-compare:
-        needs: [ build-ios, bazel-build-ios ]
+        needs: [ build-ios, bazel-build-ios, ios-snapshot-test, bazel-ios-snapshot-test ]
         if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-build-ios.result == 'success' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
