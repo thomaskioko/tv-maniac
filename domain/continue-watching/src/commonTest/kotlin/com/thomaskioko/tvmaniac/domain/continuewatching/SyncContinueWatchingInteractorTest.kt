@@ -22,8 +22,12 @@ import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -84,6 +88,44 @@ class SyncContinueWatchingInteractorTest {
         activityRepository.fetchInvocations().shouldBeEmpty()
         continueWatchingRepository.syncInvocations().shouldBeEmpty()
         watchedEpisodeSyncRepository.syncAllInvocations().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should return at once given a sync for the same account is running`() = runTest(testDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        continueWatchingRepository.holdSyncUntil(gate)
+        val running = launch { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        val second = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        second.isCompleted shouldBe true
+        continueWatchingRepository.syncInvocations().size shouldBe 1
+
+        gate.complete(Unit)
+        running.join()
+    }
+
+    @Test
+    fun `should cancel the running sync and sync the new account given the account switched`() = runTest(testDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        continueWatchingRepository.holdSyncUntil(gate)
+        val running = launch { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        val switched = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        running.isCompleted shouldBe true
+        continueWatchingRepository.syncInvocations() shouldBe listOf(
+            SyncInvocation(forceRefresh = false, useNitro = false),
+            SyncInvocation(forceRefresh = true, useNitro = false),
+        )
+
+        gate.complete(Unit)
+        switched.await()
     }
 
     @Test
