@@ -157,7 +157,7 @@ public class SyncLibraryInteractor(
                     val failure = result.exceptionOrNull() ?: continue
                     if (failure is CancellationException) throw failure
 
-                    logger.warning(TAG, "syncShowMetadata failed for ${show.showId}: ${failure.message}")
+                    logger.warning(TAG, "syncShowMetadata failed for ${show.showId}", failure)
                     val syncError = failure.toSyncError()
                     if (syncError is NetworkSyncError.Permanent.NotFound) continue
                     if (firstFailure == null) firstFailure = failure

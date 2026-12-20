@@ -439,7 +439,8 @@ class SyncLibraryInteractorTest {
     @Test
     fun `should send no error and sync the other shows given tmdb no longer has one show`() = runTest(testDispatcher) {
         followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))
-        showDetailsFailures[1L] = ApiHttpException(code = 404, message = "HTTP 404")
+        val notFound = ApiHttpException(code = 404, message = "HTTP 404")
+        showDetailsFailures[1L] = notFound
 
         syncObserver.errors.test {
             interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
@@ -448,6 +449,8 @@ class SyncLibraryInteractorTest {
         }
 
         showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(1L, 2L, 3L)
+        logger.recordedWarnings.filter { it.throwable == notFound }.map { it.message } shouldBe
+            listOf("syncShowMetadata failed for 1")
     }
 
     @Test
