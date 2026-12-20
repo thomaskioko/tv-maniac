@@ -117,7 +117,7 @@ class ThrowableToSyncErrorTest {
     }
 
     @Test
-    fun `should classify a coroutine timeout as Timeout`() = runTest {
+    fun `should classify as Timeout given a coroutine timeout`() = runTest {
         val timeout = runCatching { withTimeout(1.milliseconds) { awaitCancellation() } }.exceptionOrNull()
 
         timeout?.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Timeout>()
