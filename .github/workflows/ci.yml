@@ -834,7 +834,6 @@ jobs:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
                     retention-days: 1
-                    compression-level: 0
 
             -   name: 🧪 Test the cache, framework compare and Swift pins scripts
                 run: |
