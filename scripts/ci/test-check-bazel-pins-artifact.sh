@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -uo pipefail
-script="$(cd "$(dirname "$0")" && pwd)/check-bazel-spm-artifact.sh"
+script="$(cd "$(dirname "$0")" && pwd)/check-bazel-pins-artifact.sh"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 fail=0
 
 archive() {
   rm -rf "$work/artifact"; mkdir "$work/artifact"
-  python3 - "$work/artifact/bazel-swift-pins.tar" "$@" <<'PY'
+  python3 - "$work/artifact/bazel-pins.tar" "$@" <<'PY'
 import io
 import sys
 import tarfile
@@ -44,6 +44,9 @@ expect() {
 
 expect "accepts the pins and the Sentry include" 0 "" file:bazel/spm/Package.resolved file:bazel/spm/Package.swift file:bazel/spm/sentry.MODULE.bazel
 expect "accepts the lockfile with the pins" 0 "" file:bazel/spm/Package.resolved file:MODULE.bazel.lock
+expect "accepts the Maven pins and the generated module include" 0 "" file:bazel/generated.MODULE.bazel file:bazel/maven_lock.json file:MODULE.bazel.lock
+expect "refuses another generated file of bazel" 1 "refused: bazel/rules/plugins/options.bzl" file:bazel/maven_lock.json file:bazel/rules/plugins/options.bzl
+expect "refuses a BUILD file next to the Maven pins" 1 "refused: core/logger/implementation/BUILD.bazel" file:bazel/generated.MODULE.bazel file:core/logger/implementation/BUILD.bazel
 expect "refuses MODULE.bazel" 1 "refused: MODULE.bazel" file:MODULE.bazel.lock file:MODULE.bazel
 expect "refuses another file of the root" 1 "refused: README.md" file:MODULE.bazel.lock file:README.md
 expect "refuses a file outside bazel/spm" 1 "ios/Packages/Home/Package.swift" file:bazel/spm/Package.resolved file:ios/Packages/Home/Package.swift
@@ -57,9 +60,9 @@ expect "refuses a folder entry" 1 "bazel/spm/sub/" dir:bazel/spm/sub
 expect "refuses an archive with no file" 1 "holds no file"
 
 archive file:bazel/spm/Package.resolved
-echo x > "$work/artifact/scripts-ci-check-bazel-spm-artifact.sh"
+echo x > "$work/artifact/scripts-ci-check-bazel-pins-artifact.sh"
 bash "$script" "$work/artifact" > "$work/out.txt" 2>&1
-if [ $? = 1 ] && grep -q "scripts-ci-check-bazel-spm-artifact.sh" "$work/out.txt"; then echo "PASS refuses a file next to the archive"; else echo "FAIL file next to the archive: $(cat "$work/out.txt")"; fail=1; fi
+if [ $? = 1 ] && grep -q "scripts-ci-check-bazel-pins-artifact.sh" "$work/out.txt"; then echo "PASS refuses a file next to the archive"; else echo "FAIL file next to the archive: $(cat "$work/out.txt")"; fail=1; fi
 
 archive file:bazel/spm/Package.resolved
 mkdir "$work/artifact/scripts"
@@ -67,13 +70,13 @@ bash "$script" "$work/artifact" > "$work/out.txt" 2>&1
 if [ $? = 1 ] && grep -q "scripts" "$work/out.txt"; then echo "PASS refuses a folder next to the archive"; else echo "FAIL folder next to the archive: $(cat "$work/out.txt")"; fail=1; fi
 
 archive file:bazel/spm/Package.resolved
-mv "$work/artifact/bazel-swift-pins.tar" "$work/artifact/other.tar"
+mv "$work/artifact/bazel-pins.tar" "$work/artifact/other.tar"
 bash "$script" "$work/artifact" > "$work/out.txt" 2>&1
 if [ $? = 1 ]; then echo "PASS refuses an archive of another name"; else echo "FAIL other name: $(cat "$work/out.txt")"; fail=1; fi
 
 archive file:bazel/spm/Package.resolved
-mv "$work/artifact/bazel-swift-pins.tar" "$work/real.tar"
-ln -s "$work/real.tar" "$work/artifact/bazel-swift-pins.tar"
+mv "$work/artifact/bazel-pins.tar" "$work/real.tar"
+ln -s "$work/real.tar" "$work/artifact/bazel-pins.tar"
 bash "$script" "$work/artifact" > "$work/out.txt" 2>&1
 if [ $? = 1 ]; then echo "PASS refuses a link in place of the archive"; else echo "FAIL link archive: $(cat "$work/out.txt")"; fail=1; fi
 
