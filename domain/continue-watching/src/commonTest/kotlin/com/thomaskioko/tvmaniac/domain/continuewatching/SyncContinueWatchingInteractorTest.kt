@@ -102,6 +102,7 @@ class SyncContinueWatchingInteractorTest {
         runCurrent()
 
         second.isCompleted shouldBe true
+        second.getCompletionExceptionOrNull() shouldBe null
         continueWatchingRepository.syncInvocations().size shouldBe 1
 
         gate.complete(Unit)
@@ -131,6 +132,80 @@ class SyncContinueWatchingInteractorTest {
     }
 
     @Test
+    fun `should wait for the old sync to stop given the account switched`() = runTest(testDispatcher) {
+        val cleanup = CompletableDeferred<Unit>()
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred())
+        continueWatchingRepository.holdCancellationUntil(cleanup)
+        val running = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        val switched = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        val syncsBeforeCleanup = continueWatchingRepository.syncInvocations().size
+        cleanup.complete(Unit)
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred(Unit))
+        running.await()
+        switched.await()
+        continueWatchingRepository.syncInvocations().size shouldBe 2
+        syncsBeforeCleanup shouldBe 1
+    }
+
+    @Test
+    fun `should wait for the first sync to stop given the account switched back during the switch`() = runTest(testDispatcher) {
+        val cleanup = CompletableDeferred<Unit>()
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred())
+        continueWatchingRepository.holdCancellationUntil(cleanup)
+        val running = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        val switched = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val switchedBack = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        val syncsBeforeCleanup = continueWatchingRepository.syncInvocations().size
+        cleanup.complete(Unit)
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred(Unit))
+        running.await()
+        switched.await()
+        switchedBack.await()
+        continueWatchingRepository.syncInvocations().size shouldBe 2
+        syncsBeforeCleanup shouldBe 1
+    }
+
+    @Test
+    fun `should wait for the cancelled sync to stop given its caller was cancelled`() = runTest(testDispatcher) {
+        val cleanup = CompletableDeferred<Unit>()
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred())
+        continueWatchingRepository.holdCancellationUntil(cleanup)
+        val running = launch { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = false)) }
+        runCurrent()
+
+        running.cancel()
+        val next = async { interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true)) }
+        runCurrent()
+
+        val syncsBeforeCleanup = continueWatchingRepository.syncInvocations().size
+        cleanup.complete(Unit)
+        continueWatchingRepository.holdSyncUntil(CompletableDeferred(Unit))
+        next.await()
+        continueWatchingRepository.syncInvocations().size shouldBe 2
+        syncsBeforeCleanup shouldBe 1
+    }
+
+    @Test
+    fun `should sync again given the earlier sync for the same account ended`() = runTest(testDispatcher) {
+        interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true))
+        interactor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true))
+
+        continueWatchingRepository.syncInvocations().size shouldBe 2
+    }
+
+    @Test
     fun `should return at once given a sync for the new account already replaced the old one`() = runTest(testDispatcher) {
         val gate = CompletableDeferred<Unit>()
         continueWatchingRepository.holdSyncUntil(gate)
@@ -143,6 +218,7 @@ class SyncContinueWatchingInteractorTest {
         runCurrent()
 
         refresh.isCompleted shouldBe true
+        refresh.getCompletionExceptionOrNull() shouldBe null
         continueWatchingRepository.syncInvocations().size shouldBe 2
 
         gate.complete(Unit)

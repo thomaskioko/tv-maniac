@@ -18,14 +18,17 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @Inject
@@ -43,51 +46,42 @@ public class SyncContinueWatchingInteractor(
     private val logger: Logger,
 ) : Interactor<SyncContinueWatchingInteractor.Param>() {
 
-    private val runningSync = MutableStateFlow<RunningSync?>(null)
+    private val ownerLock = Mutex()
+    private val syncLock = Mutex()
+    private var owner: RunningSync? = null
 
     override suspend fun doWork(params: Param) {
-        val provider = accountManager.getActiveProvider()
-        if (provider == null) {
-            logger.debug(TAG, "Continue Watching sync skipped — no active account")
-            return
-        }
-
-        if (!params.forceRefresh && isCacheValid()) {
-            logger.debug(TAG, "Continue Watching sync skipped — cache still valid")
-            return
-        }
-
-        coroutineScope {
-            val sync = async(dispatchers.io, start = CoroutineStart.LAZY) { sync(params) }
-            val owner = RunningSync(provider = provider, job = sync)
-            val replaced = claim(owner)
-            if (replaced?.provider == provider) {
-                sync.cancel()
-                logger.debug(TAG, "Continue Watching sync skipped — another sync is running")
-                return@coroutineScope
-            }
-
-            try {
-                replaced?.let {
-                    logger.debug(TAG, "Continue Watching sync for ${it.provider} cancelled — switched to $provider")
-                    it.job.cancel(SyncReplacedException())
-                    it.job.join()
-                }
-                sync.await()
-            } catch (stopped: SyncReplacedException) {
-                logger.debug(TAG, "Continue Watching sync for $provider stopped — ${stopped.message}")
-            } finally {
-                runningSync.compareAndSet(owner, null)
-            }
+        try {
+            coroutineScope { claimAndSync(params, coroutineContext.job) }
+        } catch (stopped: SyncReplacedException) {
+            logger.debug(TAG, "Continue Watching sync stopped — ${stopped.message}")
         }
     }
 
-    private fun claim(owner: RunningSync): RunningSync? {
-        while (true) {
-            val current = runningSync.value
-            if (current?.provider == owner.provider) return current
-            if (runningSync.compareAndSet(current, owner)) return current
+    private suspend fun claimAndSync(params: Param, job: Job) {
+        ownerLock.withLock {
+            val provider = accountManager.getActiveProvider()
+            if (provider == null) {
+                logger.debug(TAG, "Continue Watching sync skipped — no active account")
+                return
+            }
+            if (!params.forceRefresh && isCacheValid()) {
+                logger.debug(TAG, "Continue Watching sync skipped — cache still valid")
+                return
+            }
+            val current = owner
+            if (current?.provider == provider && current.job.isActive) {
+                logger.debug(TAG, "Continue Watching sync skipped — another sync is running")
+                return
+            }
+            current?.takeIf { it.job.isActive }?.let {
+                logger.debug(TAG, "Continue Watching sync for ${it.provider} cancelled — switched to $provider")
+                it.job.cancel(SyncReplacedException())
+            }
+            owner = RunningSync(provider = provider, job = job)
         }
+
+        syncLock.withLock { withContext(dispatchers.io) { sync(params) } }
     }
 
     private suspend fun sync(params: Param) {
