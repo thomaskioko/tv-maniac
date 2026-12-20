@@ -12,7 +12,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 @Inject
-public class CalendarStateMapper(
+internal class CalendarStateMapper(
     private val localizer: Localizer,
 ) {
 

@@ -45,6 +45,19 @@ class WidgetSnapshotFixtureTest {
         json.decodeFromString<WidgetSnapshot>(fixture.readText()) shouldBe expected
     }
 
+    @Test
+    fun `should read back the snapshot given it is written with the file manager settings`() {
+        val fileManagerJson = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
+
+        val encoded = fileManagerJson.encodeToString(WidgetSnapshot.serializer(), expected)
+
+        fileManagerJson.decodeFromString<WidgetSnapshot>(encoded) shouldBe expected
+    }
+
     private companion object {
         const val FIXTURE_PATH = "../../ios/Packages/Models/Tests/ModelsTests/Fixtures/widget-snapshot.json"
     }

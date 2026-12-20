@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.implementation)
 }
 
 kotlin {
@@ -18,7 +14,6 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.data.accountManager.api)
                 api(projects.data.database.sqldelight)
-                api(projects.data.favorites.api)
                 api(projects.data.requestManager.api)
                 api(projects.data.shows.api)
 
@@ -29,7 +24,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.database.testing)

@@ -1,0 +1,33 @@
+{
+  "path": ":lib",
+  "dir": "lib",
+  "name": "lib",
+  "module_name": "fixture.lib",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {},
+  "source_dirs": {
+    "commonMain": [
+      "lib/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [
+    {
+      "module": "org.example:runtime:1.1.0"
+    }
+  ],
+  "ksp": {}
+}

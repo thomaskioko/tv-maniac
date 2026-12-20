@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel } from './models.js';
+import { PAGES, menuLinks, sizeModel, ciModel, bazelJobs, nightlyJobs, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -32,10 +32,44 @@ const clean = (label, model) => {
 
 const views = {
   overview: (files, days) => overviewModel(files, days),
-  size: (files, days) => sizeModel(files.size, days),
+  androidSize: (files, days) => sizeModel(files.size, days).android,
+  iosSize: (files, days) => sizeModel(files.size, days),
+  buildTimes: (files, days) => {
+    for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
+    for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
+    for (const pair of jobPairsModel(files, days)) clean(`buildTimes ${pair.id}`, pair);
+    return buildTimesModel(files['build-times'], days, null, null);
+  },
+  benchmarks: (files, days) => {
+    for (const tab of STARTUP_TABS) clean(`benchmarks ${tab.id}`, benchmarksModel(files.benchmarks, days, tab.id));
+    return benchmarksModel(files.benchmarks, days);
+  },
+  metric: (files, days) => {
+    for (const metric of METRICS) {
+      for (const journey of metric.journeys ?? [null]) clean(`metric ${metric.id} ${journey?.id}`, metricModel(files.benchmarks, days, metric.id, journey?.id));
+    }
+    return metricModel(files.benchmarks, days, null, null);
+  },
   ci: (files, days) => {
     const first = ciModel(files.ci, days, null);
     for (const row of first.rows) clean(`ci ${row.name}`, ciModel(files.ci, days, row.name));
+    return first;
+  },
+  releases: (files, days) => {
+    const first = ciModel(files.releases, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`releases ${row.name}`, ciModel(files.releases, days, row.name, { allJobs: true }));
+    return first;
+  },
+  nightly: (files, days) => {
+    const nightly = nightlyJobs(files.nightly);
+    const first = ciModel(nightly, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`nightly ${row.name}`, ciModel(nightly, days, row.name, { allJobs: true }));
+    return first;
+  },
+  bazel: (files, days) => {
+    const bazel = bazelJobs(files.ci, files.bazel, files.nightly);
+    const first = ciModel(bazel, days, null, { allJobs: true });
+    for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(bazel, days, row.name, { allJobs: true }));
     return first;
   },
 };
@@ -70,11 +104,8 @@ if (ci) {
   if (stale.length) fail(`ci page drops jobs of the latest run: ${stale.map((j) => j.name).join(', ')}`);
 }
 
-const labels = (preview) => visibleMenu(preview).map((item) => item.label);
-for (const label of ['Play vitals', 'Stability']) {
-  if (labels(false).includes(label)) fail(`${label} shows without ?preview=1`);
-  if (!labels(true).includes(label)) fail(`${label} does not show with ?preview=1`);
-}
+const pageFiles = new Set(Object.values(PAGES).map((page) => page.file));
+for (const href of menuLinks()) if (!pageFiles.has(href.split('#')[0])) fail(`the menu links to ${href}, which is no page`);
 
 for (const file of ['app.js', 'series.js', 'models.js']) {
   try {

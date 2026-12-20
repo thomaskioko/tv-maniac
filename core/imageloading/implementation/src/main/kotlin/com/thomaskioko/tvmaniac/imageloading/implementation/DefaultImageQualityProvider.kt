@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.imageloading.implementation
 
 import com.thomaskioko.tvmaniac.core.base.IoCoroutineScope
-import com.thomaskioko.tvmaniac.domain.theme.ImageQuality
+import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.imageloading.api.ImageQualityPreference
 import com.thomaskioko.tvmaniac.imageloading.api.ImageQualityProvider
 import dev.zacsweers.metro.AppScope

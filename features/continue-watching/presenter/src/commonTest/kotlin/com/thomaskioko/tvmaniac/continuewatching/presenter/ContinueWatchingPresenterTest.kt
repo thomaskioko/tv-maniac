@@ -165,6 +165,23 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should show the refresh indicator on the My Shows page given syncing with episodes already shown`() = runTest {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L)),
+        )
+
+        presenter.showRefreshIndicator.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe false
+
+            factory.syncObserver.setSyncing(true)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
     fun `should emit ContinueWatchingState with content on success`() = runTest {
         presenter.state.test {
             awaitItem() shouldBe ContinueWatchingState()
@@ -173,7 +190,7 @@ class ContinueWatchingPresenterTest {
 
             val state = awaitItem()
             state.query shouldBe ""
-            state.listStyle shouldBe ListStyle.GRID
+            state.listStyle shouldBe ContinueWatchingListStyle.Grid
             state.watchNextItems shouldBe expectedUiResult(cachedNextEpisodes)
 
             factory.upNextRepository.setNextEpisodesForWatchlist(updatedNextEpisodes)
@@ -313,13 +330,13 @@ class ContinueWatchingPresenterTest {
             awaitItem() shouldBe ContinueWatchingState()
 
             factory.repository.setListStyle(ListStyle.COMPACT)
-            awaitItem().listStyle shouldBe ListStyle.COMPACT
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
 
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, false)
-            awaitItem().listStyle shouldBe ListStyle.LIST
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.List
 
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, true)
-            awaitItem().listStyle shouldBe ListStyle.COMPACT
+            awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
         }
     }
 

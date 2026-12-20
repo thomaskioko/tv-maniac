@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 kotlin {
@@ -9,7 +9,6 @@ kotlin {
                 api(projects.data.database.sqldelight)
                 api(projects.data.shows.api)
                 api(libs.androidx.paging.common)
-                api(libs.coroutines.core)
             }
         }
     }

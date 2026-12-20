@@ -1,6 +1,6 @@
-import DesignSystem
 import SnapshotTesting
 import SwiftUI
+import XCTest
 
 public extension SwiftUISnapshotLayout {
     static let defaultDevice = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
@@ -84,6 +84,30 @@ private let settledFrameCount = 10
 private let minimumSettleSeconds = 1.5
 private let maximumSettleSeconds = 5.0
 
+private var systemSearchFieldIsWarm = false
+
+private func warmUpSystemSearchField(with viewController: @autoclosure () -> UIViewController, layout: SwiftUISnapshotLayout) {
+    guard !systemSearchFieldIsWarm else { return }
+    systemSearchFieldIsWarm = true
+    let traits = UITraitCollection(userInterfaceStyle: .light)
+    _ = captureSettledImage(of: viewController(), config: layout.imageConfig(traits: traits), traits: traits)
+}
+
+func snapshotDirectory(sourceFile: String, environment: [String: String]) -> String? {
+    guard !sourceFile.hasPrefix("/"),
+          let root = environment["SNAPSHOT_SOURCE_ROOT"] ?? environment["TEST_SRCDIR"].map({ "\($0)/_main" })
+    else { return nil }
+    let source = URL(fileURLWithPath: root).appendingPathComponent(sourceFile)
+    return source.deletingLastPathComponent()
+        .appendingPathComponent("__Snapshots__")
+        .appendingPathComponent(source.deletingPathExtension().lastPathComponent)
+        .path
+}
+
+func isRecordRun(environment: [String: String]) -> Bool {
+    environment["SNAPSHOT_TESTING_RECORD"] == "all"
+}
+
 private func captureSettledImage(of viewController: UIViewController, config: ViewImageConfig, traits: UITraitCollection) -> UIImage {
     let animationsWereEnabled = UIView.areAnimationsEnabled
     UIView.setAnimationsEnabled(false)
@@ -130,7 +154,6 @@ public extension View {
         record recording: SnapshotTestingConfiguration.Record? = nil,
         layout: SwiftUISnapshotLayout = .defaultDevice,
         styles: SnapshotStyles = .all,
-        liquidGlass: Bool = false,
         settleSystemSearch: Bool = false,
         timeout: TimeInterval = {
             // Use longer timeout in CI environment
@@ -140,16 +163,20 @@ public extension View {
             return 30
         }(),
         file: StaticString = #file,
+        line: UInt = #line,
         testName: String
     ) {
         var themes: [String: Snapshotting<UIViewController, UIImage>] = [:]
 
-        let settlesSearchField = liquidGlass && settleSystemSearch
         let strategy = { (style: UIUserInterfaceStyle) -> Snapshotting<UIViewController, UIImage> in
             let traits = UITraitCollection(userInterfaceStyle: style)
-            return settlesSearchField
+            return settleSystemSearch
                 ? .settledImage(layout: layout, traits: traits)
                 : .image(layout: layout, traits: traits)
+        }
+
+        if settleSystemSearch {
+            warmUpSystemSearchField(with: viewController(), layout: layout)
         }
 
         if styles.contains(.light) {
@@ -160,27 +187,36 @@ public extension View {
             themes["dark"] = strategy(.dark)
         }
 
-        // Recording mode is opted in at build time via the `record_snapshots`
-        // Fastlane lane, which passes SWIFT_ACTIVE_COMPILATION_CONDITIONS=SNAPSHOT_RECORD.
-        // The per-call `recording` parameter still wins for one-off overrides.
+        let environment = ProcessInfo.processInfo.environment
         #if SNAPSHOT_RECORD
             let effectiveRecording: SnapshotTestingConfiguration.Record? = recording ?? .all
+            let recordRun = true
         #else
             let effectiveRecording = recording
+            let recordRun = isRecordRun(environment: environment)
         #endif
 
-        assertSnapshots(
-            of: viewController(liquidGlass: liquidGlass),
-            as: themes,
-            record: effectiveRecording,
-            timeout: timeout,
-            file: file,
-            testName: liquidGlass ? "\(testName)_glass" : testName
-        )
+        let snapshotDirectory = snapshotDirectory(sourceFile: "\(file)", environment: environment)
+        for (name, strategy) in themes {
+            let failure = verifySnapshot(
+                of: viewController(),
+                as: strategy,
+                named: name,
+                record: effectiveRecording,
+                snapshotDirectory: snapshotDirectory,
+                timeout: timeout,
+                file: file,
+                testName: testName
+            )
+            // swift-snapshot-testing reports each recorded image as a failure, which would fail every record run.
+            if let failure, !(recordRun && failure.hasPrefix("Record mode is on.")) {
+                XCTFail(failure, file: file, line: line)
+            }
+        }
     }
 
-    private func viewController(liquidGlass: Bool) -> UIViewController {
-        let viewController = UIHostingController(rootView: environment(\.liquidGlassEnabled, liquidGlass))
+    private func viewController() -> UIViewController {
+        let viewController = UIHostingController(rootView: self)
 
         let view = viewController.view!
         view.bounds = CGRect(origin: .zero, size: view.intrinsicContentSize)

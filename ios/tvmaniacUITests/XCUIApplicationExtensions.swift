@@ -2,19 +2,28 @@ import TvManiacTestTags
 import XCTest
 
 extension XCUIApplication {
-    static func launchTvManiac(scenario: String = StubScenario.unauthenticated) -> XCUIApplication {
+    static func launchTvManiac(
+        scenario: String = StubScenario.unauthenticated,
+        environment: [String: String] = [:]
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] = scenario
-        app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory
+        app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory(
+            sourceFile: "\(#filePath)",
+            environment: ProcessInfo.processInfo.environment
+        )
         app.launchEnvironment["TVMANIAC_CLEAR_STATE"] = "1"
+        app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         app.dismissSystemAlertIfPresent()
         app.dismissNotificationRationaleIfPresent()
         return app
     }
 
-    private static var fixtureDirectory: String {
-        URL(fileURLWithPath: #filePath)
+    static func fixtureDirectory(sourceFile: String, environment: [String: String]) -> String {
+        let runfiles = environment["TEST_SRCDIR"]
+            .map { URL(fileURLWithPath: $0).appendingPathComponent("_main", isDirectory: true) }
+        return URL(fileURLWithPath: sourceFile, relativeTo: runfiles).absoluteURL
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -82,15 +91,7 @@ extension XCUIApplication {
     }
 
     func searchField() -> XCUIElement {
-        let taggedField = textFields[SearchTestTags.shared.SEARCH_BAR_TEST_TAG]
-        if taggedField.exists {
-            return taggedField
-        }
-        let systemField = searchFields.firstMatch
-        if systemField.waitForExistence(timeout: UITestTimeouts.shortProbe) {
-            return systemField
-        }
-        return taggedField
+        searchFields.firstMatch
     }
 
     func openShowDetailsFromSearch(

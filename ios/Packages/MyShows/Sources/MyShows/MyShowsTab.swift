@@ -6,6 +6,28 @@ import TvManiacKit
 
 public struct MyShowsTab: View {
     private let presenter: MyShowsPresenter
+    private let continueWatchingPresenter: ContinueWatchingPresenter?
+    private let startWatchingPresenter: StartWatchingPresenter?
+
+    public init(presenter: MyShowsPresenter) {
+        self.presenter = presenter
+        continueWatchingPresenter = presenter.continueWatching as? ContinueWatchingPresenter
+        startWatchingPresenter = presenter.startWatching as? StartWatchingPresenter
+    }
+
+    public var body: some View {
+        if let continueWatchingPresenter, let startWatchingPresenter {
+            MyShowsTabContent(
+                presenter: presenter,
+                continueWatchingPresenter: continueWatchingPresenter,
+                startWatchingPresenter: startWatchingPresenter
+            )
+        }
+    }
+}
+
+private struct MyShowsTabContent: View {
+    private let presenter: MyShowsPresenter
     private let continueWatchingPresenter: ContinueWatchingPresenter
     private let startWatchingPresenter: StartWatchingPresenter
 
@@ -14,24 +36,26 @@ public struct MyShowsTab: View {
     @StateValue private var startWatchingState: StartWatchingState
 
     @Environment(\.appTheme) private var appTheme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
     @State private var watchNextEpisodesSwift: [SwiftNextEpisode] = []
     @State private var staleEpisodesSwift: [SwiftNextEpisode] = []
     @State private var toast: Toast?
     @State private var showSortOptions = false
     @State private var localQuery: String = ""
-    @FocusState private var isSearchFocused: Bool
 
-    public init(presenter: MyShowsPresenter) {
+    init(
+        presenter: MyShowsPresenter,
+        continueWatchingPresenter: ContinueWatchingPresenter,
+        startWatchingPresenter: StartWatchingPresenter
+    ) {
         self.presenter = presenter
-        continueWatchingPresenter = presenter.continueWatchingPresenter
-        startWatchingPresenter = presenter.startWatchingPresenter
+        self.continueWatchingPresenter = continueWatchingPresenter
+        self.startWatchingPresenter = startWatchingPresenter
         _uiState = .init(presenter.stateValue)
-        _continueWatchingState = .init(presenter.continueWatchingPresenter.stateValue)
-        _startWatchingState = .init(presenter.startWatchingPresenter.stateValue)
+        _continueWatchingState = .init(continueWatchingPresenter.stateValue)
+        _startWatchingState = .init(startWatchingPresenter.stateValue)
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 0) {
             pagePicker
 
@@ -50,24 +74,13 @@ public struct MyShowsTab: View {
         .appScreen()
         .navigationBarTitleDisplayMode(.inline)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: uiState.isSearchActive)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .navigationTitle(String(\.label_tab_my_shows))
-                    .toolbar { glassToolbarContent }
-                    .searchable(text: $localQuery, isPresented: glassSearchPresented, prompt: String(\.label_search_placeholder))
-                    .searchToolbarBehavior(.minimize)
-                    .onChange(of: localQuery) { _, newValue in
-                        presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
-                    }
-            },
-            legacy: { view in
-                view
-                    .toolbar { toolbarContent }
-                    .toolbarBackground(.appSurface, for: .navigationBar)
-                    .toolbarBackground(.visible, for: .navigationBar)
-            }
-        )
+        .navigationTitle(String(.label_tab_my_shows))
+        .toolbar { toolbarContent }
+        .searchable(text: $localQuery, isPresented: searchPresented, prompt: String(.label_search_placeholder))
+        .searchToolbarBehavior(.minimize)
+        .onChange(of: localQuery) { _, newValue in
+            presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
+        }
         .sheet(isPresented: $showSortOptions) {
             MyShowsSortOptionsSheet(
                 selectedSortOption: uiState.sortOption,
@@ -80,13 +93,13 @@ public struct MyShowsTab: View {
         .toastView(toast: $toast)
         .onChange(of: continueWatchingState.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: String(\.label_error), message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: message.id))
             }
         }
         .onChange(of: startWatchingState.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: String(\.label_error), message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: message.id))
             }
         }
@@ -97,7 +110,7 @@ public struct MyShowsTab: View {
             staleEpisodesSwift = newValue.map { $0.toSwift() }
         }
         .onChange(of: uiState.query) { _, newValue in
-            if !liquidGlassEnabled || newValue.isEmpty {
+            if newValue.isEmpty {
                 localQuery = newValue
             }
         }
@@ -130,67 +143,9 @@ public struct MyShowsTab: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        if uiState.isSearchActive {
-            ToolbarItem(placement: .principal) {
-                expandedSearchBar
-            }
-        } else {
-            if uiState.selectedPage == 0 {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    layoutMenu
-                }
-            }
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: appTheme.spacing.xSmall) {
-                    Text(String(\.label_tab_my_shows))
-                        .textStyle(appTheme.typography.titleMedium)
-                        .lineLimit(1)
-                        .foregroundStyle(.appOnSurface)
-
-                    if uiState.showRefreshIndicator {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: appTheme.colors.accent))
-                            .scaleEffect(0.7)
-                    }
-                }
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                HStack(spacing: appTheme.spacing.xSmall) {
-                    GlassButton(icon: "magnifyingglass") {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                            presenter.dispatch(action: MyShowsActionToggleSearch())
-                            isSearchFocused = true
-                        }
-                    }
-                    .testTag(MyShowsTestTags.shared.SEARCH_BUTTON_TEST_TAG)
-                    GlassButton(icon: "line.3.horizontal.decrease.circle") {
-                        showSortOptions = true
-                    }
-                    .testTag(MyShowsTestTags.shared.SORT_BUTTON_TEST_TAG)
-                }
-            }
-        }
-    }
-
-    private var layoutMenu: some View {
-        Menu {
-            layoutMenuRow(.grid)
-            layoutMenuRow(.list)
-            Section(String(\.label_premium_badge)) {
-                layoutMenuRow(.compact)
-                layoutMenuRow(.detailed)
-            }
-        } label: {
-            GlassButton(icon: layoutIcon(uiState.listStyle), action: {})
-        }
-        .testTag(MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG)
-    }
-
-    @ToolbarContentBuilder
-    private var glassToolbarContent: some ToolbarContent {
         if uiState.selectedPage == 0 {
             ToolbarItem(placement: .topBarLeading) {
-                layoutMenuGlass
+                layoutMenu
             }
         }
         if uiState.showRefreshIndicator {
@@ -210,7 +165,7 @@ public struct MyShowsTab: View {
         }
     }
 
-    private var glassSearchPresented: Binding<Bool> {
+    private var searchPresented: Binding<Bool> {
         Binding(
             get: { uiState.isSearchActive },
             set: { presented in
@@ -224,11 +179,11 @@ public struct MyShowsTab: View {
         )
     }
 
-    private var layoutMenuGlass: some View {
+    private var layoutMenu: some View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
-            Section(String(\.label_premium_badge)) {
+            Section(String(.label_premium_badge)) {
                 layoutMenuRow(.compact)
                 layoutMenuRow(.detailed)
             }
@@ -239,12 +194,12 @@ public struct MyShowsTab: View {
         .testTag(MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG)
     }
 
-    private func isPremiumLayout(_ layout: ApiListStyle) -> Bool {
-        layout == ApiListStyle.compact || layout == ApiListStyle.detailed
+    private func isPremiumLayout(_ layout: MyShowsListStyle) -> Bool {
+        layout == MyShowsListStyle.compact || layout == MyShowsListStyle.detailed
     }
 
     @ViewBuilder
-    private func layoutMenuRow(_ layout: ApiListStyle) -> some View {
+    private func layoutMenuRow(_ layout: MyShowsListStyle) -> some View {
         let label = layoutLabel(layout)
         if isPremiumLayout(layout), uiState.isListStyleLocked {
             Button {
@@ -252,9 +207,9 @@ public struct MyShowsTab: View {
             } label: {
                 Label(label, systemImage: "lock.fill")
             }
-            .accessibilityLabel("\(label), \(String(\.cd_locked))")
-            .accessibilityHint("\(String(\.label_layouts_locked_title)). \(String(\.label_layouts_locked_message))")
-            .accessibilityAction(named: Text(String(\.label_upgrade_to_premium))) {
+            .accessibilityLabel("\(label), \(String(.cd_locked))")
+            .accessibilityHint("\(String(.label_layouts_locked_title)). \(String(.label_layouts_locked_message))")
+            .accessibilityAction(named: Text(String(.label_upgrade_to_premium))) {
                 presenter.dispatch(action: MyShowsActionUpgradeClicked())
             }
             .testTag(layoutOptionTestTag(layout))
@@ -269,83 +224,43 @@ public struct MyShowsTab: View {
         }
     }
 
-    private func layoutLabel(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
-            return String(\.label_layout_grid)
+    private func layoutLabel(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
+            return String(.label_layout_grid)
         }
-        if layout == ApiListStyle.list {
-            return String(\.label_layout_list)
+        if layout == MyShowsListStyle.list {
+            return String(.label_layout_list)
         }
-        if layout == ApiListStyle.compact {
-            return String(\.label_layout_compact)
+        if layout == MyShowsListStyle.compact {
+            return String(.label_layout_compact)
         }
-        return String(\.label_layout_detailed)
+        return String(.label_layout_detailed)
     }
 
-    private func layoutIcon(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
+    private func layoutIcon(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
             return "rectangle.grid.2x2"
         }
-        if layout == ApiListStyle.list {
+        if layout == MyShowsListStyle.list {
             return "list.bullet"
         }
-        if layout == ApiListStyle.compact {
+        if layout == MyShowsListStyle.compact {
             return "rectangle.compress.vertical"
         }
         return "rectangle.expand.vertical"
     }
 
-    private func layoutOptionTestTag(_ layout: ApiListStyle) -> String {
-        if layout == ApiListStyle.grid {
+    private func layoutOptionTestTag(_ layout: MyShowsListStyle) -> String {
+        if layout == MyShowsListStyle.grid {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_GRID_TEST_TAG
         }
-        if layout == ApiListStyle.list {
+        if layout == MyShowsListStyle.list {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_LIST_TEST_TAG
         }
-        if layout == ApiListStyle.compact {
+        if layout == MyShowsListStyle.compact {
             return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_COMPACT_TEST_TAG
         }
         return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG
-    }
-
-    private var expandedSearchBar: some View {
-        HStack(spacing: appTheme.spacing.small) {
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.appOnSurfaceVariant)
-
-                TextField(String(\.label_search_placeholder), text: $localQuery)
-                    .textStyle(appTheme.typography.bodyMedium)
-                    .focused($isSearchFocused)
-                    .submitLabel(.search)
-                    .disableAutocorrection(true)
-                    .textInputAutocapitalization(.never)
-                    .onChange(of: localQuery) { _, newValue in
-                        presenter.dispatch(action: MyShowsActionQueryChanged(query: newValue))
-                    }
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        if !localQuery.isEmpty {
-                            localQuery = ""
-                            presenter.dispatch(action: MyShowsActionClearQuery())
-                        } else {
-                            presenter.dispatch(action: MyShowsActionToggleSearch())
-                            isSearchFocused = false
-                        }
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.appOnSurfaceVariant)
-                }
-            }
-            .padding(.horizontal, appTheme.spacing.small)
-            .padding(.vertical, appTheme.spacing.xxSmall)
-            .background(.appSurfaceVariant.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: appTheme.shapes.medium))
-        }
-        .frame(maxWidth: .infinity)
-        .transition(.scale.combined(with: .opacity))
     }
 
     private var continueWatchingPage: some View {
@@ -395,7 +310,7 @@ public struct MyShowsTab: View {
         } else if startWatchingState.isEmpty {
             EmptyStateView(
                 systemName: "play.rectangle.on.rectangle",
-                title: String(\.label_start_watching_empty)
+                title: String(.label_start_watching_empty)
             )
             .screenTag(StartWatchingTestTags.shared.EMPTY_STATE)
         } else {

@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
-import { RANGES } from './series.js';
-import { PAGES, visibleMenu, sizeModel, ciModel, overviewModel, visibleTiles, pageLink, formatMB, formatPercent, formatDuration } from './models.js';
+import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
+import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -9,8 +9,14 @@ const params = new URLSearchParams(location.search);
 const preview = params.get('preview') === '1';
 const pageKey = document.body.dataset.page;
 const state = {
-  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES[1],
+  range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '1w'),
   job: params.get('job'),
+  group: params.get('group'),
+  scenario: params.get('scenario'),
+  metric: params.get('metric'),
+  journey: params.get('journey'),
+  mode: params.get('mode'),
+  sort: { key: 'median', descending: true },
 };
 
 const storedTheme = localStorage.getItem('theme');
@@ -42,6 +48,14 @@ const svgIcon = (path) => {
   svg.append(p);
   return svg;
 };
+
+const NAV_ICONS = {
+  home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+  pulse: 'M3 12h4l3-8 4 16 3-8h4',
+  wrench: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
+};
+
+const CHEVRON = 'M6 9l6 6 6-6';
 
 const MOON = 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z';
 const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 100-10 5 5 0 000 10z';
@@ -76,61 +90,97 @@ const spark = (points) => {
 
 const formatDate = d3.utcFormat('%-d %b %Y');
 
-function lineChart({ rows, a, b, yLabel, yFormat, zero, label }) {
+const CHART_HEIGHT = 300;
+let chartObservers = [];
+
+const LINE = ['a', 'b', 'c'];
+
+function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
   if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
-  const width = 1000;
-  const height = 330;
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
-  const series = [a, b].filter(Boolean);
-  const plot = Plot.plot({
-    width,
-    height,
-    marginTop: margin.top,
-    marginBottom: margin.bottom,
-    marginLeft: margin.left,
-    marginRight: margin.right,
-    ariaLabel: label,
-    x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: 7, tickFormat: d3.utcFormat('%-d %b') },
-    y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
-    marks: [
-      ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: i ? 'line-b' : 'line-a' })),
-      data.length <= 60 ? Plot.dot(data, { x: 't', y: a.value, r: 3, className: 'dots-a' }) : null,
-    ].filter(Boolean),
-  });
-  const xs = plot.scale('x');
-  const ys = plot.scale('y');
-  const px = data.map((row) => xs.apply(row.t));
-  const nearest = d3.bisector((x) => x).center;
-  const svg = d3.select(plot);
-  const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', height - margin.bottom).style('display', 'none');
-  const dots = series.map((s, i) => svg.append('circle').attr('class', i ? 'dot-b' : 'dot-a').attr('r', 5).style('display', 'none'));
+  const series = lines ?? [a, b].filter(Boolean);
+  const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
+  const trends = series.flatMap((s) =>
+    s.field && data.some((r) => averaged(s, r))
+      ? [{ value: (r) => (averaged(s, r) ? s.value(averaged(s, r)) : null), format: (r) => (averaged(s, r) ? s.format(averaged(s, r)) : '–') }]
+      : [],
+  );
+  const present = (s, i) => i >= 0 && i < data.length && s.value(data[i]) !== null;
+  const marked = (s) => (data.length <= 60 ? data : data.filter((_, i) => present(s, i) && !present(s, i - 1) && !present(s, i + 1)));
   const tip = h('div', { class: 'tip', role: 'status', hidden: '' });
-  const box = h('div', { class: 'chart-box' }, plot, tip);
-  svg.on('pointermove', (event) => {
-    const [x] = d3.pointer(event, plot);
-    const i = nearest(px, x);
-    const row = data[i];
-    guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
-    series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
-    tip.replaceChildren(
-      h('div', { class: 'when' }, formatDate(row.t)),
-      ...series.map((s) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, s.label), h('span', { class: 'num' }, s.format(row)))),
-      ...(row.extra ?? []).map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'soft' }, k), h('span', { class: `num ${cls ?? ''}` }, v))),
-    );
-    tip.hidden = false;
-    tip.style.left = `${(px[i] / width) * 100}%`;
-    tip.style.transform = px[i] > 680 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)';
+  const box = h('div', { class: 'chart-box', style: `min-height:${CHART_HEIGHT}px` }, tip);
+  let drawnWidth = 0;
+
+  const draw = (width) => {
+    const plot = Plot.plot({
+      width,
+      height: CHART_HEIGHT,
+      marginTop: margin.top,
+      marginBottom: margin.bottom,
+      marginLeft: margin.left,
+      marginRight: margin.right,
+      ariaLabel: label,
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
+      y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
+      marks: [
+        ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
+        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
+        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
+      ],
+    });
+    const xs = plot.scale('x');
+    const ys = plot.scale('y');
+    const px = data.map((row) => xs.apply(row.t));
+    const nearest = d3.bisector((x) => x).center;
+    const svg = d3.select(plot);
+    const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', CHART_HEIGHT - margin.bottom).style('display', 'none');
+    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${LINE[i]}`).attr('r', 5).style('display', 'none'));
+    svg.on('pointermove', (event) => {
+      const [x] = d3.pointer(event, plot);
+      const i = nearest(px, x);
+      const row = data[i];
+      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+      series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
+      const kv = (swatch, k, v, cls = '') =>
+        h('div', { class: 'kv' }, h('span', {}, ...(swatch ? [h('span', { class: `swatch ${swatch}`, 'aria-hidden': 'true' })] : []), k), h('span', { class: `num ${cls}` }, v));
+      const group = (items) => (items.length ? [h('div', { class: 'group' }, ...items)] : []);
+      tip.replaceChildren(
+        h('div', { class: 'when' }, formatDate(row.t)),
+        ...group(series.map((s, k) => kv(LINE[k], s.label, s.format(row)))),
+        ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day average`, t.format(row)))),
+        ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
+        ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
+      );
+      tip.hidden = false;
+      tip.style.left = `${tipLeft(px[i], tip.offsetWidth, width)}px`;
+    });
+    svg.on('pointerleave', () => {
+      guide.style('display', 'none');
+      dots.forEach((dot) => dot.style('display', 'none'));
+      tip.hidden = true;
+    });
+    box.querySelector('svg')?.remove();
+    box.prepend(plot);
+  };
+
+  const observer = new ResizeObserver(([entry]) => {
+    const width = Math.floor(entry.contentRect.width);
+    if (width > 0 && width !== drawnWidth) {
+      drawnWidth = width;
+      draw(width);
+    }
   });
-  svg.on('pointerleave', () => {
-    guide.style('display', 'none');
-    dots.forEach((dot) => dot.style('display', 'none'));
-    tip.hidden = true;
-  });
+  observer.observe(box);
+  chartObservers.push(observer);
+
   const legend = h(
     'div',
     { class: 'legend' },
-    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${i ? 'b' : 'a'}`, 'aria-hidden': 'true' }), s.label)),
+    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    trends.length
+      ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
+      : null,
   );
   return h('div', {}, box, legend);
 }
@@ -160,7 +210,7 @@ const heading = (title, subtitle) =>
             'aria-pressed': String(r === state.range),
             onclick: () => {
               state.range = r;
-              history.replaceState(null, '', query({ job: state.job }));
+              history.replaceState(null, '', query({ job: state.job, group: state.group, scenario: state.scenario, metric: state.metric, journey: state.journey, mode: state.mode }));
               render();
             },
           },
@@ -197,7 +247,7 @@ function overviewPage(files) {
     h(
       'section',
       { class: 'card panel flush', style: 'margin-top:28px' },
-      h('div', { class: 'panel-head' }, h('h2', {}, `Worse by 5% or more in ${state.range.label}`)),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Risk lanes')),
       model.attention.length
         ? model.attention.map((row) =>
             h(
@@ -209,28 +259,64 @@ function overviewPage(files) {
               h('span', { class: 'muted', 'aria-hidden': 'true' }, '›'),
             ),
           )
-        : h('div', { class: 'empty' }, 'Nothing got worse by 5% or more.'),
+        : h('div', { class: 'empty' }, 'No risk lanes.'),
+    ),
+    h(
+      'section',
+      { class: 'card panel flush', style: 'margin-top:28px' },
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Scheduled runs')),
+      model.scheduled.length
+        ? model.scheduled.map((row) =>
+            h(
+              row.url ? 'a' : 'div',
+              { class: 'row cols-scheduled', ...(row.url ? { href: row.url } : {}) },
+              h('span', { style: 'font-weight:500' }, row.name),
+              h('span', { class: 'num r muted' }, row.date ? formatDate(new Date(row.date)) : 'Never ran'),
+              h('span', { class: `r ${row.tone}`, style: 'font-weight:500' }, row.label),
+              h('span', { class: 'muted', 'aria-hidden': 'true' }, row.url ? '›' : ''),
+            ),
+          )
+        : h('div', { class: 'empty' }, 'No scheduled workflows.'),
     ),
   ];
 }
 
-function sizePage(files) {
+function androidSizePage(files) {
   const model = sizeModel(files.size, state.range.days);
-  const rows = model.chart.map((row) => ({
-    ...row,
-    extra: [['Commit', row.commit.slice(0, 7)]],
-  }));
   return [
-    heading(PAGES.size.title, PAGES.size.subtitle),
+    heading(PAGES.androidSize.title, PAGES.androidSize.subtitle),
+    h('div', { class: 'tiles' }, visibleTiles(model.android.tiles, preview).map(tileCard)),
+    h(
+      'section',
+      { class: 'card panel chart' },
+      h('h2', {}, 'Android app size'),
+      h('div', { class: 'muted' }, 'Release APK after each push to main'),
+      lineChart({
+        rows: model.android.chart,
+        a: { label: 'Download size', value: (r) => r.download / 1e6, format: (r) => formatMB(r.download) },
+        b: { label: 'APK size', value: (r) => (r.apk === null ? null : r.apk / 1e6), format: (r) => (r.apk === null ? '–' : formatMB(r.apk)) },
+        yLabel: 'Size (MB)',
+        yFormat: (v) => v.toFixed(1),
+        label: 'Android app size over time',
+      }),
+    ),
+  ];
+}
+
+function iosSizePage(files) {
+  const model = sizeModel(files.size, state.range.days);
+  const rows = model.chart;
+  return [
+    heading(PAGES.iosSize.title, PAGES.iosSize.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     h(
       'section',
       { class: 'card panel chart' },
       h('h2', {}, 'iOS framework size'),
-      h('div', { class: 'muted' }, 'Size of the framework binary and of its __text section, by day.'),
+      h('div', { class: 'muted' }, 'Binary and __text section, by day'),
       lineChart({
         rows,
-        a: { label: 'Framework binary', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
+        a: { label: 'Framework binary', field: 'total', value: (r) => r.total / 1e6, format: (r) => formatMB(r.total) },
         b: { label: '__text section', value: (r) => (r.text === null ? null : r.text / 1e6), format: (r) => (r.text === null ? '–' : formatMB(r.text)) },
         yLabel: 'Size (MB)',
         yFormat: (v) => v.toFixed(1),
@@ -240,14 +326,14 @@ function sizePage(files) {
     h(
       'section',
       { class: 'card panel flush' },
-      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes of each module in the framework, from the symbol table.')),
+      h('div', { class: 'panel-head' }, h('h2', {}, 'By module'), h('div', { class: 'muted' }, 'Objective-C bridge bytes per module')),
       h(
         'div',
         { class: 'scroll' },
         h(
           'div',
           { class: 'table' },
-          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share of bridge bytes'), h('span', { class: 'r' }, 'Change'), h('span', {}, `Trend, ${state.range.label}`)),
+          h('div', { class: 'row head-row cols-size' }, h('span', {}, 'Module'), h('span', { class: 'r' }, 'Bridge bytes'), h('span', { class: 'r' }, 'Share'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
           model.modules.map((m) =>
             h(
               'div',
@@ -263,59 +349,103 @@ function sizePage(files) {
       ),
       model.modules.length ? null : h('div', { class: 'empty' }, 'No module sizes in this range.'),
     ),
-    preview
-      ? h('section', { class: 'card panel', id: 'android' }, h('h2', {}, 'Android download and install size'), h('div', { class: 'muted' }, 'No data yet. This card shows once a workflow records the APK and AAB sizes.'))
-      : null,
   ];
 }
 
-function ciPage(files) {
-  const model = ciModel(files.ci, state.range.days, state.job);
+const JOB_COLUMNS = [
+  { key: 'name', label: 'Job' },
+  { key: 'median', label: 'Median' },
+  { key: 'p90', label: 'P90' },
+  { key: 'successRate', label: 'Success' },
+  { key: 'reruns', label: 'Reruns' },
+];
+
+function sortHeader(column) {
+  const active = state.sort.key === column.key;
+  const sort = active ? (state.sort.descending ? 'descending' : 'ascending') : 'none';
+  return h(
+    'span',
+    { class: column.key === 'name' ? '' : 'r', role: 'columnheader', 'aria-sort': sort },
+    h(
+      'button',
+      {
+        class: 'sort',
+        onclick: () => {
+          state.sort = active ? { key: column.key, descending: !state.sort.descending } : { key: column.key, descending: column.key !== 'name' };
+          render();
+        },
+      },
+      column.label,
+      h('span', { class: active ? 'arrow' : 'arrow idle', 'aria-hidden': 'true' }, active && !state.sort.descending ? '▲' : '▼'),
+    ),
+  );
+}
+
+const ciPage = (files) => jobsPage(PAGES.ci, ciModel(files.ci, state.range.days, state.job), 'No CI job times yet.', 'Latest run on main');
+const releasesPage = (files) =>
+  jobsPage(PAGES.releases, ciModel(files.releases, state.range.days, state.job, { allJobs: true }), 'No release runs in this range.', 'Jobs that ran in range');
+const nightlyPage = (files) =>
+  jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
+const bazelPage = (files) =>
+  jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.bazel, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range');
+
+function jobsPage(page, model, emptyText, tableNote) {
   const selected = model.rows.find((row) => row.name === model.selected);
   const rows = selected
     ? selected.daily.map((d) => ({
         date: d.date,
         median: d.median,
         p90: d.p90,
+        rolling: d.rolling,
         extra: [
           ['Runs', String(d.runs)],
-          ['Failed', String(d.failed), d.failed ? 'worse' : ''],
+          ['Successful, timed', String(d.passed)],
+          ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
         ],
+        note: d.carriedFrom
+          ? `No runs on this day: shows the runs of ${formatDate(new Date(d.carriedFrom))}.`
+          : d.lowSample
+            ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`
+            : null,
       }))
     : [];
   return [
-    heading(PAGES.ci.title, PAGES.ci.subtitle),
+    heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
-      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No CI job times yet. The build reads them from the GitHub Actions API with a token.')
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, emptyText)
       : [
           h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, `${model.selected}: time to finish`),
-            h('div', { class: 'muted' }, "Median and P90 of the job's run time on main, by day. Select a job in the table to chart it."),
+            h('h2', {}, model.selected),
+            h(
+              'div',
+              { class: 'muted' },
+              'Successful runs, by day',
+            ),
             lineChart({
               rows,
-              a: { label: 'Median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
+              a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
               b: { label: 'P90', value: (r) => (r.p90 === null ? null : r.p90 / 60), format: (r) => formatDuration(r.p90) },
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
               zero: true,
-              label: `${model.selected}: time to finish over time`,
+              label: `${model.selected} run time over time`,
             }),
           ),
           h(
             'section',
             { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, `${state.range.label} on main, jobs of the latest run. Select a row to chart the job.`)),
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, tableNote)),
             h(
               'div',
               { class: 'scroll' },
               h(
                 'div',
                 { class: 'table', style: 'min-width:760px' },
-                h('div', { class: 'row head-row cols-ci' }, ...['Job', 'Median', 'P90', 'Wait', 'Success', 'Reruns'].map((c, i) => h('span', { class: i ? 'r' : '' }, c)), h('span', {}, `Median, ${state.range.label}`)),
-                model.rows.map((row) =>
+                h('div', { class: 'row head-row cols-ci' }, ...JOB_COLUMNS.map(sortHeader), h('span', {}, 'Trend')),
+                sortJobs(model.rows, state.sort.key, state.sort.descending).map((row) =>
                   h(
                     'button',
                     {
@@ -330,7 +460,6 @@ function ciPage(files) {
                     h('span', { class: 'num job-name' }, row.name),
                     h('span', { class: 'num r' }, formatDuration(row.median)),
                     h('span', { class: 'num r muted' }, formatDuration(row.p90)),
-                    h('span', { class: 'num r muted' }, formatDuration(row.wait)),
                     h('span', { class: `num r ${row.successRate !== null && row.successRate < 95 ? 'worse' : ''}` }, row.successRate === null ? '–' : `${row.successRate.toFixed(1)}%`),
                     h('span', { class: 'num r' }, String(row.reruns)),
                     spark(row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median }))),
@@ -343,7 +472,321 @@ function ciPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, size: sizePage, ci: ciPage };
+const jobPairChart = (pair) =>
+  h(
+    'section',
+    { class: 'card panel chart' },
+    h('h2', {}, pair.title),
+    h('div', { class: 'muted' }, `Daily median of ${pair.runs} on main. ${pair.note}.`),
+    h('div', { class: 'muted' }, `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}`),
+    lineChart({
+      rows: pair.chart,
+      a: { label: pair.gradle, value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
+      b: { label: pair.bazel, value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
+      yLabel: 'Run time (min)',
+      yFormat: (v) => v.toFixed(1),
+      zero: true,
+      label: `${pair.title}: ${pair.gradle} and ${pair.bazel} job time over time`,
+    }),
+  );
+
+function buildTimesPage(files) {
+  const model = buildTimesModel(files['build-times'], state.range.days, state.group, state.scenario);
+  const selected = model.selected;
+  return [
+    heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
+    jobPairsModel(files, state.range.days).map(jobPairChart),
+    h(
+      'div',
+      { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },
+      model.groups.map((g) =>
+        h(
+          'button',
+          {
+            class: 'seg',
+            'aria-pressed': String(g.selected),
+            onclick: () => {
+              state.group = g.id;
+              state.scenario = null;
+              history.replaceState(null, '', query({ group: g.id }));
+              render();
+            },
+          },
+          g.label,
+        ),
+      ),
+    ),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    model.empty
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No build times for this group yet.')
+      : [
+          h(
+            'section',
+            { class: 'card panel chart' },
+            h('h2', {}, selected.label),
+            h('div', { class: 'muted' }, 'Median and P90, by run'),
+            lineChart({
+              rows: selected.chart,
+              a: { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatBuildTime(r.median) },
+              b: { label: 'P90', value: (r) => r.p90, format: (r) => formatBuildTime(r.p90) },
+              yLabel: 'Build time (s)',
+              yFormat: (v) => v.toFixed(0),
+              zero: true,
+              label: `${selected.label} build time over time`,
+            }),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Scenarios'), h('div', { class: 'muted' }, 'Latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table', style: 'min-width:640px' },
+                h('div', { class: 'row head-row cols-builds' }, h('span', {}, 'Scenario'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
+                model.rows.map((row) =>
+                  h(
+                    'button',
+                    {
+                      class: 'row cols-builds',
+                      'aria-pressed': String(row.id === selected.id),
+                      onclick: () => {
+                        state.scenario = row.id;
+                        history.replaceState(null, '', query({ group: model.group, scenario: row.id }));
+                        render();
+                      },
+                    },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatBuildTime(row.median)),
+                    h('span', { class: 'num r muted' }, formatBuildTime(row.p90)),
+                    h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–'),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+  ];
+}
+
+const medianLines = [
+  { label: 'Median', field: 'median', value: (r) => r.median, format: (r) => formatMs(r.median) },
+  { label: 'P90', value: (r) => r.p90, format: (r) => formatMs(r.p90) },
+];
+
+const changeCell = (row) => h('span', { class: `num r ${row.tone}`, style: 'font-weight:500' }, row.points.length > 1 ? formatPercent(row.change) : '–');
+
+function benchmarksPage(files) {
+  const model = benchmarksModel(files.benchmarks, state.range.days, state.mode);
+  const chartRows = model.chart;
+  return [
+    heading(PAGES.benchmarks.title, PAGES.benchmarks.subtitle),
+    h(
+      'div',
+      { class: 'tiles' },
+      visibleTiles(model.tiles, preview).map((t) => (t.href ? h('a', { class: 'tile-link', href: link(t.href) }, tileCard(t)) : tileCard(t))),
+    ),
+    model.empty
+      ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No benchmark results yet. The nightly run adds the first ones.')
+      : [
+          h(
+            'div',
+            { class: 'range tabs', role: 'group', 'aria-label': 'Startup mode' },
+            model.tabs.map((t) =>
+              h(
+                'button',
+                {
+                  class: 'seg',
+                  'aria-pressed': String(t.selected),
+                  onclick: () => {
+                    state.mode = t.id === 'all' ? null : t.id;
+                    history.replaceState(null, '', query({ mode: state.mode }));
+                    render();
+                  },
+                },
+                t.label,
+              ),
+            ),
+          ),
+          h(
+            'section',
+            { class: 'card panel chart' },
+            h('h2', {}, model.modeLabel ?? 'Startup'),
+            h('div', { class: 'muted' }, model.modeLabel ? 'Median and P90, by run' : 'Median, by run'),
+            !model.chart.length
+              ? h('div', { class: 'muted', style: 'margin-top:16px' }, 'No runs in this range.')
+              : model.modeLabel
+                ? lineChart({
+                    rows: chartRows,
+                    lines: medianLines,
+                    yLabel: 'Time to initial display (ms)',
+                    yFormat: (v) => v.toFixed(0),
+                    zero: true,
+                    label: `${model.modeLabel} over time`,
+                  })
+                : lineChart({
+                    rows: chartRows,
+                    lines: [
+                      { label: 'Cold start', value: (r) => r.cold, format: (r) => formatMs(r.cold) },
+                      { label: 'Warm start', value: (r) => r.warm, format: (r) => formatMs(r.warm) },
+                      { label: 'Hot start', value: (r) => r.hot, format: (r) => formatMs(r.hot) },
+                    ],
+                    yLabel: 'Time to initial display (ms)',
+                    yFormat: (v) => v.toFixed(0),
+                    zero: true,
+                    label: 'Cold, warm and hot start over time',
+                  }),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Startup'), h('div', { class: 'muted' }, 'Latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table' },
+                h('div', { class: 'row head-row cols-builds' }, h('span', {}, 'Start'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change'), h('span', {}, 'Trend')),
+                model.startup.map((row) =>
+                  h(
+                    'a',
+                    { class: 'row cols-builds', href: link(row.href) },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatMs(row.median)),
+                    h('span', { class: 'num r muted' }, formatMs(row.p90)),
+                    changeCell(row),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          h(
+            'section',
+            { class: 'card panel flush' },
+            h('div', { class: 'panel-head' }, h('h2', {}, 'Journeys'), h('div', { class: 'muted' }, 'Latest run')),
+            h(
+              'div',
+              { class: 'scroll' },
+              h(
+                'div',
+                { class: 'table', style: 'min-width:720px' },
+                h(
+                  'div',
+                  { class: 'row head-row cols-journeys' },
+                  h('span', {}, 'Journey'),
+                  h('span', { class: 'r' }, 'Frame median'),
+                  h('span', { class: 'r' }, 'Frame P90'),
+                  h('span', { class: 'r' }, 'Overrun P90'),
+                  h('span', { class: 'r' }, 'Change'),
+                  h('span', {}, 'Trend'),
+                ),
+                model.journeys.map((row) =>
+                  h(
+                    'a',
+                    { class: 'row cols-journeys', href: link(row.href) },
+                    h('span', {}, row.label),
+                    h('span', { class: 'num r' }, formatMs(row.median)),
+                    h('span', { class: 'num r muted' }, formatMs(row.p90)),
+                    h('span', { class: 'num r muted' }, formatMs(row.overrunP90)),
+                    changeCell(row),
+                    spark(row.points),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+  ];
+}
+
+function metricPage(files) {
+  const model = metricModel(files.benchmarks, state.range.days, state.metric, state.journey);
+  const select = (metric, journey) => {
+    state.metric = metric;
+    state.journey = journey;
+    history.replaceState(null, '', query({ metric, journey }));
+    render();
+  };
+  return [
+    h('a', { class: 'back', href: link('benchmarks.html') }, '‹ Benchmarks'),
+    heading(model.metric.label, model.metric.description),
+    h(
+      'div',
+      { class: 'metric-layout' },
+      h(
+        'nav',
+        { class: 'card panel metric-menu', 'aria-label': 'Metrics' },
+        model.menu.map((group) => [
+          h('div', { class: 'nav-heading' }, group.category),
+          group.items.map((item) =>
+            h('button', { class: 'row', 'aria-pressed': String(item.selected), onclick: () => select(item.id, null) }, item.label),
+          ),
+        ]),
+      ),
+      h(
+        'div',
+        {},
+        model.journeys.length
+          ? h(
+              'div',
+              { class: 'range tabs', role: 'group', 'aria-label': 'Journey' },
+              model.journeys.map((j) => h('button', { class: 'seg', 'aria-pressed': String(j.selected), onclick: () => select(model.metric.id, j.id) }, j.label)),
+            )
+          : null,
+        model.empty
+          ? h('div', { class: 'card empty', style: 'margin-top:24px' }, model.journey ? 'No runs in this range.' : 'No data for this metric yet.')
+          : [
+              h(
+                'section',
+                { class: 'card panel chart' },
+                h('h2', {}, model.journey.label),
+                h('div', { class: 'muted' }, 'Median and P90, by run'),
+                lineChart({
+                  rows: model.chart,
+                  lines: medianLines,
+                  yLabel: `${model.metric.label} (ms)`,
+                  yFormat: (v) => v.toFixed(0),
+                  zero: true,
+                  label: `${model.metric.label} of ${model.journey.label} over time`,
+                }),
+              ),
+              h(
+                'section',
+                { class: 'card panel flush' },
+                h('div', { class: 'panel-head' }, h('h2', {}, 'Runs'), h('div', { class: 'muted' }, 'Newest first')),
+                h(
+                  'div',
+                  { class: 'scroll' },
+                  h(
+                    'div',
+                    { class: 'table' },
+                    h('div', { class: 'row head-row cols-runs' }, h('span', {}, 'Date'), h('span', {}, 'Commit'), h('span', { class: 'r' }, 'Median'), h('span', { class: 'r' }, 'P90'), h('span', { class: 'r' }, 'Change')),
+                    model.runs.map((run) =>
+                      h(
+                        'div',
+                        { class: 'row cols-runs' },
+                        h('span', {}, formatDate(new Date(run.date))),
+                        h('a', { class: 'num', href: `https://github.com/thomaskioko/tv-maniac/commit/${run.commit}` }, run.commit.slice(0, 7)),
+                        h('span', { class: 'num r' }, formatMs(run.median)),
+                        h('span', { class: 'num r muted' }, formatMs(run.p90)),
+                        h('span', { class: `num r ${run.change === null ? 'flat' : run.change > 0.05 ? 'worse' : run.change < -0.05 ? 'better' : 'flat'}` }, run.change === null ? '–' : formatPercent(run.change)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+      ),
+    ),
+  ];
+}
+
+const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: releasesPage, nightly: nightlyPage, bazel: bazelPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 
@@ -366,25 +809,52 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 paintThemeButton();
 
 function shell(content) {
-  const items = visibleMenu(preview).map((item) =>
-    item.section
-      ? h('div', { class: 'nav-heading' }, item.section)
-      : item.linked
-        ? h('a', { href: link(item.href), class: item.child ? 'child' : '', ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.label)
-        : h('span', { class: `nav-label${item.child ? ' child' : ''}` }, item.label),
+  const entry = (item) =>
+    h('a', { href: link(item.href), ...(item.page === pageKey ? { 'aria-current': 'page' } : {}) }, item.icon ? svgIcon(NAV_ICONS[item.icon]) : null, item.label);
+  const chevron = () => {
+    const icon = svgIcon(CHEVRON);
+    icon.setAttribute('class', 'chevron');
+    return icon;
+  };
+  const opened = (open) => (open ? { open: '' } : {});
+  const block = (item) =>
+    item.children.length
+      ? h(
+          'details',
+          { class: `nav-drop${item.open ? ' current' : ''}`, ...opened(item.open) },
+          h('summary', {}, h('span', { class: 'label' }, item.label), chevron()),
+          h('div', { class: 'nav-card' }, item.children.map(entry)),
+        )
+      : entry(item);
+  const items = navGroups(pageKey).map((group) =>
+    group.section
+      ? h(
+          'details',
+          { class: `nav-section${group.active ? ' active' : ''}`, ...opened(group.open) },
+          h('summary', { class: 'nav-section-head' }, svgIcon(NAV_ICONS[group.icon]), h('span', { class: 'label' }, group.section), chevron()),
+          h('div', { class: 'nav-section-body' }, group.items.map(block)),
+        )
+      : group.items.map(block),
   );
   return h(
     'div',
     {},
-    h('div', { class: 'topbar' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, 'TM'), h('div', { class: 'brand' }, 'TvManiac'), h('div', { class: 'muted' }, 'Metrics'), h('div', { class: 'spacer' }), themeButton),
+    h('div', { class: 'topbar' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, 'TM'), h('div', { class: 'brand' }, 'TvManiac', h('span', { class: 'muted' }, 'Metrics')), h('div', { class: 'spacer' }), themeButton),
     h('div', { class: 'layout' }, h('nav', { class: 'nav', 'aria-label': 'Sections' }, items), h('main', {}, content)),
   );
 }
 
 let files = {};
 
+const menuGroups = () => [...document.querySelectorAll('.nav details')];
+const groupLabel = (group) => group.querySelector('summary').textContent;
+
 function render() {
+  chartObservers.forEach((observer) => observer.disconnect());
+  chartObservers = [];
+  const before = menuGroups();
   document.getElementById('app').replaceChildren(shell(PAGE_VIEWS[pageKey](files)));
+  keepOpen(before, menuGroups(), groupLabel);
 }
 
 async function load() {

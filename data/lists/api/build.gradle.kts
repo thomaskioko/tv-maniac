@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 kotlin {
@@ -7,7 +7,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.androidx.paging.common)
-                api(libs.coroutines.core)
                 api(projects.data.accountManager.api)
             }
         }

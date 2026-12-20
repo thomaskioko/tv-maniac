@@ -33,7 +33,37 @@ Homebrew is the one macOS prerequisite the script offers to install if missing. 
 
 ## Credentials
 
-`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name in CI. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value except `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`, which can stay blank.
+`local.properties` is gitignored. The build reads these keys from it, or from environment variables of the same name. A key left at its `your_...` placeholder builds but fails at runtime (for example, a TMDB 401), so fill in every value except `SENTRY_DSN_ANDROID` and `SENTRY_DSN_IOS`, which can stay blank.
+
+CI reads the keys from one repository secret, `APP_PROPERTIES`, which holds the key lines of `local.properties`. The `setup-gradle` action writes them to `local.properties` and masks each value in the logs. To add a key, add it to `core/appconfig/implementation/build.gradle.kts` and to `local.properties.template`, then update the secret with the key lines of a filled-in `local.properties`:
+
+```bash
+keys=$(grep -oE '^[A-Z_]+=' local.properties.template | paste -sd'|' -)
+grep -E "^($keys)" local.properties | gh secret set APP_PROPERTIES
+```
+
+The command takes the key names from `local.properties.template`, so it needs no change for a new key.
+
+To set the secret by hand instead, open **Settings > Secrets and variables > Actions** in the repository, and add or edit `APP_PROPERTIES`. Its value has one key on each line, with the names of `local.properties.template`:
+
+```properties
+TMDB_ACCESS_TOKEN=eyJhbGciOiJIUzI1NiJ9.example
+TRAKT_CLIENT_ID=0123456789abcdef
+TRAKT_CLIENT_SECRET=fedcba9876543210
+TRAKT_REDIRECT_URI=tvmaniac://auth/trakt
+SIMKL_CLIENT_ID=0123456789abcdef
+SIMKL_CLIENT_SECRET=fedcba9876543210
+SIMKL_REDIRECT_URI=tvmaniac://auth/simkl
+SENTRY_DSN_ANDROID=
+SENTRY_DSN_IOS=
+```
+
+- Write each line as `KEY=value`, with no space around `=`.
+- Do not put quotes around a value, and do not start a line with `export`.
+- Keep a key with no value as `KEY=`. The build needs every key of the template.
+- Blank lines and lines that start with `#` are skipped.
+
+`scripts/ci/write-local-properties.sh` stops the job at a line that breaks these rules, and names the line number.
 
 ### TMDB
 [Create a TMDB app](https://www.themoviedb.org/settings/api), then copy its API Read Access Token (not the API Key) into `TMDB_ACCESS_TOKEN`. The app sends it in the `Authorization: Bearer` header.

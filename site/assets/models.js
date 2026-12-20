@@ -4,52 +4,124 @@ import {
   tone,
   worseBy,
   sumMetrics,
+  runChanges,
+  rollingAverage,
   latestRunJobs,
   jobStats,
   dailyStats,
 } from './series.js';
 
+export const ROLLING_DAYS = 28;
+const runKey = (p) => `${p.date}|${p.commit ?? ''}`;
+const rollingByKey = (points) => new Map(rollingAverage(points, ROLLING_DAYS).map((p) => [runKey(p), p.value]));
+
 export const PAGES = {
   overview: {
     file: 'index.html',
     title: 'Overview',
-    subtitle: 'The latest value of each headline number, against the start of the selected range.',
-    files: ['overview.json', 'size.json', 'ci.json'],
+    subtitle: 'Latest value and change in range',
+    files: ['overview.json', 'size.json', 'ci.json', 'scheduled-runs.json'],
   },
-  size: {
-    file: 'size.html',
-    title: 'App size',
-    subtitle: 'iOS framework, release build for arm64 · ios-binary-size.yml, daily',
+  androidSize: {
+    file: 'android-size.html',
+    title: 'Android size',
+    subtitle: 'Release APK and AAB after each push to main',
+    files: ['size.json'],
+  },
+  iosSize: {
+    file: 'ios-size.html',
+    title: 'iOS size',
+    subtitle: 'Release framework, by day',
     files: ['size.json'],
   },
   ci: {
     file: 'ci.html',
     title: 'CI',
-    subtitle: 'Jobs of ci.yml on main · GitHub Actions API, read on each build',
+    subtitle: 'ci.yml jobs on main',
     files: ['ci.json'],
+  },
+  releases: {
+    file: 'releases.html',
+    title: 'Release jobs',
+    subtitle: 'Release and weekly dev build jobs',
+    files: ['releases.json'],
+  },
+  nightly: {
+    file: 'nightly.html',
+    title: 'Nightly jobs',
+    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml and ios-binary-size.yml',
+    files: ['nightly.json'],
+  },
+  bazel: {
+    file: 'bazel.html',
+    title: 'Bazel jobs',
+    subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml, and of the old bazel.yml',
+    files: ['bazel.json', 'ci.json', 'nightly.json'],
+  },
+  buildTimes: {
+    file: 'build-times.html',
+    title: 'Build times',
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
+    files: ['build-times.json', 'ci.json', 'bazel.json', 'nightly.json'],
+  },
+  benchmarks: {
+    file: 'benchmarks.html',
+    title: 'Benchmarks',
+    subtitle: 'Nightly Macrobenchmark',
+    files: ['benchmarks.json'],
+  },
+  metric: {
+    file: 'metric.html',
+    title: 'Android metrics',
+    subtitle: 'One metric, run by run',
+    files: ['benchmarks.json'],
   },
 };
 
 const MENU = [
-  { label: 'Overview', href: 'index.html', page: 'overview' },
-  { section: 'Quality' },
-  { label: 'Benchmarks', href: 'benchmarks.html', preview: true },
-  { label: 'Metric details', href: 'metric-details.html', preview: true, child: true },
-  { label: 'Play vitals', href: 'play-vitals.html', preview: true },
-  { label: 'Loading', href: 'play-vitals.html#loading', preview: true, child: true },
-  { label: 'Rendering', href: 'play-vitals.html#rendering', preview: true, child: true },
-  { label: 'Memory and battery', href: 'play-vitals.html#memory', preview: true, child: true },
-  { label: 'Stability', href: 'stability.html', preview: true },
-  { label: 'App size', href: 'size.html', page: 'size' },
-  { label: 'Android', href: 'size.html#android', preview: true, child: true },
-  { section: 'Engineering' },
+  { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
+  { section: 'App performance', icon: 'pulse' },
+  {
+    label: 'Benchmarks',
+    children: [
+      { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
+      { label: 'Android metrics', href: 'metric.html', page: 'metric' },
+    ],
+  },
+  {
+    label: 'App size',
+    children: [
+      { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
+      { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
+    ],
+  },
+  { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
-  { label: 'Build times', href: 'build-times.html', preview: true },
+  { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
+  { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
+  { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
+  { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
-const hasPage = (item) => Object.values(PAGES).some((page) => page.file === item.href?.split('#')[0]);
+export const keepOpen = (before, after, labelOf) => {
+  const opened = new Map(before.map((group) => [labelOf(group), group.open]));
+  for (const group of after) if (opened.has(labelOf(group))) group.open = opened.get(labelOf(group));
+};
 
-export const visibleMenu = (preview) => MENU.filter((item) => preview || !item.preview).map((item) => ({ ...item, linked: hasPage(item) }));
+export const menuLinks = () => MENU.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => item.href).map((item) => item.href);
+
+export const navGroups = (page) =>
+  MENU
+    .reduce(
+      (groups, item) => {
+        if (item.section) return [...groups, { section: item.section, icon: item.icon, open: true, items: [] }];
+        const children = item.children ?? [];
+        groups.at(-1).items.push({ ...item, children, open: children.some((c) => c.page === page) });
+        return groups;
+      },
+      [{ section: null, icon: null, items: [] }],
+    )
+    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.open) }));
 
 export function pageLink(href, { preview, range }) {
   const [target, hash] = href.split('#');
@@ -66,12 +138,21 @@ export const visibleTiles = (tiles, preview) => tiles.filter((t) => preview || !
 const MB = 1e6;
 const FRAMEWORK = 'size/ios-framework.json';
 const MODULES = 'size/ios-modules.json';
+const ANDROID = 'size/android.json';
+const R8 = 'performance/r8.json';
 
 export const formatMB = (bytes) => `${(bytes / MB).toFixed(2)} MB`;
+export const formatScore = (value) => `${value.toFixed(1)}%`;
 export const formatInt = (value) => Math.round(value).toLocaleString('en');
 export const formatPercent = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`;
 export const formatDuration = (seconds) =>
   seconds === null || seconds === undefined ? '–' : seconds >= 60 ? `${(seconds / 60).toFixed(1)} min` : `${Math.round(seconds)} s`;
+
+export const formatMs = (ms) =>
+  ms === null || ms === undefined ? '–' : Math.abs(ms) >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(Math.abs(ms) < 10 ? 1 : 0)} ms`;
+
+export const formatBuildTime = (seconds) =>
+  seconds === null || seconds === undefined ? '–' : seconds < 10 ? `${seconds.toFixed(1)} s` : formatDuration(seconds);
 
 const tile = (label, points, format, { lowerIsBetter = true, href } = {}) => {
   const change = changePercent(points);
@@ -98,11 +179,13 @@ export function sizeModel(size, days) {
   const text = metricPoints(framework, 'section/__text', days, until);
   const bridges = metricPoints(framework, 'bridge/symbols', days, until);
   const textByKey = new Map(text.map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const totalRolling = rollingByKey(sumMetrics(framework, 'section/'));
   const chart = total.map((p) => ({
     date: p.date,
     commit: p.commit,
     total: p.value,
     text: textByKey.get(`${p.date}|${p.commit}`) ?? null,
+    rolling: { total: totalRolling.get(runKey(p)) ?? null },
   }));
 
   const rows = Object.keys(modules)
@@ -130,15 +213,30 @@ export function sizeModel(size, days) {
       ? { label: 'Largest module, bridge bytes', value: largest.name, change: largest.change, changeText: formatMB(largest.value), tone: 'flat', points: [], compact: true, empty: false }
       : { label: 'Largest module, bridge bytes', value: '–', change: 0, changeText: '–', tone: 'flat', points: [], empty: true },
   ];
-  return { chart, tiles, modules: ranked };
+  const android = size.series[ANDROID] ?? {};
+  const r8 = size.series[R8] ?? {};
+  const download = metricPoints(android, 'download', days, until);
+  const apk = metricPoints(android, 'apk', days, until);
+  const apkByKey = new Map(apk.map((p) => [runKey(p), p.value]));
+  const androidTiles = [
+    tile('Download size', download, formatMB),
+    tile('APK size', apk, formatMB),
+    tile('AAB size', metricPoints(android, 'aab', days, until), formatMB),
+    tile('First DEX file', metricPoints(r8, 'classes.dex', days, until), formatMB),
+    tile('R8 class optimization', metricPoints(r8, 'classes/optimization', days, until), formatScore, { lowerIsBetter: false }),
+  ];
+  const androidChart = download.map((p) => ({ date: p.date, commit: p.commit, download: p.value, apk: apkByKey.get(runKey(p)) ?? null }));
+  return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
-export function ciModel(ci, days, selectedName) {
+export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
-  const rows = latestRunJobs(ci)
+  const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
+  const rows = jobs
     .map((job) => {
       const attempts = cutRange(job.attempts, days, until);
-      const daily = dailyStats(attempts);
+      const rolling = rollingByKey(dailyStats(job.attempts).map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
+      const daily = dailyStats(attempts).map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
       return { name: job.name, attempts, daily, ...jobStats(attempts) };
     })
     .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
@@ -162,12 +260,212 @@ export function ciModel(ci, days, selectedName) {
       points: [],
       empty: successRate === null,
     },
-    { label: 'Runs on main', value: String(runCount), change: 0, changeText: 'in the selected range', tone: 'flat', points: [], empty: runCount === 0 },
+    { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
   return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
 }
 
+const BUILD_TIMES = 'build-times/gradle-profiler.json';
+
+export const SCENARIO_GROUPS = [
+  { id: 'configuration', label: 'Configuration time' },
+  { id: 'android', label: 'Android app' },
+  { id: 'ios', label: 'iOS framework' },
+];
+
+export const SCENARIOS = [
+  { id: 'configuration_time', label: 'Configuration', group: 'configuration', nightly: true },
+  { id: 'configuration_cache_reused', label: 'Configuration, cache reused', group: 'configuration', nightly: true },
+  { id: 'clean_build', label: 'Clean build', group: 'android', nightly: true },
+  { id: 'core_api_abi', label: 'Core API, ABI change', group: 'android' },
+  { id: 'core_api_non_abi', label: 'Core API, non-ABI change', group: 'android' },
+  { id: 'core_implementation_abi', label: 'Core implementation, ABI change', group: 'android' },
+  { id: 'core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'android' },
+  { id: 'data_api_abi', label: 'Data API, ABI change', group: 'android' },
+  { id: 'data_api_non_abi', label: 'Data API, non-ABI change', group: 'android' },
+  { id: 'data_implementation_abi', label: 'Data implementation, ABI change', group: 'android' },
+  { id: 'data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'android' },
+  { id: 'presenter_abi', label: 'Presenter, ABI change', group: 'android' },
+  { id: 'presenter_non_abi', label: 'Presenter, non-ABI change', group: 'android' },
+  { id: 'ui_abi', label: 'UI, ABI change', group: 'android' },
+  { id: 'ui_non_abi', label: 'UI, non-ABI change', group: 'android' },
+  { id: 'ios_clean_build', label: 'Clean build', group: 'ios', nightly: true },
+  { id: 'ios_core_api_abi', label: 'Core API, ABI change', group: 'ios' },
+  { id: 'ios_core_api_non_abi', label: 'Core API, non-ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_abi', label: 'Core implementation, ABI change', group: 'ios' },
+  { id: 'ios_core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios' },
+  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_abi', label: 'Data implementation, ABI change', group: 'ios' },
+  { id: 'ios_data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'ios' },
+  { id: 'ios_presenter_abi', label: 'Presenter, ABI change', group: 'ios' },
+  { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
+];
+
+export function buildTimesModel(buildTimes, days, groupId, selectedId) {
+  const until = buildTimes.generated;
+  const series = buildTimes.series[BUILD_TIMES] ?? {};
+  const group = (SCENARIO_GROUPS.find((g) => g.id === groupId) ?? SCENARIO_GROUPS[0]).id;
+  const scenarios = SCENARIOS.filter((scenario) => scenario.group === group);
+  const rows = scenarios.map((scenario) => {
+    const median = metricPoints(series, `${scenario.id}/median`, days, until);
+    const p90 = metricPoints(series, `${scenario.id}/p90`, days, until);
+    const p90ByKey = new Map(p90.map((p) => [`${p.date}|${p.commit}`, p.value]));
+    const rolling = rollingByKey(series[`${scenario.id}/median`] ?? []);
+    const change = changePercent(median);
+    return {
+      ...scenario,
+      median: median.at(-1)?.value ?? null,
+      p90: p90.at(-1)?.value ?? null,
+      change,
+      tone: tone(change, true),
+      points: median,
+      chart: median.map((p) => ({
+        date: p.date,
+        commit: p.commit,
+        median: p.value,
+        p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+        rolling: { median: rolling.get(runKey(p)) ?? null },
+      })),
+    };
+  }).filter((row) => row.points.length);
+  const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
+  const tiles = scenarios.filter((scenario) => scenario.nightly).map((scenario) => {
+    const row = rows.find((r) => r.id === scenario.id);
+    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?group=${group}&scenario=${scenario.id}` });
+  });
+  const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
+  return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
+}
+
+export const JOB_PAIRS = [
+  {
+    id: 'build-ios',
+    title: 'Build iOS',
+    gradle: 'build-ios',
+    bazel: 'bazel-build-ios',
+    note: 'bazel-build-ios also builds the klib of every module for both targets',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
+  },
+  {
+    id: 'ios-snapshot-test',
+    title: 'iOS snapshot tests',
+    gradle: 'ios-snapshot-test',
+    bazel: 'bazel-ios-snapshot-test',
+    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
+  },
+  {
+    id: 'ios-framework-size',
+    title: 'iOS release framework',
+    gradle: 'ios-framework-size',
+    bazel: 'bazel-ios-framework-size',
+    note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
+  },
+  {
+    id: 'ios-ui-test',
+    title: 'iOS UI tests',
+    gradle: 'ios-ui-test',
+    bazel: 'bazel-ios-ui-test',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
+  },
+];
+
+const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
+
+const RENAMED_JOBS = {
+  'bazel-frameworks': 'bazel-build-ios',
+  'bazel-rules': 'bazel-rules-test',
+  'bazel-modules': 'bazel-tools-test',
+  'bazel-build-files': 'bazel-build-files-check',
+  'Pixel 6 API 34 Integration Tests': 'android-device-test',
+  'bazel-build-ios-release': 'bazel-ios-framework-size',
+  'Measure iOS Framework Size': 'ios-framework-size',
+};
+
+function mergedJobs(files, keep = () => true) {
+  const byName = new Map();
+  for (const job of files.flatMap((file) => file?.jobs ?? [])) {
+    const short = withoutWorkflow(job.name);
+    const name = RENAMED_JOBS[short] ?? short;
+    if (keep(name)) byName.set(name, [...(byName.get(name) ?? []), ...job.attempts]);
+  }
+  const jobs = [...byName].map(([name, attempts]) => ({ name, attempts }));
+  return { generated: files.map((file) => file?.generated).filter(Boolean).sort().at(-1), jobs };
+}
+
+export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
+export const nightlyJobs = (nightly) => mergedJobs([nightly]);
+
+function dailyMedians(file, name, events, days, until) {
+  const job = file.jobs.find((j) => j.name === name);
+  const attempts = cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
+  return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
+}
+
+export function jobPairsModel(files, days) {
+  const merged = bazelJobs(files.ci, files.bazel, files.nightly);
+  const until = merged.generated;
+  return JOB_PAIRS.map((pair) => {
+    const gradle = dailyMedians(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until);
+    const bazelDays = dailyMedians(merged, pair.bazel, pair.events, days, until);
+    const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
+    const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
+    return {
+      ...pair,
+      chart: dates.map((date) => ({ date, gradle: gradle.get(date) ?? null, bazel: bazelDays.get(date) ?? null })),
+      gradleMedian: latest(gradle),
+      bazelMedian: latest(bazelDays),
+    };
+  });
+}
+
+const isMissing = (value) => value === null || value === undefined;
+
+export function sortJobs(rows, key, descending) {
+  const direction = descending ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    if (isMissing(a[key])) return isMissing(b[key]) ? 0 : 1;
+    if (isMissing(b[key])) return -1;
+    const order = typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key];
+    return order * direction;
+  });
+}
+
 const HEADLINE_JOBS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'startup_failure']);
+const STATUS_ORDER = { failed: 0, overdue: 1, running: 2, passed: 3 };
+const STATUS_LABEL = { failed: 'Failed', overdue: 'Overdue', running: 'Running', passed: 'Passed' };
+const STATUS_TONE = { failed: 'worse', overdue: 'worse', running: '', passed: 'better' };
+
+function scheduledStatus(workflow, now) {
+  if (FAILED.has(workflow.conclusion)) return 'failed';
+  const intervalDays = workflow.cron.split(/\s+/)[4] === '*' ? 1 : 7;
+  if (!workflow.date || now - Date.parse(workflow.date) > 2 * intervalDays * DAY_MS) return 'overdue';
+  return workflow.conclusion ? 'passed' : 'running';
+}
+
+export function scheduledRunsModel(file, generated) {
+  const now = Date.parse(file?.generated ?? generated);
+  return (file?.workflows ?? [])
+    .map((workflow) => {
+      const status = scheduledStatus(workflow, now);
+      return { name: workflow.name, date: workflow.date, url: workflow.url, status, label: STATUS_LABEL[status], tone: STATUS_TONE[status] };
+    })
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name));
+}
 
 export function overviewModel(files, days, preview = false) {
   const generated = files.overview.generated;
@@ -176,12 +474,13 @@ export function overviewModel(files, days, preview = false) {
   const ciTiles = ci.rows
     .slice(0, HEADLINE_JOBS)
     .map((row) =>
-      tile(`${row.name}, median`, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), formatDuration, {
+      tile(row.name, row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median })), formatDuration, {
         href: `ci.html?job=${encodeURIComponent(row.name)}`,
       }),
     );
   const groups = [
-    { name: 'App size', href: 'size.html', tiles: size.tiles.slice(0, 3).map((t, i) => ({ ...t, label: i === 0 ? 'iOS framework' : t.label, href: 'size.html' })) },
+    { name: 'Android size', href: 'android-size.html', tiles: [{ ...size.android.tiles[0], href: 'android-size.html' }] },
+    { name: 'iOS size', href: 'ios-size.html', tiles: size.tiles.slice(0, 3).map((t) => ({ ...t, href: 'ios-size.html' })) },
     { name: 'CI', href: 'ci.html', tiles: ciTiles },
   ]
     .map((group) => ({ ...group, tiles: visibleTiles(group.tiles, preview) }))
@@ -191,5 +490,142 @@ export function overviewModel(files, days, preview = false) {
       .filter((t) => worseBy(t.change, t.lowerIsBetter, 5))
       .map((t) => ({ label: t.label, group: group.name, href: t.href ?? group.href, value: t.value, change: t.change, changeText: t.changeText, tone: t.tone })),
   );
-  return { generated, groups, attention };
+  return { generated, groups, attention, scheduled: scheduledRunsModel(files['scheduled-runs'], generated) };
+}
+
+const BENCHMARKS = 'performance/benchmarks.json';
+const PROFILE = 'performance/baseline-profile.json';
+
+export const STARTUP_MODES = [
+  { id: 'cold', mode: 'cold', label: 'Cold start', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenPartialCompilation' },
+  { id: 'warm', mode: 'warm', label: 'Warm start', test: 'StartupBenchmarks.shouldMeasureWarmStartupGivenPartialCompilation' },
+  { id: 'hot', mode: 'hot', label: 'Hot start', test: 'StartupBenchmarks.shouldMeasureHotStartupGivenPartialCompilation' },
+  { id: 'cold-no-profile', mode: 'cold', label: 'Cold start, no baseline profile', test: 'StartupBenchmarks.shouldMeasureColdStartupGivenNoCompilation' },
+];
+
+export const STARTUP_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'cold', label: 'Cold' },
+  { id: 'warm', label: 'Warm' },
+  { id: 'hot', label: 'Hot' },
+];
+
+export const JOURNEYS = [
+  { id: 'discover', label: 'Discover scroll', test: 'DiscoverScrollBenchmark.shouldMeasureDiscoverScrollFramesGivenPartialCompilation' },
+  { id: 'show-details', label: 'Show details scroll', test: 'ShowDetailsBenchmark.shouldMeasureShowDetailsScrollFramesGivenPartialCompilation' },
+  { id: 'search', label: 'Search', test: 'SearchBenchmark.shouldMeasureSearchJourneyFramesGivenPartialCompilation' },
+  { id: 'my-shows', label: 'My Shows', test: 'MyShowsBenchmark.shouldMeasureMyShowsJourneyFramesGivenPartialCompilation' },
+  { id: 'up-next', label: 'Up Next', test: 'UpNextBenchmark.shouldMeasureUpNextJourneyFramesGivenPartialCompilation' },
+  { id: 'profile', label: 'Profile', test: 'ProfileBenchmark.shouldMeasureProfileJourneyFramesGivenPartialCompilation' },
+];
+
+export const METRICS = [
+  {
+    id: 'startup',
+    label: 'Time to initial display',
+    category: 'Loading',
+    metric: 'timeToInitialDisplayMs',
+    journeys: STARTUP_MODES,
+    description: 'Launch to the first frame of Discover',
+  },
+  {
+    id: 'frame-duration',
+    label: 'Frame duration, CPU',
+    category: 'Rendering',
+    metric: 'frameDurationCpuMs',
+    journeys: JOURNEYS,
+    description: 'CPU time to draw each frame',
+  },
+  {
+    id: 'frame-overrun',
+    label: 'Frame overrun',
+    category: 'Rendering',
+    metric: 'frameOverrunMs',
+    journeys: JOURNEYS,
+    description: 'Time past each frame deadline. Below zero is on time.',
+  },
+];
+
+const metricHref = (metric, journey) => `metric.html?metric=${metric.id}&journey=${journey.id}`;
+
+function benchmarkRow(series, metric, journey, days, until) {
+  const key = `${journey.test}/${metric.metric}`;
+  const median = metricPoints(series, `${key}/median`, days, until);
+  const p90ByKey = new Map(metricPoints(series, `${key}/p90`, days, until).map((p) => [`${p.date}|${p.commit}`, p.value]));
+  const rolling = rollingByKey(series[`${key}/median`] ?? []);
+  const change = changePercent(median);
+  return {
+    id: journey.id,
+    label: journey.label,
+    median: median.at(-1)?.value ?? null,
+    p90: p90ByKey.get(`${median.at(-1)?.date}|${median.at(-1)?.commit}`) ?? null,
+    change,
+    tone: tone(change, true),
+    points: median,
+    chart: median.map((p) => ({
+      date: p.date,
+      commit: p.commit,
+      median: p.value,
+      p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
+      rolling: { median: rolling.get(runKey(p)) ?? null },
+    })),
+    href: metricHref(metric, journey),
+  };
+}
+
+export function benchmarksModel(file, days, modeId) {
+  const mode = STARTUP_TABS.find((t) => t.id === modeId) ?? STARTUP_TABS[0];
+  const until = file.generated;
+  const series = file.series?.[BENCHMARKS] ?? {};
+  const [startupMetric, durationMetric, overrunMetric] = METRICS;
+  const startup = STARTUP_MODES.map((m) => ({ ...benchmarkRow(series, startupMetric, m, days, until), mode: m.mode }));
+  const journeys = JOURNEYS.map((journey) => ({
+    ...benchmarkRow(series, durationMetric, journey, days, until),
+    overrunP90: benchmarkRow(series, overrunMetric, journey, days, until).p90,
+  })).filter((row) => row.points.length);
+  const lines = startup.slice(0, 3);
+  const byRun = new Map();
+  for (const row of lines) {
+    for (const p of row.chart) {
+      const run = byRun.get(runKey(p)) ?? { date: p.date, commit: p.commit, cold: null, warm: null, hot: null };
+      run[row.id] = p.median;
+      byRun.set(runKey(p), run);
+    }
+  }
+  const tiles = [
+    ...lines.map((row) => tile(row.label, row.points, formatMs, { href: row.href })),
+    tile('Baseline profile rules', metricPoints(file.series?.[PROFILE] ?? {}, 'rules', days, until), formatInt, { lowerIsBetter: false }),
+  ];
+  const selected = lines.find((row) => row.id === mode.id);
+  return {
+    tabs: STARTUP_TABS.map((t) => ({ ...t, selected: t === mode })),
+    mode: mode.id,
+    modeLabel: selected?.label ?? null,
+    tiles,
+    chart: selected ? selected.chart : [...byRun.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    startup: startup.filter((row) => row.points.length && (!selected || row.mode === mode.id)),
+    journeys,
+    empty: startup.every((row) => !row.points.length) && !journeys.length,
+  };
+}
+
+export function metricModel(file, days, metricId, journeyId) {
+  const until = file.generated;
+  const metric = METRICS.find((m) => m.id === metricId) ?? METRICS[0];
+  const menu = [...new Set(METRICS.map((m) => m.category))].map((category) => ({
+    category,
+    items: METRICS.filter((m) => m.category === category).map((m) => ({ id: m.id, label: m.label, selected: m.id === metric.id })),
+  }));
+  const journey = metric.journeys?.find((j) => j.id === journeyId) ?? metric.journeys?.[0] ?? null;
+  const journeys = (metric.journeys ?? []).map((j) => ({ id: j.id, label: j.label, selected: j.id === journey?.id }));
+  const row = journey ? benchmarkRow(file.series?.[BENCHMARKS] ?? {}, metric, journey, days, until) : null;
+  return {
+    menu,
+    metric: { id: metric.id, label: metric.label, category: metric.category, description: metric.description },
+    journeys,
+    journey: journey ? { id: journey.id, label: journey.label } : null,
+    chart: row?.chart ?? [],
+    runs: runChanges(row?.chart ?? []).reverse(),
+    empty: !row?.points.length,
+  };
 }

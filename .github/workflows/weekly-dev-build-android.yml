@@ -13,19 +13,9 @@ concurrency:
   group: weekly-dev-build-android
   cancel-in-progress: false
 
-env:
-  TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-  SENTRY_DSN_ANDROID: ${{ secrets.SENTRY_DSN_ANDROID }}
-  SENTRY_DSN_IOS: ${{ secrets.SENTRY_DSN_IOS }}
-  TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-  TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
-  TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
-  SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
-  SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
-  SIMKL_REDIRECT_URI: ${{ secrets.SIMKL_REDIRECT_URI }}
-
 jobs:
   check:
+    name: Check for New Commits
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.dedupe.outputs.should_run }}
@@ -48,6 +38,7 @@ jobs:
           fi
 
   build:
+    name: Build Android App
     needs: check
     if: needs.check.outputs.should_run == 'true'
     runs-on: ubuntu-latest
@@ -64,6 +55,7 @@ jobs:
       - name: Setup Android Release
         uses: ./.github/actions/setup-android-release
         with:
+          app-properties: ${{ secrets.APP_PROPERTIES }}
           google-services-json: ${{ secrets.GOOGLE_SERVICES_JSON_RELEASE }}
           signing-encrypt-key: ${{ secrets.SIGNING_ENCRYPT_KEY }}
 
@@ -179,3 +171,23 @@ jobs:
           export FIREBASE_APP_DISTRIBUTION_SA=release/firebase-sa.json
           bundle exec fastlane android distribute_firebase
           echo "Published **${{ needs.build.outputs.version }}-dev** build \`${{ needs.build.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
+
+  report:
+    name: "Post Report"
+    needs: [ check, build, deploy-play-store, deploy-firebase ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/report-scheduled-run
+            scripts/ci
+      - uses: ./.github/actions/report-scheduled-run
+        with:
+          needs: ${{ toJSON(needs) }}

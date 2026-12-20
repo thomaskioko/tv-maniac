@@ -14,13 +14,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextChangeSortOption
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
@@ -74,7 +74,7 @@ class UpNextScrollPositionTest {
 
     @Test
     fun `should scroll back to top given sort option is changed`() {
-        var sortOption by mutableStateOf(UpNextSortOption.LAST_WATCHED)
+        var sortOption by mutableStateOf(UpNextSortOrder.LAST_WATCHED)
 
         composeTestRule.setContent {
             TvManiacBackground {

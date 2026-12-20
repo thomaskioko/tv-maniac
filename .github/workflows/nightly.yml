@@ -1,0 +1,298 @@
+name: Nightly
+
+on:
+    schedule:
+        -   cron: '0 3 * * *'
+    workflow_dispatch:
+        inputs:
+            publish:
+                description: Record this run's framework size on the metrics branch
+                type: boolean
+                default: false
+
+concurrency:
+    group: nightly-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    XCODE_VERSION: 26.5
+
+jobs:
+    android-device-test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        steps:
+            -   name: 🚚 Checkout
+                uses: actions/checkout@v7
+
+            -   name: Enable KVM
+                run: ./scripts/ci/enable-kvm.sh
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Setup Android SDK
+                uses: android-actions/setup-android@v4
+
+            -   name: Accept licenses
+                run: yes | sdkmanager --licenses || true
+
+            -   name: 📦 Cache AVD
+                uses: actions/cache@v6
+                with:
+                    path: |
+                        ~/.android/avd/*
+                        ~/.android/adb*
+                        ~/.android/debug.keystore
+                    key: avd-pixel6Api34-${{ hashFiles('gradle/libs.versions.toml') }}
+                    restore-keys: |
+                        avd-pixel6Api34-
+
+            -   name: 🔥 Install google-services.json
+                env:
+                    GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+                run: |
+                    if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+                        echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+                    else
+                        echo "warning: GOOGLE_SERVICES_JSON secret not set — Firebase will be disabled"
+                    fi
+
+            -   name: 🤖 Run Integration Tests on Emulator
+                run: |
+                    ./gradlew :app:pixel6Api34DebugAndroidTest \
+                        -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+
+            -   name: 📊 Upload Test Reports
+                if: ${{ always() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: integration-test-reports
+                    path: |
+                        app/build/reports/androidTests/
+                        app/build/outputs/androidTest-results/
+                        app/build/outputs/managed_device_android_test_additional_output/
+                    if-no-files-found: ignore
+    ios-ui-test:
+        runs-on: macos-26
+        timeout-minutes: 75
+        env:
+            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🗂️ Restore Compilation Cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: compilation_cache
+                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+                    restore-keys: |
+                        ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
+
+            -   name: 🧱 Build iOS App
+                run: bundle exec fastlane build_tvmaniac
+
+            -   name: 🧭 Run UI Tests
+                run: bundle exec fastlane ui_tests prebuilt:true
+
+            -   name: Upload test results
+                uses: actions/upload-artifact@v7
+                if: ${{ always() }}
+                with:
+                    name: ui-test-results
+                    path: |
+                        fastlane/test_output
+                        fastlane/logs
+                        derived_data/Logs/Test
+
+    bazel-ios-ui-test:
+        runs-on: macos-26
+        timeout-minutes: 90
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+                        test --test_env=CI
+
+            -   name: 🌿 Start the Bazel server
+                run: bazel info release
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
+
+            -   name: 🧱 Build the app and the UI tests
+                run: bazel build --config=ci //ios:tvmaniacUITests
+
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            -   name: 🧭 Run UI Tests
+                run: bazel test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
+
+            -   name: 📋 Print the test summary
+                if: ${{ always() }}
+                run: grep -h "Executed [0-9]* tests" bazel-testlogs/ios/tvmaniacUITests/test.log | tail -1 || true
+
+            -   name: 📋 Copy the test logs
+                if: ${{ always() }}
+                run: cp -RL bazel-testlogs/ios/tvmaniacUITests bazel-ui-test-logs || true
+
+            -   name: Upload test results
+                uses: actions/upload-artifact@v7
+                if: ${{ always() }}
+                with:
+                    name: bazel-ui-test-results
+                    path: bazel-ui-test-logs
+                    if-no-files-found: ignore
+
+    ios-framework-size:
+        runs-on: macos-26
+        timeout-minutes: 60
+        concurrency:
+            group: metrics
+            cancel-in-progress: false
+            queue: max
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🧱 Link release framework
+                run: ./gradlew :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+
+            -   name: 📏 Measure framework size
+                shell: bash
+                run: ./scripts/ci/measure-ios-framework-size.sh
+
+            -   name: Upload size report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-framework-size
+                    path: framework-size.txt
+
+            -   name: 📈 Record the size on the metrics branch
+                id: record
+                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                shell: bash
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-ios-framework-size.sh
+
+            -   name: 🌐 Start the metrics site build
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+                shell: bash
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/start-metrics-site.sh
+
+    bazel-ios-framework-size:
+        runs-on: macos-26
+        timeout-minutes: 60
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            -   name: 🧱 Link release framework
+                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+
+            -   name: 📏 Measure framework size
+                shell: bash
+                run: |
+                    binary=$(bazel cquery --config=ci -c opt --output=files //ios-framework:TvManiac_ios_arm64 | grep '/TvManiac\.framework/TvManiac$')
+                    ./scripts/ci/measure-ios-framework-size.sh bazel-framework-size.txt "$binary"
+
+            -   name: Upload size report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ios-framework-size
+                    path: bazel-framework-size.txt
+
+    report:
+        name: "Post Report"
+        needs: [ android-device-test, ios-ui-test, bazel-ios-ui-test, ios-framework-size, bazel-ios-framework-size ]
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}

@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.continuewatching.presenter
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -11,7 +10,7 @@ import kotlinx.collections.immutable.persistentSetOf
 
 public data class ContinueWatchingState(
     val query: String = "",
-    val listStyle: ListStyle = ListStyle.GRID,
+    val listStyle: ContinueWatchingListStyle = ContinueWatchingListStyle.Grid,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSyncing: Boolean = false,

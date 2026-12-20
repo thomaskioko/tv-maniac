@@ -364,34 +364,17 @@ public extension TvManiac.DiscoverStartWatchingState {
     }
 }
 
-public extension TvManiac.WatchProviderUiModel {
-    func toSwift() -> SwiftProviders {
-        .init(providerId: id, logoUrl: logoUrl)
-    }
-}
-
-public extension ApiListStyle {
+public extension ContinueWatchingListStyle {
     func toSwift() -> SwiftListStyle {
-        if self == ApiListStyle.grid {
+        if self == ContinueWatchingListStyle.grid {
             return .grid
         }
-        if self == ApiListStyle.list {
+        if self == ContinueWatchingListStyle.list {
             return .list
         }
-        if self == ApiListStyle.compact {
+        if self == ContinueWatchingListStyle.compact {
             return .compact
         }
         return .detailed
-    }
-}
-
-public extension SwiftListStyle {
-    var toApiListStyle: ApiListStyle {
-        switch self {
-        case .grid: ApiListStyle.grid
-        case .list: ApiListStyle.list
-        case .compact: ApiListStyle.compact
-        case .detailed: ApiListStyle.detailed
-        }
     }
 }

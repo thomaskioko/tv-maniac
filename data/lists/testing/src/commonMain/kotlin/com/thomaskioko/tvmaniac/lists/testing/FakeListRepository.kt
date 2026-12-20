@@ -5,18 +5,12 @@ import com.thomaskioko.tvmaniac.lists.api.ListRepository
 import com.thomaskioko.tvmaniac.lists.api.ListShowItem
 import com.thomaskioko.tvmaniac.lists.api.UserList
 import com.thomaskioko.tvmaniac.lists.api.UserListEntity
-import com.thomaskioko.tvmaniac.lists.implementation.DefaultListRepository
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class, replaces = [DefaultListRepository::class])
 public class FakeListRepository : ListRepository {
 
     private val listsFlow = MutableStateFlow<List<UserListEntity>>(emptyList())

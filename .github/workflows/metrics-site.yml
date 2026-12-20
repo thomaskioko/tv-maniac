@@ -1,21 +1,29 @@
-name: Metrics Site
+name: Deploy GitHub Pages
 
 on:
     workflow_dispatch:
-    push:
+    workflow_run:
+        workflows: [ CI ]
+        types: [ completed ]
         branches: [ main ]
+    push:
         tags:
             - 'v[0-9]+.[0-9]+.[0-9]+'
+    schedule:
+        -   cron: '30 5 * * *'
 
 permissions:
     contents: read
 
 concurrency:
     group: pages
+    queue: max
     cancel-in-progress: false
 
 jobs:
     build:
+        name: Build Metrics Site
+        if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
@@ -25,7 +33,7 @@ jobs:
             -   name: Check out the site
                 uses: actions/checkout@v7
                 with:
-                    ref: main
+                    ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
@@ -34,6 +42,9 @@ jobs:
 
             -   name: Test the pages
                 run: node --test site/assets/
+
+            -   name: Test the metrics scripts
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: Check out the metrics branch
                 uses: actions/checkout@v7
@@ -57,24 +68,16 @@ jobs:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: ./gradlew collectMetrics
 
+            -   name: Collect the scheduled runs
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: python3 scripts/metrics/scheduled-runs.py build/metrics-site/data/scheduled-runs.json
+
             -   name: Check the pages read the data
                 run: node site/assets/check-pages.mjs build/metrics-site/data
 
             -   name: Assemble the site
-                run: |
-                    mkdir -p build/site/data
-                    cp -R site/. build/site/
-                    cp build/metrics-site/data/*.json build/site/data/
-
-            -   name: Check the site is complete
-                run: |
-                    for file in index.html size.html ci.html assets/app.js assets/series.js assets/models.js assets/style.css \
-                        data/overview.json data/size.json data/benchmarks.json data/build-times.json data/ci.json; do
-                      if [ ! -s "build/site/$file" ]; then
-                        echo "::error title=Site incomplete::build/site/$file is missing or empty, not deploying."
-                        exit 1
-                      fi
-                    done
+                run: ./scripts/ci/assemble-metrics-site.sh
 
             -   name: Upload the site
                 uses: actions/upload-pages-artifact@v5
@@ -82,6 +85,7 @@ jobs:
                     path: build/site
 
     deploy:
+        name: Deploy to GitHub Pages
         needs: build
         runs-on: ubuntu-latest
         timeout-minutes: 10
@@ -95,3 +99,23 @@ jobs:
             -   id: deployment
                 name: Deploy to GitHub Pages
                 uses: actions/deploy-pages@v5
+
+    report:
+        name: "Post Report"
+        needs: [ build, deploy ]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}

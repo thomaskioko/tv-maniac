@@ -1,0 +1,16 @@
+// swift-tools-version:5.9
+import PackageDescription
+
+var targets: [Target] = []
+targets += [
+    .binaryTarget(
+        name: "Sentry",
+        url: "https://github.com/getsentry/sentry-cocoa/releases/download/9.31.0/Sentry.xcframework.zip",
+        checksum: "2222222222222222222222222222222222222222222222222222222222222222" //Sentry-Static
+    ),
+    .binaryTarget(
+        name: "Sentry-Dynamic",
+        url: "https://github.com/getsentry/sentry-cocoa/releases/download/9.31.0/Sentry-Dynamic.xcframework.zip",
+        checksum: "3333333333333333333333333333333333333333333333333333333333333333" //Sentry-Dynamic
+    ),
+]

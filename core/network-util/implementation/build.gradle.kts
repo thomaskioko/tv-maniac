@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 
     optIn(
         "kotlinx.coroutines.InternalCoroutinesApi",
@@ -14,14 +13,8 @@ scaffold {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(projects.core.networkUtil.api)
-
             implementation(libs.coroutines.core)
             implementation(libs.kotlinx.atomicfu)
-        }
-
-        commonTest.dependencies {
-            implementation(libs.bundles.unittest)
         }
     }
 }

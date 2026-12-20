@@ -1,6 +1,6 @@
 package com.thomaskioko.root.model
 
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,5 +13,4 @@ public data class AppUiState(
     val posterWidthScale: Float = 1f,
     val landscapeWidthScale: Float = 1f,
     val posterCornerRadius: Float = 0f,
-    val liquidGlassEnabled: Boolean = false,
 )

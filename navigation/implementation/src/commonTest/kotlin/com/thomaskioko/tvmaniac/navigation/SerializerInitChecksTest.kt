@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.navigation
 
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
-import com.thomaskioko.tvmaniac.library.nav.LibraryRoot
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import io.kotest.assertions.throwables.shouldThrow
@@ -35,11 +34,11 @@ internal class SerializerInitChecksTest {
             DefaultBaseRouteSerializer(
                 routeBindings = routeBindings,
                 rootBindings = rootBindings,
-                navRoots = setOf(DiscoverRoot, LibraryRoot, MyShowsRoot),
+                navRoots = setOf(DiscoverRoot, MyShowsRoot),
             )
         }
         error.message shouldContain "Missing NavRootBinding"
-        error.message shouldContain "LibraryRoot"
+        error.message shouldContain "MyShowsRoot"
     }
 
     @Test

@@ -24,18 +24,20 @@ import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
 import com.thomaskioko.tvmaniac.presenter.showdetails.toSeasonModels
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -156,18 +158,21 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                         markPreviousEpisodes = false,
                     ),
                 ).onCompletion {
-                    navigator.promptForEpisodeRating(
-                        interactor = shouldPromptForRatingInteractor,
-                        showId = action.showId,
-                        episodeId = action.episodeId,
+                    val shouldPrompt = shouldPromptForRatingInteractor(
+                        ShouldPromptForRatingInteractor.Param(showId = action.showId, episodeId = action.episodeId),
                     )
+                    if (shouldPrompt) {
+                        navigator.navigateTo(
+                            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = action.episodeId)),
+                        )
+                    }
                 }
             }
 
             is ShowDetailsEpisodeWatchedLongPressed -> navigator.navigateTo(
                 WatchDateSelectionRoute(
                     WatchDateSelectionParam(
-                        target = WatchedDateTarget.EPISODE,
+                        target = WatchDateSelectionTarget.EPISODE,
                         showId = action.showId,
                         episodeId = action.episodeId,
                         seasonNumber = action.seasonNumber,

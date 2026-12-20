@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.api)
 }
 
 scaffold {
@@ -13,7 +13,6 @@ kotlin {
                 api(projects.core.base)
                 api(projects.data.database.sqldelight)
                 api(projects.data.shows.api)
-                api(libs.coroutines.core)
             }
         }
     }

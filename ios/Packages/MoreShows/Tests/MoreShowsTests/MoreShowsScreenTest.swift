@@ -35,7 +35,6 @@ class MoreShowsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "MoreShowsScreen")
     }
 
     func test_MoreShowsScreen_LoadingMore() {
@@ -57,7 +56,6 @@ class MoreShowsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen_LoadingMore")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "MoreShowsScreen_LoadingMore")
     }
 
     func test_MoreShowsScreen_Error() {
@@ -79,7 +77,6 @@ class MoreShowsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen_Error")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "MoreShowsScreen_Error")
     }
 
     func test_MoreShowsScreen_Empty() {
@@ -101,6 +98,5 @@ class MoreShowsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "MoreShowsScreen_Empty")
     }
 }

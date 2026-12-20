@@ -5,10 +5,11 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
+import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.search.api.model.RemoteSearchShow
 import com.thomaskioko.tvmaniac.search.testing.FakeSearchRemoteDataSource
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
@@ -50,7 +51,8 @@ internal class DefaultSearchRepositoryTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        insertShow()
+        val tvShowsDao = FakeTvShowsDao()
         searchDao = DefaultSearchDao(database = database, showIdResolver = showIdResolver, dispatchers = dispatchers)
         val store = SearchShowStore(
             searchDao = searchDao,
@@ -178,6 +180,24 @@ internal class DefaultSearchRepositoryTest : BaseDatabaseTest() {
         repository.clearRecentSearches()
 
         repository.observeRecentSearches().first().shouldBeEmpty()
+    }
+
+    private fun insertShow() {
+        database.tvShowQueries.upsert(
+            tmdb_id = Id(100L),
+            name = "Show",
+            overview = "Overview",
+            language = "en",
+            year = "2008",
+            ratings = 9.0,
+            vote_count = 1000,
+            genres = listOf("Drama"),
+            status = "Ended",
+            episode_numbers = null,
+            season_numbers = null,
+            poster_path = null,
+            backdrop_path = null,
+        )
     }
 
     private fun buildRemoteShow(): RemoteSearchShow = RemoteSearchShow(

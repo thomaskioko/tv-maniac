@@ -19,13 +19,15 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.ContinueWatchingNitroFlagQualifier
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.myshows.nav.scope.MyShowsChildScope
 import com.thomaskioko.tvmaniac.navigation.Navigator
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -35,16 +37,19 @@ import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -69,7 +74,7 @@ public class ContinueWatchingPresenter internal constructor(
     private val mapper: ContinueWatchingMapper,
     private val logger: Logger,
     private val accountManager: AccountManager,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, MyShowsPage {
 
     private val watchlistLoadingState = ObservableLoadingCounter()
     private val userRefreshState = ObservableLoadingCounter()
@@ -93,7 +98,7 @@ public class ContinueWatchingPresenter internal constructor(
         subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
     ) { listStyle, hasAccess ->
         if (hasAccess) listStyle else listStyle.freeFallback
-    }
+    }.map { it.toPresenter() }
 
     init {
         observeWatchlistSectionsInteractor(queryFlow.value)
@@ -146,6 +151,8 @@ public class ContinueWatchingPresenter internal constructor(
         initialValue = ContinueWatchingState(),
     )
 
+    override val showRefreshIndicator: Flow<Boolean> = state.map { it.showRefreshIndicator }
+
     public val stateValue: Value<ContinueWatchingState> = state.asValue(coroutineScope)
 
     public fun dispatch(action: ContinueWatchingAction) {
@@ -158,7 +165,7 @@ public class ContinueWatchingPresenter internal constructor(
             is MarkUpNextEpisodeWatchedLongPressed -> navigator.navigateTo(
                 WatchDateSelectionRoute(
                     WatchDateSelectionParam(
-                        target = WatchedDateTarget.EPISODE,
+                        target = WatchDateSelectionTarget.EPISODE,
                         showId = action.showId,
                         episodeId = action.episodeId,
                         seasonNumber = action.seasonNumber,
@@ -199,11 +206,14 @@ public class ContinueWatchingPresenter internal constructor(
                     episodeNumber = action.episodeNumber,
                 ),
             ).onCompletion {
-                navigator.promptForEpisodeRating(
-                    interactor = shouldPromptForRatingInteractor,
-                    showId = action.showId,
-                    episodeId = action.episodeId,
+                val shouldPrompt = shouldPromptForRatingInteractor(
+                    ShouldPromptForRatingInteractor.Param(showId = action.showId, episodeId = action.episodeId),
                 )
+                if (shouldPrompt) {
+                    navigator.navigateTo(
+                        RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = action.episodeId)),
+                    )
+                }
             }
         }
     }
@@ -220,7 +230,7 @@ public class ContinueWatchingPresenter internal constructor(
         }
     }
 
-    public fun onQueryChanged(query: String) {
+    override fun onQueryChanged(query: String) {
         queryFlow.value = query
         observeWatchlistSectionsInteractor(query)
         observeUpNextSectionsInteractor(query)

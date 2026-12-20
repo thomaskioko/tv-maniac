@@ -1,10 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    useMetro()
-
     optIn("androidx.paging.ExperimentalPagingApi", "kotlin.time.ExperimentalTime")
 }
 
@@ -29,7 +27,6 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.data.database.sqldelight)
                 api(projects.data.requestManager.api)
-                api(projects.data.upcomingshows.api)
 
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.sqldelight.extensions)
@@ -38,7 +35,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.api.tmdb.testing)
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.core.util.testing)

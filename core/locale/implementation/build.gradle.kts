@@ -1,12 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    addAndroidTarget(
-        withDeviceTestBuilder = true,
-    )
-    useMetro()
+    addAndroidTarget(false, true)
 }
 
 kotlin {
@@ -24,14 +21,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.coroutines.core)
-                api(projects.core.locale.api)
                 implementation(projects.core.base)
-            }
-        }
-
-        commonTest {
-            dependencies {
-                implementation(libs.bundles.unittest)
             }
         }
     }

@@ -1,4 +1,5 @@
 export const RANGES = [
+  { id: '1w', label: '1 week', days: 7 },
   { id: '4w', label: '4 weeks', days: 28 },
   { id: '12w', label: '12 weeks', days: 84 },
   { id: '6m', label: '6 months', days: 182 },
@@ -6,8 +7,17 @@ export const RANGES = [
 ];
 
 const DAY = 86400000;
+export const LOW_SAMPLE_RUNS = 10;
 const time = (date) => Date.parse(date);
 const numbers = (values) => values.filter((v) => typeof v === 'number');
+
+export const dateTickCount = (firstDate, lastDate, maxTicks) =>
+  Math.max(1, Math.min(maxTicks, Math.round((time(lastDate) - time(firstDate)) / DAY)));
+
+const TIP_GAP = 12;
+
+export const tipLeft = (x, tipWidth, chartWidth) =>
+  x + TIP_GAP + tipWidth <= chartWidth ? x + TIP_GAP : Math.max(0, x - TIP_GAP - tipWidth);
 
 export function cutRange(points, days, until) {
   if (!points.length) return [];
@@ -34,6 +44,19 @@ export function changePercent(points) {
   if (Math.abs(first) < 1e-9) return 0;
   return ((points.at(-1).value - first) / Math.abs(first)) * 100;
 }
+
+export const runChanges = (runs) =>
+  runs.map((run, i) => {
+    const before = runs[i - 1]?.median;
+    return { ...run, change: before ? ((run.median - before) / Math.abs(before)) * 100 : null };
+  });
+
+export const rollingAverage = (points, days) =>
+  points.map((p, i) => {
+    const from = time(p.date) - days * DAY;
+    const window = numbers(points.slice(0, i + 1).filter((q) => time(q.date) > from).map((q) => q.value));
+    return { ...p, value: window.length ? window.reduce((sum, v) => sum + v, 0) / window.length : null };
+  });
 
 export function tone(change, lowerIsBetter) {
   const worse = lowerIsBetter ? change : -change;
@@ -70,12 +93,15 @@ export function latestRunJobs(ci) {
 }
 
 const finished = (attempts) => attempts.filter((a) => a.conclusion && a.conclusion !== 'skipped');
+const durations = (attempts) => attempts.filter((a) => a.conclusion === 'success').map((a) => a.durationSeconds);
+const nextDay = (date) => new Date(time(date) + DAY).toISOString().slice(0, 10);
 
 export function jobStats(attempts) {
   const done = finished(attempts);
+  const passed = durations(done);
   return {
-    median: median(done.map((a) => a.durationSeconds)),
-    p90: percentile(done.map((a) => a.durationSeconds), 90),
+    median: median(passed),
+    p90: percentile(passed, 90),
     wait: median(done.map((a) => a.queuedSeconds)),
     runs: done.length,
     reruns: done.filter((a) => a.attempt > 1).length,
@@ -86,13 +112,25 @@ export function jobStats(attempts) {
 export function dailyStats(attempts) {
   const days = new Map();
   for (const a of finished(attempts)) days.set(a.date, [...(days.get(a.date) ?? []), a]);
-  return [...days.entries()]
-    .sort(([a], [b]) => time(a) - time(b))
-    .map(([date, list]) => ({
+  const dates = [...days.keys()].sort((a, b) => time(a) - time(b));
+  const stats = [];
+  for (let date = dates[0]; dates.length && time(date) <= time(dates.at(-1)); date = nextDay(date)) {
+    const list = days.get(date) ?? [];
+    const recorded = stats.findLast((d) => d.median !== null);
+    if (!list.length && recorded) {
+      stats.push({ ...recorded, date, runs: 0, passed: 0, failed: 0, lowSample: false, carriedFrom: recorded.carriedFrom ?? recorded.date });
+      continue;
+    }
+    const passed = durations(list);
+    stats.push({
       date,
-      median: median(list.map((a) => a.durationSeconds)),
-      p90: percentile(list.map((a) => a.durationSeconds), 90),
+      median: median(passed),
+      p90: percentile(passed, 90),
       runs: list.length,
-      failed: list.filter((a) => a.conclusion !== 'success').length,
-    }));
+      passed: passed.length,
+      failed: list.length - passed.length,
+      lowSample: passed.length > 0 && passed.length < LOW_SAMPLE_RUNS,
+    });
+  }
+  return stats;
 }

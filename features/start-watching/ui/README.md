@@ -28,6 +28,10 @@ graph TB
     direction TB
     :core:syncstate:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -100,7 +104,10 @@ graph TB
     direction TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:start-watching[start-watching]:::multiplatform
-    :domain:theme[theme]:::multiplatform
+  end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
   end
   subgraph :features:my-shows
     direction TB
@@ -122,15 +129,17 @@ graph TB
   subgraph :navigation
     direction TB
     :navigation:api[api]:::multiplatform
+    :navigation:ui[ui]:::android-library
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -172,7 +181,7 @@ graph TB
   :domain:start-watching --> :data:episode:api
   :domain:start-watching --> :data:start-watching:api
   :domain:start-watching --> :domain:showdetails
-  :domain:theme --> :i18n:generator
+  :features:home:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:start-watching:presenter --> :core:base
@@ -187,10 +196,16 @@ graph TB
   :features:start-watching:presenter -.-> :features:show-details:nav
   :features:start-watching:presenter --> :navigation:api
   :features:start-watching:ui -.-> :android-designsystem
+  :features:start-watching:ui --> :core:base
   :features:start-watching:ui -.-> :core:test-tags
   :features:start-watching:ui -.-> :core:view
+  :features:start-watching:ui -.-> :features:home:nav
   :features:start-watching:ui --> :features:start-watching:presenter
   :features:start-watching:ui -.-> :i18n:generator
+  :features:start-watching:ui --> :navigation:api
+  :features:start-watching:ui --> :navigation:ui
+  :navigation:ui --> :core:base
+  :navigation:ui --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

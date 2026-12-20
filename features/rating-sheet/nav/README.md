@@ -5,34 +5,6 @@
 <!--region graph-->
 ```mermaid
 graph TB
-  subgraph :core:connectivity
-    direction TB
-    :core:connectivity:api[api]:::multiplatform
-  end
-  subgraph :core:logger
-    direction TB
-    :core:logger:api[api]:::multiplatform
-  end
-  subgraph :core:network-util
-    direction TB
-    :core:network-util:api[api]:::multiplatform
-  end
-  subgraph :data:account-manager
-    direction TB
-    :data:account-manager:api[api]:::multiplatform
-  end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
-  subgraph :data:followedshows
-    direction TB
-    :data:followedshows:api[api]:::multiplatform
-  end
-  subgraph :data:ratings
-    direction TB
-    :data:ratings:api[api]:::multiplatform
-  end
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
@@ -42,15 +14,6 @@ graph TB
     :navigation:api[api]:::multiplatform
   end
 
-  :core:network-util:api --> :core:connectivity:api
-  :core:network-util:api --> :core:logger:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
-  :data:ratings:api --> :core:network-util:api
-  :data:ratings:api --> :data:account-manager:api
-  :data:ratings:api --> :data:database:sqldelight
-  :data:ratings:api --> :data:followedshows:api
-  :features:rating-sheet:nav --> :data:ratings:api
   :features:rating-sheet:nav --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

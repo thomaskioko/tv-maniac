@@ -53,6 +53,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.SettingsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ShowClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.StatisticsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ViewListsClicked
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileInfo
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileListItem
@@ -60,6 +61,7 @@ import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileRecentItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileShowItem
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileState
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileStats
+import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileSyncProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.SectionState
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -169,17 +171,17 @@ public class ProfilePresenter internal constructor(
     public val state: StateFlow<ProfileState> = combine(
         observeUserProfileInteractor.flow,
         accountManager.isConnected,
-        accountManager.activeProvider,
+        accountManager.activeProvider.map { it?.toProfileSyncProvider() },
         accountManager.authError,
         profileLoadingState.observable,
         uiMessageManager.message,
         sectionsFlow,
-        simklLoginFlag.observe(),
+        simklLoginFlag.observe().map { authProviderOptions(it) },
         _isAuthenticating,
-    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, simklEnabled, isAuthenticating ->
+    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, authProviders, isAuthenticating ->
         val errorMessage = authError?.toUiMessage(localizer) ?: uiMessage
         // TODO:: Remove hardcoded provider
-        val statsExpected = activeProvider == SyncProviderSource.TRAKT || activeProvider == SyncProviderSource.SIMKL
+        val statsExpected = activeProvider == ProfileSyncProvider.Trakt || activeProvider == ProfileSyncProvider.Simkl
         val profile = userProfile?.toPresentation(statsExpected = statsExpected)
         val displayName = profile?.fullName ?: profile?.username ?: ""
 
@@ -190,7 +192,7 @@ public class ProfilePresenter internal constructor(
             errorMessage = errorMessage,
             authenticated = isConnected,
             activeProvider = activeProvider,
-            authProviders = authProviderOptions(simklEnabled),
+            authProviders = authProviders,
             userLists = sections.userLists,
             inProgress = sections.inProgress,
             completed = sections.completed,
@@ -213,7 +215,7 @@ public class ProfilePresenter internal constructor(
             is LoginClicked -> {
                 _isAuthenticating.value = true
                 coroutineScope.launch {
-                    authManagers[action.provider]?.launchWebView()
+                    authManagers[action.provider.toSyncProviderSource()]?.launchWebView()
                 }
             }
             SettingsClicked -> navigator.navigateTo(SettingsRoute)
@@ -319,11 +321,11 @@ public class ProfilePresenter internal constructor(
         emit(SectionState.Error(UiMessage(errorToStringMapper.mapError(error))))
     }
 
-    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<AuthProviderOption> =
+    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<ProfileAuthProvider> =
         buildList {
             add(providerOption(SyncProviderSource.TRAKT))
             if (simklEnabled) add(providerOption(SyncProviderSource.SIMKL))
-        }.toImmutableList()
+        }.map { it.toProfileAuthProvider() }.toImmutableList()
 
     private fun providerOption(provider: SyncProviderSource): AuthProviderOption = AuthProviderOption(
         provider = provider,

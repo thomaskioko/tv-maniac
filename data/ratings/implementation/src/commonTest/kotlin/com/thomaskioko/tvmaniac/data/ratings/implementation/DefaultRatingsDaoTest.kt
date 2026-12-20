@@ -170,6 +170,43 @@ internal class DefaultRatingsDaoTest : BaseDatabaseTest() {
         entries.first().episodeId shouldBe 200L
     }
 
+    @Test
+    fun `should average every rating across shows seasons and episodes`() = runTest {
+        addSeason(seasonId = 100L, showId = 1L)
+        addEpisode(episodeId = 200L, seasonId = 100L, showId = 1L)
+        dao.upsertShowUserRating(showId = 1L, userRating = 10L, ratedAt = 0L, pendingAction = PendingAction.NOTHING)
+        dao.upsertEpisodeUserRating(episodeId = 200L, userRating = 6L, ratedAt = 0L, pendingAction = PendingAction.NOTHING)
+
+        dao.observeUserRatingDistribution().test {
+            awaitItem() shouldBe mapOf(6 to 1L, 10 to 1L)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should combine show season and episode ratings into one distribution`() = runTest {
+        addSeason(seasonId = 100L, showId = 1L)
+        addEpisode(episodeId = 200L, seasonId = 100L, showId = 1L)
+        dao.upsertShowUserRating(showId = 1L, userRating = 9L, ratedAt = 0L, pendingAction = PendingAction.NOTHING)
+        dao.upsertSeasonUserRating(seasonId = 100L, userRating = 9L, ratedAt = 0L, pendingAction = PendingAction.NOTHING)
+        dao.upsertEpisodeUserRating(episodeId = 200L, userRating = 4L, ratedAt = 0L, pendingAction = PendingAction.NOTHING)
+
+        dao.observeUserRatingDistribution().test {
+            awaitItem() shouldBe mapOf(4 to 1L, 9 to 2L)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should exclude ratings pending deletion`() = runTest {
+        dao.upsertShowUserRating(showId = 1L, userRating = 7L, ratedAt = 0L, pendingAction = PendingAction.DELETE)
+
+        dao.observeUserRatingDistribution().test {
+            awaitItem() shouldBe emptyMap()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
     private fun addSeason(seasonId: Long, showId: Long) {
         database.seasonsQueries.upsert(
             id = Id(seasonId),

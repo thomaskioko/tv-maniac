@@ -28,16 +28,19 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelCalendarNoData
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelPremiumBadge
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelUpgradeToPremium
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -56,7 +59,7 @@ public class CalendarPresenter internal constructor(
     private val calendarStateMapper: CalendarStateMapper,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, ProgressPage {
 
     private val coroutineScope = coroutineScope()
 
@@ -103,6 +106,8 @@ public class CalendarPresenter internal constructor(
         started = SharingStarted.WhileSubscribed(),
         initialValue = CalendarState(),
     )
+
+    override val showLoadingIndicator: Flow<Boolean> = state.map { it.isLoading }
 
     public val stateValue: Value<CalendarState> = state.asValue(coroutineScope)
 

@@ -1,6 +1,6 @@
 package com.thomaskioko.tvmaniac.presentation.upnext
 
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 
 public sealed interface UpNextAction
 
@@ -13,7 +13,7 @@ public data class MarkWatched(
     val episodeNumber: Long,
 ) : UpNextAction
 
-public data class UpNextChangeSortOption(val sortOption: UpNextSortOption) : UpNextAction
+public data class UpNextChangeSortOption(val sortOption: UpNextSortOrder) : UpNextAction
 
 public data object RefreshUpNext : UpNextAction
 

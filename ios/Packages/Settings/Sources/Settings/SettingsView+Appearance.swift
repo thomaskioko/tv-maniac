@@ -46,8 +46,7 @@ extension SettingsView {
             onUpgradeClick: { presenter.dispatch(action: UpgradeToPremiumClicked()) },
             onThemeSelected: { selectedTheme in
                 store.appTheme = selectedTheme
-                let theme = selectedTheme.toTheme()
-                presenter.dispatch(action: ThemeSelected(theme: theme.toThemeModel()))
+                presenter.dispatch(action: ThemeSelected(theme: selectedTheme.toThemeModel()))
             }
         )
     }
@@ -183,7 +182,7 @@ extension SettingsView {
         }
     }
 
-    func discoverSectionIcon(for section: ApiDiscoverSection) -> String {
+    func discoverSectionIcon(for section: SettingsDiscoverSection) -> String {
         switch section.name {
         case "START_WATCHING": "play.circle"
         case "TRENDING_TODAY": "flame"
@@ -225,7 +224,7 @@ extension SettingsView {
                 presenter.dispatch(action: LandscapeWidthSelected(width: width))
                 store.landscapeWidthScale = Double(width.scale)
             },
-            cornerOptions: ApiPosterCornerStyle.entries.map { style in
+            cornerOptions: SettingsPosterCornerStyle.entries.map { style in
                 SettingsPosterStyleOption(
                     id: style.name,
                     label: cornerStyleLabel(style),
@@ -255,8 +254,8 @@ extension SettingsView {
         )
     }
 
-    func posterWidthOptions(keyPrefix: String, onSelect: @escaping (ApiPosterWidth) -> Void) -> [SettingsPosterStyleOption] {
-        ApiPosterWidth.entries.map { width in
+    func posterWidthOptions(keyPrefix: String, onSelect: @escaping (SettingsPosterWidth) -> Void) -> [SettingsPosterStyleOption] {
+        SettingsPosterWidth.entries.map { width in
             SettingsPosterStyleOption(
                 id: "\(keyPrefix)-\(width.name)",
                 label: widthLabel(width),
@@ -265,7 +264,7 @@ extension SettingsView {
         }
     }
 
-    func widthLabel(_ width: ApiPosterWidth) -> String {
+    func widthLabel(_ width: SettingsPosterWidth) -> String {
         let labels = uiState.labels.posterStyle
         return switch width.name {
         case "COMPACT": labels.widthCompact
@@ -276,7 +275,7 @@ extension SettingsView {
         }
     }
 
-    func cornerStyleLabel(_ style: ApiPosterCornerStyle) -> String {
+    func cornerStyleLabel(_ style: SettingsPosterCornerStyle) -> String {
         let labels = uiState.labels.posterStyle
         return switch style.name {
         case "SHARP": labels.cornerSharp
@@ -291,7 +290,7 @@ extension SettingsView {
         let autoBackup = uiState.backup.autoBackup
         return SettingsAutoBackupContent(
             title: autoBackup.title,
-            description: autoBackup.description,
+            description: autoBackup.subtitle,
             isOn: autoBackup.enabled,
             locationTitle: autoBackup.locationTitle,
             locationLabel: autoBackup.locationLabel,
@@ -331,7 +330,7 @@ extension SettingsView {
             importDescription: uiState.backup.importDescription,
             isImporting: uiState.backup.isImporting || uiState.backup.awaitingSource,
             summary: uiState.backup.summary?.toContent(),
-            summaryDismissAccessibilityLabel: String(\.cd_dismiss),
+            summaryDismissAccessibilityLabel: String(.cd_dismiss),
             autoBackup: autoBackupContent,
             isLocked: uiState.premium.backupLocked,
             lockedBadgeText: uiState.premium.badgeText,

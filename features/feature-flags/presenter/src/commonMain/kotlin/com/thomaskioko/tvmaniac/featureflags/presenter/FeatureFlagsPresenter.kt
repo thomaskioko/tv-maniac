@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
     kind = DestinationKind.SCREEN,
 )
 @Inject
-public class FeatureFlagsPresenter(
+public class FeatureFlagsPresenter internal constructor(
     componentContext: ComponentContext,
     private val remoteConfig: FeatureFlagsRemoteConfig,
     private val localStore: FeatureFlagLocalStore,

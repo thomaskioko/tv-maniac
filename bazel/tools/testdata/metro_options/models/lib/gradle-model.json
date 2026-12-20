@@ -1,0 +1,80 @@
+{
+  "path": ":lib",
+  "dir": "lib",
+  "name": "lib",
+  "module_name": "fixture.lib",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {
+    "dev.zacsweers.metro.compiler": {
+      "options": [
+        "enabled=true",
+        "max-ir-errors-count=20",
+        "debug=false",
+        "generate-assisted-factories=false",
+        "generate-contribution-hints=true",
+        "generate-classes-in-ir=true",
+        "enable-private-provider-properties=true",
+        "statements-per-init-fun=25",
+        "enable-graph-sharding=true",
+        "keys-per-graph-shard=2000",
+        "enable-switching-providers=false",
+        "optional-binding-behavior=DEFAULT",
+        "diagnostics-render-mode=PLAIN",
+        "public-scoped-provider-severity=NONE",
+        "non-public-contribution-severity=NONE",
+        "warn-on-inject-annotation-placement=true",
+        "interop-annotations-named-arg-severity=NONE",
+        "unused-graph-inputs-severity=WARN",
+        "derived-binding-overlap-severity=NONE",
+        "enable-top-level-function-injection=false",
+        "contributes-as-inject=true",
+        "enable-klib-params-check=false",
+        "patch-klib-params=true",
+        "force-enable-fir-in-ide=false",
+        "compiler-version=",
+        "compiler-version-aliases=",
+        "enable-function-providers=true",
+        "enable-suspend-providers=false",
+        "enable-derived-bindings=false",
+        "desugared-provider-severity=WARN",
+        "generate-contribution-providers=false",
+        "enable-circuit-codegen=false",
+        "enable-runtime-tracing=false",
+        "plugin-order-set=true",
+        "interop-include-javax-annotations=false",
+        "interop-include-jakarta-annotations=false",
+        "interop-include-dagger-annotations=false",
+        "interop-include-kotlin-inject-annotations=false",
+        "interop-include-anvil-annotations=false",
+        "interop-include-kotlin-inject-anvil-annotations=false",
+        "enable-dagger-anvil-interop=false",
+        "interop-include-guice-annotations=false",
+        "enable-guice-runtime-interop=false",
+        "interop-include-hilt-annotations=false"
+      ],
+      "artifact": "dev.zacsweers.metro:compiler:1.6.1",
+      "sha256": "d203f6f6e4a8e9ddb4fbc27572211a598c4005c2a0859c22fc9ae97aee6c8ef7"
+    }
+  },
+  "source_dirs": {
+    "commonMain": [
+      "lib/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [],
+  "ksp": {}
+}

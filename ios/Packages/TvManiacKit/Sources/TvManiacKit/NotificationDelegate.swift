@@ -35,14 +35,14 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let userInfo = notification.request.content.userInfo
 
         guard let showId = userInfo["show_id"] as? Int64 else {
-            navigateToLibrary()
+            navigateToMyShows()
             return
         }
 
         rootPresenter.onDeepLink(destination: DeepLink.ShowDetails(showId: showId, forceRefresh: false))
     }
 
-    private func navigateToLibrary() {
-        rootPresenter?.homePresenter.onLibraryClicked()
+    private func navigateToMyShows() {
+        rootPresenter?.homeTabs.onMyShowsClicked()
     }
 }

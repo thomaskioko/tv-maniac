@@ -13,7 +13,9 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.genre.GenreRepository
+import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genreshows.nav.GenreShowsRoute
+import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsListType
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -90,7 +92,7 @@ public class GenreShowsPresenter internal constructor(
     private fun loadGenreShows(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             val pagingList: Flow<PagingData<GenreShow>> = genreRepository
-                .getPagedGenreShows(slug = param.slug, category = param.category, forceRefresh = forceRefresh)
+                .getPagedGenreShows(slug = param.slug, category = param.category.toGenreShowCategory(), forceRefresh = forceRefresh)
                 .mapToGenreShow()
                 .cachedIn(coroutineScope)
 
@@ -143,6 +145,13 @@ public class GenreShowsPresenter internal constructor(
                 inLibrary = show.inLibrary,
             )
         }
+    }
+
+    private fun GenreShowsListType.toGenreShowCategory(): GenreShowCategory = when (this) {
+        GenreShowsListType.POPULAR -> GenreShowCategory.POPULAR
+        GenreShowsListType.TRENDING -> GenreShowCategory.TRENDING
+        GenreShowsListType.TOP_RATED -> GenreShowCategory.TOP_RATED
+        GenreShowsListType.MOST_WATCHED -> GenreShowCategory.MOST_WATCHED
     }
 
     @AssistedFactory

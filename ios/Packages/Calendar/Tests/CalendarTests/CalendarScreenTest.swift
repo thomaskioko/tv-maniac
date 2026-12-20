@@ -43,7 +43,6 @@ class CalendarScreenTest: SnapshotTestCase {
     func test_CalendarScreen_Loading() {
         let view = makeScreen(state: .loading)
         view.assertSnapshot(layout: .defaultDevice, testName: "CalendarScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "CalendarScreen_Loading")
     }
 
     func test_CalendarScreen_LoginRequired() {
@@ -55,7 +54,6 @@ class CalendarScreenTest: SnapshotTestCase {
             canNavigateNext: false
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "CalendarScreen_LoginRequired")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "CalendarScreen_LoginRequired")
     }
 
     func test_CalendarScreen_Empty() {
@@ -66,7 +64,6 @@ class CalendarScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "CalendarScreen_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "CalendarScreen_Empty")
     }
 
     func test_CalendarScreen_Locked() {
@@ -81,13 +78,11 @@ class CalendarScreenTest: SnapshotTestCase {
             lockedAccessibilityLabel: "Locked"
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "CalendarScreen_Locked")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "CalendarScreen_Locked")
     }
 
     func test_CalendarScreen_Content() {
         let view = makeScreen(state: .content(dateGroups: sampleDateGroups))
         view.assertSnapshot(layout: .defaultDevice, testName: "CalendarScreen_Content")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "CalendarScreen_Content")
     }
 
     private func makeScreen(

@@ -28,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val PROFILE_MARKED_SHOW_COUNT: Int = 3
+private const val MAX_PROFILE_PASSES: Int = 5
 
 @RunWith(AndroidJUnit4::class)
 internal class BaselineProfileGenerator {
@@ -35,9 +36,20 @@ internal class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generateBaselineProfile() = rule.collect(
+    fun generateStartupProfile() = rule.collect(
         packageName = TARGET_PACKAGE,
         includeInStartupProfile = true,
+        maxIterations = MAX_PROFILE_PASSES,
+        profileBlock = {
+            startAndWaitForDiscover()
+        },
+    )
+
+    @Test
+    fun generateBaselineProfile() = rule.collect(
+        packageName = TARGET_PACKAGE,
+        includeInStartupProfile = false,
+        maxIterations = MAX_PROFILE_PASSES,
         profileBlock = {
             startAndWaitForDiscover()
             scrollDiscover()

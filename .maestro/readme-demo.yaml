@@ -1,0 +1,112 @@
+appId: ${APP_ID}
+name: README demo
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: discover_screen
+    timeout: 30000
+- startRecording: readme-${PLATFORM}
+- swipe:
+    start: 85%,30%
+    end: 15%,30%
+    duration: 300
+    waitToSettleTimeoutMs: 300
+- swipe:
+    start: 85%,30%
+    end: 15%,30%
+    duration: 300
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 50%,35%
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: show_details_screen
+    timeout: 15000
+- swipe:
+    start: 50%,70%
+    end: 50%,40%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element:
+      id: show_details_season_chip_.*
+    direction: DOWN
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: show_details_season_chip_.*
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: season_details_rate_button
+    timeout: 15000
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 9%,9%
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 9%,9%
+    waitToSettleTimeoutMs: 300
+- swipe:
+    start: 50%,80%
+    end: 50%,30%
+    duration: 500
+    waitToSettleTimeoutMs: 300
+- swipe:
+    start: 50%,80%
+    end: 50%,30%
+    duration: 500
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 13%,94%
+          waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 38%,94%
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: progress_screen
+    timeout: 15000
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 62%,94%
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: my_shows_screen
+    timeout: 15000
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 84%,94%
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: profile_screen
+    timeout: 15000
+- swipe:
+    start: 50%,75%
+    end: 50%,35%
+    duration: 400
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    point: 16%,94%
+    waitToSettleTimeoutMs: 300
+- stopRecording

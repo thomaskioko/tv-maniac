@@ -3,8 +3,6 @@ package com.thomaskioko.tvmaniac.myshows.presenter
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
-import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingPresenter
-import com.thomaskioko.tvmaniac.continuewatching.presenter.di.ContinueWatchingChildGraph
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
@@ -12,9 +10,10 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.myshows.nav.ContinueWatchingPageFactory
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
-import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingPresenter
-import com.thomaskioko.tvmaniac.startwatching.presenter.di.StartWatchingChildGraph
+import com.thomaskioko.tvmaniac.myshows.nav.StartWatchingPageFactory
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
@@ -24,6 +23,7 @@ import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,13 +33,13 @@ import kotlinx.coroutines.launch
     parentScope = ActivityScope::class,
     kind = DestinationKind.TAB_ROOT,
 )
-public class MyShowsPresenter(
+public class MyShowsPresenter internal constructor(
     componentContext: ComponentContext,
     localizer: Localizer,
     private val repository: WatchlistPrefsRepository,
     subscriptionManager: SubscriptionManager,
-    continueWatchingGraphFactory: ContinueWatchingChildGraph.Factory,
-    startWatchingGraphFactory: StartWatchingChildGraph.Factory,
+    continueWatchingPageFactory: ContinueWatchingPageFactory,
+    startWatchingPageFactory: StartWatchingPageFactory,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -51,26 +51,31 @@ public class MyShowsPresenter(
     private val query = MutableStateFlow("")
     private val searchActive = MutableStateFlow(false)
 
-    public val continueWatchingPresenter: ContinueWatchingPresenter =
-        continueWatchingGraphFactory
-            .createContinueWatchingGraph(childContext(key = "ContinueWatching"))
-            .continueWatchingPresenter
+    public val continueWatching: MyShowsPage =
+        continueWatchingPageFactory.create(childContext(key = "ContinueWatching"))
 
-    public val startWatchingPresenter: StartWatchingPresenter =
-        startWatchingGraphFactory
-            .createStartWatchingGraph(childContext(key = "StartWatching"))
-            .startWatchingPresenter
+    public val startWatching: MyShowsPage =
+        startWatchingPageFactory.create(childContext(key = "StartWatching"))
+
+    private val resolvedListStyle = kotlinx.coroutines.flow.combine(
+        repository.observeListStyle(),
+        subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
+    ) { listStyle, hasAccess ->
+        if (hasAccess) listStyle else listStyle.freeFallback
+    }.map { it.toPresenter() }
+
+    private val sortOption = repository.observeSortOption().map { it.toPresenter() }
 
     public val state: StateFlow<MyShowsState> = combine(
         selectedPage,
         query,
         searchActive,
-        repository.observeListStyle(),
-        repository.observeSortOption(),
-        continueWatchingPresenter.state,
-        startWatchingPresenter.state,
+        resolvedListStyle,
+        sortOption,
+        continueWatching.showRefreshIndicator,
+        startWatching.showRefreshIndicator,
         subscriptionManager.observeAccess(SubscriptionFeature.ListViewTypes),
-    ) { page, currentQuery, isSearchActive, listStyle, sortOption, continueWatching, startWatching,
+    ) { page, currentQuery, isSearchActive, listStyle, sortOption, continueWatchingRefreshing, startWatchingRefreshing,
         hasListViewTypesAccess,
         ->
         MyShowsState(
@@ -79,14 +84,10 @@ public class MyShowsPresenter(
             startWatchingTitle = startWatchingTitle,
             query = currentQuery,
             isSearchActive = isSearchActive,
-            listStyle = if (hasListViewTypesAccess) listStyle else listStyle.freeFallback,
+            listStyle = listStyle,
             isListStyleLocked = !hasListViewTypesAccess,
             sortOption = sortOption,
-            showRefreshIndicator = if (page == 0) {
-                continueWatching.showRefreshIndicator
-            } else {
-                startWatching.showRefreshIndicator
-            },
+            showRefreshIndicator = if (page == 0) continueWatchingRefreshing else startWatchingRefreshing,
         )
     }.stateIn(
         scope = coroutineScope,
@@ -105,10 +106,10 @@ public class MyShowsPresenter(
             is MyShowsAction.QueryChanged -> updateQuery(action.query)
             is MyShowsAction.ClearQuery -> updateQuery("")
             is MyShowsAction.ToggleSearch -> toggleSearch()
-            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle)
+            is MyShowsAction.ChangeListStyle -> changeListStyle(action.listStyle.toData())
             is MyShowsAction.UpgradeClicked -> Unit
             is MyShowsAction.ChangeSortOption -> coroutineScope.launch {
-                repository.saveSortOption(action.sortOption)
+                repository.saveSortOption(action.sortOption.toData())
             }
         }
     }
@@ -122,8 +123,8 @@ public class MyShowsPresenter(
 
     private fun updateQuery(value: String) {
         query.value = value
-        continueWatchingPresenter.onQueryChanged(value)
-        startWatchingPresenter.onQueryChanged(value)
+        continueWatching.onQueryChanged(value)
+        startWatching.onQueryChanged(value)
     }
 
     private fun toggleSearch() {

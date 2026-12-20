@@ -12,6 +12,11 @@ import {
   jobStats,
   dailyStats,
   sumMetrics,
+  dateTickCount,
+  tipLeft,
+  LOW_SAMPLE_RUNS,
+  runChanges,
+  rollingAverage,
 } from './series.js';
 
 const daily = (values, start = '2026-12-01') =>
@@ -20,7 +25,7 @@ const daily = (values, start = '2026-12-01') =>
 test('should offer 4 weeks, 12 weeks, 6 months and 1 year given the range picker', () => {
   assert.deepEqual(
     RANGES.map((r) => [r.label, r.days]),
-    [['4 weeks', 28], ['12 weeks', 84], ['6 months', 182], ['1 year', 364]],
+    [['1 week', 7], ['4 weeks', 28], ['12 weeks', 84], ['6 months', 182], ['1 year', 364]],
   );
 });
 
@@ -153,7 +158,7 @@ test('should list no jobs given a ci file with no jobs', () => {
   assert.deepEqual(latestRunJobs({ jobs: [] }), []);
 });
 
-test('should give median, P90, wait, success rate and reruns given the attempts of a job', () => {
+test('should give median and P90 of successful runs, and wait, success rate and reruns of all runs, given the attempts of a job', () => {
   const attempts = [
     ...[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((d, i) => attempt('2026-12-0' + (1 + (i % 8)), 100 + i, 'success', d, 20)),
     attempt('2026-12-08', 200, 'failure', 5, 20),
@@ -161,7 +166,7 @@ test('should give median, P90, wait, success rate and reruns given the attempts 
     attempt('2026-12-08', 201, 'skipped', null, null),
   ];
   const stats = jobStats(attempts);
-  assert.equal(stats.median, 45);
+  assert.equal(stats.median, 50);
   assert.equal(stats.p90, 90);
   assert.equal(stats.wait, 20);
   assert.equal(stats.runs, 12);
@@ -183,12 +188,151 @@ test('should give one point for each day with median and P90 given several attem
     attempt('2026-12-08', 4, 'success', 60),
   ];
   assert.deepEqual(dailyStats(attempts), [
-    { date: '2026-12-07', median: 60, p90: 60, runs: 1, failed: 0 },
-    { date: '2026-12-08', median: 60, p90: 90, runs: 3, failed: 1 },
+    { date: '2026-12-07', median: 60, p90: 60, runs: 1, passed: 1, failed: 0, lowSample: true },
+    { date: '2026-12-08', median: 45, p90: 60, runs: 3, passed: 2, failed: 1, lowSample: true },
   ]);
+});
+
+test('should repeat the last day with runs given days with no runs', () => {
+  const stats = dailyStats([attempt('2026-12-05', 1, 'success', 60), attempt('2026-12-08', 2, 'success', 30)]);
+  assert.deepEqual(stats.map((d) => [d.date, d.median, d.runs, d.carriedFrom ?? null]), [
+    ['2026-12-05', 60, 1, null],
+    ['2026-12-06', 60, 0, '2026-12-05'],
+    ['2026-12-07', 60, 0, '2026-12-05'],
+    ['2026-12-08', 30, 1, null],
+  ]);
+});
+
+test('should leave a gap on a day whose runs all failed and show the last recorded run on the day with no runs after it', () => {
+  const stats = dailyStats([
+    attempt('2026-12-05', 1, 'success', 60),
+    attempt('2026-12-06', 2, 'failure', 10),
+    attempt('2026-12-08', 3, 'success', 30),
+  ]);
+  assert.deepEqual(stats.map((d) => [d.date, d.median, d.failed, d.carriedFrom ?? null]), [
+    ['2026-12-05', 60, 0, null],
+    ['2026-12-06', null, 1, null],
+    ['2026-12-07', 60, 0, '2026-12-05'],
+    ['2026-12-08', 30, 0, null],
+  ]);
+});
+
+test('should give no P90 below the median given any set of 1 to 40 run times', () => {
+  for (let n = 1; n <= 40; n++) {
+    const values = Array.from({ length: n }, (_, i) => ((i * 7919) % 97) + i / 10);
+    assert.ok(percentile(values, 90) >= median(values), `n = ${n}`);
+  }
+});
+
+test('should give the same median and P90 given a single run', () => {
+  const stats = jobStats([attempt('2026-12-08', 1, 'success', 61.25)]);
+  assert.equal(stats.median, 61.25);
+  assert.equal(stats.p90, 61.25);
+});
+
+test('should give no median or P90 instead of zero given no runs', () => {
+  assert.equal(median([]), null);
+  assert.equal(percentile([], 90), null);
+});
+
+test('should keep the full precision of run times given seconds with fractions', () => {
+  assert.equal(median([10.25, 20.5]), 15.375);
+  assert.equal(percentile([10.25, 20.5, 30.125], 90), 30.125);
+});
+
+test('should keep one slow outlier out of the median and in the P90 only given fewer than 10 runs', () => {
+  assert.equal(median([60, 61, 62, 63, 900]), 62);
+  assert.equal(percentile([60, 61, 62, 63, 900], 90), 900);
+  const many = [...Array.from({ length: 19 }, (_, i) => 60 + i), 900];
+  assert.equal(percentile(many, 90), 77);
+});
+
+test('should leave failed, cancelled and timed out runs out of the run times and count them as failed given a mixed day', () => {
+  const attempts = [
+    attempt('2026-12-08', 1, 'success', 100),
+    attempt('2026-12-08', 2, 'failure', 5),
+    attempt('2026-12-08', 3, 'cancelled', 2),
+    attempt('2026-12-08', 4, 'timed_out', 3600),
+    attempt('2026-12-08', 5, 'skipped', null),
+  ];
+  assert.deepEqual(dailyStats(attempts), [{ date: '2026-12-08', median: 100, p90: 100, runs: 4, passed: 1, failed: 3, lowSample: true }]);
+  const stats = jobStats(attempts);
+  assert.equal(stats.median, 100);
+  assert.equal(stats.runs, 4);
+  assert.equal(stats.successRate, 25);
+});
+
+test('should flag a low sample given fewer than 10 successful runs on a day and no flag given 10 or none', () => {
+  const day = (n, conclusion = 'success') => Array.from({ length: n }, (_, i) => attempt('2026-12-08', i + 1, conclusion, 60));
+  assert.equal(LOW_SAMPLE_RUNS, 10);
+  assert.equal(dailyStats(day(9))[0].lowSample, true);
+  assert.equal(dailyStats(day(10))[0].lowSample, false);
+  assert.equal(dailyStats(day(3, 'failure'))[0].lowSample, false);
+});
+
+test('should give one date tick for each day given a span shorter than the tick limit and the limit given a longer span', () => {
+  assert.equal(dateTickCount('2026-12-08', '2026-12-08', 7), 1);
+  assert.equal(dateTickCount('2026-12-05', '2026-12-09', 7), 4);
+  assert.equal(dateTickCount('2026-12-05', '2026-12-09', 2), 2);
+  assert.equal(dateTickCount('2025-12-10', '2026-12-09', 7), 7);
+});
+
+test('should place the tooltip right of the point given room on the right', () => {
+  assert.equal(tipLeft(100, 300, 800), 112);
+});
+
+test('should place the tooltip left of the point given no room on the right', () => {
+  assert.equal(tipLeft(700, 300, 800), 388);
+});
+
+test('should place the tooltip at the left edge given no room on either side', () => {
+  assert.equal(tipLeft(200, 300, 400), 0);
+});
+
+test('should repeat 1 December on 2 December and leave 3 December empty given runs on 1 and 4 December and a failure on 3 December', () => {
+  const attempts = [attempt('2026-12-01', 1, 'success', 60), attempt('2026-12-03', 2, 'failure', 5), attempt('2026-12-04', 3, 'success', 30)];
+  assert.deepEqual(
+    dailyStats(attempts).map((d) => [d.date, d.median, d.runs]),
+    [['2026-12-01', 60, 1], ['2026-12-02', 60, 0], ['2026-12-03', null, 1], ['2026-12-04', 30, 1]],
+  );
+});
+
+test('should give no points given no finished attempts', () => {
+  assert.deepEqual(dailyStats([attempt('2026-12-01', 1, 'skipped', null)]), []);
 });
 
 test('should find the latest run given 200000 attempts', () => {
   const attempts = Array.from({ length: 200000 }, (_, i) => attempt('2026-12-08', i + 1, 'success', 10));
   assert.deepEqual(latestRunJobs({ jobs: [{ name: 'lint', attempts }] }).map((j) => j.name), ['lint']);
+});
+
+test('should give each run its change against the run before given three runs', () => {
+  const runs = [{ median: 500 }, { median: 550 }, { median: 495 }];
+  assert.deepEqual(runChanges(runs).map((r) => r.change && Math.round(r.change)), [null, 10, -10]);
+});
+
+test('should give no change given the first run', () => {
+  assert.deepEqual(runChanges([{ median: 500 }]).map((r) => r.change), [null]);
+});
+
+test('should measure the change from a negative value given a frame overrun below zero', () => {
+  assert.equal(runChanges([{ median: -4 }, { median: -2 }])[1].change, 50);
+});
+
+test('should average the runs of the last 28 days given runs spread over 40 days', () => {
+  const runs = [
+    { date: '2026-11-01', value: 10 },
+    { date: '2026-11-10', value: 20 },
+    { date: '2026-12-10', value: 60 },
+  ];
+  assert.deepEqual(rollingAverage(runs, 28).map((p) => p.value), [10, 15, 60]);
+});
+
+test('should skip a run with no value in the average given a null in the window', () => {
+  const runs = [
+    { date: '2026-12-01', value: 10 },
+    { date: '2026-12-02', value: null },
+    { date: '2026-12-03', value: 30 },
+  ];
+  assert.deepEqual(rollingAverage(runs, 28).map((p) => p.value), [10, 10, 20]);
 });

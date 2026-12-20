@@ -5,17 +5,6 @@ on:
     - cron: '30 0 * * 0' # Sunday at 00:30 UTC, the night before the Monday internal builds
   workflow_dispatch:
 
-env:
-  TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-  SENTRY_DSN_ANDROID: ${{ secrets.SENTRY_DSN_ANDROID }}
-  SENTRY_DSN_IOS: ${{ secrets.SENTRY_DSN_IOS }}
-  TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
-  TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
-  TRAKT_REDIRECT_URI: ${{ secrets.TRAKT_REDIRECT_URI }}
-  SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
-  SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
-  SIMKL_REDIRECT_URI: ${{ secrets.SIMKL_REDIRECT_URI }}
-
 jobs:
   baseline_profiles:
     name: "Generate Baseline Profiles"
@@ -31,21 +20,19 @@ jobs:
       pull-requests: write
       actions: write
 
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+        run: ./scripts/ci/enable-kvm.sh
 
       - name: Setup Gradle Environment
         uses: ./.github/actions/setup-gradle
         with:
+          app-properties: ${{ secrets.APP_PROPERTIES }}
           gradle-cache-disabled: 'true'
 
       - name: Setup Android SDK
@@ -64,25 +51,23 @@ jobs:
         run: ./gradlew :app:generateBaselineProfile
           -Papp.debugOnly=false
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=baselineprofile
-          -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+          -Pandroid.testoptions.manageddevices.emulator.gpu="software"
+          -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
+
+      - name: Upload the test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-profile-test-reports
+          path: |
+            benchmark/build/reports/androidTests
+            benchmark/build/outputs/androidTest-results
+          retention-days: 14
 
       - name: Check the profile size
         id: profile-size
-        run: |
-          profile=app/src/main/generated/baselineProfiles/baseline-prof.txt
-          old_rules=$(git show "HEAD:$profile" | wc -l)
-          new_rules=$(wc -l < "$profile")
-          {
-            echo "old_rules=$old_rules"
-            echo "new_rules=$new_rules"
-            echo "summary=The baseline profile has $new_rules rules. On main, it has $old_rules rules."
-          } >> "$GITHUB_OUTPUT"
-          echo "The baseline profile has $new_rules rules. On main, it has $old_rules rules." >> "$GITHUB_STEP_SUMMARY"
-          if (( new_rules * 100 < old_rules * 90 )); then
-            echo "::error::The new baseline profile has $new_rules rules, more than 10% fewer than the $old_rules rules on main."
-            exit 1
-          fi
+        run: ./scripts/ci/check-baseline-profile.sh
 
       - name: Record the rule count on the metrics branch
         id: record-rules
@@ -96,18 +81,11 @@ jobs:
         if: ${{ steps.record-rules.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if output="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/metrics-site.yml?ref=main" 2>&1)"; then
-            gh workflow run metrics-site.yml --ref main
-          elif [[ "$output" == *"HTTP 404"* ]]; then
-            echo "metrics-site.yml is not on main yet"
-          else
-            echo "$output"
-            exit 1
-          fi
+        run: ./scripts/ci/start-metrics-site.sh
 
       - name: Open a pull request with the new profile
         id: profile-pr
+        if: ${{ github.ref == 'refs/heads/main' }}
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GH_COMMIT_PAT }}
@@ -125,3 +103,23 @@ jobs:
         run: gh pr merge "${{ steps.profile-pr.outputs.pull-request-number }}" --auto --squash
         env:
           GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+
+  report:
+    name: "Post Report"
+    needs: [ baseline_profiles ]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/report-scheduled-run
+            scripts/ci
+      - uses: ./.github/actions/report-scheduled-run
+        with:
+          needs: ${{ toJSON(needs) }}

@@ -6,6 +6,7 @@
 - [Kotlin/Native Tests](#kotlinnative-tests)
 - [State Isolation](#state-isolation)
 - [Snapshot Tests](#snapshot-tests)
+  - [Recording Images](#recording-images)
 - [UI Tests](#ui-tests)
 - [Launch Environment](#launch-environment)
 - [Running Tests](#running-tests)
@@ -17,8 +18,8 @@ Android's harness is described in [`integration-testing.md`](integration-testing
 | Layer | Runs | Covers | CI job |
 |---|---|---|---|
 | Kotlin/Native tests | Simulator, no app | iOS `actual` declarations, [Metro](glossary.md#metro) graph construction, presenter logic on Kotlin/Native | None: run `./gradlew iosTest -Papp.enableIos=true` locally |
-| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test`, on `main` and on pull requests that change files under `ios/` |
-| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `build-ios`, on `main` only |
+| Snapshot tests | Simulator, no app | Rendering of stateless `XScreen` structs | `ios-snapshot-test` and `bazel-ios-snapshot-test`, on `main` and on pull requests that change files under `ios/`, `fastlane/Fastfile`, `Gemfile`, `Gemfile.lock`, `.github/actions/setup-ios/`, `.github/workflows/ci.yml` or `scripts/ci/boot-test-simulator.sh`, other than `.md` files |
+| UI tests | Simulator, real app | App launch, graph construction at runtime, framework linking, navigation | `ios-ui-test` and `bazel-ios-ui-test` in `nightly.yml`, every night. A failed run opens an issue |
 
 `fastlane build_tvmaniac` compiles and links the app without launching it. The UI tests are the only layer that starts the binary, so they are the only layer that fails when `AppDelegate.init` throws.
 
@@ -46,16 +47,34 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 
 `XView` owns the presenter, and `XScreen` takes a `State` struct and closures. Some `XScreen` files import `TvManiac` for Kotlin types, such as `StatisticsScreen`, `DebugScreen`, `ProfileScreen` and `SettingsScreen`. The snapshot tests build the screens from literal strings and call no presenter.
 
+### Recording Images
+
+Either build system writes the images again, replacing the committed PNGs.
+
+- **Fastlane**: `bundle exec fastlane ios record_snapshots` builds with the `SNAPSHOT_RECORD` compilation condition, so it compiles every Swift target again.
+- **Bazel**: `SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests` records all 24 targets, one at a time. Name one target to record one package, such as `//ios/Packages/Settings:SettingsTests`. `swift-snapshot-testing` reads `SNAPSHOT_TESTING_RECORD` when the test runs, so the run compiles no Swift target again. `SNAPSHOT_SOURCE_ROOT` makes the run write into the source folder instead of the runfiles.
+
+`bazel-ios-snapshot-test` runs with `SNAPSHOT_TESTING_RECORD=never`, so a missing or different image fails the job.
+
+`SnapshotTestingLibTests` (`//ios/Packages/SnapshotTestingLib:SnapshotTestingLibTests`) tests the harness: where the images are read from, and when a run counts as a record run.
+
+After a record run, check on disk that each image exists. A test that crashes does not show in a piped log.
+
 ## UI Tests
 
 `ios/tvmaniacUITests` drives the app through XCUITest.
 
-`XCUIApplication.launchTvManiac(scenario:)` starts the app with the [launch environment](#launch-environment) below. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
+`XCUIApplication.launchTvManiac(scenario:environment:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
-`IosTestHooks` performs the two steps Android's journey tests run inside the test process:
+Under `TVMANIAC_CLEAR_STATE=1`, three Kotlin stores delete their file when Metro first creates them, before anything opens the file:
 
-- `clearPersistentStateIfNeeded()` deletes the database, the preferences file and the saved credentials. `AppDelegate.init` calls it before the first `appGraph` access, because the SQLDelight driver holds the database file open and `createDataStore` caches one instance for the process.
-- `saveAuthStateIfNeeded(authStore:)` writes the credentials named by the scenario through the production `AuthStore`, which emits the login event `ContinueWatchingTasksInitializer` collects.
+- `DatabasePlatformBindingContainer` deletes the SQLDelight database.
+- `DataStorePlatformBindingContainer` deletes the app preferences file.
+- `IosFeatureFlagsBindingContainer` deletes the feature flag overrides that the debug menu saves.
+
+`iOSApp.init` also calls `SettingsAppStorage.clearStoredValuesIfRequested()`, which removes the settings keys that SwiftUI keeps in `UserDefaults`.
+
+The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticatedTrakt`, `IosAuthStore` returns stub credentials for Trakt instead of reading them from the keychain. Other providers, such as Simkl, still read the keychain.
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
 
@@ -69,7 +88,8 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 |---|---|
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
-| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, preferences and saved credentials before the graph is built. |
+| `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
+| `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
 
@@ -82,10 +102,18 @@ XCUITest runs in a separate process from the app, so the launch environment is t
 # Snapshots
 bundle exec fastlane ios snapshot_tests
 
+# Snapshots with Bazel, one target at a time on the shared simulator
+bazel test --config=ci --local_test_jobs=1 //ios/Packages:snapshot_tests
+
 # UI tests
 bundle exec fastlane ios ui_tests
+
+# UI tests with Bazel
+bazel test --config=ci //ios:tvmaniacUITests
 ```
 
 Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
 
-CI builds the app once, in `build-ios`, which runs `build_tvmaniac`. The same job then runs `fastlane ios ui_tests prebuilt:true` against its own build products, which skips both the framework and the app build.
+The Fastlane jobs build once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build. `bazel-ios-snapshot-test` builds the 24 snapshot targets itself, from the shared Bazel disk cache, then runs them one at a time.
+
+The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job runs `build_tvmaniac`, then `fastlane ios ui_tests prebuilt:true`, with fake keys. `bazel-ios-ui-test` builds the app and the UI test bundle with Bazel, then runs `bazel test --config=ci --flaky_test_attempts=3 //ios:tvmaniacUITests`, with no keys. When a scheduled run fails, the `Post Report` job opens an issue, and the next run that passes closes it.

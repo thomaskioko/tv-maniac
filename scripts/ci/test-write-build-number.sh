@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-script="$(cd "$(dirname "$0")" && pwd)/write-build-number.sh"; repo=$(mktemp -d); trap 'rm -rf "$repo"' EXIT; cd "$repo"
+script="$(cd "$(dirname "$0")" && pwd)/write-build-number.sh"; repo=$(mktemp -d); trap 'rm -rf "$repo"' EXIT; cd "$repo" || exit 1
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY
 git init -q; git config user.email t@t; git config user.name t; git config commit.gpgsign false; git config core.hooksPath /dev/null
 printf 'VERSION_NUMBER = 0.1.2\nBUILD_NUMBER = 102000\n' > version.txt

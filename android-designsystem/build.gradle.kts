@@ -20,7 +20,7 @@ dependencies {
     api(libs.androidx.compose.material.icons)
     api(libs.androidx.compose.runtime)
 
-    api(projects.domain.theme)
+    api(projects.core.theme.api)
     implementation(projects.core.testTags)
     implementation(projects.i18n.generator)
 

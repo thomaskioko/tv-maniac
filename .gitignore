@@ -1,3 +1,7 @@
+# Bazel output links and local flags
+/bazel-*
+/user.bazelrc
+
 # Built application files
 *.apk
 *.ap_
@@ -107,6 +111,7 @@ CLAUDE.md
 !**/*.yaml.template
 **/.build/
 **/Package.resolved
+!bazel/spm/Package.resolved
 
 # Firebase
 google-services.json

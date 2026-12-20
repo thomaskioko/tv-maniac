@@ -1,0 +1,156 @@
+// Writes <model folder>/<module path>/gradle-model.json for every Kotlin Multiplatform module with an iOS
+// simulator target: what bazel/tools/generate_build_files.py needs, read from the Gradle model without a compile.
+// Run: ./gradlew -I bazel/tools/export_gradle_model.init.gradle bazelModel -Papp.enableIos=true \
+//   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache --console=plain
+// -Pbazel.modelDir=<folder> writes the models there; the default is build/bazel/model of the root project.
+// --console=plain keeps Metro's diagnostics-render-mode at PLAIN, which a rich console sets to RICH.
+// app.debugOnly=false matches the iOS builds of the Fastfile, which BuildConfig.IS_DEBUG reads.
+// The BuildConfig fields that buildConfigField declares are the secrets: the export takes their names from
+// secretFieldNames and leaves their entries out of the strings, so the written model holds the names only.
+
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.artifacts.component.ModuleComponentSelector
+import org.gradle.api.artifacts.component.ProjectComponentSelector
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
+def target = 'iosSimulatorArm64'
+
+def directDependencies = { configuration ->
+    configuration.incoming.resolutionResult.root.dependencies
+        .findAll { it instanceof ResolvedDependencyResult }
+        .collect { dependency ->
+            def requested = dependency.requested
+            if (requested instanceof ProjectComponentSelector) {
+                [project: requested.projectPath]
+            } else if (requested instanceof ModuleComponentSelector) {
+                [module: "${requested.group}:${requested.module}:${dependency.selected.moduleVersion.version}"]
+            }
+        }
+        .findAll { it != null }
+        .unique()
+}
+
+def sha256 = { File file ->
+    MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()
+}
+
+def buildConfigSnapshots = [:]
+
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        def buildConfig = project.extensions.findByName('buildConfig')
+        if (buildConfig == null) return
+        def secretNames = buildConfig.secretFieldNames.get()
+        buildConfigSnapshots[project.path] = [
+            package_name: buildConfig.packageName.get(),
+            strings: buildConfig.stringFields.get().findAll { !secretNames.contains(it.key) },
+            secrets: secretNames.toList().sort(),
+            booleans: buildConfig.booleanFields.get(),
+            ints: buildConfig.intFields.get(),
+        ]
+    }
+}
+
+allprojects { project ->
+    project.tasks.register('bazelModel') {
+        doLast {
+            def kotlin = project.extensions.findByName('kotlin')
+            def compile = project.tasks.findByName("compileKotlin${target.capitalize()}")
+            if (kotlin == null || compile == null) return
+            def root = project.rootProject
+            def relative = { File file -> root.relativePath(file) }
+            def kotlinVersion = project.plugins.find { it.metaClass.respondsTo(it, 'getPluginVersion') }?.pluginVersion
+            if (kotlinVersion == null) throw new GradleException("${project.path}: no Kotlin Gradle plugin is applied")
+            def compilation = kotlin.targets.getByName(target).compilations.getByName('main')
+            def pluginArguments = compile.compilerPluginOptions.arguments
+            def compilerPlugins = project.plugins
+                .findAll { it.metaClass.respondsTo(it, 'getCompilerPluginId') && it.isApplicable(compilation) }
+                .collectEntries { plugin ->
+                    def id = plugin.getCompilerPluginId()
+                    def nativeArtifact = plugin.metaClass.respondsTo(plugin, 'getPluginArtifactForNative') ? plugin.getPluginArtifactForNative() : null
+                    def artifact = nativeArtifact ?: plugin.getPluginArtifact()
+                    def version = artifact.version ?: kotlinVersion
+                    def jar = compile.compilerPluginClasspath?.files?.find { it.name == "${artifact.artifactId}-${version}.jar" }
+                    if (jar == null) {
+                        throw new GradleException("${project.path}: the compiler plugin ${id} applies to ${target}, and ${artifact.artifactId}-${version}.jar is not on its plugin classpath")
+                    }
+                    [(id): [
+                        options: pluginArguments.findAll { it.startsWith("plugin:${id}:") }.collect { it.substring("plugin:${id}:".length()) },
+                        artifact: "${artifact.groupId}:${artifact.artifactId}:${version}".toString(),
+                        sha256: sha256(jar),
+                    ]]
+                }
+            def module = [
+                path: project.path,
+                dir: relative(project.projectDir),
+                name: project.name,
+                module_name: compile.compilerOptions.moduleName.get(),
+                kotlin_version: kotlinVersion,
+                language_version: compile.compilerOptions.languageVersion.get().version,
+                progressive: compile.compilerOptions.progressiveMode.get(),
+                debuggable: compile.debuggable,
+                opt_ins: compile.compilerOptions.optIn.get(),
+                free_args: compile.compilerOptions.freeCompilerArgs.get(),
+                compiler_plugins: compilerPlugins.sort(),
+                source_dirs: compilation.allKotlinSourceSets.collectEntries { sourceSet ->
+                    [(sourceSet.name): sourceSet.kotlin.srcDirs.findAll { it.exists() }.collect(relative).sort()]
+                }.sort(),
+                deps: directDependencies(project.configurations.getByName("${target}CompileKlibraries")),
+                ksp: project.configurations.names.findAll { it.startsWith('ksp') && !it.endsWith('ProcessorClasspath') }.sort()
+                    .collectEntries { name ->
+                        [(name): project.configurations.getByName(name).dependencies.collect { dependency ->
+                            dependency instanceof ProjectDependency
+                                ? [project: dependency.path]
+                                : [module: "${dependency.group}:${dependency.name}:${dependency.version}"]
+                        }]
+                    }.findAll { it.value },
+            ]
+            if (buildConfigSnapshots.containsKey(project.path)) module.build_config = buildConfigSnapshots[project.path]
+            def sqldelight = project.extensions.findByName('sqldelight')
+            if (sqldelight != null) {
+                module.sqldelight = sqldelight.databases.collect { database ->
+                    [
+                        name: database.name,
+                        package_name: database.packageName.get(),
+                        dialect: directDependencies(project.configurations.getByName(database.name + 'DialectClasspath')),
+                    ]
+                }
+            }
+            def moko = project.tasks.findByName('generateMR' + target + 'Main')
+            if (moko != null) {
+                module.moko = [
+                    package_name: moko.resourcesPackageName.get(),
+                    class_name: moko.resourcesClassName.get(),
+                    visibility: moko.resourcesVisibility.get().name(),
+                    strict_line_breaks: moko.strictLineBreaks.get(),
+                    bundle_id: moko.appleBundleIdentifier.get(),
+                    base_localization_region: moko.iosBaseLocalizationRegion.get(),
+                    // The convention plugin's generateMokoStrings writes StringResourceKey and PluralsResourceKey.
+                    resource_keys: project.tasks.names.contains('generateMokoStrings'),
+                ]
+            }
+            def frameworks = kotlin.targets.getByName(target).binaries.findAll { it.class.simpleName.startsWith('Framework') }
+            def framework = frameworks.find { it.debuggable }
+            def releaseFramework = frameworks.find { !it.debuggable }
+            if (framework != null) {
+                // The link puts the binary options first, so a free argument overrides one.
+                def linkArguments = { binary -> binary.binaryOptions.collect { key, value -> "-Xbinary=$key=$value".toString() } + binary.freeCompilerArgs }
+                module.framework = [
+                    base_name: framework.baseName,
+                    static: framework.isStatic,
+                    free_args: linkArguments(framework),
+                    release_free_args: releaseFramework == null ? [] : linkArguments(releaseFramework),
+                    linker_opts: framework.linkerOpts,
+                    release_linker_opts: releaseFramework == null ? [] : releaseFramework.linkerOpts,
+                    exports: directDependencies(project.configurations.getByName(framework.exportConfigurationName)),
+                ]
+            }
+            def modelDir = project.findProperty('bazel.modelDir') ?: root.layout.buildDirectory.dir('bazel/model').get().asFile
+            def output = new File(modelDir, project.path.substring(1).replace(':', '/') + '/gradle-model.json')
+            output.parentFile.mkdirs()
+            output.text = JsonOutput.prettyPrint(JsonOutput.toJson(module))
+        }
+    }
+}

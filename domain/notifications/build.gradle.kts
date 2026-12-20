@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.domain)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
     optIn("kotlinx.coroutines.FlowPreview")
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
@@ -19,8 +18,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.networkUtil.api)
                 api(projects.core.notifications.api)
@@ -40,7 +37,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.networkUtil.testing)
                 implementation(projects.core.notifications.testing)

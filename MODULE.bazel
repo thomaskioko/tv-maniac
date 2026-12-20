@@ -1,0 +1,75 @@
+module(name = "tv_maniac")
+
+# Kotlin Multiplatform rules, from the fork thomaskioko/rules_kmp. The fork has no release, so the
+# commit is pinned and moved by hand. Bazel reads a git_override only in the root module, so it stays here.
+# The kotlin.release tag sets the Kotlin version and its checksums, and a Kotlin upgrade runs
+# scripts/update-bazel-kotlin.sh.
+bazel_dep(name = "rules_kmp")
+git_override(
+    module_name = "rules_kmp",
+    commit = "216674d62b21bcff5bcbbd48c420152f25f9fa45",
+    remote = "https://github.com/thomaskioko/rules_kmp.git",
+)
+
+kotlin = use_extension("@rules_kmp//kotlin:extensions.bzl", "kotlin")
+kotlin.release(
+    version = "2.5.0",
+    compiler_sha256 = "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+    linux_x86_64_sha256 = "1f45603592211f0bd5c23d31f9846625de4bc16a68c7c50011e2e1a82782c253",
+    macos_aarch64_sha256 = "70c5e9fd067b3f687ab9f176842b353972cbd675945cf2ed4a1f298c21112d19",
+    source_sha256 = {
+        "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/lower/CacheInfoBuilder.kt": "be38ad65ba00dac0eaca10dc417da84713d584e3f47aca3c32136491ad17704c",
+        "kotlin-native/backend.native/compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/serialization/CacheSerializationSupport.kt": "9a8b0e8e36f67b93156adab2e6bacc586761a0e141b3f69281193a0c89879fe9",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/Apple.kt": "bb92a130baca891f43348625738e49891e752f36aacf805010e3308d4402693d",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt": "5c70bf62fa03b3cb1428acc6810e27cba082b6f1f792ed05105095499e88d6b7",
+        "native/utils/src/org/jetbrains/kotlin/konan/target/Platform.kt": "d7be35a14d6b394637f182d62d6b9b375589875116c9d4411996acf4714a5559",
+    },
+)
+
+bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "apple_support", version = "2.13.0")
+bazel_dep(name = "rules_apple", version = "5.5.0")
+bazel_dep(name = "rules_swift", version = "4.4.0")
+bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
+bazel_dep(name = "rules_cc", version = "0.2.29", dev_dependency = True)
+
+bazel_dep(name = "rules_python", version = "2.5.2", dev_dependency = True)
+bazel_dep(name = "rules_shell", version = "0.10.0", dev_dependency = True)
+bazel_dep(name = "rules_testing", version = "0.9.0", dev_dependency = True)
+
+# The Maven artifacts, the compiler plugin jars and the BuildConfig repositories of the modules that the iOS
+# frameworks compile. scripts/ci/check-bazel-build-files.sh keeps the file equal to the Gradle model.
+include("//bazel:generated.MODULE.bazel")
+
+build_config = use_repo_rule("//bazel/rules/codegen:build_config.bzl", "build_config")
+
+# The BuildConfig.kt of the fixture in bazel/rules/tests. A dev dependency, so that it never reaches a module that depends on tv_maniac.
+build_config(
+    name = "build_config_bazel_rules_tests_fixtures_build_config",
+    dev_dependency = True,
+    package_name = "fixture.buildconfig",
+    secrets = ["BAZEL_RULES_FIXTURE_SECRET"],
+    strings = {"GREETING": "hello"},
+)
+
+swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
+swift_deps.from_package(
+    resolved = "//bazel/spm:Package.resolved",
+    swift = "//bazel/spm:Package.swift",
+)
+use_repo(
+    swift_deps,
+    "swift_package",
+    "swiftpkg_appauth_ios",
+    "swiftpkg_firebase_ios_sdk",
+    "swiftpkg_nuke",
+    "swiftpkg_sentry_cocoa",
+    "swiftpkg_swift_snapshot_testing",
+    "swiftpkg_youtubeplayerkit",
+)
+
+# Only the static xcframework of Sentry, not the seven binary targets of the package (3.1 GB). The check keeps the version
+# equal to the manifests, and --resolve reads the checksum from the resolved Sentry manifest.
+include("//bazel/spm:sentry.MODULE.bazel")

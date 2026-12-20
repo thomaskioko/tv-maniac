@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
 @Inject
-public class DiscoverFeaturedPresenter(
+public class DiscoverFeaturedPresenter internal constructor(
     componentContext: ComponentContext,
     private val navigator: Navigator,
     private val observeFeaturedShowsInteractor: ObserveFeaturedShowsInteractor,

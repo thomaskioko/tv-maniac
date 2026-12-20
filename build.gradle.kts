@@ -32,6 +32,13 @@ plugins {
     alias(libs.plugins.app.application) apply false
     alias(libs.plugins.app.baseline.profile) apply false
     alias(libs.plugins.app.kmp) apply false
+    alias(libs.plugins.app.nav) apply false
+    alias(libs.plugins.app.presenter) apply false
+    alias(libs.plugins.app.ui) apply false
+    alias(libs.plugins.app.domain) apply false
+    alias(libs.plugins.app.api) apply false
+    alias(libs.plugins.app.implementation) apply false
+    alias(libs.plugins.app.testing) apply false
     alias(libs.plugins.app.resource.generator) apply false
     alias(libs.plugins.app.spotless)
     alias(libs.plugins.app.metrics)
@@ -41,5 +48,17 @@ plugins {
 metrics {
     ci {
         repository.set("thomaskioko/tv-maniac")
+        workflowGroups.put(
+            "releases.json",
+            listOf(
+                "release-android.yml",
+                "release-ios.yml",
+                "beta-release.yml",
+                "weekly-dev-build-android.yml",
+                "weekly-dev-build-ios.yml",
+            ),
+        )
+        workflowGroups.put("bazel.json", listOf("bazel.yml"))
+        workflowGroups.put("nightly.json", listOf("nightly.yml", "nightly-integration-tests.yml", "ios-binary-size.yml"))
     }
 }
