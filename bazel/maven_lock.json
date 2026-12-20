@@ -10,35 +10,35 @@
    "sha256": "370abeae251a2f69bc38cdbed2e19ee2fab102c373875386141c34eb8075db8d",
    "url": "https://maven.google.com/androidx/annotation/annotation-iossimulatorarm64/1.9.1/annotation-iossimulatorarm64-1.9.1.klib"
   },
-  "androidx.datastore:datastore-core-iosarm64:1.2.1:datastore-core-iosArm64Main-1.2.1.klib": {
-   "file": "datastore-core-iosArm64Main-1.2.1.klib",
-   "sha256": "1232fc1da71427837f0c9e0957bb367644b81de1e77865a8c03f06cd9ad5792a",
-   "url": "https://maven.google.com/androidx/datastore/datastore-core-iosarm64/1.2.1/datastore-core-iosarm64-1.2.1.klib"
+  "androidx.datastore:datastore-core-iosarm64:1.3.0:datastore-core-iosArm64Main-1.3.0.klib": {
+   "file": "datastore-core-iosArm64Main-1.3.0.klib",
+   "sha256": "3753c1b8d618285b4ee75c2382bc90ad06e0ec2f9eea70a6a51fd6de2976f5b6",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-iosarm64/1.3.0/datastore-core-iosarm64-1.3.0.klib"
   },
-  "androidx.datastore:datastore-core-iossimulatorarm64:1.2.1:datastore-core-iosSimulatorArm64Main-1.2.1.klib": {
-   "file": "datastore-core-iosSimulatorArm64Main-1.2.1.klib",
-   "sha256": "361772450257107970e4daa5172d2156a1c2a36e1144cd6b0a4a68649b6e658f",
-   "url": "https://maven.google.com/androidx/datastore/datastore-core-iossimulatorarm64/1.2.1/datastore-core-iossimulatorarm64-1.2.1.klib"
+  "androidx.datastore:datastore-core-iossimulatorarm64:1.3.0:datastore-core-iosSimulatorArm64Main-1.3.0.klib": {
+   "file": "datastore-core-iosSimulatorArm64Main-1.3.0.klib",
+   "sha256": "3166c4625d87ebfd5b728db181d2eb1215f1d112df187b22938866f68e81b778",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-iossimulatorarm64/1.3.0/datastore-core-iossimulatorarm64-1.3.0.klib"
   },
-  "androidx.datastore:datastore-core-okio-iosarm64:1.2.1:datastore-core-okio-iosArm64Main-1.2.1.klib": {
-   "file": "datastore-core-okio-iosArm64Main-1.2.1.klib",
-   "sha256": "ad063ed2cd5d1f30bacf3bf0ca9aa82b8a9ad14627701e1f27b4b016bdecb32c",
-   "url": "https://maven.google.com/androidx/datastore/datastore-core-okio-iosarm64/1.2.1/datastore-core-okio-iosarm64-1.2.1.klib"
+  "androidx.datastore:datastore-core-okio-iosarm64:1.3.0:datastore-core-okio-iosArm64Main-1.3.0.klib": {
+   "file": "datastore-core-okio-iosArm64Main-1.3.0.klib",
+   "sha256": "d90666f5a543c23b13724ef4e77736fcc3b0f1c9b20ef16b47b3e305ab77a61c",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-okio-iosarm64/1.3.0/datastore-core-okio-iosarm64-1.3.0.klib"
   },
-  "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.2.1:datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib": {
-   "file": "datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib",
-   "sha256": "34580657e548da5fe3716b3831ec98cd09912abc1b447cef540a585ff2810980",
-   "url": "https://maven.google.com/androidx/datastore/datastore-core-okio-iossimulatorarm64/1.2.1/datastore-core-okio-iossimulatorarm64-1.2.1.klib"
+  "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.3.0:datastore-core-okio-iosSimulatorArm64Main-1.3.0.klib": {
+   "file": "datastore-core-okio-iosSimulatorArm64Main-1.3.0.klib",
+   "sha256": "710dada7f4393ea22c19c506288d76e8881cb074dc380e5d7e36e9d02b401c11",
+   "url": "https://maven.google.com/androidx/datastore/datastore-core-okio-iossimulatorarm64/1.3.0/datastore-core-okio-iossimulatorarm64-1.3.0.klib"
   },
-  "androidx.datastore:datastore-preferences-core-iosarm64:1.2.1:datastore-preferences-core-iosArm64Main-1.2.1.klib": {
-   "file": "datastore-preferences-core-iosArm64Main-1.2.1.klib",
-   "sha256": "09594f943703588ac3d27330ca71e2f1e6a51833732848471aed4a282ebb59aa",
-   "url": "https://maven.google.com/androidx/datastore/datastore-preferences-core-iosarm64/1.2.1/datastore-preferences-core-iosarm64-1.2.1.klib"
+  "androidx.datastore:datastore-preferences-core-iosarm64:1.3.0:datastore-preferences-core-iosArm64Main-1.3.0.klib": {
+   "file": "datastore-preferences-core-iosArm64Main-1.3.0.klib",
+   "sha256": "7a40526cf2bd520f06b23361bb062c53f83a66af76f8bf078f4f4d985cf58649",
+   "url": "https://maven.google.com/androidx/datastore/datastore-preferences-core-iosarm64/1.3.0/datastore-preferences-core-iosarm64-1.3.0.klib"
   },
-  "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.2.1:datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib": {
-   "file": "datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib",
-   "sha256": "cf99b7add1dd3790de78506cc809908d152af5e37560c5297d032fe7d0e311fd",
-   "url": "https://maven.google.com/androidx/datastore/datastore-preferences-core-iossimulatorarm64/1.2.1/datastore-preferences-core-iossimulatorarm64-1.2.1.klib"
+  "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.3.0:datastore-preferences-core-iosSimulatorArm64Main-1.3.0.klib": {
+   "file": "datastore-preferences-core-iosSimulatorArm64Main-1.3.0.klib",
+   "sha256": "c918ed85832f6b4331c3e42304c57437f50f61ec57a7b3218e6d4381da4e5271",
+   "url": "https://maven.google.com/androidx/datastore/datastore-preferences-core-iossimulatorarm64/1.3.0/datastore-preferences-core-iossimulatorarm64-1.3.0.klib"
   },
   "androidx.paging:paging-common-iosarm64:3.5.3:paging-common-iosArm64Main-3.5.3.klib": {
    "file": "paging-common-iosArm64Main-3.5.3.klib",
@@ -365,15 +365,15 @@
    "sha256": "f6c322d9346ce95013274b61f9513b5c173b3ad36add127f410b6fc9eac59bff",
    "url": "https://repo1.maven.org/maven2/com/russhwolf/multiplatform-settings-iossimulatorarm64/1.3.0/multiplatform-settings-iossimulatorarm64-1.3.0.klib"
   },
-  "com.squareup.okio:okio-iosarm64:3.9.1:okio.klib": {
-   "file": "okio.klib",
-   "sha256": "5293230e0539043669c4851e65e4c4b6b6cb5bd6c59a89a44d3d410936db134c",
-   "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iosarm64/3.9.1/okio-iosarm64-3.9.1.klib"
+  "com.squareup.okio:okio-iosarm64:3.17.0:okio-iosArm64Main-3.17.0.klib": {
+   "file": "okio-iosArm64Main-3.17.0.klib",
+   "sha256": "9f01b45adfabce6017b0dd193b49726795ab677a1522140a10ad32899718c02d",
+   "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iosarm64/3.17.0/okio-iosarm64-3.17.0.klib"
   },
-  "com.squareup.okio:okio-iossimulatorarm64:3.9.1:okio.klib": {
-   "file": "okio.klib",
-   "sha256": "702d2b5cb38a4e358d187becfb126180793b8497abb12e5503b3773bc51700ce",
-   "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iossimulatorarm64/3.9.1/okio-iossimulatorarm64-3.9.1.klib"
+  "com.squareup.okio:okio-iossimulatorarm64:3.17.0:okio-iosSimulatorArm64Main-3.17.0.klib": {
+   "file": "okio-iosSimulatorArm64Main-3.17.0.klib",
+   "sha256": "df0e49f0e659f952b8be4958517f2eda3d3c358c55f401b9ff99db74a9c668e3",
+   "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iossimulatorarm64/3.17.0/okio-iossimulatorarm64-3.17.0.klib"
   },
   "com.squareup:kotlinpoet-jvm:2.4.0:kotlinpoet-jvm-2.4.0.jar": {
    "file": "kotlinpoet-jvm-2.4.0.jar",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "b26d399acb965eb11d1c5951b8958ce6444200b39cf8f4238e9aa8442546b11c",
+ "inputs_sha256": "f55620cf860ce134003fa88d436c08b87be00c661188fe9cf4b7f852f523b850",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -1018,7 +1018,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-iosarm64": {
     "deps": [
@@ -1028,10 +1028,10 @@
      "org.jetbrains.kotlinx:kotlinx-coroutines-core"
     ],
     "files": [
-     "androidx.datastore:datastore-core-iosarm64:1.2.1:datastore-core-iosArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-core-iosarm64:1.3.0:datastore-core-iosArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-okio": {
     "deps": [
@@ -1039,7 +1039,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-okio-iosarm64": {
     "deps": [
@@ -1047,14 +1047,13 @@
      "com.squareup.okio:okio",
      "org.jetbrains.kotlin:kotlin-stdlib",
      "org.jetbrains.kotlinx:atomicfu",
-     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
-     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
     ],
     "files": [
-     "androidx.datastore:datastore-core-okio-iosarm64:1.2.1:datastore-core-okio-iosArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-core-okio-iosarm64:1.3.0:datastore-core-okio-iosArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-preferences-core": {
     "deps": [
@@ -1062,7 +1061,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-preferences-core-iosarm64": {
     "deps": [
@@ -1070,14 +1069,15 @@
      "androidx.datastore:datastore-core-okio",
      "com.squareup.okio:okio",
      "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
      "org.jetbrains.kotlinx:kotlinx-serialization-core",
      "org.jetbrains.kotlinx:kotlinx-serialization-protobuf"
     ],
     "files": [
-     "androidx.datastore:datastore-preferences-core-iosarm64:1.2.1:datastore-preferences-core-iosArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-preferences-core-iosarm64:1.3.0:datastore-preferences-core-iosArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.paging:paging-common": {
     "deps": [
@@ -1494,17 +1494,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "3.9.1"
+    "version": "3.17.0"
    },
    "com.squareup.okio:okio-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.squareup.okio:okio-iosarm64:3.9.1:okio.klib"
+     "com.squareup.okio:okio-iosarm64:3.17.0:okio-iosArm64Main-3.17.0.klib"
     ],
     "runtime_deps": [],
-    "version": "3.9.1"
+    "version": "3.17.0"
    },
    "dev.icerock.moko:graphics": {
     "deps": [
@@ -2331,7 +2331,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-iossimulatorarm64": {
     "deps": [
@@ -2341,10 +2341,10 @@
      "org.jetbrains.kotlinx:kotlinx-coroutines-core"
     ],
     "files": [
-     "androidx.datastore:datastore-core-iossimulatorarm64:1.2.1:datastore-core-iosSimulatorArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-core-iossimulatorarm64:1.3.0:datastore-core-iosSimulatorArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-okio": {
     "deps": [
@@ -2352,7 +2352,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-core-okio-iossimulatorarm64": {
     "deps": [
@@ -2360,14 +2360,13 @@
      "com.squareup.okio:okio",
      "org.jetbrains.kotlin:kotlin-stdlib",
      "org.jetbrains.kotlinx:atomicfu",
-     "org.jetbrains.kotlinx:kotlinx-coroutines-core",
-     "org.jetbrains.kotlinx:kotlinx-serialization-json"
+     "org.jetbrains.kotlinx:kotlinx-coroutines-core"
     ],
     "files": [
-     "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.2.1:datastore-core-okio-iosSimulatorArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-core-okio-iossimulatorarm64:1.3.0:datastore-core-okio-iosSimulatorArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-preferences-core": {
     "deps": [
@@ -2375,7 +2374,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.datastore:datastore-preferences-core-iossimulatorarm64": {
     "deps": [
@@ -2383,14 +2382,15 @@
      "androidx.datastore:datastore-core-okio",
      "com.squareup.okio:okio",
      "org.jetbrains.kotlin:kotlin-stdlib",
+     "org.jetbrains.kotlinx:atomicfu",
      "org.jetbrains.kotlinx:kotlinx-serialization-core",
      "org.jetbrains.kotlinx:kotlinx-serialization-protobuf"
     ],
     "files": [
-     "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.2.1:datastore-preferences-core-iosSimulatorArm64Main-1.2.1.klib"
+     "androidx.datastore:datastore-preferences-core-iossimulatorarm64:1.3.0:datastore-preferences-core-iosSimulatorArm64Main-1.3.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.2.1"
+    "version": "1.3.0"
    },
    "androidx.paging:paging-common": {
     "deps": [
@@ -2807,17 +2807,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "3.9.1"
+    "version": "3.17.0"
    },
    "com.squareup.okio:okio-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.squareup.okio:okio-iossimulatorarm64:3.9.1:okio.klib"
+     "com.squareup.okio:okio-iossimulatorarm64:3.17.0:okio-iosSimulatorArm64Main-3.17.0.klib"
     ],
     "runtime_deps": [],
-    "version": "3.9.1"
+    "version": "3.17.0"
    },
    "dev.icerock.moko:graphics": {
     "deps": [
