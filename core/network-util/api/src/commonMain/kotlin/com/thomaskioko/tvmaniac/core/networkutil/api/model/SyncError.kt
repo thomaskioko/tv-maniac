@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.model
 
+import kotlinx.coroutines.TimeoutCancellationException
+
 public sealed class SyncError {
 
     public abstract val message: String
@@ -74,6 +76,7 @@ public fun Throwable.toSyncError(): SyncError? = when (this) {
     is ApiNetworkException -> kind.toSyncError()
     is AuthenticationException -> SyncError.Permanent.AuthenticationFailed(message)
     is NoInternetException -> SyncError.Retryable.NetworkError("No internet connection")
+    is TimeoutCancellationException -> SyncError.Retryable.Timeout()
     else -> (cause as? SyncException)?.syncError
 }
 
