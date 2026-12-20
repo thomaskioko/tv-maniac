@@ -901,6 +901,9 @@ jobs:
                     restore-keys: |
                         bazel-disk-ios-
 
+            -   name: 🔎 Analyze the snapshot tests
+                run: bazel build --config=ci --nobuild //ios/Packages:snapshot_tests
+
             # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on the
             # 3-CPU runner. It boots during the build, so no test waits for it.
             -   name: 📱 Boot the test simulator
