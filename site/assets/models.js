@@ -364,7 +364,7 @@ export const JOB_PAIRS = [
     title: 'iOS release framework',
     gradle: 'ios-framework-size',
     bazel: 'bazel-ios-framework-size',
-    note: 'bazel-ios-framework-size also builds the debug device and the simulator release frameworks',
+    note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
     file: 'nightly',
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
