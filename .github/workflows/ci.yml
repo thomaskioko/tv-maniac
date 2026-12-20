@@ -893,6 +893,10 @@ jobs:
                     nohup bash -c 'while sleep 5; do echo "== $(date +%T) load $(sysctl -n vm.loadavg)"; ps -Ao pcpu=,comm= -r | head -8; done' > "$RUNNER_TEMP/boot-load.txt" 2>&1 &
                     echo "$!" > "$RUNNER_TEMP/boot-load.pid"
                     ./scripts/ci/boot-test-simulator.sh
+                env:
+                    SIMULATOR_DISABLED_SERVICES: >-
+                        com.apple.PosterBoard com.apple.amsengagementd com.apple.suggestd
+                        com.apple.intelligenceplatformd com.apple.peopled
 
             -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
