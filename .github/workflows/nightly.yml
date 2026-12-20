@@ -262,11 +262,8 @@ jobs:
                     restore-keys: |
                         bazel-disk-ios-
 
-            -   name: 🧱 Build the release frameworks
-                run: |
-                    bazel build --config=ci -c opt \
-                      //ios-framework:TvManiac_ios_arm64 //ios-framework:TvManiac_ios_simulator_arm64 \
-                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+            -   name: 🧱 Link release framework
+                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
                 shell: bash
@@ -280,12 +277,45 @@ jobs:
                     name: bazel-ios-framework-size
                     path: bazel-framework-size.txt
 
+    # The frameworks that no Gradle job builds, apart from the framework-size pair.
+    bazel-ios-release-frameworks:
+        runs-on: macos-26
+        timeout-minutes: 60
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🗂️ Restore the Bazel disk cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            -   name: 🧱 Build the release frameworks
+                run: |
+                    bazel build --config=ci -c opt \
+                      //ios-framework:TvManiac_ios_simulator_arm64 \
+                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+
             -   name: 📦 Build the debug device frameworks
                 run: bazel build --config=ci //ios-framework:TvManiac_ios_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
     report:
         name: "Post Report"
-        needs: [ android-device-test, ios-ui-test, bazel-ios-ui-test, ios-framework-size, bazel-ios-framework-size ]
+        needs: [ android-device-test, ios-ui-test, bazel-ios-ui-test, ios-framework-size, bazel-ios-framework-size, bazel-ios-release-frameworks ]
         if: ${{ always() && github.ref == 'refs/heads/main' }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
