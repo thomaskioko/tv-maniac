@@ -354,7 +354,7 @@ export const JOB_PAIRS = [
     title: 'iOS snapshot tests',
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
-    note: 'bazel-ios-snapshot-test builds the 24 snapshot test targets, then runs them one at a time',
+    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
     file: 'ci',
     events: ['push'],
     runs: 'push runs',
