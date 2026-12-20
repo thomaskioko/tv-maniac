@@ -103,13 +103,20 @@ def _swift_package_test_impl(name, visibility, package, srcs, deps, resources, d
         tags = tags + [TEST_TAG],
         visibility = visibility,
     )
+    native.filegroup(
+        name = name + "_data",
+        srcs = data,
+        testonly = True,
+        tags = tags + [TEST_TAG],
+        visibility = visibility,
+    )
     ios_unit_test(
         name = name,
         bundle_name = name,
         minimum_os_version = MINIMUM_OS_VERSION,
         runner = runner,
         deps = [":" + name + "_lib"],
-        data = data,
+        data = [":" + name + "_data"],
         env_inherit = TEST_ENV_INHERIT,
         tags = tags + [TEST_TAG],
         visibility = visibility,
@@ -118,8 +125,8 @@ def _swift_package_test_impl(name, visibility, package, srcs, deps, resources, d
 swift_package_test = macro(
     doc = """A test target of a Swift package, run on the simulator of `runner` with no test host.
 
-    Creates `name`_lib, the testonly swift_package_library of the sources with the module name `name`, and `name`,
-    an ios_unit_test of it. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the snapshot environment variables:
+    Creates `name`_lib, the testonly swift_package_library of the sources with the module name `name`, `name`_data, a filegroup
+    of `data`, and `name`, an ios_unit_test of both. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the snapshot environment variables:
     SNAPSHOT_TESTING_RECORD and SNAPSHOT_ARTIFACTS, read by swift-snapshot-testing, and SNAPSHOT_SOURCE_ROOT, read by SnapshotTestingLib.
     """,
     implementation = _swift_package_test_impl,
@@ -131,5 +138,34 @@ swift_package_test = macro(
         "data": attr.label_list(allow_files = True, configurable = False, doc = "The files that the test reads at run time, such as the reference images of a snapshot test."),
         "runner": attr.label(default = Label("//ios:test_runner"), configurable = False, doc = "The ios_xctestrun_runner that runs the test."),
         "tags": attr.string_list(configurable = False, doc = "The tags of every target of the macro. The test library and the test also get swift_package_test."),
+    },
+)
+
+def _swift_package_test_bundle_impl(name, visibility, tests, runner, tags):
+    ios_unit_test(
+        name = name,
+        bundle_name = name,
+        minimum_os_version = MINIMUM_OS_VERSION,
+        runner = runner,
+        deps = [test.same_package_label(test.name + "_lib") for test in tests],
+        data = [test.same_package_label(test.name + "_data") for test in tests],
+        env_inherit = TEST_ENV_INHERIT,
+        tags = tags + [TEST_TAG, "manual"],
+        visibility = visibility,
+    )
+
+swift_package_test_bundle = macro(
+    doc = """One test bundle that holds the test targets of several Swift packages, run on the simulator of `runner` with no test host.
+
+    Creates `name`, an ios_unit_test that links the `name`_lib library and the `name`_data files of each swift_package_test in `tests`.
+    Each library keeps its module name, so XCTest names a test by its package, such as CalendarTests.CalendarScreenTest. The bundle links
+    the static frameworks once, where one bundle for each package links them once for each. It has the tags swift_package_test and
+    manual, so that a wildcard such as //... leaves it out and the tests do not run twice.
+    """,
+    implementation = _swift_package_test_bundle_impl,
+    attrs = {
+        "tests": attr.label_list(mandatory = True, configurable = False, doc = "The swift_package_test targets whose tests the bundle holds."),
+        "runner": attr.label(default = Label("//ios:test_runner"), configurable = False, doc = "The ios_xctestrun_runner that runs the test."),
+        "tags": attr.string_list(configurable = False, doc = "The tags of the bundle. It also gets swift_package_test and manual."),
     },
 )
