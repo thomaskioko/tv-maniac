@@ -5,7 +5,7 @@
 # run it with xctest through simctl spawn, then fail on a log with no tests or a Fatal error.
 # Each bundle gets 3 attempts, as --flaky_test_attempts=3 gave, and 300 s for each, the Bazel default.
 #
-# Usage: run-bazel-snapshot-tests.sh <directory of {name}.zip bundles> <directory for failed snapshots>
+# Usage: run-bazel-snapshot-tests.sh <directory of the bundle zips> <directory for failed snapshots>
 set -euo pipefail
 
 bundles=$1
@@ -33,11 +33,13 @@ passed_log() {
 }
 
 run_bundle() {
-  local zip=$1 name dir attempt log
-  name=$(basename "$zip" .zip)
-  dir="$work/$name"
+  local zip=$1 name dir bundle attempt log
+  dir="$work/$(basename "$zip" .zip)"
   mkdir -p "$dir"
   unzip -qq -o -d "$dir" "$zip"
+  bundle=$(find "$dir" -maxdepth 1 -name '*.xctest' -print -quit)
+  [ -n "$bundle" ] || { echo "error: no .xctest bundle in $zip" >&2; return 1; }
+  name=$(basename "$bundle" .xctest)
   for attempt in $(seq 1 "$attempts"); do
     log="$dir/attempt-$attempt.log"
     echo "::group::$name, attempt $attempt"
@@ -48,7 +50,7 @@ run_bundle() {
       SIMCTL_CHILD_SNAPSHOT_ARTIFACTS="$failures" \
       SIMCTL_CHILD_CI=true \
       perl -e 'alarm shift; exec @ARGV' "$timeout_seconds" \
-      xcrun simctl spawn "$SIMULATOR_UDID" "$platform/Library/Xcode/Agents/xctest" -XCTest All "$dir/$name.xctest" \
+      xcrun simctl spawn "$SIMULATOR_UDID" "$platform/Library/Xcode/Agents/xctest" -XCTest All "$bundle" \
       2>&1 | tee "$log" && passed_log "$log"; then
       echo "::endgroup::"
       echo "PASSED $name (attempt $attempt)"
@@ -66,7 +68,7 @@ zips=("$bundles"/*.zip)
 
 failed=()
 for zip in "${zips[@]}"; do
-  run_bundle "$zip" || failed+=("$(basename "$zip" .zip)")
+  run_bundle "$zip" || failed+=("$(basename "$zip")")
 done
 
 echo "${#zips[@]} bundles, ${#failed[@]} failed"

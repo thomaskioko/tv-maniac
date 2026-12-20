@@ -32,7 +32,7 @@ bundle() {
   local dir=$1 name=$2
   mkdir -p "$work/src/$name.xctest" "$dir"
   touch "$work/src/$name.xctest/$name"
-  (cd "$work/src" && zip -qr "$dir/$name.zip" "$name.xctest")
+  (cd "$work/src" && zip -qr "$dir/$name.__internal__.__test_bundle.zip" "$name.xctest")
 }
 
 expect() {
@@ -52,7 +52,8 @@ expect() {
 for name in Passing Empty Crashing Failing Silent Flaky Hanging; do bundle "$work/$name" "$name"; done
 bundle "$work/all" Passing
 bundle "$work/all" Failing
-mkdir -p "$work/none"
+mkdir -p "$work/none" "$work/nobundle/empty"
+(cd "$work/nobundle" && zip -qr "$work/nobundle/Broken.zip" empty)
 
 expect "passes given a bundle whose tests pass" 0 "PASSED Passing (attempt 1)" "$work/Passing"
 expect "runs on the simulator with record mode off given a bundle" 0 "SNAPSHOT_TESTING_RECORD=never udid=fake-udid" "$work/Passing"
@@ -63,6 +64,7 @@ expect "fails given a run that prints no test count" 1 "no test count" "$work/Si
 expect "passes on the second attempt given a flaky bundle" 0 "PASSED Flaky (attempt 2)" "$work/Flaky"
 expect "names each failed bundle given one failing bundle of two" 1 "2 bundles, 1 failed" "$work/all"
 TIMEOUT=1 expect "stops each attempt at the timeout given a bundle that hangs" 1 "FAILED Hanging (attempt 3)" "$work/Hanging"
+expect "fails given a zip with no test bundle" 1 "no .xctest bundle" "$work/nobundle"
 expect "fails given a directory with no bundles" 1 "no test bundles" "$work/none"
 
 exit $fail
