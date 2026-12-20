@@ -67,14 +67,6 @@ public struct WatchDateSelectionContent: View {
         }
         .padding(.bottom, theme.spacing.large)
         .frame(maxWidth: .infinity)
-        .liquidGlassVariant(
-            liquidGlass: { view in view },
-            legacy: { view in
-                view
-                    .background(.appSurface)
-                    .clipShape(.rect(topLeadingRadius: sheetCornerRadius, topTrailingRadius: sheetCornerRadius))
-            }
-        )
         .onAppear { latestSelectableDate = .now }
     }
 
@@ -158,8 +150,6 @@ public struct WatchDateSelectionContent: View {
         .padding(.horizontal, theme.spacing.medium)
     }
 }
-
-private let sheetCornerRadius: CGFloat = 16
 
 #Preview("Default") {
     WatchDateSelectionContent(

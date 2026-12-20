@@ -18,7 +18,7 @@ let package = Package(
         .package(name: "DesignSystem", path: "../DesignSystem"),
         .package(name: "Models", path: "../Models"),
         .package(url: "https://github.com/kean/Nuke", exact: "12.9.0"),
-        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit.git", from: "2.0.5"),
+        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit.git", exact: "2.0.5"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
     ],
     targets: [

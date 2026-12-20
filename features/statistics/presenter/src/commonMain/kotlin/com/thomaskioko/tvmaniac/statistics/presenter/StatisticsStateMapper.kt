@@ -31,7 +31,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.isoDayNumber
 
 @Inject
-public class StatisticsStateMapper(
+internal class StatisticsStateMapper(
     private val localizer: Localizer,
     private val formatterUtil: FormatterUtil,
     private val dateTimeProvider: DateTimeProvider,

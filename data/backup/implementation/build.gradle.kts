@@ -1,9 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    useMetro()
     useSerialization()
 }
 
@@ -17,7 +16,6 @@ kotlin {
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
                 api(projects.core.util.api)
-                api(projects.data.backup.api)
                 api(projects.data.database.sqldelight)
                 api(projects.data.datastore.api)
                 api(projects.data.episode.api)
@@ -37,7 +35,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.syncstate.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.followedshows.api)

@@ -8,7 +8,7 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowsNetworkDataSource
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
@@ -119,7 +119,7 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         val tmdbShowsSource = FakeTmdbShowsNetworkDataSource()
         val traktSource = FakeTraktShowsRemoteDataSource()
         val tmdbDetailsSource = FakeTmdbDetailsSource()
-        val tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        val tvShowsDao = FakeTvShowsDao()
         val formatterUtil = FakeFormatterUtil()
 
         return DefaultGenreRepository(

@@ -29,6 +29,7 @@ import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
@@ -98,7 +99,7 @@ internal class UpNextPresenterTest {
 
         presenter.state.test {
             val initialState = awaitItem()
-            initialState.sortOption shouldBe UpNextSortOption.LAST_WATCHED
+            initialState.sortOption shouldBe UpNextSortOrder.LAST_WATCHED
             initialState.episodes shouldHaveSize 0
             initialState.isEmpty shouldBe true
         }
@@ -155,7 +156,7 @@ internal class UpNextPresenterTest {
         presenter.state.test {
             skipItems(1)
             val state = awaitItem()
-            state.sortOption shouldBe UpNextSortOption.LAST_WATCHED
+            state.sortOption shouldBe UpNextSortOrder.LAST_WATCHED
             state.episodes shouldHaveSize 2
             state.episodes[0].showName shouldBe "New Show"
             state.episodes[1].showName shouldBe "Old Show"
@@ -176,7 +177,7 @@ internal class UpNextPresenterTest {
         presenter.state.test {
             skipItems(1)
             val state = awaitItem()
-            state.sortOption shouldBe UpNextSortOption.AIR_DATE
+            state.sortOption shouldBe UpNextSortOrder.AIR_DATE
             state.episodes shouldHaveSize 2
             state.episodes[0].showName shouldBe "New Episode"
             state.episodes[1].showName shouldBe "Old Episode"
@@ -230,13 +231,13 @@ internal class UpNextPresenterTest {
         val presenter = createPresenter()
 
         presenter.state.test {
-            awaitItem().sortOption shouldBe UpNextSortOption.LAST_WATCHED
+            awaitItem().sortOption shouldBe UpNextSortOrder.LAST_WATCHED
 
-            presenter.dispatch(UpNextChangeSortOption(UpNextSortOption.AIR_DATE))
+            presenter.dispatch(UpNextChangeSortOption(UpNextSortOrder.AIR_DATE))
             testDispatcher.scheduler.advanceUntilIdle()
 
             val updatedState = awaitItem()
-            updatedState.sortOption shouldBe UpNextSortOption.AIR_DATE
+            updatedState.sortOption shouldBe UpNextSortOrder.AIR_DATE
         }
     }
 
@@ -550,6 +551,53 @@ internal class UpNextPresenterTest {
             state.isEmpty shouldBe false
             state.showLoading shouldBe false
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show the Progress loading indicator given sync in progress and episodes present`() = runTest {
+        upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createTestNextEpisode(showId = 1, showName = "Show 1")),
+        )
+        syncObserver.setSyncing(true)
+
+        val presenter = createPresenter()
+
+        presenter.showLoadingIndicator.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
+    fun `should show the Progress loading indicator given no episodes have loaded yet`() = runTest {
+        syncObserver.setSyncing(false)
+
+        val presenter = createPresenter()
+
+        presenter.showLoadingIndicator.test {
+            awaitItem() shouldBe true
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should hide the Progress loading indicator given sync finishes`() = runTest {
+        upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createTestNextEpisode(showId = 1, showName = "Show 1")),
+        )
+        syncObserver.setSyncing(true)
+
+        val presenter = createPresenter()
+
+        presenter.showLoadingIndicator.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe true
+
+            syncObserver.setSyncing(false)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem() shouldBe false
         }
     }
 

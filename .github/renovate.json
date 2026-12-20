@@ -12,7 +12,13 @@
         "renovate/renovate"
     ],
     "ignorePaths": [
-        "**/.ruby-version"
+        "**/.ruby-version",
+        "bazel/spm/**",
+        "bazel/tools/testdata/**"
+    ],
+    "gitIgnoredAuthors": [
+        "tvmaniac-bazel-pins@users.noreply.github.com",
+        "41898282+github-actions[bot]@users.noreply.github.com"
     ],
     "packageRules": [
         {

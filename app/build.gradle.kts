@@ -17,8 +17,8 @@ scaffold {
         useBaselineProfile(projects.benchmark)
         useManagedDevices()
         enableAndroidTests(
-            testInstrumentationRunner = "com.thomaskioko.tvmaniac.app.test.runner.TvManiacInstrumentationRunner",
-            clearPackageData = true,
+            "com.thomaskioko.tvmaniac.app.test.runner.TvManiacInstrumentationRunner",
+            true,
         )
     }
 
@@ -33,14 +33,6 @@ android {
         getByName("androidTest") {
             kotlin.directories.add("src/sharedTest/kotlin")
         }
-    }
-}
-
-androidComponents.finalizeDsl { extension ->
-    // The Baseline Profile plugin copies the release manifest into this source set during DSL finalization.
-    extension.sourceSets.findByName("nonMinifiedRelease")?.let { profile ->
-        profile.manifest.srcFile("src/nonMinifiedRelease/AndroidManifest.xml")
-        dependencies.add("nonMinifiedReleaseImplementation", projects.core.integration.stubs)
     }
 }
 
@@ -75,13 +67,15 @@ dependencies {
     implementation(projects.navigation.api)
     implementation(projects.navigation.implementation)
     implementation(projects.navigation.ui)
+    implementation(projects.features.calendar.ui)
+    implementation(projects.features.continueWatching.ui)
     implementation(projects.features.debug.ui)
     implementation(projects.features.discover.ui)
     implementation(projects.features.featureFlags.ui)
     implementation(projects.features.episodeSheet.ui)
+    implementation(projects.features.home.ui)
     implementation(projects.features.ratingSheet.ui)
     implementation(projects.features.watchdateSelection.ui)
-    implementation(projects.features.library.ui)
     implementation(projects.features.myShows.ui)
     implementation(projects.features.genreShows.ui)
     implementation(projects.features.moreShows.ui)
@@ -91,12 +85,13 @@ dependencies {
     implementation(projects.features.search.ui)
     implementation(projects.features.seasonDetails.ui)
     implementation(projects.features.settings.ui)
+    implementation(projects.features.startWatching.ui)
     implementation(projects.features.statistics.ui)
     implementation(projects.features.showDetails.ui)
     implementation(projects.features.showList.ui)
     implementation(projects.features.trailers.ui)
     implementation(projects.features.upnext.ui)
-    implementation(projects.features.widget.ui)
+    implementation(projects.features.widget.implementation)
     implementation(projects.features.root.presenter)
     implementation(projects.core.logger.api)
     implementation(projects.core.logger.implementation)
@@ -138,7 +133,7 @@ dependencies {
     implementation(projects.data.datastore.implementation)
     implementation(projects.data.subscription.api)
     implementation(projects.data.subscription.implementation)
-    implementation(projects.domain.theme)
+    implementation(projects.core.theme.api)
     implementation(projects.domain.calendar)
     implementation(projects.domain.discover)
     implementation(projects.domain.episode)
@@ -169,7 +164,6 @@ dependencies {
     implementation(projects.features.episodeSheet.presenter)
     implementation(projects.features.ratingSheet.presenter)
     implementation(projects.features.watchdateSelection.presenter)
-    implementation(projects.features.library.presenter)
     implementation(projects.features.home.presenter)
     implementation(projects.features.genreShows.presenter)
     implementation(projects.features.moreShows.presenter)
@@ -190,7 +184,6 @@ dependencies {
     implementation(projects.features.episodeSheet.nav)
     implementation(projects.features.home.nav)
     implementation(projects.features.discover.nav)
-    implementation(projects.features.library.nav)
     implementation(projects.features.profile.nav)
     implementation(projects.features.progress.nav)
     implementation(projects.data.lists.implementation)

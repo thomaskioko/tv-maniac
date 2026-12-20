@@ -1,0 +1,9 @@
+load("@rules_apple//apple:apple.bzl", "apple_static_xcframework_import")
+
+apple_static_xcframework_import(
+    name = "Sentry",
+    alwayslink = True,
+    linkopts = ["-lc++"],
+    visibility = ["//visibility:public"],
+    xcframework_imports = glob(["Sentry.xcframework/**"]),
+)

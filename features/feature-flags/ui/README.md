@@ -28,6 +28,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -35,7 +39,6 @@ graph TB
   subgraph :domain
     direction TB
     :domain:feature-flags[feature-flags]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:feature-flags
     direction TB
@@ -55,17 +58,17 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :domain:feature-flags --> :core:base
   :domain:feature-flags --> :core:feature-flags:api
-  :domain:theme --> :i18n:generator
   :features:feature-flags:nav --> :navigation:api
   :features:feature-flags:presenter --> :core:base
   :features:feature-flags:presenter --> :core:feature-flags:api
@@ -78,6 +81,7 @@ graph TB
   :features:feature-flags:ui -.-> :android-designsystem
   :features:feature-flags:ui --> :core:base
   :features:feature-flags:ui -.-> :core:feature-flags:api
+  :features:feature-flags:ui -.-> :core:test-tags
   :features:feature-flags:ui --> :features:feature-flags:presenter
   :features:feature-flags:ui -.-> :i18n:generator
   :features:feature-flags:ui --> :navigation:api

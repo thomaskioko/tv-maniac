@@ -1,17 +1,15 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.presenter)
 }
 
 scaffold {
     useSerialization()
-    useCodegen()
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.view)
                 api(projects.data.ratings.api)
@@ -19,16 +17,11 @@ kotlin {
                 api(projects.features.ratingSheet.nav)
                 api(projects.i18n.api)
                 api(projects.i18n.generator)
-                api(projects.navigation.api)
-
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
             }
         }
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.episode.testing)
@@ -36,7 +29,6 @@ kotlin {
                 implementation(projects.data.seasons.testing)
                 implementation(projects.data.showdetails.testing)
                 implementation(projects.i18n.testing)
-                implementation(projects.navigation.testing)
             }
         }
     }

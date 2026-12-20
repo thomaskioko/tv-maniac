@@ -1,11 +1,3 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            api(projects.core.tasks.api)
-        }
-    }
+    alias(libs.plugins.app.testing)
 }

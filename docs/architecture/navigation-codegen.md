@@ -117,7 +117,7 @@ public class DiscoverShowsPresenter(componentContext: ComponentContext) : Compon
 
 ### Tab pager page
 
-Bottom-bar tabs (Discover, Library, Progress, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
+Bottom-bar tabs (Discover, Progress, My Shows, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
 
 ```kotlin
 @Composable
@@ -138,21 +138,30 @@ Use `@ChildPresenter` on a presenter constructed by another presenter rather tha
     scope = ProgressChildScope::class,
     parentScope = ProgressRoot::class,
 )
-public class UpNextPresenter(componentContext: ComponentContext) : ComponentContext by componentContext
+public class UpNextPresenter(componentContext: ComponentContext) : ComponentContext by componentContext, ProgressPage
+
+@HiddenFromObjC
+@ContributesBinding(ProgressRoot::class)
+public class DefaultUpNextPageFactory internal constructor(
+    private val graphFactory: UpNextChildGraph.Factory,
+) : UpNextPageFactory {
+    override fun create(componentContext: ComponentContext): ProgressPage =
+        graphFactory.createUpNextGraph(componentContext).upNextPresenter
+}
 
 @Inject
 @NavDestination(route = ProgressRoot::class, parentScope = ActivityScope::class, kind = DestinationKind.TAB_ROOT)
 public class ProgressPresenter(
     componentContext: ComponentContext,
-    upNextGraphFactory: UpNextChildGraph.Factory,
-    calendarGraphFactory: CalendarChildGraph.Factory,
+    upNextPageFactory: UpNextPageFactory,
+    calendarPageFactory: CalendarPageFactory,
 ) : ComponentContext by componentContext {
-    public val upNextPresenter: UpNextPresenter =
-        upNextGraphFactory.createUpNextGraph(childContext(key = "UpNext")).upNextPresenter
-    public val calendarPresenter: CalendarPresenter =
-        calendarGraphFactory.createCalendarGraph(childContext(key = "Calendar")).calendarPresenter
+    public val upNext: ProgressPage = upNextPageFactory.create(childContext(key = "UpNext"))
+    public val calendar: ProgressPage = calendarPageFactory.create(childContext(key = "Calendar"))
 }
 ```
+
+The parent does not see the child presenter types. The page contract (`ProgressPage`) and the page factories (`UpNextPageFactory`, `CalendarPageFactory`) live in the parent's `nav` module, each child presenter implements the contract, and each child module binds its factory to its generated child graph. The parent presenter therefore uses no presenter module of another feature.
 
 The factory function name embeds the base name (`createUpNextGraph`, `createCalendarGraph`) so two child graphs contributing to the same `parentScope` do not collide.
 
@@ -175,7 +184,7 @@ public class FeaturedShowsPresenter(componentContext: ComponentContext) : Compon
 
 The generator is scope-agnostic, so this needs no annotation or codegen change: it is purely the `parentScope` chosen. The one constraint is that an embeddable component may inject only bindings reachable at `ActivityScope` or `AppScope`; depending on a tab-root-scoped binding fails as an ordinary Metro missing-binding error at the embedding site. Nesting one embeddable component inside another works for free, because the outer component's graph also descends from `ActivityScope`.
 
-On the UI side the component's composable is a plain `@Composable` that takes the child presenter and is called directly by the host (the host already holds the child presenter, so there is no nav-stack entry to dispatch). It carries no UI codegen annotation: `@ScreenUi`/`@SheetUi`/`@TabUi` exist only for routed destinations the navigation host renders from `Set<ScreenContent>`. An embedded component is rendered by its host, not the navigation host, so there is no rule requiring an annotation on it.
+On the UI side the component's composable is a plain `@Composable` that takes the child presenter and is called directly by the host (the host already holds the child presenter, so there is no nav-stack entry to dispatch). It carries no UI codegen annotation. `@ScreenUi`/`@SheetUi`/`@TabUi` are for the destinations the navigation host renders from `Set<ScreenContent>`, and for a child presenter whose parent screen wraps it in a `ScreenDestination` or `TabChild` and draws it from the same set, so that the parent's `ui` module needs no `ui` module of another feature.
 
 ### App root pair
 

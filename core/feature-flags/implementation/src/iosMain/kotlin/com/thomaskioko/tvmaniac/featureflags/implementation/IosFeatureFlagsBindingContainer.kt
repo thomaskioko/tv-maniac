@@ -20,11 +20,13 @@ import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 
 private const val LOG_TAG = "FeatureFlagInitializer"
 private const val FILE_NAME = "feature_flag_locals.preferences_pb"
+private const val CLEAR_STATE_ENV = "TVMANIAC_CLEAR_STATE"
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -52,19 +54,31 @@ public object IosFeatureFlagsBindingContainer {
     @FeatureFlagLocalsDataStore
     public fun provideLocalsDataStore(
         @IoCoroutineScope scope: CoroutineScope,
-    ): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
-        corruptionHandler = null,
-        migrations = emptyList(),
-        scope = scope,
-        produceFile = {
-            val documentDirectory: NSURL? = NSFileManager.defaultManager.URLForDirectory(
-                directory = NSDocumentDirectory,
-                inDomain = NSUserDomainMask,
-                appropriateForURL = null,
-                create = false,
-                error = null,
-            )
-            (requireNotNull(documentDirectory).path + "/$FILE_NAME").toPath()
-        },
-    )
+    ): DataStore<Preferences> {
+        val path = localsPath()
+        if (shouldStartFromEmptyLocals()) {
+            NSFileManager.defaultManager.removeItemAtPath(path, null)
+        }
+        return PreferenceDataStoreFactory.createWithPath(
+            corruptionHandler = null,
+            migrations = emptyList(),
+            scope = scope,
+            produceFile = { path.toPath() },
+        )
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun localsPath(): String {
+        val documentDirectory: NSURL? = NSFileManager.defaultManager.URLForDirectory(
+            directory = NSDocumentDirectory,
+            inDomain = NSUserDomainMask,
+            appropriateForURL = null,
+            create = false,
+            error = null,
+        )
+        return requireNotNull(documentDirectory).path + "/$FILE_NAME"
+    }
+
+    private fun shouldStartFromEmptyLocals(): Boolean =
+        NSProcessInfo.processInfo.environment[CLEAR_STATE_ENV] as String? == "1"
 }

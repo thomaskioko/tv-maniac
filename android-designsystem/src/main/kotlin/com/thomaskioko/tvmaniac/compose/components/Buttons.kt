@@ -46,7 +46,7 @@ import com.thomaskioko.tvmaniac.compose.extensions.iconButtonBackgroundScrim
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 
 @Composable
 public fun FilledTextButton(

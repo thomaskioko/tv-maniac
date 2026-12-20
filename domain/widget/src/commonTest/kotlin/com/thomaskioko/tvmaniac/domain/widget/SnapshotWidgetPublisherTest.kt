@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.domain.widget
 
-import com.thomaskioko.tvmaniac.core.files.implementation.DefaultJsonFileManager
-import com.thomaskioko.tvmaniac.core.files.testing.FakeFileManager
+import com.thomaskioko.tvmaniac.core.files.testing.FakeJsonFileManager
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.domain.widget.model.WidgetShow
 import com.thomaskioko.tvmaniac.domain.widget.model.WidgetSnapshot
@@ -14,8 +13,7 @@ class SnapshotWidgetPublisherTest {
 
     private val directory = "/containers/group.com.thomaskioko.tvmaniac"
     private val bridge = FakeWidgetManager()
-    private val fileManager = FakeFileManager()
-    private val jsonFileManager = DefaultJsonFileManager(fileManager)
+    private val jsonFileManager = FakeJsonFileManager()
     private val posterDownloader = FakePosterDownloader()
     private val publisher = SnapshotWidgetPublisher(
         widgetManager = bridge,
@@ -64,7 +62,7 @@ class SnapshotWidgetPublisherTest {
 
         publisher.publish(listOf(show()), theme)
 
-        fileManager.contentsOf(directory, SnapshotWidgetPublisher.SNAPSHOT_FILE_NAME) shouldBe null
+        jsonFileManager.getFileContent(directory, SnapshotWidgetPublisher.SNAPSHOT_FILE_NAME, WidgetSnapshot::class) shouldBe null
         bridge.getReloadCount() shouldBe 0
     }
 
@@ -127,6 +125,7 @@ class SnapshotWidgetPublisherTest {
         publisher.publish(listOf(show()), theme)
 
         val written = jsonFileManager.getFileContent(directory, SnapshotWidgetPublisher.SNAPSHOT_FILE_NAME, WidgetSnapshot::class)
+        written?.entries?.size shouldBe 1
         written?.entries?.single()?.posterFileName shouldBe null
     }
 

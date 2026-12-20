@@ -32,7 +32,7 @@ import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Compa
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_DEEP_LINK
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_FROM_NOTIFICATION
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_SHOW_ID
-import com.thomaskioko.tvmaniac.domain.theme.Theme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 
 public class MainActivity : ComponentActivity() {
     private lateinit var graph: ActivityGraph

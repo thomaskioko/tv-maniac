@@ -1,0 +1,14 @@
+package(default_visibility = ["//visibility:public"])
+
+config_setting(
+    name = "opt",
+    values = {"compilation_mode": "opt"},
+)
+
+config_setting(
+    name = "ios_device",
+    constraint_values = [
+        "@apple_support//constraints:device",
+        "@platforms//os:ios",
+    ],
+)

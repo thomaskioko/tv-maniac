@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
     useSerialization()
 }
 
@@ -18,7 +17,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.notifications.api)
                 api(projects.core.logger.api)
                 api(projects.core.util.api)
                 implementation(projects.core.base)

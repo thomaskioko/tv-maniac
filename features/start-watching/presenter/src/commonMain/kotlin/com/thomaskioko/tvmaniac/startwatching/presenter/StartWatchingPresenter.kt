@@ -13,6 +13,7 @@ import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.startwatching.ObserveStartWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.myshows.nav.scope.MyShowsChildScope
 import com.thomaskioko.tvmaniac.navigation.Navigator
@@ -22,17 +23,19 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @ChildPresenter(scope = MyShowsChildScope::class, parentScope = MyShowsRoot::class)
 @Inject
-public class StartWatchingPresenter(
+public class StartWatchingPresenter internal constructor(
     componentContext: ComponentContext,
     repository: WatchlistPrefsRepository,
     observeStartWatchingInteractor: ObserveStartWatchingInteractor,
@@ -42,7 +45,7 @@ public class StartWatchingPresenter(
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     private val accountManager: AccountManager,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, MyShowsPage {
 
     private val coroutineScope = coroutineScope()
     private val queryFlow = MutableStateFlow("")
@@ -86,9 +89,11 @@ public class StartWatchingPresenter(
         initialValue = StartWatchingState(),
     )
 
+    override val showRefreshIndicator: Flow<Boolean> = state.map { it.showRefreshIndicator }
+
     public val stateValue: Value<StartWatchingState> = state.asValue(coroutineScope)
 
-    public fun onQueryChanged(query: String) {
+    override fun onQueryChanged(query: String) {
         queryFlow.value = query
     }
 

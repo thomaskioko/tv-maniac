@@ -15,21 +15,25 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.core.view.launchUpdating
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
-import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
+import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOption
+import com.thomaskioko.tvmaniac.presentation.upnext.model.toUpNextSortOrder
+import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
-import com.thomaskioko.tvmaniac.ratingsheet.presenter.promptForEpisodeRating
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -39,18 +43,22 @@ import com.thomaskioko.tvmaniac.upnext.api.UpNextRepository
 import com.thomaskioko.tvmaniac.upnext.api.model.UpNextEpisode
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -75,7 +83,7 @@ public class UpNextPresenter internal constructor(
     private val logger: Logger,
     syncObserver: SyncObserver,
     observeUpNextInteractor: ObserveUpNextInteractor,
-) : ComponentContext by componentContext {
+) : ComponentContext by componentContext, ProgressPage {
 
     private val coroutineScope = coroutineScope()
 
@@ -90,20 +98,25 @@ public class UpNextPresenter internal constructor(
     }
 
     public val state: StateFlow<UpNextState> = combine(
-        observeUpNextInteractor.flow,
+        observeUpNextInteractor.flow.map { result ->
+            UpNextContent(
+                sortOrder = result.sortOption.toUpNextSortOrder(),
+                episodes = result.episodes.map { it.toUiModel() }.toImmutableList(),
+            )
+        },
         uiMessageManager.message,
         refreshingState.observable,
         loadingState.observable,
         updatingEpisodeIdsState,
         syncObserver.isSyncing,
         episodeActionLoadingState.observable,
-    ) { result, message, isRefreshing, isLoading, updatingEpisodeIds, isSyncing, isUpdating ->
+    ) { content, message, isRefreshing, isLoading, updatingEpisodeIds, isSyncing, isUpdating ->
         UpNextState(
             isLoading = isLoading,
             isSyncing = isSyncing,
             isRefreshing = isRefreshing,
-            sortOption = result.sortOption,
-            episodes = result.episodes.map { it.toUiModel() }.toImmutableList(),
+            sortOption = content.sortOrder,
+            episodes = content.episodes,
             updatingEpisodeIds = updatingEpisodeIds,
             isUpdating = isUpdating,
             message = message,
@@ -114,6 +127,8 @@ public class UpNextPresenter internal constructor(
         initialValue = UpNextState(),
     )
 
+    override val showLoadingIndicator: Flow<Boolean> = state.map { it.isLoading || it.isSyncing }
+
     public val stateValue: Value<UpNextState> = state.asValue(coroutineScope)
 
     public fun dispatch(action: UpNextAction) {
@@ -123,7 +138,7 @@ public class UpNextPresenter internal constructor(
             is MarkWatchedLongPressed -> navigator.navigateTo(
                 WatchDateSelectionRoute(
                     WatchDateSelectionParam(
-                        target = WatchedDateTarget.EPISODE,
+                        target = WatchDateSelectionTarget.EPISODE,
                         showId = action.showId,
                         episodeId = action.episodeId,
                         seasonNumber = action.seasonNumber,
@@ -197,18 +212,21 @@ public class UpNextPresenter internal constructor(
                     episodeNumber = action.episodeNumber,
                 ),
             ).onCompletion {
-                navigator.promptForEpisodeRating(
-                    interactor = shouldPromptForRatingInteractor,
-                    showId = action.showId,
-                    episodeId = action.episodeId,
+                val shouldPrompt = shouldPromptForRatingInteractor(
+                    ShouldPromptForRatingInteractor.Param(showId = action.showId, episodeId = action.episodeId),
                 )
+                if (shouldPrompt) {
+                    navigator.navigateTo(
+                        RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = action.episodeId)),
+                    )
+                }
             }
         }
     }
 
-    private fun changeSortOption(sortOption: UpNextSortOption) {
+    private fun changeSortOption(sortOrder: UpNextSortOrder) {
         coroutineScope.launch {
-            upNextRepository.saveUpNextSortOption(sortOption.name)
+            upNextRepository.saveUpNextSortOption(sortOrder.toUpNextSortOption().name)
         }
     }
 
@@ -239,6 +257,11 @@ public class UpNextPresenter internal constructor(
         }
     }
 }
+
+private data class UpNextContent(
+    val sortOrder: UpNextSortOrder,
+    val episodes: ImmutableList<UpNextEpisodeUiModel>,
+)
 
 private fun UpNextEpisode.toUiModel(): UpNextEpisodeUiModel {
     val season = seasonNumber.toString().padStart(2, '0')

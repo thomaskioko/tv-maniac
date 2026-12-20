@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.search.presenter
 
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.BrowsingGenres
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.Error
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.InitialLoading
@@ -10,6 +9,7 @@ import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchLoading
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchResults
 import com.thomaskioko.tvmaniac.search.presenter.model.CategoryItem
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -21,7 +21,7 @@ public sealed interface SearchUiState {
     public data class BrowsingGenres(
         val genreRows: ImmutableList<GenreRowModel>,
         val recentSearches: ImmutableList<String>,
-        val selectedCategory: GenreShowCategory,
+        val selectedCategory: SearchGenreCategory,
         val categoryTitle: String,
         val categories: ImmutableList<CategoryItem>,
         val isRefreshing: Boolean,
@@ -43,7 +43,7 @@ public data class SearchShowState(
     val searchResults: ImmutableList<ShowItem> = persistentListOf(),
     val genreRows: ImmutableList<GenreRowModel> = persistentListOf(),
     val recentSearches: ImmutableList<String> = persistentListOf(),
-    val selectedCategory: GenreShowCategory = GenreShowCategory.POPULAR,
+    val selectedCategory: SearchGenreCategory = SearchGenreCategory.Popular,
     val categoryTitle: String = "",
     val categories: ImmutableList<CategoryItem> = persistentListOf(),
 ) {

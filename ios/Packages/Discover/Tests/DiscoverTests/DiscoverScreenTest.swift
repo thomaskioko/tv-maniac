@@ -68,7 +68,6 @@ class DiscoverScreenTest: SnapshotTestCase {
             .appScreen()
             .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Loading")
     }
 
     func test_DiscoverScreen_Empty() {
@@ -82,7 +81,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         .appScreen()
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Empty")
     }
 
     func test_DiscoverScreen_Error() {
@@ -95,7 +93,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         .appScreen()
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Error")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Error")
     }
 
     func test_DiscoverUpNextSection_Content() {
@@ -107,7 +104,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_UpNext")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_UpNext")
     }
 
     func test_DiscoverStartWatchingSection_Content() {
@@ -119,7 +115,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_StartWatching")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_StartWatching")
     }
 
     func test_DiscoverCatalogSection_Content() {
@@ -140,7 +135,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Catalog")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Catalog")
     }
 
     func test_DiscoverCatalogSection_HiddenSection() {
@@ -162,7 +156,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Catalog_HiddenSection")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Catalog_HiddenSection")
     }
 
     func test_DiscoverUpNextSection_DynamicTypeXXXLarge() {
@@ -174,11 +167,9 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .xxxLarge)
-        view.assertSnapshot(layout: .defaultDevice, styles: .dark, testName: "DiscoverScreen_UpNext_DynamicTypeXXXLarge")
         view.assertSnapshot(
             layout: .defaultDevice,
             styles: .dark,
-            liquidGlass: true,
             testName: "DiscoverScreen_UpNext_DynamicTypeXXXLarge"
         )
     }
@@ -192,11 +183,9 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .accessibility3)
-        view.assertSnapshot(layout: .defaultDevice, styles: .dark, testName: "DiscoverScreen_UpNext_DynamicTypeAX3")
         view.assertSnapshot(
             layout: .defaultDevice,
             styles: .dark,
-            liquidGlass: true,
             testName: "DiscoverScreen_UpNext_DynamicTypeAX3"
         )
     }
@@ -212,7 +201,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Featured_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Featured_Empty")
     }
 
     func test_DiscoverFeaturedSection_Content() {
@@ -226,6 +214,5 @@ class DiscoverScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Featured_Content")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "DiscoverScreen_Featured_Content")
     }
 }

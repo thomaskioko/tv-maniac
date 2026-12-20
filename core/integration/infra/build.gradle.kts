@@ -5,9 +5,8 @@ plugins {
 scaffold {
     useMetro()
     useSerialization()
-    addAndroidTarget(
-        enableAndroidResources = true,
-    )
+    testGraph()
+    addAndroidTarget(true)
     android {
         useCompose()
         manifestPlaceholders(
@@ -17,9 +16,6 @@ scaffold {
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
     ignoreUnusedDependencies(
         ":data:request-manager:testing",
-        ":data:sync-activity:testing",
-        ":data:lists:testing",
-        ":data:user:testing",
     )
 }
 
@@ -53,6 +49,7 @@ kotlin {
             api(projects.core.connectivity.implementation)
             api(projects.core.connectivity.testing)
             api(projects.core.locale.api)
+            api(projects.core.locale.implementation)
             api(projects.core.locale.testing)
             api(projects.core.logger.api)
             api(projects.core.logger.implementation)
@@ -77,6 +74,8 @@ kotlin {
             api(projects.data.episode.implementation)
             api(projects.data.followedshows.implementation)
             api(projects.data.library.implementation)
+            api(projects.data.lists.implementation)
+            api(projects.data.lists.testing)
             api(projects.data.ratings.implementation)
             api(projects.data.rewatch.implementation)
             api(projects.data.requestManager.implementation)
@@ -85,6 +84,7 @@ kotlin {
             api(projects.data.showdetails.implementation)
             api(projects.data.shows.implementation)
             api(projects.data.syncActivity.implementation)
+            api(projects.data.syncActivity.testing)
             api(projects.data.traktauth.implementation)
             api(projects.data.traktauth.testing)
             api(projects.data.oauth.implementation)
@@ -97,6 +97,7 @@ kotlin {
             api(projects.data.startWatching.implementation)
             api(projects.data.user.api)
             api(projects.data.user.implementation)
+            api(projects.data.user.testing)
             api(projects.data.watchStatus.implementation)
             api(projects.data.watchproviders.implementation)
             api(projects.domain.episode)
@@ -109,7 +110,6 @@ kotlin {
             api(projects.domain.user)
             api(projects.features.discover.nav)
             api(projects.features.home.presenter)
-            api(projects.features.library.nav)
             api(projects.features.profile.nav)
             api(projects.features.progress.nav)
             api(projects.features.root.presenter)
@@ -140,17 +140,11 @@ kotlin {
 
         jvmMain.dependencies {
             api(projects.data.requestManager.testing)
-            implementation(projects.data.syncActivity.testing)
-            implementation(projects.data.lists.testing)
-            implementation(projects.data.user.testing)
             implementation(libs.sqldelight.driver.jvm)
         }
 
         iosMain.dependencies {
             api(projects.data.requestManager.testing)
-            api(projects.data.syncActivity.testing)
-            api(projects.data.lists.testing)
-            api(projects.data.user.testing)
         }
 
         androidMain.dependencies {

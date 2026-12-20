@@ -11,7 +11,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.domain.theme)
+                api(projects.core.theme.api)
             }
         }
 

@@ -76,7 +76,6 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
     }
 
     @Environment(\.appTheme) private var appTheme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
 
     private let state: State
     private let onBack: () -> Void
@@ -100,44 +99,22 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
                 Spacer().frame(height: appTheme.spacing.xLarge)
             }
             .padding(.horizontal, appTheme.spacing.medium)
-            .padding(.top, toolbarInset)
         }
         .scrollContentBackground(.hidden)
         .background(appTheme.colors.background)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(handledByPresenter: true, onSwipe: onBack)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .navigationTitle(toolbarTitle(state.currentPage))
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: onBack) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .tint(appTheme.colors.onSurface)
-                            .testTag(SettingsTestTags.shared.BACK_BUTTON_TEST_TAG)
-                        }
-                    }
-            },
-            legacy: { view in
-                view
-                    .navigationBarColor(backgroundColor: .clear)
-                    .overlay(
-                        GlassToolbar(
-                            title: toolbarTitle(state.currentPage),
-                            opacity: 1.0,
-                            leadingIcon: {
-                                GlassButton(icon: "chevron.left", action: onBack)
-                                    .testTag(SettingsTestTags.shared.BACK_BUTTON_TEST_TAG)
-                            }
-                        ),
-                        alignment: .top
-                    )
-                    .edgesIgnoringSafeArea(.top)
+        .navigationTitle(toolbarTitle(state.currentPage))
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                }
+                .tint(appTheme.colors.onSurface)
+                .testTag(SettingsTestTags.shared.BACK_BUTTON_TEST_TAG)
             }
-        )
+        }
     }
 
     @ViewBuilder
@@ -194,13 +171,5 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
             }
         }
         return state.rootTitle
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        // GlassToolbar is `56 + safeAreaTop` tall; clear it with a small gap so the
-        // first card is not tucked under the toolbar.
-        return liquidGlassEnabled ? 0 : 56 + safeAreaTop + appTheme.spacing.small
     }
 }

@@ -1,10 +1,8 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.presenter)
 }
 
 scaffold {
-    useCodegen()
-
     optIn("kotlinx.coroutines.FlowPreview")
 }
 
@@ -18,7 +16,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
@@ -28,29 +25,23 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.logout)
                 api(projects.domain.user)
-                api(projects.features.home.presenter)
+                api(projects.features.home.nav)
                 api(projects.features.root.nav)
                 api(projects.i18n.api)
-                api(projects.navigation.api)
 
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
                 api(libs.coroutines.core)
 
-                implementation(projects.core.featureFlags.api)
                 implementation(projects.core.view)
-                implementation(projects.domain.theme)
+                implementation(projects.core.theme.api)
                 implementation(projects.features.debug.nav)
                 implementation(projects.features.episodeSheet.nav)
                 implementation(projects.features.seasonDetails.nav)
-                implementation(projects.features.settings.presenter)
                 implementation(projects.features.showDetails.nav)
             }
         }
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.integration.infra)
                 implementation(projects.features.moreShows.nav)
                 implementation(projects.features.trailers.nav)

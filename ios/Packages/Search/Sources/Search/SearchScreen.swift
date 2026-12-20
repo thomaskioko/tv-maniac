@@ -52,7 +52,6 @@ public struct SearchScreen: View {
     }
 
     @Environment(\.appTheme) private var theme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
 
     private let state: State
     @Binding private var query: String
@@ -66,7 +65,7 @@ public struct SearchScreen: View {
     private let onGenreMoreClicked: (String, String) -> Void
 
     @FocusState private var isSearchFocused: Bool
-    @SwiftUI.State private var glassQuery: String = ""
+    @SwiftUI.State private var searchText: String = ""
     @SwiftUI.State private var showFilterSheet = false
 
     public init(
@@ -100,52 +99,29 @@ public struct SearchScreen: View {
         return false
     }
 
-    private var isSearchUpdating: Bool {
-        if case let .searchResults(_, isUpdating) = state.screenState {
-            return isUpdating
-        }
-        return false
-    }
-
     public var body: some View {
         ScrollView(showsIndicators: false) {
             contentView
                 .padding(.top, theme.spacing.medium)
         }
-        .contentMargins(.top, totalHeaderHeight)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .appScreen()
-                    .navigationTitle(state.title)
-                    .toolbar { glassToolbarContent }
-                    .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
-                    .searchable(text: $glassQuery, prompt: state.searchPlaceholder)
-                    .searchFocused($isSearchFocused)
-                    .onSubmit(of: .search) { onSubmit() }
-                    .onChange(of: glassQuery) { _, newValue in
-                        if newValue != query {
-                            query = newValue
-                        }
-                    }
-                    .onChange(of: query) { _, newValue in
-                        if newValue.isEmpty, !glassQuery.isEmpty {
-                            glassQuery = ""
-                        }
-                    }
-                    .onAppear { glassQuery = query }
-            },
-            legacy: { view in
-                ZStack(alignment: .top) {
-                    view
-
-                    headerOverlay
-                }
-                .appScreen()
-                .navigationBarColor(backgroundColor: .clear)
-                .edgesIgnoringSafeArea(.top)
+        .appScreen()
+        .navigationTitle(state.title)
+        .toolbar { toolbarContent }
+        .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+        .searchable(text: $searchText, prompt: state.searchPlaceholder)
+        .searchFocused($isSearchFocused)
+        .onSubmit(of: .search) { onSubmit() }
+        .onChange(of: searchText) { _, newValue in
+            if newValue != query {
+                query = newValue
             }
-        )
+        }
+        .onChange(of: query) { _, newValue in
+            if newValue.isEmpty, !searchText.isEmpty {
+                searchText = ""
+            }
+        }
+        .onAppear { searchText = query }
         .screenTag(SearchTestTags.shared.SCREEN_TEST_TAG)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -158,7 +134,7 @@ public struct SearchScreen: View {
     }
 
     @ToolbarContentBuilder
-    private var glassToolbarContent: some ToolbarContent {
+    private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
@@ -175,98 +151,6 @@ public struct SearchScreen: View {
                 .tint(theme.colors.onSurface)
             }
         }
-    }
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var headerOverlay: some View {
-        let toolbarHeight: CGFloat = 56
-        let searchBarPadding: CGFloat = theme.spacing.xxSmall * 2
-        let searchBarFieldHeight: CGFloat = 40
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        let totalHeight = toolbarHeight + safeAreaTop + searchBarFieldHeight + searchBarPadding
-        let blurStyle: UIBlurEffect.Style = colorScheme == .dark ? .systemThinMaterialDark : .systemThinMaterialLight
-
-        return ZStack(alignment: .top) {
-            theme.colors.surface
-                .frame(height: totalHeight)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            VisualEffectView(effect: UIBlurEffect(style: blurStyle))
-                .frame(height: totalHeight)
-                .opacity(0.8)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            VStack(spacing: 0) {
-                searchToolbar
-                searchBar
-                    .padding(.horizontal, theme.spacing.medium)
-                    .padding(.vertical, theme.spacing.xxSmall)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var searchToolbar: some View {
-        GlassToolbar(
-            title: state.title,
-            opacity: 1.0,
-            leadingIcon: {
-                GlassButton(icon: "chevron.left", action: onBack)
-            },
-            trailingIcon: {
-                if isBrowsingGenres {
-                    GlassButton(icon: "line.3.horizontal.decrease") {
-                        showFilterSheet = true
-                    }
-                } else {
-                    Rectangle()
-                        .fill(Color.clear)
-                        .frame(width: 44)
-                }
-            }
-        )
-    }
-
-    private var searchBar: some View {
-        HStack {
-            if isSearchUpdating {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .foregroundStyle(.appOnSurfaceVariant)
-                    .frame(width: 16, height: 16)
-            } else {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.appOnSurfaceVariant)
-            }
-
-            TextField(state.searchPlaceholder, text: $query)
-                .testTag(SearchTestTags.shared.SEARCH_BAR_TEST_TAG)
-                .textStyle(theme.typography.bodyMedium)
-                .focused($isSearchFocused)
-                .submitLabel(.search)
-                .onSubmit { onSubmit() }
-
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.appOnSurfaceVariant)
-                }
-            }
-        }
-        .padding(.horizontal, theme.spacing.small)
-        .padding(.vertical, theme.spacing.xSmall)
-        .background(.appSurfaceVariant.opacity(0.8))
-        .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
-        .overlay(
-            RoundedRectangle(cornerRadius: theme.shapes.medium)
-                .strokeBorder(.appOnSurface.opacity(0.15), lineWidth: 1)
-        )
     }
 
     private var filterSheetContent: some View {
@@ -385,14 +269,5 @@ public struct SearchScreen: View {
             action: onRetry
         )
         .frame(height: 200)
-    }
-
-    private var totalHeaderHeight: CGFloat {
-        guard !liquidGlassEnabled else { return 0 }
-        let toolbarHeight: CGFloat = 56
-        let searchBarHeight: CGFloat = 44
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return toolbarHeight + safeAreaTop + searchBarHeight + theme.spacing.medium
     }
 }

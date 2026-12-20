@@ -53,56 +53,21 @@ public struct ProfileScreen: View {
                 profileSkeleton
             }
         }
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .appScreen()
-                    .navigationTitle(showGlass > 0 ? state.title : "")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(action: onSettingsClicked) {
-                                Image(systemName: "gearshape")
-                            }
-                            .tint(appTheme.colors.onSurface)
-                            .testTag(ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG)
-                        }
-                    }
-                    .scrollEdgeEffectHidden(showGlass == 0, for: .top)
-                    .scrollEdgeEffectHidden(for: .bottom)
-                    .edgesIgnoringSafeArea(.top)
-            },
-            legacy: { view in
-                view
-                    .overlay(
-                        GlassToolbar(
-                            title: state.title,
-                            opacity: showGlass,
-                            trailingIcon: {
-                                HStack(spacing: appTheme.spacing.small) {
-                                    if state.isLoading {
-                                        GlassButton(action: {}) {
-                                            ProgressView()
-                                                .progressViewStyle(CircularProgressViewStyle(tint: appTheme.colors.accent))
-                                        }
-                                        .allowsHitTesting(false)
-                                    }
-
-                                    GlassButton(icon: "gearshape", action: onSettingsClicked)
-                                        .testTag(ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG)
-                                }
-                            }
-                        )
-                        .animation(.easeInOut(duration: AnimationConstants.defaultDuration), value: showGlass),
-                        alignment: .top
-                    )
-                    .appScreen()
-                    .navigationBarTitleDisplayMode(.inline)
-                    .navigationBarColor(backgroundColor: .clear)
-                    .toolbar(.hidden, for: .navigationBar)
-                    .edgesIgnoringSafeArea(.top)
+        .appScreen()
+        .navigationTitle(showGlass > 0 ? state.title : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onSettingsClicked) {
+                    Image(systemName: "gearshape")
+                }
+                .tint(appTheme.colors.onSurface)
+                .testTag(ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG)
             }
-        )
+        }
+        .scrollEdgeEffectHidden(showGlass == 0, for: .top)
+        .scrollEdgeEffectHidden(for: .bottom)
+        .edgesIgnoringSafeArea(.top)
     }
 
     // MARK: - Authenticated Content

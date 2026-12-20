@@ -1,0 +1,29 @@
+common --java_language_version=21
+common --tool_java_language_version=21
+common --java_runtime_version=remotejdk_21
+common --tool_java_runtime_version=remotejdk_21
+
+# Gradle links the static frameworks without Kotlin/Native static caches. A cache holds every
+# cinterop wrapper of its library, and some of them call functions that iOS does not have.
+common --@rules_kmp//config:native_caches=false
+
+# CI: the lock file must match MODULE.bazel.
+common:ci --lockfile_mode=error
+common:ci --color=no
+
+# The Swift libraries of ios/Packages for the simulator, without the test bundles of their tests. A swift_library
+# builds for the host unless a platform says otherwise, and the host has no UIKit.
+build:ios-packages --platforms=@apple_support//platforms:ios_sim_arm64
+build:ios-packages --build_tag_filters=-swift_package_test
+
+# Record mode: SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record <target>.
+# The test reads both variables at run time: swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD, and
+# snapshotDirectory in SnapshotTestingLib reads SNAPSHOT_SOURCE_ROOT, so no Swift target builds again.
+# The test runs again instead of using a cached result, one target at a time on the shared simulator.
+test:record --test_env=SNAPSHOT_TESTING_RECORD
+test:record --test_env=SNAPSHOT_SOURCE_ROOT
+test:record --nocache_test_results
+test:record --local_test_jobs=1
+
+# Local flags that are not for the repository, such as a disk cache path.
+try-import %workspace%/user.bazelrc

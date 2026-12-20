@@ -13,6 +13,7 @@ import {
   dailyStats,
   sumMetrics,
   dateTickCount,
+  tipLeft,
   LOW_SAMPLE_RUNS,
   runChanges,
   rollingAverage,
@@ -274,6 +275,18 @@ test('should give one date tick for each day given a span shorter than the tick 
   assert.equal(dateTickCount('2026-12-05', '2026-12-09', 7), 4);
   assert.equal(dateTickCount('2026-12-05', '2026-12-09', 2), 2);
   assert.equal(dateTickCount('2025-12-10', '2026-12-09', 7), 7);
+});
+
+test('should place the tooltip right of the point given room on the right', () => {
+  assert.equal(tipLeft(100, 300, 800), 112);
+});
+
+test('should place the tooltip left of the point given no room on the right', () => {
+  assert.equal(tipLeft(700, 300, 800), 388);
+});
+
+test('should place the tooltip at the left edge given no room on either side', () => {
+  assert.equal(tipLeft(200, 300, 400), 0);
 });
 
 test('should repeat 1 December on 2 December and leave 3 December empty given runs on 1 and 4 December and a failure on 3 December', () => {

@@ -69,16 +69,6 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
                 titleView
             }
         }
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-            },
-            legacy: { view in
-                view
-                    .toolbarBackground(.appSurface, for: .navigationBar)
-                    .toolbarBackground(.visible, for: .navigationBar)
-            }
-        )
     }
 
     private var titleView: some View {

@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.stateIn
     parentScope = ActivityScope::class,
     kind = DestinationKind.TAB_ROOT,
 )
-public class DiscoverShowsPresenter(
+public class DiscoverShowsPresenter internal constructor(
     componentContext: ComponentContext,
     featuredGraphFactory: DiscoverFeaturedChildGraph.Factory,
     catalogGraphFactory: DiscoverCatalogChildGraph.Factory,

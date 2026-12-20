@@ -1,0 +1,35 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
+import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
+import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
+
+plugins {
+    id("org.jetbrains.kotlin.multiplatform")
+}
+
+class AbsentJarPlugin : KotlinCompilerPluginSupportPlugin {
+    override fun apply(target: Project) = Unit
+
+    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>) = true
+
+    override fun getCompilerPluginId() = "fixture.absent.plugin"
+
+    override fun getPluginArtifact() = SubpluginArtifact("fixture", "plug", "1.0")
+
+    override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> =
+        kotlinCompilation.target.project.provider { emptyList() }
+}
+
+apply<AbsentJarPlugin>()
+
+kotlin {
+    compilerOptions { languageVersion.set(KotlinVersion.KOTLIN_2_5) }
+    iosSimulatorArm64()
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "fixture") useVersion("2.0")
+    }
+}

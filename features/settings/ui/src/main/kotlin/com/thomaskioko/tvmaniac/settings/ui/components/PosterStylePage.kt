@@ -37,8 +37,6 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
-import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
-import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.LandscapeWidthSelected
 import com.thomaskioko.tvmaniac.settings.presenter.PosterCornerStyleSelected
 import com.thomaskioko.tvmaniac.settings.presenter.PosterStyleLabels
@@ -47,6 +45,8 @@ import com.thomaskioko.tvmaniac.settings.presenter.PosterWidthSelected
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.UpgradeToPremiumClicked
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
 import com.thomaskioko.tvmaniac.settings.ui.posterStyleLockedState
 import com.thomaskioko.tvmaniac.settings.ui.posterStyleMixedState
 import com.thomaskioko.tvmaniac.settings.ui.posterStyleState
@@ -110,7 +110,7 @@ internal fun PosterStylePage(
 
             ChoiceChipGroup(
                 title = labels.postersLabel,
-                options = PosterWidth.entries,
+                options = SettingsPosterWidth.entries,
                 isSelected = { it == state.posterWidth },
                 enabled = !locked,
                 label = labels::widthLabel,
@@ -120,7 +120,7 @@ internal fun PosterStylePage(
 
             ChoiceChipGroup(
                 title = labels.landscapeLabel,
-                options = PosterWidth.entries,
+                options = SettingsPosterWidth.entries,
                 isSelected = { it == state.landscapeWidth },
                 enabled = !locked,
                 label = labels::widthLabel,
@@ -130,7 +130,7 @@ internal fun PosterStylePage(
 
             ChoiceChipGroup(
                 title = labels.cornerLabel,
-                options = PosterCornerStyle.entries,
+                options = SettingsPosterCornerStyle.entries,
                 isSelected = { it == state.posterCornerStyle },
                 enabled = !locked,
                 label = labels::cornerStyleLabel,
@@ -176,9 +176,9 @@ private fun PosterStyleLivePreview(
     title: String,
     postersLabel: String,
     landscapeLabel: String,
-    posterWidth: PosterWidth,
-    landscapeWidth: PosterWidth,
-    cornerStyle: PosterCornerStyle,
+    posterWidth: SettingsPosterWidth,
+    landscapeWidth: SettingsPosterWidth,
+    cornerStyle: SettingsPosterCornerStyle,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -222,9 +222,9 @@ private fun PosterStyleLivePreview(
 private fun PosterStylePreviewCard(
     label: String,
     baseWidth: Dp,
-    width: PosterWidth,
+    width: SettingsPosterWidth,
     aspectRatio: Float,
-    cornerStyle: PosterCornerStyle,
+    cornerStyle: SettingsPosterCornerStyle,
     modifier: Modifier = Modifier,
 ) {
     val previewWidth by animateDpAsState(
@@ -270,18 +270,18 @@ private fun PosterStylePreviewCard(
     }
 }
 
-private fun PosterStyleLabels.widthLabel(width: PosterWidth): String = when (width) {
-    PosterWidth.COMPACT -> widthCompact
-    PosterWidth.STANDARD -> widthStandard
-    PosterWidth.COMFORTABLE -> widthComfortable
-    PosterWidth.LARGE -> widthLarge
+private fun PosterStyleLabels.widthLabel(width: SettingsPosterWidth): String = when (width) {
+    SettingsPosterWidth.COMPACT -> widthCompact
+    SettingsPosterWidth.STANDARD -> widthStandard
+    SettingsPosterWidth.COMFORTABLE -> widthComfortable
+    SettingsPosterWidth.LARGE -> widthLarge
 }
 
-private fun PosterStyleLabels.cornerStyleLabel(style: PosterCornerStyle): String = when (style) {
-    PosterCornerStyle.SHARP -> cornerSharp
-    PosterCornerStyle.CLASSIC -> cornerClassic
-    PosterCornerStyle.ROUNDED -> cornerRounded
-    PosterCornerStyle.PILL -> cornerPill
+private fun PosterStyleLabels.cornerStyleLabel(style: SettingsPosterCornerStyle): String = when (style) {
+    SettingsPosterCornerStyle.SHARP -> cornerSharp
+    SettingsPosterCornerStyle.CLASSIC -> cornerClassic
+    SettingsPosterCornerStyle.ROUNDED -> cornerRounded
+    SettingsPosterCornerStyle.PILL -> cornerPill
 }
 
 @ThemePreviews

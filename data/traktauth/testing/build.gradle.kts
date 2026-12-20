@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.testing)
 }
 
 kotlin {
@@ -12,7 +8,6 @@ kotlin {
             dependencies {
                 api(projects.data.accountManager.api)
                 api(projects.data.oauth.api)
-                api(projects.data.traktauth.implementation)
             }
         }
     }

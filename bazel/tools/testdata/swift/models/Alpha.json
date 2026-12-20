@@ -1,0 +1,115 @@
+{
+  "dependencies": [
+    {
+      "fileSystem": [
+        {
+          "identity": "beta",
+          "path": "/work/beta"
+        }
+      ]
+    },
+    {
+      "fileSystem": [
+        {
+          "identity": "support",
+          "path": "/work/support"
+        }
+      ]
+    },
+    {
+      "sourceControl": [
+        {
+          "identity": "nuke",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/kean/Nuke"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "exact": [
+              "12.9.0"
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "name": "Alpha",
+  "products": [
+    {
+      "name": "Alpha",
+      "targets": [
+        "Alpha"
+      ],
+      "type": {
+        "library": [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "dependencies": [
+        {
+          "byName": [
+            "Beta",
+            null
+          ]
+        },
+        {
+          "product": [
+            "Nuke",
+            "Nuke",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "Alpha",
+      "packageAccess": true,
+      "resources": [],
+      "settings": [],
+      "type": "regular"
+    },
+    {
+      "dependencies": [
+        {
+          "byName": [
+            "Support",
+            null
+          ]
+        },
+        {
+          "byName": [
+            "Alpha",
+            null
+          ]
+        },
+        {
+          "byName": [
+            "Beta",
+            null
+          ]
+        }
+      ],
+      "exclude": [
+        "__Snapshots__"
+      ],
+      "name": "AlphaTests",
+      "packageAccess": true,
+      "resources": [],
+      "settings": [],
+      "type": "test"
+    }
+  ]
+}

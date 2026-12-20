@@ -6,10 +6,6 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.oauth.api.OAuthRepository
-import com.thomaskioko.tvmaniac.traktauth.implementation.TraktOAuthRepository
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +13,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class, replaces = [TraktOAuthRepository::class])
 public class FakeTraktAuthRepository : OAuthRepository {
 
     override val provider: SyncProviderSource = SyncProviderSource.TRAKT

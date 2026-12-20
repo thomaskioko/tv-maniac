@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.settings.presenter
 
+import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
-import com.thomaskioko.tvmaniac.domain.theme.ImageQuality
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import dev.zacsweers.metro.AppScope
@@ -10,7 +10,7 @@ import dev.zacsweers.metro.SingleIn
 
 @Inject
 @SingleIn(AppScope::class)
-public class SettingsLabelsMapper(
+internal class SettingsLabelsMapper(
     private val localizer: Localizer,
 ) {
 

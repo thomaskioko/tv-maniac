@@ -1,0 +1,13 @@
+./Info.plist
+./en.lproj/Localizable.strings
+./en.lproj/Localizable.stringsdict
+./fr.lproj/Localizable.strings
+./fr.lproj/Localizable.stringsdict
+CFBundleIdentifier=fixture.moko.main
+CFBundleDevelopmentRegion=en
+en greeting=Hello
+en item_count.one=One item
+en item_count.other=Many items
+fr greeting=Bonjour
+fr item_count.one=Un article
+fr item_count.other=Plusieurs articles

@@ -1,10 +1,8 @@
 package com.thomaskioko.tvmaniac.settings.presenter
 
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
-import com.thomaskioko.tvmaniac.domain.theme.Theme
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 public enum class ThemeModel(public val theme: Theme) {
     SYSTEM(Theme.SYSTEM_THEME),
@@ -33,15 +31,11 @@ public enum class ThemeModel(public val theme: Theme) {
     }
 }
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
-public fun AppTheme.toTheme(): Theme = Theme.valueOf(name)
-
 internal fun Theme.toAppTheme(): AppTheme = AppTheme.valueOf(name)
 
-public fun Theme.toThemeModel(): ThemeModel =
+internal fun Theme.toThemeModel(): ThemeModel =
     ThemeModel.entries.first { it.theme == this }
 
-public fun ThemeModel.toTheme(): Theme = theme
+internal fun ThemeModel.toTheme(): Theme = theme
 
 internal fun ThemeModel.toAppTheme(): AppTheme = theme.toAppTheme()

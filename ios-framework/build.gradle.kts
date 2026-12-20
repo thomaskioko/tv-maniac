@@ -13,10 +13,9 @@ scaffold {
     ignoreAll()
     useDependencyGuard("iosArm64CompileKlibraries")
     optIn("kotlin.experimental.ExperimentalObjCName")
+    allowExport(projects.core.testTags, "Android and iOS UI tests share the test tags")
 
-    addIosTargetsWithXcFramework(
-        frameworkName = "TvManiac",
-    ) { framework ->
+    addIosTargetsWithXcFramework("TvManiac") { framework ->
         with(framework) {
             isStatic = true
             if (debuggable) freeCompilerArgs += "-Xadd-light-debug=enable"
@@ -24,12 +23,11 @@ scaffold {
             freeCompilerArgs += listOf("-Xbinary=bundleId=Kotlin", "-Xexport-kdoc")
 
             export(projects.i18n.api)
-            export(projects.i18n.generator)
             export(projects.core.appconfig.api)
             export(projects.core.logger.api)
             export(projects.core.featureFlags.api)
             export(projects.navigation.api)
-            export(projects.domain.theme)
+            export(projects.core.theme.api)
             export(projects.data.accountManager.api)
             export(projects.data.subscription.api)
             export(projects.features.calendar.presenter)
@@ -56,7 +54,6 @@ scaffold {
             export(projects.features.profile.nav)
             export(projects.features.progress.nav)
             export(projects.features.progress.presenter)
-            export(projects.features.library.presenter)
             export(projects.features.upnext.presenter)
             export(projects.features.debug.presenter)
             export(projects.features.episodeSheet.presenter)
@@ -117,7 +114,6 @@ kotlin {
                 api(projects.features.myShows.presenter)
                 api(projects.features.continueWatching.presenter)
                 api(projects.features.startWatching.presenter)
-                api(projects.features.library.presenter)
                 api(projects.features.upnext.presenter)
                 api(projects.features.debug.presenter)
                 api(projects.features.episodeSheet.presenter)
@@ -137,7 +133,6 @@ kotlin {
                 api(projects.features.root.nav)
                 api(projects.features.discover.nav)
                 api(projects.features.progress.nav)
-                implementation(projects.features.library.nav)
                 api(projects.features.profile.nav)
                 api(projects.features.myShows.nav)
                 api(projects.core.testTags)
@@ -238,7 +233,7 @@ kotlin {
                 implementation(projects.data.watchStatus.implementation)
                 implementation(projects.data.watchproviders.api)
                 implementation(projects.data.watchproviders.implementation)
-                implementation(projects.domain.theme)
+                implementation(projects.core.theme.api)
                 implementation(projects.data.datastore.implementation)
                 implementation(projects.data.subscription.implementation)
                 implementation(projects.data.traktauth.implementation)

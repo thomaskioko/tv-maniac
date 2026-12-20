@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 
     optIn(
         "kotlinx.coroutines.ExperimentalCoroutinesApi",
@@ -22,7 +21,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.data.datastore.api)
                 api(projects.core.locale.api)
                 api(projects.core.logger.api)
                 api(projects.core.imageloading.api)
@@ -31,7 +29,5 @@ kotlin {
                 api(libs.androidx.datastore.preference)
             }
         }
-
-        commonTest { dependencies { implementation(libs.bundles.unittest) } }
     }
 }

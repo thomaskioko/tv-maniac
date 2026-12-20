@@ -30,7 +30,6 @@ class TrailersScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "TrailersScreen")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "TrailersScreen")
     }
 
     func test_TrailersScreen_Loading() {
@@ -46,7 +45,6 @@ class TrailersScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "TrailersScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "TrailersScreen_Loading")
     }
 
     func test_TrailersScreen_Error() {
@@ -62,6 +60,5 @@ class TrailersScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "TrailersScreen_Error")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "TrailersScreen_Error")
     }
 }

@@ -60,7 +60,7 @@ public struct EpisodeDetailSheetView: View {
         .toastView(toast: $toast)
         .onChange(of: state.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: String(\.label_error), message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 presenter.dispatch(action: EpisodeSheetActionMessageShown(id: message.id))
             }
         }
@@ -89,7 +89,7 @@ public struct EpisodeDetailSheetView: View {
     }
 
     private var rateActionLabel: String {
-        String(\.label_action_rate_episode)
+        String(.label_action_rate_episode)
     }
 
     @ViewBuilder

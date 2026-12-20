@@ -5,7 +5,6 @@ import SwiftUI
 
 public struct ListDetailScreen: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
     @Environment(\.widthSizeClass) private var widthSizeClass
 
     private let state: State
@@ -80,45 +79,20 @@ public struct ListDetailScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .swipeBackGesture(onSwipe: onBack)
-            .liquidGlassVariant(
-                liquidGlass: { view in
-                    view
-                        .appScreen()
-                        .navigationTitle(state.title)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button(action: onBack) {
-                                    Image(systemName: "chevron.left")
-                                }
-                                .tint(theme.colors.onSurface)
-                                .accessibilityLabel(backButtonAccessibilityLabel)
-                            }
-                            ToolbarItem(placement: .topBarTrailing) {
-                                moreOptionsMenuGlass
-                            }
-                        }
-                },
-                legacy: { view in
-                    view
-                        .appScreen()
-                        .navigationBarColor(backgroundColor: .clear)
-                        .overlay(
-                            GlassToolbar(
-                                title: state.title,
-                                opacity: 1.0,
-                                leadingIcon: {
-                                    GlassButton(icon: "chevron.left", action: onBack)
-                                        .accessibilityLabel(backButtonAccessibilityLabel)
-                                },
-                                trailingIcon: {
-                                    moreOptionsMenu
-                                }
-                            ),
-                            alignment: .top
-                        )
-                        .edgesIgnoringSafeArea(.top)
+            .appScreen()
+            .navigationTitle(state.title)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onBack) {
+                        Image(systemName: "chevron.left")
+                    }
+                    .tint(theme.colors.onSurface)
+                    .accessibilityLabel(backButtonAccessibilityLabel)
                 }
-            )
+                ToolbarItem(placement: .topBarTrailing) {
+                    moreOptionsMenu
+                }
+            }
             .alert(
                 state.removeConfirmation?.title ?? "",
                 isPresented: Binding(
@@ -202,20 +176,6 @@ public struct ListDetailScreen: View {
                 Label(state.deleteLabel, systemImage: "trash")
             }
         } label: {
-            GlassMenuLabel(icon: "ellipsis")
-        }
-        .accessibilityLabel(moreOptionsAccessibilityLabel)
-    }
-
-    private var moreOptionsMenuGlass: some View {
-        Menu {
-            Button(action: onRenameRequested) {
-                Label(state.renameLabel, systemImage: "pencil")
-            }
-            Button(role: .destructive, action: onDeleteRequested) {
-                Label(state.deleteLabel, systemImage: "trash")
-            }
-        } label: {
             Image(systemName: "ellipsis")
         }
         .tint(theme.colors.onSurface)
@@ -233,10 +193,8 @@ public struct ListDetailScreen: View {
                 buttonText: state.dismissErrorLabel,
                 action: onDismissErrorMessage
             )
-            .padding(.top, toolbarInset)
         } else if state.items.isEmpty {
             EmptyStateView(title: state.emptyMessage)
-                .padding(.top, toolbarInset)
         } else {
             contentScrollView
         }
@@ -255,7 +213,7 @@ public struct ListDetailScreen: View {
             }
             .padding(.all, theme.spacing.xSmall)
         }
-        .contentMargins(.top, toolbarInset + theme.spacing.medium)
+        .contentMargins(.top, theme.spacing.medium)
     }
 
     private var contentScrollView: some View {
@@ -336,7 +294,7 @@ public struct ListDetailScreen: View {
                 onLoadMore()
             }
         }
-        .contentMargins(.top, toolbarInset + theme.spacing.medium)
+        .contentMargins(.top, theme.spacing.medium)
         .refreshable(enabled: state.canRefresh, action: onRefresh)
     }
 
@@ -346,12 +304,6 @@ public struct ListDetailScreen: View {
 
     private var posterHeight: CGFloat {
         200
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return liquidGlassEnabled ? 0 : 44 + safeAreaTop
     }
 }
 

@@ -12,7 +12,8 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.search.api.model.RemoteSearchShow
 import com.thomaskioko.tvmaniac.search.testing.FakeSearchRemoteDataSource
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.GenreResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.NetworksResponse
@@ -45,7 +46,7 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
-    private lateinit var tvShowsDao: DefaultTvShowsDao
+    private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var searchDao: DefaultSearchDao
     private val tmdbSource = FakeTmdbShowDetailsNetworkDataSource()
     private val requestManager = FakeRequestManagerRepository(initialRequestValid = false)
@@ -53,7 +54,7 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        tvShowsDao = FakeTvShowsDao()
         searchDao = DefaultSearchDao(database = database, showIdResolver = showIdResolver, dispatchers = dispatchers)
     }
 
@@ -65,6 +66,9 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
 
     @Test
     fun `should persist rows in provider order given search succeeds`() = runTest(testDispatcher) {
+        insertShow(tmdbId = 100L, name = "First", posterPath = null)
+        insertShow(tmdbId = 200L, name = "Second", posterPath = null)
+        insertShow(tmdbId = 300L, name = "Third", posterPath = null)
         val source = FakeSearchRemoteDataSource(provider = SyncProviderSource.TRAKT)
         source.setSearchResult(
             "breaking",
@@ -80,10 +84,14 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
 
         val results = database.searchResultsQueries.resultsByQuery("trakt:breaking").executeAsList()
         results.map { it.name } shouldBe listOf("First", "Second", "Third")
+        tvShowsDao.entries().associate { it.tmdb_id.id to it.name } shouldBe mapOf(100L to "First", 200L to "Second", 300L to "Third")
     }
 
     @Test
     fun `should replace only the refetched key given another key already has results`() = runTest(testDispatcher) {
+        insertShow(tmdbId = 100L, name = "One", posterPath = null)
+        insertShow(tmdbId = 200L, name = "Two", posterPath = null)
+        insertShow(tmdbId = 300L, name = "One Updated", posterPath = null)
         val source = FakeSearchRemoteDataSource(provider = SyncProviderSource.TRAKT)
         source.setSearchResult("one", listOf(buildRemoteShow(providerShowId = "1", tmdbId = 100L, title = "One")))
         source.setSearchResult("two", listOf(buildRemoteShow(providerShowId = "2", tmdbId = 200L, title = "Two")))
@@ -99,11 +107,14 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
         val two = database.searchResultsQueries.resultsByQuery("trakt:two").executeAsList()
         one.map { it.name } shouldBe listOf("One Updated")
         two.map { it.name } shouldBe listOf("Two")
+        tvShowsDao.entries().associate { it.tmdb_id.id to it.name } shouldBe mapOf(100L to "One", 200L to "Two", 300L to "One Updated")
     }
 
     @Test
     fun `should call tmdb only for ids missing a cached poster`() = runTest(testDispatcher) {
         insertShow(tmdbId = 100L, name = "Cached", posterPath = "/existing.jpg")
+        insertShow(tmdbId = 200L, name = "New", posterPath = "")
+        tvShowsDao.upsert(persistedShow(tmdbId = 100L, name = "Cached", posterPath = "/existing.jpg"))
         tmdbSource.setDefaultShowDetails(
             ApiResponse.Success(buildTmdbDetails(id = 100, posterPath = "/should-not-be-used.jpg")),
         )
@@ -125,11 +136,14 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
 
         database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(100L)).executeAsOne().poster_path shouldBe "/existing.jpg"
         database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(200L)).executeAsOne().poster_path shouldBe ""
+        tvShowsDao.entries().single { it.tmdb_id == Id<TmdbId>(100L) }.poster_path shouldBe "/existing.jpg"
+        tvShowsDao.entries().single { it.tmdb_id == Id<TmdbId>(200L) }.poster_path shouldBe ""
     }
 
     @Test
     fun `should preserve season numbers given the show already has them`() = runTest(testDispatcher) {
         insertShow(tmdbId = 100L, name = "Existing", posterPath = "/existing.jpg", seasonNumbers = "1,2,3")
+        tvShowsDao.upsert(persistedShow(tmdbId = 100L, name = "Existing", posterPath = "/existing.jpg", seasonNumbers = "1,2,3"))
         val source = FakeSearchRemoteDataSource(provider = SyncProviderSource.TRAKT)
         source.setSearchResult("existing", listOf(buildRemoteShow(providerShowId = "1", tmdbId = 100L, title = "Existing")))
         val store = buildStore(source)
@@ -137,6 +151,7 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
         fetch(store, key = SearchKey(SyncProviderSource.TRAKT, "existing"))
 
         database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(100L)).executeAsOne().season_numbers shouldBe "1,2,3"
+        tvShowsDao.entries().single().season_numbers shouldBe "1,2,3"
     }
 
     @Test
@@ -158,9 +173,9 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
 
         fetch(store, key = SearchKey(SyncProviderSource.SIMKL, "query"))
 
-        val showId = database.tvShowQueries.getShowIdByTmdbId(Id(100L)).executeAsOne()
-        database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.SIMKL).executeAsOneOrNull() shouldBe "9999"
-        database.tvshowExternalIdQueries.externalIdForShow(showId, Provider.TRAKT).executeAsOneOrNull() shouldBe null
+        tvShowsDao.externalId(tmdbId = 100L, provider = Provider.SIMKL) shouldBe "9999"
+        tvShowsDao.externalId(tmdbId = 100L, provider = Provider.TRAKT) shouldBe null
+        tvShowsDao.getTraktIdByTmdbId(100L) shouldBe null
     }
 
     private suspend fun fetch(store: SearchShowStore, key: SearchKey) {
@@ -200,6 +215,18 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
             backdrop_path = null,
         )
     }
+
+    private fun persistedShow(tmdbId: Long, name: String, posterPath: String?, seasonNumbers: String? = null): ShowToPersist =
+        ShowToPersist(
+            showId = null,
+            tmdbId = Id(tmdbId),
+            name = name,
+            overview = "Overview",
+            ratings = 8.0,
+            voteCount = 100,
+            posterPath = posterPath,
+            seasonNumbers = seasonNumbers,
+        )
 
     private fun buildRemoteShow(providerShowId: String, tmdbId: Long, title: String): RemoteSearchShow = RemoteSearchShow(
         providerShowId = providerShowId,

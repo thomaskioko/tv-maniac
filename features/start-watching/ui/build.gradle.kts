@@ -1,39 +1,27 @@
 plugins {
-    alias(libs.plugins.app.android)
+    alias(libs.plugins.app.ui)
 }
 
 scaffold {
-    useCodegen()
-
-    android {
-        useCompose()
-        useRoborazzi()
-    }
-
     optIn(
         "androidx.compose.foundation.ExperimentalFoundationApi",
     )
 }
 
 dependencies {
+    api(projects.core.base)
     api(projects.features.startWatching.presenter)
+    api(projects.navigation.api)
+    api(projects.navigation.ui)
 
     api(libs.androidx.compose.foundation)
-    api(libs.androidx.compose.runtime)
-    implementation(projects.androidDesignsystem)
-    implementation(projects.core.testTags)
+    implementation(projects.features.home.nav)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)
 
-    implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.collections)
 
-    testImplementation(libs.robolectric.annotations)
-    testImplementation(projects.core.screenshotTests)
-
-    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.coroutines.core)
     implementation(libs.moko.resources)
     testImplementation(libs.androidx.activity.base)
-    testImplementation(libs.androidx.junit)
-    testImplementation(libs.junit4)
 }

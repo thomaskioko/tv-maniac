@@ -64,7 +64,7 @@ graph TD
 - [`AppScope`](glossary.md#appscope): repositories, Stores, the database, Data Access Objects, Ktor clients, [`RequestManagerRepository`](glossary.md#requestmanagerrepository), the datastore, logger, and [`Localizer`](glossary.md#localizer).
 - [`ActivityScope`](glossary.md#activityscope): the [`Navigator`](glossary.md#navigator), the [`RootPresenter`](glossary.md#rootpresenter), the unified `Set<NavDestination<*>>`, polymorphic serializer registries (`Set<NavRouteBinding<*>>` and `Set<NavRootBinding<*>>`), and `*ScreenGraph.Factory` instances emitted by the codegen processor.
 - [`ScreenScope`](glossary.md#screenscope): tab host presenters, standalone screen presenters, and parameterized presenter factories. Created and destroyed alongside Decompose child stack entries.
-- [`TabScope`](glossary.md#tabscope): tab presenters such as Discover, Library, and Search.
+- [`TabScope`](glossary.md#tabscope): tab presenters such as Discover, My Shows, and Search.
 - Nested child scope: inner pagers or secondary navigation inside a tab.
 
 > [!TIP]
@@ -97,7 +97,7 @@ public interface UpNextChildGraph {
 }
 ```
 
-The parent host (`ProgressPresenter`) consumes one factory per child and instantiates each through `Decompose.childContext(key)`.
+The child module binds a page factory to this graph factory (`DefaultUpNextPageFactory` implements `UpNextPageFactory` from the parent's `nav` module). The parent host (`ProgressPresenter`) injects one page factory per child and creates each page through `Decompose.childContext(key)`.
 
 ### Naming Conventions
 

@@ -17,9 +17,9 @@ struct AccountLimitBanner: View {
 
     var body: some View {
         AccountLimitBannerView(
-            message: String(\.account_limit_banner_message),
-            upgradeTitle: String(\.account_limit_upgrade_cta),
-            dismissAccessibilityLabel: String(\.account_limit_dismiss_cta),
+            message: String(.account_limit_banner_message),
+            upgradeTitle: String(.account_limit_upgrade_cta),
+            dismissAccessibilityLabel: String(.account_limit_dismiss_cta),
             onUpgrade: { openURL(Self.traktVipUrl) },
             onDismiss: onDismiss
         )

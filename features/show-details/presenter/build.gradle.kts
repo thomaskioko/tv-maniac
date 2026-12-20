@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.presenter)
 }
 
 scaffold {
     useSerialization()
-    useCodegen()
 
     optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
@@ -19,7 +18,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.notifications.api)
                 api(projects.core.view)
@@ -39,14 +37,10 @@ kotlin {
                 api(projects.domain.lists)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
-                api(projects.features.ratingSheet.presenter)
                 api(projects.features.showDetails.nav)
                 api(projects.features.showList.nav)
                 api(projects.i18n.api)
-                api(projects.navigation.api)
 
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
                 api(libs.kotlinx.collections)
 
                 api(projects.features.root.nav)
@@ -58,7 +52,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.notifications.testing)
@@ -81,7 +74,6 @@ kotlin {
                 implementation(projects.data.watchproviders.testing)
                 implementation(projects.i18n.testing)
                 implementation(projects.data.subscription.testing)
-                implementation(projects.navigation.testing)
             }
         }
     }

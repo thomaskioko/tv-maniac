@@ -1,0 +1,31 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel/rules/kmp:defs.bzl", "kmp_module")
+load("//bazel/rules/tests:sqldelight_tests.bzl", "sqldelight_test_suite")
+
+kmp_module(
+    name = "newer_dialect",
+    module_name = "tv-maniac.fixtures.sqldelight:newer_dialect",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
+    maven_deps = ["app_cash_sqldelight_runtime"],
+    sqldelight = {"NoteDatabase": "newer.db"},
+    sqldelight_dialect = "sqlite_3_30",
+    sqldelight_srcs = glob(["src/commonMain/sqldelight/**"]),
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":newer_dialect_NoteDatabase",
+        ":newer_dialect_ios_arm64",
+        ":newer_dialect_ios_simulator_arm64",
+    ],
+)
+
+sqldelight_test_suite(
+    name = "analysis_tests",
+    module = "newer_dialect",
+    database = "NoteDatabase",
+    kotlin_package = "newer.db",
+    dialect = "sqlite_3_30",
+    source_files = ["Note.sq"],
+)

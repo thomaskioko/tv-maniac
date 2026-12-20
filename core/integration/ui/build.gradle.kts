@@ -3,7 +3,7 @@ plugins {
 }
 
 scaffold {
-    addAndroidTarget(enableAndroidResources = true)
+    addAndroidTarget(true)
     android {
         useCompose()
         manifestPlaceholders(

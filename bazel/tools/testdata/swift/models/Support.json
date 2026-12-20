@@ -1,0 +1,64 @@
+{
+  "dependencies": [
+    {
+      "sourceControl": [
+        {
+          "identity": "swift-snapshot-testing",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://github.com/pointfreeco/swift-snapshot-testing.git"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "exact": [
+              "1.19.7"
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "name": "Support",
+  "products": [
+    {
+      "name": "Support",
+      "targets": [
+        "Support"
+      ],
+      "type": {
+        "library": [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "dependencies": [
+        {
+          "product": [
+            "SnapshotTesting",
+            "swift-snapshot-testing",
+            null,
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "Support",
+      "packageAccess": true,
+      "path": "Sources/Kit",
+      "resources": [],
+      "settings": [],
+      "type": "regular"
+    }
+  ]
+}

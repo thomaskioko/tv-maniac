@@ -59,7 +59,7 @@ private extension GenreShowsState {
             isLoadingMore: isAppendLoading,
             hasNextPage: hasNextPage,
             loadError: appendError,
-            retryLabel: String(\.button_error_retry)
+            retryLabel: String(.button_error_retry)
         )
     }
 }
