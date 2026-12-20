@@ -901,18 +901,15 @@ jobs:
                     restore-keys: |
                         bazel-disk-ios-
 
-            -   name: 🔎 Analyze the snapshot tests
-                run: bazel build --config=ci --nobuild //ios/Packages:snapshot_tests
-
-            # Booted after the restore: next to the restore it slowed the restore by 3 to 5 min on the
-            # 3-CPU runner. It boots during the build, so no test waits for it.
-            -   name: 📱 Boot the test simulator
-                run: ./scripts/ci/boot-test-simulator.sh
-
             # Built first: a test that runs during the Kotlin framework link slows both on the 3-core
             # runner (the link took 12 min next to a test, against 1.6 min alone).
             -   name: 🧱 Build the snapshot tests
                 run: bazel build --config=ci //ios/Packages:snapshot_tests
+
+            # Booted after the build: during the analysis or the build, the boot and Bazel slowed each
+            # other on the 3-CPU runner.
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: ⏳ Wait for the simulator
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
