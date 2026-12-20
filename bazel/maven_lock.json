@@ -180,35 +180,35 @@
    "sha256": "4a5ff1998c38b73ed76abdedc7d247f1e270d44e3825e530cd88664e94e260b1",
    "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.9.0/crashlytics-iossimulatorarm64-0.9.0.klib"
   },
-  "co.touchlab:kermit-core-iosarm64:2.2.0:kermit-core-iosArm64Cinterop-os_logMain-2.2.0.klib": {
-   "file": "kermit-core-iosArm64Cinterop-os_logMain-2.2.0.klib",
+  "co.touchlab:kermit-core-iosarm64:2.2.1:kermit-core-iosArm64Cinterop-os_logMain-2.2.1.klib": {
+   "file": "kermit-core-iosArm64Cinterop-os_logMain-2.2.1.klib",
    "sha256": "96c38b0b2ff25fbee635a53d8066f5b7d78ac05657ee3ae46dd843641e7802fe",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iosarm64/2.2.0/kermit-core-iosarm64-2.2.0-cinterop-os_log.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iosarm64/2.2.1/kermit-core-iosarm64-2.2.1-cinterop-os_log.klib"
   },
-  "co.touchlab:kermit-core-iosarm64:2.2.0:kermit-core-iosArm64Main-2.2.0.klib": {
-   "file": "kermit-core-iosArm64Main-2.2.0.klib",
+  "co.touchlab:kermit-core-iosarm64:2.2.1:kermit-core-iosArm64Main-2.2.1.klib": {
+   "file": "kermit-core-iosArm64Main-2.2.1.klib",
    "sha256": "37bdc3ffbe3be9850452d9ab58dd026c98aecc6bcb1aeb7f984d78884d43bc99",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iosarm64/2.2.0/kermit-core-iosarm64-2.2.0.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iosarm64/2.2.1/kermit-core-iosarm64-2.2.1.klib"
   },
-  "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib": {
-   "file": "kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib",
+  "co.touchlab:kermit-core-iossimulatorarm64:2.2.1:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.1.klib": {
+   "file": "kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.1.klib",
    "sha256": "9a99b9c3688e3dd6e3663cde61841cd995e32498d2798412c767121d93f2cb99",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.0/kermit-core-iossimulatorarm64-2.2.0-cinterop-os_log.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.1/kermit-core-iossimulatorarm64-2.2.1-cinterop-os_log.klib"
   },
-  "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Main-2.2.0.klib": {
-   "file": "kermit-core-iosSimulatorArm64Main-2.2.0.klib",
+  "co.touchlab:kermit-core-iossimulatorarm64:2.2.1:kermit-core-iosSimulatorArm64Main-2.2.1.klib": {
+   "file": "kermit-core-iosSimulatorArm64Main-2.2.1.klib",
    "sha256": "8519d402ef06a9ffd9a17ee00dbb1908a7f3c611d9b9085343c226ce783458fc",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.0/kermit-core-iossimulatorarm64-2.2.0.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-core-iossimulatorarm64/2.2.1/kermit-core-iossimulatorarm64-2.2.1.klib"
   },
-  "co.touchlab:kermit-iosarm64:2.2.0:kermit-iosArm64Main-2.2.0.klib": {
-   "file": "kermit-iosArm64Main-2.2.0.klib",
+  "co.touchlab:kermit-iosarm64:2.2.1:kermit-iosArm64Main-2.2.1.klib": {
+   "file": "kermit-iosArm64Main-2.2.1.klib",
    "sha256": "2bb39f5860de0c4476519a38efc6d0d5e1811f4ddc76ad13f844d071a221d4f1",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-iosarm64/2.2.0/kermit-iosarm64-2.2.0.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-iosarm64/2.2.1/kermit-iosarm64-2.2.1.klib"
   },
-  "co.touchlab:kermit-iossimulatorarm64:2.2.0:kermit-iosSimulatorArm64Main-2.2.0.klib": {
-   "file": "kermit-iosSimulatorArm64Main-2.2.0.klib",
+  "co.touchlab:kermit-iossimulatorarm64:2.2.1:kermit-iosSimulatorArm64Main-2.2.1.klib": {
+   "file": "kermit-iosSimulatorArm64Main-2.2.1.klib",
    "sha256": "c312d5b1568a27055ebed42f509d62c26f74981c3598936a355140c5e4474774",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-iossimulatorarm64/2.2.0/kermit-iossimulatorarm64-2.2.0.klib"
+   "url": "https://repo1.maven.org/maven2/co/touchlab/kermit-iossimulatorarm64/2.2.1/kermit-iossimulatorarm64-2.2.1.klib"
   },
   "co.touchlab:sqliter-driver-iosarm64:1.3.3:sqliter-driver-cinterop-sqlite3.klib": {
    "file": "sqliter-driver-cinterop-sqlite3.klib",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "b26d399acb965eb11d1c5951b8958ce6444200b39cf8f4238e9aa8442546b11c",
+ "inputs_sha256": "f2c460cedc2883815f6fe77f02aa7d262d4201d29c13d7cb6c122842fb7f753c",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -1225,7 +1225,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-core": {
     "deps": [
@@ -1233,18 +1233,18 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-core-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab:kermit-core-iosarm64:2.2.0:kermit-core-iosArm64Cinterop-os_logMain-2.2.0.klib",
-     "co.touchlab:kermit-core-iosarm64:2.2.0:kermit-core-iosArm64Main-2.2.0.klib"
+     "co.touchlab:kermit-core-iosarm64:2.2.1:kermit-core-iosArm64Cinterop-os_logMain-2.2.1.klib",
+     "co.touchlab:kermit-core-iosarm64:2.2.1:kermit-core-iosArm64Main-2.2.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-iosarm64": {
     "deps": [
@@ -1252,10 +1252,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab:kermit-iosarm64:2.2.0:kermit-iosArm64Main-2.2.0.klib"
+     "co.touchlab:kermit-iosarm64:2.2.1:kermit-iosArm64Main-2.2.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:sqliter-driver": {
     "deps": [
@@ -2538,7 +2538,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-core": {
     "deps": [
@@ -2546,18 +2546,18 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-core-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.0.klib",
-     "co.touchlab:kermit-core-iossimulatorarm64:2.2.0:kermit-core-iosSimulatorArm64Main-2.2.0.klib"
+     "co.touchlab:kermit-core-iossimulatorarm64:2.2.1:kermit-core-iosSimulatorArm64Cinterop-os_logMain-2.2.1.klib",
+     "co.touchlab:kermit-core-iossimulatorarm64:2.2.1:kermit-core-iosSimulatorArm64Main-2.2.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:kermit-iossimulatorarm64": {
     "deps": [
@@ -2565,10 +2565,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab:kermit-iossimulatorarm64:2.2.0:kermit-iosSimulatorArm64Main-2.2.0.klib"
+     "co.touchlab:kermit-iossimulatorarm64:2.2.1:kermit-iosSimulatorArm64Main-2.2.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.2.0"
+    "version": "2.2.1"
    },
    "co.touchlab:sqliter-driver": {
     "deps": [
