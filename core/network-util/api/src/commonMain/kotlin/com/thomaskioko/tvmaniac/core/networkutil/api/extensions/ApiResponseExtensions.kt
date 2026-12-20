@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
@@ -22,11 +23,13 @@ import kotlin.coroutines.cancellation.CancellationException
 
 public val RequiresAuth: AttributeKey<Boolean> = AttributeKey("RequiresAuth")
 public val IsAuthenticated: AttributeKey<() -> Boolean> = AttributeKey("IsAuthenticated")
+public val Service: AttributeKey<ApiService> = AttributeKey("Service")
 
 public suspend inline fun <reified T> HttpClient.safeRequest(
     block: HttpRequestBuilder.() -> Unit,
-): ApiResponse<T> =
-    try {
+): ApiResponse<T> {
+    val service = attributes.getOrNull(Service)
+    return try {
         val response = request { block() }
         if (response.status.isSuccess()) {
             ApiResponse.Success(
@@ -38,12 +41,13 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
                 code = response.status.value,
                 errorBody = response.bodyAsText(),
                 errorMessage = "HTTP ${response.status.value}",
+                service = service,
             )
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: NoInternetException) {
-        ApiResponse.Error.OfflineError(errorMessage = e.message ?: "No internet connection")
+        ApiResponse.Error.OfflineError(errorMessage = e.message ?: "No internet connection", service = service)
     } catch (_: AuthenticationException) {
         ApiResponse.Unauthenticated
     } catch (exception: ClientRequestException) {
@@ -52,29 +56,35 @@ public suspend inline fun <reified T> HttpClient.safeRequest(
             code = exception.response.status.value,
             errorBody = errorBody,
             errorMessage = "HTTP ${exception.response.status.value}",
+            service = service,
         )
     } catch (exception: HttpExceptions) {
         ApiResponse.Error.HttpError(
             code = exception.response.status.value,
             errorBody = exception.response.bodyAsText(),
             errorMessage = exception.message,
+            service = service,
         )
     } catch (e: ContentConvertException) {
         ApiResponse.Error.SerializationError(
             message = e.message,
             errorMessage = "Something went wrong",
+            service = service,
         )
     } catch (e: SerializationException) {
         ApiResponse.Error.SerializationError(
             message = e.message,
             errorMessage = "Something went wrong",
+            service = service,
         )
     } catch (e: Throwable) {
         ApiResponse.Error.NetworkFailure(
             kind = e.toNetworkFailureKind(),
             cause = e,
+            service = service,
         )
     }
+}
 
 public fun Throwable.toNetworkFailureKind(): ApiResponse.Error.NetworkFailure.Kind = when (this) {
     is HttpRequestTimeoutException,

@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.flatMap
@@ -487,5 +488,33 @@ class ApiResponseExtensionsTest {
         error.errorMessage shouldBe "HTTP 404"
         error.errorMessage.orEmpty() shouldNotContain "jane-doe"
         error.errorBody shouldBe """{"error":"user jane-doe not found"}"""
+    }
+
+    @Test
+    fun `should name the service on the error given the client has a service`() = runTest {
+        val engine = MockEngine { _ -> respondError(status = HttpStatusCode.NotFound) }
+        val client = createClient(engine).also { it.attributes.put(Service, ApiService.Tmdb) }
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("tv", "1") }
+            method = HttpMethod.Get
+        }
+
+        val error = response.shouldBeInstanceOf<ApiResponse.Error.HttpError<JsonObject>>()
+        error.service shouldBe ApiService.Tmdb
+        error.toSyncError() shouldBe SyncError.Permanent.NotFound(message = "HTTP 404", service = ApiService.Tmdb)
+    }
+
+    @Test
+    fun `should name the service on the network error given the client has a service`() = runTest {
+        val engine = MockEngine { _ -> throw IOException("Connection reset") }
+        val client = createClient(engine).also { it.attributes.put(Service, ApiService.Trakt) }
+
+        val response: ApiResponse<JsonObject> = client.safeRequest {
+            url { path("sync", "history") }
+            method = HttpMethod.Get
+        }
+
+        response.shouldBeInstanceOf<ApiResponse.Error.NetworkFailure>().service shouldBe ApiService.Trakt
     }
 }

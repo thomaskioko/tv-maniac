@@ -75,12 +75,12 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should fail with a network error given no internet connection`() = runTest(testDispatcher) {
+    fun `should fail with an offline error given no internet connection`() = runTest(testDispatcher) {
         tmdbSource.setShowWatchProviders(ApiResponse.Error.OfflineError())
 
         val error = store.errorOfFreshRead(SHOW_TMDB_ID)
 
-        error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     private suspend fun WatchProvidersStore.errorOfFreshRead(tmdbShowId: Long): Throwable =

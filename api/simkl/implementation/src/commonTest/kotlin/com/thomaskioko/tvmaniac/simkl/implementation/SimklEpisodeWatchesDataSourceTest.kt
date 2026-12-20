@@ -75,12 +75,12 @@ internal class SimklEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the history download is offline`() = runTest {
+    fun `should throw an error that maps to offline given the history download is offline`() = runTest {
         fakeRemote.setAllWatchedShows(ApiResponse.Error.OfflineError())
 
         val failure = shouldThrow<Exception> { dataSource.getAllWatchedShows(page = 1, limit = 100) }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
@@ -94,25 +94,25 @@ internal class SimklEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the upload is offline when entries are added`() = runTest {
+    fun `should throw an error that maps to offline given the upload is offline when entries are added`() = runTest {
         fakeRemote.setAddHistoryResponse(ApiResponse.Error.OfflineError())
 
         val failure = shouldThrow<Exception> {
             dataSource.addEpisodeEntries(listOf(watchedEntry(episodeNumber = 1L, watchedAt = Instant.parse("2024-09-01T09:10:11Z"))))
         }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the upload is offline when entries are removed`() = runTest {
+    fun `should throw an error that maps to offline given the upload is offline when entries are removed`() = runTest {
         fakeRemote.setRemoveHistoryResponse(ApiResponse.Error.OfflineError())
 
         val failure = shouldThrow<Exception> {
             dataSource.removeEpisodeEntries(listOf(watchedEntry(episodeNumber = 1L, watchedAt = Instant.parse("2024-09-01T09:10:11Z"))))
         }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
