@@ -850,12 +850,11 @@ jobs:
                     path: ~/.cache/bazel-disk
                     key: bazel-disk-ios-${{ github.sha }}
 
-            # The prefix covers bazel-disk-ios- and the bazel-disk-frameworks- of the time before one cache served the iOS app.
             -   name: 🧹 Delete the older Bazel disk caches
                 if: steps.save-disk-cache.outcome == 'success'
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh bazel-disk- bazel-disk-ios-${{ github.sha }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}

@@ -5,6 +5,10 @@ on:
         branches: [ main ]
     pull_request:
         types: [ opened, synchronize, reopened ]
+        paths:
+            - 'gradle/libs.versions.toml'
+            - '**/*.gradle.kts'
+            - 'gradle/wrapper/**'
 
 concurrency:
     group: dependency-guard-${{ github.ref }}-${{ github.head_ref }}
