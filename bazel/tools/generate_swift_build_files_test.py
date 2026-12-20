@@ -147,7 +147,7 @@ class GenerateSwiftBuildFilesTest(unittest.TestCase):
         self.generate_full()
         self.assert_matches_expected("ios/Packages/Support/BUILD.bazel")
 
-    def test_should_write_the_snapshot_suite_given_the_testables_of_the_scheme(self):
+    def test_should_write_the_snapshot_suite_and_bundle_given_the_testables_of_the_scheme(self):
         self.generate_full()
         self.assert_matches_expected("ios/Packages/BUILD.bazel")
 

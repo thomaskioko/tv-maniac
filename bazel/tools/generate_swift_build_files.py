@@ -37,6 +37,7 @@ TOOLS_VERSION = "6.2"
 IOS_VERSION = "v26"
 FRAMEWORKS = {"TvManiac": "//ios:TvManiac", "TvManiacTestTags": "//ios:TvManiacTestTags"}
 SNAPSHOTS_FOLDER = "__Snapshots__"
+SNAPSHOT_BUNDLE = "SnapshotTests"
 COMMAND = "python3 bazel/tools/generate_swift_build_files.py"
 PUBLIC = '    visibility = ["//visibility:public"],'
 
@@ -254,13 +255,20 @@ def snapshot_suite(root, models):
                 "%s: %s lists the test target %s, which %s/%s does not have, so fix the scheme" % (SCHEME_FILE, SCHEME_FILE.split("/")[-1], name, PACKAGES, package)
             )
         labels.append("//%s/%s:%s" % (PACKAGES, package, name))
+    tests = starlark_list(sorted(labels), 4)
     return (
         HEADER
+        + 'load("//bazel/rules/swift:defs.bzl", "swift_package_test_bundle")\n'
         + "\ntest_suite(\n"
         + '    name = "snapshot_tests",\n'
-        + "    tests = %s,\n" % starlark_list(sorted(labels), 4)
-        + '    visibility = ["//visibility:public"],\n'
-        + ")\n"
+        + "    tests = %s,\n" % tests
+        + PUBLIC
+        + "\n)\n"
+        + "\nswift_package_test_bundle(\n"
+        + '    name = "%s",\n' % SNAPSHOT_BUNDLE
+        + "    tests = %s,\n" % tests
+        + PUBLIC
+        + "\n)\n"
     )
 
 

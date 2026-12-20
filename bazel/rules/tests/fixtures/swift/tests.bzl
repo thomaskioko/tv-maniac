@@ -1,4 +1,4 @@
-"""Analysis tests of swift_package_library and swift_package_test over the Swift fixtures."""
+"""Analysis tests of swift_package_library, swift_package_test and swift_package_test_bundle over the Swift fixtures."""
 
 load("@rules_testing//lib:analysis_test.bzl", "analysis_test", "test_suite")
 load("@rules_testing//lib:truth.bzl", "subjects")
@@ -62,5 +62,47 @@ def _test_tags_of_the_test_library(name):
 def _test_tags_of_the_test(name):
     analysis_test(name = name, target = ":ImageTests", impl = _tags_impl)
 
+def _bundle_libraries_impl(env, target):
+    _labels(env, target, "deps").contains_exactly([
+        Label("//%s:ImageTests_lib" % _PACKAGE),
+        Label("//%s:FramedTests_lib" % _PACKAGE),
+    ])
+
+def _test_bundle_libraries(name):
+    analysis_test(name = name, target = ":AllTests.__internal__.__test_bundle", impl = _bundle_libraries_impl)
+
+def _bundle_reference_images_impl(env, target):
+    _labels(env, target, "data").contains_at_least([
+        Label("//%s:ImageTests_data" % _PACKAGE),
+        Label("//%s:FramedTests_data" % _PACKAGE),
+    ])
+
+def _test_bundle_reference_images(name):
+    analysis_test(name = name, target = ":AllTests", impl = _bundle_reference_images_impl)
+
+def _bundle_data_impl(env, target):
+    env.expect.that_target(target).default_outputs().contains("%s/Tests/ImageTests/__Snapshots__/ImageTests/one.1.png" % _PACKAGE)
+
+def _test_bundle_data(name):
+    analysis_test(name = name, target = ":ImageTests_data", impl = _bundle_data_impl)
+
+def _bundle_tags_impl(env, target):
+    env.expect.that_target(target).tags().contains_at_least(["swift_package_test", "manual"])
+
+def _test_tags_of_the_bundle(name):
+    analysis_test(name = name, target = ":AllTests", impl = _bundle_tags_impl)
+
 def swift_test_suite(name):
-    test_suite(name = name, tests = [_test_resource_bundle, _test_bundle_accessor, _test_library_with_resources, _test_data, _test_framework, _test_tags_of_the_test_library, _test_tags_of_the_test])
+    test_suite(name = name, tests = [
+        _test_resource_bundle,
+        _test_bundle_accessor,
+        _test_library_with_resources,
+        _test_data,
+        _test_framework,
+        _test_tags_of_the_test_library,
+        _test_tags_of_the_test,
+        _test_bundle_libraries,
+        _test_bundle_reference_images,
+        _test_bundle_data,
+        _test_tags_of_the_bundle,
+    ])
