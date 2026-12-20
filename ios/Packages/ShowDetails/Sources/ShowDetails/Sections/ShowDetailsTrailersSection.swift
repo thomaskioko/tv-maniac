@@ -25,11 +25,11 @@ struct ShowDetailsTrailersSection: View {
                     presenter.dispatch(action: ShowDetailsWatchTrailerClicked(id: id))
                 }
             },
-            onError: { error in
+            onError: { _ in
                 toast = Toast(
                     type: .error,
-                    title: "Error",
-                    message: "Failed to play video: \(error.localizedDescription)",
+                    title: String(.label_error),
+                    message: String(.error_play_trailer),
                     duration: 3.5
                 )
             }

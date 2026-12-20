@@ -20,7 +20,7 @@ public struct DiscoverTab: View {
                 isLoading: hostState.isLoading,
                 isEmpty: hostState.isEmpty,
                 showError: hostState.showError,
-                errorMessage: hostState.message?.message,
+                errorMessage: hostState.message?.message ?? String(.error_generic),
                 isRefreshing: hostState.isRefreshing,
                 emptyContentText: String(.generic_empty_content),
                 missingApiKeyText: String(.missing_api_key),
@@ -33,7 +33,7 @@ public struct DiscoverTab: View {
         )
         .onChange(of: hostState.message) { _, newValue in
             if let message = newValue {
-                toast = Toast(type: .error, title: "Error", message: message.message)
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 presenter.dispatch(action: MessageShown(id: message.id))
             }
         }

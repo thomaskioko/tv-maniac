@@ -26,7 +26,7 @@ internal class MoreShowsPreviewParameterProvider : PreviewParameterProvider<More
                 ),
                 MoreShowsState(
                     categoryTitle = "Upcoming",
-                    errorMessage = "Opps! Something went wrong",
+                    errorMessage = "Couldn't load shows. Can't reach TMDB. Check your connection and try again.",
                 ),
             )
         }

@@ -51,8 +51,8 @@ public struct SeasonDetailsView: View {
             }
         )
         .onChange(of: uiState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: "Error", message: message.message)
+            if let message = newValue, !uiState.showError {
+                toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 presenter.dispatch(action: SeasonDetailsMessageShown(id: message.id))
             }
         }
@@ -142,7 +142,7 @@ private extension SeasonDetailsModel {
                 )
             },
             userRating: userRating as? Int,
-            errorTitle: String(.generic_error_message),
+            errorTitle: message?.message ?? String(.error_generic),
             errorRetryText: String(.button_error_retry),
             overviewTitle: String(.title_season_overview),
             episodesTitle: String(.title_episodes),

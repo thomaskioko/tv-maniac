@@ -21,7 +21,7 @@ public struct UpNextView: View {
                 if let message = newValue {
                     toast = Toast(
                         type: .error,
-                        title: "Error",
+                        title: String(.label_error),
                         message: message.message
                     )
                     presenter.dispatch(action: UpNextMessageShown(id: message.id))

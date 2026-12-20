@@ -124,15 +124,15 @@ internal class DiscoverPreviewParameterProvider : PreviewParameterProvider<Disco
             DiscoverPreviewState(
                 hostState = DiscoverViewState(
                     showError = true,
-                    message = UiMessage("Opps! Something went wrong"),
+                    message = UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
                 ),
                 featuredState = DiscoverFeaturedState(
                     isInitial = false,
-                    message = UiMessage("Opps! Something went wrong"),
+                    message = UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
                 ),
                 catalogState = DiscoverCatalogState(
                     isInitial = false,
-                    message = UiMessage("Opps! Something went wrong"),
+                    message = UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
                 ),
                 upNextState = DiscoverUpNextState(),
                 startWatchingState = DiscoverStartWatchingState(),

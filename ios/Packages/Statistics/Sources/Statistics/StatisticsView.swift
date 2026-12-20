@@ -25,7 +25,7 @@ public struct StatisticsView: View {
         )
         .onChange(of: uiState.message) { _, message in
             if let message {
-                toastManager.showError(title: "Error", message: message.message)
+                toastManager.showError(title: String(.label_error), message: message.message)
             }
         }
         .onChange(of: toastManager.toast) { _, newValue in

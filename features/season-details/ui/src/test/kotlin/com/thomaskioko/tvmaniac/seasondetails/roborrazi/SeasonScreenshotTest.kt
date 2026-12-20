@@ -54,7 +54,7 @@ class SeasonScreenshotTest {
         composeTestRule.captureMultiDevice("SeasonDetailsErrorState") {
             TvManiacBackground {
                 SeasonDetailsScreen(
-                    state = seasonDetailsLoaded.copy(message = UiMessage("Opps! Something went wrong")),
+                    state = seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
                     onAction = {},
                 )
             }

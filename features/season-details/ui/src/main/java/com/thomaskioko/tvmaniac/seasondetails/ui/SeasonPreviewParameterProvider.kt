@@ -61,7 +61,7 @@ internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonD
             return sequenceOf(
                 seasonDetailsLoaded,
                 seasonDetailsRated,
-                seasonDetailsLoaded.copy(message = UiMessage("Opps! Something went wrong")),
+                seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
             )
         }
 }

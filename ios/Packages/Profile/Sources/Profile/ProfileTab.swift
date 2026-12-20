@@ -33,7 +33,7 @@ public struct ProfileTab: View {
         )
         .onChange(of: uiState.errorMessage) { _, errorMessage in
             if let errorMessage {
-                toastManager.showError(title: "Error", message: errorMessage.message)
+                toastManager.showError(title: String(.label_error), message: errorMessage.message)
             }
         }
         .onChange(of: toastManager.toast) { _, newValue in
