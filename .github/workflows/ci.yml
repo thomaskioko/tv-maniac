@@ -887,25 +887,21 @@ jobs:
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
-            # The download runs before the boot: during the boot the action takes about 50 s to start on 3 CPUs.
+            # The image erases its simulators, so each job runs the data migration of a first boot, which uses the
+            # 3 CPUs. Xcode Previews boots with the same switch. The tests have no host app and keep no data.
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
+                env:
+                    SIMCTL_CHILD_SIM_DISABLE_DATA_MIGRATION_FOR_DEVTOOLS: 1
+
             -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
 
-            -   name: 📱 Boot the test simulator
-                run: ./scripts/ci/boot-test-simulator.sh
-
-            # The tests have no host app, so they start once SpringBoard runs. bootstatus -b also waits for the
-            # data migration of the first boot. After 60 s it waits for the full boot.
             -   name: ⏳ Wait for the simulator
-                run: |
-                    for _ in $(seq 60); do
-                      xcrun simctl spawn "$SIMULATOR_UDID" launchctl list | grep -q com.apple.SpringBoard && exit 0
-                      sleep 1
-                    done
-                    xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
             # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
