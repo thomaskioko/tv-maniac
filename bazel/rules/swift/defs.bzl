@@ -116,7 +116,7 @@ def _swift_package_test_impl(name, visibility, package, srcs, deps, resources, d
         minimum_os_version = MINIMUM_OS_VERSION,
         runner = runner,
         deps = [":" + name + "_lib"],
-        data = [":" + name + "_data"],
+        data = data,
         env_inherit = TEST_ENV_INHERIT,
         tags = tags + [TEST_TAG],
         visibility = visibility,
@@ -126,7 +126,7 @@ swift_package_test = macro(
     doc = """A test target of a Swift package, run on the simulator of `runner` with no test host.
 
     Creates `name`_lib, the testonly swift_package_library of the sources with the module name `name`, `name`_data, a filegroup
-    of `data`, and `name`, an ios_unit_test of both. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the snapshot environment variables:
+    of `data` for swift_package_test_bundle, and `name`, an ios_unit_test of the library and `data`. Both have the tag swift_package_test, so that --build_tag_filters=-swift_package_test leaves the tests out. The test inherits the snapshot environment variables:
     SNAPSHOT_TESTING_RECORD and SNAPSHOT_ARTIFACTS, read by swift-snapshot-testing, and SNAPSHOT_SOURCE_ROOT, read by SnapshotTestingLib.
     """,
     implementation = _swift_package_test_impl,
