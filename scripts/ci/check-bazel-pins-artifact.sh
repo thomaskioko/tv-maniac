@@ -3,14 +3,14 @@ set -euo pipefail
 
 folder="${1:-}"
 if [ ! -d "$folder" ]; then
-  echo "Usage: check-bazel-spm-artifact.sh <folder that holds only bazel-swift-pins.tar>" >&2
+  echo "Usage: check-bazel-pins-artifact.sh <folder that holds only bazel-pins.tar>" >&2
   exit 1
 fi
 
-archive="$folder/bazel-swift-pins.tar"
+archive="$folder/bazel-pins.tar"
 found="$(find "$folder" -mindepth 1 -maxdepth 1 | LC_ALL=C sort)"
 if [ "$found" != "$archive" ] || [ -L "$archive" ] || [ ! -f "$archive" ]; then
-  printf 'Refused, because %s must hold only the file bazel-swift-pins.tar, and it holds:\n%s\n' "$folder" "$found" >&2
+  printf 'Refused, because %s must hold only the file bazel-pins.tar, and it holds:\n%s\n' "$folder" "$found" >&2
   exit 1
 fi
 
@@ -24,6 +24,8 @@ fi
 allowed="bazel/spm/Package.resolved
 bazel/spm/Package.swift
 bazel/spm/sentry.MODULE.bazel
+bazel/generated.MODULE.bazel
+bazel/maven_lock.json
 MODULE.bazel.lock"
 refused=""
 while IFS= read -r name; do
