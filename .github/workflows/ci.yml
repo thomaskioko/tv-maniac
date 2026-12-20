@@ -817,10 +817,12 @@ jobs:
 
             # rules_apple has no build-for-testing mode, so the bundles go to bazel-ios-snapshot-test as an
             # artifact, as build-ios hands its products to ios-snapshot-test.
+            # It builds the test targets, not their bundle targets: a bundle target at the top moves bazel-bin to
+            # the simulator configuration, and the header copy below then finds another framework there.
             -   name: 📸 Build the snapshot test bundles
                 run: |
                     bazel query --config=ci 'tests(//ios/Packages:snapshot_tests)' | sed 's/$/.__internal__.__test_bundle/' > snapshot-bundle-targets.txt
-                    bazel build --config=ci --target_pattern_file=snapshot-bundle-targets.txt
+                    bazel build --config=ci //ios/Packages:snapshot_tests
                     mkdir snapshot-test-bundles
                     bazel cquery --config=ci --output=files "set($(tr '\n' ' ' < snapshot-bundle-targets.txt))" | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
                     test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq "$(wc -l < snapshot-bundle-targets.txt)"
