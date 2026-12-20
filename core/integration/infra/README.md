@@ -864,9 +864,10 @@ graph TB
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
   :features:root:presenter --> :core:logger:api
+  :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
   :features:root:presenter -.-> :core:theme:api
-  :features:root:presenter -.-> :core:view
+  :features:root:presenter --> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode

@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeError
 import com.thomaskioko.tvmaniac.core.view.InvokeStarted
@@ -181,8 +182,12 @@ public class ListDetailPresenter internal constructor(
                     it.copy(
                         isRefreshLoading = loadStates.refresh is LoadState.Loading,
                         isAppendLoading = loadStates.append is LoadState.Loading,
-                        appendError = (loadStates.append as? LoadState.Error)?.let { error -> errorToStringMapper.mapError(error.error) },
-                        errorMessage = (loadStates.refresh as? LoadState.Error)?.let { error -> errorToStringMapper.mapError(error.error) }
+                        appendError = (loadStates.append as? LoadState.Error)?.let { error ->
+                            errorToStringMapper.mapError(error.error, ErrorAction.LoadLists)
+                        },
+                        errorMessage = (loadStates.refresh as? LoadState.Error)?.let { error ->
+                            errorToStringMapper.mapError(error.error, ErrorAction.LoadLists)
+                        }
                             ?: it.errorMessage,
                     )
                 }
@@ -207,7 +212,12 @@ public class ListDetailPresenter internal constructor(
                     InvokeSuccess -> _state.update { it.copy(isRefreshing = false) }
                     is InvokeError -> {
                         logger.error(LOG_TAG, "Refreshing the list failed", status.throwable)
-                        _state.update { it.copy(isRefreshing = false, errorMessage = errorToStringMapper.mapError(status.throwable)) }
+                        _state.update {
+                            it.copy(
+                                isRefreshing = false,
+                                errorMessage = errorToStringMapper.mapError(status.throwable, ErrorAction.LoadLists),
+                            )
+                        }
                     }
                 }
             }
@@ -248,7 +258,7 @@ public class ListDetailPresenter internal constructor(
             ).collect { status ->
                 if (status is InvokeError) {
                     logger.error(LOG_TAG, "Removing a show from the list failed", status.throwable)
-                    _state.update { it.copy(errorMessage = errorToStringMapper.mapError(status.throwable)) }
+                    _state.update { it.copy(errorMessage = errorToStringMapper.mapError(status.throwable, ErrorAction.UpdateList)) }
                 }
             }
         }
@@ -285,7 +295,12 @@ public class ListDetailPresenter internal constructor(
                     InvokeSuccess -> _state.update { it.copy(renameDialog = null) }
                     is InvokeError -> {
                         logger.error(LOG_TAG, "Renaming the list failed", status.throwable)
-                        _state.update { it.copy(renameDialog = null, errorMessage = errorToStringMapper.mapError(status.throwable)) }
+                        _state.update {
+                            it.copy(
+                                renameDialog = null,
+                                errorMessage = errorToStringMapper.mapError(status.throwable, ErrorAction.RenameList),
+                            )
+                        }
                     }
                 }
             }
@@ -314,7 +329,7 @@ public class ListDetailPresenter internal constructor(
                     InvokeSuccess -> navigator.navigateBack()
                     is InvokeError -> {
                         logger.error(LOG_TAG, "Deleting the list failed", status.throwable)
-                        _state.update { it.copy(errorMessage = errorToStringMapper.mapError(status.throwable)) }
+                        _state.update { it.copy(errorMessage = errorToStringMapper.mapError(status.throwable, ErrorAction.DeleteList)) }
                     }
                 }
             }

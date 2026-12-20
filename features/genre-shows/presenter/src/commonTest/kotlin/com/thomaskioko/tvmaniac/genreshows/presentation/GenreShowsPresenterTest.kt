@@ -109,6 +109,6 @@ class GenreShowsPresenterTest {
         param = GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR),
         navigator = navigator,
         genreRepository = genreRepository,
-        errorToStringMapper = ErrorToStringMapper { "mapped:${it.message}" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
     ).also { lifecycle.resume() }
 }

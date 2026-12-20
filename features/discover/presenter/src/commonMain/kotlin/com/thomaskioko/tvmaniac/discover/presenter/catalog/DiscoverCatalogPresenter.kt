@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -152,23 +153,58 @@ public class DiscoverCatalogPresenter internal constructor(
     private fun fetchShows(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             genreShowsInteractor(forceRefresh)
-                .collectStatus(genreLoadingState, logger, uiMessageManager, "Genres", errorToStringMapper)
+                .collectStatus(
+                    counter = genreLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Genres",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
         coroutineScope.launch {
             trendingShowsInteractor(forceRefresh)
-                .collectStatus(trendingLoadingState, logger, uiMessageManager, "Trending Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = trendingLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Trending Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
         coroutineScope.launch {
             upcomingShowsInteractor(forceRefresh)
-                .collectStatus(upcomingLoadingState, logger, uiMessageManager, "Upcoming Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = upcomingLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Upcoming Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
         coroutineScope.launch {
             popularShowsInteractor(forceRefresh)
-                .collectStatus(popularLoadingState, logger, uiMessageManager, "Popular Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = popularLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Popular Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
         coroutineScope.launch {
             topRatedShowsInteractor(forceRefresh)
-                .collectStatus(topRatedLoadingState, logger, uiMessageManager, "Top Rated Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = topRatedLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Top Rated Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
     }
 }

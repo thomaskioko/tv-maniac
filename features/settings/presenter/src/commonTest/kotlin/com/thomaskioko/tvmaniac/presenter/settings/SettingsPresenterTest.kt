@@ -162,7 +162,7 @@ class SettingsPresenterTest {
             userRepository = userRepository,
             accountManager = accountManager,
             observePremiumAccessInteractor = ObservePremiumAccessInteractor(subscriptionManager),
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = localizer,
             labelsMapper = SettingsLabelsMapper(localizer),
             logger = fakeLogger,

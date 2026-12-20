@@ -110,7 +110,7 @@ internal class ShowDetailsProvidersPresenterTest {
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 

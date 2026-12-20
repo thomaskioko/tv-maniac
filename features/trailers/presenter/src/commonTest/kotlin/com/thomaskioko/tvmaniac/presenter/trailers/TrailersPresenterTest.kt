@@ -76,7 +76,7 @@ internal class TrailersPresenterTest {
                 dispatchers = dispatchers,
             ),
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }
@@ -154,7 +154,7 @@ internal class TrailersPresenterTest {
     }
 
     @Test
-    fun `given video playback fails then error state is emitted`() = runTest {
+    fun `should show the trailer playback error given video playback fails`() = runTest {
         repository.setYoutubePlayerInstalled(false)
         repository.setTrailerResult(trailers)
 
@@ -166,7 +166,7 @@ internal class TrailersPresenterTest {
 
             awaitItem() shouldBe TrailerError(
                 title = title,
-                errorMessage = "Playback failed",
+                errorMessage = localizer.getString(StringResourceKey.ErrorPlayTrailer),
                 retryLabel = retryLabel,
             )
         }

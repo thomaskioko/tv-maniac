@@ -63,7 +63,7 @@ class FakeStartWatchingPresenterBuilder {
         syncObserver = syncObserver,
         navigator = navigator,
         syncStartWatchingInteractor = syncStartWatchingInteractor,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = fakeLogger,
         accountManager = accountManager,
     )

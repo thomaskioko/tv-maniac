@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -201,13 +202,31 @@ public class ShowDetailsHeaderPresenter internal constructor(
                 notificationManager.cancelNotificationsForShow(showId)
             } else {
                 followShowInteractor(FollowShowInteractor.Param(showId = showId))
-                    .collectStatus(followLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                    .collectStatus(
+                        counter = followLoadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.UpdateLibrary,
+                    )
 
                 syncCalendarInteractor(SyncCalendarInteractor.Params(forceRefresh = true))
-                    .collectStatus(followLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                    .collectStatus(
+                        counter = followLoadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.LoadCalendar,
+                    )
 
                 scheduleEpisodeNotificationsInteractor(ScheduleEpisodeNotificationsInteractor.Params())
-                    .collectStatus(followLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                    .collectStatus(
+                        counter = followLoadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.ChangeNotifications,
+                    )
 
                 notificationRationale.showIfNeeded()
             }
@@ -218,14 +237,26 @@ public class ShowDetailsHeaderPresenter internal constructor(
         coroutineScope.launch {
             refreshCommunityRatingInteractor(
                 RefreshCommunityRatingInteractor.Param(showId = showId, forceRefresh = forceRefresh),
-            ).collectStatus(communityRatingLoadingState, logger, errorToStringMapper = errorToStringMapper)
+            ).collectStatus(
+                counter = communityRatingLoadingState,
+                logger = logger,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.LoadShowDetails,
+            )
         }
     }
 
     private fun fetchShowDetails(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             showDetailsInteractor(ShowDetailsInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Show Details", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Show Details",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 
@@ -245,7 +276,13 @@ public class ShowDetailsHeaderPresenter internal constructor(
         _state.update { it.copy(showWatchAgainConfirmation = false) }
         coroutineScope.launch {
             startRewatchSessionInteractor(StartRewatchSessionInteractor.Param(showId = showId))
-                .collectStatus(loadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.StartRewatch,
+                )
         }
     }
 
@@ -263,7 +300,13 @@ public class ShowDetailsHeaderPresenter internal constructor(
                 )
             } else {
                 markWatchedAtInteractor(MarkWatchedAtParams(target = WatchedDateTarget.SHOW, showId = showId))
-                    .collectStatus(loadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                    .collectStatus(
+                        counter = loadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.MarkWatched,
+                    )
             }
         }
     }

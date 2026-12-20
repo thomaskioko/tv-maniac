@@ -545,7 +545,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             notificationManager = notificationManager,
             accountManager = accountManager,
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }

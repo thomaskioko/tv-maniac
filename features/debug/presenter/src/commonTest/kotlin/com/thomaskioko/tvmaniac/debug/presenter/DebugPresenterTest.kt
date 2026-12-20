@@ -445,7 +445,7 @@ class DebugPresenterTest {
             ),
             dateTimeProvider = dateTimeProvider,
             localizer = localizer,
-            errorToStringMapper = { it.message ?: "Test error" },
+            errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
             logger = logger,
             accountManager = accountManager,
             nativeCrash = nativeCrash,

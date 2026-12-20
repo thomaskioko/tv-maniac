@@ -353,7 +353,7 @@ internal class WatchDateSelectionPresenterTest {
         dateTimeProvider = dateTimeProvider,
         navigator = navigator,
         localizer = localizer,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = logger,
         appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope),
     )

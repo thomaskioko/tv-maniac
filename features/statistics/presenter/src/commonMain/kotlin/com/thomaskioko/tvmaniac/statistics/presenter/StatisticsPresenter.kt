@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -120,7 +121,14 @@ public class StatisticsPresenter internal constructor(
         if (state.value.isLocked) return null
         return coroutineScope.launch {
             syncStatisticsInteractor(SyncStatisticsInteractor.Params(forceRefresh = true))
-                .collectStatus(refreshingState, logger, uiMessageManager, "Statistics", errorToStringMapper)
+                .collectStatus(
+                    counter = refreshingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Statistics",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadStatistics,
+                )
         }
     }
 }

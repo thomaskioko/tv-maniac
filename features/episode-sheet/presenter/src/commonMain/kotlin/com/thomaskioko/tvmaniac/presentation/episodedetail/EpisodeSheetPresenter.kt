@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -181,7 +182,13 @@ public class EpisodeSheetPresenter internal constructor(
                     seasonNumber = episode.season_number,
                     episodeNumber = episode.episode_number,
                 ),
-            ).collectStatus(actionLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+            ).collectStatus(
+                counter = actionLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkWatched,
+            )
             isMarking.value = false
             coroutineScope.launch {
                 navigator.dismissOverlay()
@@ -208,7 +215,13 @@ public class EpisodeSheetPresenter internal constructor(
                     showId = episode.show_id.id,
                     episodeId = episode.episode_id.id,
                 ),
-            ).collectStatus(actionLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+            ).collectStatus(
+                counter = actionLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkUnwatched,
+            )
             isMarking.value = false
             coroutineScope.launch { navigator.dismissOverlay() }
         }

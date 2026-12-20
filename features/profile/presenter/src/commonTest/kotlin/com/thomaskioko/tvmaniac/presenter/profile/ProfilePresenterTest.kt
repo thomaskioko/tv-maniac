@@ -382,6 +382,22 @@ internal class ProfilePresenterTest {
     }
 
     @Test
+    fun `should show the generic error given sign-in fails for an unknown reason`() = runTest {
+        userRepository.setUserProfile(null)
+        accountManager.setActiveProvider(null)
+
+        val testPresenter = createPresenter()
+
+        testPresenter.state.test {
+            awaitItem() shouldBe ProfileState.DEFAULT_STATE
+
+            accountManager.setAuthErrorValue(AuthError.Unknown)
+
+            awaitItem().errorMessage?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorGeneric)
+        }
+    }
+
+    @Test
     fun `should map each section to content when data is available`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         userRepository.setUserProfile(testProfile)
@@ -650,7 +666,7 @@ internal class ProfilePresenterTest {
             simklLoginFlag = simklFlag,
             accountManager = accountManager,
             updateUserProfileData = updateUserProfileData,
-            errorToStringMapper = { it.message ?: "Test error" },
+            errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
             logger = logger,
             syncFavoritesInteractor = SyncFavoritesInteractor(favoritesRepository, testDispatchers),
             observeUserProfileInteractor = observeUserProfileInteractor,

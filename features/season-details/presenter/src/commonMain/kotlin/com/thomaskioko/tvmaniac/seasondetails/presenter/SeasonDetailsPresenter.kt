@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -360,7 +361,16 @@ public class SeasonDetailsPresenter internal constructor(
                 markSeasonUnwatchedInteractor(
                     MarkSeasonUnwatchedParams(change.showId, change.seasonNumber),
                 )
-        }.collectStatus(episodeLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+        }.collectStatus(
+            counter = episodeLoadingState,
+            logger = logger,
+            uiMessageManager = uiMessageManager,
+            errorToStringMapper = errorToStringMapper,
+            errorAction = when (change) {
+                is WatchChange.WatchEpisode, is WatchChange.WatchSeason -> ErrorAction.MarkWatched
+                is WatchChange.UnwatchEpisode, is WatchChange.UnwatchSeason -> ErrorAction.MarkUnwatched
+            },
+        )
 
         if (trackedEpisodeId != null) {
             updateState { copy(updatingEpisodeIds = (updatingEpisodeIds - trackedEpisodeId).toPersistentSet()) }
@@ -391,7 +401,13 @@ public class SeasonDetailsPresenter internal constructor(
     private fun observeSeasonDetails(forceReload: Boolean = false) {
         coroutineScope.launch {
             seasonDetailsInteractor(SeasonDetailsInteractor.Param(seasonDetailsParam, forceReload))
-                .collectStatus(seasonDetailsLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = seasonDetailsLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadSeason,
+                )
         }
     }
 
@@ -403,7 +419,13 @@ public class SeasonDetailsPresenter internal constructor(
                     showId = param.showId,
                     seasonNumber = param.seasonNumber,
                 ),
-            ).collectStatus(checkingPreviousSeasonsLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+            ).collectStatus(
+                counter = checkingPreviousSeasonsLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.LoadSeason,
+            )
         }
     }
 

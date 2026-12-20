@@ -652,7 +652,7 @@ internal class UpNextPresenterTest {
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = logger,
             syncObserver = syncObserver,
             shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,

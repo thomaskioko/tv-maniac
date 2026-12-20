@@ -5,6 +5,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
@@ -1190,6 +1191,47 @@ class SeasonPresenterTest {
     }
 
     @Test
+    fun `should name the mark watched action given marking an episode watched fails`() = runTest {
+        presenter = buildSeasonDetailsPresenter(
+            errorToStringMapper = ErrorToStringMapper { _, action -> action?.name ?: "none" },
+        )
+        seasonDetailsRepository.setSeasonsResult(
+            buildSeasonDetailsWithEpisodes(
+                episodes = listOf(
+                    EpisodeDetails(
+                        id = 12345,
+                        seasonId = 12343,
+                        name = "Episode 1",
+                        overview = "Episode overview",
+                        episodeNumber = 1,
+                        runtime = 45,
+                        voteAverage = 8.0,
+                        voteCount = 100,
+                        isWatched = false,
+                        seasonNumber = 1,
+                        stillPath = "/image.jpg",
+                        firstAired = LocalDate(2020, 1, 1).toEpochMillis(),
+                        daysUntilAir = null,
+                        hasAired = true,
+                    ),
+                ),
+            ),
+        )
+        castRepository.setSeasonCast(emptyList())
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("upload failed") }
+
+        presenter.state.test {
+            awaitItem() shouldBe SeasonDetailsModel.Empty
+            awaitItem()
+
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message?.message shouldBe ErrorAction.MarkWatched.name
+        }
+    }
+
+    @Test
     fun `should show unwatch dialog when ToggleSeasonWatched is dispatched for watched season`() = runTest {
         val initialDetails = buildSeasonDetailsWithEpisodes()
         seasonDetailsRepository.setSeasonsResult(initialDetails)
@@ -1306,7 +1348,9 @@ class SeasonPresenterTest {
         }
     }
 
-    private fun buildSeasonDetailsPresenter(): SeasonDetailsPresenter {
+    private fun buildSeasonDetailsPresenter(
+        errorToStringMapper: ErrorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+    ): SeasonDetailsPresenter {
         return SeasonDetailsPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             param = SeasonDetailsUiParam(
@@ -1349,7 +1393,7 @@ class SeasonPresenterTest {
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = errorToStringMapper,
             logger = FakeLogger(),
         )
     }

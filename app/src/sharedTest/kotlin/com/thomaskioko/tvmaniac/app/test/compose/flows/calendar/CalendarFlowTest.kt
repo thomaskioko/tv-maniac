@@ -110,6 +110,6 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
 
         calendarRobot
             .assertWeekLabelDisplayed("Apr 19, 2026 - Apr 25, 2026")
-            .assertTextDisplayed("Resource not found", substring = true)
+            .assertTextDisplayed("Couldn't load the calendar. Trakt no longer has this item.", substring = true)
     }
 }

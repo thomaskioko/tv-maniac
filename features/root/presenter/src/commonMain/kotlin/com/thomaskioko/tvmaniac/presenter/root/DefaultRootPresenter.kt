@@ -21,7 +21,11 @@ import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLinkParser
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -39,7 +43,6 @@ import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
-import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.NavDestination
 import com.thomaskioko.tvmaniac.navigation.NavRoute
@@ -98,13 +101,13 @@ public class DefaultRootPresenter internal constructor(
     private val datastoreRepository: DatastoreRepository,
     private val syncObserver: SyncObserver,
     private val localizer: Localizer,
+    private val errorToStringMapper: ErrorToStringMapper,
     private val internetConnectionChecker: InternetConnectionChecker,
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
 
     private val profileLoadingState = ObservableLoadingCounter()
-    private val uiMessageManager = UiMessageManager()
     private val syncErrorMessages = UiMessageManager()
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
@@ -183,17 +186,23 @@ public class DefaultRootPresenter internal constructor(
                             ),
                         )
                     }
-                    else -> syncErrorMessages.emitMessageIfAbsent(
-                        UiMessage(message = localizer.getString(StringResourceKey.SyncFailedWillRetry)),
-                    )
+                    is SyncStateError.MarkWatchedFailed -> showSyncError(error.cause, ErrorAction.MarkWatched)
+                    is SyncStateError.BatchMarkFailed -> showSyncError(error.cause, ErrorAction.MarkWatched)
+                    is SyncStateError.MarkUnwatchedFailed -> showSyncError(error.cause, ErrorAction.MarkUnwatched)
+                    is SyncStateError.BackgroundSyncFailed -> showSyncError(error.cause, ErrorAction.Sync)
                 }
             }
         }
     }
 
+    private fun showSyncError(cause: Throwable, action: ErrorAction) {
+        if (cause.toSyncError() is SyncError.Retryable) return
+        syncErrorMessages.emitMessageIfAbsent(UiMessage(message = errorToStringMapper.mapError(cause, action)))
+    }
+
     private suspend fun refreshUserProfile() {
         updateUserProfileData(UpdateUserProfileData.Params(forceRefresh = false))
-            .collectStatus(profileLoadingState, logger, uiMessageManager)
+            .collectStatus(profileLoadingState, logger)
     }
 
     override val homeTabs: HomeTabs = homeTabsFactory.create(this)
