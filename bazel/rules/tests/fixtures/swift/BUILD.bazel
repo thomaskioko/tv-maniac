@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
-load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
+load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test", "swift_package_test_bundle")
 load(":tests.bzl", "swift_test_suite")
 
 swift_package_library(
@@ -49,6 +49,15 @@ swift_package_test(
     visibility = ["//visibility:public"],
 )
 
+swift_package_test_bundle(
+    name = "AllTests",
+    tests = [
+        ":ImageTests",
+        ":FramedTests",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 build_test(
     name = "build_test",
     targets = [
@@ -56,6 +65,7 @@ build_test(
         ":ImageTests_lib",
         ":ImageTests",
         ":FramedTests",
+        ":AllTests",
     ],
 )
 

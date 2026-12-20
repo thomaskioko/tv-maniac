@@ -806,20 +806,20 @@ jobs:
             -   name: 📱 Build the app and the UI test bundle
                 run: bazel build --config=ci //ios:tv-maniac //ios:tvmaniacUITests
 
-            # rules_apple has no build-for-testing mode, so the bundles go to bazel-ios-snapshot-test as an
-            # artifact, as build-ios hands its products to ios-snapshot-test.
-            # It builds the test targets, not their bundle targets: a bundle target at the top moves bazel-bin to
+            # rules_apple has no build-for-testing mode, so the bundle goes to bazel-ios-snapshot-test as an
+            # artifact, as build-ios hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
+            # package, so the static frameworks are linked and uploaded once, not once for each package.
+            # It builds the test target, not its bundle target: a bundle target at the top moves bazel-bin to
             # the simulator configuration, and the header copy below then finds another framework there.
-            -   name: 📸 Build the snapshot test bundles
+            -   name: 📸 Build the snapshot test bundle
                 run: |
-                    bazel query --config=ci 'tests(//ios/Packages:snapshot_tests)' | sed 's/$/.__internal__.__test_bundle/' > snapshot-bundle-targets.txt
-                    bazel build --config=ci //ios/Packages:snapshot_tests
+                    bazel build --config=ci //ios/Packages:SnapshotTests
                     mkdir snapshot-test-bundles
-                    bazel cquery --config=ci --output=files "set($(tr '\n' ' ' < snapshot-bundle-targets.txt))" | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
-                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq "$(wc -l < snapshot-bundle-targets.txt)"
+                    bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
+                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
                     du -sh snapshot-test-bundles
 
-            -   name: 📤 Upload the snapshot test bundles
+            -   name: 📤 Upload the snapshot test bundle
                 uses: actions/upload-artifact@v7
                 with:
                     name: bazel-snapshot-test-bundles
@@ -890,7 +890,7 @@ jobs:
             -   name: 📱 Boot the test simulator
                 run: ./scripts/ci/boot-test-simulator.sh
 
-            -   name: 📥 Download the snapshot test bundles
+            -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-snapshot-test-bundles
@@ -899,9 +899,9 @@ jobs:
             -   name: ⏳ Wait for the simulator
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
-            # One bundle at a time: the bundles share one simulator, and 3 at once made the first test of a
-            # bundle hang until the 300 s timeout. SnapshotTesting writes each image that does not match to
-            # snapshot-failures.
+            # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
+            # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
+            # that does not match to snapshot-failures.
             -   name: 📸 Run Snapshot Tests
                 run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
 
