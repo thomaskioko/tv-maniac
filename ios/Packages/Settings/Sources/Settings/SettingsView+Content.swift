@@ -198,7 +198,7 @@ extension SettingsView {
             logoutLabel: uiState.labels.logout,
             loginLabel: uiState.labels.login,
             providerName: uiState.activeProviderName ?? "",
-            providerLogoName: uiState.activeProvider?.logoAssetName ?? SyncProviderSource.trakt.logoAssetName,
+            providerLogoName: uiState.activeProvider?.logoAssetName ?? SettingsSyncProvider.trakt.logoAssetName,
             authProviders: uiState.authProviders.map { option in
                 SwiftAuthProvider(
                     id: option.provider.name,

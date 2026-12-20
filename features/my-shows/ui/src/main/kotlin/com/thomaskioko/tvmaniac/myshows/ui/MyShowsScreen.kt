@@ -67,9 +67,8 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
-import com.thomaskioko.tvmaniac.continuewatching.ui.ContinueWatchingScreen
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.home.nav.TabChild
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_filter
 import com.thomaskioko.tvmaniac.i18n.cd_search
@@ -85,10 +84,12 @@ import com.thomaskioko.tvmaniac.i18n.label_upgrade_to_premium
 import com.thomaskioko.tvmaniac.i18n.menu_item_my_shows
 import com.thomaskioko.tvmaniac.i18n.msg_search_show_hint
 import com.thomaskioko.tvmaniac.i18n.resolve
+import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
 import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsAction
+import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsListStyle
 import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsPresenter
 import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsState
-import com.thomaskioko.tvmaniac.startwatching.ui.StartWatchingScreen
+import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
@@ -105,29 +106,23 @@ public fun MyShowsScreen(
     modifier: Modifier = Modifier,
 ) {
     val myShowsState by presenter.state.collectAsState()
-    val continueWatchingState by presenter.continueWatchingPresenter.state.collectAsState()
-    val startWatchingState by presenter.startWatchingPresenter.state.collectAsState()
 
     MyShowsScreen(
         state = myShowsState,
         tabs = persistentListOf(myShowsState.continueWatchingTitle, myShowsState.startWatchingTitle),
         modifier = modifier,
         onAction = presenter::dispatch,
-        continueWatchingContent = {
-            ContinueWatchingScreen(
-                state = continueWatchingState,
-                onAction = presenter.continueWatchingPresenter::dispatch,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
-        startWatchingContent = {
-            StartWatchingScreen(
-                state = startWatchingState,
-                onAction = presenter.startWatchingPresenter::dispatch,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
+        continueWatchingContent = { MyShowsPageContent(page = presenter.continueWatching) },
+        startWatchingContent = { MyShowsPageContent(page = presenter.startWatching) },
     )
+}
+
+@Composable
+private fun MyShowsPageContent(page: MyShowsPage) {
+    val child = remember(page) { TabChild(page) }
+    val screenContent = LocalScreenContents.current.first { it.matches(child) }
+
+    screenContent.content(child, Modifier.fillMaxSize())
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -377,7 +372,7 @@ private fun CollapsedToolbarContent(
 
 @Composable
 internal fun LayoutMenu(
-    currentStyle: ListStyle,
+    currentStyle: MyShowsListStyle,
     isLocked: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -405,21 +400,21 @@ internal fun LayoutMenu(
         ) {
             LayoutMenuItem(
                 label = MR.strings.label_layout_grid.resolve(context),
-                style = ListStyle.GRID,
+                style = MyShowsListStyle.Grid,
                 currentStyle = currentStyle,
                 tag = MyShowsTestTags.LAYOUT_MENU_ITEM_GRID_TEST_TAG,
                 onClick = {
-                    onAction(MyShowsAction.ChangeListStyle(ListStyle.GRID))
+                    onAction(MyShowsAction.ChangeListStyle(MyShowsListStyle.Grid))
                     onExpandedChange(false)
                 },
             )
             LayoutMenuItem(
                 label = MR.strings.label_layout_list.resolve(context),
-                style = ListStyle.LIST,
+                style = MyShowsListStyle.List,
                 currentStyle = currentStyle,
                 tag = MyShowsTestTags.LAYOUT_MENU_ITEM_LIST_TEST_TAG,
                 onClick = {
-                    onAction(MyShowsAction.ChangeListStyle(ListStyle.LIST))
+                    onAction(MyShowsAction.ChangeListStyle(MyShowsListStyle.List))
                     onExpandedChange(false)
                 },
             )
@@ -442,21 +437,21 @@ internal fun LayoutMenu(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     LayoutMenuItem(
                         label = MR.strings.label_layout_compact.resolve(context),
-                        style = ListStyle.COMPACT,
+                        style = MyShowsListStyle.Compact,
                         currentStyle = currentStyle,
                         tag = MyShowsTestTags.LAYOUT_MENU_ITEM_COMPACT_TEST_TAG,
                         onClick = {
-                            onAction(MyShowsAction.ChangeListStyle(ListStyle.COMPACT))
+                            onAction(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
                             onExpandedChange(false)
                         },
                     )
                     LayoutMenuItem(
                         label = MR.strings.label_layout_detailed.resolve(context),
-                        style = ListStyle.DETAILED,
+                        style = MyShowsListStyle.Detailed,
                         currentStyle = currentStyle,
                         tag = MyShowsTestTags.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG,
                         onClick = {
-                            onAction(MyShowsAction.ChangeListStyle(ListStyle.DETAILED))
+                            onAction(MyShowsAction.ChangeListStyle(MyShowsListStyle.Detailed))
                             onExpandedChange(false)
                         },
                     )
@@ -469,8 +464,8 @@ internal fun LayoutMenu(
 @Composable
 private fun LayoutMenuItem(
     label: String,
-    style: ListStyle,
-    currentStyle: ListStyle,
+    style: MyShowsListStyle,
+    currentStyle: MyShowsListStyle,
     tag: String,
     onClick: () -> Unit,
 ) {
@@ -487,11 +482,11 @@ private fun LayoutMenuItem(
     )
 }
 
-private fun ListStyle.icon(): ImageVector = when (this) {
-    ListStyle.GRID -> Icons.Outlined.GridView
-    ListStyle.LIST -> Icons.AutoMirrored.Outlined.List
-    ListStyle.COMPACT -> Icons.Outlined.ViewHeadline
-    ListStyle.DETAILED -> Icons.Outlined.ViewAgenda
+private fun MyShowsListStyle.icon(): ImageVector = when (this) {
+    MyShowsListStyle.Grid -> Icons.Outlined.GridView
+    MyShowsListStyle.List -> Icons.AutoMirrored.Outlined.List
+    MyShowsListStyle.Compact -> Icons.Outlined.ViewHeadline
+    MyShowsListStyle.Detailed -> Icons.Outlined.ViewAgenda
 }
 
 @ThemePreviews

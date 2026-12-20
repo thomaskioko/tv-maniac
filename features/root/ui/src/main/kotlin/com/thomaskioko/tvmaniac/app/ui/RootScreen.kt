@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -39,7 +40,7 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
-import com.thomaskioko.tvmaniac.home.ui.HomeScreen
+import com.thomaskioko.tvmaniac.navigation.ScreenDestination
 import com.thomaskioko.tvmaniac.navigation.SheetChild
 import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
 import com.thomaskioko.tvmaniac.navigation.ui.ScreenContent
@@ -53,7 +54,7 @@ import io.github.thomaskioko.codegen.annotations.AppRootUi
 /**
  * Activity-level host composable. Receives the navigation multibinding sets from the activity
  * graph, publishes [ScreenContent] through [LocalScreenContents] for descendants, and renders
- * [HomeScreen] directly.
+ * the Home tab host through the [ScreenContent] that matches it.
  *
  * Annotated with [AppRootUi] so the codegen processor emits the `AppRootProvider` interface and
  * the `AppRootContent` extension that lets the activity collapse the multi-argument call into
@@ -111,10 +112,9 @@ public fun RootScreen(
         onDismissOfflineBanner = { rootPresenter.onDismissOfflineBanner() },
         modifier = modifier,
     ) {
-        HomeScreen(
-            presenter = rootPresenter.homePresenter,
-            modifier = Modifier.weight(1F),
-        )
+        val homeDestination = remember(rootPresenter.homeTabs) { ScreenDestination(rootPresenter.homeTabs) }
+        LocalScreenContents.current.first { it.matches(homeDestination) }
+            .content(homeDestination, Modifier.weight(1F))
     }
 }
 

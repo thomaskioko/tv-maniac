@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.stateIn
     kind = DestinationKind.SCREEN,
 )
 @AssistedInject
-public class ShowDetailsPresenter(
+public class ShowDetailsPresenter internal constructor(
     componentContext: ComponentContext,
     @Assisted private val param: ShowDetailsParam,
     headerGraphFactory: ShowDetailsHeaderChildGraph.Factory,

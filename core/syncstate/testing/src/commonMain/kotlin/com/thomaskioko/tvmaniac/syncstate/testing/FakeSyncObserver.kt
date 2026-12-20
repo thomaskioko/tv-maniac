@@ -17,6 +17,7 @@ public class FakeSyncObserver : SyncObserver {
 
     private val mutex = Mutex()
     private var activeCount: Int = 0
+    private val loggedErrors = mutableListOf<SyncError>()
     private val mutableIsSyncing = MutableStateFlow(false)
     private val mutableSyncStarted = MutableSharedFlow<Unit>(
         extraBufferCapacity = 16,
@@ -52,8 +53,11 @@ public class FakeSyncObserver : SyncObserver {
     }
 
     override fun log(error: SyncError) {
+        loggedErrors += error
         emit(error)
     }
+
+    public fun loggedErrors(): List<SyncError> = loggedErrors.toList()
 
     public fun setSyncing(value: Boolean) {
         mutableIsSyncing.value = value

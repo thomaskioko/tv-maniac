@@ -14,6 +14,11 @@ const numbers = (values) => values.filter((v) => typeof v === 'number');
 export const dateTickCount = (firstDate, lastDate, maxTicks) =>
   Math.max(1, Math.min(maxTicks, Math.round((time(lastDate) - time(firstDate)) / DAY)));
 
+const TIP_GAP = 12;
+
+export const tipLeft = (x, tipWidth, chartWidth) =>
+  x + TIP_GAP + tipWidth <= chartWidth ? x + TIP_GAP : Math.max(0, x - TIP_GAP - tipWidth);
+
 export function cutRange(points, days, until) {
   if (!points.length) return [];
   const end = time(until ?? points.at(-1).date);

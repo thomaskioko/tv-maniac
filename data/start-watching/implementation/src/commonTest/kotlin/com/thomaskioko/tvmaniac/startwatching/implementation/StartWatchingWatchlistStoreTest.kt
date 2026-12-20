@@ -9,12 +9,11 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
-import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
-import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultFollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.startwatching.api.RemotePlanToWatchShow
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingRemoteDataSource
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRemoteDataSource
@@ -55,18 +54,12 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
     private val fakeFormatterUtil = FakeFormatterUtil()
     private val transactionRunner = ImmediateTransactionRunner()
 
-    private lateinit var tvShowsDao: TvShowsDao
-    private lateinit var followedShowsDao: FollowedShowsDao
+    private val tvShowsDao = FakeTvShowsDao()
+    private val followedShowsDao = FakeFollowedShowsDao()
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
-        followedShowsDao = DefaultFollowedShowsDao(
-            database = database,
-            showIdResolver = showIdResolver,
-            dispatchers = dispatchers,
-        )
     }
 
     @AfterTest
@@ -121,12 +114,14 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val tvshow = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOneOrNull()
+        val tvshow = savedShow()
         tvshow.shouldNotBeNull()
         tvshow.name shouldBe SHOW_TITLE
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
 
-        val followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 1L
+        val followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 1
+        followedShowsDao.entries().map { it.showId } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -163,8 +158,10 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 1L
+        val followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 1
+        followedShowsDao.entries().map { it.showId } shouldBe listOf(TMDB_ID)
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -191,8 +188,9 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 0L
+        val followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 0
+        tvShowsDao.entries() shouldBe emptyList()
     }
 
     @Test
@@ -224,8 +222,9 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        var followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 1L
+        var followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 1
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
 
         source.setPlanToWatch(emptyList())
         fakeRequestManager.requestValid = false
@@ -236,8 +235,8 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 1L
+        followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 1
     }
 
     @Test
@@ -248,8 +247,9 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val followedCount = database.followedShowsQueries.countEntries().executeAsOne()
-        followedCount shouldBe 0L
+        val followedCount = followedShowsDao.entries().size
+        followedCount shouldBe 0
+        tvShowsDao.entries() shouldBe emptyList()
     }
 
     @Test
@@ -264,7 +264,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
-        database.followedShowsQueries.followedShows().executeAsList() shouldBe emptyList()
+        followedShowsDao.entriesExcludingDeleted() shouldBe emptyList()
     }
 
     @Test
@@ -279,7 +279,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
                 cancelAndConsumeRemainingEvents()
             }
 
-            database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+            savedShow()?.year shouldBe "2022"
             followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.DELETE
         }
 
@@ -296,7 +296,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             }
 
             followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.UPLOAD
-            database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
+            followedShowsDao.entriesExcludingDeleted().map { it.showId } shouldBe listOf(TMDB_ID)
         }
 
     @Test
@@ -312,7 +312,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.followedAt shouldBe FOLLOWED_AT
-        database.followedShowsQueries.followedShows().executeAsList().map { it.show_id.id } shouldBe listOf(TMDB_ID)
+        followedShowsDao.entriesExcludingDeleted().map { it.showId } shouldBe listOf(TMDB_ID)
     }
 
     @Test
@@ -323,7 +323,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             pullWhileFollowRowIsDeleted()
 
             followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
-            database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+            savedShow()?.year shouldBe "2022"
         }
 
     @Test
@@ -334,7 +334,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
             pullWhileFollowRowIsDeleted()
 
             followedShowsDao.entryWithTmdbId(TMDB_ID) shouldBe null
-            database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne().year shouldBe "2022"
+            savedShow()?.year shouldBe "2022"
         }
 
     private suspend fun pullWhileFollowRowIsDeleted() {
@@ -368,6 +368,7 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     private fun planToWatchShow() = RemotePlanToWatchShow(
@@ -403,23 +404,27 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         return source
     }
 
+    private fun savedShow() = tvShowsDao.entries().firstOrNull { it.tmdb_id.id == TMDB_ID }
+
     private fun insertFollowedShow(pendingAction: PendingAction) {
-        database.tvShowQueries.upsert(
-            tmdb_id = Id<TmdbId>(TMDB_ID),
-            name = SHOW_TITLE,
-            overview = "",
-            language = null,
-            year = null,
-            ratings = 0.0,
-            vote_count = 0,
-            genres = null,
-            status = null,
-            episode_numbers = null,
-            season_numbers = null,
-            poster_path = null,
-            backdrop_path = null,
+        tvShowsDao.upsert(
+            ShowToPersist(
+                showId = null,
+                tmdbId = Id<TmdbId>(TMDB_ID),
+                name = SHOW_TITLE,
+                overview = "",
+                language = null,
+                year = null,
+                status = null,
+                ratings = 0.0,
+                voteCount = 0,
+                genres = null,
+                posterPath = null,
+                backdropPath = null,
+                episodeNumbers = null,
+                seasonNumbers = null,
+            ),
         )
-        showIdForTraktId(traktId = TRAKT_ID, tmdbId = TMDB_ID)
         followedShowsDao.upsert(
             FollowedShowEntry(
                 showId = TMDB_ID,

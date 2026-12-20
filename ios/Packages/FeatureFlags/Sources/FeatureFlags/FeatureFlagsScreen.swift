@@ -5,9 +5,7 @@ import SwiftUI
 
 public struct FeatureFlagsScreen: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
-    @SwiftUI.State private var glassQuery: String = ""
-    @Environment(\.colorScheme) private var colorScheme
+    @SwiftUI.State private var searchText: String = ""
 
     private let state: State
     private let onBack: () -> Void
@@ -47,18 +45,6 @@ public struct FeatureFlagsScreen: View {
     public var body: some View {
         List {
             Section {
-                if !liquidGlassEnabled {
-                    searchField
-                        .listRowInsets(
-                            EdgeInsets(
-                                top: theme.spacing.small,
-                                leading: theme.spacing.medium,
-                                bottom: theme.spacing.small,
-                                trailing: theme.spacing.medium
-                            )
-                        )
-                        .listRowSeparator(.hidden)
-                }
                 actionRow(
                     icon: "arrow.counterclockwise",
                     title: state.resetAllTitle,
@@ -102,88 +88,37 @@ public struct FeatureFlagsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
-        .liquidGlassVariant(
-            liquidGlass: { view in
-                view
-                    .appScreen()
-                    .navigationTitle(state.title)
-                    .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
-                    .searchable(text: $glassQuery, prompt: state.searchPlaceholder)
-                    .onChange(of: glassQuery) { _, newValue in
-                        if newValue != state.searchQuery {
-                            onSearchQueryChanged(newValue)
-                        }
-                    }
-                    .onChange(of: state.searchQuery) { _, newValue in
-                        if newValue.isEmpty, !glassQuery.isEmpty {
-                            glassQuery = ""
-                        }
-                    }
-                    .onAppear { glassQuery = state.searchQuery }
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: onBack) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .tint(theme.colors.onSurface)
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Menu {
-                                overflowMenuItems
-                            } label: {
-                                Image(systemName: "line.3.horizontal.decrease")
-                            }
-                            .tint(theme.colors.onSurface)
-                            .accessibilityLabel(state.moreActionsLabel)
-                        }
-                    }
-            },
-            legacy: { view in
-                view
-                    .contentMargins(.top, toolbarInset + theme.spacing.medium)
-                    .appScreen()
-                    .navigationBarColor(backgroundColor: .clear)
-                    .overlay(toolbar, alignment: .top)
-                    .edgesIgnoringSafeArea(.top)
+        .appScreen()
+        .navigationTitle(state.title)
+        .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+        .searchable(text: $searchText, prompt: state.searchPlaceholder)
+        .onChange(of: searchText) { _, newValue in
+            if newValue != state.searchQuery {
+                onSearchQueryChanged(newValue)
             }
-        )
-    }
-
-    // MARK: - Toolbar
-
-    private var toolbar: some View {
-        GlassToolbar(
-            title: state.title,
-            opacity: 1.0,
-            leadingIcon: {
-                GlassButton(icon: "chevron.left", action: onBack)
-            },
-            trailingIcon: {
-                overflowMenu
+        }
+        .onChange(of: state.searchQuery) { _, newValue in
+            if newValue.isEmpty, !searchText.isEmpty {
+                searchText = ""
             }
-        )
-    }
-
-    private var overflowMenu: some View {
-        Menu {
-            overflowMenuItems
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(theme.colors.scrim.opacity(colorScheme == .dark ? 0.5 : 0.3))
-                    .frame(width: 44, height: 44)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(theme.colors.onScrim.opacity(0.15), lineWidth: 1)
-                    )
-                    .appShadow(theme.shadows.medium)
-
-                Image(systemName: "line.3.horizontal.decrease")
-                    .textStyle(theme.typography.titleMedium)
-                    .foregroundStyle(.appOnPrimary)
+        }
+        .onAppear { searchText = state.searchQuery }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                }
+                .tint(theme.colors.onSurface)
             }
-            .frame(width: 44, height: 44)
-            .accessibilityLabel(state.moreActionsLabel)
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    overflowMenuItems
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease")
+                }
+                .tint(theme.colors.onSurface)
+                .accessibilityLabel(state.moreActionsLabel)
+            }
         }
     }
 
@@ -236,34 +171,6 @@ public struct FeatureFlagsScreen: View {
     }
 
     // MARK: - Rows
-
-    private var searchField: some View {
-        HStack(spacing: theme.spacing.small) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.appOnSurfaceVariant)
-            TextField(
-                state.searchPlaceholder,
-                text: Binding(
-                    get: { state.searchQuery },
-                    set: { onSearchQueryChanged($0) }
-                )
-            )
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .textStyle(theme.typography.bodyMedium)
-            if !state.searchQuery.isEmpty {
-                Button(action: { onSearchQueryChanged("") }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.appOnSurfaceVariant)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, theme.spacing.medium)
-        .padding(.vertical, theme.spacing.small)
-        .background(theme.colors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
 
     private func actionRow(
         icon: String,
@@ -333,12 +240,6 @@ public struct FeatureFlagsScreen: View {
             .foregroundStyle(.appOnSurfaceVariant)
             .frame(maxWidth: .infinity)
             .padding(theme.spacing.medium)
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return 44 + safeAreaTop
     }
 
     private var rowInsets: EdgeInsets {

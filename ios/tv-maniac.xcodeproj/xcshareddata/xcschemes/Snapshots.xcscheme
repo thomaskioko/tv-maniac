@@ -111,16 +111,6 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "LibraryTests"
-               BuildableName = "LibraryTests"
-               BlueprintName = "LibraryTests"
-               ReferencedContainer = "container:Packages/Library">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "ProgressTests"
                BuildableName = "ProgressTests"
                BlueprintName = "ProgressTests"
@@ -295,6 +285,16 @@
                BuildableName = "CoreKitTests"
                BlueprintName = "CoreKitTests"
                ReferencedContainer = "container:Packages/CoreKit">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "SnapshotTestingLibTests"
+               BuildableName = "SnapshotTestingLibTests"
+               BlueprintName = "SnapshotTestingLibTests"
+               ReferencedContainer = "container:Packages/SnapshotTestingLib">
             </BuildableReference>
          </TestableReference>
       </Testables>

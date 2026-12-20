@@ -32,33 +32,34 @@ public struct RootNavigationView: View {
 
     public var body: some View {
         SplashView {
-            TabBarView(
-                presenter: rootPresenter.homePresenter,
-                navigator: navigator,
-                registry: registry
-            )
-            .overlay(alignment: .top) {
-                if accountLimitBannerVisible.boolValue {
-                    AccountLimitBanner(onDismiss: { rootPresenter.onDismissAccountLimitBanner() })
+            if let homePresenter = rootPresenter.homeTabs as? HomePresenter {
+                TabBarView(
+                    presenter: homePresenter,
+                    navigator: navigator,
+                    registry: registry
+                )
+                .overlay(alignment: .top) {
+                    if accountLimitBannerVisible.boolValue {
+                        AccountLimitBanner(onDismiss: { rootPresenter.onDismissAccountLimitBanner() })
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(), value: accountLimitBannerVisible.boolValue)
+                .overlay(alignment: .top) {
+                    if connectivityBannerState != ConnectivityBannerState.hidden {
+                        OfflineBanner(
+                            isBackOnline: connectivityBannerState == ConnectivityBannerState.backonline,
+                            onDismiss: { rootPresenter.onDismissOfflineBanner() }
+                        )
                         .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                 }
+                .animation(.spring(), value: connectivityBannerState)
             }
-            .animation(.spring(), value: accountLimitBannerVisible.boolValue)
-            .overlay(alignment: .top) {
-                if connectivityBannerState != ConnectivityBannerState.hidden {
-                    OfflineBanner(
-                        isBackOnline: connectivityBannerState == ConnectivityBannerState.backonline,
-                        onDismiss: { rootPresenter.onDismissOfflineBanner() }
-                    )
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.spring(), value: connectivityBannerState)
         }
         .appTheme()
         .hapticFeedbackEnabled(appUiState.hapticFeedbackEnabled)
         .blurImage(appUiState.blurImage)
-        .liquidGlassEnabled(appUiState.liquidGlassEnabled)
         .sheet(
             isPresented: Binding(
                 get: { episodeSheetSlot.child != nil },
@@ -72,7 +73,6 @@ public struct RootNavigationView: View {
             if let child = episodeSheetSlot.child?.instance {
                 registry.sheet(for: child)
                     .blurImage(appUiState.blurImage)
-                    .liquidGlassEnabled(appUiState.liquidGlassEnabled)
             }
         }
         .onChange(of: appUiState.appTheme) { _, newTheme in
@@ -90,10 +90,10 @@ public struct RootNavigationView: View {
             )
         ) {
             NotificationRationaleSheet(
-                title: String(\.notification_rationale_title),
-                message: String(\.notification_rationale_message),
-                enableButtonText: String(\.notification_rationale_enable),
-                dismissButtonText: String(\.notification_rationale_not_now),
+                title: String(.notification_rationale_title),
+                message: String(.notification_rationale_message),
+                enableButtonText: String(.notification_rationale_enable),
+                dismissButtonText: String(.notification_rationale_not_now),
                 onEnable: {
                     rationaleActionTaken = true
                     rootPresenter.onRationaleAccepted()
@@ -109,7 +109,6 @@ public struct RootNavigationView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
             .appTheme()
-            .liquidGlassEnabled(appUiState.liquidGlassEnabled)
         }
         .debugTapGesture(isEnabled: appDelegate.isDebug) {
             rootPresenter.onDeepLink(

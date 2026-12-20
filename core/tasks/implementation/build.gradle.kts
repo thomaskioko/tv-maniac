@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 }
 
 kotlin {
@@ -17,7 +16,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.tasks.api)
                 api(projects.core.logger.api)
                 implementation(libs.coroutines.core)
             }
@@ -38,15 +36,12 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
             }
         }
 
         androidHostTest {
             dependencies {
-                implementation(libs.coroutines.test)
-                implementation(libs.kotest.assertions)
                 implementation(libs.androidx.test.core)
                 implementation(libs.androidx.work.testing)
                 implementation(projects.core.logger.testing)

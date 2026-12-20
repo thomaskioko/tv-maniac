@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useMetro()
+    alias(libs.plugins.app.testing)
 }
 
 kotlin {
@@ -11,8 +7,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(libs.coroutines.core)
-                api(projects.core.locale.api)
-                api(projects.core.locale.implementation)
             }
         }
     }

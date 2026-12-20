@@ -36,6 +36,10 @@ graph TB
     direction TB
     :core:tasks:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -137,11 +141,14 @@ graph TB
     :domain:rewatch[rewatch]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
+  end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
   end
   subgraph :features:progress
     direction TB
@@ -150,7 +157,6 @@ graph TB
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
-    :features:rating-sheet:presenter[presenter]:::multiplatform
   end
   subgraph :features:season-details
     direction TB
@@ -171,7 +177,6 @@ graph TB
   end
   subgraph :i18n
     direction TB
-    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -181,12 +186,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -280,20 +286,10 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :domain:theme --> :i18n:generator
   :features:episode-sheet:nav --> :navigation:api
+  :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
-  :features:rating-sheet:nav --> :data:ratings:api
   :features:rating-sheet:nav --> :navigation:api
-  :features:rating-sheet:presenter --> :core:base
-  :features:rating-sheet:presenter --> :core:logger:api
-  :features:rating-sheet:presenter --> :core:view
-  :features:rating-sheet:presenter --> :data:ratings:api
-  :features:rating-sheet:presenter --> :domain:ratings
-  :features:rating-sheet:presenter --> :features:rating-sheet:nav
-  :features:rating-sheet:presenter --> :i18n:api
-  :features:rating-sheet:presenter --> :i18n:generator
-  :features:rating-sheet:presenter --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:upnext:presenter --> :core:base
@@ -309,7 +305,6 @@ graph TB
   :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter --> :features:rating-sheet:nav
-  :features:upnext:presenter --> :features:rating-sheet:presenter
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
@@ -318,14 +313,12 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
-  :features:upnext:ui -.-> :domain:continue-watching
+  :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api
   :features:upnext:ui --> :navigation:ui
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
-  :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 

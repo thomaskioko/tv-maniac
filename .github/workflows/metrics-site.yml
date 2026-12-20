@@ -9,18 +9,21 @@ on:
     push:
         tags:
             - 'v[0-9]+.[0-9]+.[0-9]+'
+    schedule:
+        -   cron: '30 5 * * *'
 
 permissions:
     contents: read
 
 concurrency:
     group: pages
+    queue: max
     cancel-in-progress: false
 
 jobs:
     build:
         name: Build Metrics Site
-        if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_sha == github.sha)
+        if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
@@ -30,7 +33,7 @@ jobs:
             -   name: Check out the site
                 uses: actions/checkout@v7
                 with:
-                    ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+                    ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
 
             -   name: Set up Node
                 uses: actions/setup-node@v7
@@ -39,6 +42,9 @@ jobs:
 
             -   name: Test the pages
                 run: node --test site/assets/
+
+            -   name: Test the metrics scripts
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: Check out the metrics branch
                 uses: actions/checkout@v7
@@ -93,3 +99,23 @@ jobs:
             -   id: deployment
                 name: Deploy to GitHub Pages
                 uses: actions/deploy-pages@v5
+
+    report:
+        name: "Post Report"
+        needs: [ build, deploy ]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+            actions: read
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    sparse-checkout: |
+                        .github/actions/report-scheduled-run
+                        scripts/ci
+            -   uses: ./.github/actions/report-scheduled-run
+                with:
+                    needs: ${{ toJSON(needs) }}

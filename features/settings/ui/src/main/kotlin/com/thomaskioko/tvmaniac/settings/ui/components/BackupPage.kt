@@ -283,7 +283,7 @@ private fun AutoBackupSection(
                 modifier = Modifier.testTag(SettingsTestTags.AUTO_BACKUP_TOGGLE_TEST_TAG),
                 icon = Icons.Filled.Schedule,
                 title = settings.title,
-                description = settings.description,
+                description = settings.subtitle,
                 checked = settings.enabled,
                 onCheckedChange = { onAction(AutoBackupToggled(it)) },
             )

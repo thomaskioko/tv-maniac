@@ -1,0 +1,44 @@
+{
+  "path": ":lib:strings",
+  "dir": "lib/strings",
+  "name": "strings",
+  "module_name": "fixture.lib.strïngs",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {},
+  "source_dirs": {
+    "commonMain": [
+      "lib/strings/build/generated/moko-resources/commonMain/src"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [
+      "lib/strings/src/iosMain/kotlin"
+    ],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [
+    {
+      "module": "dev.icerock.moko:resources:0.27.1"
+    }
+  ],
+  "ksp": {},
+  "moko": {
+    "package_name": "fixture.strings",
+    "class_name": "MR",
+    "visibility": "Public",
+    "strict_line_breaks": false,
+    "bundle_id": "fixture.strings.main",
+    "base_localization_region": "en",
+    "resource_keys": true
+  }
+}

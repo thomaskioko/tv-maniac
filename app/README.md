@@ -88,6 +88,10 @@ graph TB
     :core:tasks:api[api]:::multiplatform
     :core:tasks:implementation[implementation]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -317,7 +321,6 @@ graph TB
     :domain:statistics[statistics]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:telemetry[telemetry]:::multiplatform
-    :domain:theme[theme]:::multiplatform
     :domain:user[user]:::multiplatform
     :domain:widget[widget]:::multiplatform
   end
@@ -366,12 +369,6 @@ graph TB
     :features:home:nav[nav]:::multiplatform
     :features:home:presenter[presenter]:::multiplatform
     :features:home:ui[ui]:::android-library
-  end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
-    :features:library:presenter[presenter]:::multiplatform
-    :features:library:ui[ui]:::android-library
   end
   subgraph :features:lists
     direction TB
@@ -475,7 +472,7 @@ graph TB
   end
   subgraph :features:widget
     direction TB
-    :features:widget:ui[ui]:::android-library
+    :features:widget:implementation[implementation]:::android-library
   end
   subgraph :i18n
     direction TB
@@ -491,7 +488,7 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :api:simkl:api --> :core:network-util:api
   :api:simkl:implementation --> :api:simkl:api
@@ -561,6 +558,7 @@ graph TB
   :app -.-> :core:syncstate:implementation
   :app -.-> :core:tasks:api
   :app -.-> :core:tasks:implementation
+  :app -.-> :core:theme:api
   :app -.-> :core:util:api
   :app -.-> :core:util:implementation
   :app -.-> :core:view
@@ -656,11 +654,12 @@ graph TB
   :app -.-> :domain:statistics
   :app -.-> :domain:sync-activity
   :app -.-> :domain:telemetry
-  :app -.-> :domain:theme
   :app -.-> :domain:user
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
+  :app -.-> :features:calendar:ui
   :app -.-> :features:continue-watching:presenter
+  :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
   :app -.-> :features:debug:presenter
   :app -.-> :features:debug:ui
@@ -678,9 +677,7 @@ graph TB
   :app -.-> :features:genre-shows:ui
   :app -.-> :features:home:nav
   :app -.-> :features:home:presenter
-  :app -.-> :features:library:nav
-  :app -.-> :features:library:presenter
-  :app -.-> :features:library:ui
+  :app -.-> :features:home:ui
   :app -.-> :features:lists:nav
   :app -.-> :features:lists:presenter
   :app -.-> :features:lists:ui
@@ -718,6 +715,7 @@ graph TB
   :app -.-> :features:show-list:presenter
   :app -.-> :features:show-list:ui
   :app -.-> :features:start-watching:presenter
+  :app -.-> :features:start-watching:ui
   :app -.-> :features:statistics:nav
   :app -.-> :features:statistics:presenter
   :app -.-> :features:statistics:ui
@@ -729,7 +727,7 @@ graph TB
   :app -.-> :features:watchdate-selection:nav
   :app -.-> :features:watchdate-selection:presenter
   :app -.-> :features:watchdate-selection:ui
-  :app -.-> :features:widget:ui
+  :app -.-> :features:widget:implementation
   :app -.-> :i18n:api
   :app -.-> :i18n:generator
   :app -.-> :i18n:implementation
@@ -749,10 +747,10 @@ graph TB
   :core:feature-flags:implementation --> :core:base
   :core:feature-flags:implementation --> :core:feature-flags:api
   :core:feature-flags:implementation --> :core:logger:api
-  :core:imageloading:api --> :domain:theme
+  :core:imageloading:api --> :core:theme:api
   :core:imageloading:implementation --> :core:base
   :core:imageloading:implementation --> :core:imageloading:api
-  :core:imageloading:implementation --> :domain:theme
+  :core:imageloading:implementation --> :core:theme:api
   :core:locale:implementation -.-> :core:base
   :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
@@ -772,6 +770,7 @@ graph TB
   :core:syncstate:implementation --> :core:syncstate:api
   :core:tasks:implementation --> :core:logger:api
   :core:tasks:implementation --> :core:tasks:api
+  :core:theme:api --> :i18n:generator
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
@@ -1283,10 +1282,10 @@ graph TB
   :domain:seasondetails --> :data:rewatch:api
   :domain:seasondetails --> :data:seasondetails:api
   :domain:settings --> :core:base
+  :domain:settings --> :core:theme:api
   :domain:settings --> :core:util:api
   :domain:settings --> :data:datastore:api
   :domain:settings --> :data:subscription:api
-  :domain:settings --> :domain:theme
   :domain:showdetails --> :core:base
   :domain:showdetails --> :core:util:api
   :domain:showdetails --> :data:cast:api
@@ -1321,7 +1320,6 @@ graph TB
   :domain:telemetry --> :core:logger:api
   :domain:telemetry --> :data:account-manager:api
   :domain:telemetry --> :data:subscription:api
-  :domain:theme --> :i18n:generator
   :domain:user --> :core:base
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
@@ -1334,7 +1332,7 @@ graph TB
   :domain:widget --> :data:datastore:api
   :domain:widget --> :data:subscription:api
   :domain:widget --> :data:upnext:api
-  :features:calendar:presenter -.-> :core:base
+  :features:calendar:presenter --> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view
   :features:calendar:presenter --> :data:account-manager:api
@@ -1347,10 +1345,14 @@ graph TB
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
   :features:calendar:ui -.-> :android-designsystem
+  :features:calendar:ui --> :core:base
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
+  :features:calendar:ui --> :navigation:api
+  :features:calendar:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1364,18 +1366,20 @@ graph TB
   :features:continue-watching:presenter --> :domain:ratings
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter --> :features:rating-sheet:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:presenter
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
   :features:continue-watching:presenter --> :features:watchdate-selection:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:continue-watching:ui -.-> :android-designsystem
+  :features:continue-watching:ui --> :core:base
   :features:continue-watching:ui -.-> :core:test-tags
   :features:continue-watching:ui -.-> :core:view
-  :features:continue-watching:ui -.-> :data:datastore:api
   :features:continue-watching:ui --> :features:continue-watching:presenter
+  :features:continue-watching:ui -.-> :features:home:nav
   :features:continue-watching:ui -.-> :i18n:generator
+  :features:continue-watching:ui --> :navigation:api
+  :features:continue-watching:ui --> :navigation:ui
   :features:debug:nav --> :navigation:api
   :features:debug:presenter --> :core:base
   :features:debug:presenter --> :core:logger:api
@@ -1396,7 +1400,6 @@ graph TB
   :features:debug:ui --> :core:base
   :features:debug:ui -.-> :core:test-tags
   :features:debug:ui -.-> :core:view
-  :features:debug:ui -.-> :data:subscription:api
   :features:debug:ui --> :features:debug:presenter
   :features:debug:ui -.-> :i18n:generator
   :features:debug:ui --> :navigation:api
@@ -1438,13 +1441,13 @@ graph TB
   :features:episode-sheet:presenter --> :core:logger:api
   :features:episode-sheet:presenter --> :core:view
   :features:episode-sheet:presenter --> :data:datastore:api
+  :features:episode-sheet:presenter --> :data:episode:api
   :features:episode-sheet:presenter --> :domain:episode
   :features:episode-sheet:presenter --> :domain:followedshows
   :features:episode-sheet:presenter --> :domain:ratings
   :features:episode-sheet:presenter --> :domain:rewatch
   :features:episode-sheet:presenter --> :features:episode-sheet:nav
   :features:episode-sheet:presenter --> :features:rating-sheet:nav
-  :features:episode-sheet:presenter --> :features:rating-sheet:presenter
   :features:episode-sheet:presenter -.-> :features:season-details:nav
   :features:episode-sheet:presenter -.-> :features:show-details:nav
   :features:episode-sheet:presenter --> :features:watchdate-selection:nav
@@ -1471,11 +1474,11 @@ graph TB
   :features:feature-flags:ui -.-> :android-designsystem
   :features:feature-flags:ui --> :core:base
   :features:feature-flags:ui -.-> :core:feature-flags:api
+  :features:feature-flags:ui -.-> :core:test-tags
   :features:feature-flags:ui --> :features:feature-flags:presenter
   :features:feature-flags:ui -.-> :i18n:generator
   :features:feature-flags:ui --> :navigation:api
   :features:feature-flags:ui --> :navigation:ui
-  :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view
@@ -1496,12 +1499,12 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
   :features:home:ui -.-> :android-designsystem
+  :features:home:ui --> :core:base
   :features:home:ui -.-> :core:test-tags
   :features:home:ui -.-> :features:discover:nav
   :features:home:ui --> :features:home:presenter
@@ -1509,30 +1512,8 @@ graph TB
   :features:home:ui -.-> :features:profile:nav
   :features:home:ui -.-> :features:progress:nav
   :features:home:ui -.-> :i18n:generator
-  :features:home:ui -.-> :navigation:api
-  :features:home:ui -.-> :navigation:ui
-  :features:library:nav --> :navigation:api
-  :features:library:presenter --> :core:base
-  :features:library:presenter --> :core:logger:api
-  :features:library:presenter --> :core:view
-  :features:library:presenter --> :data:account-manager:api
-  :features:library:presenter --> :data:library:api
-  :features:library:presenter --> :data:subscription:api
-  :features:library:presenter --> :domain:library
-  :features:library:presenter -.-> :features:home:nav
-  :features:library:presenter --> :features:library:nav
-  :features:library:presenter -.-> :features:show-details:nav
-  :features:library:presenter --> :navigation:api
-  :features:library:ui -.-> :android-designsystem
-  :features:library:ui --> :core:base
-  :features:library:ui -.-> :core:test-tags
-  :features:library:ui -.-> :core:view
-  :features:library:ui -.-> :data:datastore:api
-  :features:library:ui -.-> :features:home:nav
-  :features:library:ui --> :features:library:presenter
-  :features:library:ui -.-> :i18n:generator
-  :features:library:ui --> :navigation:api
-  :features:library:ui --> :navigation:ui
+  :features:home:ui --> :navigation:api
+  :features:home:ui --> :navigation:ui
   :features:lists:nav --> :navigation:api
   :features:lists:presenter --> :core:base
   :features:lists:presenter --> :core:logger:api
@@ -1571,23 +1552,16 @@ graph TB
   :features:my-shows:presenter --> :core:base
   :features:my-shows:presenter --> :data:subscription:api
   :features:my-shows:presenter --> :data:watchlist-prefs:api
-  :features:my-shows:presenter --> :features:continue-watching:presenter
   :features:my-shows:presenter -.-> :features:home:nav
   :features:my-shows:presenter --> :features:my-shows:nav
-  :features:my-shows:presenter --> :features:start-watching:presenter
   :features:my-shows:presenter --> :i18n:api
   :features:my-shows:presenter --> :navigation:api
   :features:my-shows:ui -.-> :android-designsystem
   :features:my-shows:ui --> :core:base
   :features:my-shows:ui -.-> :core:test-tags
-  :features:my-shows:ui -.-> :data:datastore:api
-  :features:my-shows:ui -.-> :data:watchlist-prefs:api
-  :features:my-shows:ui -.-> :features:continue-watching:presenter
-  :features:my-shows:ui -.-> :features:continue-watching:ui
   :features:my-shows:ui -.-> :features:home:nav
+  :features:my-shows:ui -.-> :features:my-shows:nav
   :features:my-shows:ui --> :features:my-shows:presenter
-  :features:my-shows:ui -.-> :features:start-watching:presenter
-  :features:my-shows:ui -.-> :features:start-watching:ui
   :features:my-shows:ui -.-> :i18n:generator
   :features:my-shows:ui --> :navigation:api
   :features:my-shows:ui --> :navigation:ui
@@ -1616,7 +1590,6 @@ graph TB
   :features:profile:ui --> :core:base
   :features:profile:ui -.-> :core:test-tags
   :features:profile:ui -.-> :core:view
-  :features:profile:ui -.-> :data:account-manager:api
   :features:profile:ui -.-> :features:home:nav
   :features:profile:ui --> :features:profile:presenter
   :features:profile:ui -.-> :i18n:generator
@@ -1624,26 +1597,18 @@ graph TB
   :features:profile:ui --> :navigation:ui
   :features:progress:nav --> :navigation:api
   :features:progress:presenter --> :core:base
-  :features:progress:presenter --> :features:calendar:presenter
   :features:progress:presenter -.-> :features:home:nav
   :features:progress:presenter --> :features:progress:nav
-  :features:progress:presenter --> :features:upnext:presenter
   :features:progress:presenter --> :navigation:api
   :features:progress:ui -.-> :android-designsystem
   :features:progress:ui --> :core:base
   :features:progress:ui -.-> :core:test-tags
-  :features:progress:ui -.-> :core:view
-  :features:progress:ui -.-> :domain:continue-watching
-  :features:progress:ui -.-> :features:calendar:presenter
-  :features:progress:ui -.-> :features:calendar:ui
   :features:progress:ui -.-> :features:home:nav
+  :features:progress:ui -.-> :features:progress:nav
   :features:progress:ui --> :features:progress:presenter
-  :features:progress:ui -.-> :features:upnext:presenter
-  :features:progress:ui -.-> :features:upnext:ui
   :features:progress:ui -.-> :i18n:generator
   :features:progress:ui --> :navigation:api
   :features:progress:ui --> :navigation:ui
-  :features:rating-sheet:nav --> :data:ratings:api
   :features:rating-sheet:nav --> :navigation:api
   :features:rating-sheet:presenter --> :core:base
   :features:rating-sheet:presenter --> :core:logger:api
@@ -1660,33 +1625,31 @@ graph TB
   :features:rating-sheet:ui --> :features:rating-sheet:presenter
   :features:rating-sheet:ui --> :navigation:api
   :features:rating-sheet:ui --> :navigation:ui
-  :features:root:nav --> :domain:theme
+  :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
-  :features:root:presenter -.-> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter --> :core:syncstate:api
+  :features:root:presenter -.-> :core:theme:api
   :features:root:presenter -.-> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
-  :features:root:presenter -.-> :domain:theme
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
-  :features:root:presenter --> :features:home:presenter
+  :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
-  :features:root:presenter -.-> :features:settings:presenter
   :features:root:presenter -.-> :features:show-details:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api
   :features:root:ui -.-> :android-designsystem
   :features:root:ui -.-> :core:base
-  :features:root:ui -.-> :features:home:presenter
-  :features:root:ui -.-> :features:home:ui
+  :features:root:ui -.-> :core:test-tags
+  :features:root:ui -.-> :features:home:nav
   :features:root:ui -.-> :features:root:nav
   :features:root:ui --> :features:root:presenter
   :features:root:ui -.-> :i18n:generator
@@ -1709,7 +1672,6 @@ graph TB
   :features:search:ui --> :core:base
   :features:search:ui -.-> :core:test-tags
   :features:search:ui -.-> :core:view
-  :features:search:ui -.-> :data:genre:api
   :features:search:ui --> :features:search:presenter
   :features:search:ui -.-> :i18n:generator
   :features:search:ui --> :navigation:api
@@ -1718,7 +1680,6 @@ graph TB
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
-  :features:season-details:presenter --> :data:episode:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
@@ -1741,6 +1702,7 @@ graph TB
   :features:settings:presenter --> :core:base
   :features:settings:presenter --> :core:feature-flags:api
   :features:settings:presenter --> :core:logger:api
+  :features:settings:presenter --> :core:theme:api
   :features:settings:presenter --> :core:view
   :features:settings:presenter --> :data:account-manager:api
   :features:settings:presenter --> :data:backup:api
@@ -1754,7 +1716,6 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
-  :features:settings:presenter --> :domain:theme
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api
@@ -1763,10 +1724,8 @@ graph TB
   :features:settings:ui -.-> :android-designsystem
   :features:settings:ui --> :core:base
   :features:settings:ui -.-> :core:test-tags
+  :features:settings:ui -.-> :core:theme:api
   :features:settings:ui -.-> :core:view
-  :features:settings:ui -.-> :data:account-manager:api
-  :features:settings:ui -.-> :data:datastore:api
-  :features:settings:ui -.-> :domain:theme
   :features:settings:ui --> :features:settings:presenter
   :features:settings:ui -.-> :i18n:generator
   :features:settings:ui --> :navigation:api
@@ -1791,7 +1750,6 @@ graph TB
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
   :features:show-details:presenter --> :features:rating-sheet:nav
-  :features:show-details:presenter --> :features:rating-sheet:presenter
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
   :features:show-details:presenter --> :features:show-details:nav
@@ -1839,10 +1797,14 @@ graph TB
   :features:start-watching:presenter -.-> :features:show-details:nav
   :features:start-watching:presenter --> :navigation:api
   :features:start-watching:ui -.-> :android-designsystem
+  :features:start-watching:ui --> :core:base
   :features:start-watching:ui -.-> :core:test-tags
   :features:start-watching:ui -.-> :core:view
+  :features:start-watching:ui -.-> :features:home:nav
   :features:start-watching:ui --> :features:start-watching:presenter
   :features:start-watching:ui -.-> :i18n:generator
+  :features:start-watching:ui --> :navigation:api
+  :features:start-watching:ui --> :navigation:ui
   :features:statistics:nav --> :navigation:api
   :features:statistics:presenter --> :core:base
   :features:statistics:presenter --> :core:logger:api
@@ -1877,6 +1839,7 @@ graph TB
   :features:trailers:presenter --> :navigation:api
   :features:trailers:ui -.-> :android-designsystem
   :features:trailers:ui --> :core:base
+  :features:trailers:ui -.-> :core:test-tags
   :features:trailers:ui --> :features:trailers:presenter
   :features:trailers:ui --> :navigation:api
   :features:trailers:ui --> :navigation:ui
@@ -1893,7 +1856,6 @@ graph TB
   :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter --> :features:rating-sheet:nav
-  :features:upnext:presenter --> :features:rating-sheet:presenter
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
   :features:upnext:presenter --> :features:watchdate-selection:nav
@@ -1902,19 +1864,17 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
-  :features:upnext:ui -.-> :domain:continue-watching
+  :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api
   :features:upnext:ui --> :navigation:ui
-  :features:watchdate-selection:nav --> :data:episode:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base
   :features:watchdate-selection:presenter --> :core:logger:api
   :features:watchdate-selection:presenter --> :core:util:api
   :features:watchdate-selection:presenter --> :core:view
   :features:watchdate-selection:presenter --> :data:episode:api
-  :features:watchdate-selection:presenter --> :data:ratings:api
   :features:watchdate-selection:presenter --> :domain:episode
   :features:watchdate-selection:presenter --> :domain:ratings
   :features:watchdate-selection:presenter --> :domain:rewatch
@@ -1930,15 +1890,15 @@ graph TB
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api
   :features:watchdate-selection:ui --> :navigation:ui
-  :features:widget:ui -.-> :android-designsystem
-  :features:widget:ui --> :core:base
-  :features:widget:ui --> :core:deeplink:api
-  :features:widget:ui --> :core:logger:api
-  :features:widget:ui -.-> :core:test-tags
-  :features:widget:ui --> :data:datastore:api
-  :features:widget:ui -.-> :domain:theme
-  :features:widget:ui --> :domain:widget
-  :features:widget:ui -.-> :i18n:generator
+  :features:widget:implementation -.-> :android-designsystem
+  :features:widget:implementation --> :core:base
+  :features:widget:implementation --> :core:deeplink:api
+  :features:widget:implementation --> :core:logger:api
+  :features:widget:implementation -.-> :core:test-tags
+  :features:widget:implementation -.-> :core:theme:api
+  :features:widget:implementation --> :data:datastore:api
+  :features:widget:implementation --> :domain:widget
+  :features:widget:implementation -.-> :i18n:generator
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
   :i18n:implementation --> :core:locale:api

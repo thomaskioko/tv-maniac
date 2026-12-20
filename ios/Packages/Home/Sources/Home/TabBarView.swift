@@ -36,14 +36,7 @@ public struct TabBarView: View {
             tabContent(.profile, stack: presenter.profileChildStackValue, avatarImage: avatarImage)
         }
         .tint(theme.colors.accent)
-        .liquidGlassVariant(
-            liquidGlass: { $0.tabBarMinimizeBehavior(.onScrollDown) },
-            legacy: {
-                $0
-                    .toolbarBackground(theme.colors.surface, for: .tabBar)
-                    .toolbarBackground(.visible, for: .tabBar)
-            }
-        )
+        .tabBarMinimizeBehavior(.onScrollDown)
         .task(id: profileAvatar.url) {
             await loadAvatar()
         }
@@ -176,10 +169,10 @@ public enum NavigationTab: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .discover: String(\.label_tab_discover)
-        case .progress: String(\.menu_item_progress)
-        case .myShows: String(\.label_tab_my_shows)
-        case .profile: String(\.menu_item_profile)
+        case .discover: String(.label_tab_discover)
+        case .progress: String(.menu_item_progress)
+        case .myShows: String(.label_tab_my_shows)
+        case .profile: String(.menu_item_profile)
         }
     }
 

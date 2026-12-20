@@ -13,6 +13,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -42,9 +43,9 @@ import com.thomaskioko.tvmaniac.domain.backup.RestoreBackupInteractor
 import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.notifications.interactor.ToggleEpisodeNotificationsInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchSupportInteractor
+import com.thomaskioko.tvmaniac.domain.settings.LayoutPreferences
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
-import com.thomaskioko.tvmaniac.domain.theme.ImageQuality
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
 import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
@@ -53,6 +54,8 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
@@ -62,6 +65,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -140,7 +144,7 @@ public class SettingsPresenter internal constructor(
         accountSwitchState.observable,
         observeSettingsPreferencesInteractor.flow,
         accountManager.isConnected,
-        accountManager.activeProvider,
+        accountManager.activeProvider.map { it?.toSettingsSyncProvider() },
         uiMessageManager.message,
         userRepository.observeCurrentUser().onStart { emit(null) },
         simklLoginFlag.observe(),
@@ -154,7 +158,7 @@ public class SettingsPresenter internal constructor(
         ->
         val username = userProfile?.let { it.fullName ?: it.username }
         val switchTarget = resolveSwitchTarget(isLoggedIn, activeProvider, simklEnabled, accountSwitchEnabled)
-        currentState.copy(
+        val merged = currentState.copy(
             isLoading = false,
             isUpdating = isProcessingAuth || isTogglingNotifications,
             isProcessingAuth = isProcessingAuth,
@@ -169,7 +173,6 @@ public class SettingsPresenter internal constructor(
             isAuthenticated = isLoggedIn,
             activeProvider = activeProvider,
             activeProviderName = activeProvider?.displayName,
-            authProviders = authProviderOptions(simklEnabled),
             accountConnectedDescription = activeProvider?.let { connectedDescription(it) },
             switchTargetProvider = switchTarget,
             switchActionLabel = switchTarget?.let {
@@ -184,11 +187,7 @@ public class SettingsPresenter internal constructor(
             hapticFeedbackEnabled = preferences.layout.hapticFeedbackEnabled,
             newestSeasonFirst = preferences.layout.seasonSortOrder == SeasonSortOrder.NEWEST_FIRST,
             blurImage = preferences.layout.blurImage,
-            discoverSectionToggles = buildDiscoverSectionToggles(preferences.layout.hiddenDiscoverSections),
             fontSizePercent = preferences.layout.fontSizePercent,
-            posterWidth = preferences.layout.posterWidth,
-            landscapeWidth = preferences.layout.landscapeWidth,
-            posterCornerStyle = preferences.layout.posterCornerStyle,
             widgetTheme = preferences.widgetTheme?.toThemeModel(),
             isDebugMenuEnabled = preferences.debugMenuEnabled,
             message = message,
@@ -203,10 +202,7 @@ public class SettingsPresenter internal constructor(
                 choosingAutoBackupLocation = currentState.backup.choosingAutoBackupLocation,
                 confirm = currentState.backup.confirm,
                 summary = currentState.backup.summary,
-                autoBackup = buildAutoBackupSettings(
-                    state = autoBackup,
-                    isBackingUp = currentState.backup.autoBackup.isBackingUp,
-                ),
+                autoBackup = currentState.backup.autoBackup,
             ),
             currentPageTitle = resolvePageTitle(currentState.currentPage),
             rootGroups = buildRootGroups(),
@@ -218,6 +214,27 @@ public class SettingsPresenter internal constructor(
                 versionName = appMetadata.versionName,
                 username = username,
                 isAuthenticated = isLoggedIn,
+            ),
+        )
+        PendingSettingsState(
+            state = merged,
+            layout = preferences.layout,
+            simklEnabled = simklEnabled,
+            autoBackup = autoBackup,
+        )
+    }.map { pending ->
+        val merged = pending.state
+        merged.copy(
+            authProviders = authProviderOptions(pending.simklEnabled),
+            discoverSectionToggles = buildDiscoverSectionToggles(pending.layout.hiddenDiscoverSections),
+            posterWidth = pending.layout.posterWidth.toSettingsPosterWidth(),
+            landscapeWidth = pending.layout.landscapeWidth.toSettingsPosterWidth(),
+            posterCornerStyle = pending.layout.posterCornerStyle.toSettingsPosterCornerStyle(),
+            backup = merged.backup.copy(
+                autoBackup = buildAutoBackupSettings(
+                    state = pending.autoBackup,
+                    isBackingUp = merged.backup.autoBackup.isBackingUp,
+                ),
             ),
         )
     }.stateIn(
@@ -246,7 +263,7 @@ public class SettingsPresenter internal constructor(
                 coroutineScope.launch {
                     authProcessingState.addLoader()
                     try {
-                        authManagers[action.provider]?.launchWebView()
+                        authManagers[action.provider.toSyncProviderSource()]?.launchWebView()
                     } finally {
                         authProcessingState.removeLoader()
                     }
@@ -347,7 +364,7 @@ public class SettingsPresenter internal constructor(
 
             is DiscoverSectionToggled -> {
                 coroutineScope.launch {
-                    datastoreRepository.updateDiscoverSectionVisibility(action.section, action.visible)
+                    datastoreRepository.updateDiscoverSectionVisibility(action.section.toDiscoverSection(), action.visible)
                 }
             }
 
@@ -360,21 +377,21 @@ public class SettingsPresenter internal constructor(
             is PosterWidthSelected -> {
                 if (state.value.premium.posterStyleLocked) return
                 coroutineScope.launch {
-                    datastoreRepository.savePosterWidth(action.width)
+                    datastoreRepository.savePosterWidth(action.width.toPosterWidth())
                 }
             }
 
             is LandscapeWidthSelected -> {
                 if (state.value.premium.posterStyleLocked) return
                 coroutineScope.launch {
-                    datastoreRepository.saveLandscapeWidth(action.width)
+                    datastoreRepository.saveLandscapeWidth(action.width.toPosterWidth())
                 }
             }
 
             is PosterCornerStyleSelected -> {
                 if (state.value.premium.posterStyleLocked) return
                 coroutineScope.launch {
-                    datastoreRepository.savePosterCornerStyle(action.style)
+                    datastoreRepository.savePosterCornerStyle(action.style.toPosterCornerStyle())
                 }
             }
 
@@ -428,7 +445,7 @@ public class SettingsPresenter internal constructor(
             }
 
             is AutoBackupScheduleSelected -> {
-                coroutineScope.launch { datastoreRepository.saveAutoBackupInterval(action.interval) }
+                coroutineScope.launch { datastoreRepository.saveAutoBackupInterval(action.interval.toAutoBackupInterval()) }
             }
 
             is AutoBackupLocationClicked -> {
@@ -507,14 +524,14 @@ public class SettingsPresenter internal constructor(
     private fun buildAutoBackupSettings(state: AutoBackupState, isBackingUp: Boolean): AutoBackupSettings =
         AutoBackupSettings(
             title = localizer.getString(StringResourceKey.SettingsAutoBackupTitle),
-            description = localizer.getString(StringResourceKey.SettingsAutoBackupDescription),
+            subtitle = localizer.getString(StringResourceKey.SettingsAutoBackupDescription),
             enabled = state.enabled,
             scheduleTitle = localizer.getString(StringResourceKey.SettingsAutoBackupScheduleTitle),
             scheduleLabel = scheduleLabel(state.interval),
             scheduleOptions = AutoBackupInterval.entries
                 .map { interval ->
                     AutoBackupScheduleOption(
-                        interval = interval,
+                        interval = interval.toSettingsBackupInterval(),
                         label = scheduleLabel(interval),
                         selected = interval == state.interval,
                     )
@@ -718,18 +735,18 @@ public class SettingsPresenter internal constructor(
 
     private fun resolveSwitchTarget(
         isLoggedIn: Boolean,
-        activeProvider: SyncProviderSource?,
+        activeProvider: SettingsSyncProvider?,
         simklEnabled: Boolean,
         accountSwitchEnabled: Boolean,
-    ): SyncProviderSource? = when {
+    ): SettingsSyncProvider? = when {
         !accountSwitchEnabled -> null
         !isLoggedIn -> null
-        activeProvider == SyncProviderSource.TRAKT && simklEnabled -> SyncProviderSource.SIMKL
-        activeProvider == SyncProviderSource.SIMKL -> SyncProviderSource.TRAKT
+        activeProvider == SettingsSyncProvider.TRAKT && simklEnabled -> SettingsSyncProvider.SIMKL
+        activeProvider == SettingsSyncProvider.SIMKL -> SettingsSyncProvider.TRAKT
         else -> null
     }
 
-    private fun handleSwitchClicked(target: SyncProviderSource) {
+    private fun handleSwitchClicked(target: SettingsSyncProvider) {
         coroutineScope.launch {
             accountSwitchState.addLoader()
             val count = prepareAccountSwitchInteractor()
@@ -782,8 +799,8 @@ public class SettingsPresenter internal constructor(
         }
     }
 
-    private suspend fun switchSyncProviderSource(target: SyncProviderSource) {
-        connectAndSwitchProviderInteractor(ConnectAndSwitchProviderInteractor.Params(target))
+    private suspend fun switchSyncProviderSource(target: SettingsSyncProvider) {
+        connectAndSwitchProviderInteractor(ConnectAndSwitchProviderInteractor.Params(target.toSyncProviderSource()))
             .collectStatus(
                 counter = accountSwitchState,
                 logger = logger,
@@ -829,7 +846,7 @@ public class SettingsPresenter internal constructor(
     private fun buildDiscoverSectionToggles(hidden: Set<DiscoverSection>): ImmutableList<DiscoverSectionToggle> =
         DiscoverSection.entries.map { section ->
             DiscoverSectionToggle(
-                section = section,
+                section = section.toSettingsDiscoverSection(),
                 label = localizer.getString(discoverSectionLabelKey(section)),
                 visible = section !in hidden,
             )
@@ -843,21 +860,21 @@ public class SettingsPresenter internal constructor(
         DiscoverSection.TOP_RATED -> StringResourceKey.LabelDiscoverTopRated
     }
 
-    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<AuthProviderOption> =
+    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<SettingsAuthProvider> =
         buildList {
             add(providerOption(SyncProviderSource.TRAKT))
             if (simklEnabled) add(providerOption(SyncProviderSource.SIMKL))
-        }.toImmutableList()
+        }.map { it.toSettingsAuthProvider() }.toImmutableList()
 
     private fun providerOption(provider: SyncProviderSource): AuthProviderOption = AuthProviderOption(
         provider = provider,
         label = localizer.getString(StringResourceKey.LabelAuthContinueWith, provider.displayName),
     )
 
-    private fun connectedDescription(provider: SyncProviderSource): String = localizer.getString(
+    private fun connectedDescription(provider: SettingsSyncProvider): String = localizer.getString(
         when (provider) {
-            SyncProviderSource.TRAKT -> StringResourceKey.LabelSettingsTraktConnectedDescription
-            SyncProviderSource.SIMKL -> StringResourceKey.LabelSettingsSimklConnectedDescription
+            SettingsSyncProvider.TRAKT -> StringResourceKey.LabelSettingsTraktConnectedDescription
+            SettingsSyncProvider.SIMKL -> StringResourceKey.LabelSettingsSimklConnectedDescription
         },
     )
 
@@ -944,3 +961,10 @@ public class SettingsPresenter internal constructor(
         private val OAUTH_TIMEOUT = 2.minutes
     }
 }
+
+private class PendingSettingsState(
+    val state: SettingsState,
+    val layout: LayoutPreferences,
+    val simklEnabled: Boolean,
+    val autoBackup: AutoBackupState,
+)

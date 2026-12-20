@@ -3,13 +3,13 @@ package com.thomaskioko.tvmaniac.debug.ui.roborazzi
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.debug.presenter.DebugAccountType
 import com.thomaskioko.tvmaniac.debug.ui.AccountTypeDialog
 import com.thomaskioko.tvmaniac.debug.ui.DebugMenuScreen
 import com.thomaskioko.tvmaniac.debug.ui.accountTypeFreeState
 import com.thomaskioko.tvmaniac.debug.ui.accountTypePremiumState
 import com.thomaskioko.tvmaniac.debug.ui.defaultDebugState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
-import com.thomaskioko.tvmaniac.subscription.api.AccountType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,7 +69,7 @@ class DebugMenuScreenshotTest {
             TvManiacBackground {
                 AccountTypeDialog(
                     isVisible = true,
-                    current = AccountType.None,
+                    current = DebugAccountType.None,
                     onOverrideSelected = {},
                     onDismiss = {},
                 )

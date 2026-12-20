@@ -383,12 +383,8 @@
     <string name="label_calendar_locked_title">Kalender ist eine Premium-Funktion</string>
     <string name="label_calendar_locked_message">Upgraden Sie auf Premium, um Ihre kommenden Episoden zu sehen.</string>
 
-    <string name="label_library_title">Bibliothek</string>
-    <string name="label_library_filter_title">Filter</string>
     <string name="label_library_sort_title">Sortieren &amp; Filtern</string>
     <string name="label_library_sort_by">SORTIEREN NACH</string>
-    <string name="label_library_sort_rank_asc">Rang ↑</string>
-    <string name="label_library_sort_rank_desc">Rang ↓</string>
     <string name="label_library_sort_added_desc">Hinzugefügt ↓</string>
     <string name="label_library_sort_added_asc">Hinzugefügt ↑</string>
     <string name="label_library_sort_released_desc">Veröffentlicht ↓</string>
@@ -396,12 +392,8 @@
     <string name="label_library_sort_title_asc">Titel ↑</string>
     <string name="label_library_sort_title_desc">Titel ↓</string>
     <string name="label_library_filter_followed_only">Nur gefolgte</string>
-    <string name="label_library_filter_genres">GENRES</string>
-    <string name="label_library_filter_status">STATUS</string>
     <string name="label_library_filter_show_more">Mehr anzeigen</string>
     <string name="label_library_filter_show_less">Weniger anzeigen</string>
-    <string name="label_library_filter_clear">Löschen</string>
-    <string name="label_library_filter_apply">Filtern</string>
     <string name="label_library_status_returning">Laufend</string>
     <string name="label_library_status_planned">Geplant</string>
     <string name="label_library_status_in_production">In Produktion</string>

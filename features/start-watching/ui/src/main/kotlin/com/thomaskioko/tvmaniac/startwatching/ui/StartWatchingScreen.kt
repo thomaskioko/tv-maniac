@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -25,17 +27,35 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.Layout
+import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_start_watching_empty
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.startwatching.presenter.RefreshStartWatching
 import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingAction
 import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingMessageShown
+import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingPresenter
 import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingShowClicked
 import com.thomaskioko.tvmaniac.startwatching.presenter.StartWatchingState
 import com.thomaskioko.tvmaniac.startwatching.presenter.model.StartWatchingItem
 import com.thomaskioko.tvmaniac.testtags.startwatching.StartWatchingTestTags
+import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
+
+@TabUi(presenter = StartWatchingPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun StartWatchingScreen(
+    presenter: StartWatchingPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    StartWatchingScreen(
+        state = state,
+        onAction = presenter::dispatch,
+        modifier = modifier,
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

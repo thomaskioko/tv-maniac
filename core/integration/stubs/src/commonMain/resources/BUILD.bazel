@@ -1,0 +1,5 @@
+filegroup(
+    name = "fixtures",
+    srcs = glob(["fixtures/**"]),
+    visibility = ["//ios:__pkg__"],
+)

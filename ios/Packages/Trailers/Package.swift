@@ -20,7 +20,7 @@ let package = Package(
         .package(name: "Models", path: "../Models"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
-        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit.git", from: "2.0.5"),
+        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit.git", exact: "2.0.5"),
     ],
     targets: [
         .target(

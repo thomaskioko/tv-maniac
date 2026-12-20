@@ -8,11 +8,11 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
-import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
-import com.thomaskioko.tvmaniac.followedshows.implementation.DefaultFollowedShowsDao
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.startwatching.api.RemotePlanToWatchShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRemoteDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
@@ -56,7 +56,8 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
     private val fakeTmdbDetailsSource = FakeTmdbShowDetailsNetworkDataSource()
     private val followedShowsSyncLock = Mutex()
 
-    private lateinit var followedShowsDao: FollowedShowsDao
+    private val followedShowsDao = FakeFollowedShowsDao()
+    private val tvShowsDao = FakeTvShowsDao()
 
     @BeforeTest
     fun setUp() {
@@ -64,11 +65,6 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
         fakeAccountManager.setActiveProvider(SyncProviderSource.TRAKT)
         fakeTmdbDetailsSource.setDefaultShowDetails(
             ApiResponse.Success(buildTmdbDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_TITLE)),
-        )
-        followedShowsDao = DefaultFollowedShowsDao(
-            database = database,
-            showIdResolver = showIdResolver,
-            dispatchers = dispatchers,
         )
     }
 
@@ -83,7 +79,7 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
             activeSource = { source },
             tmdbDataSource = fakeTmdbDetailsSource,
             followedShowsDao = followedShowsDao,
-            tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers),
+            tvShowsDao = tvShowsDao,
             requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false),
             transactionRunner = ImmediateTransactionRunner(),
             formatterUtil = FakeFormatterUtil(),
@@ -129,6 +125,7 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
         repository.syncWatchlist(forceRefresh = true)
 
         followedShowsDao.entryWithTmdbId(TMDB_ID)?.pendingAction shouldBe PendingAction.NOTHING
+        tvShowsDao.entries().map { it.tmdb_id.id } shouldBe listOf(TMDB_ID)
     }
 
     private suspend fun TestScope.followAndUnfollowDuringPull(forceRefresh: Boolean) {
@@ -173,22 +170,24 @@ internal class DefaultStartWatchingRepositoryTest : BaseDatabaseTest() {
     )
 
     private fun insertFollowedShow(pendingAction: PendingAction) {
-        database.tvShowQueries.upsert(
-            tmdb_id = Id<TmdbId>(TMDB_ID),
-            name = SHOW_TITLE,
-            overview = "",
-            language = null,
-            year = null,
-            ratings = 0.0,
-            vote_count = 0,
-            genres = null,
-            status = null,
-            episode_numbers = null,
-            season_numbers = null,
-            poster_path = null,
-            backdrop_path = null,
+        tvShowsDao.upsert(
+            ShowToPersist(
+                showId = null,
+                tmdbId = Id<TmdbId>(TMDB_ID),
+                name = SHOW_TITLE,
+                overview = "",
+                language = null,
+                year = null,
+                status = null,
+                ratings = 0.0,
+                voteCount = 0,
+                genres = null,
+                posterPath = null,
+                backdropPath = null,
+                episodeNumbers = null,
+                seasonNumbers = null,
+            ),
         )
-        showIdForTraktId(traktId = TRAKT_ID, tmdbId = TMDB_ID)
         followedShowsDao.upsert(
             FollowedShowEntry(
                 showId = TMDB_ID,

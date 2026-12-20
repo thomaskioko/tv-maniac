@@ -1,0 +1,7 @@
+load("@rules_kmp//kotlin:defs.bzl", "kmp_compiler_plugin")
+
+kmp_compiler_plugin(
+    name = "metro",
+    id = METRO_ID,
+    native_jars = ["@metro_compiler//file"],
+)

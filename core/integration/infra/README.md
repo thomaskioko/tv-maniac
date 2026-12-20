@@ -23,6 +23,7 @@ graph TB
   subgraph :core
     direction TB
     :core:base[base]:::multiplatform
+    :core:paging[paging]:::multiplatform
     :core:view[view]:::multiplatform
   end
   subgraph :core:appconfig
@@ -57,6 +58,7 @@ graph TB
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
+    :core:locale:implementation[implementation]:::multiplatform
   end
   subgraph :core:logger
     direction TB
@@ -81,6 +83,10 @@ graph TB
     direction TB
     :core:tasks:api[api]:::multiplatform
     :core:tasks:implementation[implementation]:::multiplatform
+  end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
   end
   subgraph :core:util
     direction TB
@@ -139,6 +145,7 @@ graph TB
   subgraph :data:lists
     direction TB
     :data:lists:api[api]:::multiplatform
+    :data:lists:implementation[implementation]:::multiplatform
   end
   subgraph :data:logout
     direction TB
@@ -252,7 +259,6 @@ graph TB
     :domain:settings[settings]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
-    :domain:theme[theme]:::multiplatform
     :domain:user[user]:::multiplatform
   end
   subgraph :features:debug
@@ -271,10 +277,6 @@ graph TB
     direction TB
     :features:home:nav[nav]:::multiplatform
     :features:home:presenter[presenter]:::multiplatform
-  end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
   end
   subgraph :features:my-shows
     direction TB
@@ -376,7 +378,7 @@ graph TB
   :core:feature-flags:implementation --> :core:base
   :core:feature-flags:implementation --> :core:feature-flags:api
   :core:feature-flags:implementation --> :core:logger:api
-  :core:imageloading:api --> :domain:theme
+  :core:imageloading:api --> :core:theme:api
   :core:integration:infra --> :api:simkl:implementation
   :core:integration:infra --> :api:tmdb:api
   :core:integration:infra --> :api:tmdb:implementation
@@ -393,6 +395,7 @@ graph TB
   :core:integration:infra --> :core:feature-flags:implementation
   :core:integration:infra --> :core:integration:stubs
   :core:integration:infra --> :core:locale:api
+  :core:integration:infra --> :core:locale:implementation
   :core:integration:infra --> :core:logger:api
   :core:integration:infra --> :core:logger:implementation
   :core:integration:infra --> :core:notifications:implementation
@@ -412,6 +415,7 @@ graph TB
   :core:integration:infra --> :data:episode:implementation
   :core:integration:infra --> :data:followedshows:implementation
   :core:integration:infra --> :data:library:implementation
+  :core:integration:infra --> :data:lists:implementation
   :core:integration:infra --> :data:logout:implementation
   :core:integration:infra --> :data:oauth:implementation
   :core:integration:infra --> :data:ratings:implementation
@@ -440,7 +444,6 @@ graph TB
   :core:integration:infra --> :domain:user
   :core:integration:infra --> :features:discover:nav
   :core:integration:infra --> :features:home:presenter
-  :core:integration:infra --> :features:library:nav
   :core:integration:infra --> :features:my-shows:nav
   :core:integration:infra --> :features:profile:nav
   :core:integration:infra --> :features:progress:nav
@@ -449,6 +452,8 @@ graph TB
   :core:integration:infra --> :i18n:implementation
   :core:integration:infra --> :navigation:api
   :core:integration:infra --> :navigation:implementation
+  :core:locale:implementation -.-> :core:base
+  :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:feature-flags:api
@@ -459,10 +464,13 @@ graph TB
   :core:notifications:implementation --> :core:logger:api
   :core:notifications:implementation --> :core:notifications:api
   :core:notifications:implementation --> :core:util:api
+  :core:paging --> :core:logger:api
+  :core:paging -.-> :data:shows:api
   :core:syncstate:implementation --> :core:logger:api
   :core:syncstate:implementation --> :core:syncstate:api
   :core:tasks:implementation --> :core:logger:api
   :core:tasks:implementation --> :core:tasks:api
+  :core:theme:api --> :i18n:generator
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
@@ -564,6 +572,21 @@ graph TB
   :data:library:implementation --> :data:sync-activity:api
   :data:library:implementation --> :data:watchproviders:api
   :data:lists:api --> :data:account-manager:api
+  :data:lists:implementation --> :api:trakt:api
+  :data:lists:implementation --> :core:base
+  :data:lists:implementation --> :core:logger:api
+  :data:lists:implementation -.-> :core:network-util:api
+  :data:lists:implementation --> :core:paging
+  :data:lists:implementation --> :core:syncstate:api
+  :data:lists:implementation --> :core:util:api
+  :data:lists:implementation --> :data:account-manager:api
+  :data:lists:implementation --> :data:backup:api
+  :data:lists:implementation --> :data:database:sqldelight
+  :data:lists:implementation -.-> :data:followedshows:api
+  :data:lists:implementation --> :data:lists:api
+  :data:lists:implementation --> :data:request-manager:api
+  :data:lists:implementation --> :data:shows:api
+  :data:lists:implementation --> :data:user:api
   :data:logout:implementation --> :core:base
   :data:logout:implementation --> :data:database:sqldelight
   :data:logout:implementation --> :data:logout:api
@@ -799,10 +822,10 @@ graph TB
   :domain:rewatch --> :data:account-manager:api
   :domain:rewatch --> :data:rewatch:api
   :domain:settings --> :core:base
+  :domain:settings --> :core:theme:api
   :domain:settings --> :core:util:api
   :domain:settings --> :data:datastore:api
   :domain:settings --> :data:subscription:api
-  :domain:settings --> :domain:theme
   :domain:showdetails --> :core:base
   :domain:showdetails --> :core:util:api
   :domain:showdetails --> :data:cast:api
@@ -817,7 +840,6 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :domain:theme --> :i18n:generator
   :domain:user --> :core:base
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
@@ -830,35 +852,31 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
-  :features:library:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
-  :features:root:nav --> :domain:theme
+  :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
-  :features:root:presenter -.-> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter --> :core:syncstate:api
+  :features:root:presenter -.-> :core:theme:api
   :features:root:presenter -.-> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
-  :features:root:presenter -.-> :domain:theme
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
-  :features:root:presenter --> :features:home:presenter
+  :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
-  :features:root:presenter -.-> :features:settings:presenter
   :features:root:presenter -.-> :features:show-details:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api
@@ -868,6 +886,7 @@ graph TB
   :features:settings:presenter --> :core:base
   :features:settings:presenter --> :core:feature-flags:api
   :features:settings:presenter --> :core:logger:api
+  :features:settings:presenter --> :core:theme:api
   :features:settings:presenter --> :core:view
   :features:settings:presenter --> :data:account-manager:api
   :features:settings:presenter --> :data:backup:api
@@ -881,7 +900,6 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
-  :features:settings:presenter --> :domain:theme
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api

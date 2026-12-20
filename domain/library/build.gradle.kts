@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.domain)
 }
 
 scaffold {
     addAndroidTarget()
-    useMetro()
 }
 
 kotlin {
@@ -18,8 +17,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
                 api(projects.core.networkUtil.api)
@@ -40,7 +37,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.connectivity.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.syncstate.testing)

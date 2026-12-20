@@ -6,7 +6,6 @@ import TvManiacKit
 
 public struct StatisticsScreen: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.liquidGlassEnabled) private var liquidGlassEnabled
 
     private let state: State
     private let backButtonAccessibilityLabel: String
@@ -46,52 +45,27 @@ public struct StatisticsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .swipeBackGesture(onSwipe: onBack)
-            .liquidGlassVariant(
-                liquidGlass: { view in
-                    view
-                        .appScreen()
-                        .navigationTitle(state.labels.screenTitle)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button(action: onBack) {
-                                    Image(systemName: "chevron.left")
-                                }
-                                .tint(theme.colors.onSurface)
-                                .accessibilityLabel(backButtonAccessibilityLabel)
-                                .testTag(StatisticsTestTags.shared.BACK_BUTTON_TEST_TAG)
-                            }
-                        }
-                },
-                legacy: { view in
-                    view
-                        .appScreen()
-                        .navigationBarColor(backgroundColor: .clear)
-                        .overlay(
-                            GlassToolbar(
-                                title: state.labels.screenTitle,
-                                opacity: 1.0,
-                                leadingIcon: {
-                                    GlassButton(icon: "chevron.left", action: onBack)
-                                        .accessibilityLabel(backButtonAccessibilityLabel)
-                                        .testTag(StatisticsTestTags.shared.BACK_BUTTON_TEST_TAG)
-                                }
-                            ),
-                            alignment: .top
-                        )
-                        .edgesIgnoringSafeArea(.top)
+            .appScreen()
+            .navigationTitle(state.labels.screenTitle)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onBack) {
+                        Image(systemName: "chevron.left")
+                    }
+                    .tint(theme.colors.onSurface)
+                    .accessibilityLabel(backButtonAccessibilityLabel)
+                    .testTag(StatisticsTestTags.shared.BACK_BUTTON_TEST_TAG)
                 }
-            )
+            }
     }
 
     @ViewBuilder
     private var stateBody: some View {
         if state.isLoading {
             LoadingIndicatorView()
-                .padding(.top, toolbarInset)
                 .testTag(StatisticsTestTags.shared.LOADING_INDICATOR_TEST_TAG)
         } else if state.showEmptyState {
             EmptyStateView(title: state.labels.emptyMessage)
-                .padding(.top, toolbarInset)
                 .testTag(StatisticsTestTags.shared.EMPTY_STATE_TEST_TAG)
         } else if state.showContent {
             contentScrollView
@@ -207,14 +181,8 @@ public struct StatisticsScreen: View {
             }
             .padding(.bottom, theme.spacing.large)
         }
-        .contentMargins(.top, toolbarInset + theme.spacing.small)
+        .contentMargins(.top, theme.spacing.small)
         .refreshable { await onRefresh() }
         .testTag(StatisticsTestTags.shared.CONTENT_TEST_TAG)
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return liquidGlassEnabled ? 0 : 44 + safeAreaTop
     }
 }

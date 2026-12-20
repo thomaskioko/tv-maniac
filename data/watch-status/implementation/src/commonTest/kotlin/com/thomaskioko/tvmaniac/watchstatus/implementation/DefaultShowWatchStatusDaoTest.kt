@@ -109,7 +109,7 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should count a followed show with no status as watchlist`() = runTest {
+    fun `should count a followed show with nothing watched as watchlist`() = runTest {
         follow(showId)
 
         dao.observeStatusCounts().test {
@@ -141,6 +141,16 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out a followed show the user is unfollowing`() = runTest {
+        follow(showId, pendingAction = "DELETE")
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe emptyMap()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should leave out a watchlist status given the show is no longer followed`() = runTest {
         dao.upsert(showId, WatchStatus.WATCHLIST, null, null)
 
@@ -161,12 +171,36 @@ internal class DefaultShowWatchStatusDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should count a followed show once given it is part way through`() = runTest {
+    fun `should count a followed show once given it already has a watch status`() = runTest {
         follow(showId)
         dao.upsert(showId, WatchStatus.WATCHING, null, null)
 
         dao.observeStatusCounts().test {
             awaitItem() shouldBe mapOf(WatchStatus.WATCHING to 1L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should count tracked and completed shows`() = runTest {
+        val otherShowId = addShow(OTHER_TRAKT_ID)
+        dao.upsert(showId, WatchStatus.COMPLETED, null, null)
+        dao.upsert(otherShowId, WatchStatus.WATCHING, null, null)
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe mapOf(WatchStatus.COMPLETED to 1L, WatchStatus.WATCHING to 1L)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should leave out a watch status no show sits in`() = runTest {
+        val otherShowId = addShow(OTHER_TRAKT_ID)
+        dao.upsert(showId, WatchStatus.COMPLETED, null, null)
+        dao.upsert(otherShowId, WatchStatus.COMPLETED, null, null)
+
+        dao.observeStatusCounts().test {
+            awaitItem() shouldBe mapOf(WatchStatus.COMPLETED to 2L)
             cancelAndIgnoreRemainingEvents()
         }
     }

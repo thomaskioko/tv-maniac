@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.testing.FakeBackgroundTaskScheduler
+import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.UiMessageType
 import com.thomaskioko.tvmaniac.data.backup.api.model.AutoBackupStatus
@@ -28,7 +29,6 @@ import com.thomaskioko.tvmaniac.data.logout.testing.FakeLogoutHandler
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
-import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -51,7 +51,6 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.ToggleEpisodeNot
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchSupportInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
-import com.thomaskioko.tvmaniac.domain.theme.ImageQuality
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -103,6 +102,11 @@ import com.thomaskioko.tvmaniac.settings.presenter.ThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.UpgradeToPremiumClicked
 import com.thomaskioko.tvmaniac.settings.presenter.VersionClicked
 import com.thomaskioko.tvmaniac.settings.presenter.WidgetThemeSelected
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeAppMetadata
@@ -304,12 +308,12 @@ class SettingsPresenterTest {
             while (state.discoverSectionToggles.isEmpty()) {
                 state = awaitItem()
             }
-            state.discoverSectionToggles.single { it.section == DiscoverSection.POPULAR }.visible shouldBe true
+            state.discoverSectionToggles.single { it.section == SettingsDiscoverSection.POPULAR }.visible shouldBe true
 
-            presenter.dispatch(DiscoverSectionToggled(DiscoverSection.POPULAR, visible = false))
+            presenter.dispatch(DiscoverSectionToggled(SettingsDiscoverSection.POPULAR, visible = false))
 
             var updated = awaitItem()
-            while (updated.discoverSectionToggles.single { it.section == DiscoverSection.POPULAR }.visible) {
+            while (updated.discoverSectionToggles.single { it.section == SettingsDiscoverSection.POPULAR }.visible) {
                 updated = awaitItem()
             }
             datastoreRepository.observeHiddenDiscoverSections().first() shouldBe setOf(DiscoverSection.POPULAR)
@@ -333,18 +337,18 @@ class SettingsPresenterTest {
     fun `should persist and reflect poster style selections while unlocked`() = runTest {
         presenter.state.test {
             val initial = awaitItem()
-            initial.posterWidth shouldBe PosterWidth.STANDARD
-            initial.landscapeWidth shouldBe PosterWidth.STANDARD
-            initial.posterCornerStyle shouldBe PosterCornerStyle.SHARP
+            initial.posterWidth shouldBe SettingsPosterWidth.STANDARD
+            initial.landscapeWidth shouldBe SettingsPosterWidth.STANDARD
+            initial.posterCornerStyle shouldBe SettingsPosterCornerStyle.SHARP
 
-            presenter.dispatch(PosterWidthSelected(PosterWidth.LARGE))
-            awaitItem().posterWidth shouldBe PosterWidth.LARGE
+            presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+            awaitItem().posterWidth shouldBe SettingsPosterWidth.LARGE
 
-            presenter.dispatch(LandscapeWidthSelected(PosterWidth.COMPACT))
-            awaitItem().landscapeWidth shouldBe PosterWidth.COMPACT
+            presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
+            awaitItem().landscapeWidth shouldBe SettingsPosterWidth.COMPACT
 
-            presenter.dispatch(PosterCornerStyleSelected(PosterCornerStyle.PILL))
-            awaitItem().posterCornerStyle shouldBe PosterCornerStyle.PILL
+            presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.PILL))
+            awaitItem().posterCornerStyle shouldBe SettingsPosterCornerStyle.PILL
 
             datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
             datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.COMPACT
@@ -376,9 +380,9 @@ class SettingsPresenterTest {
         subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
         testScheduler.advanceUntilIdle()
 
-        presenter.dispatch(PosterWidthSelected(PosterWidth.LARGE))
-        presenter.dispatch(LandscapeWidthSelected(PosterWidth.COMPACT))
-        presenter.dispatch(PosterCornerStyleSelected(PosterCornerStyle.SHARP))
+        presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+        presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
+        presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.SHARP))
         testScheduler.advanceUntilIdle()
 
         datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.STANDARD
@@ -576,7 +580,7 @@ class SettingsPresenterTest {
                 state = awaitItem()
             }
 
-            state.activeProvider shouldBe SyncProviderSource.TRAKT
+            state.activeProvider shouldBe SettingsSyncProvider.TRAKT
             state.labels.traktConnected shouldBe
                 localizer.getString(StringResourceKey.LabelSettingsTraktConnectedAs, "Test User")
             state.labels.traktConnectedDescription shouldBe
@@ -592,7 +596,7 @@ class SettingsPresenterTest {
         var launched = false
         authManager.setOnLaunchWebView { launched = true }
 
-        presenter.dispatch(AccountLoginClicked(SyncProviderSource.TRAKT))
+        presenter.dispatch(AccountLoginClicked(SettingsSyncProvider.TRAKT))
         testScheduler.advanceUntilIdle()
 
         launched shouldBe true
@@ -605,7 +609,7 @@ class SettingsPresenterTest {
         authManager.setOnLaunchWebView { traktLaunched = true }
         simklAuthManager.setOnLaunchWebView { simklLaunched = true }
 
-        presenter.dispatch(AccountLoginClicked(SyncProviderSource.SIMKL))
+        presenter.dispatch(AccountLoginClicked(SettingsSyncProvider.SIMKL))
         testScheduler.advanceUntilIdle()
 
         simklLaunched shouldBe true
@@ -629,7 +633,7 @@ class SettingsPresenterTest {
             while (state.authProviders.isEmpty()) {
                 state = awaitItem()
             }
-            state.authProviders.map { it.provider } shouldBe listOf(SyncProviderSource.TRAKT)
+            state.authProviders.map { it.provider } shouldBe listOf(SettingsSyncProvider.TRAKT)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -642,7 +646,7 @@ class SettingsPresenterTest {
             while (state.authProviders.size < 2) {
                 state = awaitItem()
             }
-            state.authProviders.map { it.provider } shouldBe listOf(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL)
+            state.authProviders.map { it.provider } shouldBe listOf(SettingsSyncProvider.TRAKT, SettingsSyncProvider.SIMKL)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -678,7 +682,7 @@ class SettingsPresenterTest {
     fun `should switch to the new provider given no unsaved changes`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
-        presenter.dispatch(SwitchProviderClicked(SyncProviderSource.SIMKL))
+        presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
         testScheduler.runCurrent()
 
         accountManager.setAccounts(
@@ -700,14 +704,14 @@ class SettingsPresenterTest {
 
         presenter.state.test {
             awaitItem()
-            presenter.dispatch(SwitchProviderClicked(SyncProviderSource.SIMKL))
+            presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
 
             var state = awaitItem()
             while (!state.showSwitchConfirmation) {
                 state = awaitItem()
             }
             state.switchUnsavedCount shouldBe 3
-            state.pendingSwitchProvider shouldBe SyncProviderSource.SIMKL
+            state.pendingSwitchProvider shouldBe SettingsSyncProvider.SIMKL
             cancelAndIgnoreRemainingEvents()
         }
         accountManager.lastLogoutProvider shouldBe null
@@ -720,7 +724,7 @@ class SettingsPresenterTest {
 
         presenter.state.test {
             awaitItem()
-            presenter.dispatch(SwitchProviderClicked(SyncProviderSource.SIMKL))
+            presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
             var state = awaitItem()
             while (!state.showSwitchConfirmation) {
                 state = awaitItem()
@@ -742,7 +746,7 @@ class SettingsPresenterTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         libraryRepository.setPendingFollowedShowsCount(1L)
 
-        presenter.dispatch(SwitchProviderClicked(SyncProviderSource.SIMKL))
+        presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
         testScheduler.runCurrent()
 
         presenter.dispatch(ConfirmSwitchDiscard)
@@ -771,7 +775,7 @@ class SettingsPresenterTest {
             while (state.switchTargetProvider == null) {
                 state = awaitItem()
             }
-            state.switchTargetProvider shouldBe SyncProviderSource.SIMKL
+            state.switchTargetProvider shouldBe SettingsSyncProvider.SIMKL
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1075,7 +1079,7 @@ class SettingsPresenterTest {
         presenter.state.test {
             val autoBackup = expectMostRecentItem().backup.autoBackup
             autoBackup.title shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupTitle)
-            autoBackup.description shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupDescription)
+            autoBackup.subtitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupDescription)
             autoBackup.scheduleTitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupScheduleTitle)
             autoBackup.backupNowTitle shouldBe localizer.getString(StringResourceKey.SettingsAutoBackupNowTitle)
         }
@@ -1135,14 +1139,14 @@ class SettingsPresenterTest {
     fun `should mark the chosen schedule as selected given one is picked`() = runTest {
         testScheduler.advanceUntilIdle()
 
-        presenter.dispatch(AutoBackupScheduleSelected(AutoBackupInterval.MONTHLY))
+        presenter.dispatch(AutoBackupScheduleSelected(SettingsBackupInterval.MONTHLY))
         testScheduler.advanceUntilIdle()
 
         presenter.state.test {
             val autoBackup = expectMostRecentItem().backup.autoBackup
             autoBackup.scheduleLabel shouldBe
                 localizer.getString(StringResourceKey.SettingsAutoBackupScheduleMonthly)
-            autoBackup.scheduleOptions.single { it.selected }.interval shouldBe AutoBackupInterval.MONTHLY
+            autoBackup.scheduleOptions.single { it.selected }.interval shouldBe SettingsBackupInterval.MONTHLY
         }
     }
 
@@ -1152,8 +1156,8 @@ class SettingsPresenterTest {
 
         presenter.state.test {
             val options = expectMostRecentItem().backup.autoBackup.scheduleOptions
-            options.map { it.interval } shouldBe AutoBackupInterval.entries
-            options.single { it.selected }.interval shouldBe AutoBackupInterval.WEEKLY
+            options.map { it.interval } shouldBe SettingsBackupInterval.entries
+            options.single { it.selected }.interval shouldBe SettingsBackupInterval.WEEKLY
         }
     }
 
@@ -1251,6 +1255,26 @@ class SettingsPresenterTest {
 
         presenter.state.test {
             expectMostRecentItem().backup.autoBackup.isBackingUp shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the backup as running given back up now is tapped`() = runTest {
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.saveBackupFolder(LOCATION)
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.test {
+            awaitItem()
+
+            presenter.dispatch(BackupNowClicked)
+
+            var state = awaitItem()
+            while (!state.backup.autoBackup.isBackingUp) {
+                state = awaitItem()
+            }
+            state.backup.autoBackup.isBackingUp shouldBe true
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

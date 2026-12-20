@@ -17,6 +17,10 @@ inputs:
     description: 'Lines of local.properties with the app keys, from the APP_PROPERTIES secret. Empty skips the step.'
     required: false
     default: ''
+  build-tools:
+    description: 'Set up Kotlin/Native and Gradle for a build. Set false in a job that only runs tests from built products.'
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -57,13 +61,14 @@ runs:
         restore-keys: ${{ runner.os }}-spm-
 
     - name: 🔑 Resolve Kotlin version
+      if: inputs.build-tools == 'true'
       id: kotlin
       shell: bash
       run: |
         echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
     - name: 🗂️ Restore Kotlin/Native (konan) (pull request, no save)
-      if: github.event_name == 'pull_request'
+      if: inputs.build-tools == 'true' && github.event_name == 'pull_request'
       uses: actions/cache/restore@v6
       with:
         path: ~/.konan
@@ -72,7 +77,7 @@ runs:
           ${{ runner.os }}-konan-
 
     - name: 🗂️ Restore and save Kotlin/Native (konan)
-      if: github.event_name != 'pull_request'
+      if: inputs.build-tools == 'true' && github.event_name != 'pull_request'
       uses: actions/cache@v6
       with:
         path: ~/.konan
@@ -81,12 +86,14 @@ runs:
           ${{ runner.os }}-konan-
 
     - name: 🐘 Setup Gradle
+      if: inputs.build-tools == 'true'
       uses: ./.github/actions/setup-gradle
       with:
         gradle-cache-read-only: ${{ inputs.gradle-cache-read-only }}
         app-properties: ${{ inputs.app-properties }}
 
     - name: 🐘 Size Gradle for the macOS runner
+      if: inputs.build-tools == 'true'
       shell: bash
       run: |
         GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"

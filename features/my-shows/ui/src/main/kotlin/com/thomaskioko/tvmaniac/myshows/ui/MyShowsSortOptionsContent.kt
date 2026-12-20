@@ -22,14 +22,14 @@ import com.thomaskioko.tvmaniac.i18n.label_library_sort_released_desc
 import com.thomaskioko.tvmaniac.i18n.label_library_sort_title_asc
 import com.thomaskioko.tvmaniac.i18n.label_library_sort_title_desc
 import com.thomaskioko.tvmaniac.i18n.resolve
-import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
+import com.thomaskioko.tvmaniac.myshows.presenter.MyShowsSortOption
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 internal fun MyShowsSortOptionsContent(
-    selectedSortOption: WatchlistSortOption,
-    onSortOptionSelected: (WatchlistSortOption) -> Unit,
+    selectedSortOption: MyShowsSortOption,
+    onSortOptionSelected: (MyShowsSortOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -44,17 +44,17 @@ internal fun MyShowsSortOptionsContent(
     ) {
         FilterChipSection(
             title = MR.strings.label_library_sort_by.resolve(context),
-            items = WatchlistSortOption.entries.toImmutableList(),
+            items = MyShowsSortOption.entries.toImmutableList(),
             selectedItems = persistentSetOf(selectedSortOption),
             onItemToggle = { onSortOptionSelected(it) },
             labelProvider = { sortOption ->
                 when (sortOption) {
-                    WatchlistSortOption.ADDED_DESC -> MR.strings.label_library_sort_added_desc.resolve(context)
-                    WatchlistSortOption.ADDED_ASC -> MR.strings.label_library_sort_added_asc.resolve(context)
-                    WatchlistSortOption.RELEASED_DESC -> MR.strings.label_library_sort_released_desc.resolve(context)
-                    WatchlistSortOption.RELEASED_ASC -> MR.strings.label_library_sort_released_asc.resolve(context)
-                    WatchlistSortOption.TITLE_ASC -> MR.strings.label_library_sort_title_asc.resolve(context)
-                    WatchlistSortOption.TITLE_DESC -> MR.strings.label_library_sort_title_desc.resolve(context)
+                    MyShowsSortOption.AddedDesc -> MR.strings.label_library_sort_added_desc.resolve(context)
+                    MyShowsSortOption.AddedAsc -> MR.strings.label_library_sort_added_asc.resolve(context)
+                    MyShowsSortOption.ReleasedDesc -> MR.strings.label_library_sort_released_desc.resolve(context)
+                    MyShowsSortOption.ReleasedAsc -> MR.strings.label_library_sort_released_asc.resolve(context)
+                    MyShowsSortOption.TitleAsc -> MR.strings.label_library_sort_title_asc.resolve(context)
+                    MyShowsSortOption.TitleDesc -> MR.strings.label_library_sort_title_desc.resolve(context)
                 }
             },
             collapsedItemCount = 6,

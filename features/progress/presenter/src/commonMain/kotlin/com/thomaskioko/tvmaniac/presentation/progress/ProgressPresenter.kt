@@ -6,11 +6,10 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
-import com.thomaskioko.tvmaniac.presentation.calendar.CalendarPresenter
-import com.thomaskioko.tvmaniac.presentation.calendar.di.CalendarChildGraph
-import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
-import com.thomaskioko.tvmaniac.presentation.upnext.di.UpNextChildGraph
+import com.thomaskioko.tvmaniac.progress.nav.CalendarPageFactory
+import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
+import com.thomaskioko.tvmaniac.progress.nav.UpNextPageFactory
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
@@ -27,29 +26,25 @@ import kotlinx.coroutines.flow.update
     parentScope = ActivityScope::class,
     kind = DestinationKind.TAB_ROOT,
 )
-public class ProgressPresenter(
+public class ProgressPresenter internal constructor(
     componentContext: ComponentContext,
-    upNextGraphFactory: UpNextChildGraph.Factory,
-    calendarGraphFactory: CalendarChildGraph.Factory,
+    upNextPageFactory: UpNextPageFactory,
+    calendarPageFactory: CalendarPageFactory,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
     private val _state = MutableStateFlow(ProgressState())
 
-    public val upNextPresenter: UpNextPresenter =
-        upNextGraphFactory.createUpNextGraph(childContext(key = "UpNext")).upNextPresenter
+    public val upNext: ProgressPage = upNextPageFactory.create(childContext(key = "UpNext"))
 
-    public val calendarPresenter: CalendarPresenter =
-        calendarGraphFactory.createCalendarGraph(childContext(key = "Calendar")).calendarPresenter
+    public val calendar: ProgressPage = calendarPageFactory.create(childContext(key = "Calendar"))
 
     public val state: StateFlow<ProgressState> = combine(
         _state,
-        upNextPresenter.state,
-        calendarPresenter.state,
-    ) { progressState, upNextState, calendarState ->
-        progressState.copy(
-            isLoading = upNextState.isLoading || upNextState.isSyncing || calendarState.isLoading,
-        )
+        upNext.showLoadingIndicator,
+        calendar.showLoadingIndicator,
+    ) { progressState, upNextLoading, calendarLoading ->
+        progressState.copy(isLoading = upNextLoading || calendarLoading)
     }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),

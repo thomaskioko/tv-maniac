@@ -1,0 +1,93 @@
+{
+  "dependencies": [
+    {
+      "sourceControl": [
+        {
+          "identity": "remote",
+          "location": {
+            "remote": [
+              {
+                "urlString": "https://example.com/Remote.git"
+              }
+            ]
+          },
+          "productFilter": null,
+          "requirement": {
+            "range": [
+              {
+                "lowerBound": "2.0.5",
+                "upperBound": "3.0.0"
+              }
+            ]
+          },
+          "traits": [
+            {
+              "name": "default"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "name": "Beta",
+  "products": [
+    {
+      "name": "Beta",
+      "targets": [
+        "Beta"
+      ],
+      "type": {
+        "library": [
+          "automatic"
+        ]
+      }
+    }
+  ],
+  "targets": [
+    {
+      "dependencies": [
+        {
+          "byName": [
+            "Remote",
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "Beta",
+      "packageAccess": true,
+      "resources": [
+        {
+          "path": "Resources/Fonts",
+          "rule": {
+            "process": {}
+          }
+        },
+        {
+          "path": "Resources/Images",
+          "rule": {
+            "process": {}
+          }
+        }
+      ],
+      "settings": [],
+      "type": "regular"
+    },
+    {
+      "dependencies": [
+        {
+          "byName": [
+            "Beta",
+            null
+          ]
+        }
+      ],
+      "exclude": [],
+      "name": "BetaTests",
+      "packageAccess": true,
+      "resources": [],
+      "settings": [],
+      "type": "test"
+    }
+  ]
+}

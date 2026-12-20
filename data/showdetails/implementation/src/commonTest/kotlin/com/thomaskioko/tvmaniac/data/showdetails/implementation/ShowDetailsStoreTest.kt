@@ -10,11 +10,10 @@ import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildSea
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildTmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
-import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.seasons.implementation.DefaultSeasonsDao
-import com.thomaskioko.tvmaniac.shows.implementation.DefaultTvShowsDao
+import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsDao
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -44,9 +43,9 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
-    private lateinit var tvShowsDao: DefaultTvShowsDao
+    private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var showDetailsDao: DefaultShowDetailsDao
-    private lateinit var seasonsDao: DefaultSeasonsDao
+    private lateinit var seasonsDao: FakeSeasonsDao
     private lateinit var requestManager: FakeRequestManagerRepository
     private lateinit var traktSource: FakeTraktShowsSource
     private lateinit var tmdbSource: FakeTmdbShowDetailsSource
@@ -55,9 +54,9 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tvShowsDao = DefaultTvShowsDao(database = database, dispatchers = dispatchers)
+        tvShowsDao = FakeTvShowsDao()
         showDetailsDao = DefaultShowDetailsDao(database = database, dispatchers = dispatchers)
-        seasonsDao = DefaultSeasonsDao(database = database, showIdResolver = showIdResolver, dispatcher = dispatchers)
+        seasonsDao = FakeSeasonsDao()
         requestManager = FakeRequestManagerRepository(initialRequestValid = false)
         traktSource = FakeTraktShowsSource()
         tmdbSource = FakeTmdbShowDetailsSource()
@@ -87,7 +86,7 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
             poster_path = null,
             backdrop_path = null,
         )
-        showIdForTraktId(traktId = TRAKT_ID, tmdbId = TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = TMDB_ID, traktId = TRAKT_ID)
 
         traktSource.setShowDetails(
             ApiResponse.Success(
@@ -121,8 +120,8 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val tvshow = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOneOrNull()
-        tvshow.shouldNotBeNull()
+        val tvshow = tvShowsDao.entries().single()
+        tvshow.tmdb_id shouldBe Id<TmdbId>(TMDB_ID)
         tvshow.name shouldBe SHOW_NAME
         tvshow.overview shouldBe "An overview"
         tvshow.language shouldBe "en"
@@ -130,15 +129,13 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         tvshow.ratings shouldBe 8.1
         tvshow.vote_count shouldBe 5000L
 
-        val traktExternalId = database.tvshowExternalIdQueries.showIdForExternalId(
-            provider = Provider.TRAKT,
-            externalId = TRAKT_ID.toString(),
-        ).executeAsOneOrNull()
-        traktExternalId.shouldNotBeNull()
+        tvShowsDao.getTraktIdByTmdbId(TMDB_ID) shouldBe TRAKT_ID
+        tvShowsDao.getTmdbIdByShowId(TRAKT_ID) shouldBe TMDB_ID
 
-        val seasons = seasonsDao.fetchShowSeasons(TMDB_ID)
+        val seasons = seasonsDao.entries()
         seasons.size shouldBe 1
         seasons[0].season_number shouldBe 1L
+        seasons[0].show_id shouldBe showIdResolver.showIdForTmdbId(TMDB_ID)
     }
 
     @Test
@@ -178,8 +175,8 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
             cancelAndConsumeRemainingEvents()
         }
 
-        val tvshow = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOneOrNull()
-        tvshow.shouldNotBeNull()
+        val tvshow = tvShowsDao.entries().single()
+        tvshow.tmdb_id shouldBe Id<TmdbId>(TMDB_ID)
         tvshow.name shouldBe SHOW_NAME
         tvshow.status shouldBe "Ended"
         tvshow.ratings shouldBe 8.5
@@ -187,14 +184,13 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         tvshow.season_numbers shouldBe "2"
         tvshow.episode_numbers shouldBe "14"
 
-        val traktExternalId = database.tvshowExternalIdQueries.showIdForExternalId(
-            provider = Provider.TRAKT,
-            externalId = TRAKT_ID.toString(),
-        ).executeAsOneOrNull()
-        traktExternalId shouldBe null
+        tvShowsDao.getTraktIdByTmdbId(TMDB_ID) shouldBe null
+        tvShowsDao.getTmdbIdByShowId(TRAKT_ID) shouldBe null
 
-        val seasons = seasonsDao.fetchShowSeasons(TMDB_ID)
+        val seasons = seasonsDao.entries()
         seasons.size shouldBe 2
+        val internalShowId = showIdResolver.showIdForTmdbId(TMDB_ID).shouldNotBeNull()
+        seasons.forEach { it.show_id shouldBe internalShowId }
     }
 
     @Test
@@ -234,7 +230,9 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         }
 
         val internalShowId = showIdResolver.showIdForTmdbId(TMDB_ID).shouldNotBeNull()
-        val season = database.seasonsQueries.getSeasonByShowAndNumber(showId = internalShowId, seasonNumber = 1L).executeAsOne()
+        tvShowsDao.entries().single().tmdb_id shouldBe Id<TmdbId>(TMDB_ID)
+        val season = seasonsDao.entries().single { it.season_number == 1L }
+        season.show_id shouldBe internalShowId
         season.image_url.shouldNotBeNull()
     }
 

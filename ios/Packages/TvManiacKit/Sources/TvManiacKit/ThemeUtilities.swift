@@ -58,23 +58,23 @@ public enum DeviceAppTheme: String, CaseIterable, ThemeItem {
     public var displayName: String {
         switch self {
         case .system:
-            String(\.settings_theme_system)
+            String(.settings_theme_system)
         case .light:
-            String(\.settings_theme_light)
+            String(.settings_theme_light)
         case .dark:
-            String(\.settings_theme_dark)
+            String(.settings_theme_dark)
         case .terminal:
-            String(\.settings_theme_terminal)
+            String(.settings_theme_terminal)
         case .autumn:
-            String(\.settings_theme_autumn)
+            String(.settings_theme_autumn)
         case .aqua:
-            String(\.settings_theme_aqua)
+            String(.settings_theme_aqua)
         case .amber:
-            String(\.settings_theme_amber)
+            String(.settings_theme_amber)
         case .snow:
-            String(\.settings_theme_snow)
+            String(.settings_theme_snow)
         case .crimson:
-            String(\.settings_theme_crimson)
+            String(.settings_theme_crimson)
         }
     }
 
@@ -219,20 +219,6 @@ public extension DeviceAppTheme {
             TvManiacColorScheme.snow.background
         case .crimson:
             TvManiacColorScheme.crimson.background
-        }
-    }
-
-    func toTheme() -> TvManiac.Theme {
-        switch self {
-        case .system: KmpTheme.systemTheme
-        case .light: KmpTheme.lightTheme
-        case .dark: KmpTheme.darkTheme
-        case .terminal: KmpTheme.terminalTheme
-        case .autumn: KmpTheme.autumnTheme
-        case .aqua: KmpTheme.aquaTheme
-        case .amber: KmpTheme.amberTheme
-        case .snow: KmpTheme.snowTheme
-        case .crimson: KmpTheme.crimsonTheme
         }
     }
 

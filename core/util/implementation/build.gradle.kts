@@ -1,10 +1,9 @@
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.implementation)
 }
 
 scaffold {
-    addAndroidTarget(withDeviceTestBuilder = true)
-    useMetro()
+    addAndroidTarget(false, true)
 
     optIn(
         "kotlinx.coroutines.ExperimentalCoroutinesApi",
@@ -17,7 +16,6 @@ kotlin {
         commonMain.dependencies {
             api(libs.coroutines.core)
             api(libs.kotlinx.datetime)
-            api(projects.core.util.api)
             implementation(libs.kermit)
         }
 
@@ -27,7 +25,6 @@ kotlin {
 
         commonTest.dependencies {
             implementation(projects.core.util.testing)
-            implementation(libs.bundles.unittest)
         }
 
         getByName("androidDeviceTest") {

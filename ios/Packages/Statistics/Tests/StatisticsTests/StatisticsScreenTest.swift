@@ -163,19 +163,16 @@ class StatisticsScreenTest: SnapshotTestCase {
     func test_StatisticsScreen_Loading() {
         let view = makeScreen(state: StatisticsScreen.State(isLoading: true, labels: labels))
         view.assertSnapshot(layout: .defaultDevice, testName: "StatisticsScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "StatisticsScreen_Loading")
     }
 
     func test_StatisticsScreen_Empty() {
         let view = makeScreen(state: StatisticsScreen.State(isLoading: false, showEmptyState: true, labels: labels))
         view.assertSnapshot(layout: .defaultDevice, testName: "StatisticsScreen_Empty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "StatisticsScreen_Empty")
     }
 
     func test_StatisticsScreen_Content() {
         let view = makeScreen(state: contentState)
         view.assertSnapshot(layout: .defaultDevice, testName: "StatisticsScreen_Content")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "StatisticsScreen_Content")
     }
 
     func test_StatisticsScreen_MarkedWatchedTimes() {
@@ -197,7 +194,6 @@ class StatisticsScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "StatisticsScreen_MarkedWatchedTimes")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "StatisticsScreen_MarkedWatchedTimes")
     }
 
     func test_StatisticsScreen_Locked() {
@@ -219,7 +215,6 @@ class StatisticsScreenTest: SnapshotTestCase {
             )
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "StatisticsScreen_Locked")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "StatisticsScreen_Locked")
     }
 
     func test_ActivityChart_LongRunOfYears() {

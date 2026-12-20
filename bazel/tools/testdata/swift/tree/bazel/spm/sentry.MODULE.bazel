@@ -1,0 +1,5 @@
+http_archive(
+    name = "sentry_xcframework",
+    sha256 = "1111111111111111111111111111111111111111111111111111111111111111",
+    urls = ["https://github.com/getsentry/sentry-cocoa/releases/download/9.30.2/Sentry.xcframework.zip"],
+)

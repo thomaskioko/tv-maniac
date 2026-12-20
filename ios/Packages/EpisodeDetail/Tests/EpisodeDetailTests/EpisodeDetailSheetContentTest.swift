@@ -20,7 +20,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: false
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_AllActions")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_AllActions")
     }
 
     func test_EpisodeDetailSheetContent_Watched() {
@@ -37,7 +36,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: true
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_Watched")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_Watched")
     }
 
     func test_EpisodeDetailSheetContent_SeasonDetailsSource() {
@@ -54,7 +52,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: false
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_SeasonDetailsSource")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_SeasonDetailsSource")
     }
 
     func test_EpisodeDetailSheetContent_NoOverview() {
@@ -71,7 +68,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: false
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_NoOverview")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_NoOverview")
     }
 
     func test_EpisodeDetailSheetContent_WatchedAgain() {
@@ -90,7 +86,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: true
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_WatchedAgain")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_WatchedAgain")
     }
 
     func test_EpisodeDetailSheetContent_SeenOnce() {
@@ -109,7 +104,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
             isWatched: true
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_SeenOnce")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "EpisodeDetailSheetContent_SeenOnce")
     }
 
     private func makeSheet(

@@ -90,7 +90,6 @@ graph TB
   :data:shows:api --> :data:database:sqldelight
   :domain:genre --> :core:base
   :domain:genre --> :data:genre:api
-  :features:genre-shows:nav --> :data:genre:api
   :features:genre-shows:nav --> :navigation:api
   :features:search:nav --> :navigation:api
   :features:search:presenter --> :core:base

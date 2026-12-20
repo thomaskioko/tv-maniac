@@ -16,8 +16,8 @@ IOS_DEPLOYMENT_TARGET = "26.0"
 NO_INDEX_STORE_XCARGS = "COMPILER_INDEX_STORE_ENABLE=NO"
 
 # build_tvmaniac deletes derived data on every run, so its compilation cache has to sit
-# outside it to survive. snapshot_tests keeps its own at the default location inside
-# derived data, where it is cached along with the rest of the build.
+# outside it to survive. snapshot_tests without prebuilt keeps its own at the default
+# location inside derived data.
 BUILD_CACHE_XCARGS = "COMPILATION_CACHE_CAS_PATH=#{COMPILATION_CACHE_PATH} " \
                      "COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES " \
                      "#{NO_INDEX_STORE_XCARGS}"
@@ -41,7 +41,10 @@ platform :ios do
   end
 
   desc "Run Snapshot Tests"
-  lane :snapshot_tests do
+  # prebuilt:true runs the products that build_tvmaniac snapshots:true left in derived data.
+  lane :snapshot_tests do |options|
+    prebuilt = options[:prebuilt].to_s == "true"
+
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "Snapshots",
@@ -52,7 +55,7 @@ platform :ios do
       xcargs: "#{NO_INDEX_STORE_XCARGS} -skipPackagePluginValidation",
       xcodebuild_formatter: "",
       derived_data_path: DERIVED_DATA_PATH
-    )
+    ) unless prebuilt
 
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
@@ -71,7 +74,7 @@ platform :ios do
 
   desc "Run UI Tests"
   # prebuilt:true runs the products build_tvmaniac left in derived data instead of
-  # building again. CI passes it so the app is compiled once per run, in build-ios.
+  # building again. ios-ui-test in nightly.yml runs build_tvmaniac first, in the same job.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
@@ -88,7 +91,6 @@ platform :ios do
 
     run_tests(
       test_without_building: prebuilt,
-      skip_package_dependencies_resolution: prebuilt,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       deployment_target_version: IOS_DEPLOYMENT_TARGET,
       project: "ios/tv-maniac.xcodeproj",
@@ -143,7 +145,9 @@ platform :ios do
   end
 
   desc "Build iOS App and its UI test bundle (Debug, simulator)"
-  lane :build_tvmaniac do
+  # snapshots:true also builds the Snapshots scheme into the same derived data, for
+  # snapshot_tests prebuilt:true.
+  lane :build_tvmaniac do |options|
     run_tests(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -156,6 +160,21 @@ platform :ios do
       xcargs: "#{BUILD_CACHE_XCARGS} -skipPackagePluginValidation",
       buildlog_path: "fastlane/logs",
       clean: true
+    )
+
+    next unless options[:snapshots].to_s == "true"
+
+    run_tests(
+      project: "ios/tv-maniac.xcodeproj",
+      scheme: "Snapshots",
+      configuration: "Debug",
+      destination: TEST_DESTINATION,
+      skip_detect_devices: true,
+      build_for_testing: true,
+      derived_data_path: DERIVED_DATA_PATH,
+      cloned_source_packages_path: SOURCE_PACKAGES_PATH,
+      xcargs: "#{BUILD_CACHE_XCARGS} -skipPackagePluginValidation",
+      buildlog_path: "fastlane/logs"
     )
   end
 

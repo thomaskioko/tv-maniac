@@ -9,7 +9,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
-import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
+import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsListType
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
@@ -106,7 +106,7 @@ class GenreShowsPresenterTest {
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
     ): GenreShowsPresenter = GenreShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
-        param = GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowCategory.POPULAR),
+        param = GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR),
         navigator = navigator,
         genreRepository = genreRepository,
         errorToStringMapper = ErrorToStringMapper { "mapped:${it.message}" },

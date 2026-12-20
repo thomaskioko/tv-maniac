@@ -46,11 +46,23 @@ export const PAGES = {
     subtitle: 'Release and weekly dev build jobs',
     files: ['releases.json'],
   },
+  nightly: {
+    file: 'nightly.html',
+    title: 'Nightly jobs',
+    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml and ios-binary-size.yml',
+    files: ['nightly.json'],
+  },
+  bazel: {
+    file: 'bazel.html',
+    title: 'Bazel jobs',
+    subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml, and of the old bazel.yml',
+    files: ['bazel.json', 'ci.json', 'nightly.json'],
+  },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS',
-    files: ['build-times.json'],
+    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
+    files: ['build-times.json', 'ci.json', 'bazel.json', 'nightly.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
@@ -69,31 +81,47 @@ export const PAGES = {
 const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
   { section: 'App performance', icon: 'pulse' },
-  { label: 'Benchmarks', href: 'benchmarks.html', page: 'benchmarks' },
-  { label: 'Android metrics', href: 'metric.html', page: 'metric', child: true },
-  { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
-  { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
+  {
+    label: 'Benchmarks',
+    children: [
+      { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
+      { label: 'Android metrics', href: 'metric.html', page: 'metric' },
+    ],
+  },
+  {
+    label: 'App size',
+    children: [
+      { label: 'Android size', href: 'android-size.html', page: 'androidSize' },
+      { label: 'iOS size', href: 'ios-size.html', page: 'iosSize' },
+    ],
+  },
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
+  { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
+  { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
 ];
 
-export const menuLinks = () => MENU.filter((item) => item.href).map((item) => item.href);
+export const keepOpen = (before, after, labelOf) => {
+  const opened = new Map(before.map((group) => [labelOf(group), group.open]));
+  for (const group of after) if (opened.has(labelOf(group))) group.open = opened.get(labelOf(group));
+};
+
+export const menuLinks = () => MENU.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => item.href).map((item) => item.href);
 
 export const navGroups = (page) =>
   MENU
     .reduce(
       (groups, item) => {
-        if (item.section) return [...groups, { section: item.section, icon: item.icon, items: [] }];
-        const { items } = groups.at(-1);
-        if (item.child && items.length) items.at(-1).children.push(item);
-        else items.push({ ...item, children: [] });
+        if (item.section) return [...groups, { section: item.section, icon: item.icon, open: true, items: [] }];
+        const children = item.children ?? [];
+        groups.at(-1).items.push({ ...item, children, open: children.some((c) => c.page === page) });
         return groups;
       },
       [{ section: null, icon: null, items: [] }],
     )
-    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.children.some((c) => c.page === page)) }));
+    .map((group) => ({ ...group, active: group.items.some((item) => item.page === page || item.open) }));
 
 export function pageLink(href, { preview, range }) {
   const [target, hash] = href.split('#');
@@ -308,6 +336,98 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   });
   const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
   return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
+}
+
+export const JOB_PAIRS = [
+  {
+    id: 'build-ios',
+    title: 'Build iOS',
+    gradle: 'build-ios',
+    bazel: 'bazel-build-ios',
+    note: 'bazel-build-ios also builds the klib of every module for both targets',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
+  },
+  {
+    id: 'ios-snapshot-test',
+    title: 'iOS snapshot tests',
+    gradle: 'ios-snapshot-test',
+    bazel: 'bazel-ios-snapshot-test',
+    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
+    file: 'ci',
+    events: ['push'],
+    runs: 'push runs',
+  },
+  {
+    id: 'ios-framework-size',
+    title: 'iOS release framework',
+    gradle: 'ios-framework-size',
+    bazel: 'bazel-ios-framework-size',
+    note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
+  },
+  {
+    id: 'ios-ui-test',
+    title: 'iOS UI tests',
+    gradle: 'ios-ui-test',
+    bazel: 'bazel-ios-ui-test',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
+    file: 'nightly',
+    events: ['schedule', 'workflow_dispatch'],
+    runs: 'scheduled and manual runs',
+  },
+];
+
+const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
+
+const RENAMED_JOBS = {
+  'bazel-frameworks': 'bazel-build-ios',
+  'bazel-rules': 'bazel-rules-test',
+  'bazel-modules': 'bazel-tools-test',
+  'bazel-build-files': 'bazel-build-files-check',
+  'Pixel 6 API 34 Integration Tests': 'android-device-test',
+  'bazel-build-ios-release': 'bazel-ios-framework-size',
+  'Measure iOS Framework Size': 'ios-framework-size',
+};
+
+function mergedJobs(files, keep = () => true) {
+  const byName = new Map();
+  for (const job of files.flatMap((file) => file?.jobs ?? [])) {
+    const short = withoutWorkflow(job.name);
+    const name = RENAMED_JOBS[short] ?? short;
+    if (keep(name)) byName.set(name, [...(byName.get(name) ?? []), ...job.attempts]);
+  }
+  const jobs = [...byName].map(([name, attempts]) => ({ name, attempts }));
+  return { generated: files.map((file) => file?.generated).filter(Boolean).sort().at(-1), jobs };
+}
+
+export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
+export const nightlyJobs = (nightly) => mergedJobs([nightly]);
+
+function dailyMedians(file, name, events, days, until) {
+  const job = file.jobs.find((j) => j.name === name);
+  const attempts = cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
+  return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
+}
+
+export function jobPairsModel(files, days) {
+  const merged = bazelJobs(files.ci, files.bazel, files.nightly);
+  const until = merged.generated;
+  return JOB_PAIRS.map((pair) => {
+    const gradle = dailyMedians(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until);
+    const bazelDays = dailyMedians(merged, pair.bazel, pair.events, days, until);
+    const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
+    const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
+    return {
+      ...pair,
+      chart: dates.map((date) => ({ date, gradle: gradle.get(date) ?? null, bazel: bazelDays.get(date) ?? null })),
+      gradleMedian: latest(gradle),
+      bazelMedian: latest(bazelDays),
+    };
+  });
 }
 
 const isMissing = (value) => value === null || value === undefined;

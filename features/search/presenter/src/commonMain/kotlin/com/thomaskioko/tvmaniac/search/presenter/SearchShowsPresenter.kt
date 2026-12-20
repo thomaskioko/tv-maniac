@@ -22,6 +22,9 @@ import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.search.api.SearchRepository
 import com.thomaskioko.tvmaniac.search.nav.SearchRoute
+import com.thomaskioko.tvmaniac.search.presenter.model.toGenreShowCategory
+import com.thomaskioko.tvmaniac.search.presenter.model.toGenreShowsListType
+import com.thomaskioko.tvmaniac.search.presenter.model.toSearchGenreCategory
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -63,7 +66,7 @@ private fun String.isSearchable(): Boolean = trim().length >= SearchShowState.SE
     kind = DestinationKind.SCREEN,
 )
 @Inject
-public class SearchShowsPresenter(
+public class SearchShowsPresenter internal constructor(
     componentContext: ComponentContext,
     private val navigator: Navigator,
     private val mapper: Mapper,
@@ -97,7 +100,7 @@ public class SearchShowsPresenter(
             MutableStateFlow(SearchShowState.Empty)
         val state: StateFlow<SearchShowState> = combine(
             genreRepository.observeGenresWithShowRows(),
-            genreRepository.observeGenreShowCategory(),
+            genreRepository.observeGenreShowCategory().map { it.toSearchGenreCategory() },
             genreLoadingState.observable,
             uiMessageManager.message,
             _state,
@@ -148,7 +151,7 @@ public class SearchShowsPresenter(
 
                 ReloadShowContent -> {
                     fetchGenreContent(
-                        category = state.value.selectedCategory,
+                        category = state.value.selectedCategory.toGenreShowCategory(),
                         forceRefresh = true,
                     )
                 }
@@ -158,7 +161,7 @@ public class SearchShowsPresenter(
                 }
 
                 is CategoryChanged -> {
-                    coroutineScope.launch { genreRepository.saveGenreShowCategory(action.category) }
+                    coroutineScope.launch { genreRepository.saveGenreShowCategory(action.category.toGenreShowCategory()) }
                 }
 
                 is QueryChanged -> handleQueryChange(action.query)
@@ -170,7 +173,13 @@ public class SearchShowsPresenter(
                     navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
                 }
                 is GenreMoreClicked -> navigator.navigateTo(
-                    GenreShowsRoute(GenreShowsParam(slug = action.slug, name = action.name, category = state.value.selectedCategory)),
+                    GenreShowsRoute(
+                        GenreShowsParam(
+                            slug = action.slug,
+                            name = action.name,
+                            category = state.value.selectedCategory.toGenreShowsListType(),
+                        ),
+                    ),
                 )
             }
         }

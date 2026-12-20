@@ -1,26 +1,18 @@
 plugins {
-    alias(libs.plugins.app.kmp)
-}
-
-scaffold {
-    useCodegen()
+    alias(libs.plugins.app.presenter)
 }
 
 kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.core.base)
                 api(projects.core.logger.api)
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
                 api(projects.domain.lists)
                 api(projects.features.lists.nav)
                 api(projects.i18n.api)
-                api(projects.navigation.api)
 
-                api(libs.decompose.decompose)
-                api(libs.essenty.lifecycle)
                 api(libs.androidx.paging.common)
                 api(libs.kotlinx.collections)
 
@@ -31,7 +23,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.lists.testing)
@@ -39,7 +30,6 @@ kotlin {
                 implementation(projects.data.user.testing)
                 implementation(projects.i18n.generator)
                 implementation(projects.i18n.testing)
-                implementation(projects.navigation.testing)
             }
         }
     }

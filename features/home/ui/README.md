@@ -24,6 +24,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -42,7 +46,6 @@ graph TB
   end
   subgraph :domain
     direction TB
-    :domain:theme[theme]:::multiplatform
     :domain:user[user]:::multiplatform
   end
   subgraph :features:discover
@@ -54,10 +57,6 @@ graph TB
     :features:home:nav[nav]:::multiplatform
     :features:home:presenter[presenter]:::multiplatform
     :features:home:ui[ui]:::android-library
-  end
-  subgraph :features:library
-    direction TB
-    :features:library:nav[nav]:::multiplatform
   end
   subgraph :features:my-shows
     direction TB
@@ -82,12 +81,13 @@ graph TB
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -96,7 +96,6 @@ graph TB
   :data:user:api --> :core:network-util:api
   :data:user:api --> :data:account-manager:api
   :data:user:api --> :data:database:sqldelight
-  :domain:theme --> :i18n:generator
   :domain:user --> :core:base
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
@@ -107,12 +106,12 @@ graph TB
   :features:home:presenter --> :domain:user
   :features:home:presenter -.-> :features:discover:nav
   :features:home:presenter --> :features:home:nav
-  :features:home:presenter -.-> :features:library:nav
   :features:home:presenter -.-> :features:my-shows:nav
   :features:home:presenter -.-> :features:profile:nav
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
   :features:home:ui -.-> :android-designsystem
+  :features:home:ui --> :core:base
   :features:home:ui -.-> :core:test-tags
   :features:home:ui -.-> :features:discover:nav
   :features:home:ui --> :features:home:presenter
@@ -120,9 +119,8 @@ graph TB
   :features:home:ui -.-> :features:profile:nav
   :features:home:ui -.-> :features:progress:nav
   :features:home:ui -.-> :i18n:generator
-  :features:home:ui -.-> :navigation:api
-  :features:home:ui -.-> :navigation:ui
-  :features:library:nav --> :navigation:api
+  :features:home:ui --> :navigation:api
+  :features:home:ui --> :navigation:ui
   :features:my-shows:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api

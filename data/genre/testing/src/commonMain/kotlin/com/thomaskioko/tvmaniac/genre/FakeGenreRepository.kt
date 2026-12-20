@@ -15,6 +15,7 @@ public class FakeGenreRepository : GenreRepository {
     private var genreWithShowsResult = MutableStateFlow<List<GenreWithShowsEntity>>(emptyList())
     private var genreShowCategoryFlow = MutableStateFlow(GenreShowCategory.POPULAR)
     private var genreSlugsResult: List<String> = emptyList()
+    private val fetchedGenreShowCategories = mutableListOf<GenreShowCategory>()
     private var pagedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
 
     public fun setPagedGenreShows(pagingData: PagingData<ShowEntity>) {
@@ -39,6 +40,12 @@ public class FakeGenreRepository : GenreRepository {
 
     public fun setGenreShowCategory(category: GenreShowCategory) {
         genreShowCategoryFlow.value = category
+    }
+
+    public fun fetchedGenreShowCategories(): List<GenreShowCategory> = fetchedGenreShowCategories.toList()
+
+    public fun clearFetchedGenreShowCategories() {
+        fetchedGenreShowCategories.clear()
     }
 
     override suspend fun saveGenreShowCategory(category: GenreShowCategory) {
@@ -68,6 +75,7 @@ public class FakeGenreRepository : GenreRepository {
     }
 
     override suspend fun fetchGenreShows(slug: String, category: GenreShowCategory, forceRefresh: Boolean) {
+        fetchedGenreShowCategories.add(category)
     }
 
     override fun observeGenresWithShowRows(): Flow<List<GenreWithShowsEntity>> = genreWithShowsResult.asStateFlow()

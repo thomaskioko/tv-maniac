@@ -5,9 +5,7 @@ plugins {
 }
 
 scaffold {
-    addAndroidTarget(
-        enableAndroidResources = true,
-    )
+    addAndroidTarget(true)
 }
 
 kotlin {

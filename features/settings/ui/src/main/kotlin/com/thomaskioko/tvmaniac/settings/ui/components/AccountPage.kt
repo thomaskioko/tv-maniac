@@ -29,8 +29,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
-import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.android.designsystem.R
 import com.thomaskioko.tvmaniac.compose.components.ProviderButton
 import com.thomaskioko.tvmaniac.compose.components.ProviderSignInCard
@@ -53,6 +51,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.ShowLogoutDialog
 import com.thomaskioko.tvmaniac.settings.presenter.SwitchProviderClicked
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroup
 import com.thomaskioko.tvmaniac.settings.ui.accountLoggedOutState
 import com.thomaskioko.tvmaniac.settings.ui.accountLoggingOutState
@@ -132,7 +131,7 @@ private fun ConnectedAccountCard(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall)) {
                     Text(
-                        text = state.activeProvider?.displayName.orEmpty(),
+                        text = state.activeProviderName.orEmpty(),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
@@ -229,7 +228,7 @@ private fun ProviderSignIn(
                 logo = providerLogo(option.provider),
                 onClick = { onAction(AccountLoginClicked(option.provider)) },
                 enabled = !state.isProcessingAuth,
-                modifier = if (option.provider == SyncProviderSource.TRAKT) {
+                modifier = if (option.provider == SettingsSyncProvider.TRAKT) {
                     Modifier.testTag(SettingsTestTags.TRAKT_ACCOUNT_ROW_TEST_TAG)
                 } else {
                     Modifier
@@ -241,7 +240,7 @@ private fun ProviderSignIn(
 
 @Composable
 private fun SwitchProviderRow(
-    provider: SyncProviderSource,
+    provider: SettingsSyncProvider,
     label: String,
     enabled: Boolean,
     isSwitching: Boolean,
@@ -307,9 +306,9 @@ private fun SwitchProviderDialog(
 }
 
 @DrawableRes
-private fun providerLogo(provider: SyncProviderSource): Int = when (provider) {
-    SyncProviderSource.TRAKT -> R.drawable.ic_trakt_mono
-    SyncProviderSource.SIMKL -> R.drawable.ic_simkl_mono
+private fun providerLogo(provider: SettingsSyncProvider): Int = when (provider) {
+    SettingsSyncProvider.TRAKT -> R.drawable.ic_trakt_mono
+    SettingsSyncProvider.SIMKL -> R.drawable.ic_simkl_mono
 }
 
 @Composable

@@ -1,0 +1,96 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel/rules/kmp:defs.bzl", "kmp_framework", "kmp_module")
+load(":tests.bzl", "DEBUG_LINK_OPTS", "FIXTURE_BUNDLE_ID", "RELEASE_LINK_OPTS", "framework_test_suite")
+
+kmp_module(
+    name = "framework",
+    module_name = "tv-maniac.fixtures.framework:framework",
+    srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
+    deps = ["//bazel/rules/tests/fixtures/plain/base"],
+)
+
+kmp_framework(
+    name = "FixtureFramework",
+    module = "framework",
+    static = True,
+    bundle_id = FIXTURE_BUNDLE_ID,
+    link_opts = DEBUG_LINK_OPTS,
+    release_link_opts = RELEASE_LINK_OPTS,
+    exports = ["//bazel/rules/tests/fixtures/plain/base"],
+)
+
+kmp_framework(
+    name = "FixtureDynamicFramework",
+    module = "framework",
+    static = False,
+    bundle_id = "fixture.framework.dynamic",
+    tags = ["manual", "fixture_tag"],
+)
+
+kmp_framework(
+    name = "FixtureMavenFramework",
+    module = "framework",
+    static = True,
+    bundle_id = "fixture.maven",
+    exports = ["dev_icerock_moko_resources"],
+    tags = ["manual"],
+)
+
+build_test(
+    name = "build_test",
+    targets = [
+        ":FixtureFramework_ios_arm64",
+        ":FixtureFramework_ios_simulator_arm64",
+    ],
+)
+
+platform(
+    name = "ios_device_platform",
+    constraint_values = [
+        "@apple_support//constraints:device",
+        "@platforms//cpu:arm64",
+        "@platforms//os:ios",
+    ],
+)
+
+platform(
+    name = "ios_simulator_platform",
+    constraint_values = [
+        "@apple_support//constraints:simulator",
+        "@platforms//cpu:arm64",
+        "@platforms//os:ios",
+    ],
+)
+
+sh_test(
+    name = "header_test",
+    srcs = ["header_test.sh"],
+    args = ["$(rootpaths :FixtureFramework_ios_simulator_arm64)"],
+    data = [":FixtureFramework_ios_simulator_arm64"],
+    env = {
+        "EXPORTED_SWIFT_NAME": "Greeting",
+        "OWN_SWIFT_NAME": "Entry",
+    },
+)
+
+framework_test_suite(name = "analysis_tests")
+
+dynamic_framework_targets = [
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework",
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_arm64",
+    "//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_simulator_arm64",
+]
+
+genquery(
+    name = "tagged_targets",
+    expression = "attr(tags, '[\\[ ]fixture_tag[,\\]]', set(%s))" % " ".join(dynamic_framework_targets),
+    scope = dynamic_framework_targets,
+)
+
+diff_test(
+    name = "tags_test",
+    file1 = ":tagged_targets",
+    file2 = "tagged_targets.golden",
+)

@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
     kind = DestinationKind.OVERLAY,
 )
 @AssistedInject
-public class ShowListPresenter(
+public class ShowListPresenter internal constructor(
     @Assisted private val param: ShowListParam,
     componentContext: ComponentContext,
     observeListsForShowInteractor: ObserveListsForShowInteractor,

@@ -86,7 +86,7 @@ graph TB
   :domain:calendar --> :core:util:api
   :domain:calendar --> :data:calendar:api
   :domain:calendar --> :data:followedshows:api
-  :features:calendar:presenter -.-> :core:base
+  :features:calendar:presenter --> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view
   :features:calendar:presenter --> :data:account-manager:api

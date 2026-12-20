@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import re
 import subprocess
 from datetime import datetime, timezone
@@ -18,16 +19,24 @@ def scheduled_workflows(directory):
     return workflows
 
 
-def latest_main_run(runs):
-    return next((run for run in runs if run["event"] in ("schedule", "workflow_dispatch")), None)
+def latest_main_run(runs, current_run_id=None):
+    return next(
+        (run for run in runs if run["event"] in ("schedule", "workflow_dispatch") and (current_run_id is None or str(run.get("databaseId")) != str(current_run_id))),
+        None,
+    )
 
 
 def last_scheduled_run(file):
-    output = subprocess.run(
-        ["gh", "run", "list", "--workflow", file, "--branch", "main", "--limit", "20", "--json", "conclusion,createdAt,url,event"],
-        check=True, text=True, capture_output=True,
-    ).stdout
-    return latest_main_run(json.loads(output))
+    runs = []
+    for event in ("schedule", "workflow_dispatch"):
+        output = subprocess.run(
+            ["gh", "run", "list", "--workflow", file, "--branch", "main", "--event", event, "--limit", "5",
+             "--json", "databaseId,conclusion,createdAt,url,event"],
+            check=True, text=True, capture_output=True,
+        ).stdout
+        runs += json.loads(output)
+    runs.sort(key=lambda run: run["createdAt"], reverse=True)
+    return latest_main_run(runs, os.environ.get("GITHUB_RUN_ID"))
 
 
 def collect(directory, last_run=last_scheduled_run):

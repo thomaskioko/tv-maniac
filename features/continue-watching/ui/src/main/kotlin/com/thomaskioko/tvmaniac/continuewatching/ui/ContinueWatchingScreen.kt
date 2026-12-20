@@ -31,6 +31,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,9 @@ import com.thomaskioko.tvmaniac.compose.components.metadataWithAccentDots
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingAction
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingMessageShown
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingPresenter
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingShowClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingState
 import com.thomaskioko.tvmaniac.continuewatching.presenter.MarkUpNextEpisodeWatched
@@ -67,11 +71,27 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
-import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
+import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
+
+@TabUi(presenter = ContinueWatchingPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun ContinueWatchingScreen(
+    presenter: ContinueWatchingPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    ContinueWatchingScreen(
+        state = state,
+        onAction = presenter::dispatch,
+        modifier = modifier,
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +133,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.GRID -> {
+                    listStyle == ContinueWatchingListStyle.Grid -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),
@@ -133,7 +153,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.COMPACT -> {
+                    listStyle == ContinueWatchingListStyle.Compact -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),
@@ -153,7 +173,7 @@ public fun ContinueWatchingScreen(
                         }
                     }
 
-                    listStyle == ListStyle.DETAILED -> {
+                    listStyle == ContinueWatchingListStyle.Detailed -> {
                         if (hasNoItems) {
                             EmptyStateView(
                                 modifier = Modifier.testTag(MyShowsTestTags.EMPTY_STATE_TEST_TAG),

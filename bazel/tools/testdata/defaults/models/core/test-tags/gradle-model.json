@@ -1,0 +1,29 @@
+{
+  "path": ":core:test-tags",
+  "dir": "core/test-tags",
+  "name": "test-tags",
+  "module_name": "fixture.core.test-tags",
+  "kotlin_version": "2.5.0",
+  "language_version": "2.5",
+  "progressive": true,
+  "debuggable": true,
+  "opt_ins": [],
+  "free_args": [
+    "-Xexplicit-api=strict",
+    "-opt-in=kotlin.time.ExperimentalTime",
+    "-opt-in=kotlin.uuid.ExperimentalUuidApi",
+    "-Xexpect-actual-classes"
+  ],
+  "compiler_plugins": {},
+  "source_dirs": {
+    "commonMain": [
+      "core/test-tags/src/commonMain/kotlin"
+    ],
+    "nativeMain": [],
+    "appleMain": [],
+    "iosMain": [],
+    "iosSimulatorArm64Main": []
+  },
+  "deps": [],
+  "ksp": {}
+}

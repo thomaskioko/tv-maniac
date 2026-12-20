@@ -61,7 +61,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_Loading")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_Loading")
     }
 
     func test_ProfileScreen_Unauthenticated() {
@@ -95,7 +94,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_Unauthenticated")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_Unauthenticated")
     }
 
     private let sampleLists: [ListCollageItem] = [
@@ -190,7 +188,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_Authenticated")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_Authenticated")
     }
 
     func test_ProfileScreen_Authenticated_StatsHidden() {
@@ -204,7 +201,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_Authenticated_StatsHidden")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_Authenticated_StatsHidden")
     }
 
     func test_ProfileScreen_UserListsWithMore() {
@@ -215,7 +211,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_UserListsWithMore")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_UserListsWithMore")
     }
 
     func test_ProfileScreen_UserListsEmpty() {
@@ -226,7 +221,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_UserListsEmpty")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_UserListsEmpty")
     }
 
     func test_ListCollageCard() {
@@ -258,7 +252,6 @@ class ProfileScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "ProfileScreen_UserListsError")
-        view.assertSnapshot(layout: .defaultDevice, liquidGlass: true, testName: "ProfileScreen_UserListsError")
     }
 
     // MARK: - Progress Section

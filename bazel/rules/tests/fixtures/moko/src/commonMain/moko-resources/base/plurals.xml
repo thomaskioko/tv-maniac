@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <plurals name="item_count">
+        <item quantity="one">One item</item>
+        <item quantity="other">Many items</item>
+    </plurals>
+
+</resources>

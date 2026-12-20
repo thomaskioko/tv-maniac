@@ -1,11 +1,10 @@
 import org.gradle.api.tasks.PathSensitivity
 
 plugins {
-    alias(libs.plugins.app.kmp)
+    alias(libs.plugins.app.domain)
 }
 
 scaffold {
-    useMetro()
     useSerialization()
 }
 
@@ -13,8 +12,6 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.coroutines.core)
-                api(projects.core.base)
                 api(projects.core.files.api)
                 api(projects.core.logger.api)
                 api(projects.core.tasks.api)
@@ -27,9 +24,7 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(libs.bundles.unittest)
                 implementation(libs.kotlinx.serialization.json)
-                implementation(projects.core.files.implementation)
                 implementation(projects.core.files.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.tasks.testing)

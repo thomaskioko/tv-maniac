@@ -24,6 +24,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :core:util
     direction TB
     :core:util:api[api]:::multiplatform
@@ -51,7 +55,6 @@ graph TB
   subgraph :domain
     direction TB
     :domain:calendar[calendar]:::multiplatform
-    :domain:theme[theme]:::multiplatform
   end
   subgraph :features:calendar
     direction TB
@@ -61,6 +64,10 @@ graph TB
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
+  end
+  subgraph :features:home
+    direction TB
+    :features:home:nav[nav]:::multiplatform
   end
   subgraph :features:progress
     direction TB
@@ -74,15 +81,17 @@ graph TB
   subgraph :navigation
     direction TB
     :navigation:api[api]:::multiplatform
+    :navigation:ui[ui]:::android-library
   end
 
   :android-designsystem -.-> :core:test-tags
-  :android-designsystem --> :domain:theme
+  :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:account-manager:api --> :data:database:sqldelight
@@ -93,8 +102,7 @@ graph TB
   :domain:calendar --> :core:util:api
   :domain:calendar --> :data:calendar:api
   :domain:calendar --> :data:followedshows:api
-  :domain:theme --> :i18n:generator
-  :features:calendar:presenter -.-> :core:base
+  :features:calendar:presenter --> :core:base
   :features:calendar:presenter --> :core:logger:api
   :features:calendar:presenter --> :core:view
   :features:calendar:presenter --> :data:account-manager:api
@@ -107,13 +115,20 @@ graph TB
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
   :features:calendar:ui -.-> :android-designsystem
+  :features:calendar:ui --> :core:base
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
+  :features:calendar:ui --> :navigation:api
+  :features:calendar:ui --> :navigation:ui
   :features:episode-sheet:nav --> :navigation:api
+  :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :i18n:api --> :i18n:generator
+  :navigation:ui --> :core:base
+  :navigation:ui --> :navigation:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;
