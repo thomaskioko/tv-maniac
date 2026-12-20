@@ -200,7 +200,6 @@
     <string name="empty_list">Impossible de charger les saisons.</string>
     <string name="msg_empty_category">Impossible de charger les données de catégorie d'émission !</string>
     <string name="msg_search_show_hint">Rechercher des séries…</string>
-    <string name="generic_error_message">Oups ! Quelque chose s'est mal passé !</string>
     <string name="generic_empty_content">Votre réserve semble être vide</string>
     <string name="generic_fetching_data">Veuillez patienter pendant que nous récupérons votre contenu</string>
     <string name="missing_api_key">Il se peut que vous ayez oublié d'ajouter votre clé API TMDB. Une fois que vous
@@ -295,7 +294,6 @@
     <string name="logout">Déconnexion</string>
     <string name="login">Connexion</string>
     <string name="label_auth_continue_with">Continuer avec %s</string>
-    <string name="unexpected_error_retry">Une erreur inattendue s'est produite.</string>
 
     <string name="profile_title">Profil</string>
     <string name="profile_shows_watched">Émissions vues</string>
@@ -481,16 +479,51 @@
     <string name="notification_permission_denied_settings">Ouvrir les paramètres</string>
     <string name="notification_permission_denied_cancel">Annuler</string>
 
-    <string name="error_generic">Une erreur s\'est produite. Veuillez réessayer.</string>
-    <string name="error_unknown">Une erreur inattendue s\'est produite. Veuillez réessayer.</string>
-    <string name="error_network">Erreur réseau. Veuillez vérifier votre connexion.</string>
-    <string name="error_timeout">Délai d\'attente dépassé. Veuillez réessayer.</string>
-    <string name="error_rate_limited">Trop de requêtes. Veuillez réessayer plus tard.</string>
-    <string name="error_auth_failed">Échec de l\'authentification. Veuillez vous reconnecter.</string>
-    <string name="error_not_found">Ressource introuvable.</string>
-    <string name="error_forbidden">Accès interdit.</string>
-    <string name="error_parse">Échec du traitement des données. Veuillez réessayer.</string>
-    <string name="error_server">Erreur serveur. Veuillez réessayer plus tard.</string>
+    <string name="error_generic">Une erreur s\'est produite. Réessayez.</string>
+    <string name="error_network">Connexion impossible. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_timeout">Aucune réponse. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_rate_limited">Trop de requêtes. Réessayez dans une minute.</string>
+    <string name="error_auth_failed">Votre session a expiré. Reconnectez-vous pour continuer la synchronisation.</string>
+    <string name="error_not_found">Cet élément n\'est plus disponible.</string>
+    <string name="error_forbidden">La requête n\'a pas été acceptée. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_parse">L\'application ne peut pas lire la réponse. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_server">Le serveur rencontre des problèmes. Réessayez dans quelques minutes.</string>
+    <string name="error_try_again">Réessayez.</string>
+    <string name="error_offline">Vous êtes hors ligne.</string>
+    <string name="error_timeout_service">Aucune réponse de %s. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_network_service">Impossible de joindre %s. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_server_service">%s rencontre des problèmes. Réessayez dans quelques minutes.</string>
+    <string name="error_not_found_service">%s ne propose plus cet élément.</string>
+    <string name="error_rate_limited_service">Trop de requêtes vers %s. Réessayez dans une minute.</string>
+    <string name="error_auth_failed_service">Votre session %s a expiré. Reconnectez-vous pour continuer la synchronisation.</string>
+    <string name="error_forbidden_service">%s n\'a pas accepté la requête. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_parse_service">L\'application ne peut pas lire la réponse de %s. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_action_load_shows">Impossible de charger les séries.</string>
+    <string name="error_action_load_show_details">Impossible de charger les détails de la série.</string>
+    <string name="error_action_load_season">Impossible de charger la saison.</string>
+    <string name="error_action_load_trailers">Impossible de charger les bandes-annonces.</string>
+    <string name="error_play_trailer">Impossible de lire la bande-annonce. Réessayez.</string>
+    <string name="error_action_load_calendar">Impossible de charger le calendrier.</string>
+    <string name="error_action_load_statistics">Impossible de charger vos statistiques.</string>
+    <string name="error_action_load_profile">Impossible de charger votre profil.</string>
+    <string name="error_action_load_lists">Impossible de charger vos listes.</string>
+    <string name="error_action_search">La recherche a échoué.</string>
+    <string name="error_action_refresh_up_next">Impossible d\'actualiser « À suivre ».</string>
+    <string name="error_action_refresh_continue_watching">Impossible d\'actualiser « Continuer à regarder ».</string>
+    <string name="error_action_create_list">Impossible de créer la liste.</string>
+    <string name="error_action_rename_list">Impossible de renommer la liste.</string>
+    <string name="error_action_delete_list">Impossible de supprimer la liste.</string>
+    <string name="error_action_update_list">Impossible de mettre à jour la liste.</string>
+    <string name="error_action_update_library">Impossible de mettre à jour votre bibliothèque.</string>
+    <string name="error_action_mark_watched">Impossible de marquer comme vu.</string>
+    <string name="error_action_mark_unwatched">Impossible de marquer comme non vu.</string>
+    <string name="error_action_start_rewatch">Impossible de commencer le revisionnage.</string>
+    <string name="error_action_save_rating">Impossible d\'enregistrer votre note.</string>
+    <string name="error_action_remove_rating">Impossible de supprimer votre note.</string>
+    <string name="error_action_sign_out">Impossible de se déconnecter.</string>
+    <string name="error_action_switch_account">Impossible de changer de compte.</string>
+    <string name="error_action_change_notifications">Impossible de modifier les notifications.</string>
+    <string name="error_action_sync">Impossible de synchroniser.</string>
 
     <string name="error_login_failed">Échec de la connexion : %s</string>
     <string name="error_login_cancelled">Connexion annulée.</string>
@@ -504,7 +537,6 @@
     <string name="notification_channel_developer">Tests développeur</string>
     <string name="notification_channel_developer_description">Notifications pour les tests</string>
 
-    <string name="sync_failed_will_retry">Impossible de synchroniser avec le serveur. L\'application réessaiera plus tard.</string>
     <string name="syncing_library">Synchronisation de votre bibliothèque&#8230;</string>
 
     <string name="account_limit_banner_message">Vous avez atteint la limite de votre liste Trakt. Passez à VIP pour continuer à ajouter des séries.</string>
