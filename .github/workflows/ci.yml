@@ -922,7 +922,7 @@ jobs:
                     if-no-files-found: ignore
 
     bazel-ios-framework-compare:
-        needs: [ build-ios, bazel-build-ios ]
+        needs: [ bazel-build-ios, build-ios ]
         if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-build-ios.result == 'success' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
