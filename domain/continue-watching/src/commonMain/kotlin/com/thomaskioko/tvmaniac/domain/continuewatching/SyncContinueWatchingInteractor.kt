@@ -18,15 +18,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlin.concurrent.Volatile
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError as NetworkSyncError
 
 @Inject
@@ -44,10 +43,7 @@ public class SyncContinueWatchingInteractor(
     private val logger: Logger,
 ) : Interactor<SyncContinueWatchingInteractor.Param>() {
 
-    private val syncMutex = Mutex()
-
-    @Volatile
-    private var runningSync: RunningSync? = null
+    private val runningSync = MutableStateFlow<RunningSync?>(null)
 
     override suspend fun doWork(params: Param) {
         val provider = accountManager.getActiveProvider()
@@ -61,29 +57,36 @@ public class SyncContinueWatchingInteractor(
             return
         }
 
-        if (!syncMutex.tryLock()) {
-            val running = runningSync
-            if (running == null || running.provider == provider) {
+        coroutineScope {
+            val sync = async(dispatchers.io, start = CoroutineStart.LAZY) { sync(params) }
+            val owner = RunningSync(provider = provider, job = sync)
+            val replaced = claim(owner)
+            if (replaced?.provider == provider) {
+                sync.cancel()
                 logger.debug(TAG, "Continue Watching sync skipped — another sync is running")
-                return
+                return@coroutineScope
             }
-            logger.debug(TAG, "Continue Watching sync for ${running.provider} cancelled — switched to $provider")
-            running.job.cancel(SyncReplacedException())
-            running.job.join()
-            syncMutex.lock()
-        }
 
-        try {
-            coroutineScope {
-                val sync = async(dispatchers.io) { sync(params) }
-                runningSync = RunningSync(provider = provider, job = sync)
+            try {
+                replaced?.let {
+                    logger.debug(TAG, "Continue Watching sync for ${it.provider} cancelled — switched to $provider")
+                    it.job.cancel(SyncReplacedException())
+                    it.job.join()
+                }
                 sync.await()
+            } catch (stopped: SyncReplacedException) {
+                logger.debug(TAG, "Continue Watching sync for $provider stopped — ${stopped.message}")
+            } finally {
+                runningSync.compareAndSet(owner, null)
             }
-        } catch (replaced: SyncReplacedException) {
-            logger.debug(TAG, "Continue Watching sync for $provider stopped — ${replaced.message}")
-        } finally {
-            runningSync = null
-            syncMutex.unlock()
+        }
+    }
+
+    private fun claim(owner: RunningSync): RunningSync? {
+        while (true) {
+            val current = runningSync.value
+            if (current?.provider == owner.provider) return current
+            if (runningSync.compareAndSet(current, owner)) return current
         }
     }
 
@@ -151,6 +154,7 @@ public class SyncContinueWatchingInteractor(
                             }
                         }
                         val failure = result.exceptionOrNull() ?: return@withPermit
+                        if (failure is CancellationException) throw failure
 
                         logger.warning(
                             TAG,
