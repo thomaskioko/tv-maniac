@@ -262,8 +262,11 @@ jobs:
                     restore-keys: |
                         bazel-disk-ios-
 
-            -   name: 🧱 Build the release framework
-                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+            -   name: 🧱 Build the release frameworks
+                run: |
+                    bazel build --config=ci -c opt \
+                      //ios-framework:TvManiac_ios_arm64 //ios-framework:TvManiac_ios_simulator_arm64 \
+                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
             -   name: 📏 Measure framework size
                 shell: bash
@@ -277,12 +280,8 @@ jobs:
                     name: bazel-ios-framework-size
                     path: bazel-framework-size.txt
 
-            -   name: 📦 Build the other frameworks, device and release
-                run: |
-                    bazel build --config=ci //ios-framework:TvManiac_ios_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
-                    bazel build --config=ci -c opt \
-                      //ios-framework:TvManiac_ios_simulator_arm64 \
-                      //core/test-tags:TvManiacTestTags_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
+            -   name: 📦 Build the debug device frameworks
+                run: bazel build --config=ci //ios-framework:TvManiac_ios_arm64 //core/test-tags:TvManiacTestTags_ios_arm64
 
     report:
         name: "Post Report"
