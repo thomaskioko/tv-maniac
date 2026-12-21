@@ -521,7 +521,6 @@
     <string name="error_action_sync">Synchronisierung fehlgeschlagen.</string>
 
     <string name="error_login_failed">Anmeldung fehlgeschlagen. Versuchen Sie es erneut.</string>
-    <string name="error_login_cancelled">Anmeldung abgebrochen.</string>
     <string name="error_login_no_browser">Zum Anmelden benötigen Sie einen Browser. Installieren Sie einen und versuchen Sie es erneut.</string>
 
     <string name="notification_new_episode">Neue Folge: %1$s - S%2$dE%3$d</string>

@@ -85,7 +85,6 @@ public enum StringKey: String {
     case error_backup_sync_in_progress
     case error_backup_version_too_new
     case error_generic
-    case error_login_cancelled
     case error_login_failed
     case error_login_no_browser
     case error_network

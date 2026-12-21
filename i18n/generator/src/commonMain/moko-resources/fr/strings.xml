@@ -518,7 +518,6 @@
     <string name="error_action_sync">Impossible de synchroniser.</string>
 
     <string name="error_login_failed">Impossible de se connecter. Réessayez.</string>
-    <string name="error_login_cancelled">Connexion annulée.</string>
     <string name="error_login_no_browser">Un navigateur est nécessaire pour se connecter. Installez-en un et réessayez.</string>
 
     <string name="notification_new_episode">Nouvel épisode : %1$s - S%2$dE%3$d</string>

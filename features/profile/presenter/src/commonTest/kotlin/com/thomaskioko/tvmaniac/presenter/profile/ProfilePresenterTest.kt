@@ -346,10 +346,10 @@ internal class ProfilePresenterTest {
         testPresenter.state.test {
             awaitItem() shouldBe ProfileState.DEFAULT_STATE
 
-            accountManager.setAuthErrorValue(AuthError.OAuthCancelled)
+            accountManager.setAuthErrorValue(AuthError.OAuthFailed)
 
             val errorState = awaitItem()
-            errorState.errorMessage?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorLoginCancelled)
+            errorState.errorMessage?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorLoginFailed)
             errorState.showLoading shouldBe false
 
             val messageId = errorState.errorMessage!!.id
@@ -359,6 +359,29 @@ internal class ProfilePresenterTest {
             dismissedState.errorMessage shouldBe null
             dismissedState.showLoading shouldBe false
             dismissedState.authenticated shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show no message and no loading given the user leaves sign-in twice`() = runTest {
+        userRepository.setUserProfile(null)
+        accountManager.setActiveProvider(null)
+
+        val testPresenter = createPresenter()
+
+        testPresenter.state.test {
+            repeat(2) {
+                testPresenter.dispatch(ProfileAction.LoginClicked(ProfileSyncProvider.Trakt))
+                runCurrent()
+                expectMostRecentItem().showLoading shouldBe true
+
+                accountManager.setAuthErrorValue(AuthError.OAuthCancelled)
+                runCurrent()
+
+                val state = expectMostRecentItem()
+                state.errorMessage shouldBe null
+                state.showLoading shouldBe false
+            }
         }
     }
 

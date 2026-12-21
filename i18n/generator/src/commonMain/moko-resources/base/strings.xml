@@ -531,7 +531,6 @@
     <string name="error_action_sync">Couldn\'t sync.</string>
 
     <string name="error_login_failed">Couldn\'t sign in. Try again.</string>
-    <string name="error_login_cancelled">Sign-in cancelled.</string>
     <string name="error_login_no_browser">You need a browser to sign in. Install one and try again.</string>
 
     <string name="notification_new_episode">New episode: %1$s - S%2$dE%3$d</string>
