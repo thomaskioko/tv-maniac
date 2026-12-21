@@ -188,13 +188,22 @@ jobs:
 
     linux-test:
         runs-on: ubuntu-latest
+        env:
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
         steps:
             -   uses: actions/checkout@v7
 
             -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
                 with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: Run Unit Tests
