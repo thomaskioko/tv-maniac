@@ -79,11 +79,17 @@ public data class SeasonDetailsModel(
     val isRefreshing: Boolean
         get() = isSeasonDetailsUpdating || isCheckingPreviousSeasons || isEpisodeUpdating
 
-    val hasContent: Boolean
-        get() = episodeDetailsList.isNotEmpty() || seasonOverview.isNotEmpty()
+    private val hasLoadError: Boolean
+        get() = message?.sourceId == LOAD_SEASON_SOURCE && episodeDetailsList.isEmpty()
 
     val showError: Boolean
-        get() = message != null && !hasContent && !isRefreshing
+        get() = hasLoadError && seasonOverview.isEmpty()
+
+    val showEpisodesError: Boolean
+        get() = hasLoadError && seasonOverview.isNotEmpty()
+
+    val snackbarMessage: UiMessage?
+        get() = message.takeUnless { hasLoadError }
 
     val isDialogVisible: Boolean
         get() = dialogState !is SeasonDialogState.Hidden
@@ -92,6 +98,8 @@ public data class SeasonDetailsModel(
         get() = dialogState is SeasonDialogState.Gallery
 
     public companion object {
+        public const val LOAD_SEASON_SOURCE: String = "season_details_load"
+
         public val Empty: SeasonDetailsModel = SeasonDetailsModel(
             isSeasonDetailsUpdating = false,
             isCheckingPreviousSeasons = false,

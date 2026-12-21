@@ -32,6 +32,7 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
     private val syncedShowIds = mutableListOf<Long>()
     private val latestSeasonRefreshShowIds = mutableListOf<Long>()
     private var fetchError: Throwable? = null
+    private var previousSeasonsError: Throwable? = null
     private val fetchErrorsByShowId = mutableMapOf<Long, Throwable>()
     private var showSeasonSyncExpired: Boolean = false
 
@@ -45,6 +46,10 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
 
     public fun setFetchError(showId: Long, error: Throwable) {
         fetchErrorsByShowId[showId] = error
+    }
+
+    public fun setPreviousSeasonsError(error: Throwable?) {
+        previousSeasonsError = error
     }
 
     public fun getFetchedSeasons(): List<SeasonDetailsParam> = fetchedSeasons.toList()
@@ -96,6 +101,7 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         beforeSeasonNumber: Long,
         forceRefresh: Boolean,
     ) {
+        previousSeasonsError?.let { throw it }
     }
 
     override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = seasonsResult.asStateFlow()

@@ -165,7 +165,10 @@ public class SeasonDetailsPresenter internal constructor(
                     EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.id, source = ScreenSource.SEASON_DETAILS)),
                 )
                 SeasonDetailsBackClicked -> navigator.navigateBack()
-                ReloadSeasonDetails -> observeSeasonDetails()
+                ReloadSeasonDetails -> {
+                    state.value.message?.let { uiMessageManager.clearMessage(it.id) }
+                    observeSeasonDetails()
+                }
                 OnEpisodeHeaderClicked -> updateState { copy(expandEpisodeItems = !expandEpisodeItems) }
                 ShowGallery -> updateState { copy(dialogState = SeasonDialogState.Gallery) }
                 is MarkSeasonAsWatched -> handleMarkSeasonAsWatched(action.hasUnwatchedInPreviousSeasons)
@@ -405,6 +408,7 @@ public class SeasonDetailsPresenter internal constructor(
                     counter = seasonDetailsLoadingState,
                     logger = logger,
                     uiMessageManager = uiMessageManager,
+                    sourceId = SeasonDetailsModel.LOAD_SEASON_SOURCE,
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadSeason,
                 )
@@ -422,9 +426,6 @@ public class SeasonDetailsPresenter internal constructor(
             ).collectStatus(
                 counter = checkingPreviousSeasonsLoadingState,
                 logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.LoadSeason,
             )
         }
     }
