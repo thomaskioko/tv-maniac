@@ -116,11 +116,11 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
     }
 
     @Test
-    fun `should say the reply could not be read given a decoding error`() {
+    fun `should name the service without technical words given a decoding error`() {
         val error = ApiSerializationException(message = "Missing field", service = ApiService.Tmdb)
 
         underTest.mapError(error, ErrorAction.LoadShowDetails) shouldBe
-            "Couldn't load show details. The app can't read the reply from TMDB. Update the app or try again later."
+            "Couldn't load show details. Something went wrong with TMDB. Try again later or update the app."
     }
 
     @Test

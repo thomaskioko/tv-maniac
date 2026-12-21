@@ -486,7 +486,7 @@
     <string name="error_auth_failed">Votre session a expiré. Reconnectez-vous pour continuer la synchronisation.</string>
     <string name="error_not_found">Cet élément n\'est plus disponible.</string>
     <string name="error_forbidden">La requête n\'a pas été acceptée. Mettez à jour l\'application ou réessayez plus tard.</string>
-    <string name="error_parse">L\'application ne peut pas lire la réponse. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_parse">Une erreur s\'est produite. Réessayez plus tard ou mettez à jour l\'application.</string>
     <string name="error_server">Le serveur rencontre des problèmes. Réessayez dans quelques minutes.</string>
     <string name="error_try_again">Réessayez.</string>
     <string name="error_offline">Vous êtes hors ligne.</string>
@@ -497,7 +497,7 @@
     <string name="error_rate_limited_service">Trop de requêtes vers %s. Réessayez dans une minute.</string>
     <string name="error_auth_failed_service">Votre session %s a expiré. Reconnectez-vous pour continuer la synchronisation.</string>
     <string name="error_forbidden_service">%s n\'a pas accepté la requête. Mettez à jour l\'application ou réessayez plus tard.</string>
-    <string name="error_parse_service">L\'application ne peut pas lire la réponse de %s. Mettez à jour l\'application ou réessayez plus tard.</string>
+    <string name="error_parse_service">Une erreur s\'est produite avec %s. Réessayez plus tard ou mettez à jour l\'application.</string>
     <string name="error_action_load_shows">Impossible de charger les séries.</string>
     <string name="error_action_load_show_details">Impossible de charger les détails de la série.</string>
     <string name="error_action_load_season">Impossible de charger la saison.</string>

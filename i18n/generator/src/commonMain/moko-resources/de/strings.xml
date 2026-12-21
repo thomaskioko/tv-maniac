@@ -489,7 +489,7 @@
     <string name="error_auth_failed">Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
     <string name="error_not_found">Dieser Eintrag ist nicht mehr verfügbar.</string>
     <string name="error_forbidden">Die Anfrage wurde nicht angenommen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
-    <string name="error_parse">Die App kann die Antwort nicht lesen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_parse">Etwas ist schiefgelaufen. Versuchen Sie es später erneut oder aktualisieren Sie die App.</string>
     <string name="error_server">Der Server hat Probleme. Versuchen Sie es in ein paar Minuten erneut.</string>
     <string name="error_try_again">Versuchen Sie es erneut.</string>
     <string name="error_offline">Sie sind offline.</string>
@@ -500,7 +500,7 @@
     <string name="error_rate_limited_service">Zu viele Anfragen an %s. Versuchen Sie es in einer Minute erneut.</string>
     <string name="error_auth_failed_service">Ihre Anmeldung bei %s ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
     <string name="error_forbidden_service">%s hat die Anfrage nicht angenommen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
-    <string name="error_parse_service">Die App kann die Antwort von %s nicht lesen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_parse_service">Bei %s ist etwas schiefgelaufen. Versuchen Sie es später erneut oder aktualisieren Sie die App.</string>
     <string name="error_action_load_shows">Serien konnten nicht geladen werden.</string>
     <string name="error_action_load_show_details">Seriendetails konnten nicht geladen werden.</string>
     <string name="error_action_load_season">Die Staffel konnte nicht geladen werden.</string>

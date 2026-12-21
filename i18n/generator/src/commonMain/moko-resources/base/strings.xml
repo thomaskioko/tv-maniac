@@ -497,7 +497,7 @@
     <string name="error_auth_failed">Your sign-in has expired. Sign in again to keep syncing.</string>
     <string name="error_not_found">This item is no longer available.</string>
     <string name="error_forbidden">The request was not accepted. Update the app or try again later.</string>
-    <string name="error_parse">The app can\'t read the reply. Update the app or try again later.</string>
+    <string name="error_parse">Something went wrong. Try again later or update the app.</string>
     <string name="error_server">The server is having problems. Try again in a few minutes.</string>
     <string name="error_try_again">Try again.</string>
     <string name="error_offline">You\'re offline.</string>
@@ -508,7 +508,7 @@
     <string name="error_rate_limited_service">Too many requests to %s. Try again in a minute.</string>
     <string name="error_auth_failed_service">Your %s sign-in has expired. Sign in again to keep syncing.</string>
     <string name="error_forbidden_service">%s didn\'t accept the request. Update the app or try again later.</string>
-    <string name="error_parse_service">The app can\'t read the reply from %s. Update the app or try again later.</string>
+    <string name="error_parse_service">Something went wrong with %s. Try again later or update the app.</string>
     <string name="error_action_load_shows">Couldn\'t load shows.</string>
     <string name="error_action_load_show_details">Couldn\'t load show details.</string>
     <string name="error_action_load_season">Couldn\'t load the season.</string>
