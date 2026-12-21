@@ -170,4 +170,16 @@ internal class ConnectAndSwitchProviderInteractorTest {
         currentTime shouldBe 2.minutes.inWholeMilliseconds
         logoutHandler.accountAndTrackingDataCleared shouldBe false
     }
+
+    @Test
+    fun `should keep the error of the other provider given the switch times out`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        authManager.setOnLaunchWebView { accountManager.setAuthErrorValue(SyncProviderSource.TRAKT, AuthError.TokenExpired) }
+
+        shouldThrow<AccountSwitchFailedException> {
+            buildInteractor(backgroundScope).executeSync(ConnectAndSwitchProviderInteractor.Params(target))
+        }
+
+        accountManager.authError(SyncProviderSource.TRAKT).first() shouldBe AuthError.TokenExpired
+    }
 }
