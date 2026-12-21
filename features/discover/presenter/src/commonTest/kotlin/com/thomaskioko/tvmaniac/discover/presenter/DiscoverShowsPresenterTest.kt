@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.featuredshows.api.FeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.featuredshows.api.interactor.FeaturedShowsInteractor
 import com.thomaskioko.tvmaniac.data.featuredshows.testing.FakeFeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsInteractor
@@ -18,6 +19,7 @@ import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepo
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsInteractor
 import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
+import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsInteractor
 import com.thomaskioko.tvmaniac.discover.presenter.catalog.DiscoverCatalogPresenter
@@ -51,6 +53,7 @@ import com.thomaskioko.tvmaniac.upnext.testing.FakeUpNextRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -269,6 +272,160 @@ class DiscoverShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should show no message given featured and catalog fail with the same text and the message is shown`() = runTest {
+        setCatalogData(showList())
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        trendingShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            val message = expectMostRecentItem().message
+            message?.message shouldBe "Couldn't load shows."
+
+            presenter.dispatch(MessageShown(message!!.id))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should show the error and retry given the only stored shows are in hidden sections and the load fails`() = runTest {
+        trendingShowsRepository.setTrendingShows(showList())
+        datastoreRepository.saveHiddenDiscoverSections(setOf(DiscoverSection.TRENDING_TODAY))
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showError shouldBe true
+            state.loadError shouldBe "Couldn't load shows."
+            state.isEmpty shouldBe false
+            state.message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should show nothing to show given the only stored shows are in hidden sections`() = runTest {
+        trendingShowsRepository.setTrendingShows(showList())
+        datastoreRepository.saveHiddenDiscoverSections(setOf(DiscoverSection.TRENDING_TODAY))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.isEmpty shouldBe true
+            state.showError shouldBe false
+            state.isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show nothing to show given the only start watching shows are in a hidden section`() = runTest {
+        startWatchingRepository.setStartWatchingShows(
+            listOf(
+                StartWatchingShow(
+                    showId = 1L,
+                    tmdbId = 11L,
+                    title = "Breaking Bad",
+                    posterPath = "/1.jpg",
+                    year = "2008",
+                    inLibrary = true,
+                ),
+            ),
+        )
+        datastoreRepository.saveHiddenDiscoverSections(setOf(DiscoverSection.START_WATCHING))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().isEmpty shouldBe true
+        }
+    }
+
+    @Test
+    fun `should show no message given an earlier load fails after a later load succeeded`() = runTest {
+        setCatalogData(showList())
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            featuredFetcher = featuredShowsRepository.failingFirstFetchAfter(gate, IllegalStateException("Earlier error.")),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            presenter.dispatch(RefreshData)
+            testScheduler.runCurrent()
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should show no load error given an earlier load fails after a later load succeeded`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            featuredFetcher = featuredShowsRepository.failingFirstFetchAfter(gate, IllegalStateException("Earlier error.")),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            presenter.dispatch(RefreshData)
+            testScheduler.runCurrent()
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            expectMostRecentItem().loadError shouldBe null
+        }
+    }
+
+    @Test
+    fun `should show the error of the later load given an earlier load fails after it`() = runTest {
+        setCatalogData(showList())
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            featuredFetcher = featuredShowsRepository.failingFirstFetchAfter(
+                gate = gate,
+                error = IllegalStateException("Earlier error."),
+                laterError = IllegalStateException("Later error."),
+            ),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            presenter.dispatch(RefreshData)
+            testScheduler.runCurrent()
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            expectMostRecentItem().message?.message shouldBe "Later error."
+        }
+    }
+
+    private fun FeaturedShowsRepository.failingFirstFetchAfter(
+        gate: CompletableDeferred<Unit>,
+        error: Throwable,
+        laterError: Throwable? = null,
+    ): FeaturedShowsRepository {
+        var calls = 0
+        return object : FeaturedShowsRepository by this {
+            override suspend fun fetchFeaturedShows(forceRefresh: Boolean, page: Long) {
+                if (calls++ == 0) {
+                    gate.await()
+                    throw error
+                }
+                laterError?.let { throw it }
+            }
+        }
+    }
+
     private suspend fun setCatalogData(list: List<ShowEntity>) {
         genreRepository.setGenreResult(emptyList())
         featuredShowsRepository.setFeaturedShows(list)
@@ -285,23 +442,27 @@ class DiscoverShowsPresenterTest {
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
+        featuredFetcher: FeaturedShowsRepository = featuredShowsRepository,
     ): DiscoverShowsPresenter = DiscoverShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
-        featuredGraphFactory = featuredFactory(navigator),
+        featuredGraphFactory = featuredFactory(navigator, featuredFetcher),
         catalogGraphFactory = catalogFactory(navigator),
         upNextGraphFactory = upNextFactory(navigator),
         startWatchingGraphFactory = startWatchingFactory(navigator),
         navigator = navigator,
     ).also { lifecycle.resume() }
 
-    private fun featuredFactory(navigator: Navigator) = object : DiscoverFeaturedChildGraph.Factory {
+    private fun featuredFactory(
+        navigator: Navigator,
+        featuredFetcher: FeaturedShowsRepository,
+    ) = object : DiscoverFeaturedChildGraph.Factory {
         override fun createDiscoverFeaturedGraph(componentContext: ComponentContext): DiscoverFeaturedChildGraph =
             object : DiscoverFeaturedChildGraph {
                 override val discoverFeaturedPresenter = DiscoverFeaturedPresenter(
                     componentContext = componentContext,
                     navigator = navigator,
                     observeFeaturedShowsInteractor = ObserveFeaturedShowsInteractor(featuredShowsRepository),
-                    featuredShowsInteractor = FeaturedShowsInteractor(featuredShowsRepository, dispatchers),
+                    featuredShowsInteractor = FeaturedShowsInteractor(featuredFetcher, dispatchers),
                     accountManager = accountManager,
                     errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
                     logger = FakeLogger(),

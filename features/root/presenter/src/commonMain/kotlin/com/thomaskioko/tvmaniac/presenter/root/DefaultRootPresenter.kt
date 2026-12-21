@@ -163,7 +163,7 @@ public class DefaultRootPresenter internal constructor(
                 when (error) {
                     is SyncStateError.AccountLimitExceeded -> uiState.update { it.copy(accountLimitErrorOccurred = true) }
                     is SyncStateError.FollowRejected -> accountManager.getActiveProvider()?.let { provider ->
-                        syncErrorMessages.emitMessageIfAbsent(
+                        syncErrorMessages.emitMessage(
                             UiMessage(
                                 message = localizer.getPlural(
                                     key = PluralsResourceKey.SyncFollowRejected,
@@ -175,7 +175,7 @@ public class DefaultRootPresenter internal constructor(
                         )
                     }
                     is SyncStateError.ListShowRejected -> accountManager.getActiveProvider()?.let { provider ->
-                        syncErrorMessages.emitMessageIfAbsent(
+                        syncErrorMessages.emitMessage(
                             UiMessage(
                                 message = localizer.getPlural(
                                     key = PluralsResourceKey.SyncListShowRejected,
@@ -197,7 +197,7 @@ public class DefaultRootPresenter internal constructor(
 
     private fun showSyncError(cause: Throwable, action: ErrorAction) {
         if (cause.toSyncError() is SyncError.Retryable) return
-        syncErrorMessages.emitMessageIfAbsent(UiMessage(message = errorToStringMapper.mapError(cause, action)))
+        syncErrorMessages.emitMessage(UiMessage(message = errorToStringMapper.mapError(cause, action)))
     }
 
     private suspend fun refreshUserProfile() {

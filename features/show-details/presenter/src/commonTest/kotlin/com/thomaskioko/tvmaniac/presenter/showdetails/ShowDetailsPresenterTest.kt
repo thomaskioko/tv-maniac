@@ -173,6 +173,45 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should show no message given two children fail with the same text and the message is shown`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val withMessage = expectMostRecentItem()
+            withMessage.message?.message shouldBe "boom"
+
+            presenter.dispatch(ShowDetailsMessageShown(withMessage.message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the message of another child given two equal messages were shown before`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ShowDetailsMessageShown(expectMostRecentItem().message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            watchProvidersRepository.setFetchError(null)
+            similarShowsRepository.setFetchError(null)
+            showDetailsRepository.setFetchError(IllegalStateException("other"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message?.message shouldBe "other"
+        }
+    }
+
+    @Test
     fun `should re-trigger child fetches given reload dispatched`() = runTest {
         val presenter = buildPresenter()
         testDispatcher.scheduler.advanceUntilIdle()

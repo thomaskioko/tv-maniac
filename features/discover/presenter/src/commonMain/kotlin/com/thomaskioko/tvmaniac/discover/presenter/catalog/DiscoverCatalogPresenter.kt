@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsInteractor
@@ -35,11 +36,13 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -70,7 +73,7 @@ public class DiscoverCatalogPresenter internal constructor(
     private val popularLoadingState = ObservableLoadingCounter()
     private val topRatedLoadingState = ObservableLoadingCounter()
     private val genreLoadingState = ObservableLoadingCounter()
-    private val uiMessageManager = UiMessageManager()
+    private val latestLoadMessages = MutableStateFlow(UiMessageManager())
 
     init {
         observeTrendingShowsInteractor(Unit)
@@ -90,7 +93,7 @@ public class DiscoverCatalogPresenter internal constructor(
         observeUpcomingShowsInteractor.flow,
         observePopularShowsInteractor.flow,
         observeTopRatedShowsInteractor.flow,
-        uiMessageManager.message,
+        latestLoadMessages.flatMapLatest { it.message },
         datastoreRepository.observeHiddenDiscoverSections(),
     ) { trendingUpdating, upcomingUpdating, popularUpdating, topRatedUpdating,
         trending, upcoming, popular, topRated, message, hiddenSections,
@@ -134,10 +137,8 @@ public class DiscoverCatalogPresenter internal constructor(
         fetchShows(forceRefresh = true)
     }
 
-    public fun clearMessage(id: Long) {
-        coroutineScope.launch {
-            uiMessageManager.clearMessage(id)
-        }
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        latestLoadMessages.value.clearMessagesLike(id, shown)
     }
 
     private fun observeAuthState() {
@@ -151,13 +152,14 @@ public class DiscoverCatalogPresenter internal constructor(
     }
 
     private fun fetchShows(forceRefresh: Boolean = false) {
-        uiMessageManager.clearMessages()
+        val loadMessages = UiMessageManager()
+        latestLoadMessages.value = loadMessages
         coroutineScope.launch {
             genreShowsInteractor(forceRefresh)
                 .collectStatus(
                     counter = genreLoadingState,
                     logger = logger,
-                    uiMessageManager = uiMessageManager,
+                    uiMessageManager = loadMessages,
                     sourceId = "Genres",
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShows,
@@ -168,7 +170,7 @@ public class DiscoverCatalogPresenter internal constructor(
                 .collectStatus(
                     counter = trendingLoadingState,
                     logger = logger,
-                    uiMessageManager = uiMessageManager,
+                    uiMessageManager = loadMessages,
                     sourceId = "Trending Shows",
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShows,
@@ -179,7 +181,7 @@ public class DiscoverCatalogPresenter internal constructor(
                 .collectStatus(
                     counter = upcomingLoadingState,
                     logger = logger,
-                    uiMessageManager = uiMessageManager,
+                    uiMessageManager = loadMessages,
                     sourceId = "Upcoming Shows",
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShows,
@@ -190,7 +192,7 @@ public class DiscoverCatalogPresenter internal constructor(
                 .collectStatus(
                     counter = popularLoadingState,
                     logger = logger,
-                    uiMessageManager = uiMessageManager,
+                    uiMessageManager = loadMessages,
                     sourceId = "Popular Shows",
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShows,
@@ -201,7 +203,7 @@ public class DiscoverCatalogPresenter internal constructor(
                 .collectStatus(
                     counter = topRatedLoadingState,
                     logger = logger,
-                    uiMessageManager = uiMessageManager,
+                    uiMessageManager = loadMessages,
                     sourceId = "Top Rated Shows",
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShows,

@@ -112,12 +112,13 @@ public class ShowDetailsPresenter internal constructor(
                 similarPresenter.refresh()
             }
             is ShowDetailsMessageShown -> {
-                headerPresenter.clearMessage(action.id)
-                castPresenter.clearMessage(action.id)
-                providersPresenter.clearMessage(action.id)
-                trailersPresenter.clearMessage(action.id)
-                similarPresenter.clearMessage(action.id)
-                seasonsEpisodesPresenter.clearMessage(action.id)
+                val shown = state.value.message?.takeIf { it.id == action.id }
+                headerPresenter.clearMessage(action.id, shown)
+                castPresenter.clearMessage(action.id, shown)
+                providersPresenter.clearMessage(action.id, shown)
+                trailersPresenter.clearMessage(action.id, shown)
+                similarPresenter.clearMessage(action.id, shown)
+                seasonsEpisodesPresenter.clearMessage(action.id, shown)
             }
         }
     }

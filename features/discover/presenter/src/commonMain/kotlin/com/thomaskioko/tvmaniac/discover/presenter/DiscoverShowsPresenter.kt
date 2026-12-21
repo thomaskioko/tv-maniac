@@ -62,7 +62,8 @@ public class DiscoverShowsPresenter internal constructor(
         startWatchingPresenter.state,
     ) { featured, catalog, upNext, startWatching ->
         val isRefreshing = featured.isRefreshing || catalog.isRefreshing
-        val hasLocalShows = upNext.nextEpisodes.isNotEmpty() || startWatching.startWatchingShows.isNotEmpty()
+        val hasLocalShows = upNext.nextEpisodes.isNotEmpty() ||
+            (startWatching.startWatchingVisible && startWatching.startWatchingShows.isNotEmpty())
         val isEmpty = featured.isEmpty && catalog.isEmpty && !hasLocalShows
         val message = featured.message ?: catalog.message
         DiscoverViewState(
@@ -88,8 +89,9 @@ public class DiscoverShowsPresenter internal constructor(
                 catalogPresenter.refresh()
             }
             is MessageShown -> {
-                featuredPresenter.clearMessage(action.id)
-                catalogPresenter.clearMessage(action.id)
+                val shown = state.value.message?.takeIf { it.id == action.id }
+                featuredPresenter.clearMessage(action.id, shown)
+                catalogPresenter.clearMessage(action.id, shown)
             }
         }
     }

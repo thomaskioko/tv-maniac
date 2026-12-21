@@ -19,6 +19,8 @@ public data class UiMessage(
     val type: UiMessageType = UiMessageType.Error,
 )
 
+private fun UiMessage.isEqualTo(other: UiMessage): Boolean = message == other.message && type == other.type
+
 internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Try again."
 
 private val uiMessageIds = atomic(0L)
@@ -31,17 +33,15 @@ public class UiMessageManager {
     public val message: Flow<UiMessage?> = _messages.map { it.firstOrNull() }.distinctUntilChanged()
 
     public fun emitMessage(message: UiMessage) {
-        _messages.update { it + message }
-    }
-
-    public fun emitMessageIfAbsent(message: UiMessage) {
         _messages.update { queued ->
-            if (queued.any { it.message == message.message }) queued else queued + message
+            if (queued.any { it.isEqualTo(message) }) queued else queued + message
         }
     }
 
-    public fun clearMessages() {
-        _messages.value = emptyList()
+    public fun clearMessagesLike(id: Long, shown: UiMessage?) {
+        _messages.update { queued ->
+            queued.filterNot { it.id == id || (shown != null && it.isEqualTo(shown)) }
+        }
     }
 
     public suspend fun clearMessage(id: Long) {
