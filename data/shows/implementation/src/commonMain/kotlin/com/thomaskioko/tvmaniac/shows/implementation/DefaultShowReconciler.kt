@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
@@ -36,7 +37,7 @@ public class DefaultShowReconciler(
             imdbId != null -> when (val lookup = resolveViaImdb(imdbId)) {
                 is ImdbLookup.Found -> lookup.tmdbId
                 ImdbLookup.NoMatch -> return ShowResolveOutcome.Skipped to result.copy(tmdbMissing = result.tmdbMissing + 1)
-                ImdbLookup.Failed -> return ShowResolveOutcome.Failed to result.copy(tmdbMissing = result.tmdbMissing + 1)
+                is ImdbLookup.Failed -> return ShowResolveOutcome.Failed(lookup.cause) to result.copy(tmdbMissing = result.tmdbMissing + 1)
             }
             else -> return ShowResolveOutcome.Skipped to result.copy(tmdbMissing = result.tmdbMissing + 1)
         }
@@ -49,7 +50,7 @@ public class DefaultShowReconciler(
         )
 
         database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(resolvedTmdbId)).executeAsOneOrNull()
-            ?: return ShowResolveOutcome.Failed to result.copy(tmdbMissing = result.tmdbMissing + 1)
+            ?: return ShowResolveOutcome.Failed() to result.copy(tmdbMissing = result.tmdbMissing + 1)
 
         return ShowResolveOutcome.Resolved(resolvedTmdbId) to result.copy(matched = result.matched + 1)
     }
@@ -67,7 +68,7 @@ public class DefaultShowReconciler(
             }
             else -> {
                 logger.debug(TAG, "TMDB find failed for imdb_id=$imdbId")
-                ImdbLookup.Failed
+                ImdbLookup.Failed((response as? ApiResponse.Error<*>)?.toException())
             }
         }
 
@@ -109,7 +110,7 @@ public class DefaultShowReconciler(
     private sealed interface ImdbLookup {
         data class Found(val tmdbId: Long) : ImdbLookup
         data object NoMatch : ImdbLookup
-        data object Failed : ImdbLookup
+        data class Failed(val cause: Throwable?) : ImdbLookup
     }
 
     private companion object {

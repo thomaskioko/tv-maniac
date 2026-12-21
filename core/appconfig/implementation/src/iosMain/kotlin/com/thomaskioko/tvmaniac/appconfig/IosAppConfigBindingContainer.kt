@@ -15,12 +15,14 @@ public object IosAppConfigBindingContainer {
         val bundle = NSBundle.mainBundle
         val versionName = bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
         val versionCode = bundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
+        val buildType = bundle.objectForInfoDictionaryKey("BuildType") as? String
 
         return AppMetadata(
             versionName = versionName ?: "Unknown",
             versionCode = versionCode?.toIntOrNull() ?: 0,
             packageName = bundle.bundleIdentifier ?: "Unknown",
             platform = Platform.IOS,
+            buildType = buildType ?: "release",
         )
     }
 }

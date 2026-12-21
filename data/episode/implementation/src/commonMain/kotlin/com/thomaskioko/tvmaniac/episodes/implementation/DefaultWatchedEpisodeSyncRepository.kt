@@ -272,7 +272,8 @@ public class DefaultWatchedEpisodeSyncRepository(
         val tmdbId = when (outcome) {
             is ShowResolveOutcome.Resolved -> outcome.tmdbId
             is ShowResolveOutcome.Skipped -> return
-            is ShowResolveOutcome.Failed -> error("Could not resolve show ${batch.title ?: batch.tmdbId} on TMDB")
+            is ShowResolveOutcome.Failed ->
+                throw IllegalStateException("Could not resolve show ${batch.title ?: batch.tmdbId} on TMDB", outcome.cause)
         }
 
         if (batch.runtime != null || batch.year != null) {

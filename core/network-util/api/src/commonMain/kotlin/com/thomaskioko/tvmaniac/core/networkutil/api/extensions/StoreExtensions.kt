@@ -45,7 +45,7 @@ public inline fun <Key : Any, reified Output : Any> apiFetcher(
     when (val response = apiCall(key)) {
         is ApiResponse.Success -> FetcherResult.Data(response.body)
         is ApiResponse.Unauthenticated -> FetcherResult.Error.Exception(
-            AuthenticationException("Not authenticated"),
+            AuthenticationException("Not authenticated", isReported = true),
         )
         is ApiResponse.Error -> FetcherResult.Error.Exception(SyncException(response.toSyncError()))
     }

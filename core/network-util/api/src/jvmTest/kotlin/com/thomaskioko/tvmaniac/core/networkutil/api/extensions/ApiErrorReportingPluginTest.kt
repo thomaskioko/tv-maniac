@@ -1,11 +1,17 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
+import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
+import com.thomaskioko.tvmaniac.core.logger.ReportedFailure
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiClientErrorException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiFailure
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiFailureKind
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiSerializationException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiServerErrorException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiUnknownFailureException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
@@ -26,6 +32,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpResponseValidator
@@ -33,6 +40,7 @@ import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
+import io.ktor.client.statement.HttpResponsePipeline
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -58,7 +66,7 @@ class ApiErrorReportingPluginTest {
         install(ContentNegotiation) { json() }
 
         install(ApiErrorReportingPlugin) {
-            provider = "trakt"
+            service = ApiService.Trakt
             onFailure = { failure, throwable -> reported.add(failure to throwable) }
         }
 
@@ -104,12 +112,12 @@ class ApiErrorReportingPluginTest {
 
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
-        failure.provider shouldBe "trakt"
+        failure.service shouldBe ApiService.Trakt
         failure.method shouldBe "GET"
         failure.endpointTemplate shouldBe "test"
         failure.status shouldBe 400
         failure.kind shouldBe ApiFailureKind.Unexpected
-        throwable.shouldBeInstanceOf<ApiHttpException>()
+        throwable.shouldBeInstanceOf<ApiClientErrorException>()
         throwable.code shouldBe 400
     }
 
@@ -126,7 +134,7 @@ class ApiErrorReportingPluginTest {
             install(ContentNegotiation) { json() }
 
             install(ApiErrorReportingPlugin) {
-                provider = "trakt"
+                service = ApiService.Trakt
                 onFailure = { failure, throwable -> reported.add(failure to throwable) }
             }
 
@@ -225,8 +233,58 @@ class ApiErrorReportingPluginTest {
         result.shouldBeInstanceOf<ApiResponse.Error.SerializationError>()
         reported.size shouldBe 1
         val (failure, _) = reported.first()
-        failure.status shouldBe null
+        failure.status shouldBe 200
         failure.kind shouldBe ApiFailureKind.Unexpected
+    }
+
+    @Test
+    fun `should report an unreadable body given a web page in place of JSON`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "<html></html>",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+
+        createClient(engine).requestTestPath()
+
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Unexpected
+        throwable.shouldBeInstanceOf<ApiSerializationException>()
+        throwable.message shouldBe "Trakt GET test 200 NoTransformationFoundException"
+    }
+
+    @Test
+    fun `should report an unreadable body given null in place of an object`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "null",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        createClient(engine).safeRequest<List<String>> { url { path("test") } }
+
+        reported.size shouldBe 1
+        reported.first().second.shouldBeInstanceOf<ApiSerializationException>()
+    }
+
+    @Test
+    fun `should report nothing given null for an optional body`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "null",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        createClient(engine).request { url { path("test") } }.body<List<String>?>()
+
+        reported.shouldBeEmpty()
     }
 
     @Test
@@ -256,6 +314,26 @@ class ApiErrorReportingPluginTest {
         result.shouldBeInstanceOf<ApiResponse.Error.OfflineError>()
         reported.size shouldBe 1
         reported.first().first.kind shouldBe ApiFailureKind.Expected
+    }
+
+    @Test
+    fun `should report one expected failure given the offline check stops the request`() = runTest {
+        val engine = MockEngine { _ -> respond("{}") }
+        val client = createClient(engine).config {
+            install(InternetConnectionPlugin) {
+                internetConnectionChecker = FakeInternetConnectionChecker(connected = false)
+            }
+            install(DefaultRequest) { url("https://api.trakt.tv/") }
+        }
+
+        val result = client.requestTestPath()
+
+        result.shouldBeInstanceOf<ApiResponse.Error.OfflineError>()
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Expected
+        failure.endpointTemplate shouldBe "test"
+        throwable shouldBe NoInternetException
     }
 
     @Test
@@ -296,7 +374,7 @@ class ApiErrorReportingPluginTest {
         val client = HttpClient(engine) {
             install(ContentNegotiation) { json() }
             install(ApiErrorReportingPlugin) {
-                provider = "trakt"
+                service = ApiService.Trakt
                 onFailure = { failure, throwable -> reported.add(failure to throwable) }
             }
         }
@@ -343,7 +421,7 @@ class ApiErrorReportingPluginTest {
         val (failure, throwable) = reported.first()
         failure.endpointTemplate shouldBe "users/{user}/lists"
         throwable.shouldBeInstanceOf<ApiHttpException>()
-        throwable.message shouldBe "HTTP 500 GET users/{user}/lists"
+        throwable.message shouldBe "Trakt GET users/{user}/lists 500"
         throwable.message.shouldContain("users/{user}/lists")
         throwable.message.shouldNotContain("jane-doe")
         throwable.message.shouldNotContain("api.trakt.tv")
@@ -374,7 +452,7 @@ class ApiErrorReportingPluginTest {
         failure.kind shouldBe ApiFailureKind.Expected
         throwable.shouldBeInstanceOf<ApiNetworkException>()
         throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Timeout
-        throwable.message shouldBe "HttpRequestTimeoutException GET users/{user}/lists"
+        throwable.message shouldBe "Trakt GET users/{user}/lists HttpRequestTimeoutException"
         throwable.shouldCarryNoAccountDetails()
     }
 
@@ -392,7 +470,7 @@ class ApiErrorReportingPluginTest {
         failure.kind shouldBe ApiFailureKind.Expected
         throwable.shouldBeInstanceOf<ApiNetworkException>()
         throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
-        throwable.message shouldBe "ConnectException GET users/{user}/lists"
+        throwable.message shouldBe "Trakt GET users/{user}/lists ConnectException"
         throwable.shouldCarryNoAccountDetails()
     }
 
@@ -455,8 +533,33 @@ class ApiErrorReportingPluginTest {
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
         failure.kind shouldBe ApiFailureKind.Unexpected
-        throwable.shouldBeInstanceOf<ApiNetworkException>()
-        throwable.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Unknown
+        throwable.shouldBeInstanceOf<ApiUnknownFailureException>()
+        throwable.message shouldBe "Trakt GET test IllegalStateException"
+    }
+
+    @Test
+    fun `should report an unknown failure given the response body cannot be received`() = runTest {
+        val engine = MockEngine { _ -> respond(content = "{}", status = HttpStatusCode.OK) }
+        val client = createClient(engine)
+        client.responsePipeline.intercept(HttpResponsePipeline.Transform) { throw IllegalStateException("broken") }
+
+        client.requestTestPath()
+
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Unexpected
+        throwable.shouldBeInstanceOf<ApiUnknownFailureException>()
+    }
+
+    @Test
+    fun `should mark no report of the client as already reported given a failed status`() = runTest {
+        val engine = MockEngine { _ -> respondError(status = HttpStatusCode.InternalServerError) }
+
+        createClient(engine).requestTestPath()
+
+        val throwable = reported.first().second
+        throwable.shouldBeInstanceOf<ReportedFailure>()
+        throwable.isReported shouldBe false
     }
 
     @Test
@@ -476,8 +579,8 @@ class ApiErrorReportingPluginTest {
         val (failure, throwable) = reported.first()
         failure.kind shouldBe ApiFailureKind.Unexpected
         throwable.shouldBeInstanceOf<ApiSerializationException>()
-        throwable.message.shouldStartWith("JsonConvertException GET ")
-        throwable.message.shouldEndWith("users/{user}/lists")
+        throwable.message.shouldStartWith("Trakt GET ")
+        throwable.message.shouldEndWith("users/{user}/lists 200 JsonConvertException")
         throwable.shouldCarryNoAccountDetails()
     }
 
@@ -496,8 +599,8 @@ class ApiErrorReportingPluginTest {
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
         throwable.shouldBeInstanceOf<ApiHttpException>()
-        throwable.message shouldBe "HTTP 500 GET users/{user}/lists"
-        failure.toLogMessage() shouldBe "HTTP 500 GET users/{user}/lists"
+        throwable.message shouldBe "Trakt GET users/{user}/lists 500"
+        failure.toLogMessage() shouldBe "Trakt GET users/{user}/lists 500"
         throwable.message.shouldNotContain("Internal error")
         failure.toLogMessage().shouldNotContain("Internal error")
     }
@@ -514,7 +617,7 @@ class ApiErrorReportingPluginTest {
         val client = HttpClient(engine) {
             expectSuccess = true
             install(ApiErrorReportingPlugin) {
-                provider = "trakt"
+                service = ApiService.Trakt
                 onFailure = { failure, throwable -> reported.add(failure to throwable) }
             }
         }
@@ -524,8 +627,8 @@ class ApiErrorReportingPluginTest {
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
         throwable.shouldBeInstanceOf<ApiHttpException>()
-        throwable.message shouldBe "HTTP 500 GET users/{user}/lists"
-        failure.toLogMessage() shouldBe "HTTP 500 GET users/{user}/lists"
+        throwable.message shouldBe "Trakt GET users/{user}/lists 500"
+        failure.toLogMessage() shouldBe "Trakt GET users/{user}/lists 500"
         throwable.message.shouldNotContain("Internal error")
         failure.toLogMessage().shouldNotContain("Internal error")
     }
@@ -542,7 +645,7 @@ class ApiErrorReportingPluginTest {
         val client = HttpClient(engine) {
             expectSuccess = true
             install(ApiErrorReportingPlugin) {
-                provider = "trakt"
+                service = ApiService.Trakt
                 onFailure = { failure, throwable -> reported.add(failure to throwable) }
             }
         }
@@ -552,10 +655,10 @@ class ApiErrorReportingPluginTest {
         reported.size shouldBe 1
         val (failure, throwable) = reported.first()
         failure.status shouldBe 500
-        throwable.shouldBeInstanceOf<ApiHttpException>()
+        throwable.shouldBeInstanceOf<ApiServerErrorException>()
         throwable.code shouldBe 500
         throwable.cause.shouldBeNull()
-        throwable.message.shouldContain("HTTP 500 GET users/{user}/lists")
+        throwable.message.shouldContain("Trakt GET users/{user}/lists 500")
         throwable.message.shouldNotContain("jane-doe")
         throwable.message.shouldNotContain("api.trakt.tv")
         throwable.message.shouldNotContain("super-secret-token")

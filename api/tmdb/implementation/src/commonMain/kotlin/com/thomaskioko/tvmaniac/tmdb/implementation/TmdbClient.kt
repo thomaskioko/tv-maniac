@@ -38,7 +38,7 @@ internal fun tmdbHttpClient(
         install(ContentNegotiation) { json(json = json) }
 
         install(ApiErrorReportingPlugin) {
-            provider = "tmdb"
+            service = ApiService.Tmdb
             onFailure = { failure, throwable -> kermitLogger.reportApiFailure("TmdbApi", failure, throwable) }
         }
 

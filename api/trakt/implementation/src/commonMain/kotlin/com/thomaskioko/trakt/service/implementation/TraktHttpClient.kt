@@ -54,7 +54,7 @@ internal fun traktHttpClient(
         install(ContentNegotiation) { json(json = json) }
 
         install(ApiErrorReportingPlugin) {
-            provider = "trakt"
+            service = ApiService.Trakt
             onFailure = { failure, throwable -> kermitLogger.reportApiFailure("TraktApi", failure, throwable) }
         }
 
