@@ -1256,5 +1256,22 @@
       "methods/obfuscation": 99.3,
       "classes.dex": 3754800
     }
+  },
+  {
+    "date": "2026-12-21T17:18:24Z",
+    "commit": "ac9a14cc809748a693deaf55d594871aaf40c85b",
+    "event": "push",
+    "values": {
+      "classes/shrinking": 99.03,
+      "classes/optimization": 98.45,
+      "classes/obfuscation": 98.91,
+      "fields/shrinking": 98.17,
+      "fields/optimization": 98.17,
+      "fields/obfuscation": 98.17,
+      "methods/shrinking": 99.23,
+      "methods/optimization": 99.08,
+      "methods/obfuscation": 99.3,
+      "classes.dex": 3756176
+    }
   }
 ]
