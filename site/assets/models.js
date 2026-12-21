@@ -9,6 +9,7 @@ import {
   latestRunJobs,
   jobStats,
   dailyStats,
+  median,
 } from './series.js';
 
 export const ROLLING_DAYS = 28;
@@ -56,7 +57,7 @@ export const PAGES = {
     file: 'bazel.html',
     title: 'Bazel jobs',
     subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml, and of the old bazel.yml',
-    files: ['bazel.json', 'ci.json', 'nightly.json'],
+    files: ['bazel.json', 'ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json'],
   },
   buildTimes: {
     file: 'build-times.html',
@@ -407,9 +408,13 @@ function mergedJobs(files, keep = () => true) {
 export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
 export const nightlyJobs = (nightly) => mergedJobs([nightly]);
 
-function dailyMedians(file, name, events, days, until) {
+function pairAttempts(file, name, events, days, until) {
   const job = file.jobs.find((j) => j.name === name);
-  const attempts = cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
+  return cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
+}
+
+function dailyMedians(file, name, events, days, until) {
+  const attempts = pairAttempts(file, name, events, days, until);
   return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
 }
 
@@ -627,5 +632,54 @@ export function metricModel(file, days, metricId, journeyId) {
     chart: row?.chart ?? [],
     runs: runChanges(row?.chart ?? []).reverse(),
     empty: !row?.points.length,
+  };
+}
+
+export function pairSummaryModel(files, days) {
+  const merged = bazelJobs(files.ci, files.bazel, files.nightly);
+  const until = merged.generated;
+  return JOB_PAIRS.map((pair) => {
+    const gradle = jobStats(pairAttempts(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until));
+    const bazel = jobStats(pairAttempts(merged, pair.bazel, pair.events, days, until));
+    const saved = gradle.median === null || bazel.median === null ? null : gradle.median - bazel.median;
+    return { id: pair.id, title: pair.title, runs: pair.runs, gradle, bazel, saved };
+  });
+}
+
+const BAZEL_BUILD_DATA = 'build-data/bazel-build-ios.json';
+const BAZEL_FRAMEWORK = 'size/ios-framework-bazel.json';
+const CRITICAL_PATH = '/critical-path';
+
+export function bazelBuildDataModel(buildData, size, days) {
+  const until = buildData?.generated;
+  const data = buildData?.series?.[BAZEL_BUILD_DATA] ?? {};
+  const restores = metricPoints(data, 'disk-cache/restored', days, until);
+  const found = restores.filter((p) => p.value === 1).length;
+  const steps = Object.keys(data)
+    .filter((name) => name.endsWith(CRITICAL_PATH))
+    .map((name) => name.slice(0, -CRITICAL_PATH.length))
+    .map((step) => {
+      const criticalPath = metricPoints(data, `${step}${CRITICAL_PATH}`, days, until);
+      const actions = metricPoints(data, `${step}/actions`, days, until).at(-1)?.value ?? null;
+      const diskCacheHits = metricPoints(data, `${step}/disk-cache-hits`, days, until).at(-1)?.value ?? null;
+      return {
+        step,
+        criticalPath: median(criticalPath.map((p) => p.value)),
+        latestCriticalPath: criticalPath.at(-1)?.value ?? null,
+        actions,
+        diskCacheHits,
+      };
+    })
+    .filter((row) => row.latestCriticalPath !== null);
+  const latestTotal = (file) => {
+    const total = cutRange(sumMetrics(size?.series?.[file] ?? {}, 'section/'), days, size?.generated);
+    return total.at(-1)?.value ?? null;
+  };
+  return {
+    restores: restores.length,
+    restoresFound: found,
+    restoreShare: restores.length ? (found / restores.length) * 100 : null,
+    steps,
+    framework: { gradle: latestTotal(FRAMEWORK), bazel: latestTotal(BAZEL_FRAMEWORK) },
   };
 }
