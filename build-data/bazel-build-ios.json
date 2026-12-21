@@ -1,0 +1,25 @@
+[
+  {
+    "date": "2026-12-21T14:58:51Z",
+    "commit": "ecfb5472be304af35f2294082d76c88127d13866",
+    "event": "push",
+    "values": {
+      "app/critical-path": 5.0,
+      "app/actions": 882,
+      "app/disk-cache-hits": 626,
+      "frameworks/critical-path": 5.8,
+      "frameworks/actions": 255,
+      "frameworks/disk-cache-hits": 233,
+      "klibs/critical-path": 1.9,
+      "klibs/actions": 223,
+      "klibs/disk-cache-hits": 221,
+      "packages/critical-path": 0.5,
+      "packages/actions": 441,
+      "packages/disk-cache-hits": 248,
+      "snapshot-tests/critical-path": 0.4,
+      "snapshot-tests/actions": 99,
+      "snapshot-tests/disk-cache-hits": 59,
+      "disk-cache/restored": 1
+    }
+  }
+]
