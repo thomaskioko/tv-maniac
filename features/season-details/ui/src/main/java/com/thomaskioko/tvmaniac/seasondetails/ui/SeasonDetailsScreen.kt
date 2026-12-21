@@ -167,7 +167,7 @@ internal fun SeasonDetailsScreen(
             Box(Modifier.fillMaxSize()) {
                 if (state.showError) {
                     LoadErrorView(
-                        message = state.message?.message,
+                        message = state.loadError,
                         onAction = onAction,
                     )
                 } else {
@@ -233,9 +233,9 @@ internal fun SeasonDetailsScreen(
                 }
 
                 TvManiacSnackBarHost(
-                    message = state.snackbarMessage?.message,
+                    message = state.message?.message,
                     style = SnackBarStyle.Error,
-                    onDismiss = { state.snackbarMessage?.let { onAction(SeasonDetailsMessageShown(it.id)) } },
+                    onDismiss = { state.message?.let { onAction(SeasonDetailsMessageShown(it.id)) } },
                 )
             }
         },
@@ -479,7 +479,7 @@ private fun BodyContent(
 
         if (seasonDetailsModel.showEpisodesError) {
             LoadErrorView(
-                message = seasonDetailsModel.message?.message,
+                message = seasonDetailsModel.loadError,
                 onAction = onAction,
                 modifier = Modifier.padding(vertical = TvManiacSpacing.large),
             )

@@ -58,10 +58,7 @@ internal val seasonDetailsRated = seasonDetailsLoaded.copy(userRating = 8)
 internal val seasonDetailsEpisodesError = seasonDetailsLoaded.copy(
     watchProgress = 0f,
     episodeDetailsList = persistentListOf(),
-    message = UiMessage(
-        message = "Couldn't load the season. You're offline.",
-        sourceId = SeasonDetailsModel.LOAD_SEASON_SOURCE,
-    ),
+    loadError = "Couldn't load the season. You're offline.",
 )
 
 internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonDetailsModel> {

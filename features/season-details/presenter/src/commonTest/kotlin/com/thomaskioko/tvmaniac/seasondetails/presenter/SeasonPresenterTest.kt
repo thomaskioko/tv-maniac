@@ -69,6 +69,7 @@ class SeasonPresenterTest {
 
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
+    private val logger = FakeLogger()
     private val seasonDetailsRepository = FakeSeasonDetailsRepository()
     private val castRepository = FakeCastRepository()
     private val episodeRepository = FakeEpisodeRepository()
@@ -1358,10 +1359,10 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.message?.message shouldBe "load failed"
+            state.loadError shouldBe "load failed"
             state.showEpisodesError shouldBe true
             state.showError shouldBe false
-            state.snackbarMessage.shouldBeNull()
+            state.message.shouldBeNull()
         }
     }
 
@@ -1377,7 +1378,7 @@ class SeasonPresenterTest {
             val state = expectMostRecentItem()
             state.showError shouldBe true
             state.showEpisodesError shouldBe false
-            state.snackbarMessage.shouldBeNull()
+            state.message.shouldBeNull()
         }
     }
 
@@ -1391,7 +1392,7 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.snackbarMessage?.message shouldBe "load failed"
+            state.message?.message shouldBe "load failed"
             state.showError shouldBe false
             state.showEpisodesError shouldBe false
         }
@@ -1408,13 +1409,16 @@ class SeasonPresenterTest {
             expectMostRecentItem().showEpisodesError shouldBe true
 
             seasonDetailsRepository.setFetchError(null)
+            seasonDetailsRepository.setResultAfterFetch(
+                buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)),
+            )
             presenter.dispatch(ReloadSeasonDetails)
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
             state.message.shouldBeNull()
             state.showEpisodesError shouldBe false
-            seasonDetailsRepository.getFetchedSeasons().size shouldBe 1
+            state.episodeDetailsList.map { it.id } shouldBe listOf(unwatchedEpisode.id)
         }
     }
 
@@ -1432,7 +1436,7 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.snackbarMessage?.message shouldBe "upload failed"
+            state.message?.message shouldBe "upload failed"
             state.showEpisodesError shouldBe false
         }
     }
@@ -1448,6 +1452,60 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             expectMostRecentItem().message.shouldBeNull()
+            logger.recordedErrors.map { it.throwable.message } shouldBe listOf("earlier seasons failed")
+        }
+    }
+
+    @Test
+    fun `should load the season once given a reload while the first load runs`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            presenter.dispatch(ReloadSeasonDetails)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            seasonDetailsRepository.getFetchedSeasons().size shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show no error given the episodes arrive after a failed load`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+        seasonDetailsRepository.setFetchError(IllegalStateException("load failed"))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().showEpisodesError shouldBe true
+
+            seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showEpisodesError shouldBe false
+            state.message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the mark watched error in the snackbar given the load of the season failed`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+        seasonDetailsRepository.setFetchError(IllegalStateException("load failed"))
+        episodeRepository.setMarkSeasonWatchedError(IllegalStateException("upload failed"))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleSeasonWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ConfirmDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.message?.message shouldBe "upload failed"
+            state.showEpisodesError shouldBe true
         }
     }
 
@@ -1498,7 +1556,7 @@ class SeasonPresenterTest {
             shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             errorToStringMapper = errorToStringMapper,
-            logger = FakeLogger(),
+            logger = logger,
         )
     }
 }

@@ -9,9 +9,12 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeError
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
+import com.thomaskioko.tvmaniac.core.view.onEachStatus
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedParams
@@ -51,9 +54,12 @@ import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,7 +74,7 @@ public class SeasonDetailsPresenter internal constructor(
     componentContext: ComponentContext,
     @Assisted private val param: SeasonDetailsUiParam,
     private val navigator: Navigator,
-    observableSeasonDetailsInteractor: ObservableSeasonDetailsInteractor,
+    private val observableSeasonDetailsInteractor: ObservableSeasonDetailsInteractor,
     private val seasonDetailsInteractor: SeasonDetailsInteractor,
     private val markEpisodeWatchedInteractor: MarkEpisodeWatchedInteractor,
     private val shouldPromptForRatingInteractor: ShouldPromptForRatingInteractor,
@@ -94,6 +100,7 @@ public class SeasonDetailsPresenter internal constructor(
     private val checkingPreviousSeasonsLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val coroutineScope = coroutineScope()
+    private var seasonLoadJob: Job? = null
     private val _state: MutableStateFlow<SeasonDetailsModel> = MutableStateFlow(SeasonDetailsModel.Empty)
 
     public val state: StateFlow<SeasonDetailsModel> = combine(
@@ -402,16 +409,23 @@ public class SeasonDetailsPresenter internal constructor(
     }
 
     private fun observeSeasonDetails(forceReload: Boolean = false) {
-        coroutineScope.launch {
+        if (seasonLoadJob?.isActive == true) return
+        updateState { copy(loadError = null) }
+        seasonLoadJob = coroutineScope.launch {
             seasonDetailsInteractor(SeasonDetailsInteractor.Param(seasonDetailsParam, forceReload))
-                .collectStatus(
-                    counter = seasonDetailsLoadingState,
-                    logger = logger,
-                    uiMessageManager = uiMessageManager,
-                    sourceId = SeasonDetailsModel.LOAD_SEASON_SOURCE,
-                    errorToStringMapper = errorToStringMapper,
-                    errorAction = ErrorAction.LoadSeason,
-                )
+                .onEachStatus(counter = seasonDetailsLoadingState, logger = logger)
+                .filterIsInstance<InvokeError>()
+                .collect { showLoadError(it.throwable) }
+        }
+    }
+
+    private suspend fun showLoadError(throwable: Throwable) {
+        val message = errorToStringMapper.mapError(throwable, ErrorAction.LoadSeason)
+        val episodes = observableSeasonDetailsInteractor.flow.first().seasonDetails.episodes
+        if (episodes.isEmpty()) {
+            updateState { copy(loadError = message) }
+        } else {
+            uiMessageManager.emitMessage(UiMessage(message))
         }
     }
 

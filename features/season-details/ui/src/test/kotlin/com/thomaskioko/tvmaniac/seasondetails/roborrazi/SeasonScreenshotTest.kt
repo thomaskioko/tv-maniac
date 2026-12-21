@@ -63,6 +63,18 @@ class SeasonScreenshotTest {
     }
 
     @Test
+    fun seasonDetailsScreenFullScreenErrorState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsFullScreenErrorState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsEpisodesError.copy(seasonOverview = ""),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun seasonDetailsScreenErrorState() {
         composeTestRule.captureMultiDevice("SeasonDetailsErrorState") {
             TvManiacBackground {
