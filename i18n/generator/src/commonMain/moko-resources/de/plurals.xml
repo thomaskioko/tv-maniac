@@ -77,11 +77,11 @@
         <item quantity="other">%d Ep.</item>
     </plurals>
     <plurals name="sync_follow_rejected">
-        <item quantity="one">%s konnte %d Sendung nicht zu deiner Merkliste hinzufügen.</item>
-        <item quantity="other">%s konnte %d Sendungen nicht zu deiner Merkliste hinzufügen.</item>
+        <item quantity="one">%s konnte %d Sendung nicht zu Ihrer Merkliste hinzufügen.</item>
+        <item quantity="other">%s konnte %d Sendungen nicht zu Ihrer Merkliste hinzufügen.</item>
     </plurals>
     <plurals name="sync_list_show_rejected">
-        <item quantity="one">%s konnte %d Sendung nicht zu deiner Liste hinzufügen.</item>
-        <item quantity="other">%s konnte %d Sendungen nicht zu deinen Listen hinzufügen.</item>
+        <item quantity="one">%s konnte %d Sendung nicht zu Ihrer Liste hinzufügen.</item>
+        <item quantity="other">%s konnte %d Sendungen nicht zu Ihren Listen hinzufügen.</item>
     </plurals>
 </resources>

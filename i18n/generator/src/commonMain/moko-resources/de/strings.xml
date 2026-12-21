@@ -60,7 +60,7 @@
     <string name="label_settings_licenses_section_data">Daten &amp; Dienste</string>
     <string name="label_settings_licenses_tmdb_title">The Movie Database (TMDB)</string>
     <string name="label_settings_licenses_tmdb_body">TvManiac verwendet die TMDB-API für Serien-Metadaten, Bilder, Trailer und Besetzung. Dieses Produkt verwendet die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.</string>
-    <string name="label_settings_licenses_trakt_body">TvManiac verwendet Trakt, um deinen Wiedergabeverlauf, deine Merkliste und deinen Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
+    <string name="label_settings_licenses_trakt_body">TvManiac verwendet Trakt, um Ihren Wiedergabeverlauf, Ihre Merkliste und Ihren Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
     <string name="label_settings_appearance_description">Design und Bildqualität</string>
     <string name="label_settings_behavior_description">Sync, Specials und Trailer</string>
     <string name="label_settings_notifications_description">Benachrichtigungen zu neuen Episoden</string>
@@ -71,13 +71,13 @@
     <string name="settings_layout_title">Layout</string>
     <string name="settings_layout_description">Anpassen, wie Serien und Episoden aussehen</string>
     <string name="settings_haptic_feedback_title">Haptisches Feedback</string>
-    <string name="settings_haptic_feedback_description">Spüre subtile Vibrationen bei Interaktionen</string>
+    <string name="settings_haptic_feedback_description">Spüren Sie subtile Vibrationen bei Interaktionen</string>
     <string name="settings_season_order_title">Staffelreihenfolge</string>
     <string name="settings_season_order_description">Neueste Staffel zuerst anordnen</string>
     <string name="settings_blur_unwatched_title">Spoiler verbergen</string>
     <string name="settings_blur_unwatched_description">Spoiler für ungesehene Episoden verbergen</string>
     <string name="settings_discover_sections_title">Entdecken-Bereiche</string>
-    <string name="settings_discover_sections_description">Wähle, welche Bereiche im Entdecken-Tab erscheinen</string>
+    <string name="settings_discover_sections_description">Wählen Sie, welche Bereiche im Entdecken-Tab erscheinen</string>
     <string name="settings_font_size_title">Schriftgröße</string>
     <string name="settings_font_size_description">Textgröße in der gesamten App anpassen</string>
     <string name="settings_font_size_preview">Der schnelle braune Fuchs springt über den faulen Hund</string>
@@ -98,17 +98,17 @@
     <string name="settings_poster_corner_rounded">Abgerundet</string>
     <string name="settings_poster_corner_pill">Pille</string>
     <string name="settings_widget_title">Widget-Darstellung</string>
-    <string name="settings_widget_description">Design deiner Startbildschirm-Widgets wählen</string>
+    <string name="settings_widget_description">Design Ihrer Startbildschirm-Widgets wählen</string>
     <string name="settings_widget_theme_label">Design</string>
     <string name="settings_widget_theme_match_app">App-Design</string>
     <string name="settings_widget_live_preview">Live-Vorschau</string>
     <string name="label_settings_trakt_authentication">Verbinden &amp; Inhalte synchronisieren</string>
     <string name="label_settings_connect_title">Verbinden</string>
-    <string name="label_settings_account_sync_description">Speichere deinen Fortschritt, entdecke neue Titel und synchronisiere deine Inhalte auf allen Geräten.</string>
+    <string name="label_settings_account_sync_description">Speichern Sie Ihren Fortschritt, entdecken Sie neue Titel und synchronisieren Sie Ihre Inhalte auf allen Geräten.</string>
     <string name="label_settings_trakt_connected">Verbunden</string>
     <string name="label_settings_trakt_connected_as">Verbunden als %s</string>
-    <string name="label_settings_trakt_connected_description">Dein Wiedergabeverlauf, deine Merkliste und dein Episodenfortschritt werden mit Trakt synchronisiert.</string>
-    <string name="label_settings_simkl_connected_description">Dein Wiedergabeverlauf, deine Merkliste und dein Episodenfortschritt werden mit Simkl synchronisiert.</string>
+    <string name="label_settings_trakt_connected_description">Ihr Wiedergabeverlauf, Ihre Merkliste und Ihr Episodenfortschritt werden mit Trakt synchronisiert.</string>
+    <string name="label_settings_simkl_connected_description">Ihr Wiedergabeverlauf, Ihre Merkliste und Ihr Episodenfortschritt werden mit Simkl synchronisiert.</string>
     <string name="label_settings_section_info">Info</string>
     <string name="label_settings_youtube">Trailer</string>
     <string name="label_settings_youtube_description">Trailer in der Youtube-App öffnen</string>
@@ -255,7 +255,7 @@
     <string name="settings_theme_crimson_description">Seltener roter Phosphor</string>
 
     <string name="settings_theme_selector_title">App-Design</string>
-    <string name="settings_theme_selector_subtitle">Wähle das Aussehen von TvManiac</string>
+    <string name="settings_theme_selector_subtitle">Wählen Sie das Aussehen von TvManiac</string>
 
     <string name="trakt_sync">Synchronisieren Sie Sendungen, die Sie ansehen.</string>
     <string name="trakt_history">Sehen Sie sich den Verlauf an.</string>
@@ -274,7 +274,7 @@
     <string name="settings_theme_description">Wählen Sie zwischen hellen und dunklen Farbpaletten für Hintergründe,
         Überschriften und Text.
     </string>
-    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen deiner Lieblingsserien. Durchstöbere trendige, beliebte und bestbewertete Serien, verwalte deine Watchlist, verfolge gesehene Episoden und synchronisiere alles mit deinem Trakt-Konto auf Android und iOS.</string>
+    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen Ihrer Lieblingsserien. Durchstöbern Sie trendige, beliebte und bestbewertete Serien, verwalten Sie Ihre Watchlist, verfolgen Sie gesehene Episoden und synchronisieren Sie alles mit Ihrem Trakt-Konto auf Android und iOS.</string>
     <string name="settings_about_api_disclaimer">Dieses Produkt verwendet die TMDB- und Trakt-API, ist aber weder von TMDB noch von Trakt unterstützt oder zertifiziert.</string>
     <string name="settings_about_app_name">TvManiac</string>
     <string name="settings_about_version">Version %s</string>
@@ -339,7 +339,7 @@
     <string name="list_detail_rename_title">Liste umbenennen</string>
     <string name="list_detail_menu_delete">Liste löschen</string>
     <string name="list_detail_delete_title">Liste löschen?</string>
-    <string name="list_detail_delete_message">%1$s löschen? Die Serien bleiben in deiner Bibliothek.</string>
+    <string name="list_detail_delete_message">%1$s löschen? Die Serien bleiben in Ihrer Bibliothek.</string>
     <string name="list_detail_delete_button">Löschen</string>
     <string name="cd_list_options">Listenoptionen</string>
 
@@ -412,7 +412,7 @@
     <string name="label_premium_badge">Premium</string>
     <string name="label_themes_locked_title">Eigene Designs sind eine Premium-Funktion</string>
     <string name="label_upgrade_to_premium">Auf Premium upgraden</string>
-    <string name="label_themes_locked_message">Hol dir Premium, um eigene Designs zu verwenden.</string>
+    <string name="label_themes_locked_message">Holen Sie sich Premium, um eigene Designs zu verwenden.</string>
 
     <string name="label_debug_menu_title">Debug-Menü</string>
     <string name="label_debug_section_developer">Entwickler</string>
@@ -542,18 +542,18 @@
 
     <string name="syncing_library">Bibliothek wird synchronisiert&#8230;</string>
 
-    <string name="account_limit_banner_message">Du hast dein Trakt-Listenlimit erreicht. Upgrade auf VIP, um weiterhin Serien hinzuzufügen.</string>
+    <string name="account_limit_banner_message">Sie haben Ihr Trakt-Listenlimit erreicht. Upgraden Sie auf VIP, um weiterhin Serien hinzuzufügen.</string>
     <string name="account_limit_upgrade_cta">Upgraden</string>
     <string name="account_limit_dismiss_cta">Schließen</string>
 
     <string name="label_account_switch_action">Zu %s wechseln</string>
     <string name="label_account_switch_dialog_title">Zu %s wechseln?</string>
-    <string name="label_account_switch_dialog_message">Du hast %d nicht gespeicherte Änderungen, die verworfen werden.</string>
+    <string name="label_account_switch_dialog_message">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</string>
     <string name="label_account_switch_dialog_confirm">Verwerfen &amp; wechseln</string>
     <string name="label_account_switching">Wird gewechselt…</string>
-    <string name="label_account_switch_failed">Konten konnten nicht gewechselt werden. Bitte versuche es erneut.</string>
-    <string name="label_rating_sheet_header">Du bewertest</string>
-    <string name="label_rating_sheet_title">Deine Bewertung</string>
+    <string name="label_account_switch_failed">Konten konnten nicht gewechselt werden. Bitte versuchen Sie es erneut.</string>
+    <string name="label_rating_sheet_header">Sie bewerten</string>
+    <string name="label_rating_sheet_title">Ihre Bewertung</string>
     <string name="label_action_more">Mehr</string>
     <string name="label_action_watch_again">Erneut ansehen</string>
     <string name="label_watch_again_confirm_title">Erneut ansehen?</string>
@@ -568,7 +568,7 @@
     <string name="label_layout_compact">Kompakt</string>
     <string name="label_layout_detailed">Detailliert</string>
     <string name="label_layouts_locked_title">Kompakt und Detailliert sind Premium-Layouts</string>
-    <string name="label_layouts_locked_message">Hol dir Premium, um diese Layouts zu verwenden.</string>
+    <string name="label_layouts_locked_message">Holen Sie sich Premium, um diese Layouts zu verwenden.</string>
 
     <string name="label_statistics_title">Statistiken</string>
     <string name="cd_statistics_open">Statistiken öffnen</string>
@@ -683,9 +683,9 @@
     <string name="menu_open_show">Serie öffnen</string>
     <string name="menu_unfollow_show">Nicht mehr folgen</string>
     <string name="widget_up_next_name">Als Nächstes</string>
-    <string name="widget_up_next_description">Zeigt die nächste Folge aus deiner Merkliste.</string>
+    <string name="widget_up_next_description">Zeigt die nächste Folge aus Ihrer Merkliste.</string>
     <string name="widget_next_episode_name">Nächste Folge</string>
-    <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus deiner Merkliste.</string>
-    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Verfolge eine Serie, um sie hier zu sehen.</string>
+    <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus Ihrer Merkliste.</string>
+    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Verfolgen Sie eine Serie, um sie hier zu sehen.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
 </resources>
