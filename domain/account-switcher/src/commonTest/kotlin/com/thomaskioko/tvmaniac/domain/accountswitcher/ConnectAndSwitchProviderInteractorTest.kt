@@ -13,6 +13,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -87,6 +88,7 @@ internal class ConnectAndSwitchProviderInteractorTest {
         }
 
         failure.target shouldBe target
+        accountManager.authError(target).first() shouldBe null
         switchWasSkipped()
     }
 
