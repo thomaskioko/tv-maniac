@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,5 +57,35 @@ internal class TvManiacSnackBarHostTest {
         composeTestRule.mainClock.advanceTimeBy(100)
 
         composeTestRule.onNodeWithText("Connection lost").assertExists()
+    }
+
+    @Test
+    fun `should show each of two equal messages and then the next given no empty frame between them`() {
+        val queue = ArrayDeque(listOf("Couldn't save." to 1L, "Couldn't save." to 2L, "Couldn't load." to 3L))
+        var message by mutableStateOf<String?>(queue.first().first)
+        var messageId by mutableStateOf<Long?>(queue.first().second)
+        val dismissedIds = mutableListOf<Long>()
+
+        composeTestRule.setContent {
+            Surface {
+                TvManiacSnackBarHost(
+                    message = message,
+                    messageId = messageId,
+                    durationMillis = 1_000L,
+                    onDismiss = {
+                        dismissedIds += queue.removeFirst().second
+                        message = queue.firstOrNull()?.first
+                        messageId = queue.firstOrNull()?.second
+                    },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Couldn't save.").assertIsDisplayed()
+        composeTestRule.mainClock.advanceTimeBy(1_100L)
+        composeTestRule.mainClock.advanceTimeBy(1_100L)
+
+        dismissedIds shouldBe listOf(1L, 2L)
+        composeTestRule.onNodeWithText("Couldn't load.").assertIsDisplayed()
     }
 }

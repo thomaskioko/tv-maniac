@@ -182,6 +182,7 @@ internal fun ProfileScreen(
 
                 TvManiacSnackBarHost(
                     message = state.errorMessage?.message,
+                    messageId = state.errorMessage?.id,
                     style = SnackBarStyle.Error,
                     onDismiss = { state.errorMessage?.let { onAction(MessageShown(it.id)) } },
                 )

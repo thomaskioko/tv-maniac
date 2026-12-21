@@ -118,6 +118,7 @@ public fun DiscoverScreen(
 
     TvManiacSnackBarHost(
         message = hostState.message?.message,
+        messageId = hostState.message?.id,
         style = SnackBarStyle.Error,
         onDismiss = { hostState.message?.let { presenter.dispatch(MessageShown(it.id)) } },
     )
