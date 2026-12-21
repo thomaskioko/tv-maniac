@@ -17,6 +17,7 @@ public class FirebaseCrashLogger(
         if (throwable.isAlreadyReported()) {
             crashReporter.log("$message: ${throwable.describe()}")
         } else {
+            crashReporter.log(message)
             crashReporter.recordException(throwable)
         }
     }

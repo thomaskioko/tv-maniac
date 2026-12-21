@@ -31,6 +31,16 @@ class FirebaseCrashLoggerTest {
     }
 
     @Test
+    fun `should write the message as a breadcrumb given an error without a tag`() {
+        val throwable = IllegalStateException("boom")
+
+        firebaseCrashLogger.error(message = "Error while fetching", throwable = throwable)
+
+        crashReporter.recordedExceptions.map { it.throwable } shouldBe listOf(throwable)
+        crashReporter.breadcrumbs shouldBe listOf("Error while fetching")
+    }
+
+    @Test
     fun `should leave empty keys out of the breadcrumb given a key without a value`() {
         firebaseCrashLogger.error(
             tag = "Network",
