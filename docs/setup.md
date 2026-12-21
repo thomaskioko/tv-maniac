@@ -87,7 +87,7 @@ The iOS release workflows upload the dSYM of the release build to the `tvmaniac-
 
 ## Firebase Crashlytics (optional)
 
-Crash reporting is disabled unless configured. Debug builds never send reports to Crashlytics. Every report has a `build_type` key: `dev`, `beta` or `release`.
+Crash reporting is disabled unless configured. Debug builds never send reports to Crashlytics. Every report from a build that the workflows distribute has a `build_type` key: `dev`, `beta` or `release`.
 
 - **Android**: Place `google-services.json` in `app/`.
 - **iOS**: Place `GoogleService-Info.plist` in `ios/ios/Firebase/Debug/` (and `ios/ios/Firebase/Release/` for release builds).

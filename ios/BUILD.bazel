@@ -51,6 +51,7 @@ build=$$(sed -n 's/^BUILD_NUMBER = //p' $(location //:version.txt))
 substitute() {
   sed -e "s/\\$$(APP_GROUP_ID)/group.com.thomaskioko.tvmaniac.debug/g" \
       -e "s/\\$$(BUILD_TYPE)/debug/g" \
+      -e "s/\\$$(CRASHLYTICS_COLLECTION_ENABLED)/NO/g" \
       -e "s/\\$$(BUNDLE_ID)/com.thomaskioko.tvmaniac.debug/g" \
       -e "s/\\$$(MARKETING_VERSION)/$$version/g" \
       -e "s/\\$$(CURRENT_PROJECT_VERSION)/$$build/g" \
