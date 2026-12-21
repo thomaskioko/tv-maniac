@@ -294,6 +294,31 @@ class DiscoverShowsPresenterTest {
     }
 
     @Test
+    fun `should show no load error given an equal pair is closed after the shows are gone`() = runTest {
+        setCatalogData(showList())
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        trendingShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            val message = expectMostRecentItem().message
+            message?.message shouldBe "Couldn't load shows."
+
+            setCatalogData(emptyList())
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().loadError shouldBe "Couldn't load shows."
+
+            presenter.dispatch(MessageShown(message!!.id))
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.loadError shouldBe null
+            state.message shouldBe null
+        }
+    }
+
+    @Test
     fun `should show the error and retry given the only stored shows are in hidden sections and the load fails`() = runTest {
         trendingShowsRepository.setTrendingShows(showList())
         datastoreRepository.saveHiddenDiscoverSections(setOf(DiscoverSection.TRENDING_TODAY))

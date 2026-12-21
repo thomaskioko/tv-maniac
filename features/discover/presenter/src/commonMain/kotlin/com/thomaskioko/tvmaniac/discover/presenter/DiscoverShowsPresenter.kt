@@ -90,7 +90,8 @@ public class DiscoverShowsPresenter internal constructor(
                 catalogPresenter.refresh()
             }
             is MessageShown -> {
-                val shown = state.value.message?.takeIf { it.id == action.id }
+                val shown = listOfNotNull(featuredPresenter.state.value.message, catalogPresenter.state.value.message)
+                    .firstOrNull { it.id == action.id }
                 featuredPresenter.clearMessage(action.id, shown)
                 catalogPresenter.clearMessage(action.id, shown)
             }
