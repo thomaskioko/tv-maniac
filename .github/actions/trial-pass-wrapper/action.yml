@@ -1,0 +1,12 @@
+name: 'Trial pass wrapper'
+description: 'Forwards the read-only input to setup-gradle, as setup-ios does'
+inputs:
+  gradle-cache-read-only:
+    required: false
+    default: 'true'
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-gradle
+      with:
+        gradle-cache-read-only: ${{ inputs.gradle-cache-read-only }}

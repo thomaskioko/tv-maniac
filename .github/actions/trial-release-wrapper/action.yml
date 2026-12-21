@@ -1,0 +1,6 @@
+name: 'Trial release wrapper'
+description: 'Calls setup-gradle without the read-only input, as setup-android-release does'
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-gradle

@@ -1,103 +1,24 @@
 name: Build Times
 
 on:
-    schedule:
-        -   cron: '0 2 * * *'
     workflow_dispatch:
-        inputs:
-            group:
-                description: Scenario group in gradle/profiler/build-times.scenarios
-                type: choice
-                options: [ scheduled, incremental, full, ios-scheduled, ios-incremental ]
-                default: scheduled
-            publish:
-                description: Record this run's measurements on the metrics branch
-                type: boolean
-                default: false
 
-env:
-    GRADLE_PROFILER_VERSION: 0.26.0
-    XCODE_VERSION: 26.5
+permissions:
+    contents: read
 
 jobs:
-    measure:
-        name: ${{ startsWith(matrix.group, 'ios') && 'iOS Build Times' || 'Android Build Times' }}
-        strategy:
-            fail-fast: false
-            matrix:
-                group: ${{ fromJSON(github.event_name == 'schedule' && '["scheduled", "ios-scheduled"]' || format('["{0}"]', inputs.group)) }}
-        runs-on: ${{ startsWith(matrix.group, 'ios') && 'macos-26' || 'ubuntu-latest' }}
-        timeout-minutes: 240
-        concurrency:
-            group: metrics
-            cancel-in-progress: false
-            queue: max
-        permissions:
-            contents: write
-            actions: write
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle Environment
-                if: ${{ !startsWith(matrix.group, 'ios') }}
-                uses: ./.github/actions/setup-gradle
-                with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: 📱 Setup iOS Environment
-                if: ${{ startsWith(matrix.group, 'ios') }}
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Install gradle-profiler
-                run: ./scripts/ci/install-gradle-profiler.sh "$GRADLE_PROFILER_VERSION"
-
-            -   name: ⏱️ Measure the build times
-                env:
-                    GROUP: ${{ matrix.group }}
-                run: ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"
-
-            -   name: Upload the gradle-profiler results
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: build-times-${{ matrix.group }}
-                    path: |
-                        ${{ runner.temp }}/build-times/benchmark.csv
-                        ${{ runner.temp }}/build-times/benchmark.html
-                        ${{ runner.temp }}/build-times/profile.log
-
-            -   name: 📈 Record the build times on the metrics branch
-                id: record
-                if: ${{ github.event_name == 'schedule' || inputs.publish }}
-                env:
-                    EVENT: ${{ github.event_name }}
-                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/benchmark.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
-
-            -   name: 🌐 Start the metrics site build
-                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/start-metrics-site.sh
-
-    report:
-        name: "Post Report"
-        needs: [ measure ]
-        if: ${{ always() && github.event_name == 'schedule' }}
+    release-chain:
         runs-on: ubuntu-latest
-        timeout-minutes: 5
-        permissions:
-            issues: write
-            actions: read
-            contents: read
         steps:
             -   uses: actions/checkout@v7
+            -   uses: ./.github/actions/trial-release-wrapper
+            -   run: ./gradlew help --console=plain
+
+    explicit-false:
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: ./.github/actions/trial-pass-wrapper
                 with:
-                    sparse-checkout: |
-                        .github/actions/report-scheduled-run
-                        scripts/ci
-            -   uses: ./.github/actions/report-scheduled-run
-                with:
-                    needs: ${{ toJSON(needs) }}
+                    gradle-cache-read-only: 'false'
+            -   run: ./gradlew help --console=plain
