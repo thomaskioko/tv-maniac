@@ -277,6 +277,9 @@ jobs:
             -   name: 🧪 Test the change filter
                 run: bash scripts/ci/test-ci-changes.sh
 
+            -   name: 🧪 Test the build number script
+                run: bash scripts/ci/test-write-build-number.sh
+
             -   name: 🔎 Detect changes to the iOS and Bazel builds
                 id: files
                 env:
