@@ -65,4 +65,33 @@ class CompositeCrashReporterTest {
         first.breadcrumbs shouldBe listOf("navigated to Home")
         second.breadcrumbs shouldBe listOf("navigated to Home")
     }
+
+    @Test
+    fun `should remove the query string from a breadcrumb given a message with a URL`() {
+        reporter.log("Timed out [url=https://api.themoviedb.org/3/tv/1?append_to_response=credits,videos&api_key=secret, timeout=60000] ms")
+
+        first.breadcrumbs shouldBe listOf("Timed out [url=https://api.themoviedb.org/3/tv/1 timeout=60000] ms")
+    }
+
+    @Test
+    fun `should report no query string given an exception whose cause holds a URL`() {
+        val cause = IllegalArgumentException("url=https://api.trakt.tv/users/me?access_token=secret")
+
+        reporter.recordException(IllegalStateException("api_key=secret", cause), mapOf("endpoint" to "/tv?api_key=secret"))
+
+        listOf(first, second).forEach {
+            val recorded = it.recordedExceptions.single()
+            recorded.throwable.message shouldBe
+                "IllegalStateException: , caused by IllegalArgumentException: url=https://api.trakt.tv/users/me"
+            recorded.throwable.cause shouldBe null
+            recorded.keys shouldBe mapOf("endpoint" to "/tv")
+        }
+    }
+
+    @Test
+    fun `should keep a message with a question mark given it holds no query string`() {
+        reporter.log("What failed? retry=true WHERE id = ?")
+
+        first.breadcrumbs shouldBe listOf("What failed? retry=true WHERE id = ?")
+    }
 }
