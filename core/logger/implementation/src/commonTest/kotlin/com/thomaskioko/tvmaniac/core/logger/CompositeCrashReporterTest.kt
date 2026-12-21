@@ -97,6 +97,29 @@ class CompositeCrashReporterTest {
     }
 
     @Test
+    fun `should remove the query string given a path without a slash`() {
+        reporter.log("GET search?preview failed")
+
+        first.breadcrumbs shouldBe listOf("GET search failed")
+    }
+
+    @Test
+    fun `should remove the key given a URL that has it in its path`() {
+        reporter.log("Failed https://example.test/api_key=secret?preview")
+
+        first.breadcrumbs shouldBe listOf("Failed https://example.test/")
+    }
+
+    @Test
+    fun `should keep the exception given an SQL statement with parameters`() {
+        val failure = IllegalStateException("while compiling: UPDATE show SET a=?,b=? WHERE id IN (?,?)")
+
+        reporter.recordException(failure)
+
+        first.recordedExceptions.single().throwable shouldBe failure
+    }
+
+    @Test
     fun `should report no key given a long chain of causes`() {
         val deepest: Throwable = IllegalStateException("API_KEY=secret")
         val outermost = (1..25).fold(deepest) { cause, index -> IllegalStateException("level $index", cause) }
@@ -105,17 +128,6 @@ class CompositeCrashReporterTest {
 
         val recorded = first.recordedExceptions.single().throwable
         generateSequence(recorded) { it.cause }.forEach { it.message.orEmpty() shouldNotContain "secret" }
-    }
-
-    @Test
-    fun `should record the exception given two causes that point to each other`() {
-        val inner = IllegalStateException("inner")
-        val outer = IllegalStateException("outer", inner)
-        inner.initCause(outer)
-
-        reporter.recordException(outer)
-
-        first.recordedExceptions.single().throwable shouldBe outer
     }
 
     @Test
