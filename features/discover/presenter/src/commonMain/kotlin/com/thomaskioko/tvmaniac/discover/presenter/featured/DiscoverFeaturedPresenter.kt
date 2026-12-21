@@ -98,6 +98,7 @@ public class DiscoverFeaturedPresenter internal constructor(
     }
 
     private fun fetchFeaturedShows(forceRefresh: Boolean = false) {
+        uiMessageManager.clearMessages()
         coroutineScope.launch {
             featuredShowsInteractor(forceRefresh)
                 .collectStatus(

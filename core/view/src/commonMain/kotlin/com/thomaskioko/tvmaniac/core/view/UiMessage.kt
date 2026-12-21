@@ -44,6 +44,10 @@ public class UiMessageManager {
         }
     }
 
+    public fun clearMessages() {
+        _messages.value = emptyList()
+    }
+
     public suspend fun clearMessage(id: Long) {
         mutex.withLock {
             _messages.value = _messages.value.filterNot { it.id == id }

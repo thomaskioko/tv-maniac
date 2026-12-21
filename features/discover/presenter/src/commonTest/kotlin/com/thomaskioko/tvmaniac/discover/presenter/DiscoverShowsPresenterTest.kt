@@ -216,6 +216,59 @@ class DiscoverShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should keep the load error on the screen given there are no shows`() = runTest {
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val states = cancelAndConsumeRemainingEvents()
+                .filterIsInstance<Event.Item<DiscoverViewState>>()
+                .map { it.value }
+            states.mapNotNull { it.message } shouldBe emptyList()
+            states.last().loadError shouldBe "Couldn't load shows."
+            states.last().isEmpty shouldBe false
+        }
+    }
+
+    @Test
+    fun `should remove the load error given a retry finds shows`() = runTest {
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().showError shouldBe true
+
+            featuredShowsRepository.setFetchError(null)
+            setCatalogData(showList())
+            presenter.dispatch(RefreshData)
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showError shouldBe false
+            state.isEmpty shouldBe false
+            state.message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should send the error as a message given there are shows`() = runTest {
+        setCatalogData(showList())
+        featuredShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showError shouldBe false
+            state.message?.message shouldBe "Couldn't load shows."
+        }
+    }
+
     private suspend fun setCatalogData(list: List<ShowEntity>) {
         genreRepository.setGenreResult(emptyList())
         featuredShowsRepository.setFeaturedShows(list)

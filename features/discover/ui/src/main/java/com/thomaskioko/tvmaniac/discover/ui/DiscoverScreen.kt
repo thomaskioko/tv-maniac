@@ -146,7 +146,7 @@ internal fun DiscoverScaffold(
 
             hostState.showError -> EmptyStateView(
                 imageVector = Icons.Outlined.ErrorOutline,
-                title = hostState.message?.message ?: MR.strings.error_generic.resolve(context),
+                title = hostState.loadError ?: MR.strings.error_generic.resolve(context),
                 buttonText = MR.strings.generic_retry.resolve(context),
                 buttonTestTag = DiscoverTestTags.ERROR_RETRY_BUTTON_TEST_TAG,
                 onClick = { onHostAction(RefreshData) },
@@ -276,8 +276,7 @@ private fun DiscoverScreenEmptyPreview() {
 private fun DiscoverScreenErrorPreview() {
     DiscoverScaffold(
         hostState = DiscoverViewState(
-            showError = true,
-            message = com.thomaskioko.tvmaniac.core.view.UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
+            loadError = "Couldn't load shows. Can't reach TMDB. Check your connection and try again.",
         ),
         snackBarHostState = remember { SnackbarHostState() },
         dismissSnackbarState = rememberDismissState { true },
