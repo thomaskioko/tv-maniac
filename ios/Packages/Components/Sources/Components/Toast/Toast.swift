@@ -8,6 +8,7 @@ public struct Toast: Equatable {
     public var duration: Double?
     public var persistent: Bool
     public var loading: Bool
+    public var messageId: Int64?
     public var onDismiss: (() -> Void)?
 
     public init(
@@ -17,6 +18,7 @@ public struct Toast: Equatable {
         duration: Double? = 10.0,
         persistent: Bool = false,
         loading: Bool = false,
+        messageId: Int64? = nil,
         onDismiss: (() -> Void)? = nil
     ) {
         self.type = type
@@ -25,6 +27,7 @@ public struct Toast: Equatable {
         self.duration = persistent ? nil : duration
         self.persistent = persistent
         self.loading = loading
+        self.messageId = messageId
         self.onDismiss = onDismiss
     }
 
@@ -34,7 +37,8 @@ public struct Toast: Equatable {
             lhs.message == rhs.message &&
             lhs.duration == rhs.duration &&
             lhs.persistent == rhs.persistent &&
-            lhs.loading == rhs.loading
+            lhs.loading == rhs.loading &&
+            lhs.messageId == rhs.messageId
     }
 }
 

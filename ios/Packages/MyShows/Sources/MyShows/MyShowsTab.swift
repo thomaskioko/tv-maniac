@@ -55,6 +55,12 @@ private struct MyShowsTabContent: View {
         _startWatchingState = .init(startWatchingPresenter.stateValue)
     }
 
+    private var oldestMessage: ViewUiMessage? {
+        [continueWatchingState.message, startWatchingState.message]
+            .compactMap { $0 }
+            .min { $0.id < $1.id }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             pagePicker
@@ -91,7 +97,7 @@ private struct MyShowsTabContent: View {
             .presentationDetents([.medium, .large])
         }
         .toastView(toast: $toast)
-        .showToast($toast, for: continueWatchingState.message ?? startWatchingState.message) { id in
+        .showToast($toast, for: oldestMessage) { id in
             continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: id))
             startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: id))
         }

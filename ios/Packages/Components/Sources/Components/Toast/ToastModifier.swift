@@ -68,6 +68,9 @@ public struct ToastModifier: ViewModifier {
     }
 
     private func showToast() {
+        workItem?.cancel()
+        workItem = nil
+
         guard let toast else {
             return
         }
@@ -78,8 +81,6 @@ public struct ToastModifier: ViewModifier {
 
         let isRunningUITests = ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
         if let duration = toast.duration, duration > 0, !isRunningUITests {
-            workItem?.cancel()
-
             let task = DispatchWorkItem {
                 dismissToast()
             }
