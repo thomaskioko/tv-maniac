@@ -239,6 +239,9 @@ jobs:
     bazel-ios-framework-size:
         runs-on: macos-26
         timeout-minutes: 60
+        permissions:
+            contents: write
+            actions: write
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -266,16 +269,34 @@ jobs:
                 run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
+                id: measure
                 shell: bash
                 run: |
                     binary=$(bazel cquery --config=ci -c opt --output=files //ios-framework:TvManiac_ios_arm64 | grep '/TvManiac\.framework/TvManiac$')
                     ./scripts/ci/measure-ios-framework-size.sh bazel-framework-size.txt "$binary"
+                    echo "binary=$binary" >> "$GITHUB_OUTPUT"
 
             -   name: Upload size report
                 uses: actions/upload-artifact@v7
                 with:
                     name: bazel-ios-framework-size
                     path: bazel-framework-size.txt
+
+            -   name: 📈 Record the size on the metrics branch
+                id: record
+                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                shell: bash
+                env:
+                    EVENT: ${{ github.event_name }}
+                    BINARY: ${{ steps.measure.outputs.binary }}
+                run: ./scripts/ios-framework-size.sh --csv "$BINARY" | python3 scripts/metrics/append.py size/ios-framework-bazel.json --event "$EVENT" --commit "$GITHUB_SHA"
+
+            -   name: 🌐 Start the metrics site build
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+                shell: bash
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/start-metrics-site.sh
 
     report:
         name: "Post Report"
