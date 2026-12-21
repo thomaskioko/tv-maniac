@@ -1399,6 +1399,25 @@ class SeasonPresenterTest {
     }
 
     @Test
+    fun `should show the load error once given two failed loads of a season with episodes`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
+        castRepository.setSeasonCast(emptyList())
+        seasonDetailsRepository.setFetchError(IllegalStateException("load failed"))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ReloadSeasonDetails)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val message = expectMostRecentItem().message.shouldNotBeNull()
+            presenter.dispatch(SeasonDetailsMessageShown(message.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
     fun `should clear the error and load the episodes given retry after a failed load`() = runTest {
         seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
         castRepository.setSeasonCast(emptyList())
