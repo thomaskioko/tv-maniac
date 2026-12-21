@@ -10,16 +10,34 @@ class UiMessageManagerTest {
     private val manager = UiMessageManager()
 
     @Test
-    fun `should show the other text after the first of two equal errors is cleared`() = runTest {
+    fun `should show each of two equal errors one after the other`() = runTest {
         val first = UiMessage("Couldn't save.")
-        manager.emitMessage(first)
-        manager.emitMessage(UiMessage("Couldn't save."))
+        val second = UiMessage("Couldn't save.")
         val other = UiMessage("Couldn't load.")
+        manager.emitMessage(first)
+        manager.emitMessage(second)
         manager.emitMessage(other)
 
+        manager.message.first() shouldBe first
         manager.clearMessage(first.id)
-
+        manager.message.first() shouldBe second
+        manager.clearMessage(second.id)
         manager.message.first() shouldBe other
+    }
+
+    @Test
+    fun `should skip an equal text given the text waits and emitted if absent`() = runTest {
+        val first = UiMessage("Couldn't save.")
+        val other = UiMessage("Couldn't load.")
+        manager.emitMessageIfAbsent(first)
+        manager.emitMessageIfAbsent(UiMessage("Couldn't save."))
+        manager.emitMessageIfAbsent(other)
+
+        manager.message.first() shouldBe first
+        manager.clearMessage(first.id)
+        manager.message.first() shouldBe other
+        manager.clearMessage(other.id)
+        manager.message.first() shouldBe null
     }
 
     @Test

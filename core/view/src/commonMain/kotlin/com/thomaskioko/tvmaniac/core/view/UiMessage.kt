@@ -19,6 +19,8 @@ public data class UiMessage(
     val type: UiMessageType = UiMessageType.Error,
 )
 
+public fun oldestMessage(vararg messages: UiMessage?): UiMessage? = messages.filterNotNull().minByOrNull { it.id }
+
 private fun UiMessage.isEqualTo(other: UiMessage): Boolean = message == other.message && type == other.type
 
 internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Try again."
@@ -33,8 +35,12 @@ public class UiMessageManager {
     public val message: Flow<UiMessage?> = _messages.map { it.firstOrNull() }.distinctUntilChanged()
 
     public fun emitMessage(message: UiMessage) {
+        _messages.update { it + message }
+    }
+
+    public fun emitMessageIfAbsent(message: UiMessage) {
         _messages.update { queued ->
-            if (queued.any { it.isEqualTo(message) }) queued else queued + message
+            if (queued.any { it.message == message.message }) queued else queued + message
         }
     }
 

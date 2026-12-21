@@ -422,7 +422,7 @@ public class SeasonDetailsPresenter internal constructor(
         if (episodes.isEmpty()) {
             updateState { copy(loadError = message) }
         } else {
-            uiMessageManager.emitMessage(UiMessage(message))
+            uiMessageManager.emitMessageIfAbsent(UiMessage(message))
         }
     }
 
