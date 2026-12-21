@@ -250,7 +250,7 @@ class DiscoverShowsPresenterTest {
                     observeFeaturedShowsInteractor = ObserveFeaturedShowsInteractor(featuredShowsRepository),
                     featuredShowsInteractor = FeaturedShowsInteractor(featuredShowsRepository, dispatchers),
                     accountManager = accountManager,
-                    errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+                    errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
                     logger = FakeLogger(),
                 )
             }
@@ -274,7 +274,7 @@ class DiscoverShowsPresenterTest {
                     accountManager = accountManager,
                     datastoreRepository = datastoreRepository,
                     localizer = fakeLocalizer,
-                    errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+                    errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
                     logger = FakeLogger(),
                 )
             }

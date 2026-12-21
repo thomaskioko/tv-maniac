@@ -102,10 +102,10 @@ class ThrowableToSyncErrorTest {
     }
 
     @Test
-    fun `should map NoInternetException to NetworkError`() {
+    fun `should map to offline given the device has no connection`() {
         val actual = NoInternetException.toSyncError()
 
-        actual.shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        actual.shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test

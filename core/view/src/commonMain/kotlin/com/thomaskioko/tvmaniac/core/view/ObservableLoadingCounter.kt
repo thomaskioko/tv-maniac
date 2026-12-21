@@ -34,6 +34,7 @@ public fun Flow<InvokeStatus>.onEachStatus(
     sourceId: String? = null,
     errorToStringMapper: ErrorToStringMapper? = null,
     successMessage: String? = null,
+    errorAction: ErrorAction? = null,
 ): Flow<InvokeStatus> = onEach { status ->
     when (status) {
         InvokeStarted -> counter.addLoader()
@@ -49,14 +50,12 @@ public fun Flow<InvokeStatus>.onEachStatus(
             val source = status.source ?: sourceId
             val tag = source ?: "@InvokeError"
             when (status.throwable.toSyncError()) {
-                is SyncError.Retryable.NetworkError, is SyncError.Retryable.Timeout ->
+                is SyncError.Retryable.NetworkError, is SyncError.Retryable.Offline, is SyncError.Retryable.Timeout ->
                     logger?.warning(tag = tag, message = "@InvokeError", throwable = status.throwable)
                 else -> logger?.error(tag = tag, message = "@InvokeError", throwable = status.throwable)
             }
             if (uiMessageManager != null) {
-                val message = errorToStringMapper?.mapError(status.throwable)
-                    ?: status.throwable.message
-                    ?: DEFAULT_ERROR_MESSAGE
+                val message = errorToStringMapper?.mapError(status.throwable, errorAction) ?: DEFAULT_ERROR_MESSAGE
                 uiMessageManager.emitMessage(UiMessage(message = message, sourceId = sourceId))
             }
             counter.removeLoader()
@@ -71,4 +70,5 @@ public suspend inline fun Flow<InvokeStatus>.collectStatus(
     sourceId: String? = null,
     errorToStringMapper: ErrorToStringMapper? = null,
     successMessage: String? = null,
-): Unit = onEachStatus(counter, logger, uiMessageManager, sourceId, errorToStringMapper, successMessage).collect()
+    errorAction: ErrorAction? = null,
+): Unit = onEachStatus(counter, logger, uiMessageManager, sourceId, errorToStringMapper, successMessage, errorAction).collect()

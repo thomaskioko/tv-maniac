@@ -9,22 +9,26 @@ public sealed class ApiResponse<out T> {
             val code: Int,
             val errorBody: String?,
             val errorMessage: String?,
+            val service: ApiService? = null,
         ) : Error<E>()
 
         public data class SerializationError(
             val message: String?,
             val errorMessage: String?,
+            val service: ApiService? = null,
         ) : Error<Nothing>()
 
         public data class NetworkFailure(
             val kind: Kind,
             val cause: Throwable? = null,
+            val service: ApiService? = null,
         ) : Error<Nothing>() {
             public enum class Kind { Timeout, Connectivity, Unknown }
         }
 
         public data class OfflineError(
             val errorMessage: String = "No internet connection",
+            val service: ApiService? = null,
         ) : Error<Nothing>()
     }
 }
@@ -36,17 +40,15 @@ public fun <T> ApiResponse<T>.getOrThrow(): T = when (this) {
 }
 
 public fun ApiResponse.Error<*>.toException(): Exception = when (this) {
-    is ApiResponse.Error.HttpError -> ApiHttpException(code, "HTTP $code: $errorMessage")
-    is ApiResponse.Error.SerializationError -> ApiSerializationException("Serialization error: $message")
+    is ApiResponse.Error.HttpError -> ApiHttpException(code, "HTTP $code: $errorMessage", service)
+    is ApiResponse.Error.SerializationError -> ApiSerializationException("Serialization error: $message", service)
     is ApiResponse.Error.NetworkFailure -> ApiNetworkException(
         kind = kind,
         message = "Network failure: $kind",
         cause = cause,
+        service = service,
     )
-    is ApiResponse.Error.OfflineError -> ApiNetworkException(
-        kind = ApiResponse.Error.NetworkFailure.Kind.Connectivity,
-        message = errorMessage,
-    )
+    is ApiResponse.Error.OfflineError -> NoInternetException
 }
 
 public fun <T> ApiResponse<T>.getOrNull(): T? = when (this) {
@@ -67,6 +69,7 @@ public inline fun <T, R> ApiResponse<T>.map(transform: (T) -> R): ApiResponse<R>
         code = code,
         errorBody = errorBody,
         errorMessage = errorMessage,
+        service = service,
     )
     is ApiResponse.Error.SerializationError -> this
     is ApiResponse.Error.NetworkFailure -> this
@@ -80,6 +83,7 @@ public inline fun <T, R> ApiResponse<T>.flatMap(transform: (T) -> ApiResponse<R>
         code = code,
         errorBody = errorBody,
         errorMessage = errorMessage,
+        service = service,
     )
     is ApiResponse.Error.SerializationError -> this
     is ApiResponse.Error.NetworkFailure -> this

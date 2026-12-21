@@ -249,7 +249,6 @@
     <string name="empty_list">Could\'nt load seasons.</string>
     <string name="msg_empty_category">Could not load show category data!</string>
     <string name="msg_search_show_hint">Search shows…</string>
-    <string name="generic_error_message">Oops! Something went wrong!</string>
     <string name="generic_empty_content">Looks like your stash is empty</string>
     <string name="generic_fetching_data">Please wait while we get your content</string>
     <string name="missing_api_key">Could be that you forgot to add your TMDB API Key. Once you set that up, you can get lost in the vast world of Tmdb\'s collection.</string>
@@ -337,7 +336,6 @@
     <string name="logout">Logout</string>
     <string name="login">Login</string>
     <string name="label_auth_continue_with">Continue with %s</string>
-    <string name="unexpected_error_retry">An unexpected Error has occurred.</string>
 
     <string name="profile_title">Profile</string>
     <string name="profile_shows_watched">Shows Watched</string>
@@ -492,16 +490,51 @@
     <string name="genre_desc_mystery">Intrigue that sparks curiosity</string>
     <string name="genre_desc_romance">Stories of love and connection</string>
 
-    <string name="error_generic">Something went wrong. Please try again.</string>
-    <string name="error_unknown">An unexpected error occurred. Please try again.</string>
-    <string name="error_network">Network error. Please check your connection.</string>
-    <string name="error_timeout">Request timed out. Please try again.</string>
-    <string name="error_rate_limited">Too many requests. Please try again later.</string>
-    <string name="error_auth_failed">Authentication failed. Please sign in again.</string>
-    <string name="error_not_found">Resource not found.</string>
-    <string name="error_forbidden">Access forbidden.</string>
-    <string name="error_parse">Failed to process data. Please try again.</string>
-    <string name="error_server">Server error. Please try again later.</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="error_network">Can\'t connect. Check your connection and try again.</string>
+    <string name="error_timeout">No response. Check your connection and try again.</string>
+    <string name="error_rate_limited">Too many requests. Try again in a minute.</string>
+    <string name="error_auth_failed">Your sign-in has expired. Sign in again to keep syncing.</string>
+    <string name="error_not_found">This item is no longer available.</string>
+    <string name="error_forbidden">The request was not accepted. Update the app or try again later.</string>
+    <string name="error_parse">The app can\'t read the reply. Update the app or try again later.</string>
+    <string name="error_server">The server is having problems. Try again in a few minutes.</string>
+    <string name="error_try_again">Try again.</string>
+    <string name="error_offline">You\'re offline.</string>
+    <string name="error_timeout_service">No response from %s. Check your connection and try again.</string>
+    <string name="error_network_service">Can\'t reach %s. Check your connection and try again.</string>
+    <string name="error_server_service">%s is having problems. Try again in a few minutes.</string>
+    <string name="error_not_found_service">%s no longer has this item.</string>
+    <string name="error_rate_limited_service">Too many requests to %s. Try again in a minute.</string>
+    <string name="error_auth_failed_service">Your %s sign-in has expired. Sign in again to keep syncing.</string>
+    <string name="error_forbidden_service">%s didn\'t accept the request. Update the app or try again later.</string>
+    <string name="error_parse_service">The app can\'t read the reply from %s. Update the app or try again later.</string>
+    <string name="error_action_load_shows">Couldn\'t load shows.</string>
+    <string name="error_action_load_show_details">Couldn\'t load show details.</string>
+    <string name="error_action_load_season">Couldn\'t load the season.</string>
+    <string name="error_action_load_trailers">Couldn\'t load trailers.</string>
+    <string name="error_play_trailer">Couldn\'t play the trailer. Try again.</string>
+    <string name="error_action_load_calendar">Couldn\'t load the calendar.</string>
+    <string name="error_action_load_statistics">Couldn\'t load your statistics.</string>
+    <string name="error_action_load_profile">Couldn\'t load your profile.</string>
+    <string name="error_action_load_lists">Couldn\'t load your lists.</string>
+    <string name="error_action_search">Couldn\'t search.</string>
+    <string name="error_action_refresh_up_next">Couldn\'t refresh Up Next.</string>
+    <string name="error_action_refresh_continue_watching">Couldn\'t refresh Continue Watching.</string>
+    <string name="error_action_create_list">Couldn\'t create the list.</string>
+    <string name="error_action_rename_list">Couldn\'t rename the list.</string>
+    <string name="error_action_delete_list">Couldn\'t delete the list.</string>
+    <string name="error_action_update_list">Couldn\'t update the list.</string>
+    <string name="error_action_update_library">Couldn\'t update your library.</string>
+    <string name="error_action_mark_watched">Couldn\'t mark it watched.</string>
+    <string name="error_action_mark_unwatched">Couldn\'t mark it unwatched.</string>
+    <string name="error_action_start_rewatch">Couldn\'t start the rewatch.</string>
+    <string name="error_action_save_rating">Couldn\'t save your rating.</string>
+    <string name="error_action_remove_rating">Couldn\'t remove your rating.</string>
+    <string name="error_action_sign_out">Couldn\'t sign out.</string>
+    <string name="error_action_switch_account">Couldn\'t switch accounts.</string>
+    <string name="error_action_change_notifications">Couldn\'t change notifications.</string>
+    <string name="error_action_sync">Couldn\'t sync.</string>
 
     <string name="error_login_failed">Login failed: %s</string>
     <string name="error_login_cancelled">Login cancelled.</string>
@@ -515,7 +548,6 @@
     <string name="notification_channel_developer">Developer Testing</string>
     <string name="notification_channel_developer_description">Notifications for testing</string>
 
-    <string name="sync_failed_will_retry">Couldn\'t sync with the server. The app will try again later.</string>
     <string name="syncing_library">Syncing your library&#8230;</string>
 
     <string name="account_limit_banner_message">You\'ve reached your Trakt list limit. Upgrade to VIP to keep adding shows.</string>

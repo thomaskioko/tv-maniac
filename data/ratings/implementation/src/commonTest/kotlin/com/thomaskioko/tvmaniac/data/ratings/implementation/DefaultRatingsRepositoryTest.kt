@@ -314,14 +314,14 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should record a network error given a show rating upload finds the device offline`() = runTest {
+    fun `should record an offline error given a show rating upload finds the device offline`() = runTest {
         val repository = buildRepository(FakeSyncObserver())
         addPendingShowRating(showId = SHOW_ID)
         remoteDataSource.setAddShowRatingResponse(ApiResponse.Error.OfflineError())
 
         repository.syncPendingRatings()
 
-        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.Offline>()
     }
 
     @Test

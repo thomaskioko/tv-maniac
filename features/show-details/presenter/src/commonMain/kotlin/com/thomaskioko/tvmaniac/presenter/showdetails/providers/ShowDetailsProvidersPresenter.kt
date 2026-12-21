@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -92,7 +93,14 @@ public class ShowDetailsProvidersPresenter internal constructor(
     private fun fetchProviders(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             fetchWatchProvidersInteractor(FetchWatchProvidersInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Watch Providers", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Watch Providers",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 

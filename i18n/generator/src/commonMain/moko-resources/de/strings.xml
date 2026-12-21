@@ -202,7 +202,6 @@
     <string name="empty_list">Staffeln konnten nicht geladen werden.</string>
     <string name="msg_empty_category">Sendungskategoriedaten konnten nicht geladen werden!</string>
     <string name="msg_search_show_hint">Serien suchen…</string>
-    <string name="generic_error_message">Hoppla! Etwas ist schiefgelaufen!</string>
     <string name="generic_empty_content">Ihr Speicher scheint leer zu sein</string>
     <string name="generic_fetching_data">Bitte warten Sie, während wir Ihre Inhalte abrufen</string>
     <string name="missing_api_key">Möglicherweise haben Sie vergessen, Ihren TMDB API-Schlüssel hinzuzufügen. Sobald Sie
@@ -298,7 +297,6 @@
     <string name="logout">Abmelden</string>
     <string name="login">Anmelden</string>
     <string name="label_auth_continue_with">Mit %s fortfahren</string>
-    <string name="unexpected_error_retry">Ein unerwarteter Fehler ist aufgetreten.</string>
 
     <string name="profile_title">Profil</string>
     <string name="profile_shows_watched">Gesehene Sendungen</string>
@@ -484,16 +482,51 @@
     <string name="notification_permission_denied_settings">Einstellungen öffnen</string>
     <string name="notification_permission_denied_cancel">Abbrechen</string>
 
-    <string name="error_generic">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</string>
-    <string name="error_unknown">Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.</string>
-    <string name="error_network">Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.</string>
-    <string name="error_timeout">Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.</string>
-    <string name="error_rate_limited">Zu viele Anfragen. Bitte versuchen Sie es später erneut.</string>
-    <string name="error_auth_failed">Authentifizierung fehlgeschlagen. Bitte melden Sie sich erneut an.</string>
-    <string name="error_not_found">Ressource nicht gefunden.</string>
-    <string name="error_forbidden">Zugriff verweigert.</string>
-    <string name="error_parse">Datenverarbeitung fehlgeschlagen. Bitte versuchen Sie es erneut.</string>
-    <string name="error_server">Serverfehler. Bitte versuchen Sie es später erneut.</string>
+    <string name="error_generic">Etwas ist schiefgelaufen. Versuchen Sie es erneut.</string>
+    <string name="error_network">Keine Verbindung möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_timeout">Keine Antwort. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_rate_limited">Zu viele Anfragen. Versuchen Sie es in einer Minute erneut.</string>
+    <string name="error_auth_failed">Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
+    <string name="error_not_found">Dieser Eintrag ist nicht mehr verfügbar.</string>
+    <string name="error_forbidden">Die Anfrage wurde nicht angenommen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_parse">Die App kann die Antwort nicht lesen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_server">Der Server hat Probleme. Versuchen Sie es in ein paar Minuten erneut.</string>
+    <string name="error_try_again">Versuchen Sie es erneut.</string>
+    <string name="error_offline">Sie sind offline.</string>
+    <string name="error_timeout_service">Keine Antwort von %s. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_network_service">%s ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_server_service">%s hat Probleme. Versuchen Sie es in ein paar Minuten erneut.</string>
+    <string name="error_not_found_service">%s hat diesen Eintrag nicht mehr.</string>
+    <string name="error_rate_limited_service">Zu viele Anfragen an %s. Versuchen Sie es in einer Minute erneut.</string>
+    <string name="error_auth_failed_service">Ihre Anmeldung bei %s ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
+    <string name="error_forbidden_service">%s hat die Anfrage nicht angenommen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_parse_service">Die App kann die Antwort von %s nicht lesen. Aktualisieren Sie die App oder versuchen Sie es später erneut.</string>
+    <string name="error_action_load_shows">Serien konnten nicht geladen werden.</string>
+    <string name="error_action_load_show_details">Seriendetails konnten nicht geladen werden.</string>
+    <string name="error_action_load_season">Die Staffel konnte nicht geladen werden.</string>
+    <string name="error_action_load_trailers">Trailer konnten nicht geladen werden.</string>
+    <string name="error_play_trailer">Der Trailer konnte nicht abgespielt werden. Versuchen Sie es erneut.</string>
+    <string name="error_action_load_calendar">Der Kalender konnte nicht geladen werden.</string>
+    <string name="error_action_load_statistics">Ihre Statistiken konnten nicht geladen werden.</string>
+    <string name="error_action_load_profile">Ihr Profil konnte nicht geladen werden.</string>
+    <string name="error_action_load_lists">Ihre Listen konnten nicht geladen werden.</string>
+    <string name="error_action_search">Die Suche ist fehlgeschlagen.</string>
+    <string name="error_action_refresh_up_next">„Als Nächstes“ konnte nicht aktualisiert werden.</string>
+    <string name="error_action_refresh_continue_watching">„Weiterschauen“ konnte nicht aktualisiert werden.</string>
+    <string name="error_action_create_list">Die Liste konnte nicht erstellt werden.</string>
+    <string name="error_action_rename_list">Die Liste konnte nicht umbenannt werden.</string>
+    <string name="error_action_delete_list">Die Liste konnte nicht gelöscht werden.</string>
+    <string name="error_action_update_list">Die Liste konnte nicht aktualisiert werden.</string>
+    <string name="error_action_update_library">Ihre Bibliothek konnte nicht aktualisiert werden.</string>
+    <string name="error_action_mark_watched">Konnte nicht als gesehen markiert werden.</string>
+    <string name="error_action_mark_unwatched">Konnte nicht als ungesehen markiert werden.</string>
+    <string name="error_action_start_rewatch">Erneutes Ansehen konnte nicht gestartet werden.</string>
+    <string name="error_action_save_rating">Ihre Bewertung konnte nicht gespeichert werden.</string>
+    <string name="error_action_remove_rating">Ihre Bewertung konnte nicht entfernt werden.</string>
+    <string name="error_action_sign_out">Abmelden fehlgeschlagen.</string>
+    <string name="error_action_switch_account">Konto konnte nicht gewechselt werden.</string>
+    <string name="error_action_change_notifications">Benachrichtigungen konnten nicht geändert werden.</string>
+    <string name="error_action_sync">Synchronisierung fehlgeschlagen.</string>
 
     <string name="error_login_failed">Anmeldung fehlgeschlagen: %s</string>
     <string name="error_login_cancelled">Anmeldung abgebrochen.</string>
@@ -507,7 +540,6 @@
     <string name="notification_channel_developer">Entwicklertests</string>
     <string name="notification_channel_developer_description">Benachrichtigungen zum Testen</string>
 
-    <string name="sync_failed_will_retry">Synchronisierung mit dem Server fehlgeschlagen. Die App versucht es später erneut.</string>
     <string name="syncing_library">Bibliothek wird synchronisiert&#8230;</string>
 
     <string name="account_limit_banner_message">Du hast dein Trakt-Listenlimit erreicht. Upgrade auf VIP, um weiterhin Serien hinzuzufügen.</string>

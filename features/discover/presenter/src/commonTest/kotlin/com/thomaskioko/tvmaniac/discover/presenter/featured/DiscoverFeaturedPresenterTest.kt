@@ -109,7 +109,7 @@ class DiscoverFeaturedPresenterTest {
         observeFeaturedShowsInteractor = observeFeaturedShowsInteractor,
         featuredShowsInteractor = featuredShowsInteractor,
         accountManager = accountManager,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = FakeLogger(),
     ).also { lifecycle.resume() }
 

@@ -42,14 +42,9 @@ internal class ApiResponseErrorTest {
     }
 
     @Test
-    fun `should report a lost connection with the offline message given the device is offline`() {
+    fun `should throw the offline exception given the device is offline`() {
         val error = ApiResponse.Error.OfflineError(errorMessage = "No signal")
 
-        val exception = error.toException()
-
-        exception.shouldBeInstanceOf<ApiNetworkException>()
-        exception.kind shouldBe ApiResponse.Error.NetworkFailure.Kind.Connectivity
-        exception.message shouldBe "No signal"
-        exception.cause shouldBe null
+        error.toException() shouldBe NoInternetException
     }
 }

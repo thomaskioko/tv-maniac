@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -190,7 +191,7 @@ public class UpNextPresenter internal constructor(
         val counter = if (isUserInitiated) refreshingState else loadingState
         return coroutineScope.launch {
             syncContinueWatchingInteractor(SyncContinueWatchingInteractor.Param(forceRefresh = isUserInitiated))
-                .collectStatus(counter, logger, uiMessageManager, "Up Next", errorToStringMapper)
+                .collectStatus(counter, logger, uiMessageManager, "Up Next", errorToStringMapper, errorAction = ErrorAction.RefreshUpNext)
         }
     }
 
@@ -203,6 +204,7 @@ public class UpNextPresenter internal constructor(
             uiMessageManager = uiMessageManager,
             sourceId = "Mark Watched",
             errorToStringMapper = errorToStringMapper,
+            errorAction = ErrorAction.MarkWatched,
         ) {
             markEpisodeWatchedInteractor(
                 MarkEpisodeWatchedParams(

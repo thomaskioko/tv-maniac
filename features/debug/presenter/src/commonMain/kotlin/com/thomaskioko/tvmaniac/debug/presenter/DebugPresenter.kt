@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -276,21 +277,39 @@ public class DebugPresenter internal constructor(
                 return@launch
             }
             scheduleDebugEpisodeNotificationInteractor(DebugNotificationParams(delay = duration))
-                .collectStatus(loadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.ChangeNotifications,
+                )
         }
     }
 
     private fun triggerLibrarySync() {
         coroutineScope.launch {
             syncLibraryInteractor(SyncLibraryInteractor.Param(forceRefresh = true, isUserInitiated = true))
-                .collectStatus(librarySyncState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = librarySyncState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.Sync,
+                )
         }
     }
 
     private fun triggerUpNextSync() {
         coroutineScope.launch {
             syncContinueWatchingInteractor(SyncContinueWatchingInteractor.Param(forceRefresh = true))
-                .collectStatus(upNextSyncState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = upNextSyncState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.Sync,
+                )
         }
     }
 

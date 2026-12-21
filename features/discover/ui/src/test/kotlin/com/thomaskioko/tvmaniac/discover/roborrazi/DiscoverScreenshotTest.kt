@@ -75,7 +75,7 @@ class DiscoverScreenshotTest {
                 DiscoverScaffold(
                     hostState = DiscoverViewState(
                         showError = true,
-                        message = UiMessage(message = "Opps! Something went wrong"),
+                        message = UiMessage(message = "Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
                     ),
                     snackBarHostState = remember { SnackbarHostState() },
                     dismissSnackbarState = rememberDismissState { true },

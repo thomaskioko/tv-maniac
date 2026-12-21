@@ -78,7 +78,7 @@ class UpNextListScreenshotTest {
                     state = UpNextState(
                         isLoading = false,
                         episodes = persistentListOf(),
-                        message = UiMessage(message = "Opps! Something went wrong"),
+                        message = UiMessage(message = "Couldn't refresh Up Next. No response from Trakt. Check your connection and try again."),
                     ),
                     onAction = {},
                 )

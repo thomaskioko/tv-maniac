@@ -66,7 +66,7 @@ private struct ProgressTabContent: View {
             if let message = newValue {
                 toast = Toast(
                     type: .error,
-                    title: "Error",
+                    title: String(.label_error),
                     message: message.message
                 )
                 upNextPresenter.dispatch(action: UpNextMessageShown(id: message.id))

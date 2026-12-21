@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.domain.lists.ObserveUserListsInteractor
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -65,7 +66,7 @@ public class ListsPresenter internal constructor(
         }
         .catch { error ->
             logger.error(LOG_TAG, "Lists failed", error, mapOf(CrashReportKeys.SOURCE to LISTS_SOURCE_ID))
-            emit(initialState.copy(isLoading = false, errorMessage = errorToStringMapper.mapError(error)))
+            emit(initialState.copy(isLoading = false, errorMessage = errorToStringMapper.mapError(error, ErrorAction.LoadLists)))
         }
         .stateIn(
             scope = coroutineScope,

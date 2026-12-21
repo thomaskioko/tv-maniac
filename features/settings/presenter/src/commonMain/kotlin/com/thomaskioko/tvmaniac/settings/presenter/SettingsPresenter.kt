@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -254,7 +255,13 @@ public class SettingsPresenter internal constructor(
             AccountLogoutClicked -> {
                 coroutineScope.launch {
                     logoutInteractor(Unit)
-                        .collectStatus(authProcessingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                        .collectStatus(
+                            counter = authProcessingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.SignOut,
+                        )
                 }
                 toggleLogoutConfirmation()
             }
@@ -332,7 +339,13 @@ public class SettingsPresenter internal constructor(
                 coroutineScope.launch {
                     toggleEpisodeNotificationsInteractor(
                         ToggleEpisodeNotificationsInteractor.Params(enabled = action.enabled),
-                    ).collectStatus(notificationToggleState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                    ).collectStatus(
+                        counter = notificationToggleState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.ChangeNotifications,
+                    )
                 }
             }
 
@@ -807,6 +820,7 @@ public class SettingsPresenter internal constructor(
                 uiMessageManager = uiMessageManager,
                 sourceId = ACCOUNT_SWITCH_SOURCE_ID,
                 errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.SwitchAccount,
             )
     }
 

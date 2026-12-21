@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.core.view
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -73,6 +74,14 @@ class ObservableLoadingCounterTest {
         loggedWarning.tag shouldBe "@InvokeError"
         loggedWarning.message shouldBe "@InvokeError"
         loggedWarning.throwable shouldBe timeout
+        logger.recordedErrors.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should warn instead of reporting an error given the device is offline`() = runTest {
+        flowOf<InvokeStatus>(InvokeStarted, InvokeError(NoInternetException)).onEachStatus(counter = counter, logger = logger).collect()
+
+        logger.recordedWarnings.single().throwable shouldBe NoInternetException
         logger.recordedErrors.shouldBeEmpty()
     }
 }

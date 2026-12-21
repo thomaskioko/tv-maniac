@@ -212,7 +212,7 @@ class DiscoverCatalogPresenterTest {
         accountManager = accountManager,
         datastoreRepository = datastoreRepository,
         localizer = fakeLocalizer,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = FakeLogger(),
     ).also { lifecycle.resume() }
 

@@ -63,8 +63,8 @@ import com.thomaskioko.tvmaniac.discover.ui.section.DiscoverStartWatchingSection
 import com.thomaskioko.tvmaniac.discover.ui.section.DiscoverUpNextSection
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_search
+import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_empty_content
-import com.thomaskioko.tvmaniac.i18n.generic_error_message
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_discover_title
 import com.thomaskioko.tvmaniac.i18n.missing_api_key
@@ -146,7 +146,7 @@ internal fun DiscoverScaffold(
 
             hostState.showError -> EmptyStateView(
                 imageVector = Icons.Outlined.ErrorOutline,
-                title = hostState.message?.message ?: MR.strings.generic_error_message.resolve(context),
+                title = hostState.message?.message ?: MR.strings.error_generic.resolve(context),
                 buttonText = MR.strings.generic_retry.resolve(context),
                 buttonTestTag = DiscoverTestTags.ERROR_RETRY_BUTTON_TEST_TAG,
                 onClick = { onHostAction(RefreshData) },
@@ -277,7 +277,7 @@ private fun DiscoverScreenErrorPreview() {
     DiscoverScaffold(
         hostState = DiscoverViewState(
             showError = true,
-            message = com.thomaskioko.tvmaniac.core.view.UiMessage("Opps! Something went wrong"),
+            message = com.thomaskioko.tvmaniac.core.view.UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
         ),
         snackBarHostState = remember { SnackbarHostState() },
         dismissSnackbarState = rememberDismissState { true },

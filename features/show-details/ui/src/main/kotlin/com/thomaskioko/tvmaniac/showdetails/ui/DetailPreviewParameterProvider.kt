@@ -154,5 +154,5 @@ internal val previewSimilarState = ShowDetailsSimilarState(
 internal val previewHostState = ShowDetailsState()
 
 internal val previewHostStateWithMessage = ShowDetailsState(
-    message = UiMessage(message = "Oops! Something went wrong"),
+    message = UiMessage(message = "Couldn't load show details. Can't reach TMDB. Check your connection and try again."),
 )

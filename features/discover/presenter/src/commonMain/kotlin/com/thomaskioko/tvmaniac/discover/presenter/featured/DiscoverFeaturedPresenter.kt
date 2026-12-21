@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -99,7 +100,14 @@ public class DiscoverFeaturedPresenter internal constructor(
     private fun fetchFeaturedShows(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             featuredShowsInteractor(forceRefresh)
-                .collectStatus(loadingState, logger, uiMessageManager, "Featured Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Featured Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShows,
+                )
         }
     }
 }
