@@ -40,16 +40,27 @@ public fun <T> ApiResponse<T>.getOrThrow(): T = when (this) {
 }
 
 public fun ApiResponse.Error<*>.toException(): Exception = when (this) {
-    is ApiResponse.Error.HttpError -> ApiHttpException(code, "HTTP $code: $errorMessage", service)
-    is ApiResponse.Error.SerializationError -> ApiSerializationException("Serialization error: $message", service)
+    is ApiResponse.Error.HttpError -> ApiHttpException(code, service.prefix(httpMessage()), service)
+    is ApiResponse.Error.SerializationError -> ApiSerializationException(service.prefix("Serialization error: $message"), service)
     is ApiResponse.Error.NetworkFailure -> ApiNetworkException(
         kind = kind,
-        message = "Network failure: $kind",
-        cause = cause,
+        message = service.prefix(networkMessage()),
         service = service,
     )
     is ApiResponse.Error.OfflineError -> NoInternetException
 }
+
+private fun ApiResponse.Error.HttpError<*>.httpMessage(): String {
+    val status = "HTTP $code"
+    return if (errorMessage == null || errorMessage == status) status else "$status: $errorMessage"
+}
+
+private fun ApiResponse.Error.NetworkFailure.networkMessage(): String {
+    val causeName = cause?.let { " (${it::class.simpleName})" }.orEmpty()
+    return "Network failure: $kind$causeName"
+}
+
+private fun ApiService?.prefix(message: String): String = if (this == null) message else "$displayName $message"
 
 public fun <T> ApiResponse<T>.getOrNull(): T? = when (this) {
     is ApiResponse.Success -> body

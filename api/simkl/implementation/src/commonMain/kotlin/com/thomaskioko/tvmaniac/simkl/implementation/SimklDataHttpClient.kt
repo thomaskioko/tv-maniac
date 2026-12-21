@@ -34,7 +34,7 @@ internal fun simklDataHttpClient(
     install(ContentNegotiation) { json(json = json) }
 
     install(ApiErrorReportingPlugin) {
-        provider = "simkl"
+        service = ApiService.Simkl
         onFailure = { failure, throwable -> kermitLogger.reportApiFailure("SimklApi", failure, throwable) }
     }
 
