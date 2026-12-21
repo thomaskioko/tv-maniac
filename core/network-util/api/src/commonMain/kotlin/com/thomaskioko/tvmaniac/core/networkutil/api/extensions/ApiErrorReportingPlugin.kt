@@ -21,6 +21,7 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
+import io.ktor.client.request.HttpRequestPipeline
 import io.ktor.client.statement.HttpResponseContainer
 import io.ktor.client.statement.HttpResponsePipeline
 import io.ktor.http.HttpMethod
@@ -44,15 +45,28 @@ public val ApiErrorReportingPlugin: ClientPlugin<ApiErrorReportingPluginConfig> 
     val service = pluginConfig.service
     val onFailure = pluginConfig.onFailure
 
+    client.requestPipeline.intercept(HttpRequestPipeline.Before) {
+        try {
+            proceed()
+        } catch (e: Throwable) {
+            if (e.stopsRequest()) {
+                onFailure(service.toApiFailure(context.method, context.url.encodedPath, status = null, kind = ApiFailureKind.Expected), e)
+            }
+            throw e
+        }
+    }
+
     on(Send) { request ->
         val call = try {
             proceed(request)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            val status = (e as? ResponseException)?.response?.status?.value
-            val failure = service.toApiFailure(request.method, request.url.encodedPath, status, e.toApiFailureKind(status))
-            onFailure(failure, failure.toReport(e))
+            if (!e.stopsRequest()) {
+                val status = (e as? ResponseException)?.response?.status?.value
+                val failure = service.toApiFailure(request.method, request.url.encodedPath, status, e.toApiFailureKind(status))
+                onFailure(failure, failure.toReport(e))
+            }
             throw e
         }
 
@@ -70,7 +84,8 @@ public val ApiErrorReportingPlugin: ClientPlugin<ApiErrorReportingPluginConfig> 
             if (!alreadyReported) {
                 val request = context.request
                 val kind = cause.toApiFailureKind(status = null)
-                val failure = service.toApiFailure(request.method, request.url.encodedPath, status = null, kind = kind)
+                val status = context.response.status.value
+                val failure = service.toApiFailure(request.method, request.url.encodedPath, status, kind)
                 onFailure(failure, failure.toReport(cause))
             }
         }
@@ -97,22 +112,22 @@ private fun ApiService.toApiFailure(method: HttpMethod, path: String, status: In
         kind = kind,
     )
 
+private fun Throwable.stopsRequest(): Boolean = this is NoInternetException || this is AuthenticationException
+
 private fun Throwable.toApiFailureKind(status: Int?): ApiFailureKind = when {
     status != null -> httpStatusToKind(status)
-    this is NoInternetException || this is AuthenticationException -> ApiFailureKind.Expected
     isUnreadableBody() || toNetworkFailureKind() == Kind.Unknown -> ApiFailureKind.Unexpected
     else -> ApiFailureKind.Expected
 }
 
 private fun ApiFailure.toReport(cause: Throwable): Throwable {
-    val causeName = cause::class.simpleName.orEmpty()
+    val outcome = listOfNotNull(status, cause::class.simpleName).joinToString(separator = " ")
     return when {
-        status != null -> toHttpException(status)
-        cause is NoInternetException || cause is AuthenticationException -> cause
-        cause.isUnreadableBody() -> ApiSerializationException(describe(causeName))
+        cause is ResponseException && status != null -> toHttpException(status)
+        cause.isUnreadableBody() -> ApiSerializationException(describe(outcome))
         else -> when (val kind = cause.toNetworkFailureKind()) {
-            Kind.Unknown -> ApiUnknownFailureException(describe(causeName))
-            Kind.Timeout, Kind.Connectivity -> ApiNetworkException(kind, describe(causeName))
+            Kind.Unknown -> ApiUnknownFailureException(describe(outcome))
+            Kind.Timeout, Kind.Connectivity -> ApiNetworkException(kind, describe(outcome))
         }
     }
 }

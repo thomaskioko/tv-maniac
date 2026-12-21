@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.extensions
 
+import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.ReportedFailure
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiClientErrorException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiFailure
@@ -31,6 +32,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpResponseValidator
@@ -231,7 +233,7 @@ class ApiErrorReportingPluginTest {
         result.shouldBeInstanceOf<ApiResponse.Error.SerializationError>()
         reported.size shouldBe 1
         val (failure, _) = reported.first()
-        failure.status shouldBe null
+        failure.status shouldBe 200
         failure.kind shouldBe ApiFailureKind.Unexpected
     }
 
@@ -251,7 +253,7 @@ class ApiErrorReportingPluginTest {
         val (failure, throwable) = reported.first()
         failure.kind shouldBe ApiFailureKind.Unexpected
         throwable.shouldBeInstanceOf<ApiSerializationException>()
-        throwable.message shouldBe "Trakt GET test NoTransformationFoundException"
+        throwable.message shouldBe "Trakt GET test 200 NoTransformationFoundException"
     }
 
     @Test
@@ -312,6 +314,26 @@ class ApiErrorReportingPluginTest {
         result.shouldBeInstanceOf<ApiResponse.Error.OfflineError>()
         reported.size shouldBe 1
         reported.first().first.kind shouldBe ApiFailureKind.Expected
+    }
+
+    @Test
+    fun `should report one expected failure given the offline check stops the request`() = runTest {
+        val engine = MockEngine { _ -> respond("{}") }
+        val client = createClient(engine).config {
+            install(InternetConnectionPlugin) {
+                internetConnectionChecker = FakeInternetConnectionChecker(connected = false)
+            }
+            install(DefaultRequest) { url("https://api.trakt.tv/") }
+        }
+
+        val result = client.requestTestPath()
+
+        result.shouldBeInstanceOf<ApiResponse.Error.OfflineError>()
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Expected
+        failure.endpointTemplate shouldBe "test"
+        throwable shouldBe NoInternetException
     }
 
     @Test
@@ -558,7 +580,7 @@ class ApiErrorReportingPluginTest {
         failure.kind shouldBe ApiFailureKind.Unexpected
         throwable.shouldBeInstanceOf<ApiSerializationException>()
         throwable.message.shouldStartWith("Trakt GET ")
-        throwable.message.shouldEndWith("users/{user}/lists JsonConvertException")
+        throwable.message.shouldEndWith("users/{user}/lists 200 JsonConvertException")
         throwable.shouldCarryNoAccountDetails()
     }
 
