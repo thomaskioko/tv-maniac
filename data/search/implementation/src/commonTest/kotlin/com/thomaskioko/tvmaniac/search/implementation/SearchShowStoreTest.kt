@@ -253,7 +253,6 @@ internal class SearchShowStoreTest : BaseDatabaseTest() {
         lastAirDate = null,
         lastEpisodeToAir = null,
         name = "Show $id",
-        nextEpisodeToAir = null,
         networks = arrayListOf(NetworksResponse(id = 1, name = "AMC")),
         numberOfEpisodes = 62,
         numberOfSeasons = 5,

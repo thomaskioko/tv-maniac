@@ -831,7 +831,6 @@ private fun buildMinimalTmdbDetailsResponse(
     lastAirDate = null,
     lastEpisodeToAir = null,
     name = name,
-    nextEpisodeToAir = null,
     networks = arrayListOf(NetworksResponse(id = 1, name = "Test Network")),
     numberOfEpisodes = 0,
     numberOfSeasons = 0,

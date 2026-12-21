@@ -4,6 +4,8 @@ import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.ApiRateLimiter
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.withRateLimitTracking
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsRepository
@@ -33,15 +35,19 @@ public class RefreshUpcomingSeasonDetailsInteractor(
 
         withContext(dispatchers.io) {
             latestSeasons.forEach { season ->
-                apiRateLimiter.withRateLimitTracking {
-                    seasonDetailsRepository.fetchSeasonDetails(
-                        param = SeasonDetailsParam(
-                            showId = season.showId,
-                            seasonId = season.seasonId,
-                            seasonNumber = season.seasonNumber,
-                        ),
-                        forceRefresh = params.forceRefresh,
-                    )
+                runCatching {
+                    apiRateLimiter.withRateLimitTracking {
+                        seasonDetailsRepository.fetchSeasonDetails(
+                            param = SeasonDetailsParam(
+                                showId = season.showId,
+                                seasonId = season.seasonId,
+                                seasonNumber = season.seasonNumber,
+                            ),
+                            forceRefresh = params.forceRefresh,
+                        )
+                    }
+                }.onFailure { failure ->
+                    if (failure.toSyncError() !is SyncError.Permanent.NotFound) throw failure
                 }
             }
         }
