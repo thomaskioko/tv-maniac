@@ -236,6 +236,56 @@ class ApiErrorReportingPluginTest {
     }
 
     @Test
+    fun `should report an unreadable body given a web page in place of JSON`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "<html></html>",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }
+
+        createClient(engine).requestTestPath()
+
+        reported.size shouldBe 1
+        val (failure, throwable) = reported.first()
+        failure.kind shouldBe ApiFailureKind.Unexpected
+        throwable.shouldBeInstanceOf<ApiSerializationException>()
+        throwable.message shouldBe "Trakt GET test NoTransformationFoundException"
+    }
+
+    @Test
+    fun `should report an unreadable body given null in place of an object`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "null",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        createClient(engine).safeRequest<List<String>> { url { path("test") } }
+
+        reported.size shouldBe 1
+        reported.first().second.shouldBeInstanceOf<ApiSerializationException>()
+    }
+
+    @Test
+    fun `should report nothing given null for an optional body`() = runTest {
+        val engine = MockEngine { _ ->
+            respond(
+                content = "null",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        createClient(engine).request { url { path("test") } }.body<List<String>?>()
+
+        reported.shouldBeEmpty()
+    }
+
+    @Test
     fun `should report a failed status once given its body does not deserialize`() = runTest {
         val engine = MockEngine { _ ->
             respond(

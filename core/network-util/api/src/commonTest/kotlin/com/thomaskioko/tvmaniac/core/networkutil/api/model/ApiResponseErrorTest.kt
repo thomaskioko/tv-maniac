@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.model
 
 import com.thomaskioko.tvmaniac.core.logger.ReportedFailure
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
@@ -51,12 +52,14 @@ internal class ApiResponseErrorTest {
             SyncException(error.toSyncError()).isReported shouldBe true
         }
         NoInternetException.isReported shouldBe true
-        AuthenticationException("Not authenticated").isReported shouldBe true
+        val signedOut = shouldThrow<AuthenticationException> { ApiResponse.Unauthenticated.getOrThrow() }
+        signedOut.isReported shouldBe true
     }
 
     @Test
     fun `should not count as reported given the app raised the error itself`() {
         SyncException(SyncError.Permanent.NotFound("2 shows could not be added to your list.")).isReported shouldBe false
+        AuthenticationException("No active sync provider").isReported shouldBe false
     }
 
     @Test

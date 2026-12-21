@@ -16,15 +16,19 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.describe
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.httpStatusToKind
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toEndpointTemplate
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toLogMessage
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
+import io.ktor.client.statement.HttpResponseContainer
 import io.ktor.client.statement.HttpResponsePipeline
 import io.ktor.http.HttpMethod
+import io.ktor.http.content.NullBody
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
+import io.ktor.util.reflect.instanceOf
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -62,18 +66,24 @@ public val ApiErrorReportingPlugin: ClientPlugin<ApiErrorReportingPluginConfig> 
 
     client.responsePipeline.intercept(HttpResponsePipeline.Receive) {
         val alreadyReported = !context.response.status.isSuccess()
-        try {
+        val report: (Throwable) -> Unit = { cause ->
+            if (!alreadyReported) {
+                val request = context.request
+                val kind = cause.toApiFailureKind(status = null)
+                val failure = service.toApiFailure(request.method, request.url.encodedPath, status = null, kind = kind)
+                onFailure(failure, failure.toReport(cause))
+            }
+        }
+        val received = try {
             proceed()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (!alreadyReported) {
-                val request = context.request
-                val kind = e.toApiFailureKind(status = null)
-                val failure = service.toApiFailure(request.method, request.url.encodedPath, status = null, kind = kind)
-                onFailure(failure, failure.toReport(e))
-            }
+            report(e)
             throw e
+        }
+        if (!received.hasExpectedType()) {
+            report(NoTransformationFoundException(context.response, received.response::class, received.expectedType.type))
         }
     }
 }
@@ -82,7 +92,7 @@ private fun ApiService.toApiFailure(method: HttpMethod, path: String, status: In
     ApiFailure(
         service = this,
         method = method.value,
-        endpointTemplate = path.toEndpointTemplate(),
+        endpointTemplate = path.removePrefix("/").toEndpointTemplate(),
         status = status,
         kind = kind,
     )
@@ -110,4 +120,8 @@ private fun ApiFailure.toReport(cause: Throwable): Throwable {
 private fun ApiFailure.toHttpException(status: Int): ApiHttpException =
     if (status >= 500) ApiServerErrorException(status, toLogMessage()) else ApiClientErrorException(status, toLogMessage())
 
-private fun Throwable.isUnreadableBody(): Boolean = this is ContentConvertException || this is SerializationException
+private fun Throwable.isUnreadableBody(): Boolean =
+    this is ContentConvertException || this is SerializationException || this is NoTransformationFoundException
+
+private fun HttpResponseContainer.hasExpectedType(): Boolean =
+    response == NullBody || response.instanceOf(expectedType.type)

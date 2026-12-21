@@ -35,7 +35,7 @@ public sealed class ApiResponse<out T> {
 
 public fun <T> ApiResponse<T>.getOrThrow(): T = when (this) {
     is ApiResponse.Success -> body
-    is ApiResponse.Unauthenticated -> throw AuthenticationException("Not authenticated")
+    is ApiResponse.Unauthenticated -> throw AuthenticationException("Not authenticated", isReported = true)
     is ApiResponse.Error -> throw toException()
 }
 
