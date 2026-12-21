@@ -11,6 +11,8 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
+import com.thomaskioko.tvmaniac.data.backup.api.BackupExportException
+import com.thomaskioko.tvmaniac.data.backup.api.model.BackupFailure
 import com.thomaskioko.tvmaniac.i18n.util.BaseResourceTests
 import com.thomaskioko.tvmaniac.lists.api.ListShowRejectedException
 import dev.icerock.moko.resources.desc.StringDesc
@@ -38,7 +40,7 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
     fun `should map to the rejected list show message with the count given many rejected shows`() {
         val error = ListShowRejectedException(showCount = 2, provider = SyncProviderSource.TRAKT)
 
-        underTest.mapError(error, null) shouldBe "Trakt couldn't add 2 shows to your lists."
+        underTest.mapError(error, null) shouldBe "Trakt couldn't add 2 shows to your list."
     }
 
     @Test
@@ -171,7 +173,14 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
         StringDesc.localeType = StringDesc.LocaleType.Custom("fr")
         val error = ListShowRejectedException(provider = SyncProviderSource.TRAKT, showCount = 2)
 
-        underTest.mapError(error, null) shouldBe "Trakt n'a pas pu ajouter 2 séries à vos listes."
+        underTest.mapError(error, null) shouldBe "Trakt n'a pas pu ajouter 2 séries à votre liste."
+    }
+
+    @Test
+    fun `should say the backup was not saved given the saved file fails its check`() {
+        val error = BackupExportException(reason = BackupFailure.VerificationFailed)
+
+        underTest.mapError(error, null) shouldBe "Couldn't save the backup. Try another location."
     }
 
     private fun networkError(kind: ApiResponse.Error.NetworkFailure.Kind, service: ApiService?) =

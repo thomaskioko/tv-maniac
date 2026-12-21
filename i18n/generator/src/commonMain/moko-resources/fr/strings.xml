@@ -16,7 +16,7 @@
     <string name="label_discover_up_next">À suivre</string>
     <string name="label_start_watching">Commencer à regarder</string>
     <string name="label_continue_watching">Continuer à regarder</string>
-    <string name="label_start_watching_empty">Aucune série dans votre liste de suivi</string>
+    <string name="label_start_watching_empty">Aucune nouvelle série à commencer</string>
     <string name="label_discover_title">Découvrir</string>
     <string name="label_search_title">Rechercher</string>
     <string name="label_search_placeholder">Rechercher des séries…</string>
@@ -39,8 +39,8 @@
     <string name="label_watchlist_list_style">Style de liste</string>
     <string name="label_watchlist_search_hint">Entrez un titre d'émission pour rechercher une émission</string>
     <string name="label_watchlist_sort_list">Trier la liste</string>
-    <string name="label_watchlist_empty_result">%s introuvable dans votre liste de suivi.</string>
-    <string name="label_watchlist_empty_in_progress">Rien en cours. Marquez un épisode comme vu pour le voir ici.</string>
+    <string name="label_watchlist_empty_result">Aucune série trouvée pour « %s ».</string>
+    <string name="label_watchlist_empty_in_progress">Rien en cours. Marquez un épisode comme vu pour voir la série ici.</string>
     <string name="label_followed_shows">Séries suivies</string>
 
     <string name="label_tab_settings">Paramètres</string>
@@ -364,8 +364,8 @@
 
     <string name="title_calendar">Calendrier</string>
     <string name="label_calendar_no_data">Rien à voir ici</string>
-    <string name="label_calendar_empty">Aucun épisode à venir</string>
-    <string name="label_calendar_login_required">Connectez-vous à Trakt pour voir votre calendrier</string>
+    <string name="label_calendar_empty">Aucun épisode cette semaine</string>
+    <string name="label_calendar_login_required">Connectez-vous pour voir votre calendrier</string>
     <string name="label_calendar_more_episodes">+%d épisodes</string>
     <string name="label_calendar_today">Aujourd&#8217;hui</string>
     <string name="label_calendar_tomorrow">Demain</string>
@@ -389,7 +389,7 @@
     <string name="label_library_status_ended">Terminé</string>
     <string name="label_library_status_canceled">Annulé</string>
 
-    <string name="label_upnext_empty">Aucune série dans votre liste de suivi</string>
+    <string name="label_upnext_empty">Aucun épisode à regarder ensuite</string>
     <string name="label_upnext_sort_last_watched">Dernièrement vu</string>
     <string name="label_upnext_sort_air_date">Date de diffusion</string>
 
@@ -554,7 +554,7 @@
     <string name="cd_statistics_open">Ouvrir les statistiques</string>
     <string name="label_statistics_locked_title">Les statistiques sont une fonctionnalité Premium</string>
     <string name="label_statistics_locked_message">Passez à Premium pour voir comment vous regardez.</string>
-    <string name="label_statistics_empty">Marquez un épisode comme vu pour commencer vos statistiques.</string>
+    <string name="label_statistics_empty">Marquez un épisode comme vu pour voir vos statistiques.</string>
     <string name="label_statistics_activity">Votre année de visionnage</string>
     <string name="label_statistics_marked_watched_note">Les dates indiquent quand les épisodes ont été marqués comme vus, pas quand vous les avez regardés.</string>
     <string name="label_statistics_rewatch_note">Les totaux comptent chaque visionnage, pas seulement le premier.</string>
@@ -587,7 +587,7 @@
     <string name="label_statistics_genres">Genres que vous regardez</string>
     <string name="label_statistics_release_years">Séries par année de sortie</string>
     <string name="label_statistics_genre_other">Autres</string>
-    <string name="label_statistics_genres_empty">Pas encore de genres pour les séries que vous avez regardées.</string>
+    <string name="label_statistics_genres_empty">Les genres des séries que vous avez regardées ne sont pas encore disponibles.</string>
     <string name="label_statistics_current_streak">Série en cours</string>
     <string name="label_statistics_running_now">en cours</string>
     <string name="label_statistics_watch_days_month">Jours de visionnage ce mois-ci</string>
@@ -646,8 +646,9 @@
     <string name="settings_auto_backup_now_description">Enregistrez une sauvegarde immédiatement, sans attendre la planification</string>
     <string name="error_backup_save_failed">Impossible d\'enregistrer la sauvegarde. Essayez un autre emplacement.</string>
     <string name="error_backup_location_unavailable">TvManiac ne peut plus enregistrer de sauvegardes à l\'emplacement choisi. Choisissez-en un nouveau.</string>
-    <string name="error_backup_file_name_invalid">Ce nom ne peut pas être utilisé. Essayez-en un sans barres obliques ni deux-points.</string>
+    <string name="error_backup_file_name_invalid">Ce nom ne peut pas être utilisé. Utilisez uniquement des lettres, des chiffres et des espaces.</string>
     <string name="error_backup_read_failed">Impossible d\'ouvrir ce fichier. Il est peut-être endommagé ou provient d\'une autre application.</string>
+    <string name="error_backup_restore_failed">Impossible de restaurer la sauvegarde. Réessayez.</string>
     <string name="error_backup_version_too_new">Cette sauvegarde a été créée avec une version plus récente de TvManiac. Mettez l\'application à jour pour la restaurer.</string>
     <string name="error_backup_sync_in_progress">Une synchronisation est en cours. Attendez qu\'elle se termine, puis réessayez.</string>
     <string name="label_backup_locked_title">La sauvegarde est une fonctionnalité Premium</string>
@@ -673,6 +674,6 @@
     <string name="widget_up_next_description">Affiche le prochain épisode à regarder de votre liste.</string>
     <string name="widget_next_episode_name">Prochain épisode</string>
     <string name="widget_next_episode_description">Affiche l'affiche du prochain épisode de votre liste.</string>
-    <string name="widget_empty_watchlist">Rien à regarder. Suivez une série pour la voir ici.</string>
+    <string name="widget_empty_watchlist">Rien à regarder. Marquez un épisode comme vu pour voir le suivant ici.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
 </resources>

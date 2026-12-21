@@ -16,11 +16,11 @@
     <string name="label_discover_up_next">Als Nächstes</string>
     <string name="label_start_watching">Jetzt ansehen</string>
     <string name="label_continue_watching">Weiterschauen</string>
-    <string name="label_start_watching_empty">Keine Serien in Ihrer Merkliste</string>
+    <string name="label_start_watching_empty">Keine neuen Serien zum Anfangen</string>
     <string name="label_discover_title">Entdecken</string>
     <string name="label_search_title">Suchen</string>
     <string name="label_search_placeholder">Serien suchen…</string>
-    <string name="label_search_empty_results">Keine Ergebnisse gefunden. Versuchen Sie eine andere Suche.</string>
+    <string name="label_search_empty_results">Keine Ergebnisse gefunden. Suchen Sie nach einem anderen Titel.</string>
     <string name="label_search_recent">Letzte Suchen</string>
     <string name="btn_search_clear_recent">Löschen</string>
 
@@ -40,8 +40,8 @@
     <string name="label_watchlist_search_hint">Geben Sie einen Sendungstitel ein, um nach einer Sendung zu suchen
     </string>
     <string name="label_watchlist_sort_list">Liste sortieren</string>
-    <string name="label_watchlist_empty_result">%s nicht in Ihrer Merkliste gefunden.</string>
-    <string name="label_watchlist_empty_in_progress">Noch nichts begonnen. Markieren Sie eine Episode als gesehen, um sie hier zu sehen.</string>
+    <string name="label_watchlist_empty_result">Keine Serien für „%s“ gefunden.</string>
+    <string name="label_watchlist_empty_in_progress">Noch nichts begonnen. Markieren Sie eine Episode als gesehen, um die Serie hier zu sehen.</string>
     <string name="label_followed_shows">Verfolgte Sendungen</string>
 
     <string name="label_tab_settings">Einstellungen</string>
@@ -199,7 +199,7 @@
     <string name="title_casts">Besetzung</string>
 
     <string name="msg_search_show_hint">Serien suchen…</string>
-    <string name="generic_empty_content">Nichts gefunden</string>
+    <string name="generic_empty_content">Keine Inhalte</string>
     <string name="label_discover_empty_message">Versuchen Sie es in ein paar Minuten erneut.</string>
     <string name="generic_retry">Wiederholen</string>
 
@@ -366,9 +366,9 @@
     <string name="notification_rationale_not_now">Nicht jetzt</string>
 
     <string name="title_calendar">Kalender</string>
-    <string name="label_calendar_no_data">Nichts zu sehen hier</string>
-    <string name="label_calendar_empty">Keine kommenden Episoden</string>
-    <string name="label_calendar_login_required">Melden Sie sich bei Trakt an, um Ihren Kalender zu sehen</string>
+    <string name="label_calendar_no_data">Hier gibt es nichts zu sehen</string>
+    <string name="label_calendar_empty">Keine Episoden in dieser Woche</string>
+    <string name="label_calendar_login_required">Melden Sie sich an, um Ihren Kalender zu sehen</string>
     <string name="label_calendar_more_episodes">+%d Episoden</string>
     <string name="label_calendar_today">Heute</string>
     <string name="label_calendar_tomorrow">Morgen</string>
@@ -392,7 +392,7 @@
     <string name="label_library_status_ended">Beendet</string>
     <string name="label_library_status_canceled">Abgesetzt</string>
 
-    <string name="label_upnext_empty">Keine Serien in Ihrer Merkliste</string>
+    <string name="label_upnext_empty">Keine nächsten Episoden</string>
     <string name="label_upnext_sort_last_watched">Zuletzt gesehen</string>
     <string name="label_upnext_sort_air_date">Ausstrahlungsdatum</string>
 
@@ -563,7 +563,7 @@
     <string name="cd_statistics_open">Statistiken öffnen</string>
     <string name="label_statistics_locked_title">Statistiken sind eine Premium-Funktion</string>
     <string name="label_statistics_locked_message">Upgraden Sie auf Premium, um zu sehen, wie Sie schauen.</string>
-    <string name="label_statistics_empty">Markieren Sie eine Episode als gesehen, um Ihre Statistiken aufzubauen.</string>
+    <string name="label_statistics_empty">Markieren Sie eine Episode als gesehen, um Ihre Statistik zu sehen.</string>
     <string name="label_statistics_activity">Ihr Jahr im Überblick</string>
     <string name="label_statistics_marked_watched_note">Die Daten zeigen, wann Episoden als gesehen markiert wurden, nicht wann Sie sie geschaut haben.</string>
     <string name="label_statistics_rewatch_note">Die Summen zählen jedes Ansehen, nicht nur das erste.</string>
@@ -596,7 +596,7 @@
     <string name="label_statistics_genres">Genres, die Sie sehen</string>
     <string name="label_statistics_release_years">Serien nach Erscheinungsjahr</string>
     <string name="label_statistics_genre_other">Andere</string>
-    <string name="label_statistics_genres_empty">Noch keine Genres für Ihre gesehenen Serien.</string>
+    <string name="label_statistics_genres_empty">Die Genres der Serien, die Sie gesehen haben, sind noch nicht verfügbar.</string>
     <string name="label_statistics_current_streak">Aktuelle Serie</string>
     <string name="label_statistics_running_now">läuft gerade</string>
     <string name="label_statistics_watch_days_month">Sehtage diesen Monat</string>
@@ -652,8 +652,9 @@
     <string name="settings_auto_backup_now_description">Sofort eine Sicherung speichern, ohne auf den Zeitplan zu warten</string>
     <string name="error_backup_save_failed">Sicherung konnte nicht gespeichert werden. Versuchen Sie einen anderen Speicherort.</string>
     <string name="error_backup_location_unavailable">TvManiac kann am gewählten Speicherort keine Sicherungen mehr speichern. Wählen Sie einen neuen.</string>
-    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Versuchen Sie einen ohne Schrägstriche oder Doppelpunkte.</string>
+    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Verwenden Sie nur Buchstaben, Zahlen und Leerzeichen.</string>
     <string name="error_backup_read_failed">Diese Datei konnte nicht geöffnet werden. Sie ist möglicherweise beschädigt oder stammt aus einer anderen App.</string>
+    <string name="error_backup_restore_failed">Sicherung konnte nicht wiederhergestellt werden. Versuchen Sie es erneut.</string>
     <string name="error_backup_version_too_new">Diese Sicherung wurde mit einer neueren Version von TvManiac erstellt. Aktualisieren Sie die App, um sie wiederherzustellen.</string>
     <string name="error_backup_sync_in_progress">Eine Synchronisierung läuft. Warten Sie, bis sie abgeschlossen ist, und versuchen Sie es erneut.</string>
     <string name="label_backup_locked_title">Sichern ist eine Premium-Funktion</string>
@@ -675,6 +676,6 @@
     <string name="widget_up_next_description">Zeigt die nächste Folge aus Ihrer Merkliste.</string>
     <string name="widget_next_episode_name">Nächste Folge</string>
     <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus Ihrer Merkliste.</string>
-    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Verfolgen Sie eine Serie, um sie hier zu sehen.</string>
+    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Markieren Sie eine Episode als gesehen, um die nächste hier zu sehen.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
 </resources>

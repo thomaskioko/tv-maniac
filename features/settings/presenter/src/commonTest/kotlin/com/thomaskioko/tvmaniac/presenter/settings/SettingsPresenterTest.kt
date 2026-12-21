@@ -1486,6 +1486,20 @@ class SettingsPresenterTest {
         }
     }
 
+    @Test
+    fun `should say the restore failed given the file opened but its data was not restored`() = runTest {
+        backupRepository.setRestoreResult(RestoreResult.Failed(RestoreFailure.ImportFailed))
+        testScheduler.advanceUntilIdle()
+
+        presenter.dispatch(BackupSourceSelected(LOCATION))
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.test {
+            expectMostRecentItem().message.shouldNotBeNull().message shouldBe
+                FakeLocalizer().getString(StringResourceKey.ErrorBackupRestoreFailed)
+        }
+    }
+
     private companion object {
         private const val FILE_NAME = "tvmaniac-backup.json"
         private const val LOCATION = "content://downloads/tvmaniac-backup.json"

@@ -26,7 +26,7 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
 
         calendarRobot
             .assertLoggedOutStateDisplayed()
-            .assertTextDisplayed("Sign in to Trakt to see your calendar")
+            .assertTextDisplayed("Sign in to see your calendar")
     }
 
     @Test

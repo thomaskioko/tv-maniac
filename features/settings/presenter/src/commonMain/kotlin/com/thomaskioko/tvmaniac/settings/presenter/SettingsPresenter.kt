@@ -655,10 +655,10 @@ public class SettingsPresenter internal constructor(
                     when (result.reason) {
                         RestoreFailure.SyncInProgress -> StringResourceKey.ErrorBackupSyncInProgress
                         RestoreFailure.VersionTooNew -> StringResourceKey.ErrorBackupVersionTooNew
-                        RestoreFailure.ReadFailed,
+                        RestoreFailure.ReadFailed -> StringResourceKey.ErrorBackupReadFailed
                         RestoreFailure.SafetyCopyFailed,
                         RestoreFailure.ImportFailed,
-                        -> StringResourceKey.ErrorBackupReadFailed
+                        -> StringResourceKey.ErrorBackupRestoreFailed
                     },
                 ),
                 sourceId = BACKUP_SOURCE_ID,

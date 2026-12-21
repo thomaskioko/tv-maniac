@@ -80,6 +80,7 @@ public enum StringKey: String {
     case error_backup_file_name_invalid
     case error_backup_location_unavailable
     case error_backup_read_failed
+    case error_backup_restore_failed
     case error_backup_save_failed
     case error_backup_sync_in_progress
     case error_backup_version_too_new

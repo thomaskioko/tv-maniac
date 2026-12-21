@@ -21,7 +21,7 @@
     <string name="label_discover_up_next">Up Next</string>
     <string name="label_start_watching">Start Watching</string>
     <string name="label_continue_watching">Continue Watching</string>
-    <string name="label_start_watching_empty">No shows in your watchlist</string>
+    <string name="label_start_watching_empty">No new shows to start</string>
     <string name="label_discover_title">Discover</string>
 
     <string name="label_search_title">Search</string>
@@ -44,8 +44,8 @@
     <string name="label_watchlist_list_style">List Style</string>
     <string name="label_watchlist_search_hint">Enter a show title to search for Show</string>
     <string name="label_watchlist_sort_list">Sort List</string>
-    <string name="label_watchlist_empty_result">%s not found in your watchlist.</string>
-    <string name="label_watchlist_empty_in_progress">Nothing in progress yet. Mark an episode as watched to see it here.</string>
+    <string name="label_watchlist_empty_result">No shows found for \"%s\".</string>
+    <string name="label_watchlist_empty_in_progress">Nothing in progress yet. Mark an episode as watched to see the show here.</string>
     <string name="label_followed_shows">Followed Shows</string>
 
 
@@ -399,15 +399,15 @@
 
     <string name="title_calendar">Calendar</string>
     <string name="label_calendar_no_data">Nothing to see here</string>
-    <string name="label_calendar_empty">No upcoming episodes</string>
-    <string name="label_calendar_login_required">Sign in to Trakt to see your calendar</string>
+    <string name="label_calendar_empty">No episodes this week</string>
+    <string name="label_calendar_login_required">Sign in to see your calendar</string>
     <string name="label_calendar_more_episodes">+%d episodes</string>
     <string name="label_calendar_today">Today</string>
     <string name="label_calendar_tomorrow">Tomorrow</string>
     <string name="label_calendar_locked_title">Calendar is a Premium feature</string>
     <string name="label_calendar_locked_message">Upgrade to Premium to see your upcoming episodes.</string>
 
-    <string name="label_upnext_empty">No shows in your watchlist</string>
+    <string name="label_upnext_empty">No episodes to watch next</string>
     <string name="label_upnext_sort_last_watched">Last Watched</string>
     <string name="label_upnext_sort_air_date">Air Date</string>
 
@@ -573,7 +573,7 @@
     <string name="cd_statistics_open">Open statistics</string>
     <string name="label_statistics_locked_title">Statistics are a Premium feature</string>
     <string name="label_statistics_locked_message">Upgrade to Premium to see how you watch.</string>
-    <string name="label_statistics_empty">Mark an episode as watched to start building your statistics.</string>
+    <string name="label_statistics_empty">Mark an episode as watched to see your statistics.</string>
     <string name="label_statistics_activity">Your year of watching</string>
     <string name="label_statistics_marked_watched_note">Dates show when episodes were marked as watched, not when you watched them.</string>
     <string name="label_statistics_rewatch_note">Totals count every viewing, not just the first.</string>
@@ -606,7 +606,7 @@
     <string name="label_statistics_genres">Genres you watch</string>
     <string name="label_statistics_release_years">Shows by release year</string>
     <string name="label_statistics_genre_other">Other</string>
-    <string name="label_statistics_genres_empty">No genres yet for the shows you have watched.</string>
+    <string name="label_statistics_genres_empty">Genres for the shows you have watched aren\'t available yet.</string>
     <string name="label_statistics_current_streak">Current streak</string>
     <string name="label_statistics_running_now">running now</string>
     <string name="label_statistics_watch_days_month">Watch days this month</string>
@@ -662,8 +662,9 @@
     <string name="settings_auto_backup_now_description">Save a backup straight away, without waiting for the schedule</string>
     <string name="error_backup_save_failed">Couldn\'t save the backup. Try another location.</string>
     <string name="error_backup_location_unavailable">TvManiac can no longer save backups to the chosen location. Choose a new one.</string>
-    <string name="error_backup_file_name_invalid">You can\'t use that name. Try one without slashes or colons.</string>
+    <string name="error_backup_file_name_invalid">You can\'t use that name. Use only letters, numbers and spaces.</string>
     <string name="error_backup_read_failed">Couldn\'t open that file. It may be damaged or from another app.</string>
+    <string name="error_backup_restore_failed">Couldn\'t restore the backup. Try again.</string>
     <string name="error_backup_version_too_new">This backup was made by a newer version of TvManiac. Update the app to restore it.</string>
     <string name="error_backup_sync_in_progress">A sync is running. Wait for it to finish, then try again.</string>
     <string name="label_backup_locked_title">Backup is a Premium feature</string>
@@ -672,6 +673,6 @@
     <string name="widget_up_next_description">See the next episode to watch from your watchlist.</string>
     <string name="widget_next_episode_name">Next Episode</string>
     <string name="widget_next_episode_description">See the poster for the next episode on your watchlist.</string>
-    <string name="widget_empty_watchlist">Nothing to watch next. Track a show to see it here.</string>
+    <string name="widget_empty_watchlist">Nothing to watch next. Mark an episode as watched to see the next one here.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
 </resources>

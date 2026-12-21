@@ -86,6 +86,6 @@
     </plurals>
     <plurals name="sync_list_show_rejected">
         <item quantity="one">%s n\'a pas pu ajouter %d série à votre liste.</item>
-        <item quantity="other">%s n\'a pas pu ajouter %d séries à vos listes.</item>
+        <item quantity="other">%s n\'a pas pu ajouter %d séries à votre liste.</item>
     </plurals>
 </resources>

@@ -70,8 +70,8 @@ public class LocalizedErrorToStringMapper(
         if (service == null) localizer.getString(withoutService) else localizer.getString(withService, service)
 
     private fun mapBackupFailure(failure: BackupFailure): String = when (failure) {
-        BackupFailure.WriteFailed -> localizer.getString(StringResourceKey.ErrorBackupSaveFailed)
-        BackupFailure.VerificationFailed -> localizer.getString(StringResourceKey.ErrorBackupReadFailed)
+        BackupFailure.WriteFailed, BackupFailure.VerificationFailed ->
+            localizer.getString(StringResourceKey.ErrorBackupSaveFailed)
         BackupFailure.LocationUnavailable ->
             localizer.getString(StringResourceKey.ErrorBackupLocationUnavailable)
     }
