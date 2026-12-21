@@ -62,15 +62,8 @@ private struct ProgressTabContent: View {
                 calendarContent
             }
         )
-        .onChange(of: upNextState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(
-                    type: .error,
-                    title: String(.label_error),
-                    message: message.message
-                )
-                upNextPresenter.dispatch(action: UpNextMessageShown(id: message.id))
-            }
+        .showToast($toast, for: upNextState.message) { id in
+            upNextPresenter.dispatch(action: UpNextMessageShown(id: id))
         }
         .toastView(toast: $toast)
         .screenTag(ProgressTestTags.shared.SCREEN_TEST_TAG)

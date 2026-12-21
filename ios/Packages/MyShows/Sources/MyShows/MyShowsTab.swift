@@ -91,17 +91,9 @@ private struct MyShowsTabContent: View {
             .presentationDetents([.medium, .large])
         }
         .toastView(toast: $toast)
-        .onChange(of: continueWatchingState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: message.id))
-            }
-        }
-        .onChange(of: startWatchingState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: message.id))
-            }
+        .showToast($toast, for: continueWatchingState.message ?? startWatchingState.message) { id in
+            continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: id))
+            startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: id))
         }
         .onChange(of: continueWatchingState.watchNextEpisodes) { _, newValue in
             watchNextEpisodesSwift = newValue.map { $0.toSwift() }
