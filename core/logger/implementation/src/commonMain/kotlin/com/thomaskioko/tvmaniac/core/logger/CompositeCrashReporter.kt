@@ -4,8 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 
-private const val MAX_CAUSES = 20
-private val queryString = Regex("""\?\w[^\s=]*=\S*|api_key=\S*""")
+private val queryString = Regex("""(/[^\s?]*)\?\S*|\?[^\s=]+=\S*|api_key=\S*""", RegexOption.IGNORE_CASE)
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -39,10 +38,10 @@ public class CompositeCrashReporter(
 
 internal class RedactedException(message: String) : Exception(message)
 
-private fun String.withoutQueryString(): String = replace(queryString, "")
+private fun String.withoutQueryString(): String = replace(queryString) { it.groupValues[1] }
 
 private fun Throwable.withoutQueryString(): Throwable {
-    val chain = generateSequence(this) { it.cause }.take(MAX_CAUSES).toList()
+    val chain = withCauses()
     if (chain.none { queryString.containsMatchIn(it.message.orEmpty()) }) return this
     return RedactedException(
         chain.joinToString(separator = ", caused by ") { "${it::class.simpleName}: ${it.message.orEmpty().withoutQueryString()}" },

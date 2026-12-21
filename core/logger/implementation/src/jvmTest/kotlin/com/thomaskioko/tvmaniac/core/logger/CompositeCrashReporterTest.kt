@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.core.logger
 
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashReporter
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
 class CompositeCrashReporterTest {
@@ -86,6 +87,35 @@ class CompositeCrashReporterTest {
             recorded.throwable.cause shouldBe null
             recorded.keys shouldBe mapOf("endpoint" to "/tv")
         }
+    }
+
+    @Test
+    fun `should remove a query string without a value given a message with a URL`() {
+        reporter.log("Failed https://example.test/show?preview now")
+
+        first.breadcrumbs shouldBe listOf("Failed https://example.test/show now")
+    }
+
+    @Test
+    fun `should report no key given a long chain of causes`() {
+        val deepest: Throwable = IllegalStateException("API_KEY=secret")
+        val outermost = (1..25).fold(deepest) { cause, index -> IllegalStateException("level $index", cause) }
+
+        reporter.recordException(outermost)
+
+        val recorded = first.recordedExceptions.single().throwable
+        generateSequence(recorded) { it.cause }.forEach { it.message.orEmpty() shouldNotContain "secret" }
+    }
+
+    @Test
+    fun `should record the exception given two causes that point to each other`() {
+        val inner = IllegalStateException("inner")
+        val outer = IllegalStateException("outer", inner)
+        inner.initCause(outer)
+
+        reporter.recordException(outer)
+
+        first.recordedExceptions.single().throwable shouldBe outer
     }
 
     @Test
