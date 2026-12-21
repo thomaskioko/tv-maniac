@@ -102,7 +102,7 @@ public class TrendingShowsPresenter(
 `collectStatus` is the project-wide extension on `Flow<InvokeStatus>`. It increments and decrements an `ObservableLoadingCounter`, routes errors through an `ErrorToStringMapper`, and queues the resulting message in a `UiMessageManager`.
 
 - `ObservableLoadingCounter`: tracks every in-flight invocation. Increments when one starts, decrements when it finishes or fails.
-- `UiMessageManager`: queues error messages with deduplication.
+- `UiMessageManager`: queues error messages and shows them one at a time. `emitMessageIfAbsent` skips a text that already waits.
 - `ErrorToStringMapper`: translates exceptions into localized strings.
 
 The combined `StateFlow` reflects loading and message state on every emission, so UI never subscribes to multiple flows.
