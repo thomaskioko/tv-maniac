@@ -25,17 +25,19 @@ internal fun httpStatusToKind(status: Int): ApiFailureKind = when (status) {
 }
 
 internal fun String.toEndpointTemplate(): String {
-    val segments = substringBefore('?').split('/')
+    val segments = substringBefore('?').split('/').dropWhile(String::isNumber)
     return segments
         .mapIndexed { index, segment ->
             when {
                 index > 0 && segments[index - 1] == USERS_SEGMENT && segment.isNotEmpty() -> USER_PLACEHOLDER
-                segment.isNotEmpty() && segment.all(Char::isDigit) -> "{id}"
+                segment.isNumber() -> "{id}"
                 else -> segment
             }
         }
         .joinToString("/")
 }
+
+private fun String.isNumber(): Boolean = isNotEmpty() && all(Char::isDigit)
 
 private const val USERS_SEGMENT = "users"
 private const val USER_PLACEHOLDER = "{user}"

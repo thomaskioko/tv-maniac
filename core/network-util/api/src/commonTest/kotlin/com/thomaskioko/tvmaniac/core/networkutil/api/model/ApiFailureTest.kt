@@ -56,6 +56,11 @@ class ApiFailureTest {
     }
 
     @Test
+    fun `should leave out the version of the API given the path starts with a number`() {
+        "3/tv/1234/season/5".toEndpointTemplate() shouldBe "tv/{id}/season/{id}"
+    }
+
+    @Test
     fun `should strip the query string from the endpoint template`() {
         "/shows/1234?access_token=secret".toEndpointTemplate() shouldBe "/shows/{id}"
     }
