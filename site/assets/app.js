@@ -1,7 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
-import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -386,8 +386,65 @@ const releasesPage = (files) =>
   jobsPage(PAGES.releases, ciModel(files.releases, state.range.days, state.job, { allJobs: true }), 'No release runs in this range.', 'Jobs that ran in range');
 const nightlyPage = (files) =>
   jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
-const bazelPage = (files) =>
-  jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.bazel, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range');
+const bazelPage = (files) => [
+  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.bazel, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
+  pairSummaryTable(pairSummaryModel(files, state.range.days)),
+  buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
+];
+
+const tableSection = (title, note, columns, head, rows) =>
+  h(
+    'section',
+    { class: 'card panel flush' },
+    h('div', { class: 'panel-head' }, h('h2', {}, title), h('div', { class: 'muted' }, note)),
+    h(
+      'div',
+      { class: 'scroll' },
+      h('div', { class: 'table', style: 'min-width:760px' }, h('div', { class: `row head-row ${columns}` }, ...head.map((label, i) => h('span', { class: i ? 'r' : '' }, label))), rows),
+    ),
+  );
+
+const pairSummaryTable = (pairs) =>
+  tableSection(
+    'Gradle and Bazel pairs',
+    'Successful runs on main in range. Saved is the Gradle median less the Bazel median',
+    'cols-pairs',
+    ['Pair', 'Gradle median', 'Gradle P90', 'Bazel median', 'Bazel P90', 'Saved'],
+    pairs.map((pair) =>
+      h(
+        'div',
+        { class: 'row cols-pairs' },
+        h('span', { class: 'num job-name' }, pair.title),
+        h('span', { class: 'num r' }, formatDuration(pair.gradle.median)),
+        h('span', { class: 'num r muted' }, formatDuration(pair.gradle.p90)),
+        h('span', { class: 'num r' }, formatDuration(pair.bazel.median)),
+        h('span', { class: 'num r muted' }, formatDuration(pair.bazel.p90)),
+        h('span', { class: `num r ${pair.saved !== null && pair.saved < 0 ? 'worse' : ''}` }, pair.saved === null ? '–' : `${pair.saved < 0 ? '−' : ''}${formatDuration(Math.abs(pair.saved))}`),
+      ),
+    ),
+  );
+
+const buildDataTable = (model) => {
+  const restores = model.restoreShare === null ? 'No build data in range' : `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} pushes to main (${model.restoreShare.toFixed(0)}%)`;
+  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
+  return tableSection(
+    'bazel-build-ios build steps',
+    `${restores}${framework}`,
+    'cols-steps',
+    ['Step', 'Critical path, median', 'Critical path, latest', 'Actions, latest', 'From the disk cache'],
+    model.steps.map((row) =>
+      h(
+        'div',
+        { class: 'row cols-steps' },
+        h('span', { class: 'num job-name' }, row.step),
+        h('span', { class: 'num r' }, formatDuration(row.criticalPath)),
+        h('span', { class: 'num r muted' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r' }, row.actions === null ? '–' : formatInt(row.actions)),
+        h('span', { class: 'num r' }, row.diskCacheHits === null ? '–' : formatInt(row.diskCacheHits)),
+      ),
+    ),
+  );
+};
 
 function jobsPage(page, model, emptyText, tableNote) {
   const selected = model.rows.find((row) => row.name === model.selected);
