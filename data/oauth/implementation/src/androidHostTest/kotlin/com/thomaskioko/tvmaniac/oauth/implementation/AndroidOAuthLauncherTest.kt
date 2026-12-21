@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.oauth.implementation
 
+import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.content.IntentFilter
@@ -41,9 +42,15 @@ internal class AndroidOAuthLauncherTest {
     @Test
     fun `should send a failed sign-in to the provider that was open given the activity is created again`() = runTest {
         installBrowser()
-        val savedState = launchAndSaveState(SyncProviderSource.TRAKT)
+        val (controller, launcher) = newLauncher()
+        launcher.register()
+        launcher.launch(authClientConfigs.getValue(SyncProviderSource.TRAKT))
+        val requestCode = controller.signInRequestCode()
 
-        restoredLauncher(savedState).handleResult(failedResult())
+        val (restoredController, restoredLauncher) = newLauncher(saveState(controller))
+        restoredLauncher.register()
+        restoredController.start()
+        restoredController.returnFromSignIn(requestCode, GeneralErrors.NETWORK_ERROR.toIntent())
         runCurrent()
 
         authStateHolder.authError(SyncProviderSource.TRAKT).first() shouldBe AuthError.OAuthFailed
@@ -87,11 +94,12 @@ internal class AndroidOAuthLauncherTest {
     @Test
     fun `should report a cancelled sign-in given the result is empty`() = runTest {
         installBrowser()
-        val (_, launcher) = newLauncher()
+        val (controller, launcher) = newLauncher()
         launcher.register()
+        controller.start()
         launcher.launch(authClientConfigs.getValue(SyncProviderSource.SIMKL))
 
-        launcher.handleResult(null)
+        controller.returnFromSignIn(controller.signInRequestCode(), data = null)
         runCurrent()
 
         authStateHolder.authError(SyncProviderSource.SIMKL).first() shouldBe AuthError.OAuthCancelled
@@ -143,11 +151,11 @@ internal class AndroidOAuthLauncherTest {
     private fun TestScope.restoredLauncher(savedState: Bundle): AndroidOAuthLauncher =
         newLauncher(savedState).second.also { it.register() }
 
-    private fun TestScope.launchAndSaveState(provider: SyncProviderSource): Bundle {
-        val (controller, launcher) = newLauncher()
-        launcher.register()
-        launcher.launch(authClientConfigs.getValue(provider))
-        return saveState(controller)
+    private fun ActivityController<ComponentActivity>.signInRequestCode(): Int =
+        shadowOf(get()).nextStartedActivityForResult.requestCode
+
+    private fun ActivityController<ComponentActivity>.returnFromSignIn(requestCode: Int, data: Intent?) {
+        get().activityResultRegistry.dispatchResult(requestCode, Activity.RESULT_CANCELED, data) shouldBe true
     }
 
     private fun saveState(controller: ActivityController<ComponentActivity>): Bundle =
