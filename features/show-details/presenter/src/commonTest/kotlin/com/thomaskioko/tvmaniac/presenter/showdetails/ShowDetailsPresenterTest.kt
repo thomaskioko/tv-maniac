@@ -191,7 +191,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show the message of another child given two equal messages were shown before`() = runTest {
+    fun `should show the message of another child given a reload fails after an equal pair was closed`() = runTest {
         watchProvidersRepository.setFetchError(IllegalStateException("boom"))
         similarShowsRepository.setFetchError(IllegalStateException("boom"))
         val presenter = buildPresenter()
@@ -208,6 +208,29 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             expectMostRecentItem().message?.message shouldBe "other"
+        }
+    }
+
+    @Test
+    fun `should keep the first message given an earlier child fails after a later child`() = runTest {
+        similarShowsRepository.setFetchError(IllegalStateException("similar"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val first = expectMostRecentItem().message
+            first?.message shouldBe "similar"
+
+            similarShowsRepository.setFetchError(null)
+            watchProvidersRepository.setFetchError(IllegalStateException("providers"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message shouldBe first
+
+            presenter.dispatch(ShowDetailsMessageShown(first!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message?.message shouldBe "providers"
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

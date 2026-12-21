@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.data.featuredshows.api.FeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.featuredshows.api.interactor.FeaturedShowsInteractor
 import com.thomaskioko.tvmaniac.data.featuredshows.testing.FakeFeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsInteractor
+import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
@@ -22,6 +23,7 @@ import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepo
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsInteractor
+import com.thomaskioko.tvmaniac.discover.api.TrendingShowsRepository
 import com.thomaskioko.tvmaniac.discover.presenter.catalog.DiscoverCatalogPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.catalog.di.DiscoverCatalogChildGraph
 import com.thomaskioko.tvmaniac.discover.presenter.featured.DiscoverFeaturedPresenter
@@ -409,6 +411,99 @@ class DiscoverShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should keep the message of the catalog given the featured load fails after it`() = runTest {
+        setCatalogData(showList())
+        trendingShowsRepository.setFetchError(IllegalStateException("Catalog error."))
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            featuredFetcher = featuredShowsRepository.failingFirstFetchAfter(gate, IllegalStateException("Featured error.")),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            val first = expectMostRecentItem().message
+            first?.message shouldBe "Catalog error."
+
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+            presenter.state.value.message shouldBe first
+
+            presenter.dispatch(MessageShown(first!!.id))
+            testScheduler.runCurrent()
+            presenter.state.value.message?.message shouldBe "Featured error."
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show a message with another text given an equal pair was closed`() = runTest {
+        setCatalogData(showList())
+        trendingShowsRepository.setFetchError(IllegalStateException("Couldn't load shows."))
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            featuredFetcher = featuredShowsRepository.failingFirstFetchAfter(gate, IllegalStateException("Other error.")),
+            popularFetcher = popularShowsRepository.failingWith(IllegalStateException("Couldn't load shows.")),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            val pair = expectMostRecentItem().message
+            pair?.message shouldBe "Couldn't load shows."
+
+            presenter.dispatch(MessageShown(pair!!.id))
+            testScheduler.runCurrent()
+            presenter.state.value.message shouldBe null
+
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+            presenter.state.value.message?.message shouldBe "Other error."
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show no message given an earlier catalog load fails after a later load succeeded`() = runTest {
+        setCatalogData(showList())
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter(
+            trendingFetcher = trendingShowsRepository.failingFirstFetchAfter(gate, IllegalStateException("Earlier error.")),
+        )
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            presenter.dispatch(RefreshData)
+            testScheduler.runCurrent()
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            presenter.state.value.message shouldBe null
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun TrendingShowsRepository.failingFirstFetchAfter(
+        gate: CompletableDeferred<Unit>,
+        error: Throwable,
+    ): TrendingShowsRepository {
+        var calls = 0
+        return object : TrendingShowsRepository by this {
+            override suspend fun fetchTrendingShows(forceRefresh: Boolean, page: Long) {
+                if (calls++ == 0) {
+                    gate.await()
+                    throw error
+                }
+            }
+        }
+    }
+
+    private fun PopularShowsRepository.failingWith(error: Throwable): PopularShowsRepository =
+        object : PopularShowsRepository by this {
+            override suspend fun fetchPopularShows(forceRefresh: Boolean, page: Long) {
+                throw error
+            }
+        }
+
     private fun FeaturedShowsRepository.failingFirstFetchAfter(
         gate: CompletableDeferred<Unit>,
         error: Throwable,
@@ -443,10 +538,12 @@ class DiscoverShowsPresenterTest {
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
         featuredFetcher: FeaturedShowsRepository = featuredShowsRepository,
+        trendingFetcher: TrendingShowsRepository = trendingShowsRepository,
+        popularFetcher: PopularShowsRepository = popularShowsRepository,
     ): DiscoverShowsPresenter = DiscoverShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         featuredGraphFactory = featuredFactory(navigator, featuredFetcher),
-        catalogGraphFactory = catalogFactory(navigator),
+        catalogGraphFactory = catalogFactory(navigator, trendingFetcher, popularFetcher),
         upNextGraphFactory = upNextFactory(navigator),
         startWatchingGraphFactory = startWatchingFactory(navigator),
         navigator = navigator,
@@ -470,7 +567,11 @@ class DiscoverShowsPresenterTest {
             }
     }
 
-    private fun catalogFactory(navigator: Navigator) = object : DiscoverCatalogChildGraph.Factory {
+    private fun catalogFactory(
+        navigator: Navigator,
+        trendingFetcher: TrendingShowsRepository,
+        popularFetcher: PopularShowsRepository,
+    ) = object : DiscoverCatalogChildGraph.Factory {
         override fun createDiscoverCatalogGraph(componentContext: ComponentContext): DiscoverCatalogChildGraph =
             object : DiscoverCatalogChildGraph {
                 override val discoverCatalogPresenter = DiscoverCatalogPresenter(
@@ -480,9 +581,9 @@ class DiscoverShowsPresenterTest {
                     observeUpcomingShowsInteractor = ObserveUpcomingShowsInteractor(upcomingShowsRepository),
                     observePopularShowsInteractor = ObservePopularShowsInteractor(popularShowsRepository),
                     observeTopRatedShowsInteractor = ObserveTopRatedShowsInteractor(topRatedShowsRepository),
-                    trendingShowsInteractor = TrendingShowsInteractor(trendingShowsRepository, dispatchers),
+                    trendingShowsInteractor = TrendingShowsInteractor(trendingFetcher, dispatchers),
                     upcomingShowsInteractor = UpcomingShowsInteractor(upcomingShowsRepository, dispatchers),
-                    popularShowsInteractor = PopularShowsInteractor(popularShowsRepository, dispatchers),
+                    popularShowsInteractor = PopularShowsInteractor(popularFetcher, dispatchers),
                     topRatedShowsInteractor = TopRatedShowsInteractor(topRatedShowsRepository, dispatchers),
                     genreShowsInteractor = GenreShowsInteractor(genreRepository, dispatchers),
                     accountManager = accountManager,

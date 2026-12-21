@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.view.oldestMessage
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.di.ShowDetailsCastChildGraph
@@ -85,12 +86,12 @@ public class ShowDetailsPresenter internal constructor(
         ShowDetailsState(
             isRefreshing = header.isRefreshing || cast.isRefreshing || providers.isRefreshing ||
                 trailers.isRefreshing || similar.isRefreshing,
-            message = header.message ?: cast.message ?: providers.message ?: trailers.message ?: similar.message,
+            message = oldestMessage(header.message, cast.message, providers.message, trailers.message, similar.message),
         )
     }.combine(seasonsEpisodesPresenter.state) { hostState, seasonsEpisodes ->
         hostState.copy(
             isRefreshing = hostState.isRefreshing || seasonsEpisodes.isRefreshing,
-            message = hostState.message ?: seasonsEpisodes.message,
+            message = oldestMessage(hostState.message, seasonsEpisodes.message),
         )
     }.stateIn(
         scope = coroutineScope,
