@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.domain.continuewatching
 
+import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
@@ -24,6 +25,7 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -65,7 +67,10 @@ class SyncContinueWatchingInteractorTest {
         dispatchers = dispatchers,
     )
 
-    private fun buildInteractor(supportsContinueWatchingFetch: Boolean = true) = SyncContinueWatchingInteractor(
+    private fun buildInteractor(
+        supportsContinueWatchingFetch: Boolean = true,
+        accountManager: AccountManager = this.accountManager,
+    ) = SyncContinueWatchingInteractor(
         accountManager = accountManager,
         syncActivityInteractor = syncActivityInteractor,
         continueWatchingRepository = continueWatchingRepository,
@@ -225,6 +230,32 @@ class SyncContinueWatchingInteractorTest {
         running.await()
         switched.await()
     }
+
+    @Test
+    fun `should end with the sync of the new account given the account switches while an earlier call reads it`() =
+        runTest(testDispatcher) {
+            lateinit var syncInteractor: SyncContinueWatchingInteractor
+            var switched = false
+            val switchingAccountManager = object : AccountManager by accountManager {
+                override fun getActiveProvider(): SyncProviderSource? {
+                    val provider = accountManager.getActiveProvider()
+                    if (!switched) {
+                        switched = true
+                        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+                        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                            syncInteractor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true, useNitro = true))
+                        }
+                    }
+                    return provider
+                }
+            }
+            syncInteractor = buildInteractor(accountManager = switchingAccountManager)
+
+            syncInteractor.executeSync(SyncContinueWatchingInteractor.Param(forceRefresh = true, useNitro = false))
+            runCurrent()
+
+            continueWatchingRepository.syncInvocations().last() shouldBe SyncInvocation(forceRefresh = true, useNitro = true)
+        }
 
     @Test
     fun `should send the cancellation to the caller given a show metadata fetch is cancelled`() = runTest(testDispatcher) {
