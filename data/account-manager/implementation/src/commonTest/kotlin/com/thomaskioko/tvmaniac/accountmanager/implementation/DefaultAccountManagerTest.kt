@@ -208,4 +208,38 @@ class DefaultAccountManagerTest {
     fun `should expose no error given the provider has no repository`() = runTest {
         accountManager.authError(SyncProviderSource.SIMKL).first().shouldBeNull()
     }
+
+    @Test
+    fun `should keep the sign-in error given the other provider has none and the screen opens later`() = runTest {
+        SyncProviderSource.entries.forEach { failed ->
+            val manager = managerWithErrors(mapOf(failed to AuthError.OAuthFailed))
+
+            manager.authError.test {
+                expectMostRecentItem() shouldBe AuthError.OAuthFailed
+            }
+        }
+    }
+
+    @Test
+    fun `should show the error that needs the user most given both providers have one`() = runTest {
+        SyncProviderSource.entries.forEach { first ->
+            val other = SyncProviderSource.entries.first { it != first }
+
+            managerWithErrors(mapOf(first to AuthError.OAuthFailed, other to AuthError.OAuthCancelled)).authError.test {
+                expectMostRecentItem() shouldBe AuthError.OAuthFailed
+            }
+            managerWithErrors(mapOf(first to AuthError.OAuthFailed, other to AuthError.TokenExpired)).authError.test {
+                expectMostRecentItem() shouldBe AuthError.TokenExpired
+            }
+        }
+    }
+
+    private suspend fun managerWithErrors(errors: Map<SyncProviderSource, AuthError>): DefaultAccountManager =
+        DefaultAccountManager(
+            repositories = SyncProviderSource.entries.associateWith { provider ->
+                FakeAccountAuthRepository(provider).also { it.setAuthError(errors[provider]) }
+            },
+            authStateHolder = authStateHolder,
+            dispatchers = dispatchers,
+        )
 }
