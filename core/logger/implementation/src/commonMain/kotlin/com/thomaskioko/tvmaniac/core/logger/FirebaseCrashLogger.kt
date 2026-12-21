@@ -5,8 +5,6 @@ import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
 import kotlinx.atomicfu.atomic
 
-private const val MAX_CAUSES = 20
-
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class)
 public class FirebaseCrashLogger(
@@ -71,6 +69,7 @@ public class FirebaseCrashLogger(
             keys[CrashReportKeys.TAG].orEmpty(),
             keys[CrashReportKeys.ENDPOINT].orEmpty(),
             keys[CrashReportKeys.STATUS].orEmpty(),
+            keys[CrashReportKeys.SYNC].orEmpty(),
         ).joinToString(separator = "|")
 
     private fun breadcrumb(tag: String, message: String, throwable: Throwable, keys: Map<String, String>): String {
@@ -86,5 +85,5 @@ public class FirebaseCrashLogger(
     }
 
     private fun Throwable.isAlreadyReported(): Boolean =
-        generateSequence(this) { it.cause }.take(MAX_CAUSES).any { it is ReportedFailure && it.isReported }
+        withCauses().any { it is ReportedFailure && it.isReported }
 }

@@ -99,6 +99,16 @@ class FirebaseCrashLoggerTest {
     }
 
     @Test
+    fun `should record both exceptions given the same failure of two sync steps`() {
+        val rejected = ApiFailure(isReported = false)
+
+        firebaseCrashLogger.error(tag = "Sync", message = "Failed", throwable = rejected, keys = mapOf("sync" to "follow"))
+        firebaseCrashLogger.error(tag = "Sync", message = "Failed", throwable = rejected, keys = mapOf("sync" to "lists"))
+
+        crashReporter.recordedExceptions.map { it.keys["sync"] } shouldBe listOf("follow", "lists")
+    }
+
+    @Test
     fun `should write breadcrumb given two argument error`() {
         firebaseCrashLogger.error(tag = "Network", message = "Request failed")
 
