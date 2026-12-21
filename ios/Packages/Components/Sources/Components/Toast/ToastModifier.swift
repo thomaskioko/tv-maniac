@@ -21,6 +21,10 @@ public struct ToastModifier: ViewModifier {
             .onChange(of: toast) { _, _ in
                 showToast()
             }
+            .onDisappear {
+                workItem?.cancel()
+                workItem = nil
+            }
     }
 
     @ViewBuilder func mainToastView() -> some View {
@@ -82,6 +86,7 @@ public struct ToastModifier: ViewModifier {
         let isRunningUITests = ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
         if let duration = toast.duration, duration > 0, !isRunningUITests {
             let task = DispatchWorkItem {
+                guard self.toast == toast else { return }
                 dismissToast()
             }
 
