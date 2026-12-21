@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -710,4 +710,50 @@ test('should load the file of every job pair on the Build times page given the j
     JOB_PAIRS.map((pair) => `${pair.file}.json`).filter((file) => !PAGES.buildTimes.files.includes(file)),
     [],
   );
+});
+
+test('should give the median and P90 of each side of a pair given push runs on main', () => {
+  const [build, snapshots] = pairSummaryModel({ ci: pairCi, bazel: pairBazel }, 30);
+  assert.equal(build.title, 'Build iOS');
+  assert.deepEqual([build.gradle.median, build.gradle.p90, build.bazel.median, build.bazel.p90], [700, 800, 110, 120]);
+  assert.equal(build.saved, 590);
+  assert.equal(snapshots.bazel.median, null);
+  assert.equal(snapshots.saved, null);
+});
+
+const buildData = {
+  generated: '2026-12-10T10:00:00Z',
+  series: {
+    'build-data/bazel-build-ios.json': {
+      'app/critical-path': points([30, 10, 20]),
+      'app/actions': points([900, 950, 959]),
+      'app/disk-cache-hits': points([0, 940, 959]),
+      'disk-cache/restored': points([0, 1, 1]),
+    },
+  },
+};
+
+test('should give the restore share and the critical path of each step given the build data of main', () => {
+  const model = bazelBuildDataModel(buildData, { generated: '2026-12-10T10:00:00Z', series: {} }, 30);
+  assert.deepEqual([model.restores, model.restoresFound], [3, 2]);
+  assert.equal(Math.round(model.restoreShare), 67);
+  assert.deepEqual(model.steps, [{ step: 'app', criticalPath: 20, latestCriticalPath: 20, actions: 959, diskCacheHits: 959 }]);
+  assert.deepEqual(model.framework, { gradle: null, bazel: null });
+});
+
+test('should give the latest size of both frameworks given a Gradle and a Bazel series', () => {
+  const sizes = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'size/ios-framework.json': { 'section/__text': points([100, 110]), 'section/__data': points([10, 10]) },
+      'size/ios-framework-bazel.json': { 'section/__text': points([105]), 'section/__data': points([9]) },
+    },
+  };
+  assert.deepEqual(bazelBuildDataModel(buildData, sizes, 30).framework, { gradle: 120, bazel: 114 });
+});
+
+test('should give no restore share given no build data', () => {
+  const model = bazelBuildDataModel({ generated: '2026-12-10T10:00:00Z', series: {} }, null, 30);
+  assert.equal(model.restoreShare, null);
+  assert.deepEqual(model.steps, []);
 });
