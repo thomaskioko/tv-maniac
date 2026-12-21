@@ -72,7 +72,12 @@ internal class RootContentToastTest {
 
         composeTestRule.onNodeWithText("Couldn't sync.").assertIsDisplayed()
         composeTestRule.mainClock.advanceTimeBy(10_100L)
-        composeTestRule.mainClock.advanceTimeBy(10_100L)
+        composeTestRule.mainClock.advanceTimeBy(5_000L)
+
+        assertEquals(listOf(1L), dismissedIds)
+        composeTestRule.onNodeWithText("Couldn't sync.").assertIsDisplayed()
+
+        composeTestRule.mainClock.advanceTimeBy(5_300L)
 
         assertEquals(listOf(1L, 2L), dismissedIds)
         composeTestRule.onNodeWithText("Your Trakt sign-in has expired.").assertIsDisplayed()
