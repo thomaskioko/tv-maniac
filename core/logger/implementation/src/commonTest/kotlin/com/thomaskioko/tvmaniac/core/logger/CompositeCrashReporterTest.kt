@@ -104,6 +104,13 @@ class CompositeCrashReporterTest {
     }
 
     @Test
+    fun `should remove the query string given it starts with an ampersand`() {
+        reporter.log("GET https://example.test/search?&access_token=secret failed")
+
+        first.breadcrumbs shouldBe listOf("GET https://example.test/search failed")
+    }
+
+    @Test
     fun `should remove the key given a URL that has it in its path`() {
         reporter.log("Failed https://example.test/api_key=secret?preview")
 

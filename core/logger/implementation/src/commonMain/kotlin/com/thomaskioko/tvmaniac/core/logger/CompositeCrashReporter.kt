@@ -4,7 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 
-private val queryString = Regex("""(?<=[\w/}.-])\?[\w%]\S*|\?[\w%][^\s=]*=\S*|api_key=\S*""", RegexOption.IGNORE_CASE)
+private val queryString = Regex("""(?<=[\w/}.-])\?[\w%&]\S*|\?[\w%&][^\s=]*=\S*|api_key=\S*""", RegexOption.IGNORE_CASE)
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
