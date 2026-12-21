@@ -80,6 +80,9 @@ public class DefaultAccountManager(
     override val authError: Flow<AuthError?> =
         if (repositories.isEmpty()) flowOf(null) else repositories.values.map { it.authError }.merge()
 
+    override fun authError(provider: SyncProviderSource): Flow<AuthError?> =
+        repositories[provider]?.authError ?: flowOf(null)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override val activeAuthState: Flow<AuthState?> =
         if (repositories.isEmpty()) {

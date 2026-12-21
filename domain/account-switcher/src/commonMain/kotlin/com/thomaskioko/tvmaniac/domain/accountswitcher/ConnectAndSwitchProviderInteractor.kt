@@ -2,10 +2,13 @@ package com.thomaskioko.tvmaniac.domain.accountswitcher
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountSwitchFailedException
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
@@ -20,16 +23,29 @@ public class ConnectAndSwitchProviderInteractor(
     public data class Params(val target: SyncProviderSource)
 
     override suspend fun doWork(params: Params) {
-        authManagers[params.target]?.launchWebView()
+        val target = params.target
+        accountManager.setAuthError(null)
+        authManagers[target]?.launchWebView()
 
-        withTimeoutOrNull(OAUTH_TIMEOUT) {
-            accountManager.accounts.first { accounts ->
-                accounts.any { it.provider == params.target && it.isConnected }
-            }
-        } ?: throw AccountSwitchFailedException(params.target)
+        val outcome = withTimeoutOrNull(OAUTH_TIMEOUT) {
+            combine(accountManager.accounts, accountManager.authError(target)) { accounts, error ->
+                when {
+                    accounts.any { it.provider == target && it.isConnected } -> SignInOutcome.Connected
+                    error == AuthError.OAuthCancelled -> SignInOutcome.Cancelled
+                    error != null -> SignInOutcome.Failed
+                    else -> null
+                }
+            }.filterNotNull().first()
+        }
 
-        switchAccountInteractor.executeSync(params.target)
+        when (outcome) {
+            SignInOutcome.Connected -> switchAccountInteractor.executeSync(target)
+            SignInOutcome.Cancelled -> Unit
+            SignInOutcome.Failed, null -> throw AccountSwitchFailedException(target)
+        }
     }
+
+    private enum class SignInOutcome { Connected, Cancelled, Failed }
 
     private companion object {
         private val OAUTH_TIMEOUT = 2.minutes
