@@ -367,6 +367,7 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should keep the checkpoint and throw given the TMDB lookup of a show fails`() = runTest {
+        val lookupFailure = IllegalStateException("TMDB HTTP 500")
         val failingRepository = DefaultWatchedEpisodeSyncRepository(
             dao = dao,
             episodesDao = DefaultEpisodesDao(
@@ -382,7 +383,7 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
             syncRepository = syncRepository,
             logger = NoOpLogger,
             watchStatusRepository = FakeShowWatchStatusRepository(),
-            showReconciler = FailingShowReconciler(),
+            showReconciler = FailingShowReconciler(lookupFailure),
         )
         recordingDataSource.batchesToReturn = listOf(watchedBatch(tmdbId = SHOW_ID))
         requestManagerRepository.requestValid = false
@@ -391,9 +392,11 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
             instant = kotlin.time.Clock.System.now(),
         )
 
-        shouldThrow<IllegalStateException> {
+        val thrown = shouldThrow<IllegalStateException> {
             failingRepository.syncAllWatchedEpisodes(forceRefresh = true)
         }
+
+        thrown.cause shouldBe lookupFailure
 
         database.watchedEpisodesQueries.getWatchedEpisodes(showId).executeAsList().size shouldBe 0
         syncRepository.markSyncedToCalls().size shouldBe 0
@@ -1239,7 +1242,7 @@ private class ThrowingShowReconciler(private val failForTmdbId: Long) : ShowReco
     }
 }
 
-private class FailingShowReconciler : ShowReconciler {
+private class FailingShowReconciler(private val cause: Throwable) : ShowReconciler {
     override suspend fun reconcile(
         tmdbId: Long?,
         imdbId: String?,
@@ -1248,7 +1251,7 @@ private class FailingShowReconciler : ShowReconciler {
         provider: SyncProviderSource,
         result: ReconciliationResult,
     ): Pair<ShowResolveOutcome, ReconciliationResult> =
-        ShowResolveOutcome.Failed to result.copy(tmdbMissing = result.tmdbMissing + 1)
+        ShowResolveOutcome.Failed(cause) to result.copy(tmdbMissing = result.tmdbMissing + 1)
 }
 
 private class PassthroughShowReconciler : ShowReconciler {
