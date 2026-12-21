@@ -2,7 +2,6 @@ package com.thomaskioko.tvmaniac.core.logger
 
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashlyticsConfiguration
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -44,7 +43,7 @@ class IosCrashReporterTest {
     private val reporter = IosCrashReporter(fakeCrashlytics, configuration).apply { setCollectionEnabled(true) }
 
     @Test
-    fun `should send handled exception with custom values given keys`() {
+    fun `should send handled exception without setting custom values given keys`() {
         val throwable = IllegalStateException("boom")
 
         reporter.recordException(
@@ -53,7 +52,7 @@ class IosCrashReporterTest {
         )
 
         fakeCrashlytics.recordedException shouldBe throwable
-        fakeCrashlytics.valuesAtSend shouldContainExactly mapOf(CrashReportKeys.TAG to "Network", CrashReportKeys.SCREEN to "Home")
+        fakeCrashlytics.customValues shouldBe emptyMap()
     }
 
     @Test
@@ -81,29 +80,13 @@ class IosCrashReporterTest {
     }
 
     @Test
-    fun `should clear the report keys after sending given keys`() {
-        reporter.recordException(IllegalStateException("boom"), mapOf(CrashReportKeys.ENDPOINT to "shows/{id}"))
-
-        fakeCrashlytics.customValues shouldBe mapOf(CrashReportKeys.ENDPOINT to "")
-    }
-
-    @Test
-    fun `should send the event value and restore the launch value given an event key set by a custom key`() {
-        reporter.setCustomKey("provider", "trakt")
-
-        reporter.recordException(IllegalStateException("boom"), mapOf("provider" to "tmdb"))
-
-        fakeCrashlytics.valuesAtSend shouldContainExactly mapOf("provider" to "tmdb")
-        fakeCrashlytics.customValues shouldBe mapOf("provider" to "trakt")
-    }
-
-    @Test
-    fun `should clear only the event key never set by a custom key given a report with two keys`() {
+    fun `should keep the launch value given an event key with the same name`() {
         reporter.setCustomKey("provider", "trakt")
 
         reporter.recordException(IllegalStateException("boom"), mapOf("provider" to "tmdb", "endpoint" to "shows/{id}"))
 
-        fakeCrashlytics.customValues shouldBe mapOf("provider" to "trakt", "endpoint" to "")
+        fakeCrashlytics.valuesAtSend shouldBe mapOf("provider" to "trakt")
+        fakeCrashlytics.customValues shouldBe mapOf("provider" to "trakt")
     }
 
     @Test

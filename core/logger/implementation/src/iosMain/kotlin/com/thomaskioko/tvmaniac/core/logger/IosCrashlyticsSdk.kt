@@ -5,8 +5,6 @@ internal class IosCrashlyticsSdk(
     private val configuration: CrashlyticsConfiguration,
 ) : CrashlyticsSdk {
 
-    private val customKeys: MutableMap<String, String> = mutableMapOf()
-
     override fun setCollectionEnabled(enabled: Boolean) {
         if (configuration.isConfigured) configuration.setCollectionEnabled(enabled)
     }
@@ -16,9 +14,7 @@ internal class IosCrashlyticsSdk(
     }
 
     override fun recordException(throwable: Throwable, keys: Map<String, String>) {
-        keys.forEach { (key, value) -> crashlytics.setCustomValue(key, value) }
         crashlytics.sendHandledException(throwable)
-        keys.keys.forEach { key -> crashlytics.setCustomValue(key, customKeys[key].orEmpty()) }
     }
 
     override fun log(message: String) {
@@ -26,7 +22,6 @@ internal class IosCrashlyticsSdk(
     }
 
     override fun setCustomKey(key: String, value: String) {
-        customKeys[key] = value
         crashlytics.setCustomValue(key, value)
     }
 
