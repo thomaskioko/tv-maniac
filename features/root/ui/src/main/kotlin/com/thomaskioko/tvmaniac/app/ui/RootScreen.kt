@@ -195,6 +195,7 @@ internal fun RootContent(
 
             TvManiacSnackBarHost(
                 message = toastState.message,
+                messageId = toastState.id,
                 style = SnackBarStyle.Error,
                 persistent = toastState.persistent,
                 onDismiss = onDismissToast,
