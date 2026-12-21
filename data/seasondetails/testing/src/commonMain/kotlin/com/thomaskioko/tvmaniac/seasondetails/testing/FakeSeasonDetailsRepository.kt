@@ -34,6 +34,7 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
     private var fetchError: Throwable? = null
     private var previousSeasonsError: Throwable? = null
     private var resultAfterFetch: SeasonDetailsWithEpisodes? = null
+    private var lastFetchForced: Boolean = false
     private val fetchErrorsByShowId = mutableMapOf<Long, Throwable>()
     private var showSeasonSyncExpired: Boolean = false
 
@@ -59,6 +60,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
 
     public fun getFetchedSeasons(): List<SeasonDetailsParam> = fetchedSeasons.toList()
 
+    public fun isLastFetchForced(): Boolean = lastFetchForced
+
     public fun clearFetchedSeasons() {
         fetchedSeasons.clear()
     }
@@ -83,6 +86,7 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         param: SeasonDetailsParam,
         forceRefresh: Boolean,
     ) {
+        lastFetchForced = forceRefresh
         fetchError?.let { throw it }
         fetchErrorsByShowId[param.showId]?.let { throw it }
         fetchedSeasons.add(param)

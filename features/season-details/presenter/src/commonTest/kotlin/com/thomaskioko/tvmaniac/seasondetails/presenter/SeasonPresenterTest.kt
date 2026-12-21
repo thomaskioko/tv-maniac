@@ -1416,9 +1416,10 @@ class SeasonPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.message.shouldBeNull()
+            state.loadError.shouldBeNull()
             state.showEpisodesError shouldBe false
             state.episodeDetailsList.map { it.id } shouldBe listOf(unwatchedEpisode.id)
+            seasonDetailsRepository.isLastFetchForced() shouldBe true
         }
     }
 
@@ -1505,7 +1506,16 @@ class SeasonPresenterTest {
 
             val state = expectMostRecentItem()
             state.message?.message shouldBe "upload failed"
+            state.loadError shouldBe "load failed"
             state.showEpisodesError shouldBe true
+
+            seasonDetailsRepository.setFetchError(null)
+            presenter.dispatch(ReloadSeasonDetails)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val stateAfterRetry = expectMostRecentItem()
+            stateAfterRetry.message shouldBe state.message
+            stateAfterRetry.loadError.shouldBeNull()
         }
     }
 

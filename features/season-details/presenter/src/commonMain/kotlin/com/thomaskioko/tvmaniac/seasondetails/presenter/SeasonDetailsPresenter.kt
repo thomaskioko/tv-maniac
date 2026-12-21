@@ -172,10 +172,7 @@ public class SeasonDetailsPresenter internal constructor(
                     EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.id, source = ScreenSource.SEASON_DETAILS)),
                 )
                 SeasonDetailsBackClicked -> navigator.navigateBack()
-                ReloadSeasonDetails -> {
-                    state.value.message?.let { uiMessageManager.clearMessage(it.id) }
-                    observeSeasonDetails()
-                }
+                ReloadSeasonDetails -> observeSeasonDetails(forceReload = true)
                 OnEpisodeHeaderClicked -> updateState { copy(expandEpisodeItems = !expandEpisodeItems) }
                 ShowGallery -> updateState { copy(dialogState = SeasonDialogState.Gallery) }
                 is MarkSeasonAsWatched -> handleMarkSeasonAsWatched(action.hasUnwatchedInPreviousSeasons)
@@ -408,7 +405,7 @@ public class SeasonDetailsPresenter internal constructor(
         _state.update { it.update() }
     }
 
-    private fun observeSeasonDetails(forceReload: Boolean = false) {
+    private fun observeSeasonDetails(forceReload: Boolean) {
         if (seasonLoadJob?.isActive == true) return
         updateState { copy(loadError = null) }
         seasonLoadJob = coroutineScope.launch {
@@ -425,7 +422,7 @@ public class SeasonDetailsPresenter internal constructor(
         if (episodes.isEmpty()) {
             updateState { copy(loadError = message) }
         } else {
-            uiMessageManager.emitMessage(UiMessage(message))
+            uiMessageManager.emitMessageIfAbsent(UiMessage(message))
         }
     }
 
