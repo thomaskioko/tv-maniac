@@ -41,10 +41,11 @@ public class ConnectAndSwitchProviderInteractor(
         when (outcome) {
             SignInOutcome.Connected -> switchAccountInteractor.executeSync(target)
             SignInOutcome.Cancelled -> Unit
-            SignInOutcome.Failed, null -> {
+            SignInOutcome.Failed -> {
                 accountManager.setAuthError(null)
                 throw AccountSwitchFailedException(target)
             }
+            null -> throw AccountSwitchFailedException(target)
         }
     }
 
