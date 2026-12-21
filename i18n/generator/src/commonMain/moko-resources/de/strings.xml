@@ -367,7 +367,7 @@
 
     <string name="title_calendar">Kalender</string>
     <string name="label_calendar_no_data">Hier gibt es nichts zu sehen</string>
-    <string name="label_calendar_empty">Keine Episoden in dieser Woche</string>
+    <string name="label_calendar_empty">Keine Episoden in diesem Zeitraum</string>
     <string name="label_calendar_login_required">Melden Sie sich an, um Ihren Kalender zu sehen</string>
     <string name="label_calendar_more_episodes">+%d Episoden</string>
     <string name="label_calendar_today">Heute</string>
@@ -651,7 +651,7 @@
     <string name="settings_auto_backup_now_description">Sofort eine Sicherung speichern, ohne auf den Zeitplan zu warten</string>
     <string name="error_backup_save_failed">Sicherung konnte nicht gespeichert werden. Versuchen Sie einen anderen Speicherort.</string>
     <string name="error_backup_location_unavailable">TvManiac kann am gewählten Speicherort keine Sicherungen mehr speichern. Wählen Sie einen neuen.</string>
-    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Verwenden Sie nur Buchstaben, Zahlen und Leerzeichen.</string>
+    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Versuchen Sie einen nur mit Buchstaben und Zahlen.</string>
     <string name="error_backup_read_failed">Diese Datei konnte nicht geöffnet werden. Sie ist möglicherweise beschädigt oder stammt aus einer anderen App.</string>
     <string name="error_backup_restore_failed">Sicherung konnte nicht wiederhergestellt werden. Versuchen Sie es erneut.</string>
     <string name="error_backup_version_too_new">Diese Sicherung wurde mit einer neueren Version von TvManiac erstellt. Aktualisieren Sie die App, um sie wiederherzustellen.</string>
