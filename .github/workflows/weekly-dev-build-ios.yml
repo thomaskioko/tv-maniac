@@ -81,7 +81,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane ios build_ipa
+        run: bundle exec fastlane ios build_ipa build_type:dev
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
