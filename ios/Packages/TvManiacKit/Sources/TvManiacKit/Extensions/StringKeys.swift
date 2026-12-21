@@ -50,7 +50,6 @@ public enum StringKey: String {
     case dialog_title_mark_previous_seasons
     case dialog_title_unwatched
     case dialog_title_watched
-    case empty_list
     case error_action_change_notifications
     case error_action_create_list
     case error_action_delete_list
@@ -84,12 +83,8 @@ public enum StringKey: String {
     case error_backup_save_failed
     case error_backup_sync_in_progress
     case error_backup_version_too_new
-    case error_empty_library
-    case error_forbidden
-    case error_forbidden_service
     case error_generic
     case error_login_cancelled
-    case error_login_exchange
     case error_login_failed
     case error_login_no_browser
     case error_network
@@ -97,20 +92,18 @@ public enum StringKey: String {
     case error_not_found
     case error_not_found_service
     case error_offline
-    case error_parse
-    case error_parse_service
     case error_play_trailer
     case error_rate_limited
     case error_rate_limited_service
     case error_server
     case error_server_service
-    case error_session_expired
     case error_timeout
     case error_timeout_service
     case error_try_again
+    case error_update_app
+    case error_update_app_service
     case following
     case generic_empty_content
-    case generic_fetching_data
     case generic_retry
     case genre_desc_action
     case genre_desc_animation
@@ -126,7 +119,6 @@ public enum StringKey: String {
     case label_account_switch_dialog_confirm
     case label_account_switch_dialog_message
     case label_account_switch_dialog_title
-    case label_account_switch_failed
     case label_account_switching
     case label_action_more
     case label_action_rate
@@ -176,6 +168,7 @@ public enum StringKey: String {
     case label_debug_trigger_native_crash_title
     case label_debug_upnext_sync_description
     case label_debug_upnext_sync_title
+    case label_discover_empty_message
     case label_discover_featured
     case label_discover_popular
     case label_discover_title
@@ -424,8 +417,6 @@ public enum StringKey: String {
     case menu_open_season
     case menu_open_show
     case menu_unfollow_show
-    case missing_api_key
-    case msg_empty_category
     case msg_search_show_hint
     case notification_channel_developer
     case notification_channel_developer_description

@@ -398,6 +398,38 @@ internal class ProfilePresenterTest {
     }
 
     @Test
+    fun `should ask to sign in again given an expired sign-in`() = runTest {
+        userRepository.setUserProfile(null)
+        accountManager.setActiveProvider(null)
+
+        val testPresenter = createPresenter()
+
+        testPresenter.state.test {
+            awaitItem() shouldBe ProfileState.DEFAULT_STATE
+
+            accountManager.setAuthErrorValue(AuthError.TokenExpired)
+
+            awaitItem().errorMessage?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorAuthFailed)
+        }
+    }
+
+    @Test
+    fun `should show the same sign-in error given the sign-in fails at any step`() = runTest {
+        userRepository.setUserProfile(null)
+        accountManager.setActiveProvider(null)
+
+        val testPresenter = createPresenter()
+
+        testPresenter.state.test {
+            awaitItem() shouldBe ProfileState.DEFAULT_STATE
+
+            accountManager.setAuthErrorValue(AuthError.TokenExchangeFailed)
+
+            awaitItem().errorMessage?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorLoginFailed)
+        }
+    }
+
+    @Test
     fun `should map each section to content when data is available`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         userRepository.setUserProfile(testProfile)

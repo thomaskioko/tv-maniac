@@ -22,7 +22,7 @@ public class LocalizedErrorToStringMapper(
 ) : ErrorToStringMapper {
 
     override fun mapError(throwable: Throwable, action: ErrorAction?): String = when (throwable) {
-        is AccountSwitchFailedException -> localizer.getString(StringResourceKey.LabelAccountSwitchFailed)
+        is AccountSwitchFailedException -> actionAndRetry(ErrorAction.SwitchAccount)
         is BackupExportException -> mapBackupFailure(throwable.reason)
         is ListShowRejectedException -> localizer.getPlural(
             key = PluralsResourceKey.SyncListShowRejected,
@@ -34,8 +34,7 @@ public class LocalizedErrorToStringMapper(
             val syncError = throwable.toSyncError()
             when {
                 action == null -> syncError?.let(::mapCause) ?: localizer.getString(StringResourceKey.ErrorGeneric)
-                syncError == null || syncError is SyncError.Unknown ->
-                    "${mapAction(action)} ${localizer.getString(StringResourceKey.ErrorTryAgain)}"
+                syncError == null || syncError is SyncError.Unknown -> actionAndRetry(action)
                 else -> "${mapAction(action)} ${mapCause(syncError)}"
             }
         }
@@ -52,17 +51,20 @@ public class LocalizedErrorToStringMapper(
             is SyncError.Retryable.RateLimited ->
                 text(service, StringResourceKey.ErrorRateLimited, StringResourceKey.ErrorRateLimitedService)
             is SyncError.Permanent.AuthenticationFailed -> if (error.service == ApiService.Tmdb) {
-                text(service, StringResourceKey.ErrorForbidden, StringResourceKey.ErrorForbiddenService)
+                text(service, StringResourceKey.ErrorUpdateApp, StringResourceKey.ErrorUpdateAppService)
             } else {
                 text(service, StringResourceKey.ErrorAuthFailed, StringResourceKey.ErrorAuthFailedService)
             }
-            is SyncError.Permanent.Forbidden -> text(service, StringResourceKey.ErrorForbidden, StringResourceKey.ErrorForbiddenService)
+            is SyncError.Permanent.Forbidden -> text(service, StringResourceKey.ErrorUpdateApp, StringResourceKey.ErrorUpdateAppService)
             is SyncError.Permanent.NotFound -> text(service, StringResourceKey.ErrorNotFound, StringResourceKey.ErrorNotFoundService)
-            is SyncError.Permanent.InvalidData -> text(service, StringResourceKey.ErrorParse, StringResourceKey.ErrorParseService)
+            is SyncError.Permanent.InvalidData -> text(service, StringResourceKey.ErrorUpdateApp, StringResourceKey.ErrorUpdateAppService)
             is SyncError.Permanent.AccountLimitExceeded -> localizer.getString(StringResourceKey.AccountLimitBannerMessage)
             is SyncError.Unknown -> localizer.getString(StringResourceKey.ErrorGeneric)
         }
     }
+
+    private fun actionAndRetry(action: ErrorAction): String =
+        "${mapAction(action)} ${localizer.getString(StringResourceKey.ErrorTryAgain)}"
 
     private fun text(service: String?, withoutService: StringResourceKey, withService: StringResourceKey): String =
         if (service == null) localizer.getString(withoutService) else localizer.getString(withService, service)

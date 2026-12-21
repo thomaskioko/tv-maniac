@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.i18n
 
+import com.thomaskioko.tvmaniac.accountmanager.api.AccountSwitchFailedException
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
@@ -84,11 +85,11 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
     }
 
     @Test
-    fun `should ask to wait given too many requests`() {
+    fun `should say the service is busy given too many requests`() {
         val error = ApiHttpException(code = 429, message = "HTTP 429", service = ApiService.Trakt)
 
         underTest.mapError(error, ErrorAction.MarkWatched) shouldBe
-            "Couldn't mark it watched. Too many requests to Trakt. Try again in a minute."
+            "Couldn't mark it watched. Trakt is busy. Try again in a minute."
     }
 
     @Test
@@ -100,19 +101,19 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
     }
 
     @Test
-    fun `should say the request was not accepted given TMDB refused the token`() {
+    fun `should ask to update the app given TMDB refused the token`() {
         val error = ApiHttpException(code = 401, message = "HTTP 401", service = ApiService.Tmdb)
 
         underTest.mapError(error, ErrorAction.LoadShows) shouldBe
-            "Couldn't load shows. TMDB didn't accept the request. Update the app or try again later."
+            "Couldn't load shows. Something went wrong with TMDB. Try again later or update the app."
     }
 
     @Test
-    fun `should say the request was not accepted given a forbidden error`() {
+    fun `should ask to update the app given a forbidden error`() {
         val error = ApiHttpException(code = 403, message = "HTTP 403", service = ApiService.Simkl)
 
         underTest.mapError(error, ErrorAction.SaveRating) shouldBe
-            "Couldn't save your rating. Simkl didn't accept the request. Update the app or try again later."
+            "Couldn't save your rating. Something went wrong with Simkl. Try again later or update the app."
     }
 
     @Test
@@ -150,6 +151,27 @@ class LocalizedErrorToStringMapperTest : BaseResourceTests() {
 
         underTest.mapError(error, ErrorAction.Sync) shouldBe
             "Impossible de synchroniser. Trakt rencontre des problèmes. Réessayez dans quelques minutes."
+    }
+
+    @Test
+    fun `should avoid the word server given a server error with no service`() {
+        val error = ApiHttpException(code = 500, message = "HTTP 500", service = null)
+
+        underTest.mapError(error, ErrorAction.LoadShows) shouldBe
+            "Couldn't load shows. Something went wrong. Try again in a few minutes."
+    }
+
+    @Test
+    fun `should ask to try again given a failed account switch`() {
+        underTest.mapError(AccountSwitchFailedException(target = SyncProviderSource.SIMKL), null) shouldBe "Couldn't switch accounts. Try again."
+    }
+
+    @Test
+    fun `should use the polite form in French given two rejected shows`() {
+        StringDesc.localeType = StringDesc.LocaleType.Custom("fr")
+        val error = ListShowRejectedException(provider = SyncProviderSource.TRAKT, showCount = 2)
+
+        underTest.mapError(error, null) shouldBe "Trakt n'a pas pu ajouter 2 séries à vos listes."
     }
 
     private fun networkError(kind: ApiResponse.Error.NetworkFailure.Kind, service: ApiService?) =

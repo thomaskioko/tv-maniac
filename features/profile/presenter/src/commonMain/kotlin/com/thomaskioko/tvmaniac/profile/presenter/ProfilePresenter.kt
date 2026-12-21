@@ -434,10 +434,9 @@ private fun UserProfile.toPresentation(statsExpected: Boolean): ProfileInfo =
     )
 
 private fun AuthError.toUiMessage(localizer: Localizer): UiMessage = when (this) {
-    is AuthError.OAuthFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed, message))
+    AuthError.OAuthFailed, AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed))
     AuthError.OAuthCancelled -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginCancelled))
-    AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginExchange))
-    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorSessionExpired))
+    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorAuthFailed))
     AuthError.NetworkError -> UiMessage(localizer.getString(StringResourceKey.ErrorNetwork))
     AuthError.NoBrowserAvailable -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginNoBrowser))
     AuthError.Unknown -> UiMessage(localizer.getString(StringResourceKey.ErrorGeneric))

@@ -21,7 +21,7 @@ public data class UiMessage(
     val type: UiMessageType = UiMessageType.Error,
 )
 
-internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again."
+internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Try again."
 
 private val uiMessageIds = atomic(0L)
 

@@ -104,7 +104,7 @@ public class AndroidOAuthLauncher(
                 }
                 val authError = when (error.type) {
                     TYPE_USER_CANCELED -> AuthError.OAuthCancelled
-                    else -> AuthError.OAuthFailed(error.error ?: "Unknown OAuth error")
+                    else -> AuthError.OAuthFailed
                 }
                 authStateHolder.setAuthError(provider, authError)
             }

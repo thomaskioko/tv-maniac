@@ -66,8 +66,8 @@ import com.thomaskioko.tvmaniac.i18n.cd_search
 import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_empty_content
 import com.thomaskioko.tvmaniac.i18n.generic_retry
+import com.thomaskioko.tvmaniac.i18n.label_discover_empty_message
 import com.thomaskioko.tvmaniac.i18n.label_discover_title
-import com.thomaskioko.tvmaniac.i18n.missing_api_key
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import io.github.thomaskioko.codegen.annotations.TabUi
@@ -157,7 +157,7 @@ internal fun DiscoverScaffold(
                     .padding(paddingValues.copy(copyBottom = false)),
                 imageVector = Icons.Filled.Movie,
                 title = MR.strings.generic_empty_content.resolve(context),
-                message = MR.strings.missing_api_key.resolve(context),
+                message = MR.strings.label_discover_empty_message.resolve(context),
                 buttonText = MR.strings.generic_retry.resolve(context),
                 buttonTestTag = DiscoverTestTags.ERROR_RETRY_BUTTON_TEST_TAG,
                 onClick = { onHostAction(RefreshData) },
