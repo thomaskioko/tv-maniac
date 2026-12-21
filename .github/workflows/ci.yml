@@ -754,7 +754,7 @@ jobs:
         runs-on: macos-26
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
-            contents: read
+            contents: write
             actions: write
         steps:
             -   name: 🖥️ Runner
@@ -796,18 +796,20 @@ jobs:
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
             -   name: 📦 Build the frameworks, debug
-                run: bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
+                run: |
+                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
+                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/frameworks.json" //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
 
             -   name: 🧱 Build the klib of every module for both targets
                 run: |
                     bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
-                    bazel build --config=ci --target_pattern_file=klib-targets.txt
+                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/klibs.json" --target_pattern_file=klib-targets.txt
 
             -   name: 📦 Build the Swift packages
-                run: bazel build --config=ci --config=ios-packages -- //ios/Packages/... -//ios/Packages:snapshot_tests
+                run: bazel build --config=ci --config=ios-packages --build_event_json_file="$RUNNER_TEMP/bazel-build-events/packages.json" -- //ios/Packages/... -//ios/Packages:snapshot_tests
 
             -   name: 📱 Build the app and the UI test bundle
-                run: bazel build --config=ci //ios:tv-maniac //ios:tvmaniacUITests
+                run: bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/app.json" //ios:tv-maniac //ios:tvmaniacUITests
 
             # rules_apple has no build-for-testing mode, so the bundle goes to bazel-ios-snapshot-test as an
             # artifact, as build-ios hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
@@ -816,7 +818,7 @@ jobs:
             # the simulator configuration, and the header copy below then finds another framework there.
             -   name: 📸 Build the snapshot test bundle
                 run: |
-                    bazel build --config=ci //ios/Packages:SnapshotTests
+                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/snapshot-tests.json" //ios/Packages:SnapshotTests
                     mkdir snapshot-test-bundles
                     bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
                     test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
@@ -828,6 +830,23 @@ jobs:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
                     retention-days: 1
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 7
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: |
+                    python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
+                      python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
 
             -   name: 🧪 Test the cache, framework compare and pins scripts
                 run: |
