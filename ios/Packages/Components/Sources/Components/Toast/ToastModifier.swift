@@ -21,10 +21,6 @@ public struct ToastModifier: ViewModifier {
             .onChange(of: toast) { _, _ in
                 showToast()
             }
-            .onDisappear {
-                workItem?.cancel()
-                workItem = nil
-            }
     }
 
     @ViewBuilder func mainToastView() -> some View {
