@@ -249,6 +249,22 @@ internal class ObserveCalendarInteractorTest {
         }
     }
 
+    @Test
+    fun `should format the air time in the time zone of the device`() = runTest {
+        val berlin = TimeZone.of("Europe/Berlin")
+        dateTimeProvider.setTimeZone(berlin)
+        calendarRepository.setCalendarEntries(listOf(createTestEntry(airDate = todayEpochMillis())))
+        val interactor = createInteractor()
+        val (startEpoch, endEpoch) = epochRange()
+
+        interactor(ObserveCalendarInteractor.Params(startEpoch, endEpoch))
+
+        interactor.flow.test {
+            awaitItem() shouldHaveSize 1
+            formatterUtil.formattedTimeZone shouldBe berlin
+        }
+    }
+
     private fun createInteractor(): ObserveCalendarInteractor {
         val calendarWeekCalculator = CalendarWeekCalculator(
             dateTimeProvider = dateTimeProvider,

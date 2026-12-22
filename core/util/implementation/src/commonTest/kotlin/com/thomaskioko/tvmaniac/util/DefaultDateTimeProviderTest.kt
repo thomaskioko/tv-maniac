@@ -126,6 +126,15 @@ internal class DefaultDateTimeProviderTest {
     }
 
     @Test
+    fun `should format the date time in the given time zone`() {
+        val berlin = TimeZone.of("Europe/Berlin")
+
+        val _ = underTest.epochToDisplayDateTime(epochMillis = 1737630240000L, timeZone = berlin)
+
+        fakeFormatterUtil.formattedTimeZone shouldBe berlin
+    }
+
+    @Test
     fun `should return epoch given full ISO instant string`() {
         val result = underTest.isoDateToEpoch("2024-06-01T00:00:00Z")
 

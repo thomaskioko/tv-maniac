@@ -1,12 +1,15 @@
 package com.thomaskioko.tvmaniac.util
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.matchers.equals.shouldBeEqual
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import org.junit.runner.RunWith
 import kotlin.test.Test
 
-class AndroidFormatterUtilTest {
+@RunWith(AndroidJUnit4::class)
+internal class AndroidFormatterUtilTest {
 
     private val formatterUtil = AndroidFormatterUtil()
 
@@ -109,6 +112,13 @@ class AndroidFormatterUtilTest {
     }
 
     @Test
+    fun `should return the local time given a time zone outside UTC`() {
+        formatInTimeZone("Europe/Berlin") shouldBeEqual "Apr 19, 2026 at 05:00"
+        formatInTimeZone("America/New_York") shouldBeEqual "Apr 18, 2026 at 23:00"
+        formatInTimeZone("+05:30") shouldBeEqual "Apr 19, 2026 at 08:30"
+    }
+
+    @Test
     fun `should return formatted date given different pattern`() {
         val dateTime = LocalDateTime(2023, 12, 12, 0, 0, 0)
         val epochMillis = dateTime.toInstant(TimeZone.UTC).toEpochMilliseconds()
@@ -118,4 +128,10 @@ class AndroidFormatterUtilTest {
 
         result shouldBeEqual "2023-12-12"
     }
+
+    private fun formatInTimeZone(id: String): String = formatterUtil.formatDateTime(
+        epochMillis = LocalDateTime(2026, 4, 19, 3, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds(),
+        pattern = "MMM d, yyyy 'at' HH:mm",
+        timeZone = TimeZone.of(id),
+    )
 }

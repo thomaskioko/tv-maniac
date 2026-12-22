@@ -10,6 +10,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -42,7 +43,7 @@ public class ObserveCalendarInteractor(
             .sortedBy { it.key }
             .map { (date, dateEntries) ->
                 val dateLabel = calendarWeekCalculator.formatDateLabel(date, today, tomorrow)
-                val episodeItems = groupEntriesByShow(dateEntries)
+                val episodeItems = groupEntriesByShow(dateEntries, timeZone)
                 GroupedCalendarEntry(
                     dateLabel = dateLabel,
                     episodes = episodeItems,
@@ -50,7 +51,7 @@ public class ObserveCalendarInteractor(
             }
     }
 
-    private fun groupEntriesByShow(entries: List<CalendarEntry>): List<GroupedEpisodeEntry> {
+    private fun groupEntriesByShow(entries: List<CalendarEntry>, timeZone: TimeZone): List<GroupedEpisodeEntry> {
         return entries
             .groupBy { it.showId }
             .map { (_, showEntries) ->
@@ -70,14 +71,14 @@ public class ObserveCalendarInteractor(
                         episodeNumber = firstEntry.episodeNumber,
                         episodeTitle = firstEntry.episodeTitle,
                     ),
-                    airTime = calendarEpisodeFormatter.formatAirTime(firstEntry.airDate),
+                    airTime = calendarEpisodeFormatter.formatAirTime(firstEntry.airDate, timeZone),
                     network = firstEntry.network,
                     additionalEpisodesCount = additionalCount,
                     overview = firstEntry.overview,
                     rating = firstEntry.rating,
                     votes = firstEntry.votes,
                     runtime = firstEntry.runtime,
-                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate),
+                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate, timeZone),
                 )
             }
             .sortedBy { it.airTime }

@@ -1,9 +1,13 @@
 package com.thomaskioko.tvmaniac.util.testing
 
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
+import kotlinx.datetime.TimeZone
 
 public class FakeFormatterUtil : FormatterUtil {
     private var formattedDateTime: String = ""
+
+    public var formattedTimeZone: TimeZone? = null
+        private set
 
     public fun setFormattedDateTime(value: String) {
         formattedDateTime = value
@@ -19,5 +23,8 @@ public class FakeFormatterUtil : FormatterUtil {
 
     override fun formatCompactNumber(number: Long): String = number.toString()
 
-    override fun formatDateTime(epochMillis: Long, pattern: String): String = formattedDateTime
+    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String {
+        formattedTimeZone = timeZone
+        return formattedDateTime
+    }
 }
