@@ -42,14 +42,18 @@ public class DefaultCalendarRepository(
             .distinctUntilChanged()
             .flatMapLatest { syncedShowIds ->
                 channelFlow {
-                    launch { refreshIfPossible(CalendarParams(startDate, endDate, syncedShowIds)) }
+                    launch {
+                        refreshIfPossible(
+                            CalendarParams(startEpoch = startDate, endEpoch = endDate, syncedShowIds = syncedShowIds),
+                        )
+                    }
                     calendarDao.observeEntriesBetweenDates(startDate, endDate)
                         .collect { send(it) }
                 }
             }
 
     override suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean) {
-        var calendarWeek = CalendarParams(startDate, endDate, syncedShowIds())
+        var calendarWeek = CalendarParams(startEpoch = startDate, endEpoch = endDate, syncedShowIds = syncedShowIds())
         if (!forceRefresh && !needsFetch(calendarWeek)) return
 
         store.fresh(calendarWeek)

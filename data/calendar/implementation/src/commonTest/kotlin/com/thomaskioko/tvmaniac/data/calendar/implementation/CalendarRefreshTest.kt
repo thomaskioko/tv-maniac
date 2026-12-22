@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -162,7 +163,7 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should fetch the week again given the last fetch expired`() = runTest(testDispatcher) {
+    fun `should fetch the week again given its record is gone`() = runTest(testDispatcher) {
         followShows(FIRST_SHOW)
         val repository = buildRepository()
         repository.fetchCalendar(START, END, forceRefresh = false)
@@ -183,6 +184,34 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
         repository.fetchCalendar(nextWeek, END + DAY, forceRefresh = false)
 
         remoteDataSource.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `should reuse both weeks given the user goes back to the first week`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        followShows(FIRST_SHOW)
+        val repository = buildRepository()
+        val nextWeek = START + DAY
+        repository.fetchCalendar(START, END, forceRefresh = false)
+        repository.fetchCalendar(nextWeek, END + DAY, forceRefresh = false)
+        repository.fetchCalendar(START, END, forceRefresh = false)
+
+        remoteDataSource.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `should leave out the old response given a follow that syncs during a refresh`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        followShows(FIRST_SHOW)
+        remoteDataSource.onFirstRequest = {
+            followShows(FIRST_SHOW, SECOND_SHOW)
+            remoteDataSource.failure = IllegalStateException("offline")
+        }
+
+        shouldThrow<IllegalStateException> { buildRepository().fetchCalendar(START, END, forceRefresh = true) }
+
+        remoteDataSource.requests.size shouldBe 2
+        listedShows() shouldBe emptyList()
     }
 
     @Test
@@ -341,6 +370,7 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
     private inner class ProviderCalendar : CalendarRemoteDataSource {
         var airDate: Long = START + DAY
         var onFirstRequest: () -> Unit = {}
+        var failure: Exception? = null
         val requests = mutableListOf<List<Long>>()
 
         override val provider: SyncProviderSource = SyncProviderSource.SIMKL
@@ -348,7 +378,7 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
         override suspend fun getCalendarEntries(startDate: String, days: Int): ApiResponse<List<RemoteCalendarEntry>> {
             val shows = followedShowsDao.entriesWithNoPendingAction().map { it.showId }
             requests += shows
-            if (requests.size == 1) onFirstRequest()
+            if (requests.size == 1) onFirstRequest() else failure?.let { throw it }
             val firstDay = Instant.parse("${startDate}T00:00:00Z").toEpochMilliseconds()
             if (airDate !in firstDay until firstDay + days * DAY) return ApiResponse.Success(emptyList())
 

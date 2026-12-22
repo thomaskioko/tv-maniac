@@ -6,10 +6,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
+import kotlin.time.Instant
 
 internal class CalendarWeekCalculatorTest {
 
@@ -60,6 +62,17 @@ internal class CalendarWeekCalculatorTest {
 
         startEpoch shouldBe expectedStartEpoch
         endEpoch shouldBe expectedEndEpoch
+    }
+
+    @Test
+    fun `should keep the last hour given the clock goes back during the week`() {
+        dateTimeProvider.setTimeZone(TimeZone.of("Europe/Berlin"))
+        dateTimeProvider.setCurrentTime(Instant.parse("2026-10-21T10:00:00Z"))
+
+        val (startEpoch, endEpoch) = createCalculator().getWeekEpochRange(0)
+
+        Instant.fromEpochMilliseconds(startEpoch) shouldBe Instant.parse("2026-10-20T22:00:00Z")
+        Instant.fromEpochMilliseconds(endEpoch) shouldBe Instant.parse("2026-10-27T23:00:00Z")
     }
 
     @Test

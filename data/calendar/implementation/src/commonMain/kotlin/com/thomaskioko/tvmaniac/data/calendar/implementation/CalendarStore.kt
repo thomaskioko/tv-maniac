@@ -33,8 +33,8 @@ public data class CalendarParams(
 
     val startDate: String = Instant.fromEpochMilliseconds(firstUtcDay * DAY_MILLIS).toString().substringBefore('T')
     val days: Int = (lastUtcDay - firstUtcDay + 1).toInt()
-    val requestId: Long = (listOf(endEpoch) + syncedShowIds.sorted())
-        .fold(startEpoch) { id, part -> id * HASH_MULTIPLIER + part }
+    val syncedShowsRequestId: Long = syncedShowIds.sorted().fold(1L) { id, showId -> id * HASH_MULTIPLIER + showId }
+    val requestId: Long = listOf(startEpoch, endEpoch).fold(syncedShowsRequestId) { id, epoch -> id * HASH_MULTIPLIER + epoch }
 
     private companion object {
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
@@ -79,7 +79,18 @@ public class CalendarStore(
                         )
                     }
 
-                    requestManagerRepository.deleteByType(CALENDAR_SHOWS.name)
+                    val isNewSetOfShows = requestManagerRepository.isRequestExpired(
+                        entityId = params.syncedShowsRequestId,
+                        requestType = CALENDAR_SHOWS.name,
+                        threshold = CALENDAR_SHOWS.duration,
+                    )
+                    if (isNewSetOfShows) {
+                        requestManagerRepository.deleteByType(CALENDAR_SHOWS.name)
+                        requestManagerRepository.upsert(
+                            entityId = params.syncedShowsRequestId,
+                            requestType = CALENDAR_SHOWS.name,
+                        )
+                    }
                     requestManagerRepository.upsert(
                         entityId = params.requestId,
                         requestType = CALENDAR_SHOWS.name,
