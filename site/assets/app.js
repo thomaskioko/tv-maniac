@@ -387,12 +387,12 @@ const releasesPage = (files) =>
 const nightlyPage = (files) =>
   jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
 const bazelPage = (files) => [
-  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.bazel, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
+  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
   buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
 ];
 
-const tableSection = (title, note, columns, head, rows) =>
+const tableSection = (title, note, columns, head, rows, { minWidth = 760, tracks = '' } = {}) =>
   h(
     'section',
     { class: 'card panel flush' },
@@ -400,49 +400,81 @@ const tableSection = (title, note, columns, head, rows) =>
     h(
       'div',
       { class: 'scroll' },
-      h('div', { class: 'table', style: 'min-width:760px' }, h('div', { class: `row head-row ${columns}` }, ...head.map((label, i) => h('span', { class: i ? 'r' : '' }, label))), rows),
-    ),
-  );
-
-const pairSummaryTable = (pairs) =>
-  tableSection(
-    'Gradle and Bazel pairs',
-    'Successful runs on main in range. Saved is the Gradle median less the Bazel median',
-    'cols-pairs',
-    ['Pair', 'Gradle median', 'Gradle P90', 'Bazel median', 'Bazel P90', 'Saved'],
-    pairs.map((pair) =>
       h(
         'div',
-        { class: 'row cols-pairs' },
-        h('span', { class: 'num job-name' }, pair.title),
-        h('span', { class: 'num r' }, formatDuration(pair.gradle.median)),
-        h('span', { class: 'num r muted' }, formatDuration(pair.gradle.p90)),
-        h('span', { class: 'num r' }, formatDuration(pair.bazel.median)),
-        h('span', { class: 'num r muted' }, formatDuration(pair.bazel.p90)),
-        h('span', { class: `num r ${pair.saved !== null && pair.saved < 0 ? 'worse' : ''}` }, pair.saved === null ? '–' : `${pair.saved < 0 ? '−' : ''}${formatDuration(Math.abs(pair.saved))}`),
+        { class: 'table', style: `min-width:${minWidth}px` },
+        h('div', { class: `row head-row ${columns}`, style: tracks }, ...head.map((label, i) => h('span', { class: i ? 'r' : '' }, label))),
+        rows,
       ),
     ),
   );
 
+const pairCount = (count) => `${count} ${count === 1 ? 'pair' : 'pairs'}`;
+
+const savedText = (saved) => (saved === null ? '–' : `${saved < 0 ? '−' : ''}${formatDuration(Math.abs(saved))}`);
+
+const pairRow = (title, pair) =>
+  h(
+    'div',
+    { class: 'row cols-pairs' },
+    h('span', { class: 'num job-name' }, title, h('span', { class: 'muted' }, ` ${pairCount(pair.pairs)}`)),
+    h('span', { class: 'num r' }, formatDuration(pair.gradle.median)),
+    h('span', { class: 'num r muted' }, formatDuration(pair.gradle.p90)),
+    h('span', { class: 'num r' }, formatDuration(pair.bazel.median)),
+    h('span', { class: 'num r muted' }, formatDuration(pair.bazel.p90)),
+    h('span', { class: `num r ${pair.saved !== null && pair.saved < 0 ? 'worse' : ''}` }, savedText(pair.saved)),
+  );
+
+const pairSummaryTable = (pairs) => {
+  const leftOut = pairs
+    .filter((pair) => pair.leftOut)
+    .map((pair) => `. ${pair.title}: ${pairCount(pair.leftOut)} in neither case, with no ran actions in the build data`);
+  const note = 'Successful runs on main in range, of the commits that both jobs passed. Saved is the Gradle median less the Bazel median';
+  return tableSection(
+    'Gradle and Bazel pairs',
+    `${note}${leftOut.join('')}`,
+    'cols-pairs',
+    ['Pair', 'Gradle median', 'Gradle P90', 'Bazel median', 'Bazel P90', 'Saved'],
+    pairs.map((pair) => [pairRow(pair.title, pair), (pair.cases ?? []).map((c) => pairRow(`${pair.title}: ${c.title}`, c))]),
+  );
+};
+
+const STEP_TRACKS = 'grid-template-columns:1.2fr repeat(7, 100px)';
+const formatCount = (value) => (value === null ? '–' : formatInt(value));
+
 const buildDataTable = (model) => {
-  const restores = model.restoreShare === null ? 'No build data in range' : `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} pushes to main (${model.restoreShare.toFixed(0)}%)`;
+  const found = `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} runs on main`;
+  const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
   const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
     'bazel-build-ios build steps',
     `${restores}${framework}`,
     'cols-steps',
-    ['Step', 'Critical path, median', 'Critical path, latest', 'Actions, latest', 'From the disk cache'],
+    [
+      'Step',
+      'Wall time, latest',
+      'Analysis time, latest',
+      'Critical path, median',
+      'Critical path, latest',
+      'Actions, latest',
+      'Ran actions, latest',
+      'From the disk cache',
+    ],
     model.steps.map((row) =>
       h(
         'div',
-        { class: 'row cols-steps' },
+        { class: 'row cols-steps', style: STEP_TRACKS },
         h('span', { class: 'num job-name' }, row.step),
+        h('span', { class: 'num r' }, formatDuration(row.wallTime)),
+        h('span', { class: 'num r muted' }, formatDuration(row.analysisTime)),
         h('span', { class: 'num r' }, formatDuration(row.criticalPath)),
         h('span', { class: 'num r muted' }, formatDuration(row.latestCriticalPath)),
-        h('span', { class: 'num r' }, row.actions === null ? '–' : formatInt(row.actions)),
-        h('span', { class: 'num r' }, row.diskCacheHits === null ? '–' : formatInt(row.diskCacheHits)),
+        h('span', { class: 'num r' }, formatCount(row.actions)),
+        h('span', { class: 'num r' }, formatCount(row.ranActions)),
+        h('span', { class: 'num r' }, formatCount(row.diskCacheHits)),
       ),
     ),
+    { minWidth: 960, tracks: STEP_TRACKS },
   );
 };
 
@@ -529,15 +561,23 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
+const LOW_SAMPLE_PAIR_NOTE = `Fewer than ${LOW_SAMPLE_RUNS} successful runs of a job: its median rests on few runs.`;
+const lowSampleRow = (row) => (row.lowSample ? { ...row, note: LOW_SAMPLE_PAIR_NOTE } : row);
+
+const latestLine = (pair) => {
+  const few = pair.chart.at(-1)?.lowSample ? ` (a day with fewer than ${LOW_SAMPLE_RUNS} runs)` : '';
+  return `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}${few}`;
+};
+
 const jobPairChart = (pair) =>
   h(
     'section',
     { class: 'card panel chart' },
     h('h2', {}, pair.title),
-    h('div', { class: 'muted' }, `Daily median of ${pair.runs} on main. ${pair.note}.`),
-    h('div', { class: 'muted' }, `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}`),
+    h('div', { class: 'muted' }, `Daily median of ${pair.runs} on main, of the commits that both jobs passed. ${pair.note}.`),
+    h('div', { class: 'muted' }, latestLine(pair)),
     lineChart({
-      rows: pair.chart,
+      rows: pair.chart.map(lowSampleRow),
       a: { label: pair.gradle, value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
       b: { label: pair.bazel, value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
       yLabel: 'Run time (min)',
