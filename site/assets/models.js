@@ -345,7 +345,7 @@ export const JOB_PAIRS = [
     title: 'Build iOS',
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
-    note: 'bazel-build-ios also builds the klib of every module for both targets',
+    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device',
     file: 'ci',
     events: ['push'],
     runs: 'push runs',
