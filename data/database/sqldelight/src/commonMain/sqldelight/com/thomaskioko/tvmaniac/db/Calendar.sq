@@ -64,6 +64,7 @@ LEFT JOIN episode ON episode.id = (
     INNER JOIN episode AS stored_episode ON stored_episode.season_id = season.id
     WHERE season.show_id = ce.show_id
       AND season.season_number = ce.season_number
+      AND stored_episode.show_id = ce.show_id
       AND stored_episode.episode_number = ce.episode_number
     LIMIT 1
 )

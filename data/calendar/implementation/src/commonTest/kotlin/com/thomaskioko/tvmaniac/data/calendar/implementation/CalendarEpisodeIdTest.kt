@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.data.calendar.implementation
 
+import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -60,6 +61,19 @@ internal class CalendarEpisodeIdTest : BaseDatabaseTest() {
         calendarDao.upsertFromRemote(remoteEntry(episodeTraktId = TRAKT_EPISODE_ID), posterPath = null)
 
         listedEpisodeIds() shouldBe listOf(null)
+    }
+
+    @Test
+    fun `should add the id to a listed entry given its episode is stored later`() = runTest(testDispatcher) {
+        calendarDao.upsertFromRemote(remoteEntry(episodeTraktId = TRAKT_EPISODE_ID), posterPath = null)
+
+        calendarDao.observeEntriesBetweenDates(startDate = 0L, endDate = Long.MAX_VALUE).test {
+            awaitItem().map { it.episodeId } shouldBe listOf(null)
+
+            database.transaction { insertEpisode() }
+
+            awaitItem().map { it.episodeId } shouldBe listOf(EPISODE_ID)
+        }
     }
 
     private suspend fun listedEpisodeIds(): List<Long?> =

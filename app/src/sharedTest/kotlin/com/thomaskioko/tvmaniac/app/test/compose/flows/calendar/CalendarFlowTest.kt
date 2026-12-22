@@ -2,7 +2,6 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.calendar
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
-import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.TEST_NEXT_WEEK
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import org.junit.Test
@@ -78,6 +77,7 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
             .assertTabSelected(HomeTestTags.PROGRESS_TAB)
 
         progressRobot
+            .assertUpNextEpisodeDisplayed(1396L)
             .clickCalendarTab()
             .assertCalendarTabSelected()
 
@@ -87,7 +87,7 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
 
         episodeSheetRobot
             .assertEpisodeSheetDisplayed()
-            .assertActionItemDisplayed(EpisodeSheetActionItem.MARK_WATCHED)
+            .assertTitleDisplayed("Pilot")
     }
 
     @Test

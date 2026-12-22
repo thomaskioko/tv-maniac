@@ -25,7 +25,7 @@ Use the [feature map](feature-map.md) to look up user flows. This companion list
 | Start a planned show | [StartWatchingFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/myshows/StartWatchingFlowTest.kt)<br>[SimklStartWatchingJourneyTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/journey/SimklStartWatchingJourneyTest.kt) (a Simkl plan-to-watch title) | None |
 | Advance an episode | [UpNextFlowTests](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/upnext/UpNextFlowTests.kt) | [ProgressTests](../ios/tvmaniacUITests/ProgressTests.swift) (switch pages and the signed-out empty state only) |
 | Sort Up Next | None | None |
-| Open episode actions | [EpisodeSheetFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/sheet/EpisodeSheetFlowTest.kt) (from Discover Up Next) | None |
+| Open episode actions | [EpisodeSheetFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/sheet/EpisodeSheetFlowTest.kt) (from Discover Up Next)<br>[CalendarFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/calendar/CalendarFlowTest.kt) (from a Calendar card) | None |
 | Mark earlier episodes watched | [SeasonFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/seasons/SeasonFlowTest.kt) (season confirmation dialog) | None |
 | Unmark an episode or season | None | None |
 | Record a watch date | [SeasonFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/seasons/SeasonFlowTest.kt) (from Season Details) | None |

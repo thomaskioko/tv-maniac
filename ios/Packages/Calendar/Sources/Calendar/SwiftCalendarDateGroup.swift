@@ -48,7 +48,7 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
         runtime: Int32? = nil,
         formattedAirDate: String? = nil
     ) {
-        id = "\(showId)_\(episodeInfo)"
+        id = "\(showId)"
         self.showId = showId
         self.episodeId = episodeId
         self.showTitle = showTitle
