@@ -206,6 +206,7 @@ class SettingsPresenterTest {
                     SyncProviderSource.SIMKL to simklAuthManager,
                 ),
                 accountManager = accountManager,
+                appScope = TestScope(testDispatcher),
                 switchAccountInteractor = SwitchAccountInteractor(
                     logoutHandler = FakeLogoutHandler(),
                     accountManager = accountManager,

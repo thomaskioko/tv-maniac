@@ -12,8 +12,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -32,6 +35,7 @@ internal class ConnectAndSwitchProviderInteractorTest {
         ConnectAndSwitchProviderInteractor(
             authManagers = mapOf(target to authManager),
             accountManager = accountManager,
+            appScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job)),
             switchAccountInteractor = SwitchAccountInteractor(
                 logoutHandler = logoutHandler,
                 accountManager = accountManager,
@@ -66,6 +70,21 @@ internal class ConnectAndSwitchProviderInteractorTest {
 
         accountManager.getActiveProvider() shouldBe target
         logoutHandler.accountAndTrackingDataCleared shouldBe true
+    }
+
+    @Test
+    fun `should switch given the caller stops waiting while the sign-in page is open`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val interactor = buildInteractor(backgroundScope)
+
+        val caller = launch { interactor.executeSync(ConnectAndSwitchProviderInteractor.Params(target)) }
+        runCurrent()
+        caller.cancel()
+        connectTarget()
+        runCurrent()
+
+        logoutHandler.accountAndTrackingDataCleared shouldBe true
+        accountManager.getActiveProvider() shouldBe target
     }
 
     @Test
