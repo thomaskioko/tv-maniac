@@ -713,6 +713,16 @@ jobs:
             -   name: 🔍 Check the generated BUILD files
                 run: ./scripts/ci/check-bazel-build-files.sh
 
+            -   name: 🧪 Test the cache, framework compare and pins scripts
+                run: |
+                    bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
+                    bash scripts/ci/test-copy-framework-headers.sh
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-check-bazel-pins-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
+
     bazel-rules-test:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
@@ -844,16 +854,6 @@ jobs:
                 run: |
                     python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
                       python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
-
-            -   name: 🧪 Test the cache, framework compare and pins scripts
-                run: |
-                    bash scripts/ci/test-delete-old-caches.sh
-                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
-                    bash scripts/ci/test-copy-framework-headers.sh
-                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
-                    bash scripts/ci/test-check-bazel-pins-artifact.sh
-                    bash scripts/ci/test-check-bazel-branch-head.sh
-                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
             # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
