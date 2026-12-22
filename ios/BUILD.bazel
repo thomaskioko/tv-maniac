@@ -13,12 +13,12 @@ cc_library(
 apple_static_framework_import(
     name = "TvManiac",
     framework_imports = ["//ios-framework:TvManiac"],
-    deps = [":kotlin_native_cache_stubs"],
     sdk_dylibs = [
         "c++",
         "sqlite3",
     ],
     visibility = ["//visibility:public"],
+    deps = [":kotlin_native_cache_stubs"],
 )
 
 apple_static_framework_import(
