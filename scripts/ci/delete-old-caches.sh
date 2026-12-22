@@ -19,8 +19,8 @@ caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 1000 --json i
 
 count=$(jq '[.[] | select(.key == env.KEEP)] | length' <<< "$caches")
 if [ "$count" = 0 ]; then
-  echo "The cache $KEEP is not saved: deleting nothing" >&2
-  exit 1
+  echo "::warning::The cache $KEEP is not listed yet: deleting nothing"
+  exit 0
 fi
 
 ids=$(jq -r '.[] | select(.key != env.KEEP) | .id' <<< "$caches")
