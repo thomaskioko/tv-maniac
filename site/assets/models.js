@@ -434,18 +434,13 @@ export function jobPairsModel(files, days) {
     const gradle = passedDays(runs.gradle);
     const bazelDays = passedDays(runs.bazel);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
-    const latest = (byDate) => (byDate.size ? byDate.get([...byDate.keys()].sort().at(-1)).median : null);
-    return {
-      ...pair,
-      chart: dates.map((date) => ({
-        date,
-        gradle: gradle.get(date)?.median ?? null,
-        bazel: bazelDays.get(date)?.median ?? null,
-        lowSample: Boolean(gradle.get(date)?.lowSample || bazelDays.get(date)?.lowSample),
-      })),
-      gradleMedian: latest(gradle),
-      bazelMedian: latest(bazelDays),
-    };
+    const chart = dates.map((date) => ({
+      date,
+      gradle: gradle.get(date)?.median ?? null,
+      bazel: bazelDays.get(date)?.median ?? null,
+      lowSample: gradle.get(date)?.lowSample !== false || bazelDays.get(date)?.lowSample !== false,
+    }));
+    return { ...pair, chart, gradleMedian: chart.at(-1)?.gradle ?? null, bazelMedian: chart.at(-1)?.bazel ?? null };
   });
 }
 
@@ -705,11 +700,12 @@ export function bazelBuildDataModel(buildData, size, days) {
     .map((name) => name.slice(0, -CRITICAL_PATH.length))
     .map((step) => {
       const criticalPath = metricPoints(data, `${step}${CRITICAL_PATH}`, days, until);
-      const latest = (metric) => metricPoints(data, `${step}/${metric}`, days, until).at(-1)?.value ?? null;
+      const last = criticalPath.at(-1);
+      const latest = (metric) => (last && data[`${step}/${metric}`]?.find((p) => runKey(p) === runKey(last))?.value) ?? null;
       return {
         step,
         criticalPath: median(criticalPath.map((p) => p.value)),
-        latestCriticalPath: criticalPath.at(-1)?.value ?? null,
+        latestCriticalPath: last?.value ?? null,
         wallTime: latest('wall-time'),
         analysisTime: latest('analysis-time'),
         actions: latest('actions'),

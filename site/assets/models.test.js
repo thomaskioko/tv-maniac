@@ -606,6 +606,16 @@ test('should mark a day of a pair chart given fewer than 10 passed runs of eithe
   ]);
 });
 
+test('should mark both days and leave the missing side of Latest empty given the two jobs passed on different days', () => {
+  const tenCommits = (date, durationSeconds) => Array.from({ length: 10 }, (_, i) => pushRun(date, i, durationSeconds));
+  const [build] = jobPairsModel({ ci: ciJobs(tenCommits('2026-12-09', 600), tenCommits('2026-12-10', 100)) }, 30);
+  assert.deepEqual(build.chart, [
+    { date: '2026-12-09', gradle: 600, bazel: null, lowSample: true },
+    { date: '2026-12-10', gradle: null, bazel: 100, lowSample: true },
+  ]);
+  assert.deepEqual([build.gradleMedian, build.bazelMedian], [null, 100]);
+});
+
 test('should give one chart for each job pair given CI and Bazel runs', () => {
   const pairs = jobPairsModel({ ci: pairCi }, 30);
   assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel, p.runs]), [
@@ -740,7 +750,7 @@ test('should chart the UI test pair from scheduled and manual runs on main given
         attempts: [
           pushRun('2026-12-20', 1, 1500, { event: 'schedule' }),
           pushRun('2026-12-21', 2, 1400, { event: 'workflow_dispatch' }),
-          pushRun('2026-12-21', 3, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
+          pushRun('2026-12-20', 1, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
         ],
       },
       {
@@ -748,7 +758,7 @@ test('should chart the UI test pair from scheduled and manual runs on main given
         attempts: [
           pushRun('2026-12-20', 1, 1300, { event: 'schedule' }),
           pushRun('2026-12-21', 2, 1200, { event: 'workflow_dispatch' }),
-          pushRun('2026-12-22', 4, 90, { headBranch: 'feature', event: 'schedule' }),
+          pushRun('2026-12-21', 2, 90, { headBranch: 'feature', event: 'schedule' }),
         ],
       },
     ],
@@ -765,6 +775,24 @@ test('should load the file of every job pair on the Build times page given the j
     JOB_PAIRS.map((pair) => `${pair.file}.json`).filter((file) => !PAGES.buildTimes.files.includes(file)),
     [],
   );
+});
+
+test('should count one pair with every passed run in the medians given reruns of a commit', () => {
+  const rerun = (durationSeconds, number, extra = {}) => pushRun('2026-12-09', 1, durationSeconds, { attempt: number, ...extra });
+  const gradle = [rerun(600, 1), rerun(700, 2), rerun(1100, 3), rerun(5000, 4, { conclusion: 'failure' })];
+  const [build] = pairSummaryModel({ ci: ciJobs(gradle, [rerun(100, 1), rerun(200, 2), rerun(600, 3)]) }, 30);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median, build.saved], [1, 700, 200, 500]);
+});
+
+test('should cut the runs by the range and keep the case of a pair given a counterpart and build data before it', () => {
+  const ci = ciJobs(
+    [pushRun('2026-12-09', 1, 600), pushRun('2026-12-01', 2, 5000), pushRun('2026-12-09', 3, 900)],
+    [pushRun('2026-12-01', 1, 4000), pushRun('2026-12-09', 2, 100), pushRun('2026-12-09', 3, 300)],
+  );
+  const data = ranActions({ app: [[3, 524, '2026-12-01']] });
+  const [build] = pairSummaryModel({ ci, 'bazel-build-data': data }, 7);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median, build.leftOut], [1, 900, 300, 0]);
+  assert.deepEqual(build.cases.map((c) => c.pairs), [0, 1]);
 });
 
 test('should give the median and P90 of each side of a pair given push runs on main', () => {
@@ -860,6 +888,25 @@ test('should give the latest wall time, analysis time and ran actions of a step 
   };
   const [step] = bazelBuildDataModel(data, null, 30).steps;
   assert.deepEqual([step.step, step.wallTime, step.analysisTime, step.ranActions, step.latestCriticalPath], ['build', 400, 40, 3, 200]);
+});
+
+test('should leave a value of a step empty given a latest entry that lacks it', () => {
+  const earlier = (value) => points([value]);
+  const data = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'build-data/bazel-build-ios.json': {
+        'build/critical-path': points([300, 200]),
+        'build/wall-time': earlier(500),
+        'build/analysis-time': earlier(90),
+        'build/actions': earlier(900),
+        'build/ran-actions': earlier(524),
+        'build/disk-cache-hits': earlier(10),
+      },
+    },
+  };
+  const noValues = { wallTime: null, analysisTime: null, actions: null, ranActions: null, diskCacheHits: null };
+  assert.deepEqual(bazelBuildDataModel(data, null, 30).steps, [{ step: 'build', criticalPath: 250, latestCriticalPath: 200, ...noValues }]);
 });
 
 test('should give the latest size of both frameworks given a Gradle and a Bazel series', () => {
