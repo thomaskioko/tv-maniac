@@ -222,6 +222,7 @@ internal fun ShowDetailsScaffold(
 
             TvManiacSnackBarHost(
                 message = if (showInlineError) null else hostState.message?.message,
+                messageId = hostState.message?.id,
                 style = SnackBarStyle.Error,
                 onDismiss = { hostState.message?.let { onHostAction(ShowDetailsMessageShown(it.id)) } },
             )

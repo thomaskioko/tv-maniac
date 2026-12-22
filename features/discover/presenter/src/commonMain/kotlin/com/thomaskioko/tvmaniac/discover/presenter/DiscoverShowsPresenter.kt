@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.view.oldestMessage
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.discover.presenter.catalog.DiscoverCatalogPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.catalog.di.DiscoverCatalogChildGraph
@@ -62,9 +63,10 @@ public class DiscoverShowsPresenter internal constructor(
         startWatchingPresenter.state,
     ) { featured, catalog, upNext, startWatching ->
         val isRefreshing = featured.isRefreshing || catalog.isRefreshing
-        val hasLocalShows = upNext.nextEpisodes.isNotEmpty() || startWatching.startWatchingShows.isNotEmpty()
+        val hasLocalShows = upNext.nextEpisodes.isNotEmpty() ||
+            (startWatching.startWatchingVisible && startWatching.startWatchingShows.isNotEmpty())
         val isEmpty = featured.isEmpty && catalog.isEmpty && !hasLocalShows
-        val message = featured.message ?: catalog.message
+        val message = oldestMessage(featured.message, catalog.message)
         DiscoverViewState(
             isRefreshing = isRefreshing,
             isLoading = isRefreshing && isEmpty,
@@ -88,8 +90,10 @@ public class DiscoverShowsPresenter internal constructor(
                 catalogPresenter.refresh()
             }
             is MessageShown -> {
-                featuredPresenter.clearMessage(action.id)
-                catalogPresenter.clearMessage(action.id)
+                val shown = listOfNotNull(featuredPresenter.state.value.message, catalogPresenter.state.value.message)
+                    .firstOrNull { it.id == action.id }
+                featuredPresenter.clearMessage(action.id, shown)
+                catalogPresenter.clearMessage(action.id, shown)
             }
         }
     }

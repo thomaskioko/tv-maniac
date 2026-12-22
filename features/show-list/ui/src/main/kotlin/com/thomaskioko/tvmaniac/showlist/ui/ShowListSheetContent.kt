@@ -80,6 +80,7 @@ internal fun ShowListSheetContent(
         key(state.message?.id) {
             TvManiacSnackBarHost(
                 message = state.message?.message,
+                messageId = state.message?.id,
                 modifier = Modifier.matchParentSize(),
                 onDismiss = { state.message?.let { onMessageShown(it.id) } },
             )

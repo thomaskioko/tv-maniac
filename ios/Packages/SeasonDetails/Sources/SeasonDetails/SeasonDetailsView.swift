@@ -50,11 +50,8 @@ public struct SeasonDetailsView: View {
                 presenter.dispatch(action: EpisodeClicked(id: Int64(episode.episodeId)))
             }
         )
-        .onChange(of: uiState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: SeasonDetailsMessageShown(id: message.id))
-            }
+        .showToast($toast, for: uiState.message) { id in
+            presenter.dispatch(action: SeasonDetailsMessageShown(id: id))
         }
         .onChange(of: uiState.isDialogVisible) { _, _ in
             let dialogState = uiState.dialogState

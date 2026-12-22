@@ -31,11 +31,8 @@ public struct DiscoverTab: View {
             onSearchClicked: { presenter.dispatch(action: SearchIconClicked()) },
             onRefresh: { presenter.dispatch(action: RefreshData()) }
         )
-        .onChange(of: hostState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: MessageShown(id: message.id))
-            }
+        .showToast($toast, for: hostState.message) { id in
+            presenter.dispatch(action: MessageShown(id: id))
         }
         .screenTag(DiscoverTestTags.shared.SCREEN_TEST_TAG)
     }

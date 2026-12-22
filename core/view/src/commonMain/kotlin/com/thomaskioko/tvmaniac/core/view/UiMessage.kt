@@ -19,6 +19,10 @@ public data class UiMessage(
     val type: UiMessageType = UiMessageType.Error,
 )
 
+public fun oldestMessage(vararg messages: UiMessage?): UiMessage? = messages.filterNotNull().minByOrNull { it.id }
+
+private fun UiMessage.isEqualTo(other: UiMessage): Boolean = message == other.message && type == other.type
+
 internal const val DEFAULT_ERROR_MESSAGE = "Something went wrong. Try again."
 
 private val uiMessageIds = atomic(0L)
@@ -40,8 +44,10 @@ public class UiMessageManager {
         }
     }
 
-    public fun clearMessages() {
-        _messages.value = emptyList()
+    public fun clearMessagesLike(id: Long, shown: UiMessage?) {
+        _messages.update { queued ->
+            queued.filterNot { it.id == id || (shown != null && it.isEqualTo(shown)) }
+        }
     }
 
     public suspend fun clearMessage(id: Long) {

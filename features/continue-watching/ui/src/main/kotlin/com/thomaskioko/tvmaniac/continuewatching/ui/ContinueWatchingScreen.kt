@@ -244,6 +244,7 @@ public fun ContinueWatchingScreen(
 
         TvManiacSnackBarHost(
             message = state.message?.message,
+            messageId = state.message?.id,
             style = SnackBarStyle.Error,
             onDismiss = { state.message?.let { onAction(ContinueWatchingMessageShown(it.id)) } },
         )
