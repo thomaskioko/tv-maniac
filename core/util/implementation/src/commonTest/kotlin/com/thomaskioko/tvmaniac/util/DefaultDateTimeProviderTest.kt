@@ -126,12 +126,18 @@ internal class DefaultDateTimeProviderTest {
     }
 
     @Test
-    fun `should format the date time in the given time zone`() {
+    fun `should return the local date and time given a time zone outside UTC`() {
         val berlin = TimeZone.of("Europe/Berlin")
 
-        val _ = underTest.epochToDisplayDateTime(epochMillis = 1737630240000L, timeZone = berlin)
+        underTest.epochToDisplayDateTime(epochMillis = 1737630240000L, timeZone = berlin) shouldBe "2025-01-23T12:04"
+    }
 
-        fakeFormatterUtil.formattedTimeZone shouldBe berlin
+    @Test
+    fun `should keep the date given a time zone outside UTC`() {
+        val berlin = TimeZone.of("Europe/Berlin")
+
+        underTest.formatDisplayDate(LocalDate(2026, 4, 19), berlin) shouldBe "2026-04-19T00:00"
+        underTest.formatDayOfWeek(LocalDate(2026, 4, 19), berlin) shouldBe "2026-04-19T00:00"
     }
 
     @Test

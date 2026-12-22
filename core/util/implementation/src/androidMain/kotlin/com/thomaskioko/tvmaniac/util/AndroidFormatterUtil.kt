@@ -9,13 +9,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaZoneId
 import java.math.RoundingMode
 import java.text.DecimalFormat
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import java.util.TimeZone as JavaTimeZone
 
 public const val POSTER_PATH: String = "https://image.tmdb.org/t/p/original%s"
 private const val COMPACT_NUMBER_THRESHOLD = 10_000L
@@ -55,10 +54,8 @@ public class AndroidFormatterUtil : FormatterUtil {
                 .format(number)
     }
 
-    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String {
-        val date = Date(epochMillis)
-        val formatter = SimpleDateFormat(pattern, Locale.US)
-        formatter.timeZone = JavaTimeZone.getTimeZone(timeZone.toJavaZoneId())
-        return formatter.format(date)
-    }
+    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String =
+        DateTimeFormatter.ofPattern(pattern, Locale.US)
+            .withZone(timeZone.toJavaZoneId())
+            .format(Instant.ofEpochMilli(epochMillis))
 }

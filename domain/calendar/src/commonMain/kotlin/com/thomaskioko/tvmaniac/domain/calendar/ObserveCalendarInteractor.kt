@@ -54,10 +54,10 @@ public class ObserveCalendarInteractor(
     private fun groupEntriesByShow(entries: List<CalendarEntry>, timeZone: TimeZone): List<GroupedEpisodeEntry> {
         return entries
             .groupBy { it.showId }
-            .map { (_, showEntries) ->
-                val sortedEntries = showEntries.sortedWith(
-                    compareBy({ it.seasonNumber }, { it.episodeNumber }),
-                )
+            .values
+            .map { showEntries -> showEntries.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber })) }
+            .sortedBy { it.first().airDate }
+            .map { sortedEntries ->
                 val firstEntry = sortedEntries.first()
                 val additionalCount = sortedEntries.size - 1
 
@@ -81,7 +81,6 @@ public class ObserveCalendarInteractor(
                     formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate, timeZone),
                 )
             }
-            .sortedBy { it.airTime }
     }
 
     public data class Params(

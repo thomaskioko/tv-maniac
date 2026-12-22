@@ -15,6 +15,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
+import kotlin.time.Instant
 
 internal class ObserveCalendarInteractorTest {
 
@@ -250,20 +251,39 @@ internal class ObserveCalendarInteractorTest {
     }
 
     @Test
-    fun `should format the air time in the time zone of the device`() = runTest {
-        val berlin = TimeZone.of("Europe/Berlin")
-        dateTimeProvider.setTimeZone(berlin)
-        calendarRepository.setCalendarEntries(listOf(createTestEntry(airDate = todayEpochMillis())))
+    fun `should show the local air time given a device outside UTC`() = runTest {
+        dateTimeProvider.setTimeZone(TimeZone.of("America/New_York"))
+        calendarRepository.setCalendarEntries(listOf(createTestEntry(airDate = epochOf("2026-04-19T03:00:00Z"))))
         val interactor = createInteractor()
-        val (startEpoch, endEpoch) = epochRange()
 
-        interactor(ObserveCalendarInteractor.Params(startEpoch, endEpoch))
+        interactor(ObserveCalendarInteractor.Params(startDate = 0L, endDate = Long.MAX_VALUE))
 
         interactor.flow.test {
-            awaitItem() shouldHaveSize 1
-            formatterUtil.formattedTimeZone shouldBe berlin
+            val episode = awaitItem()[0].episodes[0]
+            episode.airTime shouldBe "2026-04-18T23:00"
+            episode.formattedAirDate shouldBe "2026-04-18T23:00"
         }
     }
+
+    @Test
+    fun `should list shows in air order given the clock goes back that night`() = runTest {
+        dateTimeProvider.setTimeZone(TimeZone.of("Europe/Berlin"))
+        calendarRepository.setCalendarEntries(
+            listOf(
+                createTestEntry(showId = 2, airDate = epochOf("2026-10-25T01:10:00Z")),
+                createTestEntry(showId = 1, airDate = epochOf("2026-10-25T00:50:00Z")),
+            ),
+        )
+        val interactor = createInteractor()
+
+        interactor(ObserveCalendarInteractor.Params(startDate = 0L, endDate = Long.MAX_VALUE))
+
+        interactor.flow.test {
+            awaitItem()[0].episodes.map { it.showId } shouldBe listOf(1L, 2L)
+        }
+    }
+
+    private fun epochOf(instant: String): Long = Instant.parse(instant).toEpochMilliseconds()
 
     private fun createInteractor(): ObserveCalendarInteractor {
         val calendarWeekCalculator = CalendarWeekCalculator(

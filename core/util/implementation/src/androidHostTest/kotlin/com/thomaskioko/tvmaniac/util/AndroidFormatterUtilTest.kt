@@ -116,6 +116,7 @@ internal class AndroidFormatterUtilTest {
         formatInTimeZone("Europe/Berlin") shouldBeEqual "Apr 19, 2026 at 05:00"
         formatInTimeZone("America/New_York") shouldBeEqual "Apr 18, 2026 at 23:00"
         formatInTimeZone("+05:30") shouldBeEqual "Apr 19, 2026 at 08:30"
+        formatInTimeZone("UTC+05:30") shouldBeEqual "Apr 19, 2026 at 08:30"
     }
 
     @Test
