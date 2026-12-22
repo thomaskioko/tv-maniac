@@ -804,30 +804,18 @@ jobs:
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
-            -   name: 📦 Build the frameworks, debug
-                run: |
-                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/frameworks.json" //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
-
-            -   name: 🧱 Build the klib of every module for both targets
-                run: |
-                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/klibs.json" --target_pattern_file=klib-targets.txt
-
-            -   name: 📦 Build the Swift packages
-                run: bazel build --config=ci --config=ios-packages --build_event_json_file="$RUNNER_TEMP/bazel-build-events/packages.json" -- //ios/Packages/... -//ios/Packages:snapshot_tests
-
-            -   name: 📱 Build the app and the UI test bundle
-                run: bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/app.json" //ios:tv-maniac //ios:tvmaniacUITests
-
-            # rules_apple has no build-for-testing mode, so the bundle goes to bazel-ios-snapshot-test as an
+            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
+            # configuration of the app. A framework built at the top is a second configuration.
+            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
             # artifact, as build-ios hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
             # package, so the static frameworks are linked and uploaded once, not once for each package.
-            # It builds the test target, not its bundle target: a bundle target at the top moves bazel-bin to
-            # the simulator configuration, and the header copy below then finds another framework there.
-            -   name: 📸 Build the snapshot test bundle
+            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
                 run: |
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/snapshot-tests.json" //ios/Packages:SnapshotTests
+                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
+                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+
+            -   name: 📸 Copy the snapshot test bundle
+                run: |
                     mkdir snapshot-test-bundles
                     bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
                     test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
@@ -867,8 +855,12 @@ jobs:
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
+            # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
-                run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
+                run: |
+                    bazel cquery --config=ci --output=files 'filter("(TvManiac|TvManiacTestTags)_ios_simulator_arm64$", deps(//ios:tv-maniac + //ios:tvmaniacUITests + //ios/Packages:SnapshotTests))' | sed -n 's|/Info\.plist$||p' > framework-folders.txt
+                    test "$(wc -l < framework-folders.txt)" -eq 2
+                    xargs scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers < framework-folders.txt
 
             -   name: 📤 Upload the framework headers
                 uses: actions/upload-artifact@v7
