@@ -44,7 +44,7 @@ observeEntriesBetweenDates:
 SELECT
     ce.id AS entry_id,
     tvshow.tmdb_id AS show_id,
-    ce.trakt_id,
+    episode.id AS episode_id,
     ce.season_number,
     ce.episode_number,
     ce.episode_title,
@@ -58,6 +58,15 @@ SELECT
     ce.votes
 FROM calendar_entry ce
 INNER JOIN tvshow ON tvshow.id = ce.show_id
+LEFT JOIN episode ON episode.id = (
+    SELECT stored_episode.id
+    FROM season
+    INNER JOIN episode AS stored_episode ON stored_episode.season_id = season.id
+    WHERE season.show_id = ce.show_id
+      AND season.season_number = ce.season_number
+      AND stored_episode.episode_number = ce.episode_number
+    LIMIT 1
+)
 WHERE ce.air_date >= :startDate AND ce.air_date < :endDate
   AND (
     EXISTS (

@@ -332,7 +332,7 @@ private fun CalendarContent(
                 key = { "${dateGroup.dateLabel}_${it.showId}" },
             ) { episode ->
                 CalendarEpisodeCard(
-                    modifier = Modifier.testTag(CalendarTestTags.episodeCard(episode.episodeId)),
+                    modifier = Modifier.testTag(CalendarTestTags.episodeCard(episode.showId)),
                     episode = episode,
                     moreEpisodesFormat = moreEpisodesFormat,
                     onClick = { episode.episodeId?.let(onEpisodeClicked) },
@@ -436,7 +436,7 @@ private fun CalendarEpisodeCard(
             if (episode.additionalEpisodesCount > 0) {
                 Box(
                     modifier = Modifier
-                        .testTag(CalendarTestTags.additionalEpisodesCount(episode.episodeId))
+                        .testTag(CalendarTestTags.additionalEpisodesCount(episode.showId))
                         .semantics(mergeDescendants = true) {}
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceVariant)

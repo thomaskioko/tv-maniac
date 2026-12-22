@@ -88,7 +88,7 @@ public class DefaultCalendarDao(
 
 private fun ObserveEntriesBetweenDates.toCalendarEntry(): CalendarEntry = CalendarEntry(
     showId = show_id.id,
-    episodeId = trakt_id,
+    episodeId = episode_id?.id,
     seasonNumber = season_number.toInt(),
     episodeNumber = episode_number.toInt(),
     episodeTitle = episode_title,

@@ -20,7 +20,7 @@ public struct SwiftCalendarDateGroup: Identifiable, Equatable {
 public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
     public let id: String
     public let showId: Int64
-    public let episodeId: Int64
+    public let episodeId: Int64?
     public let showTitle: String
     public let posterUrl: String?
     public let episodeInfo: String
@@ -35,7 +35,7 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
 
     public init(
         showId: Int64,
-        episodeId: Int64,
+        episodeId: Int64?,
         showTitle: String,
         posterUrl: String?,
         episodeInfo: String,
@@ -48,7 +48,7 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
         runtime: Int32? = nil,
         formattedAirDate: String? = nil
     ) {
-        id = "\(showId)_\(episodeId)"
+        id = "\(showId)_\(episodeInfo)"
         self.showId = showId
         self.episodeId = episodeId
         self.showTitle = showTitle

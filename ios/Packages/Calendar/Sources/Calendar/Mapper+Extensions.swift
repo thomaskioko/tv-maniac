@@ -6,17 +6,16 @@ public extension TvManiac.CalendarDateGroup {
     func toSwift() -> SwiftCalendarDateGroup {
         .init(
             dateLabel: dateLabel,
-            episodes: episodes.compactMap { $0.toSwift() }
+            episodes: episodes.map { $0.toSwift() }
         )
     }
 }
 
 public extension TvManiac.CalendarEpisodeItem {
-    func toSwift() -> SwiftCalendarEpisodeItem? {
-        guard let episodeId = episodeId?.int64Value else { return nil }
-        return .init(
+    func toSwift() -> SwiftCalendarEpisodeItem {
+        .init(
             showId: showId,
-            episodeId: episodeId,
+            episodeId: episodeId?.int64Value,
             showTitle: showTitle,
             posterUrl: posterUrl,
             episodeInfo: episodeInfo,
