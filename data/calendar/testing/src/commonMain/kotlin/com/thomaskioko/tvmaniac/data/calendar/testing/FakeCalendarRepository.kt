@@ -17,13 +17,22 @@ public class FakeCalendarRepository : CalendarRepository {
     public fun setFetchError(error: Throwable?) {
     }
 
-    override fun observeCalendarEntries(startDate: Long, endDate: Long): Flow<List<CalendarEntry>> =
-        entriesFlow.asStateFlow()
+    public var observedWeek: Pair<Long, Long>? = null
+        private set
+
+    public var fetchedWeek: Pair<Long, Long>? = null
+        private set
+
+    override fun observeCalendarEntries(startDate: Long, endDate: Long): Flow<List<CalendarEntry>> {
+        observedWeek = startDate to endDate
+        return entriesFlow.asStateFlow()
+    }
 
     public var fetchCalendarInvocations: Int = 0
         private set
 
     override suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean) {
         fetchCalendarInvocations += 1
+        fetchedWeek = startDate to endDate
     }
 }

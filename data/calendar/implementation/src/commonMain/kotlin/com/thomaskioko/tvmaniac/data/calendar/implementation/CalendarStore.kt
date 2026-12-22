@@ -17,7 +17,6 @@ import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.SourceOfTruth
@@ -34,7 +33,8 @@ public data class CalendarParams(
 
     val startDate: String = Instant.fromEpochMilliseconds(firstUtcDay * DAY_MILLIS).toString().substringBefore('T')
     val days: Int = (lastUtcDay - firstUtcDay + 1).toInt()
-    val requestId: Long = syncedShowIds.sorted().fold(startEpoch) { id, showId -> id * HASH_MULTIPLIER + showId }
+    val requestId: Long = (listOf(endEpoch) + syncedShowIds.sorted())
+        .fold(startEpoch) { id, part -> id * HASH_MULTIPLIER + part }
 
     private companion object {
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
@@ -61,11 +61,11 @@ public class CalendarStore(
         reader = { params: CalendarParams ->
             calendarDao.observeEntriesBetweenDates(params.startEpoch, params.endEpoch)
         },
-        writer = writer@{ params: CalendarParams, response: List<RemoteCalendarEntry> ->
-            if (followedShowsDao.observeSyncedTmdbIds().first() != params.syncedShowIds) return@writer
-
+        writer = { params: CalendarParams, response: List<RemoteCalendarEntry> ->
             withContext(dispatchers.databaseWrite) {
                 databaseTransactionRunner {
+                    if (followedShowsDao.syncedTmdbIds() != params.syncedShowIds) return@databaseTransactionRunner
+
                     calendarDao.deleteEntriesInRange(params.startEpoch, params.endEpoch)
 
                     val tmdbIds = response.map { it.tmdbId }.distinct()
@@ -78,13 +78,14 @@ public class CalendarStore(
                             posterPath = postersByTmdbId[entry.tmdbId],
                         )
                     }
+
+                    requestManagerRepository.deleteByType(CALENDAR_SHOWS.name)
+                    requestManagerRepository.upsert(
+                        entityId = params.requestId,
+                        requestType = CALENDAR_SHOWS.name,
+                    )
                 }
             }
-
-            requestManagerRepository.upsert(
-                entityId = params.requestId,
-                requestType = CALENDAR_SHOWS.name,
-            )
         },
     ).usingDispatchers(
         readDispatcher = dispatchers.databaseRead,

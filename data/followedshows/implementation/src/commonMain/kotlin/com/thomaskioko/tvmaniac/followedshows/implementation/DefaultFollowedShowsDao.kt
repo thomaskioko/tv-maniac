@@ -61,6 +61,9 @@ public class DefaultFollowedShowsDao(
             }
     }
 
+    override fun syncedTmdbIds(): Set<Long> =
+        queries.syncedTmdbIds().executeAsList().map { it.id }.toSet()
+
     override fun observeSyncedTmdbIds(): Flow<Set<Long>> =
         queries.syncedTmdbIds()
             .asFlow()

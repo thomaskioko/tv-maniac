@@ -104,9 +104,43 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should list every synced show given a sign in with shows kept from the last session`() = runTest(testDispatcher) {
+    fun `should list the show again given an unfollow and a new follow on the same day`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        followShows(FIRST_SHOW, SECOND_SHOW)
+        val repository = buildRepository()
+        openCalendar(repository) { shows -> shows.awaitShows(FIRST_SHOW, SECOND_SHOW) }
+
+        unfollowShow(SECOND_SHOW)
+        repository.fetchCalendar(START, END, forceRefresh = false)
+        remoteDataSource.requests.last() shouldBe listOf(FIRST_SHOW)
+
+        followShows(FIRST_SHOW, SECOND_SHOW)
+
+        openCalendar(repository) { shows -> shows.awaitShows(FIRST_SHOW, SECOND_SHOW) }
+    }
+
+    @Test
+    fun `should list the new show given a follow that syncs during a refresh`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
+        followShows(FIRST_SHOW)
+        remoteDataSource.onFirstRequest = { followShows(FIRST_SHOW, SECOND_SHOW) }
+
+        buildRepository().fetchCalendar(START, END, forceRefresh = true)
+
+        listedShows() shouldBe listOf(FIRST_SHOW, SECOND_SHOW)
+        remoteDataSource.requests shouldBe listOf(listOf(FIRST_SHOW), listOf(FIRST_SHOW, SECOND_SHOW))
+    }
+
+    @Test
+    fun `should list every synced show given a sign out and a sign in`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.SIMKL)
         followShows(FIRST_SHOW)
         val repository = buildRepository()
+        openCalendar(repository) { shows -> shows.awaitShows(FIRST_SHOW) }
+
+        accountManager.setActiveProvider(null)
+        calendarDao.deleteAll()
+        requestManagerRepository.deleteAll()
         openCalendar(repository) { shows -> shows.awaitShows() }
         accountManager.setActiveProvider(SyncProviderSource.SIMKL)
 
@@ -115,6 +149,73 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
             followShows(FIRST_SHOW, SECOND_SHOW)
             shows.awaitShows(FIRST_SHOW, SECOND_SHOW)
         }
+    }
+
+    @Test
+    fun `should reuse the stored week given it was fetched today`() = runTest(testDispatcher) {
+        followShows(FIRST_SHOW)
+        val repository = buildRepository()
+
+        repeat(2) { repository.fetchCalendar(START, END, forceRefresh = false) }
+
+        remoteDataSource.requests.size shouldBe 1
+    }
+
+    @Test
+    fun `should fetch the week again given the last fetch expired`() = runTest(testDispatcher) {
+        followShows(FIRST_SHOW)
+        val repository = buildRepository()
+        repository.fetchCalendar(START, END, forceRefresh = false)
+
+        requestManagerRepository.deleteAll()
+        repository.fetchCalendar(START, END, forceRefresh = false)
+
+        remoteDataSource.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `should fetch the next week given it already holds an episode`() = runTest(testDispatcher) {
+        followShows(FIRST_SHOW)
+        val repository = buildRepository()
+        repository.fetchCalendar(START, END, forceRefresh = false)
+        val nextWeek = START + DAY
+
+        repository.fetchCalendar(nextWeek, END + DAY, forceRefresh = false)
+
+        remoteDataSource.requests.size shouldBe 2
+    }
+
+    @Test
+    fun `should fetch the week again given it only holds shows the user does not follow`() = runTest(testDispatcher) {
+        followShows(FIRST_SHOW)
+        val repository = buildRepository()
+        val airDate = remoteDataSource.airDate
+        remoteDataSource.airDate = END + DAY
+        repository.fetchCalendar(START, END, forceRefresh = false)
+        calendarDao.upsertFromRemote(remoteDataSource.remoteEntry(SECOND_SHOW, airDate), posterPath = null)
+
+        remoteDataSource.airDate = airDate
+        repository.fetchCalendar(START, END, forceRefresh = false)
+
+        listedShows() shouldBe listOf(FIRST_SHOW)
+    }
+
+    @Test
+    fun `should ask for every UTC day given a week with a clock change`() {
+        val start = Instant.parse("2026-10-20T22:00:00Z").toEpochMilliseconds()
+        val end = Instant.parse("2026-10-27T23:00:00Z").toEpochMilliseconds()
+
+        val calendarWeek = CalendarParams(startEpoch = start, endEpoch = end, syncedShowIds = emptySet())
+
+        calendarWeek.startDate shouldBe "2026-10-20"
+        calendarWeek.days shouldBe 8
+    }
+
+    @Test
+    fun `should tell two weeks apart given one is an hour longer`() {
+        val week = CalendarParams(startEpoch = START, endEpoch = END, syncedShowIds = setOf(FIRST_SHOW))
+
+        (week.requestId == week.copy(endEpoch = END + HOUR).requestId) shouldBe false
     }
 
     @Test
@@ -169,6 +270,14 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
             onEach { latest = it }.first { it == expected.toList() }
         }
         latest shouldBe expected.toList()
+    }
+
+    private suspend fun listedShows(): List<Long> =
+        calendarDao.observeEntriesBetweenDates(START, END).first().map { it.showId }.sorted()
+
+    private fun unfollowShow(tmdbId: Long) {
+        database.followedShowsQueries.deleteByShowId(showIdResolver.showIdForTmdbId(tmdbId) ?: error("no show for tmdb $tmdbId"))
+        followedShowsDao.deleteByShowId(tmdbId)
     }
 
     private fun buildRepository(): DefaultCalendarRepository = DefaultCalendarRepository(
@@ -231,6 +340,7 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
 
     private inner class ProviderCalendar : CalendarRemoteDataSource {
         var airDate: Long = START + DAY
+        var onFirstRequest: () -> Unit = {}
         val requests = mutableListOf<List<Long>>()
 
         override val provider: SyncProviderSource = SyncProviderSource.SIMKL
@@ -238,13 +348,14 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
         override suspend fun getCalendarEntries(startDate: String, days: Int): ApiResponse<List<RemoteCalendarEntry>> {
             val shows = followedShowsDao.entriesWithNoPendingAction().map { it.showId }
             requests += shows
+            if (requests.size == 1) onFirstRequest()
             val firstDay = Instant.parse("${startDate}T00:00:00Z").toEpochMilliseconds()
             if (airDate !in firstDay until firstDay + days * DAY) return ApiResponse.Success(emptyList())
 
-            return ApiResponse.Success(shows.map(::remoteEntry))
+            return ApiResponse.Success(shows.map { remoteEntry(it, airDate) })
         }
 
-        private fun remoteEntry(tmdbId: Long): RemoteCalendarEntry = RemoteCalendarEntry(
+        fun remoteEntry(tmdbId: Long, airDate: Long): RemoteCalendarEntry = RemoteCalendarEntry(
             tmdbId = tmdbId,
             episodeTraktId = null,
             showTitle = "Show $tmdbId",

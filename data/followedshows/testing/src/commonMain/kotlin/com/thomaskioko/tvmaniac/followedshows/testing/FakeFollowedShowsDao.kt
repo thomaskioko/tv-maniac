@@ -17,9 +17,9 @@ public class FakeFollowedShowsDao : FollowedShowsDao {
 
     override fun entriesObservable(): Flow<List<FollowedShowEntry>> = entriesFlow
 
-    override fun observeSyncedTmdbIds(): Flow<Set<Long>> = entriesFlow.map { entries ->
-        entries.filter { it.pendingAction == PendingAction.NOTHING }.map { it.showId }.toSet()
-    }
+    override fun syncedTmdbIds(): Set<Long> = entriesWithNoPendingAction().map { it.showId }.toSet()
+
+    override fun observeSyncedTmdbIds(): Flow<Set<Long>> = entriesFlow.map { syncedTmdbIds() }
 
     override fun observeIsTracked(tmdbId: Long): Flow<Boolean> = flowOf(false)
 

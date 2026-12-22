@@ -69,7 +69,7 @@ public class CalendarPresenter internal constructor(
 
     init {
         observeAuthState()
-        observeCalendar()
+        val _ = observeCalendar()
     }
 
     public val state: StateFlow<CalendarState> = combine(
@@ -141,18 +141,20 @@ public class CalendarPresenter internal constructor(
         }
     }
 
-    private fun observeCalendar() {
-        val (startEpoch, endEpoch) = calendarWeekCalculator.getWeekEpochRange(_state.value.weekOffset)
+    private fun observeCalendar(): Pair<Long, Long> {
+        val week = calendarWeekCalculator.getWeekEpochRange(_state.value.weekOffset)
+        val (startEpoch, endEpoch) = week
         observeCalendarInteractor(
             ObserveCalendarInteractor.Params(
                 startDate = startEpoch,
                 endDate = endEpoch,
             ),
         )
+        return week
     }
 
     private fun fetchCalendar(forceRefresh: Boolean = false) {
-        val (startEpoch, endEpoch) = calendarWeekCalculator.getWeekEpochRange(_state.value.weekOffset)
+        val (startEpoch, endEpoch) = observeCalendar()
         coroutineScope.launch {
             fetchCalendarInteractor(
                 FetchCalendarInteractor.Params(
@@ -174,14 +176,12 @@ public class CalendarPresenter internal constructor(
     private fun navigateToPreviousWeek() {
         if (_state.value.weekOffset > 0) {
             _state.update { it.copy(weekOffset = it.weekOffset - 1) }
-            observeCalendar()
             fetchCalendar()
         }
     }
 
     private fun navigateToNextWeek() {
         _state.update { it.copy(weekOffset = it.weekOffset + 1) }
-        observeCalendar()
         fetchCalendar()
     }
 

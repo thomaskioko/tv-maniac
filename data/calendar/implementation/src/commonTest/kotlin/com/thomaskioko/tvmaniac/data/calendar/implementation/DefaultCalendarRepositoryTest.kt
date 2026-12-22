@@ -95,7 +95,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
         followShow(tmdbId = TMDB_ID)
         advanceUntilIdle()
 
-        calendarDao.hasEntriesInRange(START_EPOCH, END_EPOCH) shouldBe false
+        database.calendarQueries.hasEntriesInRange(START_EPOCH, END_EPOCH).executeAsOne() shouldBe false
 
         job.cancel()
     }

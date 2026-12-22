@@ -31,9 +31,6 @@ public class DefaultCalendarDao(
             .mapToList(dispatchers.io)
             .map { entries -> entries.map { it.toCalendarEntry() } }
 
-    override fun hasEntriesInRange(startDate: Long, endDate: Long): Boolean =
-        database.calendarQueries.hasEntriesInRange(startDate, endDate).executeAsOne()
-
     override fun upsert(entry: CalendarEntry) {
         val internalShowId = showIdResolver.showIdForTraktId(entry.showId) ?: return
         database.calendarQueries.upsert(

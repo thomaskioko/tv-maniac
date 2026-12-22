@@ -41,6 +41,10 @@ public class FakeRequestManagerRepository(
         recordedRequests -= entityId to requestType
     }
 
+    override fun deleteByType(requestType: String) {
+        recordedRequests.removeAll { (_, type) -> type == requestType }
+    }
+
     override fun deleteAll() {
         recordedRequests.clear()
     }

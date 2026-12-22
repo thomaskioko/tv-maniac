@@ -38,6 +38,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
 
 internal class CalendarPresenterTest {
 
@@ -333,6 +334,25 @@ internal class CalendarPresenterTest {
 
             val settled = expectMostRecentItem()
             settled.isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the fetched week given a refresh after midnight`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val firstWeek = calendarRepository.observedWeek
+            dateTimeProvider.setCurrentTime(dateTimeProvider.now() + 1.days)
+
+            presenter.dispatch(RefreshCalendar)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            (calendarRepository.fetchedWeek == firstWeek) shouldBe false
+            calendarRepository.observedWeek shouldBe calendarRepository.fetchedWeek
+            expectMostRecentItem().isRefreshing shouldBe false
         }
     }
 

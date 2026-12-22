@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.data.calendar.implementation
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
-import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.data.calendar.CalendarDao
 import com.thomaskioko.tvmaniac.data.calendar.CalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.CalendarRepository
@@ -50,12 +49,18 @@ public class DefaultCalendarRepository(
             }
 
     override suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean) {
-        val calendarWeek = CalendarParams(
-            startEpoch = startDate,
-            endEpoch = endDate,
-            syncedShowIds = followedShowsDao.observeSyncedTmdbIds().first(),
-        )
-        if (forceRefresh || needsFetch(calendarWeek)) store.fresh(calendarWeek)
+        var calendarWeek = CalendarParams(startDate, endDate, syncedShowIds())
+        if (!forceRefresh && !needsFetch(calendarWeek)) return
+
+        store.fresh(calendarWeek)
+        while (calendarWeek.syncedShowIds != syncedShowIds()) {
+            calendarWeek = calendarWeek.copy(syncedShowIds = syncedShowIds())
+            store.fresh(calendarWeek)
+        }
+    }
+
+    private suspend fun syncedShowIds(): Set<Long> = withContext(dispatchers.databaseRead) {
+        followedShowsDao.syncedTmdbIds()
     }
 
     private suspend fun refreshIfPossible(params: CalendarParams) {
@@ -70,7 +75,7 @@ public class DefaultCalendarRepository(
     }
 
     private suspend fun needsFetch(params: CalendarParams): Boolean = withContext(dispatchers.databaseRead) {
-        !calendarDao.hasEntriesInRange(params.startEpoch, params.endEpoch) ||
+        calendarDao.observeEntriesBetweenDates(params.startEpoch, params.endEpoch).first().isEmpty() ||
             requestManagerRepository.isRequestExpired(
                 entityId = params.requestId,
                 requestType = CALENDAR_SHOWS.name,
