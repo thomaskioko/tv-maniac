@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  XCODE_VERSION: 26.5
+  XCODE_VERSION: 27.2
 
 jobs:
   build-android:
@@ -156,7 +156,7 @@ jobs:
 
   build-ios:
     if: ${{ !inputs.skip_ios }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -214,7 +214,7 @@ jobs:
 
   deploy-testflight:
     needs: build-ios
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - name: Checkout

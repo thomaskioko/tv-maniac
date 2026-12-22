@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  XCODE_VERSION: 26.5
+  XCODE_VERSION: 27.2
 
 jobs:
   check:
@@ -44,7 +44,7 @@ jobs:
     name: Build iOS App
     needs: check
     if: needs.check.outputs.should_run == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -102,7 +102,7 @@ jobs:
 
   deploy-testflight:
     needs: build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - name: Checkout

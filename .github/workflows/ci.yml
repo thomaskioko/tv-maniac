@@ -12,7 +12,7 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
     spotless:
@@ -504,7 +504,7 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
         permissions:
             contents: read
@@ -597,7 +597,7 @@ jobs:
     ios-snapshot-test:
         needs: build-ios
         if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
@@ -665,7 +665,7 @@ jobs:
 
     bazel-tools-test:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
+        if: ${{ !cancelled() && (needs.changes.outputs.bazel-rules != 'false' || needs.changes.outputs.bazel != 'false') }}
         permissions:
             contents: read
         runs-on: ubuntu-latest
@@ -674,7 +674,19 @@ jobs:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
 
+            -   name: 🧪 Test the cache, framework compare and pins scripts
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: |
+                    bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
+                    bash scripts/ci/test-copy-framework-headers.sh
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-check-bazel-pins-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
+
             -   name: 🌿 Setup Bazel
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: bazel-contrib/setup-bazel@0.19.2
                 with:
                     bazelisk-cache: true
@@ -682,18 +694,23 @@ jobs:
                     cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🔗 Resolve the Bazel modules
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bazel mod deps --config=ci
 
             -   name: 🧪 Test the BUILD file generator
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bazel test --config=ci //bazel/tools/...
 
             -   name: 🧪 Test the Kotlin upgrade script
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
             -   name: 🐘 Setup Gradle
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🧪 Test the Gradle model export
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: python3 bazel/tools/export_gradle_model_test.py
 
     bazel-build-files-check:
@@ -718,7 +735,7 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
         permissions:
             contents: read
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
         steps:
             -   name: 🚚 Checkout project
@@ -760,7 +777,7 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
             contents: write
@@ -804,30 +821,20 @@ jobs:
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
-            -   name: 📦 Build the frameworks, debug
-                run: |
-                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/frameworks.json" //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
-
-            -   name: 🧱 Build the klib of every module for both targets
-                run: |
-                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/klibs.json" --target_pattern_file=klib-targets.txt
-
-            -   name: 📦 Build the Swift packages
-                run: bazel build --config=ci --config=ios-packages --build_event_json_file="$RUNNER_TEMP/bazel-build-events/packages.json" -- //ios/Packages/... -//ios/Packages:snapshot_tests
-
-            -   name: 📱 Build the app and the UI test bundle
-                run: bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/app.json" //ios:tv-maniac //ios:tvmaniacUITests
-
-            # rules_apple has no build-for-testing mode, so the bundle goes to bazel-ios-snapshot-test as an
+            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
+            # configuration of the app. A framework built at the top is a second configuration.
+            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
             # artifact, as build-ios hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
             # package, so the static frameworks are linked and uploaded once, not once for each package.
-            # It builds the test target, not its bundle target: a bundle target at the top moves bazel-bin to
-            # the simulator configuration, and the header copy below then finds another framework there.
-            -   name: 📸 Build the snapshot test bundle
+            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
+            # names the framework files that the header copy reads.
+            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
                 run: |
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/snapshot-tests.json" //ios/Packages:SnapshotTests
+                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
+                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+
+            -   name: 📸 Copy the snapshot test bundle
+                run: |
                     mkdir snapshot-test-bundles
                     bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
                     test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
@@ -857,18 +864,12 @@ jobs:
                     python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
                       python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
 
-            -   name: 🧪 Test the cache, framework compare and pins scripts
-                run: |
-                    bash scripts/ci/test-delete-old-caches.sh
-                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
-                    bash scripts/ci/test-copy-framework-headers.sh
-                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
-                    bash scripts/ci/test-check-bazel-pins-artifact.sh
-                    bash scripts/ci/test-check-bazel-branch-head.sh
-                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
-
+            # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
-                run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
+                run: |
+                    bazel cquery --config=ci --output=files 'filter("(TvManiac|TvManiacTestTags)_ios_simulator_arm64$", deps(//ios:tv-maniac + //ios:tvmaniacUITests + //ios/Packages:SnapshotTests))' | sed -n 's|/Info\.plist$||p' > framework-folders.txt
+                    test "$(wc -l < framework-folders.txt)" -eq 2
+                    xargs scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers < framework-folders.txt
 
             -   name: 📤 Upload the framework headers
                 uses: actions/upload-artifact@v7
@@ -905,7 +906,7 @@ jobs:
     bazel-ios-snapshot-test:
         needs: bazel-build-ios
         if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
             contents: read
@@ -974,7 +975,7 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.changes.outputs.bazel-module == 'true') }}
         permissions:
             contents: read
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 30
         steps:
             -   name: 🚚 Checkout project
