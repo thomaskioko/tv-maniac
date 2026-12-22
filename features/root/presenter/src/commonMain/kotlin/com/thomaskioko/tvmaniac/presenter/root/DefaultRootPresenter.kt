@@ -8,6 +8,7 @@ import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.root.nav.NotificationRationale
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -73,6 +74,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
@@ -122,7 +124,7 @@ public class DefaultRootPresenter internal constructor(
         }
 
         coroutineScope.launch {
-            accountManager.authError
+            SyncProviderSource.entries.map { accountManager.authError(it) }.merge()
                 .filterIsInstance<AuthError.TokenExpired>()
                 .collectLatest {
                     when (accountManager.refreshActiveTokens()) {

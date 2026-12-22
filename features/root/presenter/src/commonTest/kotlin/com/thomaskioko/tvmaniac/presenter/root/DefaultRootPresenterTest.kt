@@ -9,7 +9,9 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
@@ -95,6 +97,24 @@ abstract class DefaultRootPresenterTest {
     fun `initial active item should be the Discover tab body`() = runTest(testDispatcher) {
         presenter.activeTabStack.test { awaitItem().active.instance.shouldBeInstanceOf<RootChild>() }
     }
+
+    @Test
+    fun `should refresh the sign-in again given a second provider expires while the first still has its error`() =
+        runTest(testDispatcher) {
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+            fakeTraktAuthRepository.setRefreshOutcome(TokenRefreshResult.Failed("expired"))
+            runCurrent()
+
+            authStateHolder.setAuthError(SyncProviderSource.SIMKL, AuthError.TokenExpired)
+            runCurrent()
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
+
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+            fakeTraktAuthRepository.setAuthError(AuthError.TokenExpired)
+            runCurrent()
+
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 2
+        }
 
     @Test
     fun `should return Home as active instance`() = runTest(testDispatcher) {
