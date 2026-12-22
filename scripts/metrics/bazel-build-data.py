@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 DISK_CACHE_RUNNER = "disk cache hit"
+RAN_EXEC_KINDS = ("Local", "Worker")
 
 
 def build_metrics(path):
@@ -19,13 +20,22 @@ def seconds(duration):
     return round(float(duration.removesuffix("s")), 1) if duration else 0
 
 
+def milliseconds_as_seconds(milliseconds):
+    return round(int(milliseconds) / 1000, 1) if milliseconds else 0
+
+
 def step_values(step, metrics):
     actions = metrics.get("actionSummary", {})
-    runners = {runner["name"]: runner.get("count", 0) for runner in actions.get("runnerCount", [])}
+    runner_counts = actions.get("runnerCount", [])
+    runners = {runner["name"]: runner.get("count", 0) for runner in runner_counts}
+    timing = metrics.get("timingMetrics", {})
     return {
-        f"{step}/critical-path": seconds(metrics.get("timingMetrics", {}).get("criticalPathTime")),
+        f"{step}/critical-path": seconds(timing.get("criticalPathTime")),
         f"{step}/actions": int(actions.get("actionsExecuted", 0)),
         f"{step}/disk-cache-hits": runners.get(DISK_CACHE_RUNNER, 0),
+        f"{step}/ran-actions": sum(runner.get("count", 0) for runner in runner_counts if runner.get("execKind") in RAN_EXEC_KINDS),
+        f"{step}/wall-time": milliseconds_as_seconds(timing.get("wallTimeInMs")),
+        f"{step}/analysis-time": milliseconds_as_seconds(timing.get("analysisPhaseTimeInMs")),
     }
 
 
