@@ -250,5 +250,19 @@
       "snapshot-tests/analysis-time": 0.2,
       "disk-cache/restored": 1
     }
+  },
+  {
+    "date": "2026-12-22T17:26:49Z",
+    "commit": "c3bc38b863ac691c4121da7bd344d83f654c14ea",
+    "event": "push",
+    "values": {
+      "build/critical-path": 10.3,
+      "build/actions": 1291,
+      "build/disk-cache-hits": 865,
+      "build/ran-actions": 1,
+      "build/wall-time": 146.0,
+      "build/analysis-time": 121.9,
+      "disk-cache/restored": 1
+    }
   }
 ]
