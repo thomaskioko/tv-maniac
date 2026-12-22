@@ -13,7 +13,6 @@ import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.calendar.CalendarWeekCalculator
-import com.thomaskioko.tvmaniac.domain.calendar.CalendarWeekCalculator.Companion.DAYS_IN_WEEK
 import com.thomaskioko.tvmaniac.domain.calendar.FetchCalendarInteractor
 import com.thomaskioko.tvmaniac.domain.calendar.ObserveCalendarInteractor
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
@@ -116,10 +115,7 @@ public class CalendarPresenter internal constructor(
         if (state.value.isLocked && action !is MessageShown && action !is CalendarUpgradeClicked) return
         when (action) {
             is CalendarUpgradeClicked -> Unit
-            is RefreshCalendar -> fetchCalendar(
-                startDate = calendarWeekCalculator.getStartDateForOffset(_state.value.weekOffset),
-                forceRefresh = true,
-            )
+            is RefreshCalendar -> fetchCalendar(forceRefresh = true)
 
             is NavigateToPreviousWeek -> navigateToPreviousWeek()
             is NavigateToNextWeek -> navigateToNextWeek()
@@ -139,7 +135,7 @@ public class CalendarPresenter internal constructor(
                 .distinctUntilChanged()
                 .collect { canLoad ->
                     if (canLoad) {
-                        fetchCalendar(startDate = calendarWeekCalculator.getStartDateForOffset(_state.value.weekOffset))
+                        fetchCalendar()
                     }
                 }
         }
@@ -155,12 +151,13 @@ public class CalendarPresenter internal constructor(
         )
     }
 
-    private fun fetchCalendar(startDate: String, forceRefresh: Boolean = false) {
+    private fun fetchCalendar(forceRefresh: Boolean = false) {
+        val (startEpoch, endEpoch) = calendarWeekCalculator.getWeekEpochRange(_state.value.weekOffset)
         coroutineScope.launch {
             fetchCalendarInteractor(
                 FetchCalendarInteractor.Params(
-                    startDate = startDate,
-                    days = DAYS_IN_WEEK,
+                    startDate = startEpoch,
+                    endDate = endEpoch,
                     forceRefresh = forceRefresh,
                 ),
             ).collectStatus(
@@ -178,14 +175,14 @@ public class CalendarPresenter internal constructor(
         if (_state.value.weekOffset > 0) {
             _state.update { it.copy(weekOffset = it.weekOffset - 1) }
             observeCalendar()
-            fetchCalendar(startDate = calendarWeekCalculator.getStartDateForOffset(_state.value.weekOffset))
+            fetchCalendar()
         }
     }
 
     private fun navigateToNextWeek() {
         _state.update { it.copy(weekOffset = it.weekOffset + 1) }
         observeCalendar()
-        fetchCalendar(startDate = calendarWeekCalculator.getStartDateForOffset(_state.value.weekOffset))
+        fetchCalendar()
     }
 
     private fun clearMessage(id: Long) {

@@ -10,24 +10,37 @@ import com.thomaskioko.tvmaniac.data.calendar.CalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.CalendarRemoteDataSource
 import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.CALENDAR_SHOWS
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.SourceOfTruth
 import org.mobilenativefoundation.store.store5.Store
-import org.mobilenativefoundation.store.store5.Validator
+import kotlin.time.Instant
 
 public data class CalendarParams(
-    val startDate: String,
-    val days: Int,
     val startEpoch: Long,
     val endEpoch: Long,
-)
+    val syncedShowIds: Set<Long>,
+) {
+    private val firstUtcDay: Long = startEpoch.floorDiv(DAY_MILLIS)
+    private val lastUtcDay: Long = (endEpoch - 1).floorDiv(DAY_MILLIS)
+
+    val startDate: String = Instant.fromEpochMilliseconds(firstUtcDay * DAY_MILLIS).toString().substringBefore('T')
+    val days: Int = (lastUtcDay - firstUtcDay + 1).toInt()
+    val requestId: Long = syncedShowIds.sorted().fold(startEpoch) { id, showId -> id * HASH_MULTIPLIER + showId }
+
+    private companion object {
+        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+        private const val HASH_MULTIPLIER = 1_000_003L
+    }
+}
 
 @Inject
 @SingleIn(AppScope::class)
@@ -35,6 +48,7 @@ public class CalendarStore(
     private val activeSource: () -> CalendarRemoteDataSource?,
     private val calendarDao: CalendarDao,
     private val tvShowsDao: TvShowsDao,
+    private val followedShowsDao: FollowedShowsDao,
     private val requestManagerRepository: RequestManagerRepository,
     private val databaseTransactionRunner: DatabaseTransactionRunner,
     private val dispatchers: AppCoroutineDispatchers,
@@ -47,7 +61,9 @@ public class CalendarStore(
         reader = { params: CalendarParams ->
             calendarDao.observeEntriesBetweenDates(params.startEpoch, params.endEpoch)
         },
-        writer = { params: CalendarParams, response: List<RemoteCalendarEntry> ->
+        writer = writer@{ params: CalendarParams, response: List<RemoteCalendarEntry> ->
+            if (followedShowsDao.observeSyncedTmdbIds().first() != params.syncedShowIds) return@writer
+
             withContext(dispatchers.databaseWrite) {
                 databaseTransactionRunner {
                     calendarDao.deleteEntriesInRange(params.startEpoch, params.endEpoch)
@@ -66,7 +82,7 @@ public class CalendarStore(
             }
 
             requestManagerRepository.upsert(
-                entityId = CALENDAR_SHOWS.requestId,
+                entityId = params.requestId,
                 requestType = CALENDAR_SHOWS.name,
             )
         },
@@ -74,14 +90,4 @@ public class CalendarStore(
         readDispatcher = dispatchers.databaseRead,
         writeDispatcher = dispatchers.databaseWrite,
     ),
-).validator(
-    Validator.by { cachedEntries ->
-        cachedEntries.isNotEmpty() &&
-            withContext(dispatchers.io) {
-                requestManagerRepository.isRequestValid(
-                    requestType = CALENDAR_SHOWS.name,
-                    threshold = CALENDAR_SHOWS.duration,
-                )
-            }
-    },
 ).build()

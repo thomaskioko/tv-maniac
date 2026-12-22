@@ -23,7 +23,7 @@ public class FakeCalendarRepository : CalendarRepository {
     public var fetchCalendarInvocations: Int = 0
         private set
 
-    override suspend fun fetchCalendar(startDate: String, days: Int, forceRefresh: Boolean) {
+    override suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean) {
         fetchCalendarInvocations += 1
     }
 }

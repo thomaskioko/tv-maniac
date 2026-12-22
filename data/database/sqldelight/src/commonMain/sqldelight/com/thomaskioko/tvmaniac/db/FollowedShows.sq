@@ -46,6 +46,15 @@ FROM followed_shows
 INNER JOIN tvshow ON tvshow.id = followed_shows.show_id
 WHERE followed_shows.pending_action = 'NOTHING';
 
+syncedTmdbIds:
+SELECT tvshow.tmdb_id
+FROM followed_shows
+INNER JOIN tvshow ON tvshow.id = followed_shows.show_id
+WHERE followed_shows.pending_action = 'NOTHING'
+  AND NOT EXISTS (
+    SELECT 1 FROM dropped_shows
+    WHERE dropped_shows.show_id = followed_shows.show_id AND dropped_shows.pending_action = 'DELETE');
+
 entriesExcludingDeleted:
 SELECT
     followed_shows.id AS followed_id,

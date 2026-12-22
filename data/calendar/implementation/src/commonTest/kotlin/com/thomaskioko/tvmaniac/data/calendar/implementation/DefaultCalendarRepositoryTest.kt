@@ -240,6 +240,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
             activeSource = activeSource,
             calendarDao = calendarDao,
             tvShowsDao = tvShowsDao,
+            followedShowsDao = followedShowsDao,
             requestManagerRepository = requestManagerRepository,
             databaseTransactionRunner = ImmediateTransactionRunner(),
             dispatchers = dispatchers,
@@ -249,7 +250,9 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
             calendarDao = calendarDao,
             followedShowsDao = followedShowsDao,
             accountManager = accountManager,
+            requestManagerRepository = requestManagerRepository,
             syncObserver = syncObserver,
+            dispatchers = dispatchers,
         )
     }
 

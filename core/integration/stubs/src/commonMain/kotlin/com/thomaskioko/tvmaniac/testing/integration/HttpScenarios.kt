@@ -5,6 +5,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 public const val TEST_PROFILE_SLUG: String = "integration-test-user"
 public const val TEST_TODAY: String = "2026-04-19"
@@ -69,12 +71,13 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
     }
 
     public fun stubTraktCalendarWeek(weekStart: String = TEST_TODAY, days: Int = 7) {
-        mockHandler.stubEndpoint(Endpoints.Trakt.calendar(weekStart, days))
+        traktCalendarWeeks(weekStart, days).forEach { mockHandler.stubEndpoint(it) }
     }
 
     public fun stubTraktCalendarWeekEmpty(weekStart: String = TEST_TODAY, days: Int = 7) {
-        val calendar = Endpoints.Trakt.calendar(weekStart, days)
-        mockHandler.stubFixture(path = calendar.path, fixturePath = EMPTY_ARRAY_FIXTURE, host = calendar.host)
+        traktCalendarWeeks(weekStart, days).forEach { calendar ->
+            mockHandler.stubFixture(path = calendar.path, fixturePath = EMPTY_ARRAY_FIXTURE, host = calendar.host)
+        }
     }
 
     public fun stubTraktCalendarWeekError(
@@ -82,7 +85,16 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         days: Int = 7,
         status: HttpStatusCode = HttpStatusCode.NotFound,
     ) {
-        mockHandler.stubEndpoint(Endpoints.Trakt.calendar(weekStart, days), status)
+        traktCalendarWeeks(weekStart, days).forEach { mockHandler.stubEndpoint(it, status) }
+    }
+
+    private fun traktCalendarWeeks(weekStart: String, days: Int): List<Endpoint.Exact> {
+        val dayBefore = (Instant.parse("${weekStart}T00:00:00Z") - 1.days).toString().substringBefore('T')
+        return listOf(
+            Endpoints.Trakt.calendar(weekStart, days),
+            Endpoints.Trakt.calendar(weekStart, days + 1),
+            Endpoints.Trakt.calendar(dayBefore, days + 1),
+        )
     }
 
     public fun stubSimklSearch() {
@@ -223,9 +235,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         val endpoints = Endpoints.Trakt.authenticatedEndpoints + listOf(
             Endpoints.Trakt.userStats(slug),
             Endpoints.Trakt.userLists(slug),
-            Endpoints.Trakt.calendar(today, 7),
-            Endpoints.Trakt.calendar(nextWeek, 7),
-        )
+        ) + traktCalendarWeeks(today, days = 7) + traktCalendarWeeks(nextWeek, days = 7)
         endpoints.forEach { mockHandler.stubEndpoint(it) }
 
         // Shared empty-array fixture, not tied to one catalog entry, so it isn't a plain Endpoint.

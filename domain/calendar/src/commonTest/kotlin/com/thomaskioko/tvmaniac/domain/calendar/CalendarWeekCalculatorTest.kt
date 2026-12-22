@@ -63,29 +63,6 @@ internal class CalendarWeekCalculatorTest {
     }
 
     @Test
-    fun `should return iso date string given week offset`() {
-        val calculator = createCalculator()
-        val timeZone = dateTimeProvider.getTimeZone()
-        val today = dateTimeProvider.now().toLocalDateTime(timeZone).date
-
-        val result = calculator.getStartDateForOffset(0)
-
-        result shouldBe today.toString()
-    }
-
-    @Test
-    fun `should return offset iso date string given positive week offset`() {
-        val calculator = createCalculator()
-        val timeZone = dateTimeProvider.getTimeZone()
-        val today = dateTimeProvider.now().toLocalDateTime(timeZone).date
-        val expectedStart = today.plus(7, DateTimeUnit.DAY)
-
-        val result = calculator.getStartDateForOffset(1)
-
-        result shouldBe expectedStart.toString()
-    }
-
-    @Test
     fun `should return formatted week label given week offset`() {
         dateTimeProvider.setFormatDisplayDateResult("Jan 1, 2024")
         val calculator = createCalculator()

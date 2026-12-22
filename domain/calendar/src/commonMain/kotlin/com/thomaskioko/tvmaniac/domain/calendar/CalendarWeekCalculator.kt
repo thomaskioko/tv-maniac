@@ -31,11 +31,6 @@ public class CalendarWeekCalculator(
         return startEpoch.toEpochMilliseconds() to endEpoch.toEpochMilliseconds()
     }
 
-    public fun getStartDateForOffset(weekOffset: Int): String {
-        val (startDate, _) = getWeekRange(weekOffset)
-        return startDate.toString()
-    }
-
     public fun formatWeekLabel(weekOffset: Int): String {
         val (startDate, endDate) = getWeekRange(weekOffset)
         val inclusiveEndDate = endDate.plus(-1, DateTimeUnit.DAY)

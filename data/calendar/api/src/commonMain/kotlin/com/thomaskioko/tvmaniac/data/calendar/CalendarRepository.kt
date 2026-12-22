@@ -4,5 +4,5 @@ import kotlinx.coroutines.flow.Flow
 
 public interface CalendarRepository {
     public fun observeCalendarEntries(startDate: Long, endDate: Long): Flow<List<CalendarEntry>>
-    public suspend fun fetchCalendar(startDate: String, days: Int, forceRefresh: Boolean)
+    public suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean)
 }
