@@ -12,7 +12,7 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
     spotless:
@@ -504,7 +504,7 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
         permissions:
             contents: read
@@ -597,7 +597,7 @@ jobs:
     ios-snapshot-test:
         needs: build-ios
         if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
@@ -735,7 +735,7 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
         permissions:
             contents: read
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
         steps:
             -   name: 🚚 Checkout project
@@ -777,7 +777,6 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        # The static caches of the Kotlin platform libraries name symbols of the iOS 27 SDK.
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
@@ -793,7 +792,7 @@ jobs:
             -   name: 📀 Setup Xcode version
                 uses: maxim-lobanov/setup-xcode@v1
                 with:
-                    xcode-version: 27.2
+                    xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
@@ -907,7 +906,7 @@ jobs:
     bazel-ios-snapshot-test:
         needs: bazel-build-ios
         if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
             contents: read
@@ -976,7 +975,7 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.changes.outputs.bazel-module == 'true') }}
         permissions:
             contents: read
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 30
         steps:
             -   name: 🚚 Checkout project
