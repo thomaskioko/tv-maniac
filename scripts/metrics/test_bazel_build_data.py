@@ -107,6 +107,18 @@ class BazelBuildDataTest(unittest.TestCase):
         self.assertEqual(values(result)["app/wall-time"], "0")
         self.assertEqual(values(result)["app/analysis-time"], "0")
 
+    def test_should_print_zero_times_given_no_timing_metrics(self):
+        event = metrics_event("1s", 1, 1)
+        del event["buildMetrics"]["timingMetrics"]
+        self.write("app.json", event)
+
+        result = run(self.folder)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(values(result)["app/critical-path"], "0")
+        self.assertEqual(values(result)["app/wall-time"], "0")
+        self.assertEqual(values(result)["app/analysis-time"], "0")
+
     def test_should_fail_given_a_file_without_build_metrics(self):
         self.write("app.json", {"id": {"started": {}}, "started": {"command": "build"}})
 
