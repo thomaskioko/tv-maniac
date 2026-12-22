@@ -55,13 +55,20 @@ internal val seasonDetailsLoaded = SeasonDetailsModel(
 
 internal val seasonDetailsRated = seasonDetailsLoaded.copy(userRating = 8)
 
+internal val seasonDetailsEpisodesError = seasonDetailsLoaded.copy(
+    watchProgress = 0f,
+    episodeDetailsList = persistentListOf(),
+    loadError = "Couldn't load the season. You're offline.",
+)
+
 internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonDetailsModel> {
     override val values: Sequence<SeasonDetailsModel>
         get() {
             return sequenceOf(
                 seasonDetailsLoaded,
                 seasonDetailsRated,
-                seasonDetailsLoaded.copy(message = UiMessage("Opps! Something went wrong")),
+                seasonDetailsEpisodesError,
+                seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
             )
         }
 }

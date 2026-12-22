@@ -58,11 +58,8 @@ public struct EpisodeDetailSheetView: View {
         .presentationCornerRadius(16)
         .appTheme()
         .toastView(toast: $toast)
-        .onChange(of: state.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: EpisodeSheetActionMessageShown(id: message.id))
-            }
+        .showToast($toast, for: state.message) { id in
+            presenter.dispatch(action: EpisodeSheetActionMessageShown(id: id))
         }
         .alert(
             state.removeWatchConfirmation?.title ?? "",

@@ -574,7 +574,7 @@ internal class ListDetailPresenterTest {
             ),
             accountManager = accountManager,
             activeProviderFeatures = { FakeProviderFeatures(supportsLists = supportsLists) },
-            errorToStringMapper = { "mapped:${it.message}" },
+            errorToStringMapper = { throwable, _ -> "mapped:${throwable.message}" },
             logger = FakeLogger(),
         ).also { lifecycle.resume() }
     }

@@ -127,6 +127,6 @@ class MoreShowsPresenterTest {
         trendingShowsRepository = trendingShowsRepository,
         topRatedShowsRepository = topRatedShowsRepository,
         startWatchingRepository = startWatchingRepository,
-        errorToStringMapper = ErrorToStringMapper { "mapped:${it.message}" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
     ).also { lifecycle.resume() }
 }

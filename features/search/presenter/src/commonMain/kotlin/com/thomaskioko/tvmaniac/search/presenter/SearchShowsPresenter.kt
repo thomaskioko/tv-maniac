@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -210,7 +211,14 @@ public class SearchShowsPresenter internal constructor(
         ) {
             coroutineScope.launch {
                 fetchGenreContentInteractor(FetchGenreContentInteractor.Params(category, forceRefresh))
-                    .collectStatus(loadingCounter, logger, uiMessageManager, "Genre Content", errorToStringMapper)
+                    .collectStatus(
+                        counter = loadingCounter,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        sourceId = "Genre Content",
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.LoadShows,
+                    )
             }
         }
 
@@ -227,7 +235,12 @@ public class SearchShowsPresenter internal constructor(
                 }
                 .catch { error ->
                     logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
-                    uiMessageManager.emitMessage(UiMessage(message = errorToStringMapper.mapError(error), sourceId = SEARCH_SOURCE_ID))
+                    uiMessageManager.emitMessage(
+                        UiMessage(
+                            message = errorToStringMapper.mapError(error, ErrorAction.Search),
+                            sourceId = SEARCH_SOURCE_ID,
+                        ),
+                    )
                 }
                 .collect { (query, results) -> handleSearchResults(query, results) }
         }
@@ -257,7 +270,12 @@ public class SearchShowsPresenter internal constructor(
             .catch { error ->
                 logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
                 _state.update { it.copy(isUpdating = false) }
-                uiMessageManager.emitMessage(UiMessage(message = errorToStringMapper.mapError(error), sourceId = SEARCH_SOURCE_ID))
+                uiMessageManager.emitMessage(
+                    UiMessage(
+                        message = errorToStringMapper.mapError(error, ErrorAction.Search),
+                        sourceId = SEARCH_SOURCE_ID,
+                    ),
+                )
             }
 
         private fun submitQuery() {

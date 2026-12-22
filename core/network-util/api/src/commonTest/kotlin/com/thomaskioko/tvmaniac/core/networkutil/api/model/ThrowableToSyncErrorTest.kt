@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.core.networkutil.api.model
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 class ThrowableToSyncErrorTest {
 
@@ -98,10 +102,10 @@ class ThrowableToSyncErrorTest {
     }
 
     @Test
-    fun `should map NoInternetException to NetworkError`() {
+    fun `should map to offline given the device has no connection`() {
         val actual = NoInternetException.toSyncError()
 
-        actual.shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        actual.shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
@@ -110,6 +114,13 @@ class ThrowableToSyncErrorTest {
         val wrapped = RuntimeException("wrapper", SyncException(expected))
 
         wrapped.toSyncError() shouldBe expected
+    }
+
+    @Test
+    fun `should classify as Timeout given a coroutine timeout`() = runTest {
+        val timeout = runCatching { withTimeout(1.milliseconds) { awaitCancellation() } }.exceptionOrNull()
+
+        timeout?.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Timeout>()
     }
 
     @Test

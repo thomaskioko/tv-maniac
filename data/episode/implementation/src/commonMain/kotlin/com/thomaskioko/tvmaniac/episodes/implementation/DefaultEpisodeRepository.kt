@@ -217,7 +217,7 @@ public class DefaultEpisodeRepository(
         val includeSpecials = getIncludeSpecials()
         watchedEpisodeDao.markSeasonAsUnwatched(showId, seasonNumber, includeSpecials)
 
-        launchSyncReporting { SyncError.BatchMarkFailed(showId, it) }
+        launchSyncReporting { SyncError.MarkUnwatchedFailed(showId, it) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

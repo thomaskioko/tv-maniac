@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -159,7 +160,13 @@ public class WatchDateSelectionPresenter internal constructor(
         val wasWatched = episode.value?.let { it.is_watched != 0L } ?: false
         appScopeLauncher.launch(TAG) {
             markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
-                .collectStatus(markLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = markLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkWatched,
+                )
         }
         coroutineScope.launch {
             val ratingRoute = ratingRouteOrNull(wasWatched)

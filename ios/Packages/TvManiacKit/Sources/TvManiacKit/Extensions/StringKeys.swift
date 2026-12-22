@@ -50,33 +50,60 @@ public enum StringKey: String {
     case dialog_title_mark_previous_seasons
     case dialog_title_unwatched
     case dialog_title_watched
-    case empty_list
+    case error_action_change_notifications
+    case error_action_create_list
+    case error_action_delete_list
+    case error_action_load_calendar
+    case error_action_load_lists
+    case error_action_load_profile
+    case error_action_load_season
+    case error_action_load_show_details
+    case error_action_load_shows
+    case error_action_load_statistics
+    case error_action_load_trailers
+    case error_action_mark_unwatched
+    case error_action_mark_watched
+    case error_action_refresh_continue_watching
+    case error_action_refresh_up_next
+    case error_action_remove_rating
+    case error_action_rename_list
+    case error_action_save_rating
+    case error_action_search
+    case error_action_sign_out
+    case error_action_start_rewatch
+    case error_action_switch_account
+    case error_action_sync
+    case error_action_update_library
+    case error_action_update_list
     case error_auth_failed
+    case error_auth_failed_service
     case error_backup_file_name_invalid
     case error_backup_location_unavailable
     case error_backup_read_failed
+    case error_backup_restore_failed
     case error_backup_save_failed
     case error_backup_sync_in_progress
     case error_backup_version_too_new
-    case error_empty_library
-    case error_forbidden
     case error_generic
-    case error_login_cancelled
-    case error_login_exchange
     case error_login_failed
     case error_login_no_browser
     case error_network
+    case error_network_service
     case error_not_found
-    case error_parse
+    case error_not_found_service
+    case error_offline
+    case error_play_trailer
     case error_rate_limited
+    case error_rate_limited_service
     case error_server
-    case error_session_expired
+    case error_server_service
     case error_timeout
-    case error_unknown
+    case error_timeout_service
+    case error_try_again
+    case error_update_app
+    case error_update_app_service
     case following
     case generic_empty_content
-    case generic_error_message
-    case generic_fetching_data
     case generic_retry
     case genre_desc_action
     case genre_desc_animation
@@ -92,7 +119,6 @@ public enum StringKey: String {
     case label_account_switch_dialog_confirm
     case label_account_switch_dialog_message
     case label_account_switch_dialog_title
-    case label_account_switch_failed
     case label_account_switching
     case label_action_more
     case label_action_rate
@@ -142,6 +168,7 @@ public enum StringKey: String {
     case label_debug_trigger_native_crash_title
     case label_debug_upnext_sync_description
     case label_debug_upnext_sync_title
+    case label_discover_empty_message
     case label_discover_featured
     case label_discover_popular
     case label_discover_title
@@ -390,8 +417,6 @@ public enum StringKey: String {
     case menu_open_season
     case menu_open_show
     case menu_unfollow_show
-    case missing_api_key
-    case msg_empty_category
     case msg_search_show_hint
     case notification_channel_developer
     case notification_channel_developer_description
@@ -548,7 +573,6 @@ public enum StringKey: String {
     case status_no_connection
     case str_more
     case str_more_trailers
-    case sync_failed_will_retry
     case syncing_library
     case title_all_episodes
     case title_all_seasons
@@ -585,7 +609,6 @@ public enum StringKey: String {
     case trakt_release
     case trakt_sync
     case trakt_user_name
-    case unexpected_error_retry
     case unfollow
     case widget_empty_watchlist
     case widget_next_episode_description

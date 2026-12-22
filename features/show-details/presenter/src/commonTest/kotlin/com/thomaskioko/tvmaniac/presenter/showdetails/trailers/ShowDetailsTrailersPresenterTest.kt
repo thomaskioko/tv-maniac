@@ -121,7 +121,7 @@ internal class ShowDetailsTrailersPresenterTest : BaseLocalizerTest() {
             ),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = FakeLocalizer(),
             logger = FakeLogger(),
         )

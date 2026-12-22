@@ -471,7 +471,7 @@ internal class ShowListPresenterTest {
         syncListsInteractor = SyncListsInteractor(listRepository, userRepository) { providerFeatures },
         createListInteractor = CreateListInteractor(listRepository, userRepository) { providerFeatures },
         toggleShowInListInteractor = ToggleShowInListInteractor(listRepository, userRepository) { providerFeatures },
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         mapper = ShowListMapper(localizer),
         logger = logger,
         appScopeLauncher = appScopeLauncher,

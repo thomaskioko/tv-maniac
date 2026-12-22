@@ -6,8 +6,10 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchWatchProvidersInteractor
@@ -73,10 +75,8 @@ public class ShowDetailsProvidersPresenter internal constructor(
         fetchProviders(forceRefresh = true)
     }
 
-    public fun clearMessage(id: Long) {
-        coroutineScope.launch {
-            uiMessageManager.clearMessage(id)
-        }
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        uiMessageManager.clearMessagesLike(id, shown)
     }
 
     private fun observeAuthState() {
@@ -92,7 +92,14 @@ public class ShowDetailsProvidersPresenter internal constructor(
     private fun fetchProviders(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             fetchWatchProvidersInteractor(FetchWatchProvidersInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Watch Providers", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Watch Providers",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 

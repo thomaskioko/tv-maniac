@@ -204,7 +204,7 @@ internal class RatingSheetPresenterTest {
             removeRatingInteractor = RemoveRatingInteractor(ratingsRepository),
             navigator = navigator,
             localizer = FakeLocalizer(),
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
             appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
         )

@@ -7,8 +7,10 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.core.view.launchUpdating
@@ -148,6 +150,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 logger = logger,
                 uiMessageManager = uiMessageManager,
                 errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkWatched,
             ) {
                 markEpisodeWatchedInteractor(
                     MarkEpisodeWatchedParams(
@@ -189,6 +192,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 logger = logger,
                 uiMessageManager = uiMessageManager,
                 errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkUnwatched,
             ) {
                 markEpisodeUnwatchedInteractor(
                     MarkEpisodeUnwatchedParams(
@@ -204,10 +208,8 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         fetchSeasonsEpisodes(forceRefresh = true)
     }
 
-    public fun clearMessage(id: Long) {
-        coroutineScope.launch {
-            uiMessageManager.clearMessage(id)
-        }
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        uiMessageManager.clearMessagesLike(id, shown)
     }
 
     private fun observeAuthState() {
@@ -223,14 +225,28 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private fun fetchSeasonsEpisodes(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             fetchSeasonsEpisodesInteractor(FetchSeasonsEpisodesInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Seasons & Episodes", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Seasons & Episodes",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 
     private fun syncWatchStatus(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             syncShowEpisodeWatchesInteractor(SyncShowEpisodeWatchesInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Watch status", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Watch status",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 

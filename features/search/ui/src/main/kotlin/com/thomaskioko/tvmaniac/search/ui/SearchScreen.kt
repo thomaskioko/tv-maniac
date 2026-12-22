@@ -67,12 +67,11 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
-import com.thomaskioko.tvmaniac.i18n.generic_empty_content
+import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_search_empty_results
 import com.thomaskioko.tvmaniac.i18n.label_search_placeholder
 import com.thomaskioko.tvmaniac.i18n.menu_item_search
-import com.thomaskioko.tvmaniac.i18n.missing_api_key
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.search.presenter.BackClicked
 import com.thomaskioko.tvmaniac.search.presenter.CategoryChanged
@@ -312,8 +311,7 @@ private fun SearchScreenBody(
                 EmptyStateView(
                     modifier = Modifier.testTag(SearchTestTags.ERROR_STATE_TEST_TAG),
                     imageVector = Icons.Outlined.ErrorOutline,
-                    title = MR.strings.generic_empty_content.resolve(context),
-                    message = state.message?.message ?: MR.strings.missing_api_key.resolve(context),
+                    title = state.message?.message ?: MR.strings.error_generic.resolve(context),
                     buttonText = MR.strings.generic_retry.resolve(context),
                     onClick = { onAction(ReloadShowContent) },
                 )

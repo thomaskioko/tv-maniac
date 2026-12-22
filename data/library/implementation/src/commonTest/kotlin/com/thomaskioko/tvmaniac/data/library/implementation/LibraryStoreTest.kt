@@ -258,7 +258,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
     fun `should keep followed show given imdb lookup fails`() = runTest(testDispatcher) {
         val store = buildStore { simklSource }
         insertFollowedShow(tmdbId = TMDB_ID)
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed()))
         simklSource.setWatchlist(
             listOf(
                 RemoteFollowedShow(
@@ -288,7 +288,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         val store = buildStore { simklSource }
         insertFollowedShow(tmdbId = TMDB_ID)
         insertFollowedShow(tmdbId = UNLISTED_TMDB_ID)
-        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
+        showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed()))
         showReconciler.setOutcome(tmdbId = OTHER_TMDB_ID, imdbId = null, outcome = Result.success(ShowResolveOutcome.Resolved(OTHER_TMDB_ID)))
         fakeTmdbDetailsSource.delegate.setDefaultShowDetails(
             ApiResponse.Success(
@@ -664,7 +664,7 @@ internal class LibraryStoreTest : BaseDatabaseTest() {
         runTest(testDispatcher) {
             val store = buildStore { traktSource }
             insertFollowedShow(tmdbId = TMDB_ID)
-            showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed))
+            showReconciler.setOutcome(tmdbId = null, imdbId = IMDB_ID, outcome = Result.success(ShowResolveOutcome.Failed()))
             traktSource.setWatchlist(
                 listOf(
                     RemoteFollowedShow(
@@ -831,7 +831,6 @@ private fun buildMinimalTmdbDetailsResponse(
     lastAirDate = null,
     lastEpisodeToAir = null,
     name = name,
-    nextEpisodeToAir = null,
     networks = arrayListOf(NetworksResponse(id = 1, name = "Test Network")),
     numberOfEpisodes = 0,
     numberOfSeasons = 0,

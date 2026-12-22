@@ -13,7 +13,7 @@ public struct DiscoverScreen: View {
         public let errorMessage: String?
         public let isRefreshing: Bool
         public let emptyContentText: String
-        public let missingApiKeyText: String
+        public let emptyMessageText: String
         public let retryText: String
 
         public init(
@@ -24,7 +24,7 @@ public struct DiscoverScreen: View {
             errorMessage: String?,
             isRefreshing: Bool,
             emptyContentText: String,
-            missingApiKeyText: String,
+            emptyMessageText: String,
             retryText: String
         ) {
             self.title = title
@@ -34,7 +34,7 @@ public struct DiscoverScreen: View {
             self.errorMessage = errorMessage
             self.isRefreshing = isRefreshing
             self.emptyContentText = emptyContentText
-            self.missingApiKeyText = missingApiKeyText
+            self.emptyMessageText = emptyMessageText
             self.retryText = retryText
         }
     }
@@ -75,7 +75,7 @@ public struct DiscoverScreen: View {
             } else if state.showError {
                 EmptyStateView(
                     systemName: "exclamationmark.arrow.triangle.2.circlepath",
-                    title: state.errorMessage ?? "Something went wrong",
+                    title: state.errorMessage ?? "",
                     buttonText: state.retryText,
                     action: onRefresh
                 )
@@ -182,7 +182,7 @@ public struct DiscoverScreen: View {
         EmptyStateView(
             systemName: "list.bullet.below.rectangle",
             title: state.emptyContentText,
-            message: state.missingApiKeyText,
+            message: state.emptyMessageText,
             buttonText: state.retryText,
             action: onRefresh
         )
@@ -227,8 +227,8 @@ private struct DiscoverSectionsContent: View {
             showError: false,
             errorMessage: nil,
             isRefreshing: false,
-            emptyContentText: "No content available",
-            missingApiKeyText: "API key missing",
+            emptyContentText: "Nothing to show",
+            emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
         )
     )
@@ -244,8 +244,8 @@ private struct DiscoverSectionsContent: View {
             showError: false,
             errorMessage: nil,
             isRefreshing: false,
-            emptyContentText: "No content available",
-            missingApiKeyText: "API key missing",
+            emptyContentText: "Nothing to show",
+            emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
         )
     )
@@ -261,8 +261,8 @@ private struct DiscoverSectionsContent: View {
             showError: true,
             errorMessage: "Something went wrong",
             isRefreshing: false,
-            emptyContentText: "No content available",
-            missingApiKeyText: "API key missing",
+            emptyContentText: "Nothing to show",
+            emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
         )
     )
@@ -280,14 +280,14 @@ private struct DiscoverScreenScaffoldPreview: View {
                 EmptyStateView(
                     systemName: "list.bullet.below.rectangle",
                     title: state.emptyContentText,
-                    message: state.missingApiKeyText,
+                    message: state.emptyMessageText,
                     buttonText: state.retryText,
                     action: {}
                 )
             } else if state.showError {
                 EmptyStateView(
                     systemName: "exclamationmark.arrow.triangle.2.circlepath",
-                    title: state.errorMessage ?? "Something went wrong",
+                    title: state.errorMessage ?? "",
                     buttonText: state.retryText,
                     action: {}
                 )

@@ -5,6 +5,7 @@ public data class AppMetadata(
     val versionCode: Int,
     val packageName: String,
     val platform: Platform,
+    val buildType: String = versionName.substringAfter(delimiter = '-', missingDelimiterValue = "release"),
 )
 
 public enum class Platform {

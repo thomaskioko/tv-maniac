@@ -13,6 +13,8 @@ public interface AccountManager {
 
     public fun getActiveProvider(): SyncProviderSource?
 
+    public fun authError(provider: SyncProviderSource): Flow<AuthError?>
+
     public suspend fun awaitStoredLogins()
 
     public suspend fun logout(provider: SyncProviderSource)

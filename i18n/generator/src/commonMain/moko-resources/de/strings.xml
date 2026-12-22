@@ -16,11 +16,11 @@
     <string name="label_discover_up_next">Als Nächstes</string>
     <string name="label_start_watching">Jetzt ansehen</string>
     <string name="label_continue_watching">Weiterschauen</string>
-    <string name="label_start_watching_empty">Keine Sendungen in Ihrer Merkliste</string>
+    <string name="label_start_watching_empty">Keine neuen Serien zum Anfangen</string>
     <string name="label_discover_title">Entdecken</string>
     <string name="label_search_title">Suchen</string>
     <string name="label_search_placeholder">Serien suchen…</string>
-    <string name="label_search_empty_results">Keine Ergebnisse gefunden. Versuchen Sie ein anderes Stichwort!</string>
+    <string name="label_search_empty_results">Keine Ergebnisse gefunden. Suchen Sie nach einem anderen Titel.</string>
     <string name="label_search_recent">Letzte Suchen</string>
     <string name="btn_search_clear_recent">Löschen</string>
 
@@ -40,8 +40,8 @@
     <string name="label_watchlist_search_hint">Geben Sie einen Sendungstitel ein, um nach einer Sendung zu suchen
     </string>
     <string name="label_watchlist_sort_list">Liste sortieren</string>
-    <string name="label_watchlist_empty_result">%s nicht in Ihrer Beobachtungsliste gefunden.</string>
-    <string name="label_watchlist_empty_in_progress">Nichts in Bearbeitung. Markieren Sie eine Episode als gesehen, um sie hier zu sehen.</string>
+    <string name="label_watchlist_empty_result">Keine Serien für „%s“ gefunden.</string>
+    <string name="label_watchlist_empty_in_progress">Noch nichts begonnen. Markieren Sie eine Episode als gesehen, um die Serie hier zu sehen.</string>
     <string name="label_followed_shows">Verfolgte Sendungen</string>
 
     <string name="label_tab_settings">Einstellungen</string>
@@ -60,7 +60,7 @@
     <string name="label_settings_licenses_section_data">Daten &amp; Dienste</string>
     <string name="label_settings_licenses_tmdb_title">The Movie Database (TMDB)</string>
     <string name="label_settings_licenses_tmdb_body">TvManiac verwendet die TMDB-API für Serien-Metadaten, Bilder, Trailer und Besetzung. Dieses Produkt verwendet die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.</string>
-    <string name="label_settings_licenses_trakt_body">TvManiac verwendet Trakt, um deinen Wiedergabeverlauf, deine Merkliste und deinen Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
+    <string name="label_settings_licenses_trakt_body">TvManiac verwendet Trakt, um Ihren Wiedergabeverlauf, Ihre Merkliste und Ihren Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
     <string name="label_settings_appearance_description">Design und Bildqualität</string>
     <string name="label_settings_behavior_description">Sync, Specials und Trailer</string>
     <string name="label_settings_notifications_description">Benachrichtigungen zu neuen Episoden</string>
@@ -71,13 +71,13 @@
     <string name="settings_layout_title">Layout</string>
     <string name="settings_layout_description">Anpassen, wie Serien und Episoden aussehen</string>
     <string name="settings_haptic_feedback_title">Haptisches Feedback</string>
-    <string name="settings_haptic_feedback_description">Spüre subtile Vibrationen bei Interaktionen</string>
+    <string name="settings_haptic_feedback_description">Spüren Sie subtile Vibrationen bei Interaktionen</string>
     <string name="settings_season_order_title">Staffelreihenfolge</string>
     <string name="settings_season_order_description">Neueste Staffel zuerst anordnen</string>
     <string name="settings_blur_unwatched_title">Spoiler verbergen</string>
     <string name="settings_blur_unwatched_description">Spoiler für ungesehene Episoden verbergen</string>
     <string name="settings_discover_sections_title">Entdecken-Bereiche</string>
-    <string name="settings_discover_sections_description">Wähle, welche Bereiche im Entdecken-Tab erscheinen</string>
+    <string name="settings_discover_sections_description">Wählen Sie, welche Bereiche im Entdecken-Tab erscheinen</string>
     <string name="settings_font_size_title">Schriftgröße</string>
     <string name="settings_font_size_description">Textgröße in der gesamten App anpassen</string>
     <string name="settings_font_size_preview">Der schnelle braune Fuchs springt über den faulen Hund</string>
@@ -98,17 +98,17 @@
     <string name="settings_poster_corner_rounded">Abgerundet</string>
     <string name="settings_poster_corner_pill">Pille</string>
     <string name="settings_widget_title">Widget-Darstellung</string>
-    <string name="settings_widget_description">Design deiner Startbildschirm-Widgets wählen</string>
+    <string name="settings_widget_description">Design Ihrer Startbildschirm-Widgets wählen</string>
     <string name="settings_widget_theme_label">Design</string>
     <string name="settings_widget_theme_match_app">App-Design</string>
     <string name="settings_widget_live_preview">Live-Vorschau</string>
     <string name="label_settings_trakt_authentication">Verbinden &amp; Inhalte synchronisieren</string>
     <string name="label_settings_connect_title">Verbinden</string>
-    <string name="label_settings_account_sync_description">Speichere deinen Fortschritt, entdecke neue Titel und synchronisiere deine Inhalte auf allen Geräten.</string>
+    <string name="label_settings_account_sync_description">Speichern Sie Ihren Fortschritt, entdecken Sie neue Titel und synchronisieren Sie Ihre Inhalte auf allen Geräten.</string>
     <string name="label_settings_trakt_connected">Verbunden</string>
     <string name="label_settings_trakt_connected_as">Verbunden als %s</string>
-    <string name="label_settings_trakt_connected_description">Dein Wiedergabeverlauf, deine Merkliste und dein Episodenfortschritt werden mit Trakt synchronisiert.</string>
-    <string name="label_settings_simkl_connected_description">Dein Wiedergabeverlauf, deine Merkliste und dein Episodenfortschritt werden mit Simkl synchronisiert.</string>
+    <string name="label_settings_trakt_connected_description">Ihr Wiedergabeverlauf, Ihre Merkliste und Ihr Episodenfortschritt werden mit Trakt synchronisiert.</string>
+    <string name="label_settings_simkl_connected_description">Ihr Wiedergabeverlauf, Ihre Merkliste und Ihr Episodenfortschritt werden mit Simkl synchronisiert.</string>
     <string name="label_settings_section_info">Info</string>
     <string name="label_settings_youtube">Trailer</string>
     <string name="label_settings_youtube_description">Trailer in der Youtube-App öffnen</string>
@@ -198,16 +198,9 @@
 
     <string name="title_casts">Besetzung</string>
 
-    <string name="error_empty_library">Ihre Bibliothek scheint leer zu sein</string>
-    <string name="empty_list">Staffeln konnten nicht geladen werden.</string>
-    <string name="msg_empty_category">Sendungskategoriedaten konnten nicht geladen werden!</string>
     <string name="msg_search_show_hint">Serien suchen…</string>
-    <string name="generic_error_message">Hoppla! Etwas ist schiefgelaufen!</string>
-    <string name="generic_empty_content">Ihr Speicher scheint leer zu sein</string>
-    <string name="generic_fetching_data">Bitte warten Sie, während wir Ihre Inhalte abrufen</string>
-    <string name="missing_api_key">Möglicherweise haben Sie vergessen, Ihren TMDB API-Schlüssel hinzuzufügen. Sobald Sie
-        das eingerichtet haben, können Sie sich in der riesigen Welt der Tmdb-Sammlung verlieren.
-    </string>
+    <string name="generic_empty_content">Keine Inhalte</string>
+    <string name="label_discover_empty_message">Versuchen Sie es in ein paar Minuten erneut.</string>
     <string name="generic_retry">Wiederholen</string>
 
     <string name="str_more">Mehr</string>
@@ -231,7 +224,7 @@
     <string name="title_season_details">Staffeldetails</string>
     <string name="title_browse_by_genre">Nach Genre durchsuchen</string>
     <string name="status_connected">Wieder online!</string>
-    <string name="status_no_connection">Keine Internetverbindung!</string>
+    <string name="status_no_connection">Keine Internetverbindung</string>
     <string name="settings_title_theme_dark">Dunkles Thema</string>
     <string name="settings_title_theme_light">Licht Thema</string>
     <string name="settings_title_theme_system">System Thema</string>
@@ -256,7 +249,7 @@
     <string name="settings_theme_crimson_description">Seltener roter Phosphor</string>
 
     <string name="settings_theme_selector_title">App-Design</string>
-    <string name="settings_theme_selector_subtitle">Wähle das Aussehen von TvManiac</string>
+    <string name="settings_theme_selector_subtitle">Wählen Sie das Aussehen von TvManiac</string>
 
     <string name="trakt_sync">Synchronisieren Sie Sendungen, die Sie ansehen.</string>
     <string name="trakt_history">Sehen Sie sich den Verlauf an.</string>
@@ -275,7 +268,7 @@
     <string name="settings_theme_description">Wählen Sie zwischen hellen und dunklen Farbpaletten für Hintergründe,
         Überschriften und Text.
     </string>
-    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen deiner Lieblingsserien. Durchstöbere trendige, beliebte und bestbewertete Serien, verwalte deine Watchlist, verfolge gesehene Episoden und synchronisiere alles mit deinem Trakt-Konto auf Android und iOS.</string>
+    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen Ihrer Lieblingsserien. Durchstöbern Sie trendige, beliebte und bestbewertete Serien, verwalten Sie Ihre Watchlist, verfolgen Sie gesehene Episoden und synchronisieren Sie alles mit Ihrem Trakt-Konto auf Android und iOS.</string>
     <string name="settings_about_api_disclaimer">Dieses Produkt verwendet die TMDB- und Trakt-API, ist aber weder von TMDB noch von Trakt unterstützt oder zertifiziert.</string>
     <string name="settings_about_app_name">TvManiac</string>
     <string name="settings_about_version">Version %s</string>
@@ -298,7 +291,6 @@
     <string name="logout">Abmelden</string>
     <string name="login">Anmelden</string>
     <string name="label_auth_continue_with">Mit %s fortfahren</string>
-    <string name="unexpected_error_retry">Ein unerwarteter Fehler ist aufgetreten.</string>
 
     <string name="profile_title">Profil</string>
     <string name="profile_shows_watched">Gesehene Sendungen</string>
@@ -341,7 +333,7 @@
     <string name="list_detail_rename_title">Liste umbenennen</string>
     <string name="list_detail_menu_delete">Liste löschen</string>
     <string name="list_detail_delete_title">Liste löschen?</string>
-    <string name="list_detail_delete_message">%1$s löschen? Die Serien bleiben in deiner Bibliothek.</string>
+    <string name="list_detail_delete_message">%1$s löschen? Die Serien bleiben in Ihrer Bibliothek.</string>
     <string name="list_detail_delete_button">Löschen</string>
     <string name="cd_list_options">Listenoptionen</string>
 
@@ -374,9 +366,9 @@
     <string name="notification_rationale_not_now">Nicht jetzt</string>
 
     <string name="title_calendar">Kalender</string>
-    <string name="label_calendar_no_data">Nichts zu sehen hier</string>
-    <string name="label_calendar_empty">Keine kommenden Episoden</string>
-    <string name="label_calendar_login_required">Melden Sie sich bei Trakt an, um Ihren Kalender zu sehen</string>
+    <string name="label_calendar_no_data">Hier gibt es nichts zu sehen</string>
+    <string name="label_calendar_empty">Keine Episoden in diesem Zeitraum</string>
+    <string name="label_calendar_login_required">Melden Sie sich an, um Ihren Kalender zu sehen</string>
     <string name="label_calendar_more_episodes">+%d Episoden</string>
     <string name="label_calendar_today">Heute</string>
     <string name="label_calendar_tomorrow">Morgen</string>
@@ -400,7 +392,7 @@
     <string name="label_library_status_ended">Beendet</string>
     <string name="label_library_status_canceled">Abgesetzt</string>
 
-    <string name="label_upnext_empty">Keine Sendungen in Ihrer Merkliste</string>
+    <string name="label_upnext_empty">Keine nächsten Episoden</string>
     <string name="label_upnext_sort_last_watched">Zuletzt gesehen</string>
     <string name="label_upnext_sort_air_date">Ausstrahlungsdatum</string>
 
@@ -414,7 +406,7 @@
     <string name="label_premium_badge">Premium</string>
     <string name="label_themes_locked_title">Eigene Designs sind eine Premium-Funktion</string>
     <string name="label_upgrade_to_premium">Auf Premium upgraden</string>
-    <string name="label_themes_locked_message">Hol dir Premium, um eigene Designs zu verwenden.</string>
+    <string name="label_themes_locked_message">Holen Sie sich Premium, um eigene Designs zu verwenden.</string>
 
     <string name="label_debug_menu_title">Debug-Menü</string>
     <string name="label_debug_section_developer">Entwickler</string>
@@ -480,26 +472,56 @@
     <string name="genre_desc_romance">Geschichten von Liebe und Verbundenheit</string>
 
     <string name="notification_permission_denied_title">Benachrichtigungen deaktiviert</string>
-    <string name="notification_permission_denied_message">Um Episodenbenachrichtigungen zu erhalten, aktivieren Sie bitte die Benachrichtigungen in Ihren Geräteeinstellungen.</string>
+    <string name="notification_permission_denied_message">Um Episodenbenachrichtigungen zu erhalten, aktivieren Sie die Benachrichtigungen in Ihren Geräteeinstellungen.</string>
     <string name="notification_permission_denied_settings">Einstellungen öffnen</string>
     <string name="notification_permission_denied_cancel">Abbrechen</string>
 
-    <string name="error_generic">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</string>
-    <string name="error_unknown">Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.</string>
-    <string name="error_network">Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.</string>
-    <string name="error_timeout">Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.</string>
-    <string name="error_rate_limited">Zu viele Anfragen. Bitte versuchen Sie es später erneut.</string>
-    <string name="error_auth_failed">Authentifizierung fehlgeschlagen. Bitte melden Sie sich erneut an.</string>
-    <string name="error_not_found">Ressource nicht gefunden.</string>
-    <string name="error_forbidden">Zugriff verweigert.</string>
-    <string name="error_parse">Datenverarbeitung fehlgeschlagen. Bitte versuchen Sie es erneut.</string>
-    <string name="error_server">Serverfehler. Bitte versuchen Sie es später erneut.</string>
+    <string name="error_generic">Etwas ist schiefgelaufen. Versuchen Sie es erneut.</string>
+    <string name="error_network">Keine Verbindung möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_timeout">Keine Antwort. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_rate_limited">Warten Sie eine Minute und versuchen Sie es dann erneut.</string>
+    <string name="error_auth_failed">Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
+    <string name="error_not_found">Dieser Eintrag ist nicht mehr verfügbar.</string>
+    <string name="error_update_app">Etwas ist schiefgelaufen. Versuchen Sie es später erneut oder aktualisieren Sie die App.</string>
+    <string name="error_server">Etwas ist schiefgelaufen. Versuchen Sie es in ein paar Minuten erneut.</string>
+    <string name="error_try_again">Versuchen Sie es erneut.</string>
+    <string name="error_offline">Sie sind offline.</string>
+    <string name="error_timeout_service">Keine Antwort von %s. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_network_service">%s ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_server_service">%s hat Probleme. Versuchen Sie es in ein paar Minuten erneut.</string>
+    <string name="error_not_found_service">%s hat diesen Eintrag nicht mehr.</string>
+    <string name="error_rate_limited_service">%s ist gerade ausgelastet. Versuchen Sie es in einer Minute erneut.</string>
+    <string name="error_auth_failed_service">Ihre Anmeldung bei %s ist abgelaufen. Melden Sie sich erneut an, um weiter zu synchronisieren.</string>
+    <string name="error_update_app_service">Bei %s ist etwas schiefgelaufen. Versuchen Sie es später erneut oder aktualisieren Sie die App.</string>
+    <string name="error_action_load_shows">Serien konnten nicht geladen werden.</string>
+    <string name="error_action_load_show_details">Seriendetails konnten nicht geladen werden.</string>
+    <string name="error_action_load_season">Die Staffel konnte nicht geladen werden.</string>
+    <string name="error_action_load_trailers">Trailer konnten nicht geladen werden.</string>
+    <string name="error_play_trailer">Der Trailer konnte nicht abgespielt werden. Versuchen Sie es erneut.</string>
+    <string name="error_action_load_calendar">Der Kalender konnte nicht geladen werden.</string>
+    <string name="error_action_load_statistics">Ihre Statistiken konnten nicht geladen werden.</string>
+    <string name="error_action_load_profile">Ihr Profil konnte nicht geladen werden.</string>
+    <string name="error_action_load_lists">Ihre Listen konnten nicht geladen werden.</string>
+    <string name="error_action_search">Die Suche ist fehlgeschlagen.</string>
+    <string name="error_action_refresh_up_next">„Als Nächstes“ konnte nicht aktualisiert werden.</string>
+    <string name="error_action_refresh_continue_watching">„Weiterschauen“ konnte nicht aktualisiert werden.</string>
+    <string name="error_action_create_list">Die Liste konnte nicht erstellt werden.</string>
+    <string name="error_action_rename_list">Die Liste konnte nicht umbenannt werden.</string>
+    <string name="error_action_delete_list">Die Liste konnte nicht gelöscht werden.</string>
+    <string name="error_action_update_list">Die Liste konnte nicht aktualisiert werden.</string>
+    <string name="error_action_update_library">Ihre Bibliothek konnte nicht aktualisiert werden.</string>
+    <string name="error_action_mark_watched">Konnte nicht als gesehen markiert werden.</string>
+    <string name="error_action_mark_unwatched">Konnte nicht als ungesehen markiert werden.</string>
+    <string name="error_action_start_rewatch">Erneutes Ansehen konnte nicht gestartet werden.</string>
+    <string name="error_action_save_rating">Ihre Bewertung konnte nicht gespeichert werden.</string>
+    <string name="error_action_remove_rating">Ihre Bewertung konnte nicht entfernt werden.</string>
+    <string name="error_action_sign_out">Abmelden fehlgeschlagen.</string>
+    <string name="error_action_switch_account">Konto konnte nicht gewechselt werden.</string>
+    <string name="error_action_change_notifications">Benachrichtigungen konnten nicht geändert werden.</string>
+    <string name="error_action_sync">Synchronisierung fehlgeschlagen.</string>
 
-    <string name="error_login_failed">Anmeldung fehlgeschlagen: %s</string>
-    <string name="error_login_cancelled">Anmeldung abgebrochen.</string>
-    <string name="error_login_exchange">Anmeldung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.</string>
-    <string name="error_login_no_browser">Kein Browser zum Anmelden verfügbar. Installieren Sie einen Browser und versuchen Sie es erneut.</string>
-    <string name="error_session_expired">Sitzung abgelaufen. Bitte melden Sie sich erneut an.</string>
+    <string name="error_login_failed">Anmeldung fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="error_login_no_browser">Zum Anmelden benötigen Sie einen Browser. Installieren Sie einen und versuchen Sie es erneut.</string>
 
     <string name="notification_new_episode">Neue Folge: %1$s - S%2$dE%3$d</string>
     <string name="notification_channel_episodes">Episodenbenachrichtigungen</string>
@@ -507,21 +529,19 @@
     <string name="notification_channel_developer">Entwicklertests</string>
     <string name="notification_channel_developer_description">Benachrichtigungen zum Testen</string>
 
-    <string name="sync_failed_will_retry">Synchronisierung mit dem Server fehlgeschlagen. Die App versucht es später erneut.</string>
     <string name="syncing_library">Bibliothek wird synchronisiert&#8230;</string>
 
-    <string name="account_limit_banner_message">Du hast dein Trakt-Listenlimit erreicht. Upgrade auf VIP, um weiterhin Serien hinzuzufügen.</string>
+    <string name="account_limit_banner_message">Sie haben Ihr Trakt-Listenlimit erreicht. Upgraden Sie auf VIP, um weiterhin Serien hinzuzufügen.</string>
     <string name="account_limit_upgrade_cta">Upgraden</string>
     <string name="account_limit_dismiss_cta">Schließen</string>
 
     <string name="label_account_switch_action">Zu %s wechseln</string>
     <string name="label_account_switch_dialog_title">Zu %s wechseln?</string>
-    <string name="label_account_switch_dialog_message">Du hast %d nicht gespeicherte Änderungen, die verworfen werden.</string>
+    <string name="label_account_switch_dialog_message">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</string>
     <string name="label_account_switch_dialog_confirm">Verwerfen &amp; wechseln</string>
     <string name="label_account_switching">Wird gewechselt…</string>
-    <string name="label_account_switch_failed">Konten konnten nicht gewechselt werden. Bitte versuche es erneut.</string>
-    <string name="label_rating_sheet_header">Du bewertest</string>
-    <string name="label_rating_sheet_title">Deine Bewertung</string>
+    <string name="label_rating_sheet_header">Sie bewerten</string>
+    <string name="label_rating_sheet_title">Ihre Bewertung</string>
     <string name="label_action_more">Mehr</string>
     <string name="label_action_watch_again">Erneut ansehen</string>
     <string name="label_watch_again_confirm_title">Erneut ansehen?</string>
@@ -536,13 +556,13 @@
     <string name="label_layout_compact">Kompakt</string>
     <string name="label_layout_detailed">Detailliert</string>
     <string name="label_layouts_locked_title">Kompakt und Detailliert sind Premium-Layouts</string>
-    <string name="label_layouts_locked_message">Hol dir Premium, um diese Layouts zu verwenden.</string>
+    <string name="label_layouts_locked_message">Holen Sie sich Premium, um diese Layouts zu verwenden.</string>
 
     <string name="label_statistics_title">Statistiken</string>
     <string name="cd_statistics_open">Statistiken öffnen</string>
     <string name="label_statistics_locked_title">Statistiken sind eine Premium-Funktion</string>
     <string name="label_statistics_locked_message">Upgraden Sie auf Premium, um zu sehen, wie Sie schauen.</string>
-    <string name="label_statistics_empty">Markieren Sie eine Episode als gesehen, um Ihre Statistiken aufzubauen.</string>
+    <string name="label_statistics_empty">Markieren Sie eine Episode als gesehen, um Ihre Statistik zu sehen.</string>
     <string name="label_statistics_activity">Ihr Jahr im Überblick</string>
     <string name="label_statistics_marked_watched_note">Die Daten zeigen, wann Episoden als gesehen markiert wurden, nicht wann Sie sie geschaut haben.</string>
     <string name="label_statistics_rewatch_note">Die Summen zählen jedes Ansehen, nicht nur das erste.</string>
@@ -575,7 +595,7 @@
     <string name="label_statistics_genres">Genres, die Sie sehen</string>
     <string name="label_statistics_release_years">Serien nach Erscheinungsjahr</string>
     <string name="label_statistics_genre_other">Andere</string>
-    <string name="label_statistics_genres_empty">Wir kennen die Genres der von Ihnen gesehenen Serien noch nicht.</string>
+    <string name="label_statistics_genres_empty">Die Genres der Serien, die Sie gesehen haben, sind noch nicht verfügbar.</string>
     <string name="label_statistics_current_streak">Aktuelle Serie</string>
     <string name="label_statistics_running_now">läuft gerade</string>
     <string name="label_statistics_watch_days_month">Sehtage diesen Monat</string>
@@ -630,9 +650,10 @@
     <string name="settings_auto_backup_now_title">Jetzt sichern</string>
     <string name="settings_auto_backup_now_description">Sofort eine Sicherung speichern, ohne auf den Zeitplan zu warten</string>
     <string name="error_backup_save_failed">Sicherung konnte nicht gespeichert werden. Versuchen Sie einen anderen Speicherort.</string>
-    <string name="error_backup_location_unavailable">TvManiac kann an diesem Speicherort nicht mehr schreiben. Wählen Sie erneut, wo Sicherungen gespeichert werden.</string>
-    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Versuchen Sie einen ohne Schrägstriche oder Doppelpunkte.</string>
-    <string name="error_backup_read_failed">Diese Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt oder stammt aus einer anderen App.</string>
+    <string name="error_backup_location_unavailable">TvManiac kann am gewählten Speicherort keine Sicherungen mehr speichern. Wählen Sie einen neuen.</string>
+    <string name="error_backup_file_name_invalid">Dieser Name kann nicht verwendet werden. Versuchen Sie einen nur mit Buchstaben und Zahlen.</string>
+    <string name="error_backup_read_failed">Diese Datei konnte nicht geöffnet werden. Sie ist möglicherweise beschädigt oder stammt aus einer anderen App.</string>
+    <string name="error_backup_restore_failed">Sicherung konnte nicht wiederhergestellt werden. Versuchen Sie es erneut.</string>
     <string name="error_backup_version_too_new">Diese Sicherung wurde mit einer neueren Version von TvManiac erstellt. Aktualisieren Sie die App, um sie wiederherzustellen.</string>
     <string name="error_backup_sync_in_progress">Eine Synchronisierung läuft. Warten Sie, bis sie abgeschlossen ist, und versuchen Sie es erneut.</string>
     <string name="label_backup_locked_title">Sichern ist eine Premium-Funktion</string>
@@ -651,9 +672,9 @@
     <string name="menu_open_show">Serie öffnen</string>
     <string name="menu_unfollow_show">Nicht mehr folgen</string>
     <string name="widget_up_next_name">Als Nächstes</string>
-    <string name="widget_up_next_description">Zeigt die nächste Folge aus deiner Merkliste.</string>
+    <string name="widget_up_next_description">Zeigt die nächste Folge aus Ihrer Merkliste.</string>
     <string name="widget_next_episode_name">Nächste Folge</string>
-    <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus deiner Merkliste.</string>
-    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Verfolge eine Serie, um sie hier zu sehen.</string>
+    <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus Ihrer Merkliste.</string>
+    <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Markieren Sie eine Episode als gesehen, um die nächste hier zu sehen.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
 </resources>

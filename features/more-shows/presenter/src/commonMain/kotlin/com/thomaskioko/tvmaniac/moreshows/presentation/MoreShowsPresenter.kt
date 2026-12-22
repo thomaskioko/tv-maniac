@@ -11,6 +11,7 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsRepository
@@ -206,8 +207,12 @@ public class MoreShowsPresenter internal constructor(
                     it.copy(
                         isRefreshLoading = loadStates.refresh is LoadState.Loading,
                         isAppendLoading = loadStates.append is LoadState.Loading,
-                        appendError = (loadStates.append as? LoadState.Error)?.let { error -> errorToStringMapper.mapError(error.error) },
-                        errorMessage = (loadStates.refresh as? LoadState.Error)?.let { error -> errorToStringMapper.mapError(error.error) },
+                        appendError = (loadStates.append as? LoadState.Error)?.let { error ->
+                            errorToStringMapper.mapError(error.error, ErrorAction.LoadShows)
+                        },
+                        errorMessage = (loadStates.refresh as? LoadState.Error)?.let { error ->
+                            errorToStringMapper.mapError(error.error, ErrorAction.LoadShows)
+                        },
                     )
                 }
             }

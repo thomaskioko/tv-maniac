@@ -5,15 +5,17 @@ import com.thomaskioko.tvmaniac.db.SeasonCast
 import com.thomaskioko.tvmaniac.db.ShowCast
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 public class FakeCastRepository : CastRepository {
 
-    private val seasonCastEntityList: Channel<List<SeasonCast>> = Channel(Channel.UNLIMITED)
+    private val seasonCastEntityList = MutableSharedFlow<List<SeasonCast>>(replay = Int.MAX_VALUE)
     private val showCastEntityList: Channel<List<ShowCast>> = Channel(Channel.UNLIMITED)
 
     public suspend fun setSeasonCast(result: List<SeasonCast>) {
-        seasonCastEntityList.send(result)
+        seasonCastEntityList.emit(result)
     }
 
     public suspend fun setShowCast(result: List<ShowCast>) {
@@ -24,7 +26,7 @@ public class FakeCastRepository : CastRepository {
     }
 
     override fun observeSeasonCast(seasonId: Long): Flow<List<SeasonCast>> =
-        seasonCastEntityList.receiveAsFlow()
+        seasonCastEntityList.asSharedFlow()
 
     override fun observeShowCast(showId: Long): Flow<List<ShowCast>> =
         showCastEntityList.receiveAsFlow()

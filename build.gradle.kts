@@ -58,7 +58,17 @@ metrics {
                 "weekly-dev-build-ios.yml",
             ),
         )
-        workflowGroups.put("bazel.json", listOf("bazel.yml"))
         workflowGroups.put("nightly.json", listOf("nightly.yml", "nightly-integration-tests.yml", "ios-binary-size.yml"))
     }
+    sections.put(
+        "size.json",
+        listOf(
+            "size/ios-framework.json",
+            "size/ios-modules.json",
+            "size/android.json",
+            "performance/r8.json",
+            "size/ios-framework-bazel.json",
+        ),
+    )
+    sections.put("bazel-build-data.json", listOf("build-data/bazel-build-ios.json"))
 }

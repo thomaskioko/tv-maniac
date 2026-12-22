@@ -546,7 +546,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should record a network error given an episode viewing upload finds the device offline`() = runTest {
+    fun `should record an offline error given an episode viewing upload finds the device offline`() = runTest {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
         rewatchSyncProviderDataSource.setWriteRewatchResponse(ApiResponse.Error.OfflineError())
@@ -561,7 +561,7 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPendingRewatches()
 
-        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.Offline>()
     }
 
     @Test

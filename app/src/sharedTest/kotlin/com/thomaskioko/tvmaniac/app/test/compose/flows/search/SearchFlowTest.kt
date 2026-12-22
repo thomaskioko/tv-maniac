@@ -95,7 +95,7 @@ internal class SearchFlowTest : BaseAppFlowTest() {
 
         searchRobot
             .pressImeSearchAction()
-            .assertTextDisplayed("Access forbidden.", substring = true)
+            .assertTextDisplayed("Couldn't search.", substring = true)
             .assertResultItemDisplayed(tmdbId)
     }
 
@@ -111,7 +111,7 @@ internal class SearchFlowTest : BaseAppFlowTest() {
 
         searchRobot
             .enterSearchQuery(query)
-            .assertTextDisplayed("Access forbidden.", substring = true)
+            .assertTextDisplayed("Couldn't search.", substring = true)
             .assertErrorStateDisplayed()
     }
 

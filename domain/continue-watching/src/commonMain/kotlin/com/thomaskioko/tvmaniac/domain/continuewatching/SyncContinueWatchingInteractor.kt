@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.domain.continuewatching
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.ProviderFeatures
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.continuewatching.api.ContinueWatchingRepository
 import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
@@ -16,10 +17,13 @@ import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.CONTINUE_W
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -42,50 +46,67 @@ public class SyncContinueWatchingInteractor(
     private val logger: Logger,
 ) : Interactor<SyncContinueWatchingInteractor.Param>() {
 
-    private val syncMutex = Mutex()
+    private val ownerLock = Mutex()
+    private val syncLock = Mutex()
+    private var owner: RunningSync? = null
 
     override suspend fun doWork(params: Param) {
-        if (accountManager.getActiveProvider() == null) {
-            logger.debug(TAG, "Continue Watching sync skipped — no active account")
-            return
+        try {
+            coroutineScope { claimAndSync(params, coroutineContext.job) }
+        } catch (stopped: SyncReplacedException) {
+            logger.debug(TAG, "Continue Watching sync stopped — ${stopped.message}")
         }
+    }
 
-        if (!params.forceRefresh && isCacheValid()) {
-            logger.debug(TAG, "Continue Watching sync skipped — cache still valid")
-            return
-        }
-
-        syncMutex.withLock {
+    private suspend fun claimAndSync(params: Param, job: Job) {
+        ownerLock.withLock {
+            val provider = accountManager.getActiveProvider()
+            if (provider == null) {
+                logger.debug(TAG, "Continue Watching sync skipped — no active account")
+                return
+            }
             if (!params.forceRefresh && isCacheValid()) {
-                logger.debug(TAG, "Continue Watching sync skipped — refreshed by concurrent sync")
-                return@withLock
+                logger.debug(TAG, "Continue Watching sync skipped — cache still valid")
+                return
             }
-
-            withContext(dispatchers.io) {
-                val features = activeProviderFeatures()
-
-                syncActivityInteractor.executeSync(
-                    SyncActivityInteractor.Param(forceRefresh = params.forceRefresh),
-                )
-
-                if (features.supportsContinueWatchingFetch) {
-                    continueWatchingRepository.sync(
-                        forceRefresh = params.forceRefresh,
-                        useNitro = params.useNitro,
-                    )
-                }
-
-                watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
-
-                if (!features.supportsContinueWatchingFetch) {
-                    continueWatchingRepository.deriveMembershipFromWatchedEpisodes()
-                }
-
-                syncShowMetadata()
-
-                logger.debug(TAG, "Continue Watching sync complete")
+            val current = owner
+            if (current?.provider == provider && current.job.isActive) {
+                logger.debug(TAG, "Continue Watching sync skipped — another sync is running")
+                return
             }
+            current?.takeIf { it.job.isActive }?.let {
+                logger.debug(TAG, "Continue Watching sync for ${it.provider} cancelled — switched to $provider")
+                it.job.cancel(SyncReplacedException())
+            }
+            owner = RunningSync(provider = provider, job = job)
         }
+
+        syncLock.withLock { withContext(dispatchers.io) { sync(params) } }
+    }
+
+    private suspend fun sync(params: Param) {
+        val features = activeProviderFeatures()
+
+        syncActivityInteractor.executeSync(
+            SyncActivityInteractor.Param(forceRefresh = params.forceRefresh),
+        )
+
+        if (features.supportsContinueWatchingFetch) {
+            continueWatchingRepository.sync(
+                forceRefresh = params.forceRefresh,
+                useNitro = params.useNitro,
+            )
+        }
+
+        watchedEpisodeSyncRepository.syncAllWatchedEpisodes(params.forceRefresh)
+
+        if (!features.supportsContinueWatchingFetch) {
+            continueWatchingRepository.deriveMembershipFromWatchedEpisodes()
+        }
+
+        syncShowMetadata()
+
+        logger.debug(TAG, "Continue Watching sync complete")
     }
 
     private fun isCacheValid(): Boolean = requestManagerRepository.isRequestValid(
@@ -127,6 +148,7 @@ public class SyncContinueWatchingInteractor(
                             }
                         }
                         val failure = result.exceptionOrNull() ?: return@withPermit
+                        if (failure is CancellationException) throw failure
 
                         logger.warning(
                             TAG,
@@ -150,6 +172,13 @@ public class SyncContinueWatchingInteractor(
         val forceRefresh: Boolean = false,
         val useNitro: Boolean = false,
     )
+
+    private class RunningSync(
+        val provider: SyncProviderSource,
+        val job: Job,
+    )
+
+    private class SyncReplacedException : CancellationException("another account became active")
 
     private companion object {
         private const val TAG = "SyncContinueWatchingInteractor"

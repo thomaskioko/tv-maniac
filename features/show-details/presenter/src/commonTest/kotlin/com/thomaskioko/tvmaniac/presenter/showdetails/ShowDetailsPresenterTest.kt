@@ -173,6 +173,68 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should show no message given two children fail with the same text and the message is shown`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val withMessage = expectMostRecentItem()
+            withMessage.message?.message shouldBe "boom"
+
+            presenter.dispatch(ShowDetailsMessageShown(withMessage.message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the message of another child given a reload fails after an equal pair was closed`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ShowDetailsMessageShown(expectMostRecentItem().message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            watchProvidersRepository.setFetchError(null)
+            similarShowsRepository.setFetchError(null)
+            showDetailsRepository.setFetchError(IllegalStateException("other"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message?.message shouldBe "other"
+        }
+    }
+
+    @Test
+    fun `should keep the first message given an earlier child fails after a later child`() = runTest {
+        similarShowsRepository.setFetchError(IllegalStateException("similar"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val first = expectMostRecentItem().message
+            first?.message shouldBe "similar"
+
+            similarShowsRepository.setFetchError(null)
+            watchProvidersRepository.setFetchError(IllegalStateException("providers"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message shouldBe first
+
+            presenter.dispatch(ShowDetailsMessageShown(first!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message?.message shouldBe "providers"
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should re-trigger child fetches given reload dispatched`() = runTest {
         val presenter = buildPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -339,7 +401,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             notificationManager = notificationManager,
             accountManager = accountManager,
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }
@@ -387,7 +449,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
@@ -409,7 +471,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
@@ -431,7 +493,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
@@ -454,7 +516,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             ),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = FakeLocalizer(),
             logger = FakeLogger(),
         )
@@ -478,7 +540,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             ),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 

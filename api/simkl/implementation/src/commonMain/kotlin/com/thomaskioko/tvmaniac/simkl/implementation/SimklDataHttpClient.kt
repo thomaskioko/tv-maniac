@@ -3,7 +3,9 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.ApiErrorReportingPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.InternetConnectionPlugin
+import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.Service
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.reportApiFailure
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.DefaultRequest
@@ -32,7 +34,7 @@ internal fun simklDataHttpClient(
     install(ContentNegotiation) { json(json = json) }
 
     install(ApiErrorReportingPlugin) {
-        provider = "simkl"
+        service = ApiService.Simkl
         onFailure = { failure, throwable -> kermitLogger.reportApiFailure("SimklApi", failure, throwable) }
     }
 
@@ -80,4 +82,4 @@ internal fun simklDataHttpClient(
             Logger.EMPTY
         }
     }
-}
+}.also { it.attributes.put(Service, ApiService.Simkl) }

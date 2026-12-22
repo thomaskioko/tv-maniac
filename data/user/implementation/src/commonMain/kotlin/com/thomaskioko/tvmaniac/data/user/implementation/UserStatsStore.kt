@@ -29,15 +29,17 @@ public class UserStatsStore(
     private val dispatchers: AppCoroutineDispatchers,
 ) : Store<String, UserProfileStats> by storeBuilder(
     fetcher = Fetcher.ofResult { slug: String ->
-        when (val response = activeSource()?.getUserStats(slug) ?: ApiResponse.Unauthenticated) {
+        val source = activeSource()
+        when (val response = source?.getUserStats(slug) ?: ApiResponse.Unauthenticated) {
             is ApiResponse.Success -> when (val body = response.body) {
                 null -> FetcherResult.Error.Exception(AuthenticationException("Provider does not support user stats"))
                 else -> FetcherResult.Data(body)
             }
-            is ApiResponse.Unauthenticated -> FetcherResult.Error.Exception(AuthenticationException("Not authenticated"))
+            is ApiResponse.Unauthenticated ->
+                FetcherResult.Error.Exception(AuthenticationException("Not authenticated", isReported = source != null))
             is ApiResponse.Error ->
                 if (response is ApiResponse.Error.HttpError && response.code == 404) {
-                    FetcherResult.Error.Exception(AuthenticationException("User stats unavailable (HTTP 404)"))
+                    FetcherResult.Error.Exception(AuthenticationException("User stats unavailable (HTTP 404)", isReported = true))
                 } else {
                     FetcherResult.Error.Exception(SyncException(response.toSyncError()))
                 }

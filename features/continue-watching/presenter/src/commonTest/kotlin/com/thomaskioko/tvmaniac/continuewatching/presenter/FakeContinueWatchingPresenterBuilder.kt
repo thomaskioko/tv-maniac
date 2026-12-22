@@ -144,7 +144,7 @@ class FakeContinueWatchingPresenterBuilder {
         nitroFlag = nitroFlag,
         syncObserver = syncObserver,
         accountManager = fakeAccountManager,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         mapper = ContinueWatchingMapper(localizer),
         logger = fakeLogger,
     )

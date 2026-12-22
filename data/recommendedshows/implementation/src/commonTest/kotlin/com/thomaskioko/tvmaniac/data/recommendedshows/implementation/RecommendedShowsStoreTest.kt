@@ -302,7 +302,6 @@ private fun buildTmdbDetails(id: Int, name: String): TmdbShowDetailsResponse = T
     lastAirDate = null,
     lastEpisodeToAir = null,
     name = name,
-    nextEpisodeToAir = null,
     networks = arrayListOf(NetworksResponse(id = 1, name = "Netflix")),
     numberOfEpisodes = 10,
     numberOfSeasons = 1,

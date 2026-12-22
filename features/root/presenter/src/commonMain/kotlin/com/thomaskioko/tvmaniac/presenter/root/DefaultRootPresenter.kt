@@ -8,6 +8,7 @@ import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.root.nav.NotificationRationale
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -21,7 +22,11 @@ import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLinkParser
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -39,7 +44,6 @@ import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
-import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.NavDestination
 import com.thomaskioko.tvmaniac.navigation.NavRoute
@@ -70,6 +74,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
@@ -98,13 +103,13 @@ public class DefaultRootPresenter internal constructor(
     private val datastoreRepository: DatastoreRepository,
     private val syncObserver: SyncObserver,
     private val localizer: Localizer,
+    private val errorToStringMapper: ErrorToStringMapper,
     private val internetConnectionChecker: InternetConnectionChecker,
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
 
     private val profileLoadingState = ObservableLoadingCounter()
-    private val uiMessageManager = UiMessageManager()
     private val syncErrorMessages = UiMessageManager()
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
@@ -119,7 +124,7 @@ public class DefaultRootPresenter internal constructor(
         }
 
         coroutineScope.launch {
-            accountManager.authError
+            SyncProviderSource.entries.map { accountManager.authError(it) }.merge()
                 .filterIsInstance<AuthError.TokenExpired>()
                 .collectLatest {
                     when (accountManager.refreshActiveTokens()) {
@@ -183,17 +188,23 @@ public class DefaultRootPresenter internal constructor(
                             ),
                         )
                     }
-                    else -> syncErrorMessages.emitMessageIfAbsent(
-                        UiMessage(message = localizer.getString(StringResourceKey.SyncFailedWillRetry)),
-                    )
+                    is SyncStateError.MarkWatchedFailed -> showSyncError(error.cause, ErrorAction.MarkWatched)
+                    is SyncStateError.BatchMarkFailed -> showSyncError(error.cause, ErrorAction.MarkWatched)
+                    is SyncStateError.MarkUnwatchedFailed -> showSyncError(error.cause, ErrorAction.MarkUnwatched)
+                    is SyncStateError.BackgroundSyncFailed -> showSyncError(error.cause, ErrorAction.Sync)
                 }
             }
         }
     }
 
+    private fun showSyncError(cause: Throwable, action: ErrorAction) {
+        if (cause.toSyncError() is SyncError.Retryable) return
+        syncErrorMessages.emitMessageIfAbsent(UiMessage(message = errorToStringMapper.mapError(cause, action)))
+    }
+
     private suspend fun refreshUserProfile() {
         updateUserProfileData(UpdateUserProfileData.Params(forceRefresh = false))
-            .collectStatus(profileLoadingState, logger, uiMessageManager)
+            .collectStatus(profileLoadingState, logger)
     }
 
     override val homeTabs: HomeTabs = homeTabsFactory.create(this)

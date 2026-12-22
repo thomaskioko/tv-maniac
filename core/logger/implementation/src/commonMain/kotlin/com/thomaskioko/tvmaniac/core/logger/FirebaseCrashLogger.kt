@@ -14,7 +14,12 @@ public class FirebaseCrashLogger(
     private val reportedFailures = atomic<Set<String>>(emptySet())
 
     override fun error(message: String, throwable: Throwable) {
-        crashReporter.recordException(throwable)
+        if (throwable.isAlreadyReported()) {
+            crashReporter.log("$message: ${throwable.describe()}")
+        } else {
+            crashReporter.log(message)
+            crashReporter.recordException(throwable)
+        }
     }
 
     override fun error(tag: String, message: String) {
@@ -22,9 +27,13 @@ public class FirebaseCrashLogger(
     }
 
     override fun error(tag: String, message: String, throwable: Throwable, keys: Map<String, String>) {
+        if (throwable.isAlreadyReported()) {
+            warning(tag, message, throwable, keys)
+            return
+        }
         val reportKeys = keys + (CrashReportKeys.TAG to tag)
         if (markReported(dedupeKey(throwable, reportKeys))) {
-            crashReporter.log("[$tag] $message")
+            crashReporter.log("[$tag] $message${keys.describe()}")
             crashReporter.recordException(throwable, reportKeys)
         } else {
             crashReporter.log(breadcrumb(tag, message, throwable, reportKeys + (CrashReportKeys.REPEAT to "true")))
@@ -61,10 +70,21 @@ public class FirebaseCrashLogger(
             keys[CrashReportKeys.TAG].orEmpty(),
             keys[CrashReportKeys.ENDPOINT].orEmpty(),
             keys[CrashReportKeys.STATUS].orEmpty(),
+            keys[CrashReportKeys.SYNC].orEmpty(),
         ).joinToString(separator = "|")
 
     private fun breadcrumb(tag: String, message: String, throwable: Throwable, keys: Map<String, String>): String {
         val repeatSuffix = keys[CrashReportKeys.REPEAT]?.let { ": ${CrashReportKeys.REPEAT}=$it" }.orEmpty()
-        return "[$tag] $message: ${throwable::class.simpleName}: ${throwable.message}$repeatSuffix"
+        return "[$tag] $message: ${throwable.describe()}$repeatSuffix"
     }
+
+    private fun Throwable.describe(): String = "${this::class.simpleName}: $message"
+
+    private fun Map<String, String>.describe(): String {
+        val filled = filterValues { it.isNotEmpty() }
+        return if (filled.isEmpty()) "" else filled.entries.joinToString(prefix = " (", postfix = ")") { "${it.key}=${it.value}" }
+    }
+
+    private fun Throwable.isAlreadyReported(): Boolean =
+        withCauses().any { it is ReportedFailure && it.isReported }
 }

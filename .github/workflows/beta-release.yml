@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  XCODE_VERSION: 26.5
+  XCODE_VERSION: 27.2
 
 jobs:
   build-android:
@@ -33,8 +33,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup Android Release
         uses: ./.github/actions/setup-android-release
@@ -158,7 +156,7 @@ jobs:
 
   build-ios:
     if: ${{ !inputs.skip_ios }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -168,8 +166,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup iOS Release
         uses: ./.github/actions/setup-ios-release
@@ -197,7 +193,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane ios build_ipa
+        run: bundle exec fastlane ios build_ipa build_type:beta
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
@@ -218,7 +214,7 @@ jobs:
 
   deploy-testflight:
     needs: build-ios
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - name: Checkout

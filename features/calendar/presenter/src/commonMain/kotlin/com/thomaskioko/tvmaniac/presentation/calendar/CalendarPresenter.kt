@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -168,6 +169,7 @@ public class CalendarPresenter internal constructor(
                 uiMessageManager = uiMessageManager,
                 sourceId = "Calendar",
                 errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.LoadCalendar,
             )
         }
     }

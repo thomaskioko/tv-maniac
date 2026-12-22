@@ -7,7 +7,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.discover.presenter.DiscoverViewState
 import com.thomaskioko.tvmaniac.discover.ui.DiscoverLazyColumn
 import com.thomaskioko.tvmaniac.discover.ui.DiscoverScaffold
@@ -74,8 +73,7 @@ class DiscoverScreenshotTest {
             TvManiacBackground {
                 DiscoverScaffold(
                     hostState = DiscoverViewState(
-                        showError = true,
-                        message = UiMessage(message = "Opps! Something went wrong"),
+                        loadError = "Couldn't load shows. Can't reach TMDB. Check your connection and try again.",
                     ),
                     snackBarHostState = remember { SnackbarHostState() },
                     dismissSnackbarState = rememberDismissState { true },

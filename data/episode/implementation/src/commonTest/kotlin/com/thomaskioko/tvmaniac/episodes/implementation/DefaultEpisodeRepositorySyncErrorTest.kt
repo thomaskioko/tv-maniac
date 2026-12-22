@@ -93,6 +93,21 @@ internal class DefaultEpisodeRepositorySyncErrorTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should publish MarkUnwatchedFailed when syncPendingEpisodes throws on mark season unwatched`() = runTest {
+        val syncObserver = FakeSyncObserver()
+        val repository = buildRepository(syncObserver)
+        syncRepository.setPendingEpisodesError(RuntimeException("network down"))
+
+        syncObserver.errors.test {
+            repository.markSeasonUnwatched(showId = SHOW_ID, seasonNumber = 1L)
+
+            val event = awaitItem()
+            event.shouldBeInstanceOf<SyncError.MarkUnwatchedFailed>()
+            event.showId shouldBe SHOW_ID
+        }
+    }
+
+    @Test
     fun `should publish BatchMarkFailed when syncPendingEpisodes throws on mark season watched`() = runTest {
         val syncObserver = FakeSyncObserver()
         val repository = buildRepository(syncObserver)

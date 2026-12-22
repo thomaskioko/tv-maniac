@@ -1,0 +1,138 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("bazel-build-data.py")
+
+
+DISK_CACHE_RUNNER = {"name": "disk cache hit", "execKind": "Remote"}
+INTERNAL_RUNNER = {"name": "internal"}
+SANDBOX_RUNNER = {"name": "darwin-sandbox", "execKind": "Local"}
+LOCAL_RUNNER = {"name": "local", "execKind": "Local"}
+WORKER_RUNNER = {"name": "worker", "execKind": "Worker"}
+
+
+def metrics_event(critical_path, executed, disk_hits, other_runners=(), timing=None):
+    runners = [{"name": "total", "count": executed}, {**DISK_CACHE_RUNNER, "count": disk_hits}]
+    runners += [{**runner, "count": count} for runner, count in other_runners]
+    timing_metrics = {"wallTimeInMs": "90000", "analysisPhaseTimeInMs": "40084"} if timing is None else timing
+    return {
+        "id": {"buildMetrics": {}},
+        "buildMetrics": {
+            "actionSummary": {"actionsCreated": "4000", "actionsExecuted": str(executed), "runnerCount": runners},
+            "timingMetrics": {**timing_metrics, "criticalPathTime": critical_path},
+        },
+    }
+
+
+def values(result):
+    return dict(line.split(",") for line in result.stdout.splitlines())
+
+
+def run(folder, *args):
+    return subprocess.run([sys.executable, str(SCRIPT), str(folder), *args], capture_output=True, text=True)
+
+
+class BazelBuildDataTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def write(self, name, *events):
+        (self.folder / name).write_text("\n".join(json.dumps(event) for event in events) + "\n")
+
+    def test_should_print_the_values_of_each_step_given_one_file_for_each_step(self):
+        self.write("app.json", {"id": {"started": {}}, "started": {"command": "build"}}, metrics_event("12.345s", 959, 900))
+        self.write("frameworks.json", metrics_event("3s", 10, 0))
+
+        result = run(self.folder, "--restored-key", "bazel-disk-ios-abc")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "app/critical-path,12.3",
+                "app/actions,959",
+                "app/disk-cache-hits,900",
+                "app/ran-actions,0",
+                "app/wall-time,90.0",
+                "app/analysis-time,40.1",
+                "frameworks/critical-path,3.0",
+                "frameworks/actions,10",
+                "frameworks/disk-cache-hits,0",
+                "frameworks/ran-actions,0",
+                "frameworks/wall-time,90.0",
+                "frameworks/analysis-time,40.1",
+                "disk-cache/restored,1",
+            ],
+        )
+
+    def test_should_print_no_restore_given_an_empty_restored_key(self):
+        self.write("app.json", metrics_event("1s", 1, 1))
+
+        result = run(self.folder, "--restored-key", "")
+
+        self.assertIn("disk-cache/restored,0", result.stdout.splitlines())
+
+    def test_should_count_the_local_and_worker_actions_given_runners_of_each_kind(self):
+        runners = [(INTERNAL_RUNNER, 255), (SANDBOX_RUNNER, 44), (LOCAL_RUNNER, 1), (WORKER_RUNNER, 137)]
+        self.write("app.json", metrics_event("290s", 882, 445, runners))
+
+        result = run(self.folder)
+
+        self.assertEqual(values(result)["app/ran-actions"], "182")
+
+    def test_should_count_no_ran_actions_given_only_cache_and_internal_runners(self):
+        self.write("app.json", metrics_event("5s", 881, 626, [(INTERNAL_RUNNER, 255)]))
+
+        result = run(self.folder)
+
+        self.assertEqual(values(result)["app/ran-actions"], "0")
+
+    def test_should_print_the_wall_and_analysis_time_in_seconds_given_milliseconds(self):
+        self.write("packages.json", metrics_event("55s", 441, 207, timing={"wallTimeInMs": "154661", "analysisPhaseTimeInMs": "97239"}))
+
+        result = run(self.folder)
+
+        self.assertEqual(values(result)["packages/wall-time"], "154.7")
+        self.assertEqual(values(result)["packages/analysis-time"], "97.2")
+
+    def test_should_print_zero_times_given_no_wall_or_analysis_time(self):
+        self.write("app.json", metrics_event("1s", 1, 1, timing={}))
+
+        result = run(self.folder)
+
+        self.assertEqual(values(result)["app/wall-time"], "0")
+        self.assertEqual(values(result)["app/analysis-time"], "0")
+
+    def test_should_print_zero_times_given_no_timing_metrics(self):
+        event = metrics_event("1s", 1, 1)
+        del event["buildMetrics"]["timingMetrics"]
+        self.write("app.json", event)
+
+        result = run(self.folder)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(values(result)["app/critical-path"], "0")
+        self.assertEqual(values(result)["app/wall-time"], "0")
+        self.assertEqual(values(result)["app/analysis-time"], "0")
+
+    def test_should_fail_given_a_file_without_build_metrics(self):
+        self.write("app.json", {"id": {"started": {}}, "started": {"command": "build"}})
+
+        result = run(self.folder)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("has no buildMetrics event", result.stderr)
+
+    def test_should_fail_given_no_build_event_files(self):
+        result = run(self.folder)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("No build event files", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

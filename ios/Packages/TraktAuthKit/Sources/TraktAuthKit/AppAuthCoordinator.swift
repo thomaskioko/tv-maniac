@@ -37,7 +37,7 @@ final class AppAuthCoordinator {
                 presenting: presentingViewController
             ) { authState, error in
                 if let error {
-                    if (error as NSError).code == OIDErrorCode.userCanceledAuthorizationFlow.rawValue {
+                    if Self.isCancelled(error as NSError) {
                         continuation.resume(throwing: OAuthError.userCancelled)
                     } else {
                         continuation.resume(throwing: OAuthError.authorizationFailed(error))
@@ -60,5 +60,16 @@ final class AppAuthCoordinator {
             tokenType: authState.lastTokenResponse?.tokenType ?? "Bearer",
             expiresAt: authState.lastTokenResponse?.accessTokenExpirationDate
         )
+    }
+
+    private nonisolated static func isCancelled(_ error: NSError) -> Bool {
+        switch error.domain {
+        case OIDGeneralErrorDomain:
+            error.code == OIDErrorCode.userCanceledAuthorizationFlow.rawValue
+        case OIDOAuthAuthorizationErrorDomain:
+            error.code == OIDErrorCodeOAuthAuthorization.accessDenied.rawValue
+        default:
+            false
+        }
     }
 }

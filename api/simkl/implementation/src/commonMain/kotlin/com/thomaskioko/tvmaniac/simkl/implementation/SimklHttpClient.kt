@@ -6,7 +6,9 @@ import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.ApiErrorReportingPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.InternetConnectionPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.IsAuthenticated
+import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.Service
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.reportApiFailure
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import io.ktor.client.HttpClient
@@ -48,7 +50,7 @@ internal fun simklHttpClient(
         install(ContentNegotiation) { json(json = json) }
 
         install(ApiErrorReportingPlugin) {
-            provider = "simkl"
+            service = ApiService.Simkl
             onFailure = { failure, throwable -> kermitLogger.reportApiFailure("SimklApi", failure, throwable) }
         }
 
@@ -171,5 +173,6 @@ internal fun simklHttpClient(
         }
     }
     client.attributes.put(IsAuthenticated) { authStateHolder.isLoggedIn(SyncProviderSource.SIMKL) }
+    client.attributes.put(Service, ApiService.Simkl)
     return client
 }

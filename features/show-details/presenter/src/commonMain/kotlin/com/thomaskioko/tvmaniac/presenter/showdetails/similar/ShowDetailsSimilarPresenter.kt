@@ -6,8 +6,10 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSimilarShowsInteractor
@@ -83,10 +85,8 @@ public class ShowDetailsSimilarPresenter internal constructor(
         fetchSimilarShows(forceRefresh = true)
     }
 
-    public fun clearMessage(id: Long) {
-        coroutineScope.launch {
-            uiMessageManager.clearMessage(id)
-        }
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        uiMessageManager.clearMessagesLike(id, shown)
     }
 
     private fun observeAuthState() {
@@ -102,7 +102,14 @@ public class ShowDetailsSimilarPresenter internal constructor(
     private fun fetchSimilarShows(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             similarShowsInteractor(SimilarShowsInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Similar Shows", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Similar Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
         }
     }
 

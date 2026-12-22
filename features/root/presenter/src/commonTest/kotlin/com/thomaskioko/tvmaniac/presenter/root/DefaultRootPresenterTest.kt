@@ -9,10 +9,16 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiNetworkException
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
@@ -91,6 +97,24 @@ abstract class DefaultRootPresenterTest {
     fun `initial active item should be the Discover tab body`() = runTest(testDispatcher) {
         presenter.activeTabStack.test { awaitItem().active.instance.shouldBeInstanceOf<RootChild>() }
     }
+
+    @Test
+    fun `should refresh the sign-in again given a second provider expires while the first still has its error`() =
+        runTest(testDispatcher) {
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+            fakeTraktAuthRepository.setRefreshOutcome(TokenRefreshResult.Failed("expired"))
+            runCurrent()
+
+            authStateHolder.setAuthError(SyncProviderSource.SIMKL, AuthError.TokenExpired)
+            runCurrent()
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
+
+            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
+            fakeTraktAuthRepository.setAuthError(AuthError.TokenExpired)
+            runCurrent()
+
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 2
+        }
 
     @Test
     fun `should return Home as active instance`() = runTest(testDispatcher) {
@@ -453,12 +477,83 @@ abstract class DefaultRootPresenterTest {
             syncObserver.log(SyncError.MarkWatchedFailed(showId = 1L, cause = RuntimeException("boom")))
 
             val emitted = awaitItem()
-            emitted.message shouldBe StringResourceKey.SyncFailedWillRetry.getString()
+            emitted.message shouldBe "${StringResourceKey.ErrorActionMarkWatched.getString()} ${StringResourceKey.ErrorTryAgain.getString()}"
             emitted.type shouldBe ToastType.Error
             emitted.persistent shouldBe false
             (emitted.id != null) shouldBe true
         }
     }
+
+    @Test
+    fun `should show no toast given the background sync failed with a cause the app retries`() = runTest(testDispatcher) {
+        presenter.toastState.test {
+            awaitItem() shouldBe ToastState()
+
+            syncObserver.log(
+                SyncError.BackgroundSyncFailed(
+                    operationId = "library-sync",
+                    cause = ApiNetworkException(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout, message = "Network failure: Timeout"),
+                ),
+            )
+            runCurrent()
+
+            expectNoEvents()
+            presenter.toastState.value shouldBe ToastState()
+        }
+    }
+
+    @Test
+    fun `should ask to sign in again given the background sync failed with an expired sign-in`() = runTest(testDispatcher) {
+        presenter.toastState.test {
+            awaitItem() shouldBe ToastState()
+
+            syncObserver.log(
+                SyncError.BackgroundSyncFailed(
+                    operationId = "library-sync",
+                    cause = ApiHttpException(code = 401, message = "HTTP 401", service = ApiService.Trakt),
+                ),
+            )
+
+            awaitItem().message shouldBe
+                "${StringResourceKey.ErrorActionSync.getString()} ${StringResourceKey.ErrorAuthFailedService.getString("Trakt")}"
+        }
+    }
+
+    @Test
+    fun `should name the mark unwatched action given a failed unwatch upload has a cause the app does not retry`() =
+        runTest(testDispatcher) {
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(
+                    SyncError.MarkUnwatchedFailed(
+                        showId = 1L,
+                        cause = ApiHttpException(code = 401, message = "HTTP 401", service = ApiService.Trakt),
+                    ),
+                )
+
+                awaitItem().message shouldBe
+                    "${StringResourceKey.ErrorActionMarkUnwatched.getString()} ${StringResourceKey.ErrorAuthFailedService.getString("Trakt")}"
+            }
+        }
+
+    @Test
+    fun `should name the mark watched action given a failed batch upload has a cause the app does not retry`() =
+        runTest(testDispatcher) {
+            presenter.toastState.test {
+                awaitItem() shouldBe ToastState()
+
+                syncObserver.log(
+                    SyncError.BatchMarkFailed(
+                        showId = 1L,
+                        cause = ApiHttpException(code = 401, message = "HTTP 401", service = ApiService.Trakt),
+                    ),
+                )
+
+                awaitItem().message shouldBe
+                    "${StringResourceKey.ErrorActionMarkWatched.getString()} ${StringResourceKey.ErrorAuthFailedService.getString("Trakt")}"
+            }
+        }
 
     @Test
     fun `should show the sync error once given two sync errors with the same text in a row`() = runTest(testDispatcher) {
@@ -467,7 +562,7 @@ abstract class DefaultRootPresenterTest {
 
             syncObserver.log(SyncError.MarkWatchedFailed(showId = 1L, cause = RuntimeException("boom")))
             val firstToast = awaitItem()
-            firstToast.message shouldBe StringResourceKey.SyncFailedWillRetry.getString()
+            firstToast.message shouldBe "${StringResourceKey.ErrorActionMarkWatched.getString()} ${StringResourceKey.ErrorTryAgain.getString()}"
 
             syncObserver.log(SyncError.MarkWatchedFailed(showId = 2L, cause = RuntimeException("boom")))
             runCurrent()
@@ -487,7 +582,7 @@ abstract class DefaultRootPresenterTest {
             refreshToken = "refresh-token",
             expiresAtSeconds = 4_102_444_800,
         )
-        val syncFailedMessage = StringResourceKey.SyncFailedWillRetry.getString()
+        val syncFailedMessage = "${StringResourceKey.ErrorActionMarkWatched.getString()} ${StringResourceKey.ErrorTryAgain.getString()}"
         val followRejectedMessage = PluralsResourceKey.SyncFollowRejected.getPlural(
             quantity = 1,
             args = arrayOf<Any>(SyncProviderSource.SIMKL.displayName, 1),
@@ -575,7 +670,7 @@ abstract class DefaultRootPresenterTest {
 
             val errorToast = awaitItem()
             errorToast.type shouldBe ToastType.Error
-            errorToast.message shouldBe StringResourceKey.SyncFailedWillRetry.getString()
+            errorToast.message shouldBe "${StringResourceKey.ErrorActionSync.getString()} ${StringResourceKey.ErrorTryAgain.getString()}"
             errorToast.persistent shouldBe false
         }
     }

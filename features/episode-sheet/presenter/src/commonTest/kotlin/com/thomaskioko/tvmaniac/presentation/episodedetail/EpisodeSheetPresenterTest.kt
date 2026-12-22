@@ -481,7 +481,7 @@ internal class EpisodeSheetPresenterTest {
                 libraryRepository = FakeLibraryRepository(),
                 appScopeLauncher = appScopeLauncher,
             ),
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = localizer,
             logger = logger,
             appScopeLauncher = appScopeLauncher,

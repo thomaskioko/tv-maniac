@@ -97,13 +97,13 @@ import com.thomaskioko.tvmaniac.i18n.dialog_title_mark_previous
 import com.thomaskioko.tvmaniac.i18n.dialog_title_mark_previous_seasons
 import com.thomaskioko.tvmaniac.i18n.dialog_title_unwatched
 import com.thomaskioko.tvmaniac.i18n.dialog_title_watched
+import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_action_rate
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.season_images_count
 import com.thomaskioko.tvmaniac.i18n.title_casts
 import com.thomaskioko.tvmaniac.i18n.title_season_overview
-import com.thomaskioko.tvmaniac.i18n.unexpected_error_retry
 import com.thomaskioko.tvmaniac.seasondetails.presenter.ConfirmDialogAction
 import com.thomaskioko.tvmaniac.seasondetails.presenter.DismissDialog
 import com.thomaskioko.tvmaniac.seasondetails.presenter.EpisodeClicked
@@ -166,11 +166,9 @@ internal fun SeasonDetailsScreen(
         content = { contentPadding ->
             Box(Modifier.fillMaxSize()) {
                 if (state.showError) {
-                    EmptyStateView(
-                        imageVector = Icons.Outlined.ErrorOutline,
-                        title = state.message?.message ?: MR.strings.unexpected_error_retry.resolve(LocalContext.current),
-                        buttonText = MR.strings.generic_retry.resolve(LocalContext.current),
-                        onClick = { onAction(ReloadSeasonDetails) },
+                    LoadErrorView(
+                        message = state.loadError,
+                        onAction = onAction,
                     )
                 } else {
                     LazyColumnContent(
@@ -235,7 +233,8 @@ internal fun SeasonDetailsScreen(
                 }
 
                 TvManiacSnackBarHost(
-                    message = if (!state.showError) state.message?.message else null,
+                    message = state.message?.message,
+                    messageId = state.message?.id,
                     style = SnackBarStyle.Error,
                     onDismiss = { state.message?.let { onAction(SeasonDetailsMessageShown(it.id)) } },
                 )
@@ -479,21 +478,44 @@ private fun BodyContent(
 
         Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
-        CollapsableContent(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = TvManiacSpacing.medium),
-            episodesCount = seasonDetailsModel.episodeCount,
-            watchProgress = seasonDetailsModel.watchProgress,
-            isSeasonWatched = seasonDetailsModel.isSeasonWatched,
-            episodeDetailsModelList = seasonDetailsModel.episodeDetailsList,
-            collapsed = seasonDetailsModel.expandEpisodeItems,
-            onAction = onAction,
-            onEpisodeLongPress = onEpisodeLongPress,
-        )
+        if (seasonDetailsModel.showEpisodesError) {
+            LoadErrorView(
+                message = seasonDetailsModel.loadError,
+                onAction = onAction,
+                modifier = Modifier.padding(vertical = TvManiacSpacing.large),
+            )
+        } else {
+            CollapsableContent(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium),
+                episodesCount = seasonDetailsModel.episodeCount,
+                watchProgress = seasonDetailsModel.watchProgress,
+                isSeasonWatched = seasonDetailsModel.isSeasonWatched,
+                episodeDetailsModelList = seasonDetailsModel.episodeDetailsList,
+                collapsed = seasonDetailsModel.expandEpisodeItems,
+                onAction = onAction,
+                onEpisodeLongPress = onEpisodeLongPress,
+            )
+        }
 
         CastContent(seasonDetailsModel.seasonCast)
     }
+}
+
+@Composable
+private fun LoadErrorView(
+    message: String?,
+    onAction: (SeasonDetailsAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EmptyStateView(
+        modifier = modifier,
+        imageVector = Icons.Outlined.ErrorOutline,
+        title = message ?: MR.strings.error_generic.resolve(LocalContext.current),
+        buttonText = MR.strings.generic_retry.resolve(LocalContext.current),
+        onClick = { onAction(ReloadSeasonDetails) },
+    )
 }
 
 @Composable

@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -215,6 +216,7 @@ public class ProfilePresenter internal constructor(
             is LoginClicked -> {
                 _isAuthenticating.value = true
                 coroutineScope.launch {
+                    accountManager.setAuthError(null)
                     authManagers[action.provider.toSyncProviderSource()]?.launchWebView()
                 }
             }
@@ -237,7 +239,13 @@ public class ProfilePresenter internal constructor(
     private fun fetchUserData(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             updateUserProfileData(UpdateUserProfileData.Params(forceRefresh = forceRefresh))
-                .collectStatus(profileLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = profileLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadProfile,
+                )
         }
     }
 
@@ -318,7 +326,7 @@ public class ProfilePresenter internal constructor(
         if (mapped.isEmpty()) SectionState.Empty else SectionState.Content(mapped)
     }.catch { error ->
         logger.error(LOG_TAG, "Profile section failed", error, mapOf(CrashReportKeys.SOURCE to PROFILE_SOURCE_ID))
-        emit(SectionState.Error(UiMessage(errorToStringMapper.mapError(error))))
+        emit(SectionState.Error(UiMessage(errorToStringMapper.mapError(error, ErrorAction.LoadProfile))))
     }
 
     private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<ProfileAuthProvider> =
@@ -426,14 +434,13 @@ private fun UserProfile.toPresentation(statsExpected: Boolean): ProfileInfo =
         awaitingStats = statsExpected && !statsLoaded,
     )
 
-private fun AuthError.toUiMessage(localizer: Localizer): UiMessage = when (this) {
-    is AuthError.OAuthFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed, message))
-    AuthError.OAuthCancelled -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginCancelled))
-    AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginExchange))
-    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorSessionExpired))
+private fun AuthError.toUiMessage(localizer: Localizer): UiMessage? = when (this) {
+    AuthError.OAuthFailed, AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed))
+    AuthError.OAuthCancelled -> null
+    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorAuthFailed))
     AuthError.NetworkError -> UiMessage(localizer.getString(StringResourceKey.ErrorNetwork))
     AuthError.NoBrowserAvailable -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginNoBrowser))
-    AuthError.Unknown -> UiMessage(localizer.getString(StringResourceKey.ErrorUnknown))
+    AuthError.Unknown -> UiMessage(localizer.getString(StringResourceKey.ErrorGeneric))
 }
 
 private const val LOG_TAG = "ProfilePresenter"

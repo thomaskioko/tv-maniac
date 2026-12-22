@@ -5,12 +5,14 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.AuthenticationException
 import com.thomaskioko.tvmaniac.data.user.api.UserRemoteDataSource
 import com.thomaskioko.tvmaniac.data.user.api.model.RemoteUserProfile
 import com.thomaskioko.tvmaniac.data.user.api.model.RemoteUserStats
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -21,6 +23,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.mobilenativefoundation.store.store5.StoreReadRequest
+import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -131,6 +134,21 @@ internal class UserStatsStoreTest : BaseDatabaseTest() {
             awaitItem().shouldBeNull()
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should count as reported given provider returns 404`() = runTest(testDispatcher) {
+        val store = buildStore { traktSource }
+        traktSource.statsResponse = ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = null)
+
+        shouldThrow<AuthenticationException> { store.fresh("test-user") }.isReported shouldBe true
+    }
+
+    @Test
+    fun `should not count as reported given no active provider`() = runTest(testDispatcher) {
+        val store = buildStore { null }
+
+        shouldThrow<AuthenticationException> { store.fresh("test-user") }.isReported shouldBe false
     }
 
     @Test

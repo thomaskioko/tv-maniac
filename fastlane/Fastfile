@@ -1,7 +1,7 @@
 default_platform(:ios)
 
-TEST_DEVICE = "iPhone 17 Pro"
-TEST_OS = "26.5"
+TEST_DEVICE = "iPhone 18 Pro"
+TEST_OS = "27.2"
 TEST_DESTINATION = "platform=iOS Simulator,OS=#{TEST_OS},name=#{TEST_DEVICE}"
 PACKAGE_NAME = "com.thomaskioko.tvmaniac"
 WIDGET_PACKAGE_NAME = "#{PACKAGE_NAME}.widget"
@@ -64,6 +64,8 @@ platform :ios do
       skip_detect_devices: true,
       test_without_building: true,
       result_bundle: true,
+      parallel_testing: true,
+      concurrent_workers: 2,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       xcargs: "-retry-tests-on-failure -skipPackagePluginValidation",
       number_of_retries: 2,
@@ -202,7 +204,7 @@ platform :ios do
 
   desc "Build signed release IPA"
   lane :build_ipa do |options|
-    build_signed_app
+    build_signed_app(build_type: options[:build_type])
   end
 
   desc "Upload built IPA to TestFlight"
@@ -277,11 +279,11 @@ platform :ios do
 
   desc "Build beta and upload to TestFlight"
   lane :build_beta do |options|
-    build_signed_app
+    build_signed_app(build_type: 'beta')
     upload_testflight
   end
 
-  private_lane :build_signed_app do
+  private_lane :build_signed_app do |options|
     api_key = get_api_key
     if api_key.nil?
       UI.user_error!("App Store Connect API key is not configured — set APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, and APP_STORE_CONNECT_API_KEY")
@@ -326,6 +328,7 @@ platform :ios do
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       use_system_scm: true,
+      xcargs: "BUILD_TYPE=#{options[:build_type] || 'release'}",
     )
 
     upload_symbols_to_crashlytics(

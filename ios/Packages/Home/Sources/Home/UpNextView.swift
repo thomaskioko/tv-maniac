@@ -17,15 +17,8 @@ public struct UpNextView: View {
 
     public var body: some View {
         UpNextPageContent(presenter: presenter, uiState: uiState)
-            .onChange(of: uiState.message) { _, newValue in
-                if let message = newValue {
-                    toast = Toast(
-                        type: .error,
-                        title: "Error",
-                        message: message.message
-                    )
-                    presenter.dispatch(action: UpNextMessageShown(id: message.id))
-                }
+            .showToast($toast, for: uiState.message) { id in
+                presenter.dispatch(action: UpNextMessageShown(id: id))
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)

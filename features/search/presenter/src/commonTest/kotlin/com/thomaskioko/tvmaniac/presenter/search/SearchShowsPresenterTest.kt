@@ -876,7 +876,7 @@ internal class SearchShowsPresenterTest {
                 main = testDispatcher,
             ),
         ),
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = logger,
         mapper = Mapper(
             formatterUtil = FakeFormatterUtil(),

@@ -507,7 +507,7 @@ internal class CalendarPresenterTest {
             subscriptionManager = subscriptionManager,
             calendarWeekCalculator = calendarWeekCalculator,
             calendarStateMapper = calendarStateMapper,
-            errorToStringMapper = { it.message ?: "Test error" },
+            errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
             logger = logger,
         )
     }

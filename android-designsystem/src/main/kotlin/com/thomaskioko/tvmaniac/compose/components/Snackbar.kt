@@ -91,6 +91,7 @@ public enum class SnackBarStyle(
 public fun TvManiacSnackBarHost(
     message: String?,
     modifier: Modifier = Modifier,
+    messageId: Long? = null,
     style: SnackBarStyle = SnackBarStyle.Error,
     durationMillis: Long = 10000L,
     persistent: Boolean = false,
@@ -110,7 +111,7 @@ public fun TvManiacSnackBarHost(
         currentOnDismiss()
     }
 
-    LaunchedEffect(message, persistent) {
+    LaunchedEffect(message, messageId, persistent) {
         if (message != null) {
             displayedMessage = message
             displayedStyle = style
@@ -146,7 +147,7 @@ public fun TvManiacSnackBarHost(
             val density = LocalDensity.current
             var offsetY by remember { mutableStateOf(0f) }
 
-            LaunchedEffect(message) {
+            LaunchedEffect(message, messageId) {
                 if (message != null) {
                     offsetY = 0f
                 }

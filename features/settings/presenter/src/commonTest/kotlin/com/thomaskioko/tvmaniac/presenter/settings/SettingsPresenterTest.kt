@@ -162,7 +162,7 @@ class SettingsPresenterTest {
             userRepository = userRepository,
             accountManager = accountManager,
             observePremiumAccessInteractor = ObservePremiumAccessInteractor(subscriptionManager),
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = localizer,
             labelsMapper = SettingsLabelsMapper(localizer),
             logger = fakeLogger,
@@ -1483,6 +1483,20 @@ class SettingsPresenterTest {
             val state = expectMostRecentItem()
             state.message.shouldNotBeNull()
             state.backup.summary.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should say the restore failed given the file opened but its data was not restored`() = runTest {
+        backupRepository.setRestoreResult(RestoreResult.Failed(RestoreFailure.ImportFailed))
+        testScheduler.advanceUntilIdle()
+
+        presenter.dispatch(BackupSourceSelected(LOCATION))
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.test {
+            expectMostRecentItem().message.shouldNotBeNull().message shouldBe
+                FakeLocalizer().getString(StringResourceKey.ErrorBackupRestoreFailed)
         }
     }
 

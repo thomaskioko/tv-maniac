@@ -1059,17 +1059,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.generic_error_message` appears to be unused"
-        errorLine1=" &lt;string name=&quot;generic_error_message&quot;>Oops! Something went wrong!&lt;/string>"
-        errorLine2="         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../i18n/generator/build/generated/moko-resources/androidMain/res/values/multiplatform_strings.xml"
-            line="91"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.generic_empty_content` appears to be unused"
         errorLine1=" &lt;string name=&quot;generic_empty_content&quot;>Looks like your stash is empty&lt;/string>"
         errorLine2="         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -1593,17 +1582,6 @@
         <location
             file="../i18n/generator/build/generated/moko-resources/androidMain/res/values/multiplatform_strings.xml"
             line="140"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.unexpected_error_retry` appears to be unused"
-        errorLine1=" &lt;string name=&quot;unexpected_error_retry&quot;>An unexpected Error has occurred.&lt;/string>"
-        errorLine2="         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../i18n/generator/build/generated/moko-resources/androidMain/res/values/multiplatform_strings.xml"
-            line="141"
             column="10"/>
     </issue>
 

@@ -5,7 +5,9 @@ import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.ApiErrorReportingPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.InternetConnectionPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.IsAuthenticated
+import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.Service
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.reportApiFailure
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.HttpExceptions
 import com.thomaskioko.tvmaniac.oauth.api.OAuthRepository
 import io.ktor.client.HttpClient
@@ -52,7 +54,7 @@ internal fun traktHttpClient(
         install(ContentNegotiation) { json(json = json) }
 
         install(ApiErrorReportingPlugin) {
-            provider = "trakt"
+            service = ApiService.Trakt
             onFailure = { failure, throwable -> kermitLogger.reportApiFailure("TraktApi", failure, throwable) }
         }
 
@@ -185,5 +187,6 @@ internal fun traktHttpClient(
         }
     }
     client.attributes.put(IsAuthenticated) { oAuthRepository.isLoggedIn() }
+    client.attributes.put(Service, ApiService.Trakt)
     return client
 }

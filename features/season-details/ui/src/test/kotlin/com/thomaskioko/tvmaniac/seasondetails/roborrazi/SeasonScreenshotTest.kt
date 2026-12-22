@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.seasondetails.ui.SeasonDetailsScreen
+import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsEpisodesError
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsLoaded
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsRated
 import org.junit.Rule
@@ -50,11 +51,35 @@ class SeasonScreenshotTest {
     }
 
     @Test
+    fun seasonDetailsScreenEpisodesErrorState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsEpisodesErrorState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsEpisodesError,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenFullScreenErrorState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsFullScreenErrorState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsEpisodesError.copy(seasonOverview = ""),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun seasonDetailsScreenErrorState() {
         composeTestRule.captureMultiDevice("SeasonDetailsErrorState") {
             TvManiacBackground {
                 SeasonDetailsScreen(
-                    state = seasonDetailsLoaded.copy(message = UiMessage("Opps! Something went wrong")),
+                    state = seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
                     onAction = {},
                 )
             }
