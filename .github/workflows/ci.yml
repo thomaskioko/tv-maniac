@@ -702,12 +702,15 @@ jobs:
                 run: bazel test --config=ci //bazel/tools/...
 
             -   name: 🧪 Test the Kotlin upgrade script
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
             -   name: 🐘 Setup Gradle
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🧪 Test the Gradle model export
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: python3 bazel/tools/export_gradle_model_test.py
 
     bazel-build-files-check:
