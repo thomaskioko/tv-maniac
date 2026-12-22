@@ -51,7 +51,7 @@ public struct SeasonDetailsView: View {
             }
         )
         .onChange(of: uiState.message) { _, newValue in
-            if let message = newValue, !uiState.showError {
+            if let message = newValue {
                 toast = Toast(type: .error, title: String(.label_error), message: message.message)
                 presenter.dispatch(action: SeasonDetailsMessageShown(id: message.id))
             }
@@ -131,6 +131,7 @@ private extension SeasonDetailsModel {
             expandEpisodeItems: expandEpisodeItems,
             isSeasonWatched: isSeasonWatched,
             showError: showError,
+            showEpisodesError: showEpisodesError,
             seasonImages: seasonImages.map { $0.toSwift() },
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
@@ -142,7 +143,7 @@ private extension SeasonDetailsModel {
                 )
             },
             userRating: userRating as? Int,
-            errorTitle: message?.message ?? String(.error_generic),
+            errorTitle: loadError ?? String(.error_generic),
             errorRetryText: String(.button_error_retry),
             overviewTitle: String(.title_season_overview),
             episodesTitle: String(.title_episodes),

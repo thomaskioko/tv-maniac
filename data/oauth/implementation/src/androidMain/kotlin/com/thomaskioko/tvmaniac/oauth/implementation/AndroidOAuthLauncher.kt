@@ -16,6 +16,9 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationException.AuthorizationRequestErrors
+import net.openid.appauth.AuthorizationException.GeneralErrors
 import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
@@ -102,11 +105,7 @@ public class AndroidOAuthLauncher(
                     logger.warning(LOG_TAG, "OAuth error after process recreation; no pending provider to route it to.")
                     return
                 }
-                val authError = when (error.type) {
-                    TYPE_USER_CANCELED -> AuthError.OAuthCancelled
-                    else -> AuthError.OAuthFailed(error.error ?: "Unknown OAuth error")
-                }
-                authStateHolder.setAuthError(provider, authError)
+                authStateHolder.setAuthError(provider, error.toAuthError())
             }
         }
     }
@@ -150,10 +149,14 @@ public class AndroidOAuthLauncher(
 
     private companion object {
         private const val LOG_TAG = "OAuthLauncher"
-        private const val TYPE_USER_CANCELED = 2
 
         // Providers whose tokens never expire (e.g. Simkl) report no expiry; treat it as far-future so
         // the refresh path is never taken. Revocation is handled by the 401 -> logout path instead.
         private const val NEVER_EXPIRES_SECONDS = 4_102_444_800L
     }
+}
+
+internal fun AuthorizationException.toAuthError(): AuthError = when (this) {
+    GeneralErrors.USER_CANCELED_AUTH_FLOW, AuthorizationRequestErrors.ACCESS_DENIED -> AuthError.OAuthCancelled
+    else -> AuthError.OAuthFailed
 }

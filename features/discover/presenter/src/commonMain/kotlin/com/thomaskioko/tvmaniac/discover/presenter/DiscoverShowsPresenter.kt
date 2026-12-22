@@ -68,9 +68,9 @@ public class DiscoverShowsPresenter internal constructor(
         DiscoverViewState(
             isRefreshing = isRefreshing,
             isLoading = isRefreshing && isEmpty,
-            isEmpty = !isRefreshing && isEmpty,
-            showError = message != null && !isRefreshing && isEmpty,
-            message = message,
+            isEmpty = !isRefreshing && isEmpty && message == null,
+            loadError = message?.message.takeIf { !isRefreshing && isEmpty },
+            message = message.takeUnless { isEmpty },
         )
     }.stateIn(
         scope = coroutineScope,

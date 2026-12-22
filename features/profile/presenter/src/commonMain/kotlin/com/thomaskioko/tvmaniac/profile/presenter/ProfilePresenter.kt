@@ -216,6 +216,7 @@ public class ProfilePresenter internal constructor(
             is LoginClicked -> {
                 _isAuthenticating.value = true
                 coroutineScope.launch {
+                    accountManager.setAuthError(null)
                     authManagers[action.provider.toSyncProviderSource()]?.launchWebView()
                 }
             }
@@ -433,11 +434,10 @@ private fun UserProfile.toPresentation(statsExpected: Boolean): ProfileInfo =
         awaitingStats = statsExpected && !statsLoaded,
     )
 
-private fun AuthError.toUiMessage(localizer: Localizer): UiMessage = when (this) {
-    is AuthError.OAuthFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed, message))
-    AuthError.OAuthCancelled -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginCancelled))
-    AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginExchange))
-    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorSessionExpired))
+private fun AuthError.toUiMessage(localizer: Localizer): UiMessage? = when (this) {
+    AuthError.OAuthFailed, AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed))
+    AuthError.OAuthCancelled -> null
+    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorAuthFailed))
     AuthError.NetworkError -> UiMessage(localizer.getString(StringResourceKey.ErrorNetwork))
     AuthError.NoBrowserAvailable -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginNoBrowser))
     AuthError.Unknown -> UiMessage(localizer.getString(StringResourceKey.ErrorGeneric))

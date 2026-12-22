@@ -151,6 +151,7 @@ public class DiscoverCatalogPresenter internal constructor(
     }
 
     private fun fetchShows(forceRefresh: Boolean = false) {
+        uiMessageManager.clearMessages()
         coroutineScope.launch {
             genreShowsInteractor(forceRefresh)
                 .collectStatus(

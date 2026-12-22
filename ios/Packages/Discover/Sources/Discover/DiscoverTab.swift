@@ -20,10 +20,10 @@ public struct DiscoverTab: View {
                 isLoading: hostState.isLoading,
                 isEmpty: hostState.isEmpty,
                 showError: hostState.showError,
-                errorMessage: hostState.message?.message ?? String(.error_generic),
+                errorMessage: hostState.loadError,
                 isRefreshing: hostState.isRefreshing,
                 emptyContentText: String(.generic_empty_content),
-                missingApiKeyText: String(.missing_api_key),
+                emptyMessageText: String(.label_discover_empty_message),
                 retryText: String(.button_error_retry)
             ),
             presenter: presenter,
