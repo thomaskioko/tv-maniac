@@ -113,5 +113,28 @@
       "snapshot-tests/disk-cache-hits": 33,
       "disk-cache/restored": 1
     }
+  },
+  {
+    "date": "2026-12-22T12:43:09Z",
+    "commit": "0749156b0ffa0ed20454d68f0cb3f5ffa5db3f95",
+    "event": "push",
+    "values": {
+      "app/critical-path": 290.7,
+      "app/actions": 882,
+      "app/disk-cache-hits": 445,
+      "frameworks/critical-path": 263.0,
+      "frameworks/actions": 255,
+      "frameworks/disk-cache-hits": 98,
+      "klibs/critical-path": 52.4,
+      "klibs/actions": 223,
+      "klibs/disk-cache-hits": 87,
+      "packages/critical-path": 55.3,
+      "packages/actions": 441,
+      "packages/disk-cache-hits": 207,
+      "snapshot-tests/critical-path": 18.7,
+      "snapshot-tests/actions": 99,
+      "snapshot-tests/disk-cache-hits": 29,
+      "disk-cache/restored": 1
+    }
   }
 ]
