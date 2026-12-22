@@ -126,6 +126,7 @@ public fun CalendarScreen(
 
         TvManiacSnackBarHost(
             message = state.message?.message,
+            messageId = state.message?.id,
             style = SnackBarStyle.Error,
             onDismiss = { state.message?.let { onAction(MessageShown(it.id)) } },
         )

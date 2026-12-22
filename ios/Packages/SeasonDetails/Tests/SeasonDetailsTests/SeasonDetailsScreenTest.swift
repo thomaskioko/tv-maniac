@@ -128,6 +128,44 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Error")
     }
 
+    func test_SeasonDetailsScreen_EpisodesError() {
+        let view = SeasonDetailsScreen(
+            state: SeasonDetailsScreen.State(
+                seasonName: "Season 1",
+                imageUrl: nil,
+                seasonOverview: "Ned Stark, Lord of Winterfell, is asked by his old friend King Robert to serve as Hand of the King.",
+                episodeCount: 10,
+                watchProgress: 0,
+                expandEpisodeItems: false,
+                isSeasonWatched: false,
+                showError: false,
+                showEpisodesError: true,
+                seasonImages: [],
+                episodes: [],
+                casts: sampleCasts,
+                userRating: nil,
+                errorTitle: "Couldn't load the season. You're offline.",
+                errorRetryText: "Retry",
+                overviewTitle: "Season Overview",
+                episodesTitle: "Episodes",
+                tbdLabel: "TBD",
+                rateLabel: "Rate"
+            ),
+            seasonImagesCountFormat: { "\($0) Images" },
+            dayLabelFormat: { "\($0) days" },
+            toast: .constant(nil),
+            showGallery: .constant(false),
+            onBack: {},
+            onRetry: {},
+            onGalleryTap: {},
+            onEpisodeHeaderClicked: {},
+            onWatchedStateClicked: {},
+            onEpisodeWatchToggle: { _ in }
+        )
+        .appPreview()
+        view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_EpisodesError")
+    }
+
     func test_SeasonDetailsScreen_FullyWatched() {
         let watchedEpisodes = sampleEpisodes.map { ep in
             SwiftEpisode(

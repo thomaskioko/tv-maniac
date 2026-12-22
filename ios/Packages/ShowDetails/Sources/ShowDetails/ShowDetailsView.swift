@@ -42,11 +42,8 @@ public struct ShowDetailsView: View {
             )
         }
         .screenTag(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
-        .onChange(of: hostState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: ShowDetailsMessageShown(id: message.id))
-            }
+        .showToast($toast, for: hostState.message) { id in
+            presenter.dispatch(action: ShowDetailsMessageShown(id: id))
         }
     }
 }

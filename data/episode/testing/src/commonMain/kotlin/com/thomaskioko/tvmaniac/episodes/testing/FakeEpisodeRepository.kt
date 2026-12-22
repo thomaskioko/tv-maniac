@@ -107,6 +107,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
 
     private var syncUpcomingEpisodesBehavior: (suspend () -> Unit)? = null
     private var markEpisodeWatchedBehavior: (suspend () -> Unit)? = null
+    private var markSeasonWatchedError: Throwable? = null
 
     public fun setSyncUpcomingEpisodesBehavior(behavior: suspend () -> Unit) {
         syncUpcomingEpisodesBehavior = behavior
@@ -114,6 +115,10 @@ public class FakeEpisodeRepository : EpisodeRepository {
 
     public fun setMarkEpisodeWatchedBehavior(behavior: suspend () -> Unit) {
         markEpisodeWatchedBehavior = behavior
+    }
+
+    public fun setMarkSeasonWatchedError(error: Throwable?) {
+        markSeasonWatchedError = error
     }
 
     public fun setEpisodeById(episode: EpisodeById?) {
@@ -226,6 +231,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
         watchedAt: Long?,
         useReleaseDate: Boolean,
     ) {
+        markSeasonWatchedError?.let { throw it }
         lastMarkSeasonWatchedCall = MarkSeasonWatchedCall(
             showId = showId,
             seasonNumber = seasonNumber,

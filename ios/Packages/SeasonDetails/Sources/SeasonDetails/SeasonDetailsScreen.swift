@@ -13,6 +13,7 @@ public struct SeasonDetailsScreen: View {
         public let expandEpisodeItems: Bool
         public let isSeasonWatched: Bool
         public let showError: Bool
+        public let showEpisodesError: Bool
         public let seasonImages: [ShowPosterImage]
         public let episodes: [SwiftEpisode]
         public let casts: [SwiftCast]
@@ -34,6 +35,7 @@ public struct SeasonDetailsScreen: View {
             expandEpisodeItems: Bool,
             isSeasonWatched: Bool,
             showError: Bool,
+            showEpisodesError: Bool = false,
             seasonImages: [ShowPosterImage],
             episodes: [SwiftEpisode],
             casts: [SwiftCast],
@@ -54,6 +56,7 @@ public struct SeasonDetailsScreen: View {
             self.expandEpisodeItems = expandEpisodeItems
             self.isSeasonWatched = isSeasonWatched
             self.showError = showError
+            self.showEpisodesError = showEpisodesError
             self.seasonImages = seasonImages
             self.episodes = episodes
             self.casts = casts
@@ -123,12 +126,7 @@ public struct SeasonDetailsScreen: View {
     public var body: some View {
         ZStack {
             if state.showError {
-                EmptyStateView(
-                    systemName: "exclamationmark.triangle",
-                    title: state.errorTitle,
-                    buttonText: state.errorRetryText,
-                    action: onRetry
-                )
+                loadErrorView
             } else {
                 seasonDetailsContent
             }
@@ -171,6 +169,15 @@ public struct SeasonDetailsScreen: View {
         return 44 + safeAreaTop
     }
 
+    private var loadErrorView: some View {
+        EmptyStateView(
+            systemName: "exclamationmark.triangle",
+            title: state.errorTitle,
+            buttonText: state.errorRetryText,
+            action: onRetry
+        )
+    }
+
     private var seasonDetailsContent: some View {
         ParallaxView(
             imageHeight: DimensionConstants.imageHeight,
@@ -199,7 +206,10 @@ public struct SeasonDetailsScreen: View {
                         .padding()
                 }
 
-                if !state.episodes.isEmpty {
+                if state.showEpisodesError {
+                    loadErrorView
+                        .padding(.vertical, appTheme.spacing.large)
+                } else if !state.episodes.isEmpty {
                     EpisodeListView(
                         title: state.episodesTitle,
                         episodeCount: state.episodeCount,

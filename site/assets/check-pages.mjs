@@ -67,7 +67,7 @@ const views = {
     return first;
   },
   bazel: (files, days) => {
-    const bazel = bazelJobs(files.ci, files.bazel, files.nightly);
+    const bazel = bazelJobs(files.ci, files.nightly);
     const first = ciModel(bazel, days, null, { allJobs: true });
     for (const row of first.rows) clean(`bazel ${row.name}`, ciModel(bazel, days, row.name, { allJobs: true }));
     clean('bazel pairs', pairSummaryModel(files, days));

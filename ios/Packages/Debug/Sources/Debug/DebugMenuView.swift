@@ -23,11 +23,8 @@ public struct DebugMenuView: View {
             toast: $toast,
             onBack: { presenter.dispatch(action: BackClicked()) }
         )
-        .onChange(of: uiState.message) { _, message in
-            if let message {
-                toast = Toast(type: .info, message: message.message)
-                presenter.dispatch(action: DismissSnackbar(messageId: message.id))
-            }
+        .showToast($toast, for: uiState.message, type: .info, title: "") { id in
+            presenter.dispatch(action: DismissSnackbar(messageId: id))
         }
     }
 }

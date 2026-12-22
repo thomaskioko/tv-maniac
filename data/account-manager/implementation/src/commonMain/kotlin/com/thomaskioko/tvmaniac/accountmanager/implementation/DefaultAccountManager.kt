@@ -78,7 +78,16 @@ public class DefaultAccountManager(
         accounts.map { list -> list.firstOrNull { it.isActive } }.distinctUntilChanged()
 
     override val authError: Flow<AuthError?> =
-        if (repositories.isEmpty()) flowOf(null) else repositories.values.map { it.authError }.merge()
+        if (repositories.isEmpty()) {
+            flowOf(null)
+        } else {
+            combine(repositories.values.map { it.authError }) { errors ->
+                errors.filterNotNull().minByOrNull { it.displayOrder() }
+            }.distinctUntilChanged()
+        }
+
+    override fun authError(provider: SyncProviderSource): Flow<AuthError?> =
+        repositories[provider]?.authError ?: flowOf(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val activeAuthState: Flow<AuthState?> =
@@ -132,5 +141,11 @@ public class DefaultAccountManager(
             selected != null && selected in loggedIn -> selected
             else -> loggedIn.minByOrNull { it.ordinal }
         }
+    }
+
+    private fun AuthError.displayOrder(): Int = when (this) {
+        AuthError.TokenExpired -> 0
+        AuthError.OAuthCancelled -> 2
+        else -> 1
     }
 }

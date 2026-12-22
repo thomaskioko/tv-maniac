@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.seasondetails.ui.SeasonDetailsScreen
+import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsEpisodesError
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsLoaded
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsRated
 import org.junit.Rule
@@ -43,6 +44,30 @@ class SeasonScreenshotTest {
             TvManiacBackground {
                 SeasonDetailsScreen(
                     state = seasonDetailsRated,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenEpisodesErrorState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsEpisodesErrorState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsEpisodesError,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenFullScreenErrorState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsFullScreenErrorState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsEpisodesError.copy(seasonOverview = ""),
                     onAction = {},
                 )
             }

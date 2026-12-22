@@ -123,8 +123,7 @@ internal class DiscoverPreviewParameterProvider : PreviewParameterProvider<Disco
             ),
             DiscoverPreviewState(
                 hostState = DiscoverViewState(
-                    showError = true,
-                    message = UiMessage("Couldn't load shows. Can't reach TMDB. Check your connection and try again."),
+                    loadError = "Couldn't load shows. Can't reach TMDB. Check your connection and try again.",
                 ),
                 featuredState = DiscoverFeaturedState(
                     isInitial = false,

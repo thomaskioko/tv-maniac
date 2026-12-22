@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # GitHub hosts this image; actionlint does not know its label yet.
+  labels:
+    - xcode-27
