@@ -212,5 +212,43 @@
       "snapshot-tests/analysis-time": 0.3,
       "disk-cache/restored": 1
     }
+  },
+  {
+    "date": "2026-12-22T16:42:59Z",
+    "commit": "b200c12cd16a44816719f56a54f70436db824cdb",
+    "event": "push",
+    "values": {
+      "app/critical-path": 3.4,
+      "app/actions": 882,
+      "app/disk-cache-hits": 626,
+      "app/ran-actions": 1,
+      "app/wall-time": 10.1,
+      "app/analysis-time": 2.4,
+      "frameworks/critical-path": 10.5,
+      "frameworks/actions": 255,
+      "frameworks/disk-cache-hits": 233,
+      "frameworks/ran-actions": 1,
+      "frameworks/wall-time": 49.7,
+      "frameworks/analysis-time": 33.9,
+      "klibs/critical-path": 5.2,
+      "klibs/actions": 223,
+      "klibs/disk-cache-hits": 221,
+      "klibs/ran-actions": 1,
+      "klibs/wall-time": 12.4,
+      "klibs/analysis-time": 2.5,
+      "packages/critical-path": 0.4,
+      "packages/actions": 441,
+      "packages/disk-cache-hits": 248,
+      "packages/ran-actions": 0,
+      "packages/wall-time": 103.2,
+      "packages/analysis-time": 101.0,
+      "snapshot-tests/critical-path": 0.5,
+      "snapshot-tests/actions": 99,
+      "snapshot-tests/disk-cache-hits": 59,
+      "snapshot-tests/ran-actions": 0,
+      "snapshot-tests/wall-time": 2.5,
+      "snapshot-tests/analysis-time": 0.2,
+      "disk-cache/restored": 1
+    }
   }
 ]
