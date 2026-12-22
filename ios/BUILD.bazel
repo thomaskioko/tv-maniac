@@ -1,8 +1,14 @@
 load("@rules_apple//apple:apple.bzl", "apple_static_framework_import")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_extension", "ios_ui_test")
 load("@rules_apple//apple/testing/default_runner:ios_xctestrun_runner.bzl", "ios_xctestrun_runner")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_swift//swift:swift_library.bzl", "swift_library")
 load("//bazel/rules/swift:defs.bzl", "MINIMUM_OS_VERSION", "SWIFT_COPTS")
+
+cc_library(
+    name = "kotlin_native_cache_stubs",
+    srcs = ["KotlinNativeCacheStubs.c"],
+)
 
 apple_static_framework_import(
     name = "TvManiac",
@@ -12,6 +18,7 @@ apple_static_framework_import(
         "sqlite3",
     ],
     visibility = ["//visibility:public"],
+    deps = [":kotlin_native_cache_stubs"],
 )
 
 apple_static_framework_import(
