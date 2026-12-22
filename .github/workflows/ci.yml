@@ -665,7 +665,7 @@ jobs:
 
     bazel-tools-test:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
+        if: ${{ !cancelled() && (needs.changes.outputs.bazel-rules != 'false' || needs.changes.outputs.bazel != 'false') }}
         permissions:
             contents: read
         runs-on: ubuntu-latest
@@ -674,7 +674,19 @@ jobs:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
 
+            -   name: 🧪 Test the cache, framework compare and pins scripts
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: |
+                    bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
+                    bash scripts/ci/test-copy-framework-headers.sh
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-check-bazel-pins-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
+
             -   name: 🌿 Setup Bazel
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: bazel-contrib/setup-bazel@0.19.2
                 with:
                     bazelisk-cache: true
@@ -682,9 +694,11 @@ jobs:
                     cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🔗 Resolve the Bazel modules
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bazel mod deps --config=ci
 
             -   name: 🧪 Test the BUILD file generator
+                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 run: bazel test --config=ci //bazel/tools/...
 
             -   name: 🧪 Test the Kotlin upgrade script
@@ -712,16 +726,6 @@ jobs:
 
             -   name: 🔍 Check the generated BUILD files
                 run: ./scripts/ci/check-bazel-build-files.sh
-
-            -   name: 🧪 Test the cache, framework compare and pins scripts
-                run: |
-                    bash scripts/ci/test-delete-old-caches.sh
-                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
-                    bash scripts/ci/test-copy-framework-headers.sh
-                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
-                    bash scripts/ci/test-check-bazel-pins-artifact.sh
-                    bash scripts/ci/test-check-bazel-branch-head.sh
-                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
     bazel-rules-test:
         needs: changes
@@ -819,10 +823,12 @@ jobs:
             # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
             # artifact, as build-ios hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
             # package, so the static frameworks are linked and uploaded once, not once for each package.
+            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
+            # names the framework files that the header copy reads.
             -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
                 run: |
                     mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
 
             -   name: 📸 Copy the snapshot test bundle
                 run: |
