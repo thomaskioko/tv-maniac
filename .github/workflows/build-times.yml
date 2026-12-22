@@ -17,7 +17,7 @@ on:
 
 env:
     GRADLE_PROFILER_VERSION: 0.26.0
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
     measure:
@@ -26,7 +26,7 @@ jobs:
             fail-fast: false
             matrix:
                 group: ${{ fromJSON(github.event_name == 'schedule' && '["scheduled", "ios-scheduled"]' || format('["{0}"]', inputs.group)) }}
-        runs-on: ${{ startsWith(matrix.group, 'ios') && 'macos-26' || 'ubuntu-latest' }}
+        runs-on: ${{ startsWith(matrix.group, 'ios') && 'xcode-27' || 'ubuntu-latest' }}
         timeout-minutes: 240
         concurrency:
             group: metrics

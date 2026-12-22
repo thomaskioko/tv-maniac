@@ -30,8 +30,8 @@ apple_static_framework_import(
 # The fastlane test simulator, kept between test targets.
 ios_xctestrun_runner(
     name = "test_runner",
-    device_type = "iPhone 17 Pro",
-    os_version = "26.5",
+    device_type = "iPhone 18 Pro",
+    os_version = "27.2",
     visibility = ["//visibility:public"],
 )
 

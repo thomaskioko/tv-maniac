@@ -1,7 +1,7 @@
 default_platform(:ios)
 
-TEST_DEVICE = "iPhone 17 Pro"
-TEST_OS = "26.5"
+TEST_DEVICE = "iPhone 18 Pro"
+TEST_OS = "27.2"
 TEST_DESTINATION = "platform=iOS Simulator,OS=#{TEST_OS},name=#{TEST_DEVICE}"
 PACKAGE_NAME = "com.thomaskioko.tvmaniac"
 WIDGET_PACKAGE_NAME = "#{PACKAGE_NAME}.widget"
