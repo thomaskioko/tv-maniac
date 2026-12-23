@@ -126,6 +126,21 @@ internal class DefaultDateTimeProviderTest {
     }
 
     @Test
+    fun `should return the local date and time given a time zone outside UTC`() {
+        val berlin = TimeZone.of("Europe/Berlin")
+
+        underTest.epochToDisplayDateTime(epochMillis = 1737630240000L, timeZone = berlin) shouldBe "2025-01-23T12:04"
+    }
+
+    @Test
+    fun `should keep the date given a time zone outside UTC`() {
+        val berlin = TimeZone.of("Europe/Berlin")
+
+        underTest.formatDisplayDate(LocalDate(2026, 4, 19), berlin) shouldBe "2026-04-19T00:00"
+        underTest.formatDayOfWeek(LocalDate(2026, 4, 19), berlin) shouldBe "2026-04-19T00:00"
+    }
+
+    @Test
     fun `should return epoch given full ISO instant string`() {
         val result = underTest.isoDateToEpoch("2024-06-01T00:00:00Z")
 

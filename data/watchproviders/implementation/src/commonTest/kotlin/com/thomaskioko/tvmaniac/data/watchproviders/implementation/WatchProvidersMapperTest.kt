@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 
 internal class WatchProvidersMapperTest {
@@ -238,5 +239,5 @@ private class PassThroughFormatterUtil : FormatterUtil {
     override fun formatDouble(number: Double?, scale: Int): Double = number ?: 0.0
     override fun formatDuration(number: Int): String = ""
     override fun formatCompactNumber(number: Long): String = ""
-    override fun formatDateTime(epochMillis: Long, pattern: String): String = ""
+    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String = ""
 }

@@ -4,15 +4,15 @@ import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toNSTimeZone
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
-import platform.Foundation.NSTimeZone
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localeWithLocaleIdentifier
-import platform.Foundation.timeZoneWithName
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -79,12 +79,12 @@ public class IosFormatterUtil : FormatterUtil {
         return "$scaledString${suffix[base]}"
     }
 
-    override fun formatDateTime(epochMillis: Long, pattern: String): String {
+    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String {
         val date = NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0)
         val formatter = NSDateFormatter()
         formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
         formatter.dateFormat = pattern
-        NSTimeZone.timeZoneWithName("UTC")?.let { formatter.timeZone = it }
+        formatter.timeZone = timeZone.toNSTimeZone()
         return formatter.stringFromDate(date)
     }
 }

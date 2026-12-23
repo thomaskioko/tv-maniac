@@ -5,12 +5,13 @@ import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaZoneId
 import java.math.RoundingMode
 import java.text.DecimalFormat
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.format.DateTimeFormatter
 import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -53,10 +54,8 @@ public class AndroidFormatterUtil : FormatterUtil {
                 .format(number)
     }
 
-    override fun formatDateTime(epochMillis: Long, pattern: String): String {
-        val date = Date(epochMillis)
-        val formatter = SimpleDateFormat(pattern, Locale.US)
-        formatter.timeZone = TimeZone.getTimeZone("UTC")
-        return formatter.format(date)
-    }
+    override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String =
+        DateTimeFormatter.ofPattern(pattern, Locale.US)
+            .withZone(timeZone.toJavaZoneId())
+            .format(Instant.ofEpochMilli(epochMillis))
 }
