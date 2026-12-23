@@ -56,6 +56,7 @@ class MoreShowsPresenterTest {
     private val trendingShowsRepository = FakeTrendingShowsRepository()
     private val topRatedShowsRepository = FakeTopRatedShowsRepository()
     private val startWatchingRepository = FakeStartWatchingRepository()
+    private val logger = FakeLogger()
 
     @BeforeTest
     fun before() {
@@ -171,9 +172,9 @@ class MoreShowsPresenterTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.dispatch(RefreshMoreShows)
+        presenter.dispatch(RefreshMoreShows)
         testDispatcher.scheduler.runCurrent()
         presenter.state.value.isRefreshLoading shouldBe true
-        presenter.dispatch(RefreshMoreShows)
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.value.isRefreshLoading shouldBe false
@@ -182,7 +183,8 @@ class MoreShowsPresenterTest {
 
     @Test
     fun `should show an error given the start watching sync fails`() = runTest {
-        startWatchingRepository.setSyncError(RuntimeException("boom"))
+        val syncError = RuntimeException("boom")
+        startWatchingRepository.setSyncError(syncError)
         val presenter = buildPresenter(categoryId = START_WATCHING.id)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -191,6 +193,7 @@ class MoreShowsPresenterTest {
 
         presenter.state.value.errorMessage shouldBe "mapped:boom"
         presenter.state.value.isRefreshLoading shouldBe false
+        logger.recordedErrors.map { it.throwable } shouldBe listOf(syncError)
     }
 
     private fun startWatchingShow(id: Long) = StartWatchingShow(
@@ -225,9 +228,9 @@ class MoreShowsPresenterTest {
             ),
             showMetadataSyncHelper = ShowMetadataSyncHelper(FakeEpisodeRepository()),
             dispatchers = dispatchers,
-            logger = FakeLogger(),
+            logger = logger,
         ),
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
-        logger = FakeLogger(),
+        logger = logger,
     ).also { lifecycle.resume() }
 }
