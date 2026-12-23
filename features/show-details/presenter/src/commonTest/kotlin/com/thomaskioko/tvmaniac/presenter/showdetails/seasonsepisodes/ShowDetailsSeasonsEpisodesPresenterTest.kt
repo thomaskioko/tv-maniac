@@ -347,6 +347,21 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         }
     }
 
+    @Test
+    fun `should load the watch history once given the saved login is read late`() = runTest {
+        accountManager.setStoredLoginsRead(false)
+        buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+        watchedEpisodeSyncRepository.getSyncedShowIds() shouldBe emptyList()
+
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        accountManager.setStoredLoginsRead(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        watchedEpisodeSyncRepository.getSyncedShowIds() shouldBe listOf(SHOW_ID)
+        watchedEpisodeSyncRepository.wasForceRefreshUsed() shouldBe false
+    }
+
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
