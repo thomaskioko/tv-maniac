@@ -66,6 +66,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     private lateinit var requestManager: FakeRequestManagerRepository
     private lateinit var traktSource: FakeTraktSource
     private lateinit var tmdbSource: FakeTmdbSource
+    private val formatterUtil = FakeFormatterUtil()
     private lateinit var store: ShowCastStore
 
     @BeforeTest
@@ -303,15 +304,15 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         addShow(tmdbId = SHOW_TMDB_ID)
         tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
         traktSource.setPeople(traktPeople(CAST_TMDB_ID))
+        formatterUtil.setFormattedPosterPath(FORMATTED_PHOTO)
         tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID, profilePath = "/photo.jpg"))
         store.fresh(SHOW_TMDB_ID)
-        val firstPhoto = castDao.getShowCast(SHOW_TMDB_ID).single().profile_path
+        castDao.getShowCast(SHOW_TMDB_ID).single().profile_path shouldBe FORMATTED_PHOTO
 
         tmdbSource.setCredits(failedCredits)
         store.fresh(SHOW_TMDB_ID)
 
-        firstPhoto.shouldNotBeNull()
-        castDao.getShowCast(SHOW_TMDB_ID).single().profile_path shouldBe firstPhoto
+        castDao.getShowCast(SHOW_TMDB_ID).single().profile_path shouldBe FORMATTED_PHOTO
     }
 
     @Test
@@ -405,7 +406,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         tvShowsDao = tvShowsDao,
         castDao = castDao,
         showIdResolver = showIdResolver,
-        formatterUtil = FakeFormatterUtil(),
+        formatterUtil = formatterUtil,
         requestManagerRepository = requestManager,
         databaseTransactionRunner = ImmediateTransactionRunner,
         dispatchers = dispatchers,
@@ -413,6 +414,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
 
     private companion object {
         private const val SHOW_TMDB_ID = 4000L
+        private const val FORMATTED_PHOTO = "https://image.example/photo.jpg"
         private const val OTHER_SHOW_TMDB_ID = 4001L
         private const val SHOW_TRAKT_ID = 700L
         private const val SEASON_ID = 50L
