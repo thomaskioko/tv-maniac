@@ -271,25 +271,28 @@ public class SearchShowsPresenter internal constructor(
                 .collect()
         }
 
-        private fun searchNetwork(query: String, forceRefresh: Boolean = false): Flow<Unit> = flow {
-            searchMessages.value = UiMessageManager()
-            _state.update { it.copy(isUpdating = true) }
-            searchRepository.search(query, forceRefresh)
-            val results = searchRepository.observeSearchResults(query).first()
-            resultsQuery = query
-            _state.update { it.copy(isUpdating = false, searchResults = mapper.toShowList(results)) }
-            emit(Unit)
-        }
-            .catch { error ->
-                logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
-                _state.update { it.copy(isUpdating = false) }
-                searchMessages.value.emitMessage(
-                    UiMessage(
-                        message = errorToStringMapper.mapError(error, ErrorAction.Search),
-                        sourceId = SEARCH_SOURCE_ID,
-                    ),
-                )
+        private fun searchNetwork(query: String, forceRefresh: Boolean = false): Flow<Unit> {
+            val messages = UiMessageManager()
+            return flow {
+                searchMessages.value = messages
+                _state.update { it.copy(isUpdating = true) }
+                searchRepository.search(query, forceRefresh)
+                val results = searchRepository.observeSearchResults(query).first()
+                resultsQuery = query
+                _state.update { it.copy(isUpdating = false, searchResults = mapper.toShowList(results)) }
+                emit(Unit)
             }
+                .catch { error ->
+                    logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
+                    _state.update { it.copy(isUpdating = false) }
+                    messages.emitMessage(
+                        UiMessage(
+                            message = errorToStringMapper.mapError(error, ErrorAction.Search),
+                            sourceId = SEARCH_SOURCE_ID,
+                        ),
+                    )
+                }
+        }
 
         private fun submitQuery() {
             val query = state.value.query

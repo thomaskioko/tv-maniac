@@ -59,6 +59,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal class SearchShowsPresenterTest {
@@ -860,6 +861,22 @@ internal class SearchShowsPresenterTest {
             newGate.completeExceptionally(IllegalStateException("New error"))
             runCurrent()
             expectMostRecentItem().uiState shouldBe SearchUiState.Error("New error")
+        }
+    }
+
+    @Test
+    fun `should not show a search error given the query was cleared before the search failed`() = runTest {
+        setGenreRows(emptyList())
+        fakeSearchRepository.setSearchError(IllegalStateException("Search error"))
+        fakeSearchRepository.setSearchDelay(100.milliseconds)
+
+        presenter.state.test {
+            presenter.dispatch(QueryChanged("test"))
+            advanceTimeBy(SearchShowState.NETWORK_DEBOUNCE + 50.milliseconds)
+            presenter.dispatch(ClearQuery)
+            advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
         }
     }
 
