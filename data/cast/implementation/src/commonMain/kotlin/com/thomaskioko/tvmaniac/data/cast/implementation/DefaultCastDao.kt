@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.SeasonCast
 import com.thomaskioko.tvmaniac.db.ShowCast
+import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import dev.zacsweers.metro.AppScope
@@ -35,6 +36,10 @@ public class DefaultCastDao(
             profile_path = entity.profile_path,
             popularity = entity.popularity,
         )
+    }
+
+    override fun deleteShowCast(showId: Id<ShowId>) {
+        database.castQueries.deleteShowCast(showId)
     }
 
     override suspend fun getShowCast(showId: Long): List<ShowCast> =
