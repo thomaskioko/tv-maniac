@@ -17,6 +17,8 @@ import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,14 +104,23 @@ class GenreShowsPresenterTest {
     }
 
     @Test
-    fun `should ignore a visible item past the end given the list is empty`() = runTest {
+    fun `should ignore a visible item past the end given the list became shorter`() = runTest {
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
         val presenter = buildPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1))))
+        testDispatcher.scheduler.advanceUntilIdle()
 
-        presenter.onItemVisible(index = 0)
-
-        presenter.state.value.items shouldBe emptyList()
+        shouldNotThrowAny { presenter.onItemVisible(index = 1) }
     }
+
+    private fun show(id: Long) = ShowEntity(
+        showId = id,
+        tmdbId = id,
+        inLibrary = false,
+        posterPath = null,
+        title = "Show $id",
+    )
 
     private fun buildPresenter(
         navigator: Navigator = NoOpNavigator(),
