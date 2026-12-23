@@ -31,7 +31,7 @@ public struct ProfileTab: View {
             onRetryProgress: { presenter.dispatch(action: ProfileActionRefreshProfile()) },
             onViewStatistics: { presenter.dispatch(action: ProfileActionStatisticsClicked()) }
         )
-        .onChange(of: uiState.errorMessage) { _, errorMessage in
+        .onChange(of: uiState.errorMessage, initial: true) { _, errorMessage in
             if let errorMessage {
                 toastManager.showError(title: String(.label_error), message: errorMessage.message)
             }

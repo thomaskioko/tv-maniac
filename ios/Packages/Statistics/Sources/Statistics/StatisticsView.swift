@@ -23,7 +23,7 @@ public struct StatisticsView: View {
             onShowClicked: { showId in presenter.dispatch(action: StatisticsActionShowClicked(showId: showId)) },
             onRefresh: { try? await presenter.refresh() }
         )
-        .onChange(of: uiState.message) { _, message in
+        .onChange(of: uiState.message, initial: true) { _, message in
             if let message {
                 toastManager.showError(title: String(.label_error), message: message.message)
             }
