@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
+import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
 import com.thomaskioko.tvmaniac.moreshows.ui.MoreShowsScreen
 import com.thomaskioko.tvmaniac.moreshows.ui.showList
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
@@ -36,6 +37,28 @@ class MoreShowsScreenTest {
                     state = MoreShowsState(
                         categoryTitle = "Upcoming",
                         pagingDataFlow = flowOf(PagingData.from(showList)),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun moreShowsTrackedShowState() {
+        composeTestRule.captureMultiDevice("MoreShowsTrackedShowState") {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = MoreShowsState(
+                        categoryTitle = "Upcoming",
+                        pagingDataFlow = flowOf(
+                            PagingData.from(
+                                listOf(
+                                    TvShow(showId = 1, title = "Loki", inLibrary = true),
+                                    TvShow(showId = 2, title = "Arcane"),
+                                ),
+                            ),
+                        ),
                     ),
                     onAction = {},
                 )

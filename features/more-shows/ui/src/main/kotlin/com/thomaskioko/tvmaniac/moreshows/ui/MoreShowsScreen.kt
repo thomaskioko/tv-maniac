@@ -193,6 +193,7 @@ internal fun GridContent(
                             .fillMaxWidth()
                             .testTag(MoreShowsTestTags.showCard(show.showId)),
                         title = show.title,
+                        isInLibrary = show.inLibrary,
                     )
                 }
             }
