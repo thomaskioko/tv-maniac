@@ -369,6 +369,8 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 showDetailsRepository = showDetailsRepository,
                 seasonDetailsRepository = seasonDetailsRepository,
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
+                followedShowsRepository = followedShowsRepository,
+                episodeRepository = episodeRepository,
                 dispatchers = dispatchers,
             ),
             syncShowEpisodeWatchesInteractor = SyncShowEpisodeWatchesInteractor(
