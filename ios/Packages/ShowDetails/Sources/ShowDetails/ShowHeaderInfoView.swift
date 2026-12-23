@@ -8,6 +8,8 @@ public struct ShowHeaderInfoView: View {
 
     private let title: String
     private let overview: String
+    private let showMoreLabel: String
+    private let showLessLabel: String
     private let status: String?
     private let year: String
     private let language: String?
@@ -19,6 +21,8 @@ public struct ShowHeaderInfoView: View {
     public init(
         title: String,
         overview: String,
+        showMoreLabel: String,
+        showLessLabel: String,
         status: String?,
         year: String,
         language: String?,
@@ -29,6 +33,8 @@ public struct ShowHeaderInfoView: View {
     ) {
         self.title = title
         self.overview = overview
+        self.showMoreLabel = showMoreLabel
+        self.showLessLabel = showLessLabel
         self.status = status
         self.year = year
         self.language = language
@@ -51,9 +57,13 @@ public struct ShowHeaderInfoView: View {
                 .padding(.horizontal, theme.spacing.medium)
                 .padding(.vertical, theme.spacing.xSmall)
 
-            OverviewBoxView(overview: overview)
-                .padding(.horizontal, theme.spacing.medium)
-                .padding(.bottom, theme.spacing.small)
+            OverviewBoxView(
+                overview: overview,
+                showMoreLabel: showMoreLabel,
+                showLessLabel: showLessLabel
+            )
+            .padding(.horizontal, theme.spacing.medium)
+            .padding(.bottom, theme.spacing.small)
         }
     }
 
@@ -129,6 +139,8 @@ public struct ShowHeaderInfoView: View {
         ShowHeaderInfoView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             status: "Ended",
             year: "2024",
             language: "EN",
@@ -146,6 +158,8 @@ public struct ShowHeaderInfoView: View {
         ShowHeaderInfoView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             status: "Ended",
             year: "2024",
             language: "EN",

@@ -11,6 +11,8 @@ class HeaderViewTest: SnapshotTestCase {
         HeaderView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             backdropImageUrl: "",
             status: "Continuing",
             year: "2024",
@@ -29,6 +31,8 @@ class HeaderViewTest: SnapshotTestCase {
         HeaderView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             backdropImageUrl: "",
             status: "Continuing",
             year: "2024",

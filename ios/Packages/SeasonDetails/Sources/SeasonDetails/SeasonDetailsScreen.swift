@@ -21,6 +21,8 @@ public struct SeasonDetailsScreen: View {
         public let errorTitle: String
         public let errorRetryText: String
         public let overviewTitle: String
+        public let showMoreLabel: String
+        public let showLessLabel: String
         public let episodesTitle: String
         public let tbdLabel: String
         public let rateLabel: String
@@ -43,6 +45,8 @@ public struct SeasonDetailsScreen: View {
             errorTitle: String,
             errorRetryText: String,
             overviewTitle: String,
+            showMoreLabel: String,
+            showLessLabel: String,
             episodesTitle: String,
             tbdLabel: String,
             rateLabel: String = "Rate",
@@ -64,6 +68,8 @@ public struct SeasonDetailsScreen: View {
             self.errorTitle = errorTitle
             self.errorRetryText = errorRetryText
             self.overviewTitle = overviewTitle
+            self.showMoreLabel = showMoreLabel
+            self.showLessLabel = showLessLabel
             self.episodesTitle = episodesTitle
             self.tbdLabel = tbdLabel
             self.rateLabel = rateLabel
@@ -202,8 +208,12 @@ public struct SeasonDetailsScreen: View {
                         .padding(.horizontal)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    OverviewBoxView(overview: state.seasonOverview)
-                        .padding()
+                    OverviewBoxView(
+                        overview: state.seasonOverview,
+                        showMoreLabel: state.showMoreLabel,
+                        showLessLabel: state.showLessLabel
+                    )
+                    .padding()
                 }
 
                 if state.showEpisodesError {
