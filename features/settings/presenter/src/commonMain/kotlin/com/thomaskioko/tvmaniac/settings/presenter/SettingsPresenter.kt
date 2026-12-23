@@ -505,7 +505,7 @@ public class SettingsPresenter internal constructor(
             }
             return false
         }
-        coroutineScope.launch { datastoreRepository.saveBackupFolder(location) }
+        launchWithAccess({ it.backup }) { datastoreRepository.saveBackupFolder(location) }
         return true
     }
 
@@ -519,7 +519,7 @@ public class SettingsPresenter internal constructor(
             }
             return
         }
-        coroutineScope.launch { datastoreRepository.saveBackupFileName(fileName) }
+        launchWithAccess({ it.backup }) { datastoreRepository.saveBackupFileName(fileName) }
     }
 
     private fun handleBackupNow() {

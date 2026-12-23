@@ -29,6 +29,7 @@ import com.thomaskioko.tvmaniac.data.logout.testing.FakeLogoutHandler
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
+import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -947,15 +948,34 @@ class SettingsPresenterTest {
     }
 
     @Test
-    fun `should not turn on automatic backup given access is denied after the choice`() = runTest {
+    fun `should not change the automatic backup given access is denied after the choices`() = runTest {
+        val storedFileName = datastoreRepository.observeBackupFileName().first()
         subscriptionManager.setAccessUnknown(SubscriptionFeature.CloudBackup)
         presenter.dispatch(AutoBackupToggled(true))
+        presenter.dispatch(AutoBackupScheduleSelected(SettingsBackupInterval.MONTHLY))
+        presenter.dispatch(BackupFileNameChanged("my shows"))
         testScheduler.advanceUntilIdle()
 
         subscriptionManager.setAccess(SubscriptionFeature.CloudBackup, false)
         testScheduler.advanceUntilIdle()
 
         datastoreRepository.observeAutoBackupEnabled().first() shouldBe false
+        datastoreRepository.observeAutoBackupInterval().first() shouldBe AutoBackupInterval.WEEKLY
+        datastoreRepository.observeBackupFileName().first() shouldBe storedFileName
+    }
+
+    @Test
+    fun `should keep the free theme given access is denied for the premium theme chosen after it`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.DARK))
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
     }
 
     @Test
