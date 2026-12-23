@@ -954,6 +954,8 @@ class SettingsPresenterTest {
         presenter.dispatch(AutoBackupToggled(true))
         presenter.dispatch(AutoBackupScheduleSelected(SettingsBackupInterval.MONTHLY))
         presenter.dispatch(BackupFileNameChanged("my shows"))
+        presenter.dispatch(AutoBackupLocationClicked)
+        presenter.dispatch(BackupDestinationSelected(LOCATION))
         testScheduler.advanceUntilIdle()
 
         subscriptionManager.setAccess(SubscriptionFeature.CloudBackup, false)
@@ -962,6 +964,7 @@ class SettingsPresenterTest {
         datastoreRepository.observeAutoBackupEnabled().first() shouldBe false
         datastoreRepository.observeAutoBackupInterval().first() shouldBe AutoBackupInterval.WEEKLY
         datastoreRepository.observeBackupFileName().first() shouldBe storedFileName
+        datastoreRepository.getBackupFolder().shouldBeNull()
     }
 
     @Test
