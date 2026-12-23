@@ -1,7 +1,11 @@
 package com.thomaskioko.tvmaniac.moreshows.roborrazi
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
@@ -9,6 +13,8 @@ import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
 import com.thomaskioko.tvmaniac.moreshows.ui.MoreShowsScreen
 import com.thomaskioko.tvmaniac.moreshows.ui.showList
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
+import com.thomaskioko.tvmaniac.testtags.component.DesignComponentTestTags
+import com.thomaskioko.tvmaniac.testtags.moreshows.MoreShowsTestTags
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Ignore
 import org.junit.Rule
@@ -64,5 +70,10 @@ class MoreShowsScreenTest {
                 )
             }
         }
+
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(1), useUnmergedTree = true)
+            .assert(hasAnyDescendant(hasTestTag(DesignComponentTestTags.POSTER_LIBRARY_MARK_TEST_TAG)))
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(2), useUnmergedTree = true)
+            .assert(hasAnyDescendant(hasTestTag(DesignComponentTestTags.POSTER_LIBRARY_MARK_TEST_TAG)).not())
     }
 }
