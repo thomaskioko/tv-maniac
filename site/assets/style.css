@@ -152,7 +152,7 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .metric-layout > div > .tabs { margin-top: 0; }
 .metric-menu { padding: 4px 0 8px; overflow: hidden; }
 .metric-menu .row { min-height: 40px; border-top: 0; }
-@media (max-width: 900px) { .metric-layout { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .metric-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   main { padding: 16px 12px 48px; }
   .panel.chart { padding: 16px 12px 12px; }
