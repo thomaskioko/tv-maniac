@@ -26,6 +26,7 @@ swift_package_test(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
+        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )

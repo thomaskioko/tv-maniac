@@ -12,7 +12,9 @@ struct CalendarEpisodeItemView: View {
 
     var body: some View {
         Button {
-            onEpisodeCardClicked(episode.episodeId)
+            if let episodeId = episode.episodeId {
+                onEpisodeCardClicked(episodeId)
+            }
         } label: {
             VStack(spacing: 0) {
                 HStack(spacing: theme.spacing.small) {

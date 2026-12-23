@@ -10,7 +10,7 @@ public object CalendarTestTags {
     public const val NEXT_WEEK_BUTTON: String = "calendar_next_week_button"
     public const val WEEK_LABEL: String = "calendar_week_label"
     public fun dateHeader(date: String): String = "calendar_date_header_$date"
-    public fun episodeCard(episodeId: Long?): String = "calendar_episode_card_$episodeId"
-    public fun additionalEpisodesCount(episodeId: Long?): String =
-        "calendar_additional_episodes_$episodeId"
+    public fun episodeCard(showId: Long): String = "calendar_episode_card_$showId"
+    public fun additionalEpisodesCount(showId: Long): String =
+        "calendar_additional_episodes_$showId"
 }
