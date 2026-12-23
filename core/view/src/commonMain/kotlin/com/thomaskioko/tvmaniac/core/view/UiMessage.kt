@@ -50,6 +50,10 @@ public class UiMessageManager {
         }
     }
 
+    public fun clearMessages() {
+        _messages.value = emptyList()
+    }
+
     public suspend fun clearMessage(id: Long) {
         _messages.update { queued -> queued.filterNot { it.id == id } }
     }

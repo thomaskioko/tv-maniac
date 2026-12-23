@@ -52,16 +52,20 @@ public data class SearchShowState(
 
     public val uiState: SearchUiState
         get() = when {
-            message != null && searchResults.isEmpty() -> Error(message.message)
+            message != null && searchResults.isEmpty() && message.blocksContent() -> Error(message.message)
             searchResults.isNotEmpty() -> SearchResults(searchResults, isUpdating)
             isSearchableQuery && isUpdating -> SearchLoading
-            isSearchableQuery && searchResults.isEmpty() && message == null -> SearchEmpty
+            isSearchableQuery && searchResults.isEmpty() -> SearchEmpty
             isRefreshing && genreRows.isEmpty() -> InitialLoading
             genreRows.isNotEmpty() -> BrowsingGenres(genreRows, recentSearches, selectedCategory, categoryTitle, categories, isRefreshing)
             else -> InitialLoading
         }
 
+    private fun UiMessage.blocksContent(): Boolean =
+        if (isSearchableQuery) sourceId == SEARCH_SOURCE_ID else genreRows.isEmpty()
+
     public companion object {
+        internal const val SEARCH_SOURCE_ID: String = "Search"
         public const val SEARCH_QUERY_LENGTH: Int = 2
         public val LOCAL_SUGGESTION_DEBOUNCE: Duration = 100.milliseconds
         public val NETWORK_DEBOUNCE: Duration = 300.milliseconds
