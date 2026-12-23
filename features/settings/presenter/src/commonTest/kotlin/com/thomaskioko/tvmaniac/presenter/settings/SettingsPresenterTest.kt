@@ -895,7 +895,7 @@ class SettingsPresenterTest {
     }
 
     @Test
-    fun `should not turn on episode notifications given access is denied after the choice`() = runTest {
+    fun `should not ask for the notification permission given access is denied after the choice`() = runTest {
         subscriptionManager.setAccessUnknown(SubscriptionFeature.EpisodeNotifications)
         presenter.dispatch(EpisodeNotificationsToggled(true))
         testScheduler.advanceUntilIdle()
@@ -903,7 +903,7 @@ class SettingsPresenterTest {
         subscriptionManager.setAccess(SubscriptionFeature.EpisodeNotifications, false)
         testScheduler.advanceUntilIdle()
 
-        datastoreRepository.observeEpisodeNotificationsEnabled().first() shouldBe false
+        datastoreRepository.observeShowNotificationRationale().first() shouldBe false
     }
 
     @Test
@@ -928,6 +928,50 @@ class SettingsPresenterTest {
         testScheduler.advanceUntilIdle()
 
         datastoreRepository.observeWidgetTheme().first() shouldBe null
+    }
+
+    @Test
+    fun `should keep the poster style given access is denied after a new corner style and a reset`() = runTest {
+        datastoreRepository.savePosterWidth(PosterWidth.LARGE)
+        datastoreRepository.savePosterCornerStyle(PosterCornerStyle.PILL)
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.SHARP))
+        presenter.dispatch(PosterStyleReset)
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
+        datastoreRepository.observePosterCornerStyle().first() shouldBe PosterCornerStyle.PILL
+    }
+
+    @Test
+    fun `should not turn on automatic backup given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CloudBackup)
+        presenter.dispatch(AutoBackupToggled(true))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CloudBackup, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeAutoBackupEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should store the premium theme and poster width only once access is granted`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.SYSTEM_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.STANDARD
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, true)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.TERMINAL_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
     }
 
     @Test

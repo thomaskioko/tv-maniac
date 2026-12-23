@@ -51,7 +51,7 @@ public class MyShowsPresenter internal constructor(
     private val selectedPage = MutableStateFlow(0)
     private val query = MutableStateFlow("")
     private val searchActive = MutableStateFlow(false)
-    private var listStyleJob: Job? = null
+    private var premiumListStyleJob: Job? = null
 
     public val continueWatching: MyShowsPage =
         continueWatchingPageFactory.create(childContext(key = "ContinueWatching"))
@@ -117,10 +117,13 @@ public class MyShowsPresenter internal constructor(
     }
 
     private fun changeListStyle(listStyle: ListStyle) {
-        listStyleJob?.cancel()
-        listStyleJob = coroutineScope.launch {
-            if (listStyle.isPremium && !subscriptionManager.hasAccess(SubscriptionFeature.ListViewTypes)) return@launch
-            repository.saveListStyle(listStyle)
+        premiumListStyleJob?.cancel()
+        if (!listStyle.isPremium) {
+            coroutineScope.launch { repository.saveListStyle(listStyle) }
+            return
+        }
+        premiumListStyleJob = coroutineScope.launch {
+            if (subscriptionManager.hasAccess(SubscriptionFeature.ListViewTypes)) repository.saveListStyle(listStyle)
         }
     }
 

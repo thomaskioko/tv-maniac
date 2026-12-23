@@ -209,6 +209,19 @@ class MyShowsPresenterTest {
     }
 
     @Test
+    fun `should keep the free layout given access is denied for the premium layout chosen after it`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.ListViewTypes)
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.List))
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+        advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+        advanceUntilIdle()
+
+        repository.observeListStyle().first() shouldBe ListStyle.LIST
+    }
+
+    @Test
     fun `should show the stored sort order given a sort order is stored`() = runTest {
         repository.setSortOption(WatchlistSortOption.TITLE_DESC)
 

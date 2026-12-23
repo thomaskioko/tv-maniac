@@ -119,7 +119,7 @@ public class SettingsPresenter internal constructor(
     private val accountSwitchState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private var backupFolder: String? = null
-    private var themeJob: Job? = null
+    private var premiumThemeJob: Job? = null
 
     private val _state: MutableStateFlow<SettingsState> =
         MutableStateFlow(SettingsState.DEFAULT_STATE)
@@ -289,10 +289,12 @@ public class SettingsPresenter internal constructor(
 
             is UpgradeToPremiumClicked -> Unit
             is ThemeSelected -> {
-                themeJob?.cancel()
-                themeJob = coroutineScope.launch {
-                    if (action.theme.isPremium && !observePremiumAccessInteractor.flow.first().customThemes) return@launch
-                    datastoreRepository.saveTheme(action.theme.toTheme().toAppTheme())
+                val theme = action.theme.toTheme().toAppTheme()
+                premiumThemeJob?.cancel()
+                if (action.theme.isPremium) {
+                    premiumThemeJob = launchWithAccess({ it.customThemes }) { datastoreRepository.saveTheme(theme) }
+                } else {
+                    datastoreRepository.saveTheme(theme)
                 }
             }
 
@@ -453,11 +455,11 @@ public class SettingsPresenter internal constructor(
             }
 
             is AutoBackupToggled -> {
-                coroutineScope.launch { datastoreRepository.setAutoBackupEnabled(action.enabled) }
+                launchWithAccess({ it.backup }) { datastoreRepository.setAutoBackupEnabled(action.enabled) }
             }
 
             is AutoBackupScheduleSelected -> {
-                coroutineScope.launch { datastoreRepository.saveAutoBackupInterval(action.interval.toAutoBackupInterval()) }
+                launchWithAccess({ it.backup }) { datastoreRepository.saveAutoBackupInterval(action.interval.toAutoBackupInterval()) }
             }
 
             is AutoBackupLocationClicked -> {
@@ -580,11 +582,10 @@ public class SettingsPresenter internal constructor(
         },
     )
 
-    private fun launchWithAccess(hasAccess: (PremiumAccess) -> Boolean, block: suspend () -> Unit) {
+    private fun launchWithAccess(hasAccess: (PremiumAccess) -> Boolean, block: suspend () -> Unit): Job =
         coroutineScope.launch {
             if (hasAccess(observePremiumAccessInteractor.flow.first())) block()
         }
-    }
 
     private fun handleBackupExportClicked() {
         val folder = backupFolder
