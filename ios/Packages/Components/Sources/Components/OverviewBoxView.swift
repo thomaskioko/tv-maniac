@@ -3,8 +3,8 @@ import SwiftUI
 
 public struct OverviewBoxView: View {
     @Environment(\.appTheme) private var theme
-    @State private var showFullText = false
-    @State private var isTruncated = false
+    @State private var showFullText: Bool
+    @State private var isTruncated: Bool
 
     private let overview: String?
     private let showMoreLabel: String
@@ -23,8 +23,8 @@ public struct OverviewBoxView: View {
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
         self.lineLimit = lineLimit
-        self.showFullText = showFullText
-        self.isTruncated = isTruncated
+        _showFullText = State(initialValue: showFullText)
+        _isTruncated = State(initialValue: isTruncated)
     }
 
     public var body: some View {
