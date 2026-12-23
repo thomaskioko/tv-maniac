@@ -782,7 +782,7 @@ internal class SearchShowsPresenterTest {
     }
 
     @Test
-    fun `should show the genre rows given reload is dispatched after a fetch failed without rows`() = runTest {
+    fun `should show the genre rows given retry is tapped after a fetch failed without rows`() = runTest {
         val gate = CompletableDeferred<Unit>()
         gate.completeExceptionally(IllegalStateException("Network error"))
         val gatedRepository = GatedGenreRepository(genreRepository, gate)
@@ -811,7 +811,7 @@ internal class SearchShowsPresenterTest {
     }
 
     @Test
-    fun `should show the results of a search and not the genre error given the genre fetch failed without rows`() = runTest {
+    fun `should show the genre error only while browsing given the genre fetch failed without rows`() = runTest {
         val gate = CompletableDeferred<Unit>()
         gate.completeExceptionally(IllegalStateException("Genre error"))
         val failingPresenter = buildPresenter(repository = GatedGenreRepository(genreRepository, gate))
@@ -823,17 +823,48 @@ internal class SearchShowsPresenterTest {
 
             failingPresenter.dispatch(QueryChanged("nothing"))
             advanceUntilIdle()
-            expectMostRecentItem().uiState shouldBe SearchUiState.SearchEmpty
+            val searchState = expectMostRecentItem()
+            searchState.uiState shouldBe SearchUiState.SearchEmpty
+            searchState.message shouldBe null
 
             fakeSearchRepository.setSearchError(IllegalStateException("Search error"))
             failingPresenter.dispatch(SearchSubmitted)
             advanceUntilIdle()
             expectMostRecentItem().uiState shouldBe SearchUiState.Error("Search error")
+
+            failingPresenter.dispatch(ClearQuery)
+            advanceUntilIdle()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("Genre error")
         }
     }
 
     @Test
-    fun `should search again given reload is dispatched after a search error`() = runTest {
+    fun `should not show the error of the old category given it fails after the category changed`() = runTest {
+        val oldGate = CompletableDeferred<Unit>()
+        val gatedRepository = GatedGenreRepository(genreRepository, oldGate)
+        val categoryPresenter = buildPresenter(repository = gatedRepository)
+        setGenreRows(emptyList())
+
+        categoryPresenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            runCurrent()
+            val newGate = CompletableDeferred<Unit>()
+            gatedRepository.setFetchGate(newGate)
+            categoryPresenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
+            runCurrent()
+
+            oldGate.completeExceptionally(IllegalStateException("Old error"))
+            runCurrent()
+            expectMostRecentItem().uiState shouldBe SearchUiState.InitialLoading
+
+            newGate.completeExceptionally(IllegalStateException("New error"))
+            runCurrent()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("New error")
+        }
+    }
+
+    @Test
+    fun `should search again given retry is tapped after a search error`() = runTest {
         fakeSearchRepository.setSearchError(IllegalStateException("Network error"))
         presenter.state.test {
             awaitItem() shouldBe SearchShowState.Empty
@@ -850,6 +881,8 @@ internal class SearchShowsPresenterTest {
             val state = expectMostRecentItem()
             state.message shouldBe null
             state.uiState.shouldBeInstanceOf<SearchUiState.SearchResults>()
+            state.recentSearches shouldBe emptyList()
+            fakeSearchRepository.searchCalls shouldBe listOf("test" to false, "test" to true)
         }
     }
 
