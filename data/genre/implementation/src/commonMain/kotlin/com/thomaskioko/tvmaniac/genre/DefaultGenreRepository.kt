@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.genre
 
 import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
@@ -117,7 +116,7 @@ public class DefaultGenreRepository(
         category: GenreShowCategory,
         forceRefresh: Boolean,
     ): Flow<PagingData<ShowEntity>> = Pager(
-        config = PagingConfig(pageSize = GENRE_PAGE_SIZE),
+        config = GENRE_PAGING_CONFIG,
         remoteMediator = PaginatedRemoteMediator(logger = logger, source = "GenreShows") { page ->
             fetchGenrePage(slug, category, page, forceRefresh)
         },
