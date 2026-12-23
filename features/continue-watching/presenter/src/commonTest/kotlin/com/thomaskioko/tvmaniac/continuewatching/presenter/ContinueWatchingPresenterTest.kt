@@ -11,6 +11,8 @@ import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -237,6 +239,40 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should sort the episodes like the shows given each sort order`() = runTest {
+        val expectedTitles = mapOf(
+            WatchlistSortOption.ADDED_DESC to listOf("Beta", "alpha", "Gamma"),
+            WatchlistSortOption.ADDED_ASC to listOf("Gamma", "alpha", "Beta"),
+            WatchlistSortOption.RELEASED_DESC to listOf("alpha", "Gamma", "Beta"),
+            WatchlistSortOption.RELEASED_ASC to listOf("Beta", "Gamma", "alpha"),
+            WatchlistSortOption.TITLE_ASC to listOf("alpha", "Beta", "Gamma"),
+            WatchlistSortOption.TITLE_DESC to listOf("Gamma", "Beta", "alpha"),
+        )
+        val now = LocalDate(2100, 1, 1).toEpochMillis()
+        fun episodes(firstShowId: Long, watchedAt: Long) = listOf(
+            createNextEpisodeWithShow(firstShowId, "Gamma", firstShowId, lastWatchedAt = watchedAt, showYear = "2010"),
+            createNextEpisodeWithShow(firstShowId + 1, "Beta", firstShowId + 1, lastWatchedAt = watchedAt + 2, showYear = "2000"),
+            createNextEpisodeWithShow(firstShowId + 2, "alpha", firstShowId + 2, lastWatchedAt = watchedAt + 1, showYear = "2020"),
+        )
+
+        presenter.state.test {
+            factory.upNextRepository.setNextEpisodesForWatchlist(
+                episodes(firstShowId = 1L, watchedAt = now) + episodes(firstShowId = 4L, watchedAt = 1L),
+            )
+
+            expectedTitles.forEach { (sortOption, titles) ->
+                factory.repository.setSortOption(sortOption)
+                testDispatcher.scheduler.advanceUntilIdle()
+                val state = expectMostRecentItem()
+                withClue(sortOption) {
+                    state.watchNextEpisodes.map { it.showName } shouldBe titles
+                    state.staleEpisodes.map { it.showName } shouldBe titles
+                }
+            }
+        }
+    }
+
+    @Test
     fun `should filter watchNextEpisodes by show name when query is active`() = runTest {
         val nextEpisodes = listOf(
             createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L),
@@ -348,12 +384,13 @@ class ContinueWatchingPresenterTest {
         seasonNumber: Long = 1L,
         lastWatchedAt: Long? = null,
         firstAired: Long? = LocalDate(2021, 6, 9).toEpochMillis(),
+        showYear: String = "2024",
     ) = NextEpisodeWithShow(
         showId = showId,
         showName = showName,
         showPoster = "/poster.jpg",
         showStatus = "Ended",
-        showYear = "2024",
+        showYear = showYear,
         episodeId = episodeId,
         episodeName = "Episode Title",
         seasonId = seasonNumber,

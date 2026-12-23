@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.continuewatching.presenter
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedEpisodes
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedItems
+import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextEpisodeInfo
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSections
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.WatchlistSections
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
@@ -42,21 +43,36 @@ internal class ContinueWatchingMapper(
     ): SectionedItems {
         val sectioned = sections.toPresenter()
         return SectionedItems(
-            watchNext = sectioned.watchNext.applySorting(sortOption),
-            stale = sectioned.stale.applySorting(sortOption),
+            watchNext = sectioned.watchNext.sortedItems(sortOption),
+            stale = sectioned.stale.sortedItems(sortOption),
         )
     }
 
-    internal fun toSectionedEpisodes(sections: UpNextSections): SectionedEpisodes = sections.toPresenter()
-
-    private fun ImmutableList<ContinueWatchingItem>.applySorting(
+    internal fun toSectionedEpisodes(
+        sections: UpNextSections,
         sortOption: WatchlistSortOption,
-    ): ImmutableList<ContinueWatchingItem> = when (sortOption) {
-        WatchlistSortOption.ADDED_DESC -> sortedByDescending { it.lastWatchedAt ?: 0L }
-        WatchlistSortOption.ADDED_ASC -> sortedBy { it.lastWatchedAt ?: Long.MAX_VALUE }
-        WatchlistSortOption.RELEASED_DESC -> sortedByDescending { it.year.orEmpty() }
-        WatchlistSortOption.RELEASED_ASC -> sortedBy { it.year.orEmpty() }
-        WatchlistSortOption.TITLE_ASC -> sortedBy { it.title.lowercase() }
-        WatchlistSortOption.TITLE_DESC -> sortedByDescending { it.title.lowercase() }
-    }.toImmutableList()
+    ): SectionedEpisodes = UpNextSections(
+        watchNext = sections.watchNext.sortedEpisodes(sortOption),
+        stale = sections.stale.sortedEpisodes(sortOption),
+    ).toPresenter()
+
+    private fun List<ContinueWatchingItem>.sortedItems(sortOption: WatchlistSortOption): ImmutableList<ContinueWatchingItem> =
+        applySorting(sortOption, title = { it.title }, year = { it.year }, lastWatchedAt = { it.lastWatchedAt }).toImmutableList()
+
+    private fun List<UpNextEpisodeInfo>.sortedEpisodes(sortOption: WatchlistSortOption): List<UpNextEpisodeInfo> =
+        applySorting(sortOption, title = { it.showName }, year = { it.showYear }, lastWatchedAt = { it.lastWatchedAt })
+
+    private fun <T> List<T>.applySorting(
+        sortOption: WatchlistSortOption,
+        title: (T) -> String,
+        year: (T) -> String?,
+        lastWatchedAt: (T) -> Long?,
+    ): List<T> = when (sortOption) {
+        WatchlistSortOption.ADDED_DESC -> sortedByDescending { lastWatchedAt(it) ?: 0L }
+        WatchlistSortOption.ADDED_ASC -> sortedBy { lastWatchedAt(it) ?: Long.MAX_VALUE }
+        WatchlistSortOption.RELEASED_DESC -> sortedByDescending { year(it).orEmpty() }
+        WatchlistSortOption.RELEASED_ASC -> sortedBy { year(it).orEmpty() }
+        WatchlistSortOption.TITLE_ASC -> sortedBy { title(it).lowercase() }
+        WatchlistSortOption.TITLE_DESC -> sortedByDescending { title(it).lowercase() }
+    }
 }
