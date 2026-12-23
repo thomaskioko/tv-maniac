@@ -212,11 +212,13 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun updateItemsFromSnapshot() {
-        val newItems = showsPagingDataPresenter.snapshot().filterNotNull().toImmutableList()
+        val snapshot = showsPagingDataPresenter.snapshot()
+        val newItems = snapshot.filterNotNull().toImmutableList()
+        val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
                 current.items == newItems -> current
-                newItems.size < current.items.size && current.hasNextPage -> {
+                isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         showsPagingDataPresenter[newItems.size - 1]
                     }

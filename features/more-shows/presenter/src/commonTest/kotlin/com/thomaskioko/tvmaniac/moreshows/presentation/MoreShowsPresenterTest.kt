@@ -25,6 +25,7 @@ import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.shows.api.model.Category.POPULAR
 import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository.SyncInvocation
@@ -195,6 +196,38 @@ class MoreShowsPresenterTest {
         presenter.state.value.isRefreshLoading shouldBe false
         logger.recordedErrors.map { it.throwable } shouldBe listOf(syncError)
     }
+
+    @Test
+    fun `should drop a show from the page given it leaves the category`() = runTest {
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 1))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should keep the shows on the page given the new page is still loading`() = runTest {
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 1)), placeholdersAfter = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L)
+    }
+
+    private fun show(id: Long) = ShowEntity(
+        showId = id,
+        tmdbId = id,
+        inLibrary = false,
+        posterPath = null,
+        title = "Show $id",
+    )
 
     private fun startWatchingShow(id: Long) = StartWatchingShow(
         showId = id,
