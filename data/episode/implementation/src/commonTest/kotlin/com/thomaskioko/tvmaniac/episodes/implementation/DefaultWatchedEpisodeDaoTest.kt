@@ -881,7 +881,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should have watched episodes given the watched season is not stored`() = runTest {
+    fun `should have watched episodes given only a special is watched and its season is not stored`() = runTest {
         watchedEpisodeDao.hasWatchedEpisodes(TEST_SHOW_ID) shouldBe false
 
         watchedEpisodeDao.upsertBatchFromTrakt(
@@ -891,7 +891,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
                     id = 0,
                     showId = TEST_SHOW_ID,
                     episodeId = null,
-                    seasonNumber = 9L,
+                    seasonNumber = 0L,
                     episodeNumber = 1L,
                     watchedAt = Clock.System.now(),
                     traktId = 9200L,
