@@ -181,10 +181,10 @@ private struct MyShowsTabContent: View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
-            Section(String(.label_premium_badge)) {
-                layoutMenuRow(.compact)
-                layoutMenuRow(.detailed)
-            }
+            Divider()
+            Text(String(.label_premium_badge))
+            layoutMenuRow(.compact)
+            layoutMenuRow(.detailed)
         } label: {
             Image(systemName: layoutIcon(uiState.listStyle))
         }
