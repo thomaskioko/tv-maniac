@@ -117,7 +117,7 @@ public class DefaultGenreRepository(
         category: GenreShowCategory,
         forceRefresh: Boolean,
     ): Flow<PagingData<ShowEntity>> = Pager(
-        config = PagingConfig(pageSize = GENRE_PAGE_SIZE, initialLoadSize = GENRE_PAGE_SIZE),
+        config = PagingConfig(pageSize = GENRE_PAGE_SIZE),
         remoteMediator = PaginatedRemoteMediator(logger = logger, source = "GenreShows") { page ->
             fetchGenrePage(slug, category, page, forceRefresh)
         },

@@ -1,7 +1,10 @@
 package com.thomaskioko.tvmaniac.discover.implementation
 
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.PageId
@@ -9,7 +12,9 @@ import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.Trending_shows
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsDao
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -206,6 +211,27 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should load the first show again given a refresh while the last visible card is the twelfth`() = runTest(testDispatcher) {
+        (3L..40L).forEach { addTrendingShow(showId = it) }
+        val config = CommonPagingConfig.pagingConfig
+        val pagingSource = dao.getPagedTrendingShows()
+        val firstPage = pagingSource.load(refreshParams(key = null))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+        val scrolledState = PagingState(
+            pages = listOf(firstPage),
+            anchorPosition = 11,
+            config = config,
+            leadingPlaceholderCount = 0,
+        )
+
+        val refreshedPage = pagingSource.load(refreshParams(key = pagingSource.getRefreshKey(scrolledState)))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+
+        refreshedPage.itemsBefore shouldBe 0
+        refreshedPage.data.first() shouldBe firstPage.data.first()
+    }
+
+    @Test
     fun `should delete trending show by id`() = runTest {
         // Given - shows exist from setup
         dao.observeTrendingShows(page = 1).test {
@@ -267,6 +293,26 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
             emptyNameShow?.title shouldBe "" // COALESCE should return empty string
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    private fun refreshParams(key: Int?): PagingSource.LoadParams<Int> = PagingSource.LoadParams.Refresh(
+        key = key,
+        loadSize = CommonPagingConfig.pagingConfig.initialLoadSize,
+        placeholdersEnabled = true,
+    )
+
+    private fun addTrendingShow(showId: Long) {
+        dao.upsert(
+            Trending_shows(
+                show_id = addShow(showId = showId, name = "Test Show $showId", posterPath = "/test$showId.jpg"),
+                tmdb_id = Id<TmdbId>(showId),
+                page = Id<PageId>(1),
+                name = "Test Show $showId",
+                poster_path = "/test$showId.jpg",
+                overview = "Test overview $showId",
+                position = showId,
+            ),
+        )
     }
 
     private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
