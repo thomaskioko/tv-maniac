@@ -33,7 +33,7 @@ public struct EpisodeDetailSheetView: View {
                         }(),
                         overview: state.overview,
                         rating: state.rating as? Double,
-                        voteCount: state.voteCount as? Int64,
+                        votesText: (state.voteCount as? Int64).map { String(.rating_votes_count, quantity: Int($0)) },
                         isWatched: state.isWatched,
                         playCount: state.playCount as? Int
                     )
