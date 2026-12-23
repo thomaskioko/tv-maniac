@@ -14,16 +14,18 @@ import SwiftUI
 public struct CastListView: View {
     @Environment(\.appTheme) private var theme
 
+    private let title: String
     private let casts: [SwiftCast]
 
-    public init(casts: [SwiftCast]) {
+    public init(title: String, casts: [SwiftCast]) {
+        self.title = title
         self.casts = casts
     }
 
     public var body: some View {
         VStack(alignment: .leading) {
             if !casts.isEmpty {
-                ChevronTitle(title: "Cast")
+                ChevronTitle(title: title)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack {
@@ -47,6 +49,7 @@ public struct CastListView: View {
 #Preview {
     VStack {
         CastListView(
+            title: "Cast",
             casts: [
                 .init(
                     castId: 123,

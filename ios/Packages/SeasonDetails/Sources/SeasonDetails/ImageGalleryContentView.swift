@@ -13,6 +13,7 @@ import SwiftUI
 
 public struct ImageGalleryContentView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dismissLabel) private var dismissLabel
 
     private let items: [ShowPosterImage]
     @Environment(\.presentationMode) private var presentationMode
@@ -39,7 +40,7 @@ public struct ImageGalleryContentView: View {
         Button {
             presentationMode.wrappedValue.dismiss()
         } label: {
-            Label("Close", systemImage: "xmark.circle.fill")
+            Label(dismissLabel, systemImage: "xmark.circle.fill")
                 .labelStyle(.iconOnly)
         }
         .pickerStyle(.navigationLink)

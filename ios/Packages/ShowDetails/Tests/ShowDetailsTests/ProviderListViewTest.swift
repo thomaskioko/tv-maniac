@@ -9,6 +9,8 @@ import XCTest
 class ProviderListViewTest: SnapshotTestCase {
     func test_ProviderListView() {
         ProviderListView(
+            title: "Where To Watch",
+            subtitle: "Provided by JustWatch",
             items: [
                 .init(
                     providerId: 123,

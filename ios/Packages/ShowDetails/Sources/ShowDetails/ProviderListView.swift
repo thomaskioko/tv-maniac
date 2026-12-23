@@ -14,17 +14,21 @@ import SwiftUI
 public struct ProviderListView: View {
     @Environment(\.appTheme) private var theme
 
+    private let title: String
+    private let subtitle: String
     private let items: [SwiftProviders]
 
-    public init(items: [SwiftProviders]) {
+    public init(title: String, subtitle: String, items: [SwiftProviders]) {
+        self.title = title
+        self.subtitle = subtitle
         self.items = items
     }
 
     public var body: some View {
         if !items.isEmpty {
             ChevronTitle(
-                title: "Watch Providers",
-                subtitle: "Provided by JustWatch"
+                title: title,
+                subtitle: subtitle
             )
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -42,6 +46,8 @@ public struct ProviderListView: View {
 
 #Preview {
     ProviderListView(
+        title: "Where To Watch",
+        subtitle: "Provided by JustWatch",
         items: [
             .init(
                 providerId: 123,

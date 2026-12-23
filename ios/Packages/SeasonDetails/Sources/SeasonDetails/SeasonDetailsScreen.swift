@@ -24,6 +24,7 @@ public struct SeasonDetailsScreen: View {
         public let showMoreLabel: String
         public let showLessLabel: String
         public let episodesTitle: String
+        public let castTitle: String
         public let tbdLabel: String
         public let rateLabel: String
         public let rateButtonTestTag: String
@@ -48,6 +49,7 @@ public struct SeasonDetailsScreen: View {
             showMoreLabel: String,
             showLessLabel: String,
             episodesTitle: String,
+            castTitle: String,
             tbdLabel: String,
             rateLabel: String = "Rate",
             rateButtonTestTag: String = "season_details_rate_button"
@@ -71,6 +73,7 @@ public struct SeasonDetailsScreen: View {
             self.showMoreLabel = showMoreLabel
             self.showLessLabel = showLessLabel
             self.episodesTitle = episodesTitle
+            self.castTitle = castTitle
             self.tbdLabel = tbdLabel
             self.rateLabel = rateLabel
             self.rateButtonTestTag = rateButtonTestTag
@@ -239,7 +242,7 @@ public struct SeasonDetailsScreen: View {
 
                 Spacer().frame(height: appTheme.spacing.large)
 
-                CastListView(casts: state.casts)
+                CastListView(title: state.castTitle, casts: state.casts)
             },
             onScroll: { offset in
                 showGlass = ParallaxConstants.glassOpacity(from: offset)
