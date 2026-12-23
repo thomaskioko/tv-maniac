@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS casts (
 CREATE INDEX IF NOT EXISTS `index_casts_trakt_id` ON `casts` (`trakt_id`);
 CREATE INDEX IF NOT EXISTS `index_casts_show_id` ON `casts` (`show_id`);
 CREATE INDEX IF NOT EXISTS `index_casts_season_id` ON `casts` (`season_id`);
+CREATE UNIQUE INDEX IF NOT EXISTS `index_casts_show_level` ON `casts` (`id`, `show_id`) WHERE `season_id` IS NULL;
 
 upsert:
 INSERT OR REPLACE INTO casts(
@@ -35,6 +36,10 @@ INSERT OR REPLACE INTO casts(
     popularity
 )
 VALUES(?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteShowCast:
+DELETE FROM casts
+WHERE show_id = :showId AND season_id IS NULL;
 
 showCast:
 SELECT

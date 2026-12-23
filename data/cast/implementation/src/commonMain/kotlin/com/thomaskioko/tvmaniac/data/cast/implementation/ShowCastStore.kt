@@ -81,6 +81,8 @@ public class ShowCastStore(
 
                 val traktPeople = result.traktPeople
                 if (traktPeople != null && traktPeople.cast.isNotEmpty()) {
+                    castDao.deleteShowCast(internalShowId)
+
                     val tmdbCastMap = result.tmdbCredits?.cast
                         ?.associateBy { it.id.toLong() }
                         ?: emptyMap()
@@ -105,8 +107,10 @@ public class ShowCastStore(
                             )
                         }
                     }
-                } else {
-                    result.tmdbCredits?.cast?.forEach { tmdbCast ->
+                } else if (result.tmdbCredits != null) {
+                    castDao.deleteShowCast(internalShowId)
+
+                    result.tmdbCredits.cast.forEach { tmdbCast ->
                         castDao.upsert(
                             Casts(
                                 id = Id(tmdbCast.id.toLong()),

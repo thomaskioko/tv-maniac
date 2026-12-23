@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktVideosResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.mobilenativefoundation.store.store5.StoreReadRequest
+import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -197,6 +199,95 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         cast shouldHaveSize 0
     }
 
+    @Test
+    fun `should list each person once given trakt cast is fetched twice`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
+        traktSource.setPeople(traktPeople(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
+
+        store.fresh(SHOW_TMDB_ID)
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldContainExactlyInAnyOrder
+            listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+    }
+
+    @Test
+    fun `should list each person once given tmdb cast is fetched twice`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
+
+        store.fresh(SHOW_TMDB_ID)
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldContainExactlyInAnyOrder
+            listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+    }
+
+    @Test
+    fun `should remove a person given the next trakt cast leaves them out`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
+        traktSource.setPeople(traktPeople(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        traktSource.setPeople(traktPeople(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+    }
+
+    @Test
+    fun `should remove a person given the next tmdb cast leaves them out`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+    }
+
+    @Test
+    fun `should keep the stored cast given the next tmdb fetch fails`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        tmdbSource.setCredits(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "error"))
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+    }
+
+    private fun traktPeople(vararg tmdbIds: Long) = ApiResponse.Success(
+        TraktShowPeopleResponse(
+            cast = tmdbIds.map { tmdbId ->
+                TraktCastMember(
+                    characters = listOf("Character $tmdbId"),
+                    person = TraktPerson(name = "Actor $tmdbId", ids = TraktPersonIds(trakt = tmdbId + 1, tmdb = tmdbId)),
+                )
+            },
+        ),
+    )
+
+    private fun tmdbCredits(vararg tmdbIds: Long) = ApiResponse.Success(
+        CreditsResponse(
+            cast = ArrayList(
+                tmdbIds.map { tmdbId ->
+                    CastResponse(
+                        id = tmdbId.toInt(),
+                        name = "Actor $tmdbId",
+                        character = "Character $tmdbId",
+                        popularity = 5.0,
+                        profilePath = null,
+                    )
+                },
+            ),
+        ),
+    )
+
     private fun addShow(tmdbId: Long) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
@@ -231,6 +322,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         private const val SHOW_TMDB_ID = 4000L
         private const val SHOW_TRAKT_ID = 700L
         private const val CAST_TMDB_ID = 99L
+        private const val OTHER_CAST_TMDB_ID = 100L
     }
 }
 
