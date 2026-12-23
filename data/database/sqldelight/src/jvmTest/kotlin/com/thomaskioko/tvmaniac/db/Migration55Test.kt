@@ -27,6 +27,20 @@ class Migration55Test {
     }
 
     @Test
+    fun `should keep season cast given the same person has duplicate show cast when migrating from 55 to 56`() {
+        openSnapshot(version = 55).use { driver ->
+            driver.insertTvshow(traktId = 1L, tmdbId = 1L)
+            driver.insertShowCast(personId = 10L, showTmdbId = 1L, characterName = "In season", seasonId = 5L)
+            driver.insertShowCast(personId = 10L, showTmdbId = 1L, characterName = "Old")
+            driver.insertShowCast(personId = 10L, showTmdbId = 1L, characterName = "New")
+
+            migrateToVersion(driver = driver, oldVersion = 55, newVersion = 56)
+
+            driver.characterNames() shouldBe listOf("In season", "New")
+        }
+    }
+
+    @Test
     fun `should replace a person given their show cast is written again after migrating from 55 to 56`() {
         openSnapshot(version = 55).use { driver ->
             driver.insertTvshow(traktId = 1L, tmdbId = 1L)
@@ -40,12 +54,12 @@ class Migration55Test {
     }
 }
 
-private fun SqlDriver.insertShowCast(personId: Long, showTmdbId: Long, characterName: String) {
+private fun SqlDriver.insertShowCast(personId: Long, showTmdbId: Long, characterName: String, seasonId: Long? = null) {
     execute(
         identifier = null,
         sql = """
             INSERT OR REPLACE INTO casts (id, show_id, season_id, name, character_name)
-            VALUES ($personId, (SELECT id FROM tvshow WHERE tmdb_id = $showTmdbId), NULL, 'Actor', '$characterName')
+            VALUES ($personId, (SELECT id FROM tvshow WHERE tmdb_id = $showTmdbId), $seasonId, 'Actor', '$characterName')
         """.trimIndent(),
         parameters = 0,
     )

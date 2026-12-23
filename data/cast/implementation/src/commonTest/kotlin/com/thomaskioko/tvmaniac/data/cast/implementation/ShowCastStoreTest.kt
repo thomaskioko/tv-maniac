@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
+import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
@@ -27,11 +28,14 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktVideosResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -53,6 +57,9 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         databaseWrite = testDispatcher,
         databaseRead = testDispatcher,
     )
+
+    private val failedCredits: ApiResponse<CreditsResponse> =
+        ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "error")
 
     private lateinit var tvShowsDao: FakeTvShowsDao
     private lateinit var castDao: DefaultCastDao
@@ -206,10 +213,12 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         traktSource.setPeople(traktPeople(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
 
         store.fresh(SHOW_TMDB_ID)
+        val firstCast = castDao.getShowCast(SHOW_TMDB_ID)
         store.fresh(SHOW_TMDB_ID)
+        val secondCast = castDao.getShowCast(SHOW_TMDB_ID)
 
-        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldContainExactlyInAnyOrder
-            listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+        firstCast.map { it.cast_id.id } shouldContainExactlyInAnyOrder listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+        secondCast shouldContainExactlyInAnyOrder firstCast
     }
 
     @Test
@@ -218,10 +227,12 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID, OTHER_CAST_TMDB_ID))
 
         store.fresh(SHOW_TMDB_ID)
+        val firstCast = castDao.getShowCast(SHOW_TMDB_ID)
         store.fresh(SHOW_TMDB_ID)
+        val secondCast = castDao.getShowCast(SHOW_TMDB_ID)
 
-        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldContainExactlyInAnyOrder
-            listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+        firstCast.map { it.cast_id.id } shouldContainExactlyInAnyOrder listOf(CAST_TMDB_ID, OTHER_CAST_TMDB_ID)
+        secondCast shouldContainExactlyInAnyOrder firstCast
     }
 
     @Test
@@ -255,10 +266,67 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID))
         store.fresh(SHOW_TMDB_ID)
 
-        tmdbSource.setCredits(ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "error"))
+        tmdbSource.setCredits(failedCredits)
         store.fresh(SHOW_TMDB_ID)
 
         castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+    }
+
+    @Test
+    fun `should remove the last person given the next tmdb cast is empty`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        tmdbSource.setCredits(tmdbCredits())
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).shouldBeEmpty()
+    }
+
+    @Test
+    fun `should remove the last person given the next trakt cast is empty and the tmdb fetch fails`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
+        traktSource.setPeople(traktPeople(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+
+        traktSource.setPeople(traktPeople())
+        tmdbSource.setCredits(failedCredits)
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(SHOW_TMDB_ID).shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the photo of a person given the next tmdb fetch fails`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
+        traktSource.setPeople(traktPeople(CAST_TMDB_ID))
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID, profilePath = "/photo.jpg"))
+        store.fresh(SHOW_TMDB_ID)
+        val firstPhoto = castDao.getShowCast(SHOW_TMDB_ID).single().profile_path
+
+        tmdbSource.setCredits(failedCredits)
+        store.fresh(SHOW_TMDB_ID)
+
+        firstPhoto.shouldNotBeNull()
+        castDao.getShowCast(SHOW_TMDB_ID).single().profile_path shouldBe firstPhoto
+    }
+
+    @Test
+    fun `should keep season cast and the cast of other shows given show cast is fetched again`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        addShow(tmdbId = OTHER_SHOW_TMDB_ID)
+        tmdbSource.setCredits(tmdbCredits(CAST_TMDB_ID))
+        store.fresh(SHOW_TMDB_ID)
+        store.fresh(OTHER_SHOW_TMDB_ID)
+        addSeasonCast(showTmdbId = SHOW_TMDB_ID)
+
+        store.fresh(SHOW_TMDB_ID)
+
+        castDao.getShowCast(OTHER_SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+        castDao.observeSeasonCast(SEASON_ID).first().map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
     }
 
     private fun traktPeople(vararg tmdbIds: Long) = ApiResponse.Success(
@@ -272,7 +340,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         ),
     )
 
-    private fun tmdbCredits(vararg tmdbIds: Long) = ApiResponse.Success(
+    private fun tmdbCredits(vararg tmdbIds: Long, profilePath: String? = null) = ApiResponse.Success(
         CreditsResponse(
             cast = ArrayList(
                 tmdbIds.map { tmdbId ->
@@ -281,7 +349,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
                         name = "Actor $tmdbId",
                         character = "Character $tmdbId",
                         popularity = 5.0,
-                        profilePath = null,
+                        profilePath = profilePath,
                     )
                 },
             ),
@@ -306,6 +374,31 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         )
     }
 
+    private fun addSeasonCast(showTmdbId: Long) {
+        val showId = showIdResolver.showIdForTmdbId(showTmdbId).shouldNotBeNull()
+        database.seasonsQueries.upsert(
+            id = Id(SEASON_ID),
+            show_id = showId,
+            season_number = 1,
+            episode_count = 1,
+            title = "Season 1",
+            overview = null,
+            image_url = null,
+        )
+        castDao.upsert(
+            Casts(
+                id = Id(CAST_TMDB_ID),
+                trakt_id = null,
+                show_id = showId,
+                season_id = Id(SEASON_ID),
+                name = "Actor $CAST_TMDB_ID",
+                character_name = "Character",
+                profile_path = null,
+                popularity = null,
+            ),
+        )
+    }
+
     private fun buildStore(): ShowCastStore = ShowCastStore(
         traktRemoteDataSource = traktSource,
         tmdbNetworkDataSource = tmdbSource,
@@ -320,7 +413,9 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
 
     private companion object {
         private const val SHOW_TMDB_ID = 4000L
+        private const val OTHER_SHOW_TMDB_ID = 4001L
         private const val SHOW_TRAKT_ID = 700L
+        private const val SEASON_ID = 50L
         private const val CAST_TMDB_ID = 99L
         private const val OTHER_CAST_TMDB_ID = 100L
     }

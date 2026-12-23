@@ -75,14 +75,22 @@ public class ShowCastStore(
             castDao.observeShowCast(showId)
         },
         writer = { showId, result ->
+            val storedProfilePaths = if (result.tmdbCredits == null) {
+                castDao.getShowCast(showId).associate { it.cast_id.id to it.profile_path }
+            } else {
+                emptyMap()
+            }
+
             databaseTransactionRunner {
                 val internalShowId = showIdResolver.showIdForTmdbId(showId)
                     ?: return@databaseTransactionRunner
 
                 val traktPeople = result.traktPeople
-                if (traktPeople != null && traktPeople.cast.isNotEmpty()) {
-                    castDao.deleteShowCast(internalShowId)
+                if (traktPeople == null && result.tmdbCredits == null) return@databaseTransactionRunner
 
+                castDao.deleteShowCast(internalShowId)
+
+                if (traktPeople != null && traktPeople.cast.isNotEmpty()) {
                     val tmdbCastMap = result.tmdbCredits?.cast
                         ?.associateBy { it.id.toLong() }
                         ?: emptyMap()
@@ -101,16 +109,15 @@ public class ShowCastStore(
                                     season_id = null,
                                     name = person.name,
                                     character_name = castMember.characters.firstOrNull() ?: "",
-                                    profile_path = tmdbCast?.profilePath?.let { formatterUtil.formatTmdbPosterPath(it) },
+                                    profile_path = tmdbCast?.profilePath?.let { formatterUtil.formatTmdbPosterPath(it) }
+                                        ?: storedProfilePaths[tmdbId],
                                     popularity = tmdbCast?.popularity,
                                 ),
                             )
                         }
                     }
-                } else if (result.tmdbCredits != null) {
-                    castDao.deleteShowCast(internalShowId)
-
-                    result.tmdbCredits.cast.forEach { tmdbCast ->
+                } else {
+                    result.tmdbCredits?.cast?.forEach { tmdbCast ->
                         castDao.upsert(
                             Casts(
                                 id = Id(tmdbCast.id.toLong()),
