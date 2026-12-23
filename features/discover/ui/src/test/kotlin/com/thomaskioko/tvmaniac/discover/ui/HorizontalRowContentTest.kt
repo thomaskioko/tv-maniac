@@ -47,13 +47,15 @@ class HorizontalRowContentTest {
     }
 
     @Test
-    fun `should keep the card in view given the user scrolled and shows are added in front`() {
+    fun `should keep the card in place given the user scrolled and shows are added in front`() {
         showRow()
         composeTestRule.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+        val card = composeTestRule.onNodeWithTag(showCard(6L)).assertIsDisplayed()
+        val boundsBefore = card.getUnclippedBoundsInRoot()
 
         shows = showsOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L)
 
-        composeTestRule.onNodeWithTag(showCard(6L)).assertIsDisplayed()
+        card.getUnclippedBoundsInRoot() shouldBe boundsBefore
     }
 
     @Test
