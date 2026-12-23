@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 
 public class FakeGenreRepository : GenreRepository {
     private var entityListResult = MutableStateFlow<List<ShowGenresEntity>>(emptyList())
@@ -16,14 +17,16 @@ public class FakeGenreRepository : GenreRepository {
     private var genreShowCategoryFlow = MutableStateFlow(GenreShowCategory.POPULAR)
     private var genreSlugsResult: List<String> = emptyList()
     private val fetchedGenreShowCategories = mutableListOf<GenreShowCategory>()
-    private val pagedGenreShowsForceRefreshes = mutableListOf<Boolean>()
+    private val refreshedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>?>(null)
     private var pagedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
 
     public fun setPagedGenreShows(pagingData: PagingData<ShowEntity>) {
         pagedGenreShowsResult.value = pagingData
     }
 
-    public fun pagedGenreShowsForceRefreshes(): List<Boolean> = pagedGenreShowsForceRefreshes.toList()
+    public fun setRefreshedGenreShows(pagingData: PagingData<ShowEntity>) {
+        refreshedGenreShowsResult.value = pagingData
+    }
 
     public suspend fun setGenreResult(result: List<ShowGenresEntity>) {
         entityListResult.emit(result)
@@ -87,8 +90,8 @@ public class FakeGenreRepository : GenreRepository {
         slug: String,
         category: GenreShowCategory,
         forceRefresh: Boolean,
-    ): Flow<PagingData<ShowEntity>> {
-        pagedGenreShowsForceRefreshes += forceRefresh
-        return pagedGenreShowsResult.asStateFlow()
+    ): Flow<PagingData<ShowEntity>> = when {
+        forceRefresh && refreshedGenreShowsResult.value != null -> refreshedGenreShowsResult.filterNotNull()
+        else -> pagedGenreShowsResult.asStateFlow()
     }
 }

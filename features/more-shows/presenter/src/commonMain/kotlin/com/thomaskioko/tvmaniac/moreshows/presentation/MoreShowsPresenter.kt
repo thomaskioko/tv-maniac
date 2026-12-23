@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.moreshows.presentation
 
+import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.PagingDataEvent
@@ -253,7 +254,7 @@ public class MoreShowsPresenter internal constructor(
                 loadStates ?: return@collectLatest
                 _state.update {
                     it.copy(
-                        isRefreshLoading = loadStates.refresh is LoadState.Loading,
+                        isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading),
                         isAppendLoading = loadStates.append is LoadState.Loading,
                         appendError = (loadStates.append as? LoadState.Error)?.let { error ->
                             errorToStringMapper.mapError(error.error, ErrorAction.LoadShows)
@@ -271,10 +272,13 @@ public class MoreShowsPresenter internal constructor(
         coroutineScope.launch {
             showsPagingDataPresenter.onPagesUpdatedFlow.collect {
                 val loadStates = showsPagingDataPresenter.loadStateFlow.value ?: return@collect
-                _state.update { it.copy(isRefreshLoading = loadStates.refresh is LoadState.Loading) }
+                _state.update { it.copy(isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading)) }
             }
         }
     }
+
+    private fun CombinedLoadStates.isRefreshing(wasRefreshing: Boolean): Boolean =
+        refresh is LoadState.Loading || (wasRefreshing && source.refresh is LoadState.Loading)
 
     private fun Flow<PagingData<ShowEntity>>.mapToTvShow(): Flow<PagingData<TvShow>> = map {
         it.map { show ->

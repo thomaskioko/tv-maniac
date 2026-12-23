@@ -301,18 +301,56 @@ class MoreShowsPresenterTest {
         testDispatcher.scheduler.advanceUntilIdle()
         presenter.state.value.isRefreshLoading shouldBe false
 
-        popularShowsRepository.setPagedShows(page(refresh = LoadState.Loading))
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.Loading))
         val pull = launch(testDispatcher) { presenter.refresh() }
         testDispatcher.scheduler.advanceUntilIdle()
 
-        popularShowsRepository.pagedShowsForceRefreshes() shouldBe listOf(false, true)
         pull.isCompleted shouldBe false
 
-        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 2))))
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 2))))
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.value.items.map { it.showId } shouldBe listOf(2L)
         presenter.state.value.isRefreshLoading shouldBe false
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should keep loading given an old page arrives during a pull`() = runTest {
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 3))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        pull.isCompleted shouldBe false
+
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should keep loading given the request of a pull has not started`() = runTest {
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.Loading, request = LoadState.NotLoading(endOfPaginationReached = false)))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        pull.isCompleted shouldBe false
+
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
         pull.isCompleted shouldBe true
     }
 
@@ -322,7 +360,7 @@ class MoreShowsPresenterTest {
         popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
         val presenter = buildPresenter(categoryId = POPULAR.id, lifecycle = lifecycle)
         testDispatcher.scheduler.advanceUntilIdle()
-        popularShowsRepository.setPagedShows(page(refresh = LoadState.Loading))
+        popularShowsRepository.setRefreshedShows(page(refresh = LoadState.Loading))
         val pull = launch(testDispatcher) { presenter.refresh() }
         testDispatcher.scheduler.advanceUntilIdle()
         pull.isCompleted shouldBe false
@@ -351,10 +389,16 @@ class MoreShowsPresenterTest {
     private fun page(
         refresh: LoadState,
         shows: List<ShowEntity> = listOf(show(id = 1)),
+        request: LoadState = refresh,
     ): PagingData<ShowEntity> = PagingData.from(
         data = shows,
         sourceLoadStates = LoadStates(
             refresh = refresh,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = LoadState.NotLoading(endOfPaginationReached = true),
+        ),
+        mediatorLoadStates = LoadStates(
+            refresh = request,
             prepend = LoadState.NotLoading(endOfPaginationReached = true),
             append = LoadState.NotLoading(endOfPaginationReached = true),
         ),

@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.genreshows.presentation
 
+import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.PagingDataEvent
@@ -144,7 +145,7 @@ public class GenreShowsPresenter internal constructor(
                 loadStates ?: return@collectLatest
                 _state.update {
                     it.copy(
-                        isRefreshLoading = loadStates.refresh is LoadState.Loading,
+                        isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading),
                         isAppendLoading = loadStates.append is LoadState.Loading,
                         hasNextPage = !loadStates.append.endOfPaginationReached,
                         appendError = (loadStates.append as? LoadState.Error)?.let { error ->
@@ -163,10 +164,13 @@ public class GenreShowsPresenter internal constructor(
         coroutineScope.launch {
             pagingDataPresenter.onPagesUpdatedFlow.collect {
                 val loadStates = pagingDataPresenter.loadStateFlow.value ?: return@collect
-                _state.update { it.copy(isRefreshLoading = loadStates.refresh is LoadState.Loading) }
+                _state.update { it.copy(isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading)) }
             }
         }
     }
+
+    private fun CombinedLoadStates.isRefreshing(wasRefreshing: Boolean): Boolean =
+        refresh is LoadState.Loading || (wasRefreshing && source.refresh is LoadState.Loading)
 
     private fun Flow<PagingData<ShowEntity>>.mapToGenreShow(): Flow<PagingData<GenreShow>> = map { pagingData ->
         pagingData.map { show ->
