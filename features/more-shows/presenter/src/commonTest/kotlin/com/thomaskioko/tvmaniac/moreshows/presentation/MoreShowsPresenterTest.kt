@@ -28,8 +28,10 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository.SyncInvocation
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -37,6 +39,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 class MoreShowsPresenterTest {
 
@@ -152,12 +155,29 @@ class MoreShowsPresenterTest {
         val presenter = buildPresenter(categoryId = START_WATCHING.id)
         testDispatcher.scheduler.advanceUntilIdle()
 
+        startWatchingRepository.syncInvocations().shouldBeEmpty()
         presenter.dispatch(RefreshMoreShows)
         testDispatcher.scheduler.advanceUntilIdle()
 
         startWatchingRepository.syncInvocations() shouldBe listOf(SyncInvocation(forceRefresh = true))
         presenter.state.value.isRefreshLoading shouldBe false
         presenter.state.value.errorMessage shouldBe null
+    }
+
+    @Test
+    fun `should show loading and sync once given start watching is refreshed twice`() = runTest {
+        startWatchingRepository.setSyncBehavior { delay(1.seconds) }
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshMoreShows)
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.isRefreshLoading shouldBe true
+        presenter.dispatch(RefreshMoreShows)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe false
+        startWatchingRepository.syncInvocations() shouldBe listOf(SyncInvocation(forceRefresh = true))
     }
 
     @Test
@@ -208,5 +228,6 @@ class MoreShowsPresenterTest {
             logger = FakeLogger(),
         ),
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
+        logger = FakeLogger(),
     ).also { lifecycle.resume() }
 }

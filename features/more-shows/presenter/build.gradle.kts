@@ -12,6 +12,7 @@ kotlin {
 
         commonMain {
             dependencies {
+                api(projects.core.logger.api)
                 api(projects.data.popularshows.api)
                 api(projects.data.startWatching.api)
                 api(projects.data.topratedshows.api)

@@ -13,6 +13,7 @@ public class FakeStartWatchingRepository : StartWatchingRepository {
     private val startWatchingShows = MutableStateFlow<List<StartWatchingShow>>(emptyList())
     private val syncInvocations = mutableListOf<SyncInvocation>()
     private var syncError: Throwable? = null
+    private var syncBehavior: (suspend () -> Unit)? = null
     private var startWatchingResult: List<StartWatchingShow> = emptyList()
 
     public fun setStartWatchingShows(shows: List<StartWatchingShow>) {
@@ -21,6 +22,10 @@ public class FakeStartWatchingRepository : StartWatchingRepository {
 
     public fun setStartWatchingResult(shows: List<StartWatchingShow>) {
         startWatchingResult = shows
+    }
+
+    public fun setSyncBehavior(behavior: suspend () -> Unit) {
+        syncBehavior = behavior
     }
 
     public fun setSyncError(error: Throwable?) {
@@ -39,6 +44,7 @@ public class FakeStartWatchingRepository : StartWatchingRepository {
 
     override suspend fun syncWatchlist(forceRefresh: Boolean) {
         syncInvocations.add(SyncInvocation(forceRefresh = forceRefresh))
+        syncBehavior?.invoke()
         syncError?.let { throw it }
     }
 }
