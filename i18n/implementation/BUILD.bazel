@@ -8,7 +8,6 @@ kmp_module(
            {source: "iosMain" for source in glob(["src/iosMain/kotlin/**/*.kt"])},
     deps = [
         "//core/base",
-        "//core/locale/api",
         "//core/network-util/api",
         "//data/account-manager/api",
         "//data/backup/api",
