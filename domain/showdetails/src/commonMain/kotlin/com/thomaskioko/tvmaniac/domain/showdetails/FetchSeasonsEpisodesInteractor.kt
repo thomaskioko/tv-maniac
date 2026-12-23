@@ -4,7 +4,6 @@ import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.showdetails.api.ShowDetailsRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor.Param
-import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsRepository
@@ -18,7 +17,6 @@ public class FetchSeasonsEpisodesInteractor(
     private val seasonDetailsRepository: SeasonDetailsRepository,
     private val watchedEpisodeSyncRepository: WatchedEpisodeSyncRepository,
     private val followedShowsRepository: FollowedShowsRepository,
-    private val episodeRepository: EpisodeRepository,
     private val dispatchers: AppCoroutineDispatchers,
 ) : Interactor<Param>() {
 
@@ -34,7 +32,7 @@ public class FetchSeasonsEpisodesInteractor(
 
     private suspend fun isTrackedOrWatched(showId: Long): Boolean =
         followedShowsRepository.observeIsTracked(showId).first() ||
-            episodeRepository.observeAllSeasonsWatchProgress(showId).first().any { it.watchedCount > 0 }
+            watchedEpisodeSyncRepository.hasWatchedEpisodes(showId)
 
     public data class Param(val id: Long, val forceRefresh: Boolean = false)
 }

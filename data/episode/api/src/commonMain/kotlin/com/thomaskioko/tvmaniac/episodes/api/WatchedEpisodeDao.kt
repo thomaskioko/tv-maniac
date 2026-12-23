@@ -36,6 +36,8 @@ public interface WatchedEpisodeDao {
         genres: List<String>? = null,
     )
 
+    public suspend fun hasWatchedEpisodes(showId: Long): Boolean
+
     public suspend fun countWatchedShowsMissingMetadata(): Long
 
     public suspend fun getWatchedShowsMissingGenres(): List<Long>

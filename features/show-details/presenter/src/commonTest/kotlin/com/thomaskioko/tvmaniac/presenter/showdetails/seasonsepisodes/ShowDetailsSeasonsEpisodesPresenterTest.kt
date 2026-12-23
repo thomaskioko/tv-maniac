@@ -370,7 +370,6 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 seasonDetailsRepository = seasonDetailsRepository,
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
                 followedShowsRepository = followedShowsRepository,
-                episodeRepository = episodeRepository,
                 dispatchers = dispatchers,
             ),
             syncShowEpisodeWatchesInteractor = SyncShowEpisodeWatchesInteractor(

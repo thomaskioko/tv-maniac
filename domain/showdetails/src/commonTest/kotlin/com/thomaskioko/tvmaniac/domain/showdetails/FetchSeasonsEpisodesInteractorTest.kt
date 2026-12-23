@@ -2,8 +2,6 @@ package com.thomaskioko.tvmaniac.domain.showdetails
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
-import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
-import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
@@ -29,14 +27,12 @@ class FetchSeasonsEpisodesInteractorTest {
     private val seasonDetailsRepository = FakeSeasonDetailsRepository()
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val followedShowsRepository = FakeFollowedShowsRepository()
-    private val episodeRepository = FakeEpisodeRepository()
 
     private val interactor = FetchSeasonsEpisodesInteractor(
         showDetailsRepository = showDetailsRepository,
         seasonDetailsRepository = seasonDetailsRepository,
         watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
         followedShowsRepository = followedShowsRepository,
-        episodeRepository = episodeRepository,
         dispatchers = dispatchers,
     )
 
@@ -63,11 +59,9 @@ class FetchSeasonsEpisodesInteractorTest {
         }
 
     @Test
-    fun `should fetch season details and watch status given an untracked show has a watched special`() =
+    fun `should fetch season details and watch status given an untracked show has a watched episode`() =
         runTest(testDispatcher) {
-            episodeRepository.setAllSeasonsWatchProgress(
-                listOf(SeasonWatchProgress(showId = 1388L, seasonNumber = 0, watchedCount = 1, totalCount = 10)),
-            )
+            watchedEpisodeSyncRepository.setWatchedShowIds(setOf(1388L))
 
             interactor.executeSync(FetchSeasonsEpisodesInteractor.Param(id = 1388L))
 
@@ -85,4 +79,14 @@ class FetchSeasonsEpisodesInteractorTest {
         seasonDetailsRepository.isLastSyncForced() shouldBe true
         watchedEpisodeSyncRepository.wasForceRefreshUsed() shouldBe true
     }
+
+    @Test
+    fun `should skip season details and watch status given a forced refresh of an untracked show with no watched episodes`() =
+        runTest(testDispatcher) {
+            interactor.executeSync(FetchSeasonsEpisodesInteractor.Param(id = 1388L, forceRefresh = true))
+
+            showDetailsRepository.fetchInvocations().single().forceRefresh shouldBe true
+            seasonDetailsRepository.getSyncedShowIds().shouldBeEmpty()
+            watchedEpisodeSyncRepository.getSyncedShowIds().shouldBeEmpty()
+        }
 }

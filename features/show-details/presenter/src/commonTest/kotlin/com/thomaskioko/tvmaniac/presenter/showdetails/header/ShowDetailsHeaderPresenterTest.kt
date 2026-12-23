@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.presenter.showdetails.header
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.nav.NotificationRationale
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
@@ -164,6 +166,24 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceUntilIdle()
 
         showIdsFetchedBeforeCalendar shouldBe listOf(SHOW_ID)
+    }
+
+    @Test
+    fun `should sync the calendar given the user leaves the screen while the seasons are fetched`() = runTest {
+        seasonDetailsRepository.setSyncBehavior { delay(1.seconds) }
+        var calendarSyncCount = 0
+        episodeRepository.setSyncUpcomingEpisodesBehavior { calendarSyncCount++ }
+        val lifecycle = LifecycleRegistry()
+        val presenter = buildPresenter(lifecycle = lifecycle)
+        lifecycle.resume()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(ShowDetailsFollowClicked(isInLibrary = false))
+        testDispatcher.scheduler.runCurrent()
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        calendarSyncCount shouldBe 1
     }
 
     @Test
@@ -495,12 +515,13 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
     private fun buildPresenter(
         forceRefresh: Boolean = false,
+        lifecycle: LifecycleRegistry = LifecycleRegistry(),
     ): ShowDetailsHeaderPresenter {
         val notificationRationale = object : NotificationRationale {
             override suspend fun showIfNeeded() = Unit
         }
         return ShowDetailsHeaderPresenter(
-            componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry()),
+            componentContext = DefaultComponentContext(lifecycle = lifecycle),
             showId = SHOW_ID,
             forceRefresh = forceRefresh,
             navigator = navigator,
