@@ -101,6 +101,16 @@ class GenreShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should ignore a visible item past the end given the list is empty`() = runTest {
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.onItemVisible(index = 0)
+
+        presenter.state.value.items shouldBe emptyList()
+    }
+
     private fun buildPresenter(
         navigator: Navigator = NoOpNavigator(),
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
