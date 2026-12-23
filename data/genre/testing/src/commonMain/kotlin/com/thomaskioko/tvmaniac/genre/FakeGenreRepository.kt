@@ -16,11 +16,14 @@ public class FakeGenreRepository : GenreRepository {
     private var genreShowCategoryFlow = MutableStateFlow(GenreShowCategory.POPULAR)
     private var genreSlugsResult: List<String> = emptyList()
     private val fetchedGenreShowCategories = mutableListOf<GenreShowCategory>()
+    private val pagedGenreShowsForceRefreshes = mutableListOf<Boolean>()
     private var pagedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
 
     public fun setPagedGenreShows(pagingData: PagingData<ShowEntity>) {
         pagedGenreShowsResult.value = pagingData
     }
+
+    public fun pagedGenreShowsForceRefreshes(): List<Boolean> = pagedGenreShowsForceRefreshes.toList()
 
     public suspend fun setGenreResult(result: List<ShowGenresEntity>) {
         entityListResult.emit(result)
@@ -84,5 +87,8 @@ public class FakeGenreRepository : GenreRepository {
         slug: String,
         category: GenreShowCategory,
         forceRefresh: Boolean,
-    ): Flow<PagingData<ShowEntity>> = pagedGenreShowsResult.asStateFlow()
+    ): Flow<PagingData<ShowEntity>> {
+        pagedGenreShowsForceRefreshes += forceRefresh
+        return pagedGenreShowsResult.asStateFlow()
+    }
 }

@@ -37,7 +37,7 @@ public struct MoreShowsView: View {
             cardTag: { MoreShowsTestTags.shared.showCard(traktId: $0) }
         )
         .refreshable {
-            presenter.dispatch(action: RefreshMoreShows())
+            try? await presenter.refresh()
         }
         .onChange(of: uiState.errorMessage) { _, message in
             if let message {

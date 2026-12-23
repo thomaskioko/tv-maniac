@@ -39,11 +39,13 @@ import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -71,6 +73,8 @@ public class MoreShowsPresenter internal constructor(
     private val coroutineScope = coroutineScope()
     private val _state = MutableStateFlow(MoreShowsState())
 
+    private var pagingJob: Job? = null
+
     private val showsPagingDataPresenter = object : PagingDataPresenter<TvShow>() {
         override suspend fun presentPagingDataEvent(event: PagingDataEvent<TvShow>) {
             updateItemsFromSnapshot()
@@ -86,6 +90,7 @@ public class MoreShowsPresenter internal constructor(
             START_WATCHING.id -> getStartWatching()
         }
         observeLoadStates()
+        observePageUpdates()
     }
 
     public val state: StateFlow<MoreShowsState> = _state.asStateFlow()
@@ -97,6 +102,10 @@ public class MoreShowsPresenter internal constructor(
             is MoreShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             MoreBackClicked -> navigator.navigateBack()
             RefreshMoreShows -> {
+                if (categoryId != START_WATCHING.id) {
+                    pagingJob?.cancel()
+                    _state.update { it.copy(isRefreshLoading = true) }
+                }
                 when (categoryId) {
                     UPCOMING.id -> getUpcomingPagedList(forceRefresh = true)
                     TRENDING_TODAY.id -> getTrendingPagedList(forceRefresh = true)
@@ -110,6 +119,11 @@ public class MoreShowsPresenter internal constructor(
         }
     }
 
+    public suspend fun refresh() {
+        dispatch(RefreshMoreShows)
+        coroutineScope.launch { state.first { !it.isRefreshLoading } }.join()
+    }
+
     public fun onItemVisible(index: Int) {
         if (index in 0 until showsPagingDataPresenter.size) {
             showsPagingDataPresenter[index]
@@ -121,7 +135,7 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun getPopularPagedList(forceRefresh: Boolean = false) {
-        coroutineScope.launch {
+        pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<TvShow>> =
                 popularShowsRepository
                     .getPagedPopularShows(forceRefresh)
@@ -133,7 +147,7 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun getUpcomingPagedList(forceRefresh: Boolean = false) {
-        coroutineScope.launch {
+        pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<TvShow>> =
                 upcomingShowsRepository
                     .getPagedUpcomingShows(forceRefresh)
@@ -145,7 +159,7 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun getTrendingPagedList(forceRefresh: Boolean = false) {
-        coroutineScope.launch {
+        pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<TvShow>> =
                 trendingShowsRepository
                     .getPagedTrendingShows(forceRefresh)
@@ -157,7 +171,7 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun getTopRatedPagedList(forceRefresh: Boolean = false) {
-        coroutineScope.launch {
+        pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<TvShow>> =
                 topRatedShowsRepository
                     .getPagedTopRatedShows(forceRefresh)
@@ -249,6 +263,15 @@ public class MoreShowsPresenter internal constructor(
                         },
                     )
                 }
+            }
+        }
+    }
+
+    private fun observePageUpdates() {
+        coroutineScope.launch {
+            showsPagingDataPresenter.onPagesUpdatedFlow.collect {
+                val loadStates = showsPagingDataPresenter.loadStateFlow.value ?: return@collect
+                _state.update { it.copy(isRefreshLoading = loadStates.refresh is LoadState.Loading) }
             }
         }
     }

@@ -10,6 +10,7 @@ import androidx.paging.PagingState
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -278,6 +279,85 @@ class MoreShowsPresenterTest {
         inLibrary = false,
         posterPath = null,
         title = "Show $id",
+    )
+
+    @Test
+    fun `should stop loading given a refresh loads the same shows`() = runTest {
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshMoreShows)
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.state.value.isRefreshLoading shouldBe false
+    }
+
+    @Test
+    fun `should wait for the forced refresh given the list is pulled down`() = runTest {
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.state.value.isRefreshLoading shouldBe false
+
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        popularShowsRepository.pagedShowsForceRefreshes() shouldBe listOf(false, true)
+        pull.isCompleted shouldBe false
+
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 2))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(2L)
+        presenter.state.value.isRefreshLoading shouldBe false
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should stop waiting given the screen closes during a pull`() = runTest {
+        val lifecycle = LifecycleRegistry()
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(categoryId = POPULAR.id, lifecycle = lifecycle)
+        testDispatcher.scheduler.advanceUntilIdle()
+        popularShowsRepository.setPagedShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+        pull.isCompleted shouldBe false
+
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should wait for the sync given start watching is pulled down`() = runTest {
+        startWatchingRepository.setSyncBehavior { delay(1.seconds) }
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.runCurrent()
+        pull.isCompleted shouldBe false
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+        presenter.state.value.isRefreshLoading shouldBe false
+    }
+
+    private fun page(
+        refresh: LoadState,
+        shows: List<ShowEntity> = listOf(show(id = 1)),
+    ): PagingData<ShowEntity> = PagingData.from(
+        data = shows,
+        sourceLoadStates = LoadStates(
+            refresh = refresh,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = LoadState.NotLoading(endOfPaginationReached = true),
+        ),
     )
 
     private fun startWatchingShow(id: Long) = StartWatchingShow(

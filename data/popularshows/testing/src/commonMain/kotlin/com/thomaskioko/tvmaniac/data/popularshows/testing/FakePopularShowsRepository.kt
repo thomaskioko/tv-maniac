@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 public class FakePopularShowsRepository : PopularShowsRepository {
     private val _shows = MutableStateFlow<List<ShowEntity>>(emptyList())
+    private val pagedShowsForceRefreshes = mutableListOf<Boolean>()
     private val _pagedShows = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
 
     public fun setPopularShows(result: List<ShowEntity>) {
@@ -19,6 +20,8 @@ public class FakePopularShowsRepository : PopularShowsRepository {
         _pagedShows.value = pagingData
     }
 
+    public fun pagedShowsForceRefreshes(): List<Boolean> = pagedShowsForceRefreshes.toList()
+
     override suspend fun fetchPopularShows(forceRefresh: Boolean, page: Long) {
     }
 
@@ -27,6 +30,7 @@ public class FakePopularShowsRepository : PopularShowsRepository {
     }
 
     override fun getPagedPopularShows(forceRefresh: Boolean): Flow<PagingData<ShowEntity>> {
+        pagedShowsForceRefreshes += forceRefresh
         return _pagedShows.asStateFlow()
     }
 }

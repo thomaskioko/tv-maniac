@@ -30,7 +30,6 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -87,10 +86,9 @@ internal fun MoreShowsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pagedList = state.pagingDataFlow.collectAsLazyPagingItems()
-    val refreshing = remember { pagedList.loadState.refresh is LoadState.Loading }
 
     val refreshState = rememberPullRefreshState(
-        refreshing = false,
+        refreshing = state.isRefreshLoading,
         onRefresh = { onAction(RefreshMoreShows) },
     )
 
@@ -134,7 +132,7 @@ internal fun MoreShowsScreen(
             lazyPagingItems = pagedList,
             scrollBehavior = scrollBehavior,
             refreshState = refreshState,
-            refreshing = refreshing,
+            refreshing = state.isRefreshLoading,
             onAction = onAction,
         )
 
