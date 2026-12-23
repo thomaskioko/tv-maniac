@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.lists.presenter
 
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -38,6 +42,7 @@ import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -156,6 +161,40 @@ internal class ListDetailPresenterTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad", "Better Call Saul")
+    }
+
+    @Test
+    fun `should show the new first show given the start of the page loads later`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val pages = launch(testDispatcher) {
+            Pager(PagingConfig(pageSize = 1, prefetchDistance = 0, initialLoadSize = 2), initialKey = 1) {
+                OffsetSource(listOf(breakingBad().copy(name = "Fargo"), breakingBad(), betterCallSaul()))
+            }.flow.collect { listRepository.setPagedListShows(it) }
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Fargo", "Breaking Bad", "Better Call Saul")
+        pages.cancel()
+    }
+
+    @Test
+    fun `should keep the shows until the next page given the new page has no loaded shows`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        listRepository.setPagedListShows(PagingData.from(emptyList(), placeholdersBefore = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad", "Better Call Saul")
+
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad())))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad")
     }
 
     @Test
@@ -656,5 +695,22 @@ internal class ListDetailPresenterTest {
         private const val LIST_NAME = "Comfort watches"
         private const val BREAKING_BAD_ID = 1396L
         private const val BETTER_CALL_SAUL_ID = 60059L
+    }
+
+    private class OffsetSource(private val shows: List<ListShowItem>) : PagingSource<Int, ListShowItem>() {
+        override fun getRefreshKey(state: PagingState<Int, ListShowItem>): Int? = null
+
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ListShowItem> {
+            val key = params.key ?: 0
+            val start = if (params is LoadParams.Prepend) maxOf(0, key - params.loadSize) else key
+            val end = if (params is LoadParams.Prepend) key else minOf(shows.size, key + params.loadSize)
+            return LoadResult.Page(
+                data = shows.subList(start, end),
+                prevKey = start.takeIf { it > 0 },
+                nextKey = end.takeIf { it < shows.size },
+                itemsBefore = start,
+                itemsAfter = shows.size - end,
+            )
+        }
     }
 }

@@ -108,11 +108,11 @@ public class GenreShowsPresenter internal constructor(
         val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
-                current.items == newItems -> current
                 snapshot.placeholdersBefore > 0 -> {
-                    pagingDataPresenter[snapshot.placeholdersBefore]
+                    pagingDataPresenter[snapshot.placeholdersBefore - 1]
                     current
                 }
+                current.items == newItems -> current
                 isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         pagingDataPresenter[newItems.size - 1]

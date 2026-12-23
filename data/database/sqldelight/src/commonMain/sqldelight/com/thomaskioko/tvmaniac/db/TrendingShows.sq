@@ -39,7 +39,8 @@ INSERT OR REPLACE INTO trending_shows(
 );
 
 count:
-SELECT count(*) FROM trending_shows INNER JOIN tvshow ON tvshow.id = trending_shows.show_id;
+SELECT count(*) FROM trending_shows INNER JOIN tvshow ON tvshow.id = trending_shows.show_id
+WHERE tvshow.ratings >= 6.0 AND tvshow.vote_count >= 50;
 
 entriesInPage:
 SELECT
