@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -55,12 +54,7 @@ internal fun NextEpisodesSection(
 
                 val lazyListState = rememberLazyListState()
 
-                DisposableEffect(nextEpisodes.firstOrNull()?.listKey) {
-                    if (lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0) {
-                        lazyListState.requestScrollToItem(0)
-                    }
-                    onDispose {}
-                }
+                KeepRowAtStart(rowState = lazyListState, firstCardKey = nextEpisodes.firstOrNull()?.listKey)
 
                 LazyRow(
                     state = lazyListState,
