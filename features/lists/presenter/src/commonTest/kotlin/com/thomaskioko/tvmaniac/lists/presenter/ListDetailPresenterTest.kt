@@ -147,6 +147,18 @@ internal class ListDetailPresenterTest {
     }
 
     @Test
+    fun `should keep the shows on the page given the start of the new page is still loading`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        listRepository.setPagedListShows(PagingData.from(listOf(betterCallSaul(), breakingBad()), placeholdersBefore = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad", "Better Call Saul")
+    }
+
+    @Test
     fun `should surface the mapped error given the first page fails`() = runTest {
         listRepository.setPagedListShows(
             PagingData.from(

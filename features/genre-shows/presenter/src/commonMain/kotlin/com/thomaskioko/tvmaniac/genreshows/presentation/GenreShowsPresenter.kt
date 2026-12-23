@@ -109,6 +109,10 @@ public class GenreShowsPresenter internal constructor(
         _state.update { current ->
             when {
                 current.items == newItems -> current
+                snapshot.placeholdersBefore > 0 -> {
+                    pagingDataPresenter[snapshot.placeholdersBefore]
+                    current
+                }
                 isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         pagingDataPresenter[newItems.size - 1]

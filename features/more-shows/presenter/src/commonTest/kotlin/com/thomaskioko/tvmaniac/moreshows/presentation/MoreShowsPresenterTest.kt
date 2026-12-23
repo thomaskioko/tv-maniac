@@ -221,6 +221,18 @@ class MoreShowsPresenterTest {
         presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L)
     }
 
+    @Test
+    fun `should keep the shows on the page given the start of the new page is still loading`() = runTest {
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
+        val presenter = buildPresenter(categoryId = POPULAR.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        popularShowsRepository.setPagedShows(PagingData.from(listOf(show(id = 2), show(id = 3)), placeholdersBefore = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L)
+    }
+
     private fun show(id: Long) = ShowEntity(
         showId = id,
         tmdbId = id,

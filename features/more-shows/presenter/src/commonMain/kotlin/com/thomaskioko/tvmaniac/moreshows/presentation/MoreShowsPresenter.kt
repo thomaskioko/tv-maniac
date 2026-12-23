@@ -218,6 +218,10 @@ public class MoreShowsPresenter internal constructor(
         _state.update { current ->
             when {
                 current.items == newItems -> current
+                snapshot.placeholdersBefore > 0 -> {
+                    showsPagingDataPresenter[snapshot.placeholdersBefore]
+                    current
+                }
                 isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         showsPagingDataPresenter[newItems.size - 1]
