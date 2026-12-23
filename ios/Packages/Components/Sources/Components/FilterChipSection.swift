@@ -13,7 +13,7 @@ public struct FilterChipSection<Item: Hashable>: View {
     private let showLessLabel: String
     private let showMoreLabel: String
 
-    @State private var isExpanded = false
+    @State private var isExpanded: Bool
 
     public init(
         title: String,
@@ -23,7 +23,8 @@ public struct FilterChipSection<Item: Hashable>: View {
         onItemToggle: @escaping (Item) -> Void,
         collapsedItemCount: Int = 5,
         showLessLabel: String,
-        showMoreLabel: String
+        showMoreLabel: String,
+        isExpanded: Bool = false
     ) {
         self.title = title
         self.items = items
@@ -33,6 +34,7 @@ public struct FilterChipSection<Item: Hashable>: View {
         self.collapsedItemCount = collapsedItemCount
         self.showLessLabel = showLessLabel
         self.showMoreLabel = showMoreLabel
+        _isExpanded = State(initialValue: isExpanded)
     }
 
     private var visibleItems: [Item] {
