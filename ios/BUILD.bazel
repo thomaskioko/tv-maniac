@@ -27,11 +27,11 @@ apple_static_framework_import(
     visibility = ["//visibility:public"],
 )
 
-# The fastlane test simulator, kept between test targets.
+# The fastlane test simulator, kept between test targets. Without os_version, the runner takes the runtime that
+# Xcode selects. With it, the runner takes any runtime of that version, also one that has no iPhone 18 Pro.
 ios_xctestrun_runner(
     name = "test_runner",
     device_type = "iPhone 18 Pro",
-    os_version = "27.2",
     visibility = ["//visibility:public"],
 )
 
