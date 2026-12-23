@@ -17,6 +17,7 @@ kotlin {
                 api(projects.data.topratedshows.api)
                 api(projects.data.trendingshows.api)
                 api(projects.data.upcomingshows.api)
+                api(projects.domain.startWatching)
                 api(projects.features.moreShows.nav)
 
                 api(libs.kotlinx.collections)
@@ -27,11 +28,16 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.core.logger.testing)
+                implementation(projects.data.episode.testing)
                 implementation(projects.data.popularshows.testing)
+                implementation(projects.data.seasondetails.testing)
+                implementation(projects.data.showdetails.testing)
                 implementation(projects.data.startWatching.testing)
                 implementation(projects.data.topratedshows.testing)
                 implementation(projects.data.trendingshows.testing)
                 implementation(projects.data.upcomingshows.testing)
+                implementation(projects.data.watchproviders.testing)
             }
         }
     }

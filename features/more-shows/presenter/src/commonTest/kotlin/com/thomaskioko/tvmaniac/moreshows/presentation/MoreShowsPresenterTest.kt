@@ -7,16 +7,27 @@ import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
+import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
+import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
+import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
+import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
+import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
+import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.shows.api.model.Category.POPULAR
 import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
+import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository.SyncInvocation
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,6 +41,13 @@ import kotlin.test.Test
 class MoreShowsPresenterTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val dispatchers = AppCoroutineDispatchers(
+        main = testDispatcher,
+        io = testDispatcher,
+        computation = testDispatcher,
+        databaseWrite = testDispatcher,
+        databaseRead = testDispatcher,
+    )
     private val popularShowsRepository = FakePopularShowsRepository()
     private val upcomingShowsRepository = FakeUpcomingShowsRepository()
     private val trendingShowsRepository = FakeTrendingShowsRepository()
@@ -129,6 +147,32 @@ class MoreShowsPresenterTest {
         presenter.state.value.items shouldBe emptyList()
     }
 
+    @Test
+    fun `should force a sync given start watching is refreshed`() = runTest {
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshMoreShows)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        startWatchingRepository.syncInvocations() shouldBe listOf(SyncInvocation(forceRefresh = true))
+        presenter.state.value.isRefreshLoading shouldBe false
+        presenter.state.value.errorMessage shouldBe null
+    }
+
+    @Test
+    fun `should show an error given the start watching sync fails`() = runTest {
+        startWatchingRepository.setSyncError(RuntimeException("boom"))
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshMoreShows)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.errorMessage shouldBe "mapped:boom"
+        presenter.state.value.isRefreshLoading shouldBe false
+    }
+
     private fun startWatchingShow(id: Long) = StartWatchingShow(
         showId = id,
         tmdbId = id * 10,
@@ -150,6 +194,19 @@ class MoreShowsPresenterTest {
         trendingShowsRepository = trendingShowsRepository,
         topRatedShowsRepository = topRatedShowsRepository,
         startWatchingRepository = startWatchingRepository,
+        syncStartWatchingInteractor = SyncStartWatchingInteractor(
+            startWatchingRepository = startWatchingRepository,
+            watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository(),
+            syncShowMetadataInteractor = SyncShowMetadataInteractor(
+                showDetailsRepository = FakeShowDetailsRepository(),
+                seasonDetailsRepository = FakeSeasonDetailsRepository(),
+                watchProviderRepository = FakeWatchProviderRepository(),
+                dispatchers = dispatchers,
+            ),
+            showMetadataSyncHelper = ShowMetadataSyncHelper(FakeEpisodeRepository()),
+            dispatchers = dispatchers,
+            logger = FakeLogger(),
+        ),
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
     ).also { lifecycle.resume() }
 }

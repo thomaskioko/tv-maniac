@@ -12,6 +12,7 @@ kmp_module(
         "//data/topratedshows/api",
         "//data/trendingshows/api",
         "//data/upcomingshows/api",
+        "//domain/start-watching",
         "//features/more-shows/nav",
         "//features/show-details/nav",
         "//navigation/api",
