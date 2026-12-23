@@ -250,9 +250,27 @@ class ContinueWatchingPresenterTest {
         )
         val now = LocalDate(2100, 1, 1).toEpochMillis()
         fun episodes(firstShowId: Long, watchedAt: Long) = listOf(
-            createNextEpisodeWithShow(firstShowId, "Gamma", firstShowId, lastWatchedAt = watchedAt, showYear = "2010"),
-            createNextEpisodeWithShow(firstShowId + 1, "Beta", firstShowId + 1, lastWatchedAt = watchedAt + 2, showYear = "2000"),
-            createNextEpisodeWithShow(firstShowId + 2, "alpha", firstShowId + 2, lastWatchedAt = watchedAt + 1, showYear = "2020"),
+            createNextEpisodeWithShow(
+                showId = firstShowId,
+                showName = "Gamma",
+                episodeId = firstShowId,
+                lastWatchedAt = watchedAt,
+                showYear = "2010",
+            ),
+            createNextEpisodeWithShow(
+                showId = firstShowId + 1,
+                showName = "Beta",
+                episodeId = firstShowId + 1,
+                lastWatchedAt = watchedAt + 2,
+                showYear = "2000",
+            ),
+            createNextEpisodeWithShow(
+                showId = firstShowId + 2,
+                showName = "alpha",
+                episodeId = firstShowId + 2,
+                lastWatchedAt = watchedAt + 1,
+                showYear = "2020",
+            ),
         )
 
         presenter.state.test {
@@ -267,6 +285,8 @@ class ContinueWatchingPresenterTest {
                 withClue(sortOption) {
                     state.watchNextEpisodes.map { it.showName } shouldBe titles
                     state.staleEpisodes.map { it.showName } shouldBe titles
+                    state.watchNextItems.map { it.title } shouldBe titles
+                    state.staleItems.map { it.title } shouldBe titles
                 }
             }
         }

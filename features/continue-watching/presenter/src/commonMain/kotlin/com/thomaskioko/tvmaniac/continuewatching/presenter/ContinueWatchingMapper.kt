@@ -57,10 +57,20 @@ internal class ContinueWatchingMapper(
     ).toPresenter()
 
     private fun List<ContinueWatchingItem>.sortedItems(sortOption: WatchlistSortOption): ImmutableList<ContinueWatchingItem> =
-        applySorting(sortOption, title = { it.title }, year = { it.year }, lastWatchedAt = { it.lastWatchedAt }).toImmutableList()
+        applySorting(
+            sortOption = sortOption,
+            title = { it.title },
+            year = { it.year },
+            lastWatchedAt = { it.lastWatchedAt },
+        ).toImmutableList()
 
     private fun List<UpNextEpisodeInfo>.sortedEpisodes(sortOption: WatchlistSortOption): List<UpNextEpisodeInfo> =
-        applySorting(sortOption, title = { it.showName }, year = { it.showYear }, lastWatchedAt = { it.lastWatchedAt })
+        applySorting(
+            sortOption = sortOption,
+            title = { it.showName },
+            year = { it.showYear },
+            lastWatchedAt = { it.lastWatchedAt },
+        )
 
     private fun <T> List<T>.applySorting(
         sortOption: WatchlistSortOption,
