@@ -114,6 +114,30 @@ class GenreShowsPresenterTest {
         shouldNotThrowAny { presenter.onItemVisible(index = 1) }
     }
 
+    @Test
+    fun `should drop a show from the page given it leaves the genre`() = runTest {
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should keep the shows on the page given the new page is still loading`() = runTest {
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1)), placeholdersAfter = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L)
+    }
+
     private fun show(id: Long) = ShowEntity(
         showId = id,
         tmdbId = id,

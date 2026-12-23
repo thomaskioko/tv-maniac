@@ -123,6 +123,30 @@ internal class ListDetailPresenterTest {
     }
 
     @Test
+    fun `should drop a show from the page given it is removed from the list`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad())))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad")
+    }
+
+    @Test
+    fun `should keep the shows on the page given the new page is still loading`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad()), placeholdersAfter = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.title } shouldBe listOf("Breaking Bad", "Better Call Saul")
+    }
+
+    @Test
     fun `should surface the mapped error given the first page fails`() = runTest {
         listRepository.setPagedListShows(
             PagingData.from(

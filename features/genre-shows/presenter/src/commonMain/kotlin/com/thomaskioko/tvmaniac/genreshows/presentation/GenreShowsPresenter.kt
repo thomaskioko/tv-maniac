@@ -103,11 +103,13 @@ public class GenreShowsPresenter internal constructor(
     }
 
     private fun updateItemsFromSnapshot() {
-        val newItems = pagingDataPresenter.snapshot().filterNotNull().toImmutableList()
+        val snapshot = pagingDataPresenter.snapshot()
+        val newItems = snapshot.filterNotNull().toImmutableList()
+        val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
                 current.items == newItems -> current
-                newItems.size < current.items.size -> {
+                isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         pagingDataPresenter[newItems.size - 1]
                     }
