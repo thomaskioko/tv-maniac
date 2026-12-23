@@ -58,6 +58,13 @@ class IosStringsTest {
     fun `should return the French votes given the phone uses French`() {
         StringDesc.localeType = StringDesc.LocaleType.Custom("fr")
 
+        IosStrings.plural("rating_votes_count", 0, emptyList()) shouldBe "0 vote"
         IosStrings.plural("rating_votes_count", 12500, emptyList()) shouldBe "12500 votes"
+    }
+
+    @Test
+    fun `should return the English votes given the phone uses English`() {
+        IosStrings.plural("rating_votes_count", 1, emptyList()) shouldBe "1 vote"
+        IosStrings.plural("rating_votes_count", 0, emptyList()) shouldBe "0 votes"
     }
 }
