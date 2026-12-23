@@ -632,6 +632,7 @@ public enum PluralKey: String {
     case hour_count
     case minute_count
     case plurals_search_episode_count
+    case rating_votes_count
     case season_count
     case season_images_count
     case show_count

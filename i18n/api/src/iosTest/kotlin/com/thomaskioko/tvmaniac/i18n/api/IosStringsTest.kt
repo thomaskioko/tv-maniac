@@ -45,4 +45,19 @@ class IosStringsTest {
     fun `should fill in every argument given a plural with two arguments`() {
         IosStrings.plural("sync_follow_rejected", 2, listOf("Trakt", 2)) shouldBe "Trakt couldn't add 2 shows to your watchlist."
     }
+
+    @Test
+    fun `should return the German votes given the phone uses German`() {
+        StringDesc.localeType = StringDesc.LocaleType.Custom("de")
+
+        IosStrings.plural("rating_votes_count", 1, emptyList()) shouldBe "1 Stimme"
+        IosStrings.plural("rating_votes_count", 12500, emptyList()) shouldBe "12500 Stimmen"
+    }
+
+    @Test
+    fun `should return the French votes given the phone uses French`() {
+        StringDesc.localeType = StringDesc.LocaleType.Custom("fr")
+
+        IosStrings.plural("rating_votes_count", 12500, emptyList()) shouldBe "12500 votes"
+    }
 }

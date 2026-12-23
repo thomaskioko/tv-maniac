@@ -10,7 +10,9 @@ import SwiftUI
             screenState: .loading,
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
-            retryButtonText: "Retry"
+            retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more"
         ),
         query: .constant(""),
         onShowClicked: { _ in },
@@ -28,7 +30,9 @@ import SwiftUI
             screenState: .searchLoading,
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
-            retryButtonText: "Retry"
+            retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more"
         ),
         query: .constant("penguin"),
         onShowClicked: { _ in },
@@ -69,6 +73,8 @@ import SwiftUI
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more",
             selectedCategory: "Popular",
             categories: ["Popular", "Trending", "Top Rated"]
         ),
@@ -113,6 +119,8 @@ import SwiftUI
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more",
             selectedCategory: "Popular",
             categories: ["Popular", "Trending", "Top Rated"],
             recentSearchesTitle: "Recent searches",
@@ -160,7 +168,9 @@ import SwiftUI
             ),
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
-            retryButtonText: "Retry"
+            retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more"
         ),
         query: .constant("penguin"),
         onShowClicked: { _ in },
@@ -178,7 +188,9 @@ import SwiftUI
             screenState: .empty,
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
-            retryButtonText: "Retry"
+            retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more"
         ),
         query: .constant("xyzabc"),
         onShowClicked: { _ in },
@@ -196,7 +208,9 @@ import SwiftUI
             screenState: .error(message: "Something went wrong. Please try again."),
             searchPlaceholder: "Search shows…",
             emptyResultsMessage: "No results found",
-            retryButtonText: "Retry"
+            retryButtonText: "Retry",
+            showLessLabel: "Show less",
+            showMoreLabel: "Show more"
         ),
         query: .constant(""),
         onShowClicked: { _ in },

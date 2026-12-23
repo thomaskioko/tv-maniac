@@ -22,8 +22,8 @@ public struct FilterChipSection<Item: Hashable>: View {
         labelProvider: @escaping (Item) -> String,
         onItemToggle: @escaping (Item) -> Void,
         collapsedItemCount: Int = 5,
-        showLessLabel: String = "Show less",
-        showMoreLabel: String = "Show more"
+        showLessLabel: String,
+        showMoreLabel: String
     ) {
         self.title = title
         self.items = items
@@ -104,7 +104,9 @@ public struct FilterChipSection<Item: Hashable>: View {
         items: ["Action", "Comedy", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller"],
         selectedItems: ["Drama", "Comedy"],
         labelProvider: { $0 },
-        onItemToggle: { _ in }
+        onItemToggle: { _ in },
+        showLessLabel: "Show less",
+        showMoreLabel: "Show more"
     )
     .padding()
 }

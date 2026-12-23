@@ -84,4 +84,8 @@
         <item quantity="one">%s couldn\'t add %d show to your list.</item>
         <item quantity="other">%s couldn\'t add %d shows to your list.</item>
     </plurals>
+    <plurals name="rating_votes_count">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
 </resources>

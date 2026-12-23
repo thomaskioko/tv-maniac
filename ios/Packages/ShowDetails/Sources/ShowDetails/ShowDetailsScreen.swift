@@ -48,6 +48,7 @@ public struct ShowDetailsScreen<Content: View>: View {
     @Binding private var toast: Toast?
     private let content: Content
     private let seasonCountFormat: (Int) -> String
+    private let votesCountFormat: (Int) -> String
     private let showMoreLabel: String
     private let showLessLabel: String
     private let onBack: () -> Void
@@ -59,6 +60,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         state: State,
         toast: Binding<Toast?>,
         seasonCountFormat: @escaping (Int) -> String,
+        votesCountFormat: @escaping (Int) -> String,
         showMoreLabel: String,
         showLessLabel: String,
         onBack: @escaping () -> Void,
@@ -68,6 +70,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.state = state
         _toast = toast
         self.seasonCountFormat = seasonCountFormat
+        self.votesCountFormat = votesCountFormat
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
         self.onBack = onBack
@@ -93,6 +96,7 @@ public struct ShowDetailsScreen<Content: View>: View {
                     communityVotes: state.communityVotes,
                     seasonCount: state.numberOfSeasons,
                     seasonCountFormat: seasonCountFormat,
+                    votesCountFormat: votesCountFormat,
                     progress: proxy.getTitleOpacity(
                         geometry: proxy,
                         imageHeight: DimensionConstants.imageHeight,
@@ -162,6 +166,7 @@ private enum DimensionConstants {
         ),
         toast: .constant(nil),
         seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+        votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
         showMoreLabel: "Show more",
         showLessLabel: "Show less",
         onBack: {},
