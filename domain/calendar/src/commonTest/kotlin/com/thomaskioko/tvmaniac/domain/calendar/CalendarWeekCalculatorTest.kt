@@ -6,10 +6,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
+import kotlin.time.Instant
 
 internal class CalendarWeekCalculatorTest {
 
@@ -63,26 +65,14 @@ internal class CalendarWeekCalculatorTest {
     }
 
     @Test
-    fun `should return iso date string given week offset`() {
-        val calculator = createCalculator()
-        val timeZone = dateTimeProvider.getTimeZone()
-        val today = dateTimeProvider.now().toLocalDateTime(timeZone).date
+    fun `should keep the last hour given the clock goes back during the week`() {
+        dateTimeProvider.setTimeZone(TimeZone.of("Europe/Berlin"))
+        dateTimeProvider.setCurrentTime(Instant.parse("2026-10-21T10:00:00Z"))
 
-        val result = calculator.getStartDateForOffset(0)
+        val (startEpoch, endEpoch) = createCalculator().getWeekEpochRange(0)
 
-        result shouldBe today.toString()
-    }
-
-    @Test
-    fun `should return offset iso date string given positive week offset`() {
-        val calculator = createCalculator()
-        val timeZone = dateTimeProvider.getTimeZone()
-        val today = dateTimeProvider.now().toLocalDateTime(timeZone).date
-        val expectedStart = today.plus(7, DateTimeUnit.DAY)
-
-        val result = calculator.getStartDateForOffset(1)
-
-        result shouldBe expectedStart.toString()
+        Instant.fromEpochMilliseconds(startEpoch) shouldBe Instant.parse("2026-10-20T22:00:00Z")
+        Instant.fromEpochMilliseconds(endEpoch) shouldBe Instant.parse("2026-10-27T23:00:00Z")
     }
 
     @Test

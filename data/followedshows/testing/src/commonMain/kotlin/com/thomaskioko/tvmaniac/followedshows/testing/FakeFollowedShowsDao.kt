@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 public class FakeFollowedShowsDao : FollowedShowsDao {
 
@@ -15,6 +16,10 @@ public class FakeFollowedShowsDao : FollowedShowsDao {
     override fun entries(): List<FollowedShowEntry> = entriesFlow.value
 
     override fun entriesObservable(): Flow<List<FollowedShowEntry>> = entriesFlow
+
+    override fun syncedTmdbIds(): Set<Long> = entriesWithNoPendingAction().map { it.showId }.toSet()
+
+    override fun observeSyncedTmdbIds(): Flow<Set<Long>> = entriesFlow.map { syncedTmdbIds() }
 
     override fun observeIsTracked(tmdbId: Long): Flow<Boolean> = flowOf(false)
 

@@ -61,6 +61,15 @@ public class DefaultFollowedShowsDao(
             }
     }
 
+    override fun syncedTmdbIds(): Set<Long> =
+        queries.syncedTmdbIds().executeAsList().map { it.id }.toSet()
+
+    override fun observeSyncedTmdbIds(): Flow<Set<Long>> =
+        queries.syncedTmdbIds()
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { ids -> ids.map { it.id }.toSet() }
+
     override fun observeIsTracked(tmdbId: Long): Flow<Boolean> {
         val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return flowOf(false)
         return queries.isTracked(showId)

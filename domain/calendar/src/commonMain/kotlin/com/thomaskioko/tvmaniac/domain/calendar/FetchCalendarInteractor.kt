@@ -16,15 +16,15 @@ public class FetchCalendarInteractor(
         withContext(dispatchers.io) {
             repository.fetchCalendar(
                 startDate = params.startDate,
-                days = params.days,
+                endDate = params.endDate,
                 forceRefresh = params.forceRefresh,
             )
         }
     }
 
     public data class Params(
-        val startDate: String,
-        val days: Int,
+        val startDate: Long,
+        val endDate: Long,
         val forceRefresh: Boolean = false,
     )
 }
