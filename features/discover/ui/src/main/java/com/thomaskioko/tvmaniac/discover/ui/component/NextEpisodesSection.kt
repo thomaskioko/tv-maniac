@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -54,6 +55,13 @@ internal fun NextEpisodesSection(
 
                 val lazyListState = rememberLazyListState()
 
+                DisposableEffect(nextEpisodes.firstOrNull()?.listKey) {
+                    if (lazyListState.firstVisibleItemIndex == 0) {
+                        lazyListState.requestScrollToItem(0, lazyListState.firstVisibleItemScrollOffset)
+                    }
+                    onDispose {}
+                }
+
                 LazyRow(
                     state = lazyListState,
                     flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
@@ -62,7 +70,7 @@ internal fun NextEpisodesSection(
                 ) {
                     items(
                         items = nextEpisodes,
-                        key = { episode -> "next_episode_${episode.showId}_${episode.episodeId}" },
+                        key = { episode -> episode.listKey },
                         contentType = { "NextEpisode" },
                     ) { episode ->
                         NextEpisodeCard(
@@ -76,6 +84,9 @@ internal fun NextEpisodesSection(
         }
     }
 }
+
+private val NextEpisodeUiModel.listKey: String
+    get() = "next_episode_${showId}_$episodeId"
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
