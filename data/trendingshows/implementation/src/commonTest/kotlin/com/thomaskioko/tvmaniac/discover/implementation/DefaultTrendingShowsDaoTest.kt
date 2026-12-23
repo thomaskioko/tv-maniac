@@ -273,17 +273,20 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should not count a show given its rating is too low for the page`() = runTest(testDispatcher) {
-        val showId = addShow(showId = 999, name = "Low Rating", posterPath = "/low.jpg", ratings = 5.0)
-        trendingShowsQueries.insert(
-            showId = showId,
-            tmdbId = Id<TmdbId>(999),
-            page = Id<PageId>(1),
-            name = "Low Rating",
-            poster_path = "/low.jpg",
-            overview = "Low rating overview",
-            position = 3,
-        )
+    fun `should not count shows given their rating or votes are too low for the page`() = runTest(testDispatcher) {
+        val lowRating = addShow(showId = 998, name = "Low Rating", posterPath = "/low.jpg", ratings = 5.0)
+        val fewVotes = addShow(showId = 999, name = "Few Votes", posterPath = "/few.jpg", votes = 49)
+        listOf(998L to lowRating, 999L to fewVotes).forEach { (tmdbId, showId) ->
+            trendingShowsQueries.insert(
+                showId = showId,
+                tmdbId = Id<TmdbId>(tmdbId),
+                page = Id<PageId>(1),
+                name = "Hidden Show",
+                poster_path = "/hidden.jpg",
+                overview = "Hidden overview",
+                position = 3,
+            )
+        }
 
         val page = dao.getPagedTrendingShows()
             .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = true))
@@ -293,7 +296,7 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
         page.itemsAfter shouldBe 0
     }
 
-    private fun addShow(showId: Long, name: String, posterPath: String, ratings: Double = 9.0): Id<ShowId> {
+    private fun addShow(showId: Long, name: String, posterPath: String, ratings: Double = 9.0, votes: Long = 300): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),
             name = name,
@@ -301,7 +304,7 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
             language = "en",
             year = "2023-03-01",
             ratings = ratings,
-            vote_count = 300,
+            vote_count = votes,
             genres = listOf("Drama", "Action"),
             status = "Returning Series",
             episode_numbers = null,
