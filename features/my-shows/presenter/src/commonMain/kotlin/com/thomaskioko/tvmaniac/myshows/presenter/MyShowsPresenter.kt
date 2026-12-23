@@ -20,6 +20,7 @@ import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +38,7 @@ public class MyShowsPresenter internal constructor(
     componentContext: ComponentContext,
     localizer: Localizer,
     private val repository: WatchlistPrefsRepository,
-    subscriptionManager: SubscriptionManager,
+    private val subscriptionManager: SubscriptionManager,
     continueWatchingPageFactory: ContinueWatchingPageFactory,
     startWatchingPageFactory: StartWatchingPageFactory,
 ) : ComponentContext by componentContext {
@@ -50,6 +51,7 @@ public class MyShowsPresenter internal constructor(
     private val selectedPage = MutableStateFlow(0)
     private val query = MutableStateFlow("")
     private val searchActive = MutableStateFlow(false)
+    private var listStyleJob: Job? = null
 
     public val continueWatching: MyShowsPage =
         continueWatchingPageFactory.create(childContext(key = "ContinueWatching"))
@@ -115,8 +117,9 @@ public class MyShowsPresenter internal constructor(
     }
 
     private fun changeListStyle(listStyle: ListStyle) {
-        if (listStyle.isPremium && state.value.isListStyleLocked) return
-        coroutineScope.launch {
+        listStyleJob?.cancel()
+        listStyleJob = coroutineScope.launch {
+            if (listStyle.isPremium && !subscriptionManager.hasAccess(SubscriptionFeature.ListViewTypes)) return@launch
             repository.saveListStyle(listStyle)
         }
     }

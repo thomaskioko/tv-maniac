@@ -47,6 +47,7 @@ import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchSupportInteractor
 import com.thomaskioko.tvmaniac.domain.settings.LayoutPreferences
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
+import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
 import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
@@ -63,9 +64,11 @@ import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -82,7 +85,7 @@ import kotlin.time.Duration.Companion.minutes
 public class SettingsPresenter internal constructor(
     componentContext: ComponentContext,
     observeSettingsPreferencesInteractor: ObserveSettingsPreferencesInteractor,
-    observePremiumAccessInteractor: ObservePremiumAccessInteractor,
+    private val observePremiumAccessInteractor: ObservePremiumAccessInteractor,
     private val observeRewatchSupportInteractor: ObserveRewatchSupportInteractor,
     userRepository: UserRepository,
     private val navigator: Navigator,
@@ -116,6 +119,7 @@ public class SettingsPresenter internal constructor(
     private val accountSwitchState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private var backupFolder: String? = null
+    private var themeJob: Job? = null
 
     private val _state: MutableStateFlow<SettingsState> =
         MutableStateFlow(SettingsState.DEFAULT_STATE)
@@ -285,7 +289,9 @@ public class SettingsPresenter internal constructor(
 
             is UpgradeToPremiumClicked -> Unit
             is ThemeSelected -> {
-                if (!(action.theme.isPremium && state.value.premium.customThemesLocked)) {
+                themeJob?.cancel()
+                themeJob = coroutineScope.launch {
+                    if (action.theme.isPremium && !observePremiumAccessInteractor.flow.first().customThemes) return@launch
                     datastoreRepository.saveTheme(action.theme.toTheme().toAppTheme())
                 }
             }
@@ -311,8 +317,7 @@ public class SettingsPresenter internal constructor(
             }
 
             is QuickRateToggled -> {
-                if (state.value.premium.quickRateLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.quickRate }) {
                     datastoreRepository.saveQuickRateEnabled(action.enabled)
                 }
             }
@@ -335,8 +340,7 @@ public class SettingsPresenter internal constructor(
                 }
             }
             is EpisodeNotificationsToggled -> {
-                if (state.value.premium.episodeNotificationsLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.episodeNotifications }) {
                     toggleEpisodeNotificationsInteractor(
                         ToggleEpisodeNotificationsInteractor.Params(enabled = action.enabled),
                     ).collectStatus(
@@ -388,29 +392,25 @@ public class SettingsPresenter internal constructor(
             }
 
             is PosterWidthSelected -> {
-                if (state.value.premium.posterStyleLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.customThemes }) {
                     datastoreRepository.savePosterWidth(action.width.toPosterWidth())
                 }
             }
 
             is LandscapeWidthSelected -> {
-                if (state.value.premium.posterStyleLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.customThemes }) {
                     datastoreRepository.saveLandscapeWidth(action.width.toPosterWidth())
                 }
             }
 
             is PosterCornerStyleSelected -> {
-                if (state.value.premium.posterStyleLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.customThemes }) {
                     datastoreRepository.savePosterCornerStyle(action.style.toPosterCornerStyle())
                 }
             }
 
             is PosterStyleReset -> {
-                if (state.value.premium.posterStyleLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.customThemes }) {
                     datastoreRepository.savePosterWidth(PosterWidth.STANDARD)
                     datastoreRepository.saveLandscapeWidth(PosterWidth.STANDARD)
                     datastoreRepository.savePosterCornerStyle(PosterCornerStyle.SHARP)
@@ -418,8 +418,7 @@ public class SettingsPresenter internal constructor(
             }
 
             is WidgetThemeSelected -> {
-                if (state.value.premium.widgetThemingLocked) return
-                coroutineScope.launch {
+                launchWithAccess({ it.widgetTheming }) {
                     datastoreRepository.saveWidgetTheme(action.theme?.toAppTheme())
                 }
             }
@@ -580,6 +579,12 @@ public class SettingsPresenter internal constructor(
             AutoBackupInterval.MONTHLY -> StringResourceKey.SettingsAutoBackupScheduleMonthly
         },
     )
+
+    private fun launchWithAccess(hasAccess: (PremiumAccess) -> Boolean, block: suspend () -> Unit) {
+        coroutineScope.launch {
+            if (hasAccess(observePremiumAccessInteractor.flow.first())) block()
+        }
+    }
 
     private fun handleBackupExportClicked() {
         val folder = backupFolder

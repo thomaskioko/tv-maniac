@@ -343,13 +343,16 @@ class SettingsPresenterTest {
             initial.posterCornerStyle shouldBe SettingsPosterCornerStyle.SHARP
 
             presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
-            awaitItem().posterWidth shouldBe SettingsPosterWidth.LARGE
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().posterWidth shouldBe SettingsPosterWidth.LARGE
 
             presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
-            awaitItem().landscapeWidth shouldBe SettingsPosterWidth.COMPACT
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().landscapeWidth shouldBe SettingsPosterWidth.COMPACT
 
             presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.PILL))
-            awaitItem().posterCornerStyle shouldBe SettingsPosterCornerStyle.PILL
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().posterCornerStyle shouldBe SettingsPosterCornerStyle.PILL
 
             datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
             datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.COMPACT
@@ -873,6 +876,72 @@ class SettingsPresenterTest {
         presenter.state.test {
             expectMostRecentItem().theme shouldBe ThemeModel.SYSTEM
         }
+    }
+
+    @Test
+    fun `should not store a premium theme or poster style given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+        presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.SYSTEM_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.STANDARD
+        datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.STANDARD
+    }
+
+    @Test
+    fun `should not turn on episode notifications given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.EpisodeNotifications)
+        presenter.dispatch(EpisodeNotificationsToggled(true))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.EpisodeNotifications, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeEpisodeNotificationsEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should not turn on quick rate given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
+        presenter.dispatch(QuickRateToggled(true))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.QuickRate, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeQuickRateEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should not store a widget theme given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.WidgetTheming)
+        presenter.dispatch(WidgetThemeSelected(ThemeModel.CRIMSON))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.WidgetTheming, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeWidgetTheme().first() shouldBe null
+    }
+
+    @Test
+    fun `should keep the free theme given access is granted after a premium and a free theme were chosen`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(ThemeSelected(ThemeModel.DARK))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, true)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
     }
 
     @Test
