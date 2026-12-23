@@ -33,12 +33,12 @@ public struct ProfileTab: View {
         )
         .onChange(of: uiState.errorMessage, initial: true) { _, errorMessage in
             if let errorMessage {
-                toastManager.showError(title: String(.label_error), message: errorMessage.message)
-            }
-        }
-        .onChange(of: toastManager.toast) { _, newValue in
-            if newValue == nil, let errorMessage = uiState.errorMessage {
-                presenter.dispatch(action: ProfileActionMessageShown(id: errorMessage.id))
+                toastManager.show(
+                    type: .error,
+                    title: String(.label_error),
+                    message: errorMessage.message,
+                    onDismiss: { presenter.dispatch(action: ProfileActionMessageShown(id: errorMessage.id)) }
+                )
             }
         }
         .screenTag(ProfileTestTags.shared.SCREEN_TEST_TAG)

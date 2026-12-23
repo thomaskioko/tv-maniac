@@ -25,12 +25,12 @@ public struct StatisticsView: View {
         )
         .onChange(of: uiState.message, initial: true) { _, message in
             if let message {
-                toastManager.showError(title: String(.label_error), message: message.message)
-            }
-        }
-        .onChange(of: toastManager.toast) { _, newValue in
-            if newValue == nil, let message = uiState.message {
-                presenter.dispatch(action: StatisticsActionMessageShown(id: message.id))
+                toastManager.show(
+                    type: .error,
+                    title: String(.label_error),
+                    message: message.message,
+                    onDismiss: { presenter.dispatch(action: StatisticsActionMessageShown(id: message.id)) }
+                )
             }
         }
         .screenTag(StatisticsTestTags.shared.SCREEN_TEST_TAG)
