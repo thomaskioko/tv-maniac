@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailContent
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailSheetLoadingUi
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeDetailSheetState
@@ -217,7 +216,7 @@ class EpisodeSheetScreenshotTest {
     @Config(qualifiers = "de")
     fun `should show the votes in German given the phone is in German`() {
         composeTestRule.setContent {
-            TvManiacTheme {
+            TvManiacBackground {
                 EpisodeDetailContent(
                     state = EpisodeDetailSheetState(
                         isLoading = false,
