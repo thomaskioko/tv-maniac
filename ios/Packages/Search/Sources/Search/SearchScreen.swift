@@ -148,6 +148,7 @@ public struct SearchScreen: View {
                 } label: {
                     Image(systemName: "line.3.horizontal.decrease")
                 }
+                .accessibilityIdentifier(SearchTestTags.shared.FILTER_BUTTON_TEST_TAG)
                 .tint(theme.colors.onSurface)
             }
         }
