@@ -66,6 +66,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -73,6 +74,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
@@ -146,6 +148,22 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceUntilIdle()
 
         followedShowsRepository.addedShowIds shouldContainExactly listOf(SHOW_ID)
+    }
+
+    @Test
+    fun `should fetch the seasons before the calendar given follow clicked and show is not in library`() = runTest {
+        seasonDetailsRepository.setSyncBehavior { delay(1.seconds) }
+        var showIdsFetchedBeforeCalendar = emptyList<Long>()
+        episodeRepository.setSyncUpcomingEpisodesBehavior {
+            showIdsFetchedBeforeCalendar = seasonDetailsRepository.getSyncedShowIds()
+        }
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(ShowDetailsFollowClicked(isInLibrary = false))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        showIdsFetchedBeforeCalendar shouldBe listOf(SHOW_ID)
     }
 
     @Test

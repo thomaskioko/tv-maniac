@@ -34,7 +34,7 @@ public class FetchSeasonsEpisodesInteractor(
 
     private suspend fun isTrackedOrWatched(showId: Long): Boolean =
         followedShowsRepository.observeIsTracked(showId).first() ||
-            episodeRepository.observeShowWatchProgress(showId).first().watchedCount > 0
+            episodeRepository.observeAllSeasonsWatchProgress(showId).first().any { it.watchedCount > 0 }
 
     public data class Param(val id: Long, val forceRefresh: Boolean = false)
 }
