@@ -56,8 +56,8 @@ internal fun NextEpisodesSection(
                 val lazyListState = rememberLazyListState()
 
                 DisposableEffect(nextEpisodes.firstOrNull()?.listKey) {
-                    if (lazyListState.firstVisibleItemIndex == 0) {
-                        lazyListState.requestScrollToItem(0, lazyListState.firstVisibleItemScrollOffset)
+                    if (lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0) {
+                        lazyListState.requestScrollToItem(0)
                     }
                     onDispose {}
                 }

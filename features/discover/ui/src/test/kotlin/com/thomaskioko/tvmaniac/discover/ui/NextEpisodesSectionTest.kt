@@ -4,14 +4,18 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.discover.ui.component.NextEpisodesSection
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
+import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
@@ -50,6 +54,21 @@ class NextEpisodesSectionTest {
         nextEpisodes = episodesOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L)
 
         composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(6L)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should keep the card in place given the user drags the first card and cards are added in front`() {
+        showSection()
+        composeTestRule.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(center)
+            moveBy(Offset(x = -100f, y = 0f))
+        }
+        val card = composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(4L))
+        val boundsBefore = card.getUnclippedBoundsInRoot()
+
+        nextEpisodes = episodesOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L)
+
+        card.getUnclippedBoundsInRoot() shouldBe boundsBefore
     }
 
     private fun showSection() {
