@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The post action of the rules_apple runner of //ios:tvmaniacUITests. Adds the simulator log of the
-# app to the outputs of a failed attempt, and removes the result bundle of an attempt that passes.
+# The post action of the rules_apple runner of //ios:tvmaniacUITests, once for each attempt.
 set -euo pipefail
 
 if [ "$TEST_EXIT_CODE" -eq 0 ]; then

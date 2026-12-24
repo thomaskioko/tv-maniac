@@ -116,7 +116,7 @@ jobs:
                 run: bundle exec fastlane ui_tests prebuilt:true
 
             -   name: 📋 Save the simulator log of the app
-                if: ${{ failure() }}
+                if: ${{ !cancelled() }}
                 run: |
                     mkdir -p fastlane/logs
                     xcrun simctl spawn booted log show --last 90m --style compact --predicate 'process == "tv-maniac"' > fastlane/logs/simulator.log
