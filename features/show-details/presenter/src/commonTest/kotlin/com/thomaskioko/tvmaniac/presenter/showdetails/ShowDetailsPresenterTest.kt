@@ -432,6 +432,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 showDetailsRepository = showDetailsRepository,
                 seasonDetailsRepository = seasonDetailsRepository,
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
+                followedShowsRepository = followedShowsRepository,
                 dispatchers = dispatchers,
             ),
             syncShowEpisodeWatchesInteractor = SyncShowEpisodeWatchesInteractor(

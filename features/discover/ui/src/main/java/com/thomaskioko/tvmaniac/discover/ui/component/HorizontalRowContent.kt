@@ -61,6 +61,8 @@ internal fun HorizontalRowContent(
 
                 val lazyListState = rememberLazyListState()
 
+                KeepRowAtStart(rowState = lazyListState, firstCardKey = tvShows.firstOrNull()?.showId)
+
                 LazyRow(
                     state = lazyListState,
                     flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),

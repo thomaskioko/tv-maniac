@@ -53,6 +53,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
 @AssistedInject
@@ -200,32 +202,34 @@ public class ShowDetailsHeaderPresenter internal constructor(
                 unfollowShowInteractor.executeSync(showId)
                 notificationManager.cancelNotificationsForShow(showId)
             } else {
-                followShowInteractor(FollowShowInteractor.Param(showId = showId))
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.UpdateLibrary,
-                    )
+                withContext(NonCancellable) {
+                    followShowInteractor(FollowShowInteractor.Param(showId = showId))
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.UpdateLibrary,
+                        )
 
-                syncCalendarInteractor(SyncCalendarInteractor.Params(forceRefresh = true))
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.LoadCalendar,
-                    )
+                    syncCalendarInteractor(SyncCalendarInteractor.Params(forceRefresh = true))
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.LoadCalendar,
+                        )
 
-                scheduleEpisodeNotificationsInteractor(ScheduleEpisodeNotificationsInteractor.Params())
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.ChangeNotifications,
-                    )
+                    scheduleEpisodeNotificationsInteractor(ScheduleEpisodeNotificationsInteractor.Params())
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.ChangeNotifications,
+                        )
+                }
 
                 notificationRationale.showIfNeeded()
             }

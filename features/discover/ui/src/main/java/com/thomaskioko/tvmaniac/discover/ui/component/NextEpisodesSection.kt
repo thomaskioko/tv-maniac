@@ -54,6 +54,8 @@ internal fun NextEpisodesSection(
 
                 val lazyListState = rememberLazyListState()
 
+                KeepRowAtStart(rowState = lazyListState, firstCardKey = nextEpisodes.firstOrNull()?.listKey)
+
                 LazyRow(
                     state = lazyListState,
                     flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
@@ -62,7 +64,7 @@ internal fun NextEpisodesSection(
                 ) {
                     items(
                         items = nextEpisodes,
-                        key = { episode -> "next_episode_${episode.showId}_${episode.episodeId}" },
+                        key = { episode -> episode.listKey },
                         contentType = { "NextEpisode" },
                     ) { episode ->
                         NextEpisodeCard(
@@ -76,6 +78,9 @@ internal fun NextEpisodesSection(
         }
     }
 }
+
+private val NextEpisodeUiModel.listKey: String
+    get() = "next_episode_${showId}_$episodeId"
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

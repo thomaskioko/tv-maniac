@@ -7,12 +7,17 @@ import kotlin.time.Instant
 
 public class FakeFormatterUtil : FormatterUtil {
     private var formattedDateTime: String? = null
+    private var formattedPosterPath: String = ""
 
     public fun setFormattedDateTime(value: String) {
         formattedDateTime = value
     }
 
-    override fun formatTmdbPosterPath(imageUrl: String): String = ""
+    public fun setFormattedPosterPath(value: String) {
+        formattedPosterPath = value
+    }
+
+    override fun formatTmdbPosterPath(imageUrl: String): String = formattedPosterPath
 
     override fun formatDouble(number: Double?, scale: Int): Double {
         return number ?: 0.0

@@ -106,6 +106,8 @@ public class DefaultWatchedEpisodeSyncRepository(
         lastRequestStore.updateShowLastRequest(showId)
     }
 
+    override suspend fun hasWatchedEpisodes(showId: Long): Boolean = dao.hasWatchedEpisodes(showId)
+
     override suspend fun countPendingEpisodes(): Long = dao.countPendingActions()
 
     override suspend fun getWatchedShowsMissingGenres(): List<Long> = dao.getWatchedShowsMissingGenres()

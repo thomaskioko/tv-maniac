@@ -20,6 +20,8 @@ public interface WatchedEpisodeSyncRepository {
      */
     public suspend fun syncShowEpisodeWatches(showId: Long, forceRefresh: Boolean = false)
 
+    public suspend fun hasWatchedEpisodes(showId: Long): Boolean
+
     public suspend fun countPendingEpisodes(): Long
 
     public suspend fun getWatchedShowsMissingGenres(): List<Long>
