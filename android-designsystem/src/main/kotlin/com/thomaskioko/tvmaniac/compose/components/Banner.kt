@@ -2,10 +2,10 @@ package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,9 +105,9 @@ public fun TvManiacBanner(
         visible = visible,
         modifier = modifier,
         enter = fadeIn(animationSpec = tween(durationMillis = 300)) +
-            slideInVertically(animationSpec = tween(durationMillis = 300), initialOffsetY = { -it }),
+            expandVertically(animationSpec = tween(durationMillis = 300)),
         exit = fadeOut(animationSpec = tween(durationMillis = 150)) +
-            slideOutVertically(animationSpec = tween(durationMillis = 300), targetOffsetY = { -it }),
+            shrinkVertically(animationSpec = tween(durationMillis = 300)),
     ) {
         Surface(
             modifier = Modifier

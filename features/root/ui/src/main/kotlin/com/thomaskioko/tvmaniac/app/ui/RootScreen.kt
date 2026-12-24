@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -167,7 +168,23 @@ internal fun RootContent(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
             ) {
-                content()
+                AccountLimitBanner(
+                    onDismiss = onDismissAccountLimitBanner,
+                    visible = accountLimitBannerVisible,
+                )
+
+                OfflineBanner(
+                    state = connectivityBannerState,
+                    onDismiss = onDismissOfflineBanner,
+                    modifier = Modifier.recalculateWindowInsets(),
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1F)
+                        .recalculateWindowInsets(),
+                    content = content,
+                )
             }
 
             Box(
@@ -177,18 +194,6 @@ internal fun RootContent(
             ) {
                 SyncProgressIndicator(
                     visible = syncIndicatorVisible,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                AccountLimitBanner(
-                    onDismiss = onDismissAccountLimitBanner,
-                    visible = accountLimitBannerVisible,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                OfflineBanner(
-                    state = connectivityBannerState,
-                    onDismiss = onDismissOfflineBanner,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
