@@ -88,4 +88,9 @@
         <item quantity="one">%s n\'a pas pu ajouter %d série à votre liste.</item>
         <item quantity="other">%s n\'a pas pu ajouter %d séries à votre liste.</item>
     </plurals>
+    <plurals name="rating_votes_count">
+        <item quantity="one">%d vote</item>
+        <item quantity="many">%d de votes</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
 </resources>

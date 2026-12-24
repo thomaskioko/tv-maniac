@@ -18,6 +18,7 @@ public struct HeaderView: View {
     private let communityVotes: Int64?
     private let seasonCount: Int
     private let seasonCountFormat: (_ count: Int) -> String
+    private let votesCountFormat: (_ count: Int) -> String
     private let progress: CGFloat
     private let headerHeight: CGFloat
 
@@ -34,6 +35,7 @@ public struct HeaderView: View {
         communityVotes: Int64?,
         seasonCount: Int,
         seasonCountFormat: @escaping (_ count: Int) -> String,
+        votesCountFormat: @escaping (_ count: Int) -> String,
         progress: CGFloat,
         headerHeight: CGFloat = 460
     ) {
@@ -49,6 +51,7 @@ public struct HeaderView: View {
         self.communityVotes = communityVotes
         self.seasonCount = seasonCount
         self.seasonCountFormat = seasonCountFormat
+        self.votesCountFormat = votesCountFormat
         self.progress = progress
         self.headerHeight = headerHeight
     }
@@ -91,7 +94,8 @@ public struct HeaderView: View {
                     communityRating: communityRating,
                     communityVotes: communityVotes,
                     seasonCount: seasonCount,
-                    seasonCountFormat: seasonCountFormat
+                    seasonCountFormat: seasonCountFormat,
+                    votesCountFormat: votesCountFormat
                 )
                 .opacity(1 - progress)
                 .padding(.bottom, theme.spacing.xxxSmall)
@@ -118,6 +122,7 @@ public struct HeaderView: View {
             communityVotes: 12500,
             seasonCount: 2,
             seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
             progress: 0
         )
 

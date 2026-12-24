@@ -23,6 +23,8 @@ public struct SearchScreen: View {
         public let selectedCategory: String
         public let categories: [String]
         public let categoryTitle: String
+        public let showLessLabel: String
+        public let showMoreLabel: String
         public let recentSearchesTitle: String
         public let clearRecentSearchesText: String
 
@@ -32,6 +34,8 @@ public struct SearchScreen: View {
             searchPlaceholder: String,
             emptyResultsMessage: String,
             retryButtonText: String,
+            showLessLabel: String,
+            showMoreLabel: String,
             selectedCategory: String = "",
             categories: [String] = [],
             categoryTitle: String = "Category",
@@ -46,6 +50,8 @@ public struct SearchScreen: View {
             self.selectedCategory = selectedCategory
             self.categories = categories
             self.categoryTitle = categoryTitle
+            self.showLessLabel = showLessLabel
+            self.showMoreLabel = showMoreLabel
             self.recentSearchesTitle = recentSearchesTitle
             self.clearRecentSearchesText = clearRecentSearchesText
         }
@@ -163,7 +169,9 @@ public struct SearchScreen: View {
                 onItemToggle: { category in
                     onCategoryChanged(category)
                     showFilterSheet = false
-                }
+                },
+                showLessLabel: state.showLessLabel,
+                showMoreLabel: state.showMoreLabel
             )
             .padding(.horizontal, theme.spacing.medium)
             .padding(.top, theme.spacing.medium)

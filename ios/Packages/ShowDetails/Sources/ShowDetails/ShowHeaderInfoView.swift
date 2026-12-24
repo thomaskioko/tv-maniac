@@ -17,6 +17,7 @@ public struct ShowHeaderInfoView: View {
     private let communityVotes: Int64?
     private let seasonCount: Int
     private let seasonCountFormat: (_ count: Int) -> String
+    private let votesCountFormat: (_ count: Int) -> String
 
     public init(
         title: String,
@@ -29,7 +30,8 @@ public struct ShowHeaderInfoView: View {
         communityRating: Double?,
         communityVotes: Int64?,
         seasonCount: Int,
-        seasonCountFormat: @escaping (_ count: Int) -> String
+        seasonCountFormat: @escaping (_ count: Int) -> String,
+        votesCountFormat: @escaping (_ count: Int) -> String
     ) {
         self.title = title
         self.overview = overview
@@ -42,6 +44,7 @@ public struct ShowHeaderInfoView: View {
         self.communityVotes = communityVotes
         self.seasonCount = seasonCount
         self.seasonCountFormat = seasonCountFormat
+        self.votesCountFormat = votesCountFormat
     }
 
     public var body: some View {
@@ -130,7 +133,7 @@ public struct ShowHeaderInfoView: View {
         guard let communityVotes else {
             return communityRating.formatted(.number.precision(.fractionLength(1)))
         }
-        return "\(communityRating.formatted(.number.precision(.fractionLength(1)))) (\(communityVotes) votes)"
+        return "\(communityRating.formatted(.number.precision(.fractionLength(1)))) (\(votesCountFormat(Int(communityVotes))))"
     }
 }
 
@@ -147,7 +150,8 @@ public struct ShowHeaderInfoView: View {
             communityRating: 4.8,
             communityVotes: 12500,
             seasonCount: 2,
-            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" }
+            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" }
         )
     }
     .appPreview()
@@ -166,7 +170,8 @@ public struct ShowHeaderInfoView: View {
             communityRating: nil,
             communityVotes: nil,
             seasonCount: 2,
-            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" }
+            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" }
         )
     }
     .appPreview()

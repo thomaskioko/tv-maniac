@@ -84,4 +84,8 @@
         <item quantity="one">%s konnte %d Serie nicht zu Ihrer Liste hinzufügen.</item>
         <item quantity="other">%s konnte %d Serien nicht zu Ihrer Liste hinzufügen.</item>
     </plurals>
+    <plurals name="rating_votes_count">
+        <item quantity="one">%d Stimme</item>
+        <item quantity="other">%d Stimmen</item>
+    </plurals>
 </resources>

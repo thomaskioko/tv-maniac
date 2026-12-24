@@ -21,6 +21,7 @@ class HeaderViewTest: SnapshotTestCase {
             communityVotes: 12500,
             seasonCount: 2,
             seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { "\($0) votes" },
             progress: 0
         )
         .appPreview()
@@ -41,6 +42,7 @@ class HeaderViewTest: SnapshotTestCase {
             communityVotes: nil,
             seasonCount: 2,
             seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { "\($0) votes" },
             progress: 0
         )
         .appPreview()

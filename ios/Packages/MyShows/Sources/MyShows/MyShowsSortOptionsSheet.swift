@@ -60,7 +60,9 @@ struct MyShowsSortOptionsSheet: View {
                 return String(.label_library_sort_added_desc)
             },
             onItemToggle: { onSortOptionSelected($0) },
-            collapsedItemCount: 6
+            collapsedItemCount: 6,
+            showLessLabel: String(.label_library_filter_show_less),
+            showMoreLabel: String(.label_library_filter_show_more)
         )
     }
 }

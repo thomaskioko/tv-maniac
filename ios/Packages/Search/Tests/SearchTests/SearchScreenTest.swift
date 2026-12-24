@@ -116,6 +116,8 @@ class SearchScreenTest: SnapshotTestCase {
                 searchPlaceholder: "Search shows…",
                 emptyResultsMessage: "No results found",
                 retryButtonText: "Retry",
+                showLessLabel: "Show less",
+                showMoreLabel: "Show more",
                 selectedCategory: selectedCategory,
                 categories: categories,
                 categoryTitle: "Category"
