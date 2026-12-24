@@ -94,6 +94,8 @@ public class UpNextSectionsMapper(
             overview = overview ?: "",
             firstAired = firstAired,
             remainingEpisodes = remainingEpisodes,
+            watchedCount = watchedCount,
+            totalCount = totalCount,
             lastWatchedAt = lastWatchedAt,
             badge = badge,
         )

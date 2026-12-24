@@ -293,6 +293,22 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should carry the watched and total counts given an episode is available`() = runTest {
+        val episode = createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L)
+            .copy(watchedCount = 4L, totalCount = 10L)
+
+        presenter.state.test {
+            awaitItem() shouldBe ContinueWatchingState()
+
+            factory.upNextRepository.setNextEpisodesForWatchlist(listOf(episode))
+
+            val item = awaitItem().watchNextEpisodes.single()
+            item.watchedCount shouldBe 4L
+            item.totalCount shouldBe 10L
+        }
+    }
+
+    @Test
     fun `should filter watchNextEpisodes by show name when query is active`() = runTest {
         val nextEpisodes = listOf(
             createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 101L),
