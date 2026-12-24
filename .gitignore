@@ -124,3 +124,4 @@ release/firebase-sa.json
 release/signing.properties
 ios/Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/*.xcscheme
 .metrics-cache/
+__pycache__/
