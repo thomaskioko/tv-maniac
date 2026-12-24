@@ -86,6 +86,18 @@ internal class DefaultListDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should keep the id of each list given the lists are fetched again`() = runTest {
+        dao.upsertByTraktId(entity(traktId = 1L, name = "Watchlist"))
+        dao.upsertByTraktId(entity(traktId = 2L, name = "Favorites"))
+        val idsBefore = dao.selectIdsByTraktId()
+
+        dao.upsertByTraktId(entity(traktId = 1L, name = "Watchlist 2"))
+        dao.upsertByTraktId(entity(traktId = 2L, name = "Favorites 2"))
+
+        dao.selectIdsByTraktId() shouldBe idsBefore
+    }
+
+    @Test
     fun `should count renames and deletes as pending changes`() = runTest {
         dao.insertLocal(name = "Pending create", createdAt = "2024-01-01")
         dao.upsertByTraktId(entity(traktId = 1L, name = "Watchlist"))
