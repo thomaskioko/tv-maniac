@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.genre
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.paging.FetchResult
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
@@ -10,6 +12,8 @@ import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowsNetworkDataSource
+import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.shouldBe
@@ -18,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -37,6 +42,7 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
 
     private lateinit var traktGenreDao: DefaultTraktGenreDao
     private lateinit var requestManager: FakeRequestManagerRepository
+    private lateinit var traktSource: FakeTraktShowsRemoteDataSource
     private lateinit var repository: DefaultGenreRepository
 
     @BeforeTest
@@ -44,6 +50,7 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         Dispatchers.setMain(testDispatcher)
         traktGenreDao = DefaultTraktGenreDao(database = database, showIdResolver = showIdResolver, dispatchers = dispatchers)
         requestManager = FakeRequestManagerRepository(initialRequestValid = true)
+        traktSource = FakeTraktShowsRemoteDataSource()
         repository = buildRepository()
     }
 
@@ -95,6 +102,32 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         shouldFetch shouldBe true
     }
 
+    @Test
+    fun `should load the first two pages given a refresh`() = runTest(testDispatcher) {
+        addShow(tmdbId = 1L)
+        traktSource.setPopularShows(ApiResponse.Success(listOf(show(tmdbId = 1L))))
+
+        val result = repository.refreshGenrePages(SLUG, CATEGORY, forceRefresh = true)
+
+        traktSource.popularShowsPages() shouldBe listOf(1, 2)
+        result shouldBe FetchResult.Success(endOfPaginationReached = false)
+    }
+
+    @Test
+    fun `should load only the first page given a refresh and it has no shows`() = runTest(testDispatcher) {
+        traktSource.setPopularShows(ApiResponse.Success(emptyList()))
+
+        val result = repository.refreshGenrePages(SLUG, CATEGORY, forceRefresh = true)
+
+        traktSource.popularShowsPages() shouldBe listOf(1)
+        result shouldBe FetchResult.Success(endOfPaginationReached = true)
+    }
+
+    private fun show(tmdbId: Long) = TraktShowResponse(
+        title = "Show $tmdbId",
+        ids = ShowIds(trakt = tmdbId + 1000, tmdb = tmdbId),
+    )
+
     private fun addShow(tmdbId: Long) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(tmdbId),
@@ -117,7 +150,6 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         val scope = CoroutineScope(testDispatcher)
         val genreDao = DefaultGenreDao(database = database, dispatchers = dispatchers)
         val tmdbShowsSource = FakeTmdbShowsNetworkDataSource()
-        val traktSource = FakeTraktShowsRemoteDataSource()
         val tmdbDetailsSource = FakeTmdbDetailsSource()
         val tvShowsDao = FakeTvShowsDao()
         val formatterUtil = FakeFormatterUtil()
