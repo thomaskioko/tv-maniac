@@ -141,7 +141,6 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .cols-size { grid-template-columns: 1.6fr 100px 80px 100px 130px; }
 .cols-ci { grid-template-columns: 1.4fr 100px 100px 100px 90px 130px; }
 .cols-pairs { grid-template-columns: 1.4fr 100px 100px 100px 100px 100px; }
-.cols-steps { grid-template-columns: 1.4fr 120px 120px 100px 120px; }
 .sort { border: 0; background: transparent; font: inherit; color: inherit; padding: 8px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .sort:hover { color: var(--ink); }
 .sort .arrow { font-size: 10px; }
