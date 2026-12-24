@@ -8,7 +8,7 @@ public struct EpisodeDetailSheetInfo: Equatable {
     public let episodeInfo: String
     public let overview: String?
     public let rating: Double?
-    public let voteCount: Int64?
+    public let votesText: String?
     public let isWatched: Bool
     public let playCount: Int?
 
@@ -18,7 +18,7 @@ public struct EpisodeDetailSheetInfo: Equatable {
         episodeInfo: String,
         overview: String? = nil,
         rating: Double? = nil,
-        voteCount: Int64? = nil,
+        votesText: String? = nil,
         isWatched: Bool = false,
         playCount: Int? = nil
     ) {
@@ -27,7 +27,7 @@ public struct EpisodeDetailSheetInfo: Equatable {
         self.episodeInfo = episodeInfo
         self.overview = overview
         self.rating = rating
-        self.voteCount = voteCount
+        self.votesText = votesText
         self.isWatched = isWatched
         self.playCount = playCount
     }
@@ -136,8 +136,8 @@ public struct EpisodeDetailSheetContent<Actions: View>: View {
 
     private func buildRatingText(rating: Double) -> String {
         var text = rating.formatted(.number.precision(.fractionLength(1)))
-        if let voteCount = episode.voteCount {
-            text += " (\(voteCount) votes)"
+        if let votesText = episode.votesText {
+            text += " (\(votesText))"
         }
         return text
     }
@@ -158,7 +158,7 @@ public extension EpisodeDetailSheetContent where Actions == EmptyView {
             episodeInfo: "S02E01 \u{2022} 45m",
             overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
             rating: 8.5,
-            voteCount: 1234
+            votesText: "1234 votes"
         )
     )
     .appPreview()
@@ -172,7 +172,7 @@ public extension EpisodeDetailSheetContent where Actions == EmptyView {
             episodeInfo: "S02E03 \u{2022} 50m",
             overview: "Wednesday arrives at Nevermore Academy and begins investigating a series of mysterious events.",
             rating: 7.9,
-            voteCount: 856
+            votesText: "856 votes"
         )
     ) {
         SheetActionItem(icon: "star", label: "Rate episode", action: {})
@@ -192,7 +192,7 @@ public extension EpisodeDetailSheetContent where Actions == EmptyView {
             episodeInfo: "S02E01 \u{2022} The Walking Dead",
             overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
             rating: 8.5,
-            voteCount: 1234,
+            votesText: "1234 votes",
             isWatched: true,
             playCount: 3
         )
@@ -213,7 +213,7 @@ public extension EpisodeDetailSheetContent where Actions == EmptyView {
             episodeInfo: "S02E01 \u{2022} The Walking Dead",
             overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
             rating: 8.5,
-            voteCount: 1234,
+            votesText: "1234 votes",
             isWatched: true,
             playCount: 1
         )
