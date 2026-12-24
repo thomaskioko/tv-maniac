@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.discover.implementation
 
+import androidx.paging.PagingSource
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -9,7 +10,9 @@ import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.Trending_shows
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsDao
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -269,15 +272,39 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
         }
     }
 
-    private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
+    @Test
+    fun `should not count shows given their rating or votes are too low for the page`() = runTest(testDispatcher) {
+        val lowRating = addShow(showId = 998, name = "Low Rating", posterPath = "/low.jpg", ratings = 5.0)
+        val fewVotes = addShow(showId = 999, name = "Few Votes", posterPath = "/few.jpg", votes = 49)
+        listOf(998L to lowRating, 999L to fewVotes).forEach { (tmdbId, showId) ->
+            trendingShowsQueries.insert(
+                showId = showId,
+                tmdbId = Id<TmdbId>(tmdbId),
+                page = Id<PageId>(1),
+                name = "Hidden Show",
+                poster_path = "/hidden.jpg",
+                overview = "Hidden overview",
+                position = 3,
+            )
+        }
+
+        val page = dao.getPagedTrendingShows()
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = true))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+
+        page.data.map { it.showId } shouldBe listOf(1L, 2L)
+        page.itemsAfter shouldBe 0
+    }
+
+    private fun addShow(showId: Long, name: String, posterPath: String, ratings: Double = 9.0, votes: Long = 300): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),
             name = name,
             overview = "$name overview",
             language = "en",
             year = "2023-03-01",
-            ratings = 9.0,
-            vote_count = 300,
+            ratings = ratings,
+            vote_count = votes,
             genres = listOf("Drama", "Action"),
             status = "Returning Series",
             episode_numbers = null,
