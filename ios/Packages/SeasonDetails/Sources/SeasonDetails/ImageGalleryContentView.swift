@@ -12,7 +12,6 @@ import Models
 import SwiftUI
 
 public struct ImageGalleryContentView: View {
-    @Environment(\.appTheme) private var theme
     @Environment(\.dismissLabel) private var dismissLabel
 
     private let items: [ShowPosterImage]
@@ -23,29 +22,26 @@ public struct ImageGalleryContentView: View {
     }
 
     public var body: some View {
-        VStack {
-            GridView(items: items, onAction: { _ in })
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HStack {
+        NavigationStack {
+            VStack {
+                GridView(items: items, onAction: { _ in })
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
                     closeButton
                 }
             }
+            .background(.appBackground)
         }
-        .background(.appBackground)
     }
 
     private var closeButton: some View {
         Button {
             presentationMode.wrappedValue.dismiss()
         } label: {
-            Label(dismissLabel, systemImage: "xmark.circle.fill")
+            Label(dismissLabel, systemImage: "xmark")
                 .labelStyle(.iconOnly)
         }
-        .pickerStyle(.navigationLink)
-        .buttonBorderShape(.roundedRectangle(radius: theme.shapes.medium))
-        .buttonStyle(.bordered)
     }
 }
 
