@@ -59,12 +59,12 @@ class SearchScreenTest: SnapshotTestCase {
     }
 
     func test_SearchScreen_BrowsingGenres() {
-        let view = makeScreen(state: .browsingGenres(genres: sampleGenres, isRefreshing: false))
+        let view = makeScreen(state: .browsingGenres(genres: sampleGenres, isRefreshing: false), canChangeCategory: true)
         view.assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "SearchScreen_BrowsingGenres")
     }
 
     func test_SearchScreen_BrowsingGenres_Refreshing() {
-        let view = makeScreen(state: .browsingGenres(genres: sampleGenres, isRefreshing: true))
+        let view = makeScreen(state: .browsingGenres(genres: sampleGenres, isRefreshing: true), canChangeCategory: true)
         view.assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "SearchScreen_BrowsingGenres_Refreshing")
     }
 
@@ -74,7 +74,8 @@ class SearchScreenTest: SnapshotTestCase {
                 genres: sampleGenres,
                 recentSearches: ["Arcane", "The Penguin", "Kaos", "One Piece"],
                 isRefreshing: false
-            )
+            ),
+            canChangeCategory: true
         )
         view.assertSnapshot(
             layout: .defaultDevice,
@@ -99,7 +100,9 @@ class SearchScreenTest: SnapshotTestCase {
     }
 
     func test_SearchScreen_Error() {
-        let view = makeScreen(state: .error(message: "Something went wrong. Please try again."))
+        let view = NavigationStack {
+            makeScreen(state: .error(message: "Something went wrong. Please try again."), canChangeCategory: true)
+        }
         view.assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "SearchScreen_Error")
     }
 
@@ -107,7 +110,8 @@ class SearchScreenTest: SnapshotTestCase {
         state screenState: SearchScreenState,
         query: String = "",
         selectedCategory: String = "Popular",
-        categories: [String] = ["Popular", "Trending", "Top Rated", "Most Watched"]
+        categories: [String] = ["Popular", "Trending", "Top Rated", "Most Watched"],
+        canChangeCategory: Bool = false
     ) -> some View {
         SearchScreen(
             state: SearchScreen.State(
@@ -120,7 +124,8 @@ class SearchScreenTest: SnapshotTestCase {
                 showMoreLabel: "Show more",
                 selectedCategory: selectedCategory,
                 categories: categories,
-                categoryTitle: "Category"
+                categoryTitle: "Category",
+                canChangeCategory: canChangeCategory
             ),
             query: .constant(query),
             onShowClicked: { _ in },

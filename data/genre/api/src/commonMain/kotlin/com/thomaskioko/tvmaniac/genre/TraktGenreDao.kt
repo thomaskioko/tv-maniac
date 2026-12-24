@@ -17,6 +17,8 @@ public interface TraktGenreDao {
     public fun observeGenresWithShowsByCategory(category: String): Flow<List<GenreWithShowsEntity>>
     public fun getPagedShowsByGenreSlugAndCategory(slug: String, category: String): PagingSource<Int, ShowEntity>
     public fun pageExists(slug: String, category: String, page: Long): Boolean
+    public fun deleteShowsByGenreSlugCategoryAfterPage(slug: String, category: String, page: Long)
+
     public fun deleteShowsByGenreSlugAndCategory(slug: String, category: String)
     public fun deleteShowsByGenreSlugCategoryAndPage(slug: String, category: String, page: Long)
     public fun deleteShowsByGenreSlug(slug: String)

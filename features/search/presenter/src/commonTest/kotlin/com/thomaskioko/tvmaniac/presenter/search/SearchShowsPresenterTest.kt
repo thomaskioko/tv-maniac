@@ -59,6 +59,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal class SearchShowsPresenterTest {
@@ -697,7 +698,7 @@ internal class SearchShowsPresenterTest {
     }
 
     @Test
-    fun `should surface a message given a category change fetch fails`() = runTest {
+    fun `should surface a message and keep the genre rows given a category change fetch fails`() = runTest {
         val gatedRepository = GatedGenreRepository(genreRepository)
         val categoryPresenter = buildPresenter(repository = gatedRepository)
         setGenreRows(createGenreWithShowsList())
@@ -715,7 +716,7 @@ internal class SearchShowsPresenterTest {
 
             val state = expectMostRecentItem()
             state.message.shouldNotBeNull().message shouldBe "Network error"
-            state.uiState shouldBe SearchUiState.Error("Network error")
+            state.uiState.shouldBeInstanceOf<SearchUiState.BrowsingGenres>().genreRows shouldBe genreRowModelList()
             logger.recordedErrors.single().throwable.message shouldBe "Network error"
         }
     }
@@ -764,7 +765,7 @@ internal class SearchShowsPresenterTest {
     }
 
     @Test
-    fun `should surface a message given the open fetch fails`() = runTest {
+    fun `should surface a message and keep the genre rows given the open fetch fails`() = runTest {
         val gate = CompletableDeferred<Unit>()
         gate.completeExceptionally(IllegalStateException("Network error"))
         val failingPresenter = buildPresenter(repository = GatedGenreRepository(genreRepository, gate))
@@ -776,8 +777,129 @@ internal class SearchShowsPresenterTest {
 
             val state = expectMostRecentItem()
             state.message.shouldNotBeNull().message shouldBe "Network error"
-            state.uiState shouldBe SearchUiState.Error("Network error")
+            state.uiState.shouldBeInstanceOf<SearchUiState.BrowsingGenres>().genreRows shouldBe genreRowModelList()
             logger.recordedErrors.single().throwable.message shouldBe "Network error"
+        }
+    }
+
+    @Test
+    fun `should show the genre rows given retry is tapped after a fetch failed without rows`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        gate.completeExceptionally(IllegalStateException("Network error"))
+        val gatedRepository = GatedGenreRepository(genreRepository, gate)
+        val failingPresenter = buildPresenter(repository = gatedRepository)
+        setGenreRows(emptyList())
+
+        failingPresenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            advanceUntilIdle()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("Network error")
+
+            val reloadGate = CompletableDeferred<Unit>()
+            gatedRepository.setFetchGate(reloadGate)
+            failingPresenter.dispatch(ReloadShowContent)
+            runCurrent()
+            expectMostRecentItem().uiState shouldBe SearchUiState.InitialLoading
+
+            setGenreRows(createGenreWithShowsList())
+            reloadGate.complete(Unit)
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.message shouldBe null
+            state.uiState.shouldBeInstanceOf<SearchUiState.BrowsingGenres>()
+        }
+    }
+
+    @Test
+    fun `should show the genre error only while browsing given the genre fetch failed without rows`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        gate.completeExceptionally(IllegalStateException("Genre error"))
+        val failingPresenter = buildPresenter(repository = GatedGenreRepository(genreRepository, gate))
+        setGenreRows(emptyList())
+
+        failingPresenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            advanceUntilIdle()
+
+            failingPresenter.dispatch(QueryChanged("nothing"))
+            advanceUntilIdle()
+            val searchState = expectMostRecentItem()
+            searchState.uiState shouldBe SearchUiState.SearchEmpty
+            searchState.message shouldBe null
+
+            fakeSearchRepository.setSearchError(IllegalStateException("Search error"))
+            failingPresenter.dispatch(SearchSubmitted)
+            advanceUntilIdle()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("Search error")
+
+            failingPresenter.dispatch(ClearQuery)
+            advanceUntilIdle()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("Genre error")
+        }
+    }
+
+    @Test
+    fun `should not show the error of the old category given it fails after the category changed`() = runTest {
+        val oldGate = CompletableDeferred<Unit>()
+        val gatedRepository = GatedGenreRepository(genreRepository, oldGate)
+        val categoryPresenter = buildPresenter(repository = gatedRepository)
+        setGenreRows(emptyList())
+
+        categoryPresenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            runCurrent()
+            val newGate = CompletableDeferred<Unit>()
+            gatedRepository.setFetchGate(newGate)
+            categoryPresenter.dispatch(CategoryChanged(SearchGenreCategory.Trending))
+            runCurrent()
+
+            oldGate.completeExceptionally(IllegalStateException("Old error"))
+            runCurrent()
+            expectMostRecentItem().uiState shouldBe SearchUiState.InitialLoading
+
+            newGate.completeExceptionally(IllegalStateException("New error"))
+            runCurrent()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("New error")
+        }
+    }
+
+    @Test
+    fun `should not show a search error given the query was cleared before the search failed`() = runTest {
+        setGenreRows(emptyList())
+        fakeSearchRepository.setSearchError(IllegalStateException("Search error"))
+        fakeSearchRepository.setSearchDelay(100.milliseconds)
+
+        presenter.state.test {
+            presenter.dispatch(QueryChanged("test"))
+            advanceTimeBy(SearchShowState.NETWORK_DEBOUNCE + 50.milliseconds)
+            presenter.dispatch(ClearQuery)
+            advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should search again given retry is tapped after a search error`() = runTest {
+        fakeSearchRepository.setSearchError(IllegalStateException("Network error"))
+        presenter.state.test {
+            awaitItem() shouldBe SearchShowState.Empty
+            setGenreRows(createGenreWithShowsList())
+            presenter.dispatch(QueryChanged("test"))
+            advanceUntilIdle()
+            expectMostRecentItem().uiState shouldBe SearchUiState.Error("Network error")
+
+            fakeSearchRepository.setSearchError(null)
+            fakeSearchRepository.setSearchResult("test", createDiscoverShowList())
+            presenter.dispatch(ReloadShowContent)
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.message shouldBe null
+            state.uiState.shouldBeInstanceOf<SearchUiState.SearchResults>()
+            state.recentSearches shouldBe emptyList()
+            fakeSearchRepository.searchCalls shouldBe listOf("test" to false, "test" to true)
         }
     }
 
