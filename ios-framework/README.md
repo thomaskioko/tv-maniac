@@ -1338,6 +1338,7 @@ graph TB
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
+  :features:season-details:presenter --> :i18n:api
   :features:season-details:presenter --> :navigation:api
   :features:settings:nav --> :navigation:api
   :features:settings:presenter --> :core:appconfig:api

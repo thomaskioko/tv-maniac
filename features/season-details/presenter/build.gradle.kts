@@ -21,6 +21,7 @@ kotlin {
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
                 api(projects.features.seasonDetails.nav)
+                api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)
 
@@ -39,6 +40,7 @@ kotlin {
                 implementation(projects.data.seasondetails.testing)
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.subscription.testing)
+                implementation(projects.i18n.testing)
             }
         }
     }
