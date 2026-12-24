@@ -114,6 +114,12 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
+    override suspend fun hasWatchedEpisodes(showId: Long): Boolean =
+        withContext(dispatchers.databaseRead) {
+            val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext false
+            database.watchedEpisodesQueries.hasWatchedEpisodes(internalShowId).executeAsOne()
+        }
+
     override suspend fun countWatchedShowsMissingMetadata(): Long =
         withContext(dispatchers.databaseRead) {
             database.tvShowQueries.countWatchedShowsMissingMetadata().executeAsOne()

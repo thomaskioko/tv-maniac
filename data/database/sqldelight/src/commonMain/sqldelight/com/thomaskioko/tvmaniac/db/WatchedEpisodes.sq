@@ -140,6 +140,12 @@ SELECT COUNT(*) FROM watched_episodes
 WHERE show_id = ? AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
   AND season_number > 0;
 
+hasWatchedEpisodes:
+SELECT EXISTS (
+    SELECT 1 FROM watched_episodes
+    WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+);
+
 getUnwatchedEpisodesInPreviousSeasons:
 SELECT
     e.id AS episode_id,
