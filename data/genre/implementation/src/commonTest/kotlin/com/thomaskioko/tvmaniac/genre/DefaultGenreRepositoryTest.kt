@@ -21,6 +21,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -111,9 +113,17 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         traktSource.setPopularShowsPage(page = 1, response = shows((1L..9L) + 11L))
         traktSource.setPopularShowsPage(page = 2, response = shows(listOf(10L) + (12L..20L)))
 
-        val result = refresh()
+        val firstPageRequest = traktSource.holdPopularShowsPage(page = 1)
 
-        result shouldBe FetchResult.Success(endOfPaginationReached = false)
+        val result = async { refresh() }
+        firstPageRequest.started.await()
+
+        traktSource.requestedPopularPages shouldBe listOf(2, 1)
+        storedShowIds() shouldBe (1L..20L).toList()
+
+        firstPageRequest.released.complete(Unit)
+
+        result.await() shouldBe FetchResult.Success(endOfPaginationReached = false)
         storedShowIds() shouldBe (1L..9L) + 11L + 10L + (12L..20L)
     }
 
@@ -122,7 +132,7 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
         storePage(page = 1L, showIds = 1L..10L)
         storePage(page = 2L, showIds = 11L..20L)
         traktSource.setPopularShowsPage(page = 1, response = networkError())
-        traktSource.setPopularShowsPage(page = 2, response = shows(11L..20L))
+        traktSource.setPopularShowsPage(page = 2, response = shows(listOf(10L) + (12L..20L)))
 
         val result = refresh()
 
@@ -134,12 +144,27 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
     fun `should return the error given a refresh and only page 2 fails`() = runTest(testDispatcher) {
         storePage(page = 1L, showIds = 1L..10L)
         storePage(page = 2L, showIds = 11L..20L)
-        traktSource.setPopularShowsPage(page = 1, response = shows(1L..10L))
+        traktSource.setPopularShowsPage(page = 1, response = shows((1L..9L) + 11L))
         traktSource.setPopularShowsPage(page = 2, response = networkError())
 
         val result = refresh()
 
         result.shouldBeInstanceOf<FetchResult.Error>()
+        storedShowIds() shouldBe (1L..20L).toList()
+    }
+
+    @Test
+    fun `should keep every stored show given a refresh is cancelled before page 1 loads`() = runTest(testDispatcher) {
+        storePage(page = 1L, showIds = 1L..10L)
+        storePage(page = 2L, showIds = 11L..20L)
+        traktSource.setPopularShowsPage(page = 1, response = shows((1L..9L) + 11L))
+        traktSource.setPopularShowsPage(page = 2, response = shows(listOf(10L) + (12L..20L)))
+        val firstPageRequest = traktSource.holdPopularShowsPage(page = 1)
+
+        val result = async { refresh() }
+        firstPageRequest.started.await()
+        result.cancelAndJoin()
+
         storedShowIds() shouldBe (1L..20L).toList()
     }
 
@@ -168,7 +193,7 @@ internal class DefaultGenreRepositoryTest : BaseDatabaseTest() {
     }
 
     private suspend fun refresh(): FetchResult =
-        repository.refreshGenrePages(slug = SLUG, category = CATEGORY, forceRefresh = true)
+        repository.fetchGenrePage(slug = SLUG, category = CATEGORY, page = 1L, forceRefresh = true)
 
     private fun storePage(page: Long, showIds: LongRange) {
         showIds.forEachIndexed { index, showId ->
