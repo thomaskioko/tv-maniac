@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS casts (
     character_name TEXT NOT NULL,
     profile_path TEXT,
     popularity REAL,
+    episode_count INTEGER,
+    display_order INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (id, show_id, season_id),
     FOREIGN KEY(show_id) REFERENCES tvshow(id) ON DELETE CASCADE,
     FOREIGN KEY(season_id) REFERENCES season(id) ON DELETE CASCADE
@@ -33,13 +35,19 @@ INSERT OR REPLACE INTO casts(
     name,
     character_name,
     profile_path,
-    popularity
+    popularity,
+    episode_count,
+    display_order
 )
-VALUES(?, ?, ?, ?, ?, ?, ?, ?);
+VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteShowCast:
 DELETE FROM casts
 WHERE show_id = :showId AND season_id IS NULL;
+
+deleteSeasonCast:
+DELETE FROM casts
+WHERE season_id = :seasonId;
 
 showCast:
 SELECT
@@ -48,10 +56,12 @@ SELECT
     tvshow.tmdb_id AS show_id,
     casts.name,
     casts.profile_path,
-    casts.character_name
+    casts.character_name,
+    casts.episode_count
 FROM casts
 INNER JOIN tvshow ON tvshow.id = casts.show_id
-WHERE casts.show_id = :showId AND casts.season_id IS NULL;
+WHERE casts.show_id = :showId AND casts.season_id IS NULL
+ORDER BY casts.display_order;
 
 seasonCast:
 SELECT
@@ -59,6 +69,8 @@ SELECT
     trakt_id,
     name,
     profile_path,
-    character_name
+    character_name,
+    episode_count
 FROM casts
-WHERE season_id = ?;
+WHERE season_id = ?
+ORDER BY display_order;

@@ -1,0 +1,15 @@
+ALTER TABLE casts ADD COLUMN episode_count INTEGER;
+ALTER TABLE casts ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS crew (
+    person_id INTEGER NOT NULL,
+    show_id INTEGER NOT NULL,
+    department TEXT NOT NULL,
+    name TEXT NOT NULL,
+    job TEXT NOT NULL,
+    profile_path TEXT,
+    episode_count INTEGER,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (person_id, show_id, department),
+    FOREIGN KEY(show_id) REFERENCES tvshow(id) ON DELETE CASCADE
+);

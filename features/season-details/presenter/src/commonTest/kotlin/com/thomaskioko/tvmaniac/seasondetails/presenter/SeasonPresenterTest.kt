@@ -234,6 +234,7 @@ class SeasonPresenterTest {
                 trakt_id = Id(1L),
                 name = "Updated Actor",
                 character_name = "Updated Character",
+                episode_count = null,
                 profile_path = "updated_profile_path",
             ),
         )

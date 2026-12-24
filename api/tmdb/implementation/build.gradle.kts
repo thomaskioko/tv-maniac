@@ -30,6 +30,7 @@ kotlin {
                 implementation(libs.ktor.mock)
                 implementation(libs.ktor.serialization)
                 implementation(projects.core.connectivity.testing)
+                implementation(projects.core.integration.stubs)
                 implementation(projects.core.logger.testing)
             }
         }

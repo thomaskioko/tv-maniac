@@ -54,6 +54,7 @@ class ObserveCastInteractorTest {
             name = "Test Actor",
             profile_path = "/path.jpg",
             character_name = "Test Character",
+            episode_count = null,
         )
         castRepository.setShowCast(listOf(showCast))
         interactor(84958L)
