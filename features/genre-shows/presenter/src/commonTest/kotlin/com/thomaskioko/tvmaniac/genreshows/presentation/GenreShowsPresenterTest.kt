@@ -10,6 +10,7 @@ import androidx.paging.PagingState
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
@@ -188,6 +189,114 @@ class GenreShowsPresenterTest {
 
         presenter.state.value.items.map { it.showId } shouldBe listOf(1L)
     }
+
+    @Test
+    fun `should stop loading given a refresh loads the same shows`() = runTest {
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshGenreShows)
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.state.value.isRefreshLoading shouldBe false
+    }
+
+    @Test
+    fun `should wait for the forced refresh given the list is pulled down`() = runTest {
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.state.value.isRefreshLoading shouldBe false
+
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe false
+
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 2))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(2L)
+        presenter.state.value.isRefreshLoading shouldBe false
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should keep loading given an old page arrives during a pull`() = runTest {
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false), shows = listOf(show(id = 3))))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        pull.isCompleted shouldBe false
+
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should keep loading given the request of a pull has not started`() = runTest {
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.Loading, request = LoadState.NotLoading(endOfPaginationReached = false)))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe true
+        pull.isCompleted shouldBe false
+
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `should stop waiting given the screen closes during a pull`() = runTest {
+        val lifecycle = LifecycleRegistry()
+        genreRepository.setPagedGenreShows(page(refresh = LoadState.NotLoading(endOfPaginationReached = false)))
+        val presenter = buildPresenter(lifecycle = lifecycle)
+        testDispatcher.scheduler.advanceUntilIdle()
+        genreRepository.setRefreshedGenreShows(page(refresh = LoadState.Loading))
+        val pull = launch(testDispatcher) { presenter.refresh() }
+        testDispatcher.scheduler.advanceUntilIdle()
+        pull.isCompleted shouldBe false
+
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        pull.isCompleted shouldBe true
+    }
+
+    private fun page(
+        refresh: LoadState,
+        shows: List<ShowEntity> = listOf(show(id = 1)),
+        request: LoadState = refresh,
+    ): PagingData<ShowEntity> = PagingData.from(
+        data = shows,
+        sourceLoadStates = LoadStates(
+            refresh = refresh,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = LoadState.NotLoading(endOfPaginationReached = true),
+        ),
+        mediatorLoadStates = LoadStates(
+            refresh = request,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = LoadState.NotLoading(endOfPaginationReached = true),
+        ),
+    )
 
     private fun show(id: Long) = ShowEntity(
         showId = id,

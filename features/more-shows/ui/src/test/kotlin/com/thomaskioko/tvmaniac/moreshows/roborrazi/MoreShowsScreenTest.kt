@@ -27,6 +27,22 @@ class MoreShowsScreenTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    @Test
+    fun moreShowsRefreshingState() {
+        composeTestRule.captureMultiDevice("MoreShowsRefreshingState") {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = MoreShowsState(
+                        categoryTitle = "Upcoming",
+                        pagingDataFlow = flowOf(PagingData.from(showList)),
+                        isRefreshLoading = true,
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
     @Ignore("Flaky test")
     @Test
     fun moreShowsLoadedState() {
