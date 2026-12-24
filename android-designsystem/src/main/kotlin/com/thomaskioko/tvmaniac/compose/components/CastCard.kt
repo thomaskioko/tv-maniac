@@ -50,6 +50,8 @@ public fun CastCard(
         elevation = CardDefaults.cardElevation(
             defaultElevation = TvManiacElevation.large,
             pressedElevation = TvManiacElevation.large,
+            focusedElevation = TvManiacElevation.large,
+            hoveredElevation = TvManiacElevation.large,
         ),
         interactionSource = interactionSource,
     ) {

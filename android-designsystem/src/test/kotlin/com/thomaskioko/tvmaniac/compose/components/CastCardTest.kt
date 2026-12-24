@@ -1,12 +1,18 @@
 package com.thomaskioko.tvmaniac.compose.components
 
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +50,37 @@ internal class CastCardTest {
     }
 
     @Test
+    fun `should return to full size given the press is cancelled`() {
+        var clicks = 0
+        composeTestRule.setContent {
+            TvManiacTheme {
+                LazyRow {
+                    items(listOf("Owen Wilson", "Tom Hiddleston", "Sophia Di Martino", "Ke Huy Quan")) { name ->
+                        CastCard(profileUrl = null, name = name, characterName = "Loki", onClick = { clicks++ })
+                    }
+                }
+            }
+        }
+        val restingWidth = nameWidth()
+        val restingLeft = nameLeft()
+
+        composeTestRule.onNodeWithText("Tom Hiddleston", useUnmergedTree = true).performTouchInput { down(center) }
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getTapTimeout().toLong())
+
+        nameWidth() shouldBe (restingWidth * 0.96f plusOrMinus 0.5f)
+
+        composeTestRule.onNodeWithText("Tom Hiddleston", useUnmergedTree = true)
+            .performTouchInput { moveBy(Offset(x = -3 * viewConfiguration.touchSlop, y = 0f)) }
+
+        nameLeft() shouldBeLessThan restingLeft
+        nameWidth() shouldBe (restingWidth plusOrMinus 0.5f)
+
+        composeTestRule.onNodeWithText("Tom Hiddleston", useUnmergedTree = true).performTouchInput { up() }
+
+        clicks shouldBe 0
+    }
+
+    @Test
     fun `should call the click handler given the card is tapped`() {
         var clicks = 0
         composeTestRule.setContent {
@@ -57,9 +94,12 @@ internal class CastCardTest {
         clicks shouldBe 1
     }
 
-    private fun nameWidth(): Float = composeTestRule
+    private fun nameWidth(): Float = nameBounds().width
+
+    private fun nameLeft(): Float = nameBounds().left
+
+    private fun nameBounds(): Rect = composeTestRule
         .onNodeWithText("Tom Hiddleston", useUnmergedTree = true)
         .fetchSemanticsNode()
         .boundsInRoot
-        .width
 }

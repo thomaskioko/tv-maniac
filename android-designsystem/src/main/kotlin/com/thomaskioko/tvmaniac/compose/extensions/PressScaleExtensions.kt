@@ -50,7 +50,7 @@ private class PressScaleNode(
         observePresses()
     }
 
-    fun update(source: InteractionSource) {
+    public fun update(source: InteractionSource) {
         if (source == interactionSource) return
         interactionSource = source
         pressJob?.cancel()

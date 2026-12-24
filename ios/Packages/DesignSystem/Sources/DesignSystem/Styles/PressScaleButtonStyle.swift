@@ -1,7 +1,8 @@
 import SwiftUI
 
 private let pressedScale: CGFloat = 0.96
-private let pressSpring = Animation.spring(response: 0.162, dampingFraction: 0.5)
+private let pressStiffness: Double = 1500
+private let pressSpring = Animation.spring(response: 2 * Double.pi / pressStiffness.squareRoot(), dampingFraction: 0.5)
 
 public struct PressScaleButtonStyle: ButtonStyle {
     public init() {}
