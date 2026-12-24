@@ -106,6 +106,29 @@ class MoreShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should ignore a visible item past the end given the list became shorter`() = runTest {
+        startWatchingRepository.setStartWatchingShows(listOf(startWatchingShow(id = 1), startWatchingShow(id = 2)))
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        startWatchingRepository.setStartWatchingShows(listOf(startWatchingShow(id = 1)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.onItemVisible(index = 1)
+
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should not load more given the list is empty`() = runTest {
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.loadMore()
+
+        presenter.state.value.items shouldBe emptyList()
+    }
+
     private fun startWatchingShow(id: Long) = StartWatchingShow(
         showId = id,
         tmdbId = id * 10,

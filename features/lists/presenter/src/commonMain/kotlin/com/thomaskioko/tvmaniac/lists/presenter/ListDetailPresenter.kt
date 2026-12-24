@@ -144,12 +144,13 @@ public class ListDetailPresenter internal constructor(
     }
 
     public fun onItemVisible(index: Int) {
-        showsPagingDataPresenter[index]
+        if (index in 0 until showsPagingDataPresenter.size) {
+            showsPagingDataPresenter[index]
+        }
     }
 
     public fun loadMore() {
-        val index = showsPagingDataPresenter.size - 1
-        showsPagingDataPresenter[index]
+        onItemVisible(showsPagingDataPresenter.size - 1)
     }
 
     private fun observeTitle() {

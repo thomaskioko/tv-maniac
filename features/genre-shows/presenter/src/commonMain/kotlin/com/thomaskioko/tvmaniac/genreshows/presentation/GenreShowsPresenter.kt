@@ -80,14 +80,13 @@ public class GenreShowsPresenter internal constructor(
     }
 
     public fun onItemVisible(index: Int) {
-        pagingDataPresenter[index]
+        if (index in 0 until pagingDataPresenter.size) {
+            pagingDataPresenter[index]
+        }
     }
 
     public fun loadMore() {
-        val index = pagingDataPresenter.size - 1
-        if (index >= 0) {
-            pagingDataPresenter[index]
-        }
+        onItemVisible(pagingDataPresenter.size - 1)
     }
 
     private fun loadGenreShows(forceRefresh: Boolean = false) {

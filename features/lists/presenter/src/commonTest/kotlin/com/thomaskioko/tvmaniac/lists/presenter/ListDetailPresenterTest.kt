@@ -34,6 +34,7 @@ import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,27 @@ internal class ListDetailPresenterTest {
             )
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should ignore a visible item past the end given the list became shorter`() = runTest {
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad(), betterCallSaul())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+        listRepository.setPagedListShows(PagingData.from(listOf(breakingBad())))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        shouldNotThrowAny { presenter.onItemVisible(index = 1) }
+    }
+
+    @Test
+    fun `should not load more given the list is empty`() = runTest {
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.loadMore()
+
+        presenter.state.value.items.shouldBeEmpty()
     }
 
     @Test
