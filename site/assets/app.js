@@ -447,19 +447,10 @@ const buildDataTable = (model) => {
   const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
   const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
-    'bazel-build-ios build steps',
-    `${restores}${framework}`,
+    'Build iOS with Bazel',
+    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Slowest chain is the critical path of Bazel: the longest run of actions that wait on each other. ${restores}${framework}`,
     'cols-steps',
-    [
-      'Step',
-      'Wall time, latest',
-      'Analysis time, latest',
-      'Critical path, median',
-      'Critical path, latest',
-      'Actions, latest',
-      'Ran actions, latest',
-      'From the disk cache',
-    ],
+    ['Step', 'Total time', 'Analysis', 'Slowest chain', 'Chain, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
       h(
         'div',
@@ -467,8 +458,8 @@ const buildDataTable = (model) => {
         h('span', { class: 'num job-name' }, row.step),
         h('span', { class: 'num r' }, formatDuration(row.wallTime)),
         h('span', { class: 'num r muted' }, formatDuration(row.analysisTime)),
-        h('span', { class: 'num r' }, formatDuration(row.criticalPath)),
-        h('span', { class: 'num r muted' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r muted' }, formatDuration(row.criticalPath)),
         h('span', { class: 'num r' }, formatCount(row.actions)),
         h('span', { class: 'num r' }, formatCount(row.ranActions)),
         h('span', { class: 'num r' }, formatCount(row.diskCacheHits)),
