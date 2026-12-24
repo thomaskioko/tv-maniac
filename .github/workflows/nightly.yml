@@ -115,6 +115,12 @@ jobs:
             -   name: 🧭 Run UI Tests
                 run: bundle exec fastlane ui_tests prebuilt:true
 
+            -   name: 📋 Save the simulator log of the app
+                if: ${{ failure() }}
+                run: |
+                    mkdir -p fastlane/logs
+                    xcrun simctl spawn booted log show --last 90m --style compact --predicate 'process == "tv-maniac"' > fastlane/logs/simulator.log
+
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
                 if: ${{ always() }}
