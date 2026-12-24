@@ -1534,11 +1534,13 @@ graph TB
   :features:lists:ui --> :navigation:ui
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
+  :features:more-shows:presenter --> :core:logger:api
   :features:more-shows:presenter --> :data:popularshows:api
   :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
   :features:more-shows:presenter --> :data:trendingshows:api
   :features:more-shows:presenter --> :data:upcomingshows:api
+  :features:more-shows:presenter --> :domain:start-watching
   :features:more-shows:presenter --> :features:more-shows:nav
   :features:more-shows:presenter -.-> :features:show-details:nav
   :features:more-shows:presenter --> :navigation:api

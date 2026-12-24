@@ -881,6 +881,45 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should have watched episodes given only a special is watched and its season is not stored`() = runTest {
+        watchedEpisodeDao.hasWatchedEpisodes(TEST_SHOW_ID) shouldBe false
+
+        watchedEpisodeDao.upsertBatchFromTrakt(
+            showId = TEST_SHOW_ID,
+            entries = listOf(
+                WatchedEpisodeEntry(
+                    id = 0,
+                    showId = TEST_SHOW_ID,
+                    episodeId = null,
+                    seasonNumber = 0L,
+                    episodeNumber = 1L,
+                    watchedAt = Clock.System.now(),
+                    traktId = 9200L,
+                ),
+            ),
+            includeSpecials = false,
+        )
+
+        watchedEpisodeDao.hasWatchedEpisodes(TEST_SHOW_ID) shouldBe true
+    }
+
+    @Test
+    fun `should not have watched episodes given the watched episode is waiting for deletion`() = runTest {
+        watchedEpisodeDao.markAsWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+        val watchedId = database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().single().watched_id
+
+        watchedEpisodeDao.updatePendingAction(watchedId, WatchedEpisodeSyncOperation.DELETE)
+
+        watchedEpisodeDao.hasWatchedEpisodes(TEST_SHOW_ID) shouldBe false
+    }
+
+    @Test
     fun `should return watched shows whose genres are unknown`() = runTest {
         watchedEpisodeDao.markAsWatched(
             showId = TEST_SHOW_ID,

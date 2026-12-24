@@ -214,6 +214,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
     private fun observeAuthState() {
         coroutineScope.launch {
+            accountManager.awaitStoredLogins()
             accountManager.isConnected
                 .drop(1)
                 .distinctUntilChanged()
@@ -224,6 +225,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
     private fun fetchSeasonsEpisodes(forceRefresh: Boolean = false) {
         coroutineScope.launch {
+            accountManager.awaitStoredLogins()
             fetchSeasonsEpisodesInteractor(FetchSeasonsEpisodesInteractor.Param(showId, forceRefresh))
                 .collectStatus(
                     counter = loadingState,

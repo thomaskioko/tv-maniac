@@ -36,6 +36,7 @@ public class FakeWatchedEpisodeSyncRepository : WatchedEpisodeSyncRepository {
         syncAllError = null
         syncPendingCallCount = 0
         showsMissingGenres = emptyList()
+        watchedShowIds = emptySet()
     }
 
     override suspend fun syncShowEpisodeWatches(showId: Long, forceRefresh: Boolean) {
@@ -52,6 +53,14 @@ public class FakeWatchedEpisodeSyncRepository : WatchedEpisodeSyncRepository {
         syncPendingCallCount++
         pendingError?.let { throw it }
     }
+
+    private var watchedShowIds = emptySet<Long>()
+
+    public fun setWatchedShowIds(showIds: Set<Long>) {
+        watchedShowIds = showIds
+    }
+
+    override suspend fun hasWatchedEpisodes(showId: Long): Boolean = showId in watchedShowIds
 
     private var pendingEpisodesCount = 0L
 

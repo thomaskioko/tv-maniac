@@ -144,12 +144,13 @@ public class ListDetailPresenter internal constructor(
     }
 
     public fun onItemVisible(index: Int) {
-        showsPagingDataPresenter[index]
+        if (index in 0 until showsPagingDataPresenter.size) {
+            showsPagingDataPresenter[index]
+        }
     }
 
     public fun loadMore() {
-        val index = showsPagingDataPresenter.size - 1
-        showsPagingDataPresenter[index]
+        onItemVisible(showsPagingDataPresenter.size - 1)
     }
 
     private fun observeTitle() {
@@ -337,11 +338,17 @@ public class ListDetailPresenter internal constructor(
     }
 
     private fun updateItemsFromSnapshot() {
-        val newItems = showsPagingDataPresenter.snapshot().filterNotNull().toImmutableList()
+        val snapshot = showsPagingDataPresenter.snapshot()
+        val newItems = snapshot.filterNotNull().toImmutableList()
+        val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
+                snapshot.placeholdersBefore > 0 -> {
+                    showsPagingDataPresenter[snapshot.placeholdersBefore - 1]
+                    current
+                }
                 current.items == newItems -> current
-                newItems.size < current.items.size -> {
+                isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         showsPagingDataPresenter[newItems.size - 1]
                     }

@@ -295,6 +295,30 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should not count shows given their rating or votes are too low for the page`() = runTest(testDispatcher) {
+        val lowRating = addShow(showId = 998, name = "Low Rating", posterPath = "/low.jpg", ratings = 5.0)
+        val fewVotes = addShow(showId = 999, name = "Few Votes", posterPath = "/few.jpg", votes = 49)
+        listOf(998L to lowRating, 999L to fewVotes).forEach { (tmdbId, showId) ->
+            trendingShowsQueries.insert(
+                showId = showId,
+                tmdbId = Id<TmdbId>(tmdbId),
+                page = Id<PageId>(1),
+                name = "Hidden Show",
+                poster_path = "/hidden.jpg",
+                overview = "Hidden overview",
+                position = 3,
+            )
+        }
+
+        val page = dao.getPagedTrendingShows()
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = true))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+
+        page.data.map { it.showId } shouldBe listOf(1L, 2L)
+        page.itemsAfter shouldBe 0
+    }
+
     private fun refreshParams(key: Int?): PagingSource.LoadParams<Int> = PagingSource.LoadParams.Refresh(
         key = key,
         loadSize = CommonPagingConfig.pagingConfig.initialLoadSize,
@@ -315,15 +339,15 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
         )
     }
 
-    private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
+    private fun addShow(showId: Long, name: String, posterPath: String, ratings: Double = 9.0, votes: Long = 300): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),
             name = name,
             overview = "$name overview",
             language = "en",
             year = "2023-03-01",
-            ratings = 9.0,
-            vote_count = 300,
+            ratings = ratings,
+            vote_count = votes,
             genres = listOf("Drama", "Action"),
             status = "Returning Series",
             episode_numbers = null,
