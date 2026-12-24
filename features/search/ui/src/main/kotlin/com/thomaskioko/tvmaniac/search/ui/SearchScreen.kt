@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,6 +95,7 @@ import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchEmpty
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchLoading
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchResults
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.search.ui.components.HorizontalShowContentRow
 import com.thomaskioko.tvmaniac.search.ui.components.RecentSearchesSection
@@ -299,6 +301,7 @@ private fun SearchScreenBody(
 
             is BrowsingGenres -> GenreRowsContent(
                 genreRows = uiState.genreRows,
+                selectedCategory = uiState.selectedCategory,
                 recentSearches = uiState.recentSearches,
                 onShowClicked = { onAction(SearchShowClicked(it)) },
                 onRecentSearchClicked = { onAction(RecentSearchClicked(it)) },
@@ -352,6 +355,7 @@ private fun SearchResultsGrid(
 @Composable
 private fun GenreRowsContent(
     genreRows: ImmutableList<GenreRowModel>,
+    selectedCategory: SearchGenreCategory,
     recentSearches: ImmutableList<String>,
     onShowClicked: (Long) -> Unit,
     onRecentSearchClicked: (String) -> Unit,
@@ -386,14 +390,16 @@ private fun GenreRowsContent(
                 key = { it.slug },
                 contentType = { "GenreRow" },
             ) { genreRow ->
-                HorizontalShowContentRow(
-                    title = genreRow.name,
-                    description = genreRow.subtitle,
-                    tvShows = genreRow.shows,
-                    slug = genreRow.slug,
-                    onItemClicked = onShowClicked,
-                    onMoreClicked = { onMoreClicked(genreRow.slug, genreRow.name) },
-                )
+                key(selectedCategory) {
+                    HorizontalShowContentRow(
+                        title = genreRow.name,
+                        description = genreRow.subtitle,
+                        tvShows = genreRow.shows,
+                        slug = genreRow.slug,
+                        onItemClicked = onShowClicked,
+                        onMoreClicked = { onMoreClicked(genreRow.slug, genreRow.name) },
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
             }
