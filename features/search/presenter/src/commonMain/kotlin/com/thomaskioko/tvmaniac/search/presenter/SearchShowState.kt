@@ -52,7 +52,7 @@ public data class SearchShowState(
 
     public val uiState: SearchUiState
         get() = when {
-            message != null && searchResults.isEmpty() -> Error(message.message)
+            message != null && searchResults.isEmpty() && (isSearchableQuery || genreRows.isEmpty()) -> Error(message.message)
             searchResults.isNotEmpty() -> SearchResults(searchResults, isUpdating)
             isSearchableQuery && isUpdating -> SearchLoading
             isSearchableQuery && searchResults.isEmpty() && message == null -> SearchEmpty
