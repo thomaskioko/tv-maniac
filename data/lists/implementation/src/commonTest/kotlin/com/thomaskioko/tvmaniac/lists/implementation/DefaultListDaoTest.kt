@@ -86,7 +86,7 @@ internal class DefaultListDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the id of a list given upsertByTraktId runs again`() = runTest {
+    fun `should keep the id of each list given the lists are fetched again`() = runTest {
         dao.upsertByTraktId(entity(traktId = 1L, name = "Watchlist"))
         dao.upsertByTraktId(entity(traktId = 2L, name = "Favorites"))
         val idsBefore = dao.selectIdsByTraktId()
