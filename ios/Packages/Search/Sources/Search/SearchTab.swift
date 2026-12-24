@@ -58,6 +58,7 @@ private extension SearchShowState {
             selectedCategory: categoryLabels.first { $0.category == selectedCategory }?.label ?? "",
             categories: categoryLabels.map(\.label),
             categoryTitle: categoryTitle,
+            canChangeCategory: canChangeCategory,
             recentSearchesTitle: String(.label_search_recent),
             clearRecentSearchesText: String(.btn_search_clear_recent)
         )

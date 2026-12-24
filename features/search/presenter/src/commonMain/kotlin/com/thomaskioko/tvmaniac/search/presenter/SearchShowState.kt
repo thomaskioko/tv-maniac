@@ -61,6 +61,9 @@ public data class SearchShowState(
             else -> InitialLoading
         }
 
+    public val canChangeCategory: Boolean
+        get() = !isSearchableQuery && (uiState is BrowsingGenres || uiState is Error)
+
     public companion object {
         public const val SEARCH_QUERY_LENGTH: Int = 2
         public val LOCAL_SUGGESTION_DEBOUNCE: Duration = 100.milliseconds
