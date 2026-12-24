@@ -11,11 +11,15 @@ import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsRepository
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsRepository
+import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -59,7 +63,9 @@ public class MoreShowsPresenter internal constructor(
     private val trendingShowsRepository: TrendingShowsRepository,
     private val topRatedShowsRepository: TopRatedShowsRepository,
     private val startWatchingRepository: StartWatchingRepository,
+    private val syncStartWatchingInteractor: SyncStartWatchingInteractor,
     private val errorToStringMapper: ErrorToStringMapper,
+    private val logger: Logger,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -96,6 +102,7 @@ public class MoreShowsPresenter internal constructor(
                     TRENDING_TODAY.id -> getTrendingPagedList(forceRefresh = true)
                     POPULAR.id -> getPopularPagedList(forceRefresh = true)
                     TOP_RATED.id -> getTopRatedPagedList(forceRefresh = true)
+                    START_WATCHING.id -> refreshStartWatching()
                 }
             }
             RetryLoadMore -> showsPagingDataPresenter.retry()
@@ -173,6 +180,26 @@ public class MoreShowsPresenter internal constructor(
         }
     }
 
+    private fun refreshStartWatching() {
+        if (_state.value.isRefreshLoading) return
+        _state.update { it.copy(isRefreshLoading = true) }
+        coroutineScope.launch {
+            syncStartWatchingInteractor(SyncStartWatchingInteractor.Param(forceRefresh = true)).collect { status ->
+                if (status is InvokeError) {
+                    logger.error(LOG_TAG, "Start Watching refresh failed", status.throwable)
+                }
+                _state.update {
+                    it.copy(
+                        isRefreshLoading = status is InvokeStarted,
+                        errorMessage = (status as? InvokeError)?.let { error ->
+                            errorToStringMapper.mapError(error.throwable, ErrorAction.LoadShows)
+                        },
+                    )
+                }
+            }
+        }
+    }
+
     private suspend fun updateState(title: String, pagingList: Flow<PagingData<TvShow>>) {
         _state.update {
             it.copy(
@@ -239,6 +266,10 @@ public class MoreShowsPresenter internal constructor(
         posterImageUrl = posterPath,
         inLibrary = inLibrary,
     )
+
+    private companion object {
+        private const val LOG_TAG = "MoreShowsPresenter"
+    }
 
     @AssistedFactory
     public fun interface Factory {

@@ -7,11 +7,13 @@ kmp_module(
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
         "//core/base",
+        "//core/logger/api",
         "//data/popularshows/api",
         "//data/start-watching/api",
         "//data/topratedshows/api",
         "//data/trendingshows/api",
         "//data/upcomingshows/api",
+        "//domain/start-watching",
         "//features/more-shows/nav",
         "//features/show-details/nav",
         "//navigation/api",
