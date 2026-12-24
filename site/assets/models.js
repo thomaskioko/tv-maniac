@@ -303,6 +303,16 @@ export const SCENARIOS = [
   { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
 ];
 
+const REFERENCES = { configuration_time: 'configuration_time_reference' };
+
+function differenceFromReference(points, reference) {
+  const referenceByKey = new Map(reference.map((p) => [runKey(p), p.value]));
+  return points.flatMap((p) => {
+    const fixed = referenceByKey.get(runKey(p));
+    return fixed ? [{ date: p.date, commit: p.commit, difference: (p.value / fixed - 1) * 100, median: p.value, fixed }] : [];
+  });
+}
+
 export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const until = buildTimes.generated;
   const series = buildTimes.series[BUILD_TIMES] ?? {};
@@ -328,6 +338,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
         p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
         rolling: { median: rolling.get(runKey(p)) ?? null },
       })),
+      referenceChart: REFERENCES[scenario.id] ? differenceFromReference(median, series[`${REFERENCES[scenario.id]}/median`] ?? []) : null,
     };
   }).filter((row) => row.points.length);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;

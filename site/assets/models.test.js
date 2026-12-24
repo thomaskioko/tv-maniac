@@ -386,6 +386,20 @@ test('should chart the chosen scenario given a scenario of the group in the link
   assert.equal(buildTimesModel(buildTimes, 28, 'android', 'removed_scenario').selected.id, 'clean_build');
 });
 
+test('should chart the difference from the fixed commit given two runners of different speed', () => {
+  const series = {
+    'configuration_time/median': [run('2026-12-05T02:00:00Z', 15), run('2026-12-06T02:00:00Z', 12), run('2026-12-07T02:00:00Z', 22)],
+    'configuration_time_reference/median': [run('2026-12-06T02:00:00Z', 12), run('2026-12-07T02:00:00Z', 20)],
+  };
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'configuration', null);
+  assert.deepEqual(model.selected.referenceChart.map((p) => [p.median, p.fixed, Math.round(p.difference)]), [[12, 12, 0], [22, 20, 10]]);
+  assert.deepEqual(model.rows.map((r) => r.id), ['configuration_time']);
+});
+
+test('should give no difference chart given a scenario with no fixed commit', () => {
+  assert.equal(buildTimesModel(buildTimes, 28, 'android', null).selected.referenceChart, null);
+});
+
 test('should be empty given a build times file with no runs', () => {
   const model = buildTimesModel({ generated: '2026-12-08T10:00:00Z', series: { 'build-times/gradle-profiler.json': {} } }, 28, 'android', null);
   assert.equal(model.empty, true);
