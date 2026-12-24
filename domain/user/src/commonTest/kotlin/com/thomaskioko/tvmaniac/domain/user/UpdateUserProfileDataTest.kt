@@ -6,7 +6,9 @@ import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -22,11 +24,13 @@ internal class UpdateUserProfileDataTest {
     )
 
     private lateinit var listRepository: FakeListRepository
+    private lateinit var userRepository: FakeUserRepository
 
     private fun buildInteractor(supportsLists: Boolean): UpdateUserProfileData {
         listRepository = FakeListRepository()
+        userRepository = FakeUserRepository()
         return UpdateUserProfileData(
-            userRepository = FakeUserRepository(),
+            userRepository = userRepository,
             listRepository = listRepository,
             activeProviderFeatures = { FakeProviderFeatures(supportsLists = supportsLists) },
             dispatchers = dispatchers,
@@ -40,6 +44,23 @@ internal class UpdateUserProfileDataTest {
         interactor.executeSync(UpdateUserProfileData.Params(username = "me", forceRefresh = false))
 
         listRepository.fetchUserListsInvocations shouldBe 1
+    }
+
+    @Test
+    fun `should start the second refresh after the first one ends given two refreshes at the same time`() = runTest(testDispatcher) {
+        val interactor = buildInteractor(supportsLists = true)
+        userRepository.holdStatsFetch()
+
+        launch { interactor.executeSync(UpdateUserProfileData.Params(forceRefresh = true)) }
+        launch { interactor.executeSync(UpdateUserProfileData.Params(forceRefresh = false)) }
+        advanceUntilIdle()
+        userRepository.profileFetches() shouldBe listOf(true)
+
+        userRepository.releaseStatsFetch()
+        advanceUntilIdle()
+
+        userRepository.profileFetches() shouldBe listOf(true, false)
+        listRepository.fetchUserListsInvocations shouldBe 2
     }
 
     @Test
