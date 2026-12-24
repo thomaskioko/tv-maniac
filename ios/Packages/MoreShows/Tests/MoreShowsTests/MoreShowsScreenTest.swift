@@ -37,6 +37,30 @@ class MoreShowsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen")
     }
 
+    func test_MoreShowsScreen_TrackedShow() {
+        let view = MoreShowsScreen(
+            state: MoreShowsScreen.State(
+                title: "Popular",
+                items: [
+                    .init(showId: 1, title: "Arcane", posterUrl: nil, inLibrary: true),
+                    .init(showId: 2, title: "Loki", posterUrl: nil),
+                ],
+                isLoadingMore: false,
+                hasNextPage: false,
+                loadError: nil,
+                retryLabel: "Retry"
+            ),
+            toast: .constant(nil),
+            onItemAppear: { _ in },
+            onLoadMore: {},
+            onAction: { _ in },
+            onBack: {},
+            onRetry: {}
+        )
+        .appPreview()
+        view.assertSnapshot(layout: .defaultDevice, testName: "MoreShowsScreen_TrackedShow")
+    }
+
     func test_MoreShowsScreen_LoadingMore() {
         let view = MoreShowsScreen(
             state: MoreShowsScreen.State(

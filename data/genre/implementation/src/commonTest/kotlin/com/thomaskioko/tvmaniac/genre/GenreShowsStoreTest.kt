@@ -81,20 +81,22 @@ internal class GenreShowsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete every row of the genre and category given page 1 is written`() = runTest(testDispatcher) {
+    fun `should keep page 2 and delete the later pages given page 1 is written`() = runTest(testDispatcher) {
         addShow(SHOW_TMDB_ID)
         traktSource.setPopularShows(popularShowsResponse(SHOW_TMDB_ID))
         tmdbSource.setShowDetails(SHOW_TMDB_ID, ApiResponse.Success(buildTmdbDetails(SHOW_TMDB_ID.toInt(), "Show 1")))
         fetch(GenreShowsStoreKey(genreSlug = SLUG, category = GenreShowCategory.POPULAR, page = 2L))
-        traktGenreDao.pageExists(SLUG, GenreShowCategory.POPULAR.name, 2L) shouldBe true
+        addShow(THIRD_TMDB_ID)
+        traktGenreDao.upsertGenreShow(SLUG, THIRD_TMDB_ID, pageOrder = 0L, category = GenreShowCategory.POPULAR.name, page = 3L)
 
         addShow(OTHER_TMDB_ID)
         traktSource.setPopularShows(popularShowsResponse(OTHER_TMDB_ID))
         tmdbSource.setShowDetails(OTHER_TMDB_ID, ApiResponse.Success(buildTmdbDetails(OTHER_TMDB_ID.toInt(), "Show 2")))
         fetch(GenreShowsStoreKey(genreSlug = SLUG, category = GenreShowCategory.POPULAR, page = 1L))
 
-        traktGenreDao.pageExists(SLUG, GenreShowCategory.POPULAR.name, 2L) shouldBe false
         traktGenreDao.pageExists(SLUG, GenreShowCategory.POPULAR.name, 1L) shouldBe true
+        traktGenreDao.pageExists(SLUG, GenreShowCategory.POPULAR.name, 2L) shouldBe true
+        traktGenreDao.pageExists(SLUG, GenreShowCategory.POPULAR.name, 3L) shouldBe false
     }
 
     @Test
@@ -200,5 +202,6 @@ internal class GenreShowsStoreTest : BaseDatabaseTest() {
         private const val SLUG = "drama"
         private const val SHOW_TMDB_ID = 2000L
         private const val OTHER_TMDB_ID = 3000L
+        private const val THIRD_TMDB_ID = 4000L
     }
 }

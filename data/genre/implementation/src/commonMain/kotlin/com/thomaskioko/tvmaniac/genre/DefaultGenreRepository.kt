@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.genre
 
 import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
@@ -117,17 +116,23 @@ public class DefaultGenreRepository(
         category: GenreShowCategory,
         forceRefresh: Boolean,
     ): Flow<PagingData<ShowEntity>> = Pager(
-        config = PagingConfig(pageSize = GENRE_PAGE_SIZE, initialLoadSize = GENRE_PAGE_SIZE),
+        config = GENRE_PAGING_CONFIG,
         remoteMediator = PaginatedRemoteMediator(logger = logger, source = "GenreShows") { page ->
-            fetchGenrePage(slug, category, page, forceRefresh)
+            fetchGenrePage(slug = slug, category = category, page = page, forceRefresh = forceRefresh)
         },
         pagingSourceFactory = { traktGenreDao.getPagedShowsByGenreSlugAndCategory(slug, category.name) },
     ).flow
 
-    private suspend fun fetchGenrePage(slug: String, category: GenreShowCategory, page: Long, forceRefresh: Boolean): FetchResult {
+    internal suspend fun fetchGenrePage(slug: String, category: GenreShowCategory, page: Long, forceRefresh: Boolean): FetchResult {
         return if (shouldFetchGenrePage(slug, category, page, forceRefresh)) {
             try {
-                val result = genreShowsStore.fresh(GenreShowsStoreKey(genreSlug = slug, category = category, page = page))
+                val key = GenreShowsStoreKey(
+                    genreSlug = slug,
+                    category = category,
+                    page = page,
+                    lastPage = lastPageToFetch(slug = slug, category = category, page = page),
+                )
+                val result = genreShowsStore.fresh(key)
                 FetchResult.Success(endOfPaginationReached = result.isEmpty())
             } catch (e: CancellationException) {
                 throw e
@@ -138,6 +143,11 @@ public class DefaultGenreRepository(
         } else {
             FetchResult.NoFetch
         }
+    }
+
+    private fun lastPageToFetch(slug: String, category: GenreShowCategory, page: Long): Long {
+        val hasLaterPage = page == 1L && traktGenreDao.pageExists(slug = slug, category = category.name, page = GENRE_REFRESH_PAGES)
+        return if (hasLaterPage) GENRE_REFRESH_PAGES else page
     }
 
     internal fun shouldFetchGenrePage(slug: String, category: GenreShowCategory, page: Long, forceRefresh: Boolean): Boolean {

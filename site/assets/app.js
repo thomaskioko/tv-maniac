@@ -552,7 +552,7 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
-const LOW_SAMPLE_PAIR_NOTE = `Fewer than ${LOW_SAMPLE_RUNS} successful runs of a job: its median rests on few runs.`;
+const LOW_SAMPLE_PAIR_NOTE = `One of the two jobs has fewer than ${LOW_SAMPLE_RUNS} successful runs on this day, so its median is less sure.`;
 const lowSampleRow = (row) => (row.lowSample ? { ...row, note: LOW_SAMPLE_PAIR_NOTE } : row);
 
 const latestLine = (pair) => {
@@ -623,6 +623,21 @@ function buildTimesPage(files) {
               label: `${selected.label} build time over time`,
             }),
           ),
+          selected.referenceChart &&
+            h(
+              'section',
+              { class: 'card panel chart' },
+              h('h2', {}, `${selected.label}, difference from a fixed commit`),
+              h('div', { class: 'muted' }, 'Each run also measures one fixed commit on the same runner. A slow runner slows both. One run can differ by several percent with no change, so look for a rise that stays.'),
+              lineChart({
+                rows: selected.referenceChart.map((r) => ({ ...r, extra: [['Median', formatBuildTime(r.median)], ['Fixed commit', formatBuildTime(r.fixed)]] })),
+                a: { label: 'Difference', value: (r) => r.difference, format: (r) => formatPercent(r.difference) },
+                yLabel: 'Difference (%)',
+                yFormat: (v) => v.toFixed(0),
+                zero: true,
+                label: `${selected.label} difference from the fixed commit over time`,
+              }),
+            ),
           h(
             'section',
             { class: 'card panel flush' },

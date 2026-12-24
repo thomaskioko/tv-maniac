@@ -291,7 +291,9 @@ public extension TvManiac.UpNextEpisodeItem {
             runtime: runtime,
             overview: overview,
             badge: badge?.toSwift() ?? .none,
-            remainingEpisodes: remainingEpisodes
+            remainingEpisodes: remainingEpisodes,
+            watchedCount: watchedCount,
+            totalCount: totalCount
         )
     }
 }

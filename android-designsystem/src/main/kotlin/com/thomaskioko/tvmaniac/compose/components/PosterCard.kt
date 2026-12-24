@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
@@ -33,6 +34,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_show_poster
+import com.thomaskioko.tvmaniac.testtags.component.DesignComponentTestTags
 
 @Composable
 public fun PosterCard(
@@ -104,7 +106,8 @@ private fun LibraryOverlay(
             tint = Color.White,
             modifier = Modifier
                 .padding(TvManiacSpacing.xSmall)
-                .size(20.dp),
+                .size(20.dp)
+                .testTag(DesignComponentTestTags.POSTER_LIBRARY_MARK_TEST_TAG),
         )
     }
 }
