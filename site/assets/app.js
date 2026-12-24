@@ -448,9 +448,9 @@ const buildDataTable = (model) => {
   const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
     'Build iOS with Bazel',
-    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Slowest chain is the critical path of Bazel: the longest run of actions that wait on each other. ${restores}${framework}`,
+    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Minimum time is the critical path of Bazel: the time the build would take with no limit on CPUs. ${restores}${framework}`,
     'cols-steps',
-    ['Step', 'Total time', 'Analysis', 'Slowest chain', 'Chain, median', 'Actions', 'Actions run', 'From cache'],
+    ['Step', 'Total time', 'Analysis', 'Minimum time', 'Minimum, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
       h(
         'div',
