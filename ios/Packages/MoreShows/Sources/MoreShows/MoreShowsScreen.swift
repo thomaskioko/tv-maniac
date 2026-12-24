@@ -76,6 +76,7 @@ public struct MoreShowsScreen: View {
                     PosterItemView(
                         title: item.title,
                         posterUrl: item.posterUrl,
+                        isInLibrary: item.inLibrary,
                         posterWidth: 130,
                         posterHeight: 200
                     )
