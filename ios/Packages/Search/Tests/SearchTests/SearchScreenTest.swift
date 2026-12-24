@@ -100,7 +100,9 @@ class SearchScreenTest: SnapshotTestCase {
     }
 
     func test_SearchScreen_Error() {
-        let view = makeScreen(state: .error(message: "Something went wrong. Please try again."), canChangeCategory: true)
+        let view = NavigationStack {
+            makeScreen(state: .error(message: "Something went wrong. Please try again."), canChangeCategory: true)
+        }
         view.assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "SearchScreen_Error")
     }
 
