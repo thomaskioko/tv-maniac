@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.ui.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -24,7 +26,9 @@ import com.thomaskioko.tvmaniac.i18n.widget_empty_watchlist
 import com.thomaskioko.tvmaniac.i18n.widget_season_episode
 import com.thomaskioko.tvmaniac.i18n.widget_up_next_name
 import com.thomaskioko.tvmaniac.ui.widget.di.widgetGraph
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 public class UpNextWidget : GlanceAppWidget() {
@@ -36,19 +40,22 @@ public class UpNextWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = context.widgetGraph
         val interactor = graph.observeWidgetShowsInteractor
-        val shows = interactor.flow
+        val visibleItems = interactor.flow
             .onStart { interactor(Unit) }
-            .first()
-            .take(MAX_VISIBLE)
+            .map { shows -> shows.take(MAX_VISIBLE).map { it.toWidgetItem(context, graph.deepLinkUrls) } }
+        val themes = context.observeWidgetTheme()
+        val firstItems = visibleItems.first()
+        val firstTheme = themes.first()
 
-        val items = shows.map { it.toWidgetItem(context, graph.deepLinkUrls) }
-        val theme = context.widgetTheme()
-
-        provideContent { WidgetBody(context, items, theme) }
+        provideContent {
+            val items by visibleItems.collectAsState(initial = firstItems)
+            val theme by themes.collectAsState(initial = firstTheme)
+            WidgetBody(context, items, theme)
+        }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val theme = context.widgetTheme()
+        val theme = context.observeWidgetTheme().first()
         provideContent {
             WidgetBody(
                 context = context,
@@ -108,11 +115,9 @@ internal fun Context.seasonEpisodeLabel(seasonNumber: Long, episodeNumber: Long)
         episodeNumber.toString().padStart(2, '0'),
     )
 
-internal suspend fun Context.widgetTheme(): AppTheme {
+internal fun Context.observeWidgetTheme(): Flow<AppTheme> {
     val interactor = widgetGraph.observeWidgetThemeInteractor
-    return interactor.flow
-        .onStart { interactor(Unit) }
-        .first()
+    return interactor.flow.onStart { interactor(Unit) }
 }
 
 internal fun Context.openAppAction(): Action =
