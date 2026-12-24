@@ -15,5 +15,7 @@ public data class UpNextEpisodeItem(
     val overview: String,
     val badge: EpisodeBadge? = null,
     val remainingEpisodes: Int = 0,
+    val watchedCount: Long = 0,
+    val totalCount: Long = 0,
     val lastWatchedAt: Long? = null,
 )

@@ -62,7 +62,6 @@ dependencies {
     implementation(projects.core.syncstate.implementation)
     implementation(projects.core.util.implementation)
     implementation(projects.core.imageloading.implementation)
-    implementation(projects.core.locale.implementation)
     implementation(projects.core.tasks.implementation)
     implementation(projects.navigation.api)
     implementation(projects.navigation.implementation)
@@ -286,7 +285,6 @@ dependencies {
     testImplementation(projects.data.oauth.api)
     testImplementation(projects.data.oauth.testing)
     testImplementation(projects.data.traktauth.testing)
-    testImplementation(projects.core.locale.testing)
     testImplementation(projects.core.featureFlags.testing)
     testImplementation(projects.core.connectivity.testing)
 
@@ -321,7 +319,6 @@ dependencies {
     androidTestImplementation(projects.data.oauth.api)
     androidTestImplementation(projects.data.oauth.testing)
     androidTestImplementation(projects.data.traktauth.testing)
-    androidTestImplementation(projects.core.locale.testing)
 
     androidTestImplementation(libs.androidx.compose.ui.test)
     androidTestImplementation(libs.androidx.monitor)
