@@ -8,6 +8,8 @@ public struct HeaderView: View {
 
     private let title: String
     private let overview: String
+    private let showMoreLabel: String
+    private let showLessLabel: String
     private let backdropImageUrl: String?
     private let status: String?
     private let year: String
@@ -22,6 +24,8 @@ public struct HeaderView: View {
     public init(
         title: String,
         overview: String,
+        showMoreLabel: String,
+        showLessLabel: String,
         backdropImageUrl: String?,
         status: String?,
         year: String,
@@ -35,6 +39,8 @@ public struct HeaderView: View {
     ) {
         self.title = title
         self.overview = overview
+        self.showMoreLabel = showMoreLabel
+        self.showLessLabel = showLessLabel
         self.backdropImageUrl = backdropImageUrl
         self.status = status
         self.year = year
@@ -77,6 +83,8 @@ public struct HeaderView: View {
                 ShowHeaderInfoView(
                     title: title,
                     overview: overview,
+                    showMoreLabel: showMoreLabel,
+                    showLessLabel: showLessLabel,
                     status: status,
                     year: year,
                     language: language,
@@ -100,6 +108,8 @@ public struct HeaderView: View {
         HeaderView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             backdropImageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
             status: "Continuing",
             year: "2024",

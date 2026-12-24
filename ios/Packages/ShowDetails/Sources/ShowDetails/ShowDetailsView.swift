@@ -33,6 +33,8 @@ public struct ShowDetailsView: View {
             ),
             toast: $toast,
             seasonCountFormat: { count in String(.season_count, quantity: count) },
+            showMoreLabel: String(.label_library_filter_show_more),
+            showLessLabel: String(.label_library_filter_show_less),
             onBack: { presenter.dispatch(action: ShowDetailsBackClicked()) },
             onRefresh: { presenter.dispatch(action: ShowDetailsReload()) }
         ) {

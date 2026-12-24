@@ -3,22 +3,28 @@ import SwiftUI
 
 public struct OverviewBoxView: View {
     @Environment(\.appTheme) private var theme
-    @State private var showFullText = false
-    @State private var isTruncated = false
+    @State private var showFullText: Bool
+    @State private var isTruncated: Bool
 
     private let overview: String?
+    private let showMoreLabel: String
+    private let showLessLabel: String
     private let lineLimit: Int
 
     public init(
         overview: String?,
+        showMoreLabel: String,
+        showLessLabel: String,
         lineLimit: Int = 4,
         showFullText: Bool = false,
         isTruncated: Bool = false
     ) {
         self.overview = overview
+        self.showMoreLabel = showMoreLabel
+        self.showLessLabel = showLessLabel
         self.lineLimit = lineLimit
-        self.showFullText = showFullText
-        self.isTruncated = isTruncated
+        _showFullText = State(initialValue: showFullText)
+        _isTruncated = State(initialValue: isTruncated)
     }
 
     public var body: some View {
@@ -58,7 +64,7 @@ public struct OverviewBoxView: View {
                                 withAnimation { showFullText.toggle() }
                             }
                         ) {
-                            Text(showFullText ? "Show Less" : "Show More")
+                            Text(showFullText ? showLessLabel : showMoreLabel)
                                 .textCase(.uppercase)
                                 .textStyle(theme.typography.labelMedium)
                                 .foregroundStyle(.appAccent)
@@ -83,12 +89,16 @@ struct CustomContainer<Content: View>: View {
     VStack(spacing: TvManiacSpacingScheme.default.large) {
         // Long Text
         OverviewBoxView(
-            overview: "Set in the utopian region of Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League champions-and the power that will tear them apart."
+            overview: "Set in the utopian region of Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League champions-and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less"
         )
 
         // Short Text
         OverviewBoxView(
-            overview: "Set in the utopian region of Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League."
+            overview: "Set in the utopian region of Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less"
         )
     }
     .padding()

@@ -72,6 +72,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
@@ -109,6 +111,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
@@ -147,6 +151,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Couldn't load the season. You're offline.",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
@@ -200,6 +206,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"

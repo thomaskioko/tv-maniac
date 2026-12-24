@@ -48,6 +48,8 @@ public struct ShowDetailsScreen<Content: View>: View {
     @Binding private var toast: Toast?
     private let content: Content
     private let seasonCountFormat: (Int) -> String
+    private let showMoreLabel: String
+    private let showLessLabel: String
     private let onBack: () -> Void
     private let onRefresh: () -> Void
 
@@ -57,6 +59,8 @@ public struct ShowDetailsScreen<Content: View>: View {
         state: State,
         toast: Binding<Toast?>,
         seasonCountFormat: @escaping (Int) -> String,
+        showMoreLabel: String,
+        showLessLabel: String,
         onBack: @escaping () -> Void,
         onRefresh: @escaping () -> Void,
         @ViewBuilder content: () -> Content
@@ -64,6 +68,8 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.state = state
         _toast = toast
         self.seasonCountFormat = seasonCountFormat
+        self.showMoreLabel = showMoreLabel
+        self.showLessLabel = showLessLabel
         self.onBack = onBack
         self.onRefresh = onRefresh
         self.content = content()
@@ -77,6 +83,8 @@ public struct ShowDetailsScreen<Content: View>: View {
                 HeaderView(
                     title: state.title,
                     overview: state.overview,
+                    showMoreLabel: showMoreLabel,
+                    showLessLabel: showLessLabel,
                     backdropImageUrl: state.backdropImageUrl,
                     status: state.status,
                     year: state.year,
@@ -154,6 +162,8 @@ private enum DimensionConstants {
         ),
         toast: .constant(nil),
         seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+        showMoreLabel: "Show more",
+        showLessLabel: "Show less",
         onBack: {},
         onRefresh: {}
     ) {

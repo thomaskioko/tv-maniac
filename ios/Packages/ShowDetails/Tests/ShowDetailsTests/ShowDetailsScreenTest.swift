@@ -25,6 +25,8 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {
@@ -39,6 +41,8 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {
@@ -58,6 +62,8 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {
