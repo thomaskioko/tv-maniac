@@ -130,7 +130,7 @@ public class ContinueWatchingPresenter internal constructor(
         episodeActionLoadingState.observable,
     ) { updatingEpisodeIds, isUserRefreshing, watchlistSections, upNextSections, listStyle, sortOption, message, query, isSyncing, isLoading, isUpdating ->
         val sectionedItems = mapper.toSectionedItems(watchlistSections, sortOption)
-        val sectionedEpisodes = mapper.toSectionedEpisodes(upNextSections)
+        val sectionedEpisodes = mapper.toSectionedEpisodes(upNextSections, sortOption)
         ContinueWatchingState(
             query = query,
             listStyle = listStyle,
