@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.extensions.pressScale
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -38,11 +40,18 @@ public fun CastCard(
     modifier: Modifier = Modifier,
     width: Dp = ImageType.Cast.width,
     height: Dp = width / ImageType.Cast.aspect,
+    onClick: () -> Unit = {},
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier,
+        onClick = onClick,
+        modifier = modifier.pressScale(interactionSource),
         shape = MaterialTheme.shapes.small,
-        elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.large),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = TvManiacElevation.large,
+            pressedElevation = TvManiacElevation.large,
+        ),
+        interactionSource = interactionSource,
     ) {
         Box(
             modifier = Modifier
