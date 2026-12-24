@@ -52,7 +52,7 @@ public data class SearchShowState(
 
     public val uiState: SearchUiState
         get() = when {
-            message != null && searchResults.isEmpty() -> Error(message.message)
+            message != null && searchResults.isEmpty() && (isSearchableQuery || genreRows.isEmpty()) -> Error(message.message)
             searchResults.isNotEmpty() -> SearchResults(searchResults, isUpdating)
             isSearchableQuery && isUpdating -> SearchLoading
             isSearchableQuery && searchResults.isEmpty() && message == null -> SearchEmpty
@@ -60,6 +60,9 @@ public data class SearchShowState(
             genreRows.isNotEmpty() -> BrowsingGenres(genreRows, recentSearches, selectedCategory, categoryTitle, categories, isRefreshing)
             else -> InitialLoading
         }
+
+    public val canChangeCategory: Boolean
+        get() = !isSearchableQuery && (uiState is BrowsingGenres || uiState is Error)
 
     public companion object {
         public const val SEARCH_QUERY_LENGTH: Int = 2

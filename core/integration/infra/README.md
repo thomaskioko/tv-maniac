@@ -909,7 +909,6 @@ graph TB
   :features:show-details:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
-  :i18n:implementation --> :core:locale:api
   :i18n:implementation -.-> :core:network-util:api
   :i18n:implementation -.-> :data:account-manager:api
   :i18n:implementation -.-> :data:backup:api

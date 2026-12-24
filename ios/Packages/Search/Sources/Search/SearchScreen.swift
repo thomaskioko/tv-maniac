@@ -25,6 +25,7 @@ public struct SearchScreen: View {
         public let categoryTitle: String
         public let showLessLabel: String
         public let showMoreLabel: String
+        public let canChangeCategory: Bool
         public let recentSearchesTitle: String
         public let clearRecentSearchesText: String
 
@@ -39,6 +40,7 @@ public struct SearchScreen: View {
             selectedCategory: String = "",
             categories: [String] = [],
             categoryTitle: String = "Category",
+            canChangeCategory: Bool = false,
             recentSearchesTitle: String = "Recent searches",
             clearRecentSearchesText: String = "Clear"
         ) {
@@ -52,6 +54,7 @@ public struct SearchScreen: View {
             self.categoryTitle = categoryTitle
             self.showLessLabel = showLessLabel
             self.showMoreLabel = showMoreLabel
+            self.canChangeCategory = canChangeCategory
             self.recentSearchesTitle = recentSearchesTitle
             self.clearRecentSearchesText = clearRecentSearchesText
         }
@@ -98,13 +101,6 @@ public struct SearchScreen: View {
         self.onGenreMoreClicked = onGenreMoreClicked
     }
 
-    private var isBrowsingGenres: Bool {
-        if case .browsingGenres = state.screenState {
-            return true
-        }
-        return false
-    }
-
     public var body: some View {
         ScrollView(showsIndicators: false) {
             contentView
@@ -147,7 +143,7 @@ public struct SearchScreen: View {
             }
             .tint(theme.colors.onSurface)
         }
-        if isBrowsingGenres {
+        if state.canChangeCategory {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showFilterSheet = true
