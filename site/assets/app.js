@@ -628,7 +628,7 @@ function buildTimesPage(files) {
               'section',
               { class: 'card panel chart' },
               h('h2', {}, `${selected.label}, difference from a fixed commit`),
-              h('div', { class: 'muted' }, 'Each run also measures one fixed commit on the same runner. A slow runner slows both, so a rise here comes from a change in the build.'),
+              h('div', { class: 'muted' }, 'Each run also measures one fixed commit on the same runner. A slow runner slows both. One run can differ by several percent with no change, so look for a rise that stays.'),
               lineChart({
                 rows: selected.referenceChart.map((r) => ({ ...r, extra: [['Median', formatBuildTime(r.median)], ['Fixed commit', formatBuildTime(r.fixed)]] })),
                 a: { label: 'Difference', value: (r) => r.difference, format: (r) => formatPercent(r.difference) },
