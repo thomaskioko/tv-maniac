@@ -183,7 +183,7 @@ internal fun SearchScreen(
                 },
                 actions = {
                     if (state.canChangeCategory) {
-                        AnimatedVisibility(visible = state.isRefreshing) {
+                        AnimatedVisibility(visible = state.isRefreshing && uiState is BrowsingGenres) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 color = MaterialTheme.colorScheme.secondary,
