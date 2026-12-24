@@ -30,13 +30,11 @@ public struct CastListView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack {
                         ForEach(casts, id: \.castId) { cast in
-                            ScaleableCard {
-                                CastCardView(
-                                    profileUrl: cast.profileUrl,
-                                    name: cast.name,
-                                    characterName: cast.characterName
-                                )
-                            }
+                            CastCardView(
+                                profileUrl: cast.profileUrl,
+                                name: cast.name,
+                                characterName: cast.characterName
+                            )
                             .padding([.leading, .trailing], theme.spacing.xSmall)
                             .padding(.leading, cast.id == casts.first?.id ? theme.spacing.medium : 0)
                         }
