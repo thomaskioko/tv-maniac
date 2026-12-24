@@ -26,9 +26,11 @@ internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
 
 internal class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     private var popularShowsResponse: ApiResponse<List<TraktShowResponse>>? = null
-    private val popularShowsPages = mutableListOf<Int>()
+    private val popularShowsByPage = mutableMapOf<Int, ApiResponse<List<TraktShowResponse>>>()
 
-    fun popularShowsPages(): List<Int> = popularShowsPages.toList()
+    fun setPopularShowsPage(page: Int, response: ApiResponse<List<TraktShowResponse>>) {
+        popularShowsByPage[page] = response
+    }
 
     fun setPopularShows(response: ApiResponse<List<TraktShowResponse>>) {
         popularShowsResponse = response
@@ -38,8 +40,7 @@ internal class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     override suspend fun getTrendingShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
     override suspend fun getGenres(): ApiResponse<List<TraktGenreResponse>> = error("not configured")
     override suspend fun getPopularShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowResponse>> {
-        popularShowsPages += page
-        return popularShowsResponse ?: error("FakeTraktShowsRemoteDataSource: getPopularShows not configured")
+        return popularShowsByPage[page] ?: popularShowsResponse ?: error("FakeTraktShowsRemoteDataSource: getPopularShows not configured")
     }
     override suspend fun getFavoritedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
     override suspend fun getMostWatchedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")

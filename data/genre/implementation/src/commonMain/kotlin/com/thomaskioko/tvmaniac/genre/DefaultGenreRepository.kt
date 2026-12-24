@@ -118,19 +118,23 @@ public class DefaultGenreRepository(
     ): Flow<PagingData<ShowEntity>> = Pager(
         config = GENRE_PAGING_CONFIG,
         remoteMediator = PaginatedRemoteMediator(logger = logger, source = "GenreShows") { page ->
-            if (page == 1L) refreshGenrePages(slug, category, forceRefresh) else fetchGenrePage(slug, category, page, forceRefresh)
+            if (page == 1L) {
+                refreshGenrePages(slug = slug, category = category, forceRefresh = forceRefresh)
+            } else {
+                fetchGenrePage(slug = slug, category = category, page = page, forceRefresh = forceRefresh)
+            }
         },
         pagingSourceFactory = { traktGenreDao.getPagedShowsByGenreSlugAndCategory(slug, category.name) },
     ).flow
 
     internal suspend fun refreshGenrePages(slug: String, category: GenreShowCategory, forceRefresh: Boolean): FetchResult {
-        var result: FetchResult = FetchResult.NoFetch
-        for (page in 1..GENRE_REFRESH_PAGES) {
-            result = fetchGenrePage(slug, category, page, forceRefresh)
-            val hasMorePages = result is FetchResult.NoFetch || result == FetchResult.Success(endOfPaginationReached = false)
-            if (!hasMorePages) return result
+        val lastPage = if (traktGenreDao.pageExists(slug, category.name, GENRE_REFRESH_PAGES)) {
+            fetchGenrePage(slug = slug, category = category, page = GENRE_REFRESH_PAGES, forceRefresh = forceRefresh)
+        } else {
+            FetchResult.NoFetch
         }
-        return result
+        val firstPage = fetchGenrePage(slug = slug, category = category, page = 1L, forceRefresh = forceRefresh)
+        return lastPage as? FetchResult.Error ?: firstPage
     }
 
     private suspend fun fetchGenrePage(slug: String, category: GenreShowCategory, page: Long, forceRefresh: Boolean): FetchResult {

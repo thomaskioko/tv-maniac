@@ -97,7 +97,11 @@ public class GenreShowsStore(
                 databaseTransactionRunner {
                     traktGenreDao.deleteShowsByGenreSlugCategoryAndPage(key.genreSlug, key.category.name, key.page)
                     if (key.page == 1L) {
-                        traktGenreDao.deleteShowsByGenreSlugCategoryAfterPage(key.genreSlug, key.category.name, GENRE_REFRESH_PAGES)
+                        traktGenreDao.deleteShowsByGenreSlugCategoryAfterPage(
+                            slug = key.genreSlug,
+                            category = key.category.name,
+                            page = if (response.isEmpty()) key.page else GENRE_REFRESH_PAGES,
+                        )
                     }
                     requestManagerRepository.upsert(
                         entityId = genreShowsRequestId(key.genreSlug, key.category, key.page),
