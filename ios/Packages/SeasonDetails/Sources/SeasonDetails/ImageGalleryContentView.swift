@@ -12,7 +12,6 @@ import Models
 import SwiftUI
 
 public struct ImageGalleryContentView: View {
-    @Environment(\.appTheme) private var theme
     @Environment(\.dismissLabel) private var dismissLabel
 
     private let items: [ShowPosterImage]
@@ -40,12 +39,9 @@ public struct ImageGalleryContentView: View {
         Button {
             presentationMode.wrappedValue.dismiss()
         } label: {
-            Label(dismissLabel, systemImage: "xmark.circle.fill")
+            Label(dismissLabel, systemImage: "xmark")
                 .labelStyle(.iconOnly)
         }
-        .pickerStyle(.navigationLink)
-        .buttonBorderShape(.roundedRectangle(radius: theme.shapes.medium))
-        .buttonStyle(.bordered)
     }
 }
 
