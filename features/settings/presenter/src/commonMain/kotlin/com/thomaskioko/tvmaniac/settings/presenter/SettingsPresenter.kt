@@ -774,11 +774,7 @@ public class SettingsPresenter internal constructor(
                             StringResourceKey.LabelAccountSwitchDialogTitle,
                             target.displayName,
                         ),
-                        switchDialogMessage = localizer.getPlural(
-                            PluralsResourceKey.AccountSwitchDialogMessage,
-                            count,
-                            count,
-                        ),
+                        switchDialogMessage = localizer.getPlural(PluralsResourceKey.AccountSwitchDialogMessage, count),
                     )
                 }
             } else {
