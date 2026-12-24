@@ -23,17 +23,17 @@ public struct ImageGalleryContentView: View {
     }
 
     public var body: some View {
-        VStack {
-            GridView(items: items, onAction: { _ in })
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HStack {
+        NavigationStack {
+            VStack {
+                GridView(items: items, onAction: { _ in })
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
                     closeButton
                 }
             }
+            .background(.appBackground)
         }
-        .background(.appBackground)
     }
 
     private var closeButton: some View {
