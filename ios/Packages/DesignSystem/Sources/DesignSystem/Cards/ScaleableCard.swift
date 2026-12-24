@@ -21,13 +21,7 @@ public struct ScaleableCard<Content: View>: View {
     #Preview {
         ScaleableCard {
             Text("Loki")
-                .textStyle(TvManiacTypographyScheme.shared.bodyMedium)
-                .foregroundStyle(.appOnSurface)
-                .padding(TvManiacSpacingScheme.default.medium)
-                .overlay(
-                    RoundedRectangle(cornerRadius: TvManiacShapeScheme.default.small)
-                        .strokeBorder(.appOnSurface)
-                )
+                .padding()
         }
         .padding()
         .appPreview()
