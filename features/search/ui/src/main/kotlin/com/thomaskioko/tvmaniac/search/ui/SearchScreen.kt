@@ -67,6 +67,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
+import com.thomaskioko.tvmaniac.i18n.cd_filter
 import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_search_empty_results
@@ -133,7 +134,6 @@ internal fun SearchScreen(
     val sheetState = rememberModalBottomSheetState()
     val context = LocalContext.current
     val uiState = state.uiState
-    val isBrowsingGenres = uiState is BrowsingGenres
     val isSearchUpdating = uiState is SearchLoading || (uiState is SearchResults && uiState.isUpdating)
 
     LaunchedEffect(state.message, uiState) {
@@ -182,7 +182,7 @@ internal fun SearchScreen(
                     }
                 },
                 actions = {
-                    if (isBrowsingGenres) {
+                    if (state.canChangeCategory) {
                         AnimatedVisibility(visible = state.isRefreshing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
@@ -193,7 +193,7 @@ internal fun SearchScreen(
                         IconButton(onClick = { showFilterSheet = true }) {
                             Icon(
                                 imageVector = Icons.Outlined.FilterList,
-                                contentDescription = null,
+                                contentDescription = MR.strings.cd_filter.resolve(context),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
