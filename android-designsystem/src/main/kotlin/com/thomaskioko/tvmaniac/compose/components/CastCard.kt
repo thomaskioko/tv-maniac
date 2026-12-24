@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,9 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.compose.extensions.pressScale
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
 @Composable
@@ -42,18 +37,9 @@ public fun CastCard(
     height: Dp = width / ImageType.Cast.aspect,
     onClick: () -> Unit = {},
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Card(
+    ScaleableCard(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource),
-        shape = MaterialTheme.shapes.small,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = TvManiacElevation.large,
-            pressedElevation = TvManiacElevation.large,
-            focusedElevation = TvManiacElevation.large,
-            hoveredElevation = TvManiacElevation.large,
-        ),
-        interactionSource = interactionSource,
+        modifier = modifier,
     ) {
         Box(
             modifier = Modifier

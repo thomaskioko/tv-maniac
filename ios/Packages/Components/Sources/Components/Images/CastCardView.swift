@@ -85,12 +85,11 @@ public struct CastCardView: View {
 }
 
 #Preview("Press scale") {
-    Button {} label: {
+    ScaleableCard {
         CastCardView(
             profileUrl: "https://image.tmdb.org/t/p/w780/6aBclBl8GMcxbxr6XcwSGg3IBea.jpg",
             name: "Hailee Steinfeld",
             characterName: "Kate Bishop"
         )
     }
-    .buttonStyle(PressScaleButtonStyle())
 }
