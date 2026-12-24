@@ -33,9 +33,13 @@ final class ShowDetailsTests: XCTestCase {
         app.openShowDetailsFromSearch()
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
-        app.awaitScreen(SeasonDetailsTestTags.shared.SCREEN_TEST_TAG)
+        let rateButton = app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG)
+        XCTAssertTrue(
+            rateButton.waitForExistence(timeout: UITestTimeouts.screen),
+            "Season details never opened."
+        )
 
-        app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Images'")).firstMatch.tap()
+        app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'Images'")).firstMatch.tap()
         let closeButton = app.buttons["Dismiss"]
         XCTAssertTrue(
             closeButton.waitForExistence(timeout: UITestTimeouts.screen),
@@ -47,5 +51,6 @@ final class ShowDetailsTests: XCTestCase {
             closeButton.waitForNonExistence(timeout: UITestTimeouts.screen),
             "The image gallery stayed open."
         )
+        XCTAssertTrue(rateButton.isHittable, "Season details is not back on screen.")
     }
 }
