@@ -20,9 +20,11 @@ import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.widget_empty_watchlist
 import com.thomaskioko.tvmaniac.ui.widget.di.widgetGraph
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 
 public class UpNextPosterWidget : GlanceAppWidget() {
 
@@ -33,17 +35,18 @@ public class UpNextPosterWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = context.widgetGraph
         val interactor = graph.observeWidgetShowsInteractor
-        val items = interactor.flow
-            .onStart { interactor(Unit) }
-            .map { shows -> shows.firstOrNull()?.toTileItem(context, graph.deepLinkUrls) }
-        val themes = context.observeWidgetTheme()
-        val firstItem = items.first()
-        val firstTheme = themes.first()
+        coroutineScope {
+            val itemState = interactor.flow
+                .onStart { interactor(Unit) }
+                .map { shows -> shows.firstOrNull()?.toTileItem(context, graph.deepLinkUrls) }
+                .stateIn(this)
+            val themeState = context.observeWidgetTheme().stateIn(this)
 
-        provideContent {
-            val item by items.collectAsState(initial = firstItem)
-            val theme by themes.collectAsState(initial = firstTheme)
-            PosterBody(context, item, theme)
+            provideContent {
+                val item by itemState.collectAsState()
+                val theme by themeState.collectAsState()
+                PosterBody(context, item, theme)
+            }
         }
     }
 

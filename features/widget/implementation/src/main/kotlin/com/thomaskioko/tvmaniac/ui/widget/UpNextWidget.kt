@@ -26,10 +26,12 @@ import com.thomaskioko.tvmaniac.i18n.widget_empty_watchlist
 import com.thomaskioko.tvmaniac.i18n.widget_season_episode
 import com.thomaskioko.tvmaniac.i18n.widget_up_next_name
 import com.thomaskioko.tvmaniac.ui.widget.di.widgetGraph
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 
 public class UpNextWidget : GlanceAppWidget() {
 
@@ -40,17 +42,18 @@ public class UpNextWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = context.widgetGraph
         val interactor = graph.observeWidgetShowsInteractor
-        val visibleItems = interactor.flow
-            .onStart { interactor(Unit) }
-            .map { shows -> shows.take(MAX_VISIBLE).map { it.toWidgetItem(context, graph.deepLinkUrls) } }
-        val themes = context.observeWidgetTheme()
-        val firstItems = visibleItems.first()
-        val firstTheme = themes.first()
+        coroutineScope {
+            val itemsState = interactor.flow
+                .onStart { interactor(Unit) }
+                .map { shows -> shows.take(MAX_VISIBLE).map { it.toWidgetItem(context, graph.deepLinkUrls) } }
+                .stateIn(this)
+            val themeState = context.observeWidgetTheme().stateIn(this)
 
-        provideContent {
-            val items by visibleItems.collectAsState(initial = firstItems)
-            val theme by themes.collectAsState(initial = firstTheme)
-            WidgetBody(context, items, theme)
+            provideContent {
+                val items by itemsState.collectAsState()
+                val theme by themeState.collectAsState()
+                WidgetBody(context, items, theme)
+            }
         }
     }
 
