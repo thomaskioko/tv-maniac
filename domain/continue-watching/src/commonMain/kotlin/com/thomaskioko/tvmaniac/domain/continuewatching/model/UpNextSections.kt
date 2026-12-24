@@ -17,6 +17,7 @@ public data class UpNextEpisodeInfo(
     val showId: Long,
     val showName: String,
     val showPoster: String?,
+    val showYear: String?,
     val episodeId: Long,
     val episodeTitle: String,
     val episodeNumberFormatted: String,

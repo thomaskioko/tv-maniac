@@ -82,6 +82,7 @@ public class UpNextSectionsMapper(
             showId = showId,
             showName = showName,
             showPoster = showPoster,
+            showYear = showYear,
             episodeId = episodeId,
             episodeTitle = episodeName ?: "",
             episodeNumberFormatted = formatEpisodeNumber(seasonNumber, episodeNumber),
