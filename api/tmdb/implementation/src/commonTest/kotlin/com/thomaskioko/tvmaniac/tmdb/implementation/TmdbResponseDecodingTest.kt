@@ -51,6 +51,19 @@ internal class TmdbResponseDecodingTest {
     }
 
     @Test
+    fun `should decode season aggregate credits given an actor with two roles`() = runTest {
+        val dataSource = DefaultTmdbSeasonDetailsNetworkDataSource(httpClient = clientAnswering(SEASON_WITH_AGGREGATE_CREDITS))
+
+        val response = dataSource.getSeasonDetails(id = 93740, seasonNumber = 1)
+
+        val season = response.shouldBeInstanceOf<ApiResponse.Success<TmdbSeasonDetailsResponse>>().body
+        val actor = season.aggregateCredits.cast.single()
+        actor.name shouldBe "Jared Harris"
+        actor.roles.first().character shouldBe "Hari Seldon"
+        actor.totalEpisodeCount shouldBe 10
+    }
+
+    @Test
     fun `should decode aggregate credits given the saved reply`() = runTest {
         var requestedPath: String? = null
         val dataSource = DefaultTmdbShowsNetworkDataSource(
@@ -141,6 +154,31 @@ internal class TmdbResponseDecodingTest {
                   "vote_count": 10
                 }
               ]
+            }
+        """
+
+        const val SEASON_WITH_AGGREGATE_CREDITS = """
+            {
+              "id": 131379,
+              "name": "Season 1",
+              "overview": "",
+              "season_number": 1,
+              "vote_average": 7.0,
+              "videos": { "results": [] },
+              "episodes": [],
+              "aggregate_credits": {
+                "cast": [
+                  {
+                    "id": 15440,
+                    "name": "Jared Harris",
+                    "total_episode_count": 10,
+                    "roles": [
+                      { "character": "Hari Seldon", "episode_count": 8 },
+                      { "character": "Vault Hari", "episode_count": 2 }
+                    ]
+                  }
+                ]
+              }
             }
         """
 

@@ -33,6 +33,7 @@ import com.thomaskioko.tvmaniac.tmdb.api.TmdbSeasonDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.ImagesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCastResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbRoleResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.VideosResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -99,7 +100,7 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the episode count and place of each person in the season reply`() = runTest(testDispatcher) {
+    fun `should save the episode count and place of each person given the season reply lists two people`() = runTest(testDispatcher) {
         addShowWithSeasons()
         tmdbSource.setCast(member(SECOND_PERSON_ID, totalEpisodeCount = 10), member(FIRST_PERSON_ID, totalEpisodeCount = 3))
 
@@ -108,6 +109,18 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
         seasonCast(SEASON_ID).map { it.cast_id.id to it.episode_count } shouldBe
             listOf(SECOND_PERSON_ID to 10L, FIRST_PERSON_ID to 3L)
         displayOrders() shouldBe listOf(FIRST_PERSON_ID to 1L, SECOND_PERSON_ID to 0L)
+    }
+
+    @Test
+    fun `should save the first character given a person has two roles in the season`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setCast(
+            member(FIRST_PERSON_ID).copy(roles = listOf(TmdbRoleResponse(character = "Hero"), TmdbRoleResponse(character = "Twin"))),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        seasonCast(SEASON_ID).single().character_name shouldBe "Hero"
     }
 
     private suspend fun seasonCast(seasonId: Long): List<SeasonCast> = castDao.observeSeasonCast(seasonId).first()

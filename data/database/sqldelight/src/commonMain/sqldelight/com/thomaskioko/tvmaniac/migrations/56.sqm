@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS crew (
     PRIMARY KEY (person_id, show_id, department),
     FOREIGN KEY(show_id) REFERENCES tvshow(id) ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS `index_crew_show_id` ON `crew` (`show_id`);

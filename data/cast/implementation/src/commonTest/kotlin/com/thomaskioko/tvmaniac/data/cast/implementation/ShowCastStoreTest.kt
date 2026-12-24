@@ -387,7 +387,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the place of each person in the trakt list as their order`() = runTest(testDispatcher) {
+    fun `should save the order of the trakt list given trakt and tmdb list two people differently`() = runTest(testDispatcher) {
         addShow(tmdbId = SHOW_TMDB_ID)
         tvShowsDao.setTraktIdForTmdbId(tmdbId = SHOW_TMDB_ID, traktId = SHOW_TRAKT_ID)
         traktSource.setPeople(traktPeople(OTHER_CAST_TMDB_ID, CAST_TMDB_ID))
@@ -399,7 +399,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the place of each person in the tmdb list as their order`() = runTest(testDispatcher) {
+    fun `should save the order of the tmdb list given the show has no trakt id`() = runTest(testDispatcher) {
         addShow(tmdbId = SHOW_TMDB_ID)
         tmdbSource.setCredits(tmdbCredits(OTHER_CAST_TMDB_ID, CAST_TMDB_ID))
 
@@ -422,7 +422,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save crew of directing writing and production only`() = runTest(testDispatcher) {
+    fun `should save crew of directing writing and production only given the reply has an art member`() = runTest(testDispatcher) {
         addShow(tmdbId = SHOW_TMDB_ID)
         tmdbSource.setCredits(
             tmdbCrew(
@@ -469,7 +469,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should list the crew of a department by episode count`() = runTest(testDispatcher) {
+    fun `should list the crew of a department by episode count given the reply lists them out of order`() = runTest(testDispatcher) {
         addShow(tmdbId = SHOW_TMDB_ID)
         tmdbSource.setCredits(
             tmdbCrew(
@@ -510,6 +510,38 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         storedCrew().map { it.person_id.id } shouldBe listOf(1L)
     }
 
+    @Test
+    fun `should read the name and formatted photo of a crew member given the reply has a profile path`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        formatterUtil.setFormattedPosterPath(FORMATTED_PHOTO)
+        tmdbSource.setCredits(tmdbCrew(crewMember(id = 1L, department = "Writing", profilePath = "/crew.jpg")))
+        store.fresh(SHOW_TMDB_ID)
+
+        val member = DefaultCastRepository(dao = castDao, crewDao = crewDao, showCastStore = store)
+            .observeShowCrew(SHOW_TMDB_ID)
+            .first()
+            .single()
+
+        member.name shouldBe "Crew 1"
+        member.profile_path shouldBe FORMATTED_PHOTO
+    }
+
+    @Test
+    fun `should delete the cast of one season only given another season and the show have cast`() = runTest(testDispatcher) {
+        addShow(tmdbId = SHOW_TMDB_ID)
+        addSeason(showTmdbId = SHOW_TMDB_ID)
+        addSeason(showTmdbId = SHOW_TMDB_ID, seasonId = OTHER_SEASON_ID)
+        insertCast(showTmdbId = SHOW_TMDB_ID, personId = CAST_TMDB_ID, displayOrder = 0)
+        insertCast(showTmdbId = SHOW_TMDB_ID, personId = CAST_TMDB_ID, displayOrder = 0, seasonId = SEASON_ID)
+        insertCast(showTmdbId = SHOW_TMDB_ID, personId = OTHER_CAST_TMDB_ID, displayOrder = 0, seasonId = OTHER_SEASON_ID)
+
+        castDao.deleteSeasonCast(Id(SEASON_ID))
+
+        castDao.observeSeasonCast(SEASON_ID).first().shouldBeEmpty()
+        castDao.observeSeasonCast(OTHER_SEASON_ID).first().map { it.cast_id.id } shouldBe listOf(OTHER_CAST_TMDB_ID)
+        castDao.getShowCast(SHOW_TMDB_ID).map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+    }
+
     private fun traktPeople(vararg tmdbIds: Long) = ApiResponse.Success(
         TraktShowPeopleResponse(
             cast = tmdbIds.map { tmdbId ->
@@ -544,12 +576,14 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         department: String,
         totalEpisodeCount: Int = 1,
         jobs: List<TmdbJobResponse> = listOf(TmdbJobResponse(job = "Job $id", episodeCount = totalEpisodeCount)),
+        profilePath: String? = null,
     ) = TmdbAggregateCrewResponse(
         id = id,
         name = "Crew $id",
         department = department,
         totalEpisodeCount = totalEpisodeCount,
         jobs = jobs,
+        profilePath = profilePath,
     )
 
     private fun displayOrders(): List<Pair<Long, Long>> = sqlDriver.executeQuery(
@@ -591,10 +625,10 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         insertCast(showTmdbId = showTmdbId, personId = CAST_TMDB_ID, displayOrder = 0, seasonId = SEASON_ID)
     }
 
-    private fun addSeason(showTmdbId: Long) {
+    private fun addSeason(showTmdbId: Long, seasonId: Long = SEASON_ID) {
         val showId = showIdResolver.showIdForTmdbId(showTmdbId).shouldNotBeNull()
         database.seasonsQueries.upsert(
-            id = Id(SEASON_ID),
+            id = Id(seasonId),
             show_id = showId,
             season_number = 1,
             episode_count = 1,
@@ -640,6 +674,7 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         private const val OTHER_SHOW_TMDB_ID = 4001L
         private const val SHOW_TRAKT_ID = 700L
         private const val SEASON_ID = 50L
+        private const val OTHER_SEASON_ID = 51L
         private const val CAST_TMDB_ID = 99L
         private const val OTHER_CAST_TMDB_ID = 100L
     }
