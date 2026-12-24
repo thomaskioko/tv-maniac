@@ -712,10 +712,29 @@ class SettingsPresenterTest {
                 state = awaitItem()
             }
             state.switchUnsavedCount shouldBe 3
+            state.switchDialogMessage shouldBe "You have 3 unsaved changes that will be discarded."
             state.pendingSwitchProvider shouldBe SettingsSyncProvider.SIMKL
             cancelAndIgnoreRemainingEvents()
         }
         accountManager.lastLogoutProvider shouldBe null
+    }
+
+    @Test
+    fun `should name one change in the confirmation given one unsaved change`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        libraryRepository.setPendingFollowedShowsCount(1L)
+
+        presenter.state.test {
+            awaitItem()
+            presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
+
+            var state = awaitItem()
+            while (!state.showSwitchConfirmation) {
+                state = awaitItem()
+            }
+            state.switchDialogMessage shouldBe "You have 1 unsaved change that will be discarded."
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

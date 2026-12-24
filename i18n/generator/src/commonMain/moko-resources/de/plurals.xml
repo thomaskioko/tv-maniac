@@ -84,4 +84,8 @@
         <item quantity="one">%s konnte %d Serie nicht zu Ihrer Liste hinzufügen.</item>
         <item quantity="other">%s konnte %d Serien nicht zu Ihrer Liste hinzufügen.</item>
     </plurals>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">Sie haben %d nicht gespeicherte Änderung, die verworfen wird.</item>
+        <item quantity="other">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</item>
+    </plurals>
 </resources>

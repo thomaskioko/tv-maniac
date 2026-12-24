@@ -88,4 +88,8 @@
         <item quantity="one">%s n\'a pas pu ajouter %d série à votre liste.</item>
         <item quantity="other">%s n\'a pas pu ajouter %d séries à votre liste.</item>
     </plurals>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">Vous avez %d modification non enregistrée qui sera ignorée.</item>
+        <item quantity="other">Vous avez %d modifications non enregistrées qui seront ignorées.</item>
+    </plurals>
 </resources>
