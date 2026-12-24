@@ -363,6 +363,7 @@
     <string name="notification_rationale_not_now">Pas maintenant</string>
 
     <string name="title_calendar">Calendrier</string>
+    <string name="label_calendar_air_time_on_network">%1$s sur %2$s</string>
     <string name="label_calendar_no_data">Rien à voir ici</string>
     <string name="label_calendar_empty">Aucun épisode sur cette période</string>
     <string name="label_calendar_login_required">Connectez-vous pour voir votre calendrier</string>

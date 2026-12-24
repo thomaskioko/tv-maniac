@@ -7,7 +7,6 @@ public data class CalendarEpisodeItem(
     val posterUrl: String?,
     val episodeInfo: String,
     val airTime: String?,
-    val network: String?,
     val additionalEpisodesCount: Int,
     val overview: String?,
     val rating: Double?,
