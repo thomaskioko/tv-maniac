@@ -30,7 +30,8 @@ public struct SearchResultsGridView: View {
                         .contentShape(Rectangle())
                         .onTapGesture { onClick(item.showId) }
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(item.title), tap to view details")
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(.isButton)
                         .testTag(SearchTestTags.shared.resultItem(traktId: item.showId))
                 }
             }

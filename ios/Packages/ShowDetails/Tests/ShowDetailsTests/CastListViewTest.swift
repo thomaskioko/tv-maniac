@@ -9,6 +9,7 @@ import XCTest
 class CastListViewTest: SnapshotTestCase {
     func test_CastListView() {
         CastListView(
+            title: "Besetzung",
             casts: [
                 .init(
                     castId: 123,

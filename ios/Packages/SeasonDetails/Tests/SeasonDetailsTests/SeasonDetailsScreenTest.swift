@@ -75,6 +75,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 showMoreLabel: "Show more",
                 showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -114,6 +115,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 showMoreLabel: "Show more",
                 showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -154,6 +156,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 showMoreLabel: "Show more",
                 showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -209,6 +212,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 showMoreLabel: "Show more",
                 showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
