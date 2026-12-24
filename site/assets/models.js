@@ -703,6 +703,7 @@ export function bazelBuildDataModel(buildData, size, days) {
       const last = criticalPath.at(-1);
       const latest = (metric) => (last && data[`${step}/${metric}`]?.find((p) => runKey(p) === runKey(last))?.value) ?? null;
       return {
+        last,
         step,
         criticalPath: median(criticalPath.map((p) => p.value)),
         latestCriticalPath: last?.value ?? null,
@@ -713,7 +714,9 @@ export function bazelBuildDataModel(buildData, size, days) {
         diskCacheHits: latest('disk-cache-hits'),
       };
     })
-    .filter((row) => row.latestCriticalPath !== null);
+    .filter((row) => row.last);
+  const newest = steps.reduce((date, row) => (row.last.date > date ? row.last.date : date), '');
+  const current = steps.filter((row) => row.last.date === newest).map(({ last, ...row }) => row);
   const latestTotal = (file) => {
     const total = cutRange(sumMetrics(size?.series?.[file] ?? {}, 'section/'), days, size?.generated);
     return total.at(-1)?.value ?? null;
@@ -722,7 +725,7 @@ export function bazelBuildDataModel(buildData, size, days) {
     restores: restores.length,
     restoresFound: found,
     restoreShare: restores.length ? (found / restores.length) * 100 : null,
-    steps,
+    steps: current,
     framework: { gradle: latestTotal(FRAMEWORK), bazel: latestTotal(BAZEL_FRAMEWORK) },
   };
 }

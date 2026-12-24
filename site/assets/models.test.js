@@ -909,6 +909,19 @@ test('should leave a value of a step empty given a latest entry that lacks it', 
   assert.deepEqual(bazelBuildDataModel(data, null, 30).steps, [{ step: 'build', criticalPath: 250, latestCriticalPath: 200, ...noValues }]);
 });
 
+test('should leave out a step given a latest run that no longer has it', () => {
+  const data = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'build-data/bazel-build-ios.json': {
+        'klibs/critical-path': points([5, 6]).slice(0, 1),
+        'build/critical-path': points([300, 200]),
+      },
+    },
+  };
+  assert.deepEqual(bazelBuildDataModel(data, null, 30).steps.map((row) => row.step), ['build']);
+});
+
 test('should give the latest size of both frameworks given a Gradle and a Bazel series', () => {
   const sizes = {
     generated: '2026-12-10T10:00:00Z',

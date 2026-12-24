@@ -552,7 +552,7 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
-const LOW_SAMPLE_PAIR_NOTE = `Fewer than ${LOW_SAMPLE_RUNS} successful runs of a job: its median rests on few runs.`;
+const LOW_SAMPLE_PAIR_NOTE = `One of the two jobs has fewer than ${LOW_SAMPLE_RUNS} successful runs on this day, so its median is less sure.`;
 const lowSampleRow = (row) => (row.lowSample ? { ...row, note: LOW_SAMPLE_PAIR_NOTE } : row);
 
 const latestLine = (pair) => {
