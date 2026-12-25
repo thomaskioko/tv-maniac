@@ -115,11 +115,11 @@ public fun SearchTextContainer(
         },
         onFocusChanged = { hasFocus.value = it },
         onClearClick = {
+            keyboardController?.hide()
+            focusManager.clearFocus()
             if (textState.value.text.isNotEmpty()) sentQueries.add("")
             textState.value = TextFieldValue()
             onClearQuery()
-            keyboardController?.hide()
-            focusManager.clearFocus()
         },
         onSubmit = {
             coroutineScope.launch {

@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.compose.components
 
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -124,6 +127,28 @@ internal class SearchTextFieldTest {
         reply("a")
 
         composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("a")
+    }
+
+    @Test
+    fun `should clear the text on the first tap given the keyboard is still composing the word`() {
+        query = ""
+        showField()
+        composeTestRule.onNodeWithTag(FIELD_TAG).performClick()
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertIsFocused()
+        composeWithKeyboard("Loki")
+
+        composeTestRule.onNodeWithContentDescription("Clear Text").performClick()
+
+        composeTestRule.runOnIdle { query shouldBe "" }
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("")
+    }
+
+    private fun composeWithKeyboard(text: String) {
+        composeTestRule.runOnIdle {
+            val field = checkNotNull(composeTestRule.activity.window.decorView.findFocus())
+            checkNotNull(field.onCreateInputConnection(EditorInfo())).setComposingText(text, 1)
+        }
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains(text)
     }
 
     private fun type(text: String) {
