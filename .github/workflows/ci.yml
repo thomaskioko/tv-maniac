@@ -254,7 +254,6 @@ jobs:
         outputs:
             android-screenshots: ${{ steps.screenshots.outputs.changed }}
             android-screenshot-test: ${{ steps.screenshots.outputs.run }}
-            build-ios: ${{ steps.files.outputs.build-ios }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
             bazel-rules: ${{ steps.files.outputs.bazel-rules }}
@@ -302,7 +301,7 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
+                      { echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
@@ -506,9 +505,11 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
+    # On a pull request, bazel-build-ios and bazel-ios-snapshot-test check the iOS side in less than half the time.
+    # A required job that is skipped counts as passed.
     build-ios:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
