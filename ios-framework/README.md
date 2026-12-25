@@ -733,6 +733,7 @@ graph TB
   :data:people:implementation --> :data:database:sqldelight
   :data:people:implementation --> :data:people:api
   :data:people:implementation --> :data:request-manager:api
+  :data:people:implementation --> :data:shows:api
   :data:popularshows:api --> :core:base
   :data:popularshows:api --> :data:database:sqldelight
   :data:popularshows:api --> :data:shows:api

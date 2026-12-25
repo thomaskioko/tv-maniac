@@ -11,6 +11,8 @@ import com.thomaskioko.tvmaniac.db.Person
 import com.thomaskioko.tvmaniac.db.Person_show_credits
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.PERSON_DETAILS
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbPersonNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonCreditResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
@@ -27,6 +29,7 @@ import org.mobilenativefoundation.store.store5.Validator
 public class PersonStore(
     private val tmdbNetworkDataSource: TmdbPersonNetworkDataSource,
     private val personDao: PersonDao,
+    private val tvShowsDao: TvShowsDao,
     private val formatterUtil: FormatterUtil,
     private val dateTimeProvider: DateTimeProvider,
     private val requestManagerRepository: RequestManagerRepository,
@@ -61,6 +64,7 @@ public class PersonStore(
                 personDao.deleteShowCredits(Id(personId))
                 (crewByShow + castByShow).forEach { (showTmdbId, creditWithRole) ->
                     val (credit, role) = creditWithRole
+                    tvShowsDao.upsertMerging(credit.toShowToPersist(showTmdbId, formatterUtil, dateTimeProvider))
                     personDao.upsertShowCredit(
                         Person_show_credits(
                             person_id = Id(personId),
@@ -96,6 +100,24 @@ public class PersonStore(
         }
     },
 ).build()
+
+private fun TmdbPersonCreditResponse.toShowToPersist(
+    showTmdbId: Long,
+    formatterUtil: FormatterUtil,
+    dateTimeProvider: DateTimeProvider,
+): ShowToPersist =
+    ShowToPersist(
+        showId = null,
+        tmdbId = Id(showTmdbId),
+        name = name.orEmpty(),
+        overview = overview.orEmpty(),
+        ratings = voteAverage ?: 0.0,
+        voteCount = voteCount ?: 0L,
+        language = originalLanguage,
+        year = firstAirDate?.let { dateTimeProvider.extractYear(it) },
+        posterPath = posterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
+        backdropPath = backdropPath?.let { formatterUtil.formatTmdbPosterPath(it) },
+    )
 
 private fun List<TmdbPersonCreditResponse>.onePerShow(): Map<Long, TmdbPersonCreditResponse> =
     filterNot { it.posterPath.isNullOrBlank() }
