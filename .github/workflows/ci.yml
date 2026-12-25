@@ -692,6 +692,10 @@ jobs:
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
+            -   name: 🧪 Test the metrics scripts
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
+
             -   name: 🌿 Setup Bazel
                 if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: bazel-contrib/setup-bazel@0.19.2
