@@ -65,6 +65,8 @@ kmp_module(
         "//data/logout/implementation",
         "//data/oauth/api",
         "//data/oauth/implementation",
+        "//data/people/api",
+        "//data/people/implementation",
         "//data/popularshows/api",
         "//data/popularshows/implementation",
         "//data/ratings/api",

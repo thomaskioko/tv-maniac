@@ -1,0 +1,90 @@
+# `:data:people:implementation`
+
+## Module dependency graph
+
+<!--region graph-->
+```mermaid
+graph TB
+  subgraph :api:tmdb
+    direction TB
+    :api:tmdb:api[api]:::multiplatform
+  end
+  subgraph :core
+    direction TB
+    :core:base[base]:::multiplatform
+    :core:view[view]:::multiplatform
+  end
+  subgraph :core:connectivity
+    direction TB
+    :core:connectivity:api[api]:::multiplatform
+  end
+  subgraph :core:logger
+    direction TB
+    :core:logger:api[api]:::multiplatform
+  end
+  subgraph :core:network-util
+    direction TB
+    :core:network-util:api[api]:::multiplatform
+  end
+  subgraph :core:util
+    direction TB
+    :core:util:api[api]:::multiplatform
+  end
+  subgraph :data:database
+    direction TB
+    :data:database:sqldelight[sqldelight]:::multiplatform
+  end
+  subgraph :data:people
+    direction TB
+    :data:people:api[api]:::multiplatform
+    :data:people:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:request-manager
+    direction TB
+    :data:request-manager:api[api]:::multiplatform
+  end
+
+  :api:tmdb:api --> :core:network-util:api
+  :core:base --> :core:logger:api
+  :core:base --> :core:view
+  :core:network-util:api --> :core:connectivity:api
+  :core:network-util:api --> :core:logger:api
+  :core:view --> :core:logger:api
+  :core:view -.-> :core:network-util:api
+  :data:database:sqldelight --> :core:logger:api
+  :data:people:api --> :data:database:sqldelight
+  :data:people:implementation --> :api:tmdb:api
+  :data:people:implementation --> :core:base
+  :data:people:implementation -.-> :core:network-util:api
+  :data:people:implementation --> :core:util:api
+  :data:people:implementation --> :data:database:sqldelight
+  :data:people:implementation --> :data:people:api
+  :data:people:implementation --> :data:request-manager:api
+
+classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
+classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;
+classDef android-library fill:#9BF6FF,stroke:#000,stroke-width:2px,color:#000;
+classDef jvm-library fill:#BDB2FF,stroke:#000,stroke-width:2px,color:#000;
+classDef unknown fill:#FFADAD,stroke:#000,stroke-width:2px,color:#000;
+```
+
+<details><summary>Graph legend</summary>
+
+```mermaid
+graph TB
+  application[application]:::application
+  multiplatform[multiplatform]:::multiplatform
+  android-library[android-library]:::android-library
+  jvm-library[jvm-library]:::jvm-library
+
+  api["api dependency"] --> implementation["implementation dependency"]
+
+classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
+classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;
+classDef android-library fill:#9BF6FF,stroke:#000,stroke-width:2px,color:#000;
+classDef jvm-library fill:#BDB2FF,stroke:#000,stroke-width:2px,color:#000;
+classDef unknown fill:#FFADAD,stroke:#000,stroke-width:2px,color:#000;
+```
+
+</details>
+<!--endregion-->
