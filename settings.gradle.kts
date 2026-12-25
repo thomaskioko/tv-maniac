@@ -237,6 +237,7 @@ include(
     ":data:showdetails:api",
     ":data:showdetails:implementation",
     ":data:showdetails:testing",
+    ":data:show-model:api",
     ":data:shows:api",
     ":data:shows:implementation",
     ":data:shows:testing",

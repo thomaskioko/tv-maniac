@@ -99,3 +99,28 @@ scripts/ci/bazel-ios-build.sh build "$(mktemp -d)" --@rules_kmp//config:ksp_klib
 Then run the benchmark two times with the same two commits: one time with `full` and one time with `header`. Both commits must have a `rules_kmp` version with the option. On GitHub, select the value in the KSP input. On a Mac, set `BAZEL_BENCHMARK_KSP_CLASSPATH=header` for the seed and for each measurement, and use a new seed folder.
 
 Compare the `KotlinKsp` count and time first, then the critical path and the build time.
+
+## Measure a database change
+
+Each module that depends on the SQLDelight module, directly or through another module, compiles again when the generated database API changes. The Genre API, domain and presenter modules don't depend on it: `GenreDao` is in the Genre implementation module, and `ShowEntity` is in `:data:show-model:api`.
+
+CI checks this in `bazel-build-ios`. To check it on a Mac, use the same script:
+
+```bash
+scripts/ci/check-bazel-genre-boundary.sh
+```
+
+When one of these modules depends on the database again, the script fails and prints the path to it.
+
+To list each app module that depends on the database, use the `report` mode:
+
+```bash
+scripts/ci/check-bazel-genre-boundary.sh report
+```
+
+The list shows the modules that can compile again. To see which ones do, measure two changes:
+
+- A change inside a query that keeps its parameters and its result, which keeps the generated API.
+- A new query or a new column in a result, which changes the generated API.
+
+To compare two module layouts, seed each layout on its own and make the same database change in both. A benchmark from the old layout to the new one measures the move of the modules.

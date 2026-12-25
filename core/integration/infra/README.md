@@ -186,6 +186,10 @@ graph TB
     :data:seasons:api[api]:::multiplatform
     :data:seasons:implementation[implementation]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:showdetails
     direction TB
     :data:showdetails:api[api]:::multiplatform
@@ -664,6 +668,7 @@ graph TB
   :data:showdetails:implementation --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:shows:implementation --> :api:tmdb:api
   :data:shows:implementation --> :api:trakt:api
   :data:shows:implementation --> :core:base

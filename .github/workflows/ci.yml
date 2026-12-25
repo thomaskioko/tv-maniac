@@ -103,10 +103,17 @@ jobs:
                 run: ./gradlew graphUpdate
 
             -   name: Fail on stale graphs
-                run: |
-                    git add -- '**/README.md'
-                    git diff --cached --quiet --exit-code -- '**/README.md' \
-                      || { echo "::error::Module graphs are stale. Run ./gradlew graphUpdate and commit the updated README.md files."; exit 1; }
+                id: graph-check
+                run: scripts/ci/check-module-graphs.sh "$RUNNER_TEMP/module-graphs.patch"
+
+            -   name: Upload generated module graph patch
+                if: ${{ failure() && steps.graph-check.outcome == 'failure' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: module-graphs-patch
+                    path: ${{ runner.temp }}/module-graphs.patch
+                    retention-days: 7
+                    if-no-files-found: ignore
 
     localization-check:
         runs-on: ubuntu-latest
@@ -872,6 +879,10 @@ jobs:
                     name: bazel-build-events
                     path: ${{ runner.temp }}/bazel-build-events
                     retention-days: 30
+
+            # In this job, and not in bazel-rules-test, because that job skips a change to a Kotlin module.
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
 
             -   name: 📈 Record the build data on the metrics branch
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
