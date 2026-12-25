@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.castlist.presenter
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.instancekeeper.getOrCreateSimple
 import com.thomaskioko.tvmaniac.castlist.nav.CastListRoute
 import com.thomaskioko.tvmaniac.castlist.presenter.model.CastListTab
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -44,8 +45,10 @@ public class CastListPresenter internal constructor(
 ) {
 
     private val coroutineScope = componentContext.coroutineScope()
-    private val query = MutableStateFlow("")
-    private val selectedTab = MutableStateFlow(CastListTab.Cast)
+    private val query = componentContext.instanceKeeper.getOrCreateSimple(key = "query") { MutableStateFlow("") }
+    private val selectedTab = componentContext.instanceKeeper.getOrCreateSimple(key = "selectedTab") {
+        MutableStateFlow(CastListTab.Cast)
+    }
     private val emptyLabel = localizer.getString(StringResourceKey.LabelCastSearchEmpty)
     private val labelsState = CastListState(
         title = localizer.getString(StringResourceKey.TitleCastAndCrew),

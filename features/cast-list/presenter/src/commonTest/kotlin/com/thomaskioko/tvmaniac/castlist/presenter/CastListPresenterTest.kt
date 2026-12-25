@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.castlist.presenter
 
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
+import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.castlist.presenter.model.CastListCastModel
 import com.thomaskioko.tvmaniac.castlist.presenter.model.CastListCrewModel
@@ -433,6 +437,27 @@ internal class CastListPresenterTest : BaseLocalizerTest() {
         navigator.navigatedRoutes shouldBe emptyList()
     }
 
+    @Test
+    fun `should keep the search text and the tab given the screen rotates`() = runTest {
+        castRepository.setShowCast(listOf(castMember(id = 1)))
+        castRepository.setShowCrew(listOf(crewMember(id = 2, department = "Directing", name = "Kate Herron")))
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val lifecycleBeforeRotation = LifecycleRegistry().apply { resume() }
+        val beforeRotation = createPresenter(instanceKeeper, lifecycleBeforeRotation)
+        beforeRotation.dispatch(CastListAction.QueryChanged("kate"))
+        beforeRotation.dispatch(CastListAction.TabSelected(CastListTab.Crew))
+
+        lifecycleBeforeRotation.destroy()
+
+        createPresenter(instanceKeeper).state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.query shouldBe "kate"
+            state.selectedTab shouldBe CastListTab.Crew
+        }
+    }
+
     private fun storedShow(name: String): TvshowDetails =
         TvshowDetails(
             trakt_id = SHOW_ID,
@@ -503,10 +528,13 @@ internal class CastListPresenterTest : BaseLocalizerTest() {
             episode_count = null,
         )
 
-    private fun createPresenter(): CastListPresenter =
+    private fun createPresenter(
+        instanceKeeper: InstanceKeeper = InstanceKeeperDispatcher(),
+        lifecycle: Lifecycle = this.lifecycle,
+    ): CastListPresenter =
         CastListPresenter(
             showId = SHOW_ID,
-            componentContext = DefaultComponentContext(lifecycle = lifecycle),
+            componentContext = DefaultComponentContext(lifecycle = lifecycle, instanceKeeper = instanceKeeper),
             observeCastInteractor = ObserveCastInteractor(
                 castRepository = castRepository,
                 dispatchers = dispatchers,
