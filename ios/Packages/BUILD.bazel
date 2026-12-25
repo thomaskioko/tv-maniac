@@ -5,6 +5,7 @@ test_suite(
     name = "snapshot_tests",
     tests = [
         "//ios/Packages/Calendar:CalendarTests",
+        "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",
         "//ios/Packages/CoreKit:CoreKitTests",
         "//ios/Packages/Debug:DebugTests",
@@ -36,6 +37,7 @@ swift_package_test_bundle(
     name = "SnapshotTests",
     tests = [
         "//ios/Packages/Calendar:CalendarTests",
+        "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",
         "//ios/Packages/CoreKit:CoreKitTests",
         "//ios/Packages/Debug:DebugTests",

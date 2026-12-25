@@ -52,6 +52,44 @@ final class ShowDetailsTests: XCTestCase {
         )
     }
 
+    func test_ShowDetails_SearchesTheCastListFromSeeAll() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let sheet = app.openCastList()
+        let actor = sheet.element(labelContaining: FixtureData.castName)
+        let otherActor = sheet.element(labelContaining: FixtureData.otherCastName)
+        XCTAssertTrue(
+            actor.waitForExistence(timeout: UITestTimeouts.screen),
+            "The cast list never listed \(FixtureData.castName)."
+        )
+        XCTAssertTrue(otherActor.exists, "The cast list never listed \(FixtureData.otherCastName).")
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        field.tap()
+        field.typeText(FixtureData.castName)
+
+        XCTAssertTrue(
+            otherActor.waitForNonExistence(timeout: UITestTimeouts.screen),
+            "Searching for \(FixtureData.castName) kept \(FixtureData.otherCastName)."
+        )
+        XCTAssertTrue(actor.exists, "Searching for \(FixtureData.castName) removed the row.")
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+    }
+
+    func test_ShowDetails_KeepsTheCursorWhenTheCastQueryIsEditedInTheMiddle() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        app.openCastList()
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        field.tap()
+        field.typeText("Paul")
+        for _ in "Paul" {
+            field.typeKey(.leftArrow, modifierFlags: [])
+        }
+        field.typeText("Aaron ")
+
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+    }
+
     func test_SeasonDetails_ClosesTheImageGallery() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
         app.openShowDetailsFromSearch()
@@ -76,5 +114,36 @@ final class ShowDetailsTests: XCTestCase {
             "The image gallery stayed open."
         )
         XCTAssertTrue(rateButton.isHittable, "Season details is not back on screen.")
+    }
+}
+
+private extension XCUIApplication {
+    @discardableResult
+    func openCastList(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        openShowDetailsFromSearch(file: file, line: line)
+        awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG, file: file, line: line)
+
+        let seeAll = element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
+        XCTAssertTrue(
+            seeAll.waitForExistence(timeout: UITestTimeouts.screen),
+            "Show details never showed the See all button.",
+            file: file,
+            line: line
+        )
+        for _ in 0 ..< 10 where !seeAll.isHittable {
+            swipeUp()
+        }
+        seeAll.tap()
+
+        return awaitScreen(CastListTestTags.shared.SHEET_TEST_TAG, file: file, line: line)
+    }
+}
+
+private extension XCUIElement {
+    func element(labelContaining text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }

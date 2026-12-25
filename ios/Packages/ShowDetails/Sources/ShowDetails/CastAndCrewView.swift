@@ -11,35 +11,41 @@ public struct CastAndCrewView: View {
     private let castLabel: String
     private let crewLabel: String
     private let listStyleLabel: String
+    private let seeAllLabel: String
     private let casts: [SwiftCast]
     private let crew: [SwiftCrewDepartment]
     private let selectedTab: SwiftCastTab
     private let isListStyle: Bool
     private let onTabSelected: (SwiftCastTab) -> Void
     private let onListStyleToggled: () -> Void
+    private let onSeeAllClicked: () -> Void
 
     public init(
         title: String,
         castLabel: String,
         crewLabel: String,
         listStyleLabel: String,
+        seeAllLabel: String,
         casts: [SwiftCast],
         crew: [SwiftCrewDepartment],
         selectedTab: SwiftCastTab = .cast,
         isListStyle: Bool = false,
         onTabSelected: @escaping (SwiftCastTab) -> Void = { _ in },
-        onListStyleToggled: @escaping () -> Void = {}
+        onListStyleToggled: @escaping () -> Void = {},
+        onSeeAllClicked: @escaping () -> Void = {}
     ) {
         self.title = title
         self.castLabel = castLabel
         self.crewLabel = crewLabel
         self.listStyleLabel = listStyleLabel
+        self.seeAllLabel = seeAllLabel
         self.casts = casts
         self.crew = crew
         self.selectedTab = selectedTab
         self.isListStyle = isListStyle
         self.onTabSelected = onTabSelected
         self.onListStyleToggled = onListStyleToggled
+        self.onSeeAllClicked = onSeeAllClicked
     }
 
     private var shownTab: SwiftCastTab {
@@ -74,22 +80,17 @@ public struct CastAndCrewView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text(title)
-                .textStyle(theme.typography.titleMedium)
-                .accessibilityAddTraits(.isHeader)
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                headerTitle
+                Spacer()
+                headerButtons
+            }
 
-            Spacer()
-
-            if shownTab == .cast {
-                Button(action: onListStyleToggled) {
-                    Image(systemName: isListStyle ? "rectangle.grid.2x2" : "list.bullet")
-                        .frame(width: theme.spacing.xxLarge, height: theme.spacing.xxLarge)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(theme.colors.onSurface)
-                .accessibilityLabel(listStyleLabel)
-                .testTag(ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+            VStack(alignment: .leading, spacing: 0) {
+                headerTitle
+                headerButtons
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .frame(minHeight: theme.spacing.xxLarge)
@@ -97,12 +98,54 @@ public struct CastAndCrewView: View {
         .padding(.trailing, theme.spacing.xxSmall)
     }
 
+    private var headerTitle: some View {
+        Text(title)
+            .textStyle(theme.typography.titleMedium)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var headerButtons: some View {
+        HStack(spacing: 0) {
+            Button(action: onSeeAllClicked) {
+                Text(seeAllLabel)
+                    .textStyle(theme.typography.labelLarge)
+                    .padding(.horizontal, theme.spacing.xSmall)
+                    .frame(minWidth: theme.spacing.xxLarge, minHeight: theme.spacing.xxLarge)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(theme.colors.secondary)
+            .testTag(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
+
+            if shownTab == .cast {
+                Button(action: onListStyleToggled) {
+                    Image(systemName: isListStyle ? "rectangle.grid.2x2" : "list.bullet")
+                        .frame(minWidth: theme.spacing.xxLarge, minHeight: theme.spacing.xxLarge)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(theme.colors.onSurface)
+                .accessibilityLabel(listStyleLabel)
+                .testTag(ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+            }
+        }
+    }
+
     private var tabs: some View {
-        HStack(spacing: theme.spacing.xSmall) {
-            tabChip(.cast, label: castLabel, testTag: ShowDetailsTestTags.shared.CAST_TAB_CHIP_TEST_TAG)
-            tabChip(.crew, label: crewLabel, testTag: ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: theme.spacing.xSmall) {
+                tabChips
+            }
+
+            VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
+                tabChips
+            }
         }
         .padding(.horizontal, theme.spacing.medium)
+    }
+
+    @ViewBuilder
+    private var tabChips: some View {
+        tabChip(.cast, label: castLabel, testTag: ShowDetailsTestTags.shared.CAST_TAB_CHIP_TEST_TAG)
+        tabChip(.crew, label: crewLabel, testTag: ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
     }
 
     private func tabChip(_ tab: SwiftCastTab, label: String, testTag: String) -> some View {
@@ -158,6 +201,7 @@ private func previewSection(selectedTab: SwiftCastTab = .cast, isListStyle: Bool
         castLabel: "Cast",
         crewLabel: "Crew",
         listStyleLabel: "Toggle list style",
+        seeAllLabel: "See all",
         casts: previewCasts,
         crew: previewCrew,
         selectedTab: selectedTab,

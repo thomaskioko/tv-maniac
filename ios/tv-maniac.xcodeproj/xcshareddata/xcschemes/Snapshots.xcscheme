@@ -281,6 +281,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CastListTests"
+               BuildableName = "CastListTests"
+               BlueprintName = "CastListTests"
+               ReferencedContainer = "container:Packages/CastList">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "CoreKitTests"
                BuildableName = "CoreKitTests"
                BlueprintName = "CoreKitTests"

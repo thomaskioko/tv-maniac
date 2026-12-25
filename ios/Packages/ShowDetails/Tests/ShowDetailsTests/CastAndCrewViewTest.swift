@@ -55,17 +55,36 @@ class CastAndCrewViewTest: SnapshotTestCase {
             .assertSnapshot(testName: "CastAndCrewView_NoCastAndNoCrew")
     }
 
+    func test_CastAndCrewView_GermanAccessibilitySize() {
+        section(
+            casts: casts,
+            crew: crew,
+            isListStyle: true,
+            title: "Besetzung & Crew",
+            castLabel: "Besetzung",
+            listStyleLabel: "Listenstil umschalten",
+            seeAllLabel: "Alle anzeigen"
+        )
+        .environment(\.dynamicTypeSize, .accessibility5)
+        .assertSnapshot(testName: "CastAndCrewView_GermanAccessibilitySize")
+    }
+
     private func section(
         casts: [SwiftCast],
         crew: [SwiftCrewDepartment],
         selectedTab: SwiftCastTab = .cast,
-        isListStyle: Bool = false
+        isListStyle: Bool = false,
+        title: String = "Cast & crew",
+        castLabel: String = "Cast",
+        listStyleLabel: String = "Toggle list style",
+        seeAllLabel: String = "See all"
     ) -> some View {
         CastAndCrewView(
-            title: "Cast & crew",
-            castLabel: "Cast",
+            title: title,
+            castLabel: castLabel,
             crewLabel: "Crew",
-            listStyleLabel: "Toggle list style",
+            listStyleLabel: listStyleLabel,
+            seeAllLabel: seeAllLabel,
             casts: casts,
             crew: crew,
             selectedTab: selectedTab,
