@@ -62,9 +62,8 @@ public struct CastCardView: View {
             Group {
                 Text(characterName)
 
-                if let episodeCount {
-                    Text(episodeCount)
-                }
+                Text(episodeCount ?? " ")
+                    .accessibilityHidden(episodeCount == nil)
             }
             .textStyle(theme.typography.bodySmall)
             .foregroundStyle(theme.colors.onSurfaceVariant)

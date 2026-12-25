@@ -31,8 +31,8 @@ public struct ScaleableCard<Content: View, Footer: View>: View {
                     .appShadow(resolvedShadow)
 
                 footer
+                    .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleButtonStyle())
     }
