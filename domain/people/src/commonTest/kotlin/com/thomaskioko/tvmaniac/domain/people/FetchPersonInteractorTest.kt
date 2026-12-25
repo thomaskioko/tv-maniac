@@ -41,8 +41,11 @@ class FetchPersonInteractorTest {
     }
 
     @Test
-    fun `should complete given the person can be fetched`() = runTest(testDispatcher) {
+    fun `should fetch the person given an id and a refresh choice`() = runTest(testDispatcher) {
         interactor.executeSync(FetchPersonInteractor.Param(id = 15440L))
+        interactor.executeSync(FetchPersonInteractor.Param(id = 1L, forceRefresh = true))
+
+        personRepository.recordedFetches() shouldBe listOf(15440L to false, 1L to true)
     }
 
     @Test

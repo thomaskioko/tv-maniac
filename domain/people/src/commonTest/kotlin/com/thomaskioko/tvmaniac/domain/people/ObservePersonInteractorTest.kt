@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.db.Person
 import com.thomaskioko.tvmaniac.db.PersonShowCredits
 import com.thomaskioko.tvmaniac.domain.people.model.PersonDetails
 import com.thomaskioko.tvmaniac.domain.people.model.PersonShow
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -49,6 +50,7 @@ class ObservePersonInteractorTest {
     fun `should emit the person with their shows given stored data`() = runTest(testDispatcher) {
         personRepository.setPerson(person(biography = "Born in London.", birthday = "1961-08-24", placeOfBirth = "London"))
         personRepository.setShowCredits(
+            PERSON_ID,
             listOf(
                 PersonShowCredits(
                     show_tmdb_id = 93740L,
@@ -89,6 +91,7 @@ class ObservePersonInteractorTest {
     fun `should emit no value for a text given TMDB sent it empty`() = runTest(testDispatcher) {
         personRepository.setPerson(person(biography = "", birthday = "", placeOfBirth = ""))
         personRepository.setShowCredits(
+            PERSON_ID,
             listOf(
                 PersonShowCredits(
                     show_tmdb_id = 2933L,
@@ -103,17 +106,18 @@ class ObservePersonInteractorTest {
         interactor(PERSON_ID)
 
         interactor.flow.test {
-            val details = awaitItem()
-            details?.biography shouldBe null
-            details?.birthday shouldBe null
-            details?.placeOfBirth shouldBe null
-            details?.shows?.single()?.role shouldBe null
+            val details = awaitItem().shouldNotBeNull()
+            details.biography shouldBe null
+            details.birthday shouldBe null
+            details.placeOfBirth shouldBe null
+            details.shows.single().role shouldBe null
             cancelAndConsumeRemainingEvents()
         }
     }
 
     @Test
-    fun `should emit nothing for the person given no stored person`() = runTest(testDispatcher) {
+    fun `should emit null given only another person is stored`() = runTest(testDispatcher) {
+        personRepository.setPerson(person(biography = null, birthday = null, placeOfBirth = null).copy(id = Id(1L)))
         interactor(PERSON_ID)
 
         interactor.flow.test {
@@ -121,6 +125,30 @@ class ObservePersonInteractorTest {
             cancelAndConsumeRemainingEvents()
         }
     }
+
+    @Test
+    fun `should emit the shows in the stored order given the credits change`() = runTest(testDispatcher) {
+        personRepository.setPerson(person(biography = null, birthday = null, placeOfBirth = null))
+        interactor(PERSON_ID)
+
+        interactor.flow.test {
+            awaitItem()?.shows shouldBe emptyList()
+
+            personRepository.setShowCredits(PERSON_ID, listOf(showCredit(showId = 2L), showCredit(showId = 1L)))
+
+            awaitItem()?.shows?.map { it.showTmdbId } shouldBe listOf(2L, 1L)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    private fun showCredit(showId: Long) = PersonShowCredits(
+        show_tmdb_id = showId,
+        title = "Show $showId",
+        poster_path = null,
+        role = null,
+        episode_count = null,
+        first_air_year = null,
+    )
 
     private fun person(biography: String?, birthday: String?, placeOfBirth: String?) = Person(
         id = Id(PERSON_ID),

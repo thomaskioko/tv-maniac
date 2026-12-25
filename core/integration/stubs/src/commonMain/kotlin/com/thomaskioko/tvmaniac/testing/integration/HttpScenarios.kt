@@ -42,10 +42,11 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowRelated)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowVideos)
 
+        mockHandler.stubEndpoint(Endpoints.Tmdb.Person)
+
         // Per-show TMDB endpoints — single canonical fixture for any tmdb id.
         mockHandler.stubTmdbShowDetailsPattern()
         mockHandler.stubEndpoint(Endpoints.Tmdb.Credits)
-        mockHandler.stubEndpoint(Endpoints.Tmdb.Person)
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetails)
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS1)
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS2)

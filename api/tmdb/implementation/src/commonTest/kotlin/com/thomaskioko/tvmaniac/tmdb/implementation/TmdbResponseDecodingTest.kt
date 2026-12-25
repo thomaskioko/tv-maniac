@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -131,6 +132,7 @@ internal class TmdbResponseDecodingTest {
 
         person.id shouldBe 15440L
         person.name shouldBe "Jared Harris"
+        person.biography.orEmpty() shouldStartWith "Jared Francis Harris (born Aug"
         person.birthday shouldBe "1961-08-24"
         person.deathday shouldBe null
         person.placeOfBirth shouldBe "London, England, UK"

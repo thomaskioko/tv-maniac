@@ -28,6 +28,8 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PersonStoreTest : BaseDatabaseTest() {
@@ -101,7 +103,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the show of a credit with its title poster year and episode count`() = runTest(testDispatcher) {
+    fun `should save the title poster year role and episode count given a cast credit`() = runTest(testDispatcher) {
         dateTimeProvider.setExtractYearResult("2021")
         setCredits(cast = listOf(credit(showId = 93740, character = "Hari Seldon", episodeCount = 30)))
 
@@ -252,6 +254,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
         setPerson(TmdbPersonResponse(name = "First name"))
         repository.fetchPerson(PERSON_ID)
 
+        requestManager.setRequestAge(PERSON_ID, PERSON_DETAILS.name, age = 6.days - 1.seconds)
         setPerson(TmdbPersonResponse(name = "Second name"))
         repository.fetchPerson(PERSON_ID)
 
@@ -263,7 +266,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
         setPerson(TmdbPersonResponse(name = "First name"))
         repository.fetchPerson(PERSON_ID)
 
-        requestManager.delete(entityId = PERSON_ID, requestType = PERSON_DETAILS.name)
+        requestManager.setRequestAge(PERSON_ID, PERSON_DETAILS.name, age = 6.days + 1.seconds)
         setPerson(TmdbPersonResponse(name = "Second name"))
         repository.fetchPerson(PERSON_ID)
 
@@ -289,6 +292,20 @@ internal class PersonStoreTest : BaseDatabaseTest() {
 
         savedPerson() shouldBe null
         requestManager.isRequestExpired(PERSON_ID, PERSON_DETAILS.name, PERSON_DETAILS.duration) shouldBe true
+    }
+
+    @Test
+    fun `should clear the credits of one person only given their new reply has no tv credits`() = runTest(testDispatcher) {
+        setCredits(cast = listOf(credit(showId = 1, character = "First")))
+        repository.fetchPerson(PERSON_ID)
+        setCredits(cast = listOf(credit(showId = 2, character = "Second")))
+        repository.fetchPerson(OTHER_PERSON_ID)
+
+        setPerson(TmdbPersonResponse(name = "Person"))
+        repository.fetchPerson(PERSON_ID, forceRefresh = true)
+
+        savedCredits().shouldBeEmpty()
+        repository.observePersonShowCredits(OTHER_PERSON_ID).first().map { it.show_tmdb_id } shouldBe listOf(2L)
     }
 
     private fun setPerson(response: TmdbPersonResponse) {
@@ -324,6 +341,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
 
     private companion object {
         const val PERSON_ID = 15440L
+        const val OTHER_PERSON_ID = 1L
         const val IMAGE_URL = "https://image.tmdb.org/t/p/original/image.jpg"
     }
 }
