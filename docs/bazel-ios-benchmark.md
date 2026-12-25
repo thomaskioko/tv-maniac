@@ -67,7 +67,7 @@ switch the default until the app verification and controlled comparisons pass.
 The Genre repository, domain module and Genre Shows presenter should not
 compile against the generated database API. The concrete Genre DAO stays in
 the implementation module; the reusable `ShowEntity` DTO keeps its package
-but lives in `:data:shows:model`. The unused legacy repository observation
+but lives in `:data:show-model:api`. The unused legacy repository observation
 that exposed a generated `Tvshow` row was removed. The database schema and
 queries are unchanged.
 

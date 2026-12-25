@@ -6,7 +6,7 @@ kmp_module(
     module_name = "tv-maniac.data.genre:api",
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
-        "//data/shows/model",
+        "//data/show-model/api",
     ],
     maven_deps = [
         "androidx_paging_paging_common",

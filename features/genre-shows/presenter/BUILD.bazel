@@ -9,7 +9,7 @@ kmp_module(
         "//core/base",
         "//core/view",
         "//data/genre/api",
-        "//data/shows/model",
+        "//data/show-model/api",
         "//features/genre-shows/nav",
         "//features/show-details/nav",
         "//navigation/api",

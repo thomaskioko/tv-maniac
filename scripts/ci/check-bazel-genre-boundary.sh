@@ -17,7 +17,7 @@ for platform in ios_simulator_arm64 ios_arm64; do
         query "filter(\"_$platform$\", rdeps(deps(//ios:tv-maniac + //ios:tvmaniacUITests + //ios/Packages:SnapshotTests), $db))" | grep '^//' | sort
         continue
     fi
-    protected="//data/genre/api:api_$platform //domain/genre:genre_$platform //features/genre-shows/presenter:presenter_$platform //data/shows/model:model_$platform"
+    protected="//data/genre/api:api_$platform //domain/genre:genre_$platform //features/genre-shows/presenter:presenter_$platform //data/show-model/api:api_$platform"
     paths=$(query "somepath(set($protected), $db)")
     if [[ -n "$paths" ]]; then
         printf 'SQLDelight leaked into the Genre API/presenter graph (%s):\n%s\n' "$platform" "$paths" >&2
