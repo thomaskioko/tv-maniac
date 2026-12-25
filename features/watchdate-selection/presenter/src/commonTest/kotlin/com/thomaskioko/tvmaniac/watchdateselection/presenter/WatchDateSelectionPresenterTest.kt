@@ -343,6 +343,33 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should not open the rating sheet given the watch date fails to save`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the rating sheet given an unwatched episode is confirmed before it loads`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
+    }
+
+    @Test
     fun `should save the current time given nothing else is selected`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
 

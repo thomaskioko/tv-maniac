@@ -152,7 +152,7 @@ internal fun WatchDateSelectionContent(
 
     if (showDatePicker) {
         WatchDatePickerDialog(
-            maxSelectableDate = remember { maxOf(state.maxSelectableDate, today()) },
+            maxSelectableDate = remember { today() },
             onDismiss = { showDatePicker = false },
             onDateChosen = { date ->
                 showDatePicker = false

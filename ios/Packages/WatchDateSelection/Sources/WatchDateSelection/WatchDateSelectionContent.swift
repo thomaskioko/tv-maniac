@@ -329,6 +329,7 @@ private func previewContent(
 
 #Preview("Edit") {
     previewContent(title: "Change watched date", currentWatchedAtLabel: "12 Jan 2026, 20:30")
+        .appPreview()
 }
 
 #Preview("Date picker") {

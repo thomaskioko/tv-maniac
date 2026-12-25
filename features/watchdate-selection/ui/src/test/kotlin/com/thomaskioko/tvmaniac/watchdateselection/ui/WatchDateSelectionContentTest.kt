@@ -31,6 +31,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Rule
 import org.junit.Test
@@ -111,6 +112,20 @@ class WatchDateSelectionContentTest {
     fun `should offer today given the day changed after the sheet opened`() {
         val today = today()
         state.value = pickedDateState.copy(maxSelectableDate = today.minus(1, DateTimeUnit.DAY))
+        showSheet()
+
+        row(WatchDateSelectionTestTags.OTHER_DATE).performClick()
+        row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
+        row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
+
+        composeTestRule.waitForIdle()
+        actions.map { (it as? WatchDateSelectionAction.DatePicked)?.date }.shouldContainExactly(today)
+    }
+
+    @Test
+    fun `should offer today given the device date moved back after the sheet opened`() {
+        val today = today()
+        state.value = pickedDateState.copy(maxSelectableDate = today.plus(1, DateTimeUnit.DAY))
         showSheet()
 
         row(WatchDateSelectionTestTags.OTHER_DATE).performClick()

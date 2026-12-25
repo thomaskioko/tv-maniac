@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
@@ -47,6 +48,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -297,9 +300,11 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
-        val wasWatched = episode.value?.let { it.is_watched != 0L } ?: param.isEdit
         appScopeLauncher.launch(TAG) {
+            val wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+            var isSaved = false
             markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
+                .onEach { status -> if (status == InvokeSuccess) isSaved = true }
                 .collectStatus(
                     counter = markLoadingState,
                     logger = logger,
@@ -307,11 +312,11 @@ public class WatchDateSelectionPresenter internal constructor(
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.MarkWatched,
                 )
-        }
-        coroutineScope.launch {
-            val ratingRoute = ratingRouteOrNull(wasWatched)
-            navigator.dismissOverlay()
-            if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+            coroutineScope.launch {
+                val ratingRoute = if (isSaved) ratingRouteOrNull(wasWatched) else null
+                navigator.dismissOverlay()
+                if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+            }
         }
     }
 

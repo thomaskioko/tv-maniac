@@ -250,6 +250,14 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out the marked episode given its watch has no episode link`() = runTest {
+        markWatchedWithoutEpisodeLink(SEASON_1_NUMBER, 2L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countUpToEpisode(SEASON_1_NUMBER, 2L) shouldBe 1
+    }
+
+    @Test
     fun `should keep the date of an episode given it is marked while its season is marked`() = runTest {
         fakeDateTimeProvider.setCurrentTimeMillis(NOW)
         val repository = buildRepository()
