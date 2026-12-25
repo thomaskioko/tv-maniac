@@ -14,9 +14,17 @@ struct ShowDetailsCastSection: View {
     }
 
     var body: some View {
-        CastListView(
-            title: String(.title_casts),
-            casts: Array(state.castsList).map { $0.toSwift() }
+        CastAndCrewView(
+            title: state.title,
+            castLabel: state.castLabel,
+            crewLabel: state.crewLabel,
+            listStyleLabel: state.listStyleLabel,
+            casts: Array(state.castsList).map { $0.toSwift() },
+            crew: Array(state.crew).map { $0.toSwift() },
+            selectedTab: state.selectedTab.toSwift(),
+            isListStyle: state.isListStyle,
+            onTabSelected: { presenter.dispatch(action: ShowDetailsCastTabSelected(tab: $0.toKotlin())) },
+            onListStyleToggled: { presenter.dispatch(action: ShowDetailsCastListStyleToggled()) }
         )
     }
 }

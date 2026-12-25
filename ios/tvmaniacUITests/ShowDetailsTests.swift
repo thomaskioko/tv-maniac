@@ -28,6 +28,30 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_ShowDetails_ShowsTheDirectorOnTheCrewTab() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        app.openShowDetailsFromSearch()
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+
+        let crewChip = app.element(ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
+        XCTAssertTrue(
+            crewChip.waitForExistence(timeout: UITestTimeouts.screen),
+            "Show details never showed the Crew chip."
+        )
+        for _ in 0 ..< 10 where !crewChip.isHittable {
+            app.swipeUp()
+        }
+        crewChip.tap()
+
+        let director = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", FixtureData.directorName))
+            .firstMatch
+        XCTAssertTrue(
+            director.waitForExistence(timeout: UITestTimeouts.screen),
+            "The Crew tab never listed \(FixtureData.directorName)."
+        )
+    }
+
     func test_SeasonDetails_ClosesTheImageGallery() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
         app.openShowDetailsFromSearch()
