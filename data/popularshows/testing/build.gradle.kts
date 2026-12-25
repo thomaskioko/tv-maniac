@@ -6,7 +6,7 @@ kotlin {
     sourceSets {
         androidMain {
             dependencies {
-                api(projects.data.shows.api)
+                api(projects.data.showModel.api)
             }
         }
 
