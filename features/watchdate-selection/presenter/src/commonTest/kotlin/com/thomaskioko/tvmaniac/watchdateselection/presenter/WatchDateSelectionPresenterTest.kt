@@ -244,6 +244,31 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should open the rating sheet given the check button is held on an unwatched episode`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
+    }
+
+    @Test
+    fun `should not open the rating sheet given an edit is confirmed before the episode loads`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
     fun `should not open the rating sheet given the episode is watched again`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))

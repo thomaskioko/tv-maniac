@@ -297,7 +297,7 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
-        val wasWatched = episode.value?.let { it.is_watched != 0L } ?: false
+        val wasWatched = episode.value?.let { it.is_watched != 0L } ?: param.isEdit
         appScopeLauncher.launch(TAG) {
             markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
                 .collectStatus(
@@ -329,7 +329,7 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private suspend fun ratingRouteOrNull(wasWatched: Boolean): RatingSheetRoute? {
         if (target != WatchedDateTarget.EPISODE) return null
-        if (param.isEdit || wasWatched) return null
+        if (wasWatched) return null
         val shouldRate = shouldPromptForRatingInteractor(
             ShouldPromptForRatingInteractor.Param(
                 showId = param.showId,

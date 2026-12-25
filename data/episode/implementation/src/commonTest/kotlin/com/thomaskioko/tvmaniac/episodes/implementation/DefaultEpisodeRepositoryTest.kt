@@ -32,8 +32,10 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -237,6 +239,40 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
         buildRepository().markSeasonAndPreviousSeasonsWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_1_NUMBER)
 
         database.continueWatchingQueries.entries().executeAsList().single().last_watched_at shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
+    fun `should count the marked episode given a renumbered episode holds its number`() = runTest {
+        markWatchedUnderOldNumber(episodeId = episodeIdOf(SEASON_1_NUMBER, 3L), SEASON_1_NUMBER, 2L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countUpToEpisode(SEASON_1_NUMBER, 2L) shouldBe 2
+    }
+
+    @Test
+    fun `should keep the date of an episode given it is marked while its season is marked`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+        val repository = buildRepository()
+
+        launch { repository.markSeasonWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_1_NUMBER) }
+        launch { markWatched(SEASON_1_NUMBER, 3L, FIRST_WATCHED_AT) }
+        advanceUntilIdle()
+
+        watchedDates(SEASON_1_NUMBER)[2] shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
+    fun `should save the air date of each episode given a season is marked with its air date`() = runTest {
+        insertSeason(seasonNumber = SEASON_3_NUMBER, episodeCount = 1, firstAired = FIRST_WATCHED_AT)
+        insertEpisode(seasonNumber = SEASON_3_NUMBER, episodeNumber = 2L, firstAired = SECOND_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        buildRepository().markSeasonWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_3_NUMBER, useReleaseDate = true)
+
+        watchedDates(SEASON_3_NUMBER) shouldBe listOf(
+            WatchedDate.releaseDateMillis(FIRST_WATCHED_AT, 45L),
+            WatchedDate.releaseDateMillis(SECOND_WATCHED_AT, 45L),
+        )
     }
 
     @Test

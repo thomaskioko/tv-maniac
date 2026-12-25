@@ -569,9 +569,8 @@ public class DefaultWatchedEpisodeDao(
             val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext 0L
             val previous = getPreviousUnwatchedEpisodes(internalShowId, seasonNumber, episodeNumber, includeSpecials)
             val isEpisodeUnwatched = database.watchedEpisodesQueries
-                .getUnwatchedEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
-                .executeAsList()
-                .any { it.episode_number == episodeNumber }
+                .isEpisodeUnwatched(internalShowId, seasonNumber, episodeNumber, nowMillis = dateTimeProvider.nowMillis())
+                .executeAsOne()
             previous.size + if (isEpisodeUnwatched) 1L else 0L
         }
     }
