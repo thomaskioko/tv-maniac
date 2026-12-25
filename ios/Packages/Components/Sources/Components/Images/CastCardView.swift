@@ -60,7 +60,8 @@ public struct CastCardView: View {
                 .foregroundStyle(theme.colors.onSurface)
 
             Group {
-                Text(characterName)
+                Text(characterName.isEmpty ? " " : characterName)
+                    .accessibilityHidden(characterName.isEmpty)
 
                 Text(episodeCount ?? " ")
                     .accessibilityHidden(episodeCount == nil)

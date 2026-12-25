@@ -38,11 +38,24 @@ class CastCardViewTest: SnapshotTestCase {
         }
     }
 
-    private func cardHeight(episodeCount: String?, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+    func test_CastCardViewKeepsItsHeightWithoutCharacterName() {
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            XCTAssertEqual(
+                cardHeight(characterName: "", episodeCount: "30 Episodes", dynamicTypeSize: size),
+                cardHeight(episodeCount: "30 Episodes", dynamicTypeSize: size)
+            )
+        }
+    }
+
+    private func cardHeight(
+        characterName: String = "Claire Temple",
+        episodeCount: String?,
+        dynamicTypeSize: DynamicTypeSize
+    ) -> CGFloat {
         let card = CastCardView(
             profileUrl: nil,
             name: "Rosario Dawson",
-            characterName: "Claire Temple",
+            characterName: characterName,
             episodeCount: episodeCount
         )
         .environment(\.dynamicTypeSize, dynamicTypeSize)
