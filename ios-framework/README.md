@@ -548,7 +548,6 @@ graph TB
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
   :data:account-manager:implementation --> :data:oauth:api
@@ -849,6 +848,7 @@ graph TB
   :data:sync-activity:implementation --> :data:account-manager:api
   :data:sync-activity:implementation --> :data:database:sqldelight
   :data:sync-activity:implementation --> :data:request-manager:api
+  :data:sync-activity:implementation -.-> :data:shows:api
   :data:sync-activity:implementation --> :data:sync-activity:api
   :data:topratedshows:api --> :core:base
   :data:topratedshows:api --> :data:database:sqldelight
