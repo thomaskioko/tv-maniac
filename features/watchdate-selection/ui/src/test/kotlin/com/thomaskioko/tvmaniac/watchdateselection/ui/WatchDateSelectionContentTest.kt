@@ -3,8 +3,10 @@ package com.thomaskioko.tvmaniac.watchdateselection.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertiesAndroid
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,8 +20,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOption
@@ -27,6 +32,7 @@ import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionA
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.floats.shouldBeGreaterThan
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -145,6 +151,20 @@ class WatchDateSelectionContentTest {
     }
 
     @Test
+    @Config(sdk = [33], qualifiers = "night")
+    fun `should show readable picker buttons given the dark theme`() {
+        showSheet()
+
+        row(WatchDateSelectionTestTags.OTHER_DATE).performClick()
+        buttonContrast(WatchDateSelectionTestTags.PICKER_CONFIRM) shouldBeGreaterThan MIN_TEXT_CONTRAST
+        buttonContrast(WatchDateSelectionTestTags.PICKER_CANCEL) shouldBeGreaterThan MIN_TEXT_CONTRAST
+
+        row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
+        buttonContrast(WatchDateSelectionTestTags.PICKER_CONFIRM) shouldBeGreaterThan MIN_TEXT_CONTRAST
+        buttonContrast(WatchDateSelectionTestTags.PICKER_CANCEL) shouldBeGreaterThan MIN_TEXT_CONTRAST
+    }
+
+    @Test
     fun `should report nothing given a picker is cancelled`() {
         showSheet()
 
@@ -183,6 +203,14 @@ class WatchDateSelectionContentTest {
 
     private fun row(tag: String) = composeTestRule.onNodeWithTag(tag)
 
+    private fun buttonContrast(tag: String): Float {
+        val layouts = mutableListOf<TextLayoutResult>()
+        row(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val text = layouts.single().layoutInput.style.color.luminance()
+        val dialog = DarkColorScheme.surfaceContainerHigh.luminance()
+        return (maxOf(text, dialog) + 0.05f) / (minOf(text, dialog) + 0.05f)
+    }
+
     private fun showSheet(fontScale: Float = 1f) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -193,3 +221,5 @@ class WatchDateSelectionContentTest {
         }
     }
 }
+
+private const val MIN_TEXT_CONTRAST = 4.5f

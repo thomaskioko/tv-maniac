@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.watchdateselection.ui
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +28,20 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+@Composable
+internal fun PickerTheme(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    MaterialTheme(
+        colorScheme = colors.copy(
+            primary = colors.secondary,
+            onPrimary = colors.onSecondary,
+            primaryContainer = colors.secondary,
+            onPrimaryContainer = colors.onSecondary,
+        ),
+        content = content,
+    )
+}
 
 @Composable
 internal fun WatchDatePickerDialog(

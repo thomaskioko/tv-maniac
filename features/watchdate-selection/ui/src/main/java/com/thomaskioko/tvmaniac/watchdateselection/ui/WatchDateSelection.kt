@@ -150,25 +150,27 @@ internal fun WatchDateSelectionContent(
         }
     }
 
-    if (showDatePicker) {
-        WatchDatePickerDialog(
-            maxSelectableDate = remember { today() },
-            onDismiss = { showDatePicker = false },
-            onDateChosen = { date ->
-                showDatePicker = false
-                pickedDate = date
-            },
-        )
-    }
+    PickerTheme {
+        if (showDatePicker) {
+            WatchDatePickerDialog(
+                maxSelectableDate = remember { today() },
+                onDismiss = { showDatePicker = false },
+                onDateChosen = { date ->
+                    showDatePicker = false
+                    pickedDate = date
+                },
+            )
+        }
 
-    pickedDate?.let { date ->
-        WatchTimePickerDialog(
-            onDismiss = { pickedDate = null },
-            onTimeChosen = { time ->
-                pickedDate = null
-                onAction(WatchDateSelectionAction.DatePicked(date = date, time = time))
-            },
-        )
+        pickedDate?.let { date ->
+            WatchTimePickerDialog(
+                onDismiss = { pickedDate = null },
+                onTimeChosen = { time ->
+                    pickedDate = null
+                    onAction(WatchDateSelectionAction.DatePicked(date = date, time = time))
+                },
+            )
+        }
     }
 }
 
