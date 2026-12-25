@@ -6,6 +6,8 @@ import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewMemberModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowModel
@@ -14,6 +16,7 @@ import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Casts as DomainCasts
+import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewMember as DomainCrewMember
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Providers as DomainProviders
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Season as DomainSeason
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Show as DomainShow
@@ -48,6 +51,34 @@ internal fun List<DomainCasts>.toCastModels(localizer: Localizer): ImmutableList
                 ?.let { count -> localizer.getPlural(PluralsResourceKey.EpisodeCount, count.toInt()) },
         )
     }.toImmutableList()
+
+private const val CREW_DEPARTMENT_LIMIT = 5
+
+private val crewDepartments = listOf(
+    "Directing" to StringResourceKey.LabelDepartmentDirecting,
+    "Writing" to StringResourceKey.LabelDepartmentWriting,
+    "Production" to StringResourceKey.LabelDepartmentProduction,
+)
+
+internal fun List<DomainCrewMember>.toCrewDepartmentModels(localizer: Localizer): ImmutableList<CrewDepartmentModel> {
+    val membersByDepartment = groupBy { it.department }
+    return crewDepartments.mapNotNull { (department, titleKey) ->
+        membersByDepartment[department]?.let { members ->
+            CrewDepartmentModel(
+                title = localizer.getString(titleKey),
+                members = members.take(CREW_DEPARTMENT_LIMIT).map { it.toCrewMemberModel() }.toImmutableList(),
+            )
+        }
+    }.toImmutableList()
+}
+
+private fun DomainCrewMember.toCrewMemberModel(): CrewMemberModel =
+    CrewMemberModel(
+        id = id,
+        name = name,
+        profileUrl = profileUrl,
+        job = job,
+    )
 
 internal fun List<DomainProviders>.toProviderModels(): ImmutableList<ProviderModel> =
     map {

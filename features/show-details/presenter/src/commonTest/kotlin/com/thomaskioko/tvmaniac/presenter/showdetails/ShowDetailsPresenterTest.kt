@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.FollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCastInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCrewInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSimilarShowsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveTrailersInteractor
@@ -467,10 +468,15 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
+            observeCrewInteractor = ObserveCrewInteractor(
+                castRepository = castRepository,
+                dispatchers = dispatchers,
+            ),
             fetchCastInteractor = FetchCastInteractor(
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
+            datastoreRepository = datastoreRepository,
             accountManager = accountManager,
             localizer = localizer,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
