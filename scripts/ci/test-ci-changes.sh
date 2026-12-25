@@ -22,6 +22,7 @@ expect "runs the snapshot tests for the Fastfile" "snapshot-test=true bazel=fals
 expect "runs the snapshot tests for the Gemfile lock" "snapshot-test=true bazel=false bazel-rules=false bazel-module=false" 'Gemfile.lock'
 expect "runs the snapshot tests for the Bazel simulator boot script" "snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'scripts/ci/boot-test-simulator.sh'
 expect "runs the Bazel snapshot tests for their runner script" "snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'scripts/ci/run-bazel-snapshot-tests.sh'
+expect "runs the Bazel snapshot tests for the script that waits for their bundle" "snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'scripts/ci/wait-for-artifact.sh'
 expect "runs everything for a change to ci.yml" "snapshot-test=true bazel=true bazel-rules=true bazel-module=false" '.github/workflows/ci.yml'
 expect "runs the Bazel jobs for shared Kotlin sources" "snapshot-test=false bazel=true bazel-rules=false bazel-module=false" 'data/shows/implementation/src/commonMain/Foo.kt'
 expect "runs the Bazel jobs for a nested BUILD file" "snapshot-test=false bazel=true bazel-rules=false bazel-module=false" 'core/util/BUILD.bazel'
