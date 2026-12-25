@@ -637,6 +637,13 @@ public object Endpoints {
             override val errorFixture: String = "tmdb/credits/error.json"
         }
 
+        public object Person : Endpoint.Pattern {
+            override val host: String = HOST
+            override val pathRegex: String = "/3/person/\\d+"
+            override val successFixture: String = "tmdb/person/success.json"
+            override val errorFixture: String = "tmdb/person/error.json"
+        }
+
         public object SeasonDetails : Endpoint.Pattern {
             override val host: String = HOST
             override val pathRegex: String = "/3/tv/\\d+/season/\\d+"
@@ -706,6 +713,7 @@ public object Endpoints {
         Tmdb.DiscoverTv,
         Tmdb.ShowDetails,
         Tmdb.Credits,
+        Tmdb.Person,
         Tmdb.SeasonDetails,
         Tmdb.WatchProviders,
         Simkl.UsersSettings,

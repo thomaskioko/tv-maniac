@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import io.kotest.matchers.collections.shouldContain
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 
@@ -110,6 +112,91 @@ internal class TmdbResponseDecodingTest {
         response.shouldBeInstanceOf<ApiResponse.Success<TmdbShowDetailsResponse>>().body.name shouldBe "Show"
     }
 
+    @Test
+    fun `should ask for the person with the tv credits given a person id`() = runTest {
+        var requested: Url? = null
+        val dataSource = DefaultTmdbPersonNetworkDataSource(
+            httpClient = clientAnswering(FixtureLoader.load(PERSON_FIXTURE)) { requested = it },
+        )
+
+        dataSource.getPerson(id = 15440)
+
+        requested?.encodedPath shouldBe "/3/person/15440"
+        requested?.parameters?.get("append_to_response") shouldBe "tv_credits"
+    }
+
+    @Test
+    fun `should decode the person given the saved reply`() = runTest {
+        val person = decodePerson(FixtureLoader.load(PERSON_FIXTURE))
+
+        person.id shouldBe 15440L
+        person.name shouldBe "Jared Harris"
+        person.birthday shouldBe "1961-08-24"
+        person.deathday shouldBe null
+        person.placeOfBirth shouldBe "London, England, UK"
+        person.profilePath shouldBe "/r9nIq0jPz1oBm4WwtlZhqlsX8p0.jpg"
+        person.knownForDepartment shouldBe "Acting"
+        val foundation = person.tvCredits?.cast.orEmpty().single { it.id == 93740L }
+        foundation.name shouldBe "Foundation"
+        foundation.posterPath shouldBe "/tg9I5pOY4M9CKj8U0cxVBTsm5eh.jpg"
+        foundation.firstAirDate shouldBe "2021-09-23"
+        foundation.character shouldBe "Hari Seldon"
+        foundation.episodeCount shouldBe 30
+        person.tvCredits?.cast.orEmpty().single { it.id == 4040L }.posterPath shouldBe null
+        val directed = person.tvCredits?.crew.orEmpty().single()
+        directed.id shouldBe 1104L
+        directed.job shouldBe "Director"
+        directed.episodeCount shouldBe 1
+    }
+
+    @Test
+    fun `should decode the person given the reply has no biography birthday place of birth or tv credits`() = runTest {
+        val reply = Json.parseToJsonElement(FixtureLoader.load(PERSON_FIXTURE))
+            .without(setOf("biography", "birthday", "place_of_birth", "tv_credits"))
+
+        val person = decodePerson(reply.toString())
+
+        person.name shouldBe "Jared Harris"
+        person.biography shouldBe null
+        person.birthday shouldBe null
+        person.placeOfBirth shouldBe null
+        person.tvCredits shouldBe null
+    }
+
+    @Test
+    fun `should decode the person given every value of the reply is null`() = runTest {
+        val reply = Json.parseToJsonElement(FixtureLoader.load(PERSON_FIXTURE)).withNullValues()
+
+        val person = decodePerson(reply.toString())
+
+        person.id shouldBe null
+        person.name shouldBe null
+        val credit = person.tvCredits?.cast.orEmpty().first()
+        credit.id shouldBe null
+        credit.name shouldBe null
+        credit.episodeCount shouldBe null
+    }
+
+    @Test
+    fun `should decode the person given the lists of the tv credits are null`() = runTest {
+        val person = decodePerson("""{ "id": 15440, "tv_credits": { "cast": null, "crew": null } }""")
+
+        person.tvCredits?.cast shouldBe null
+        person.tvCredits?.crew shouldBe null
+    }
+
+    private suspend fun decodePerson(reply: String): TmdbPersonResponse =
+        DefaultTmdbPersonNetworkDataSource(httpClient = clientAnswering(reply))
+            .getPerson(id = 15440)
+            .shouldBeInstanceOf<ApiResponse.Success<TmdbPersonResponse>>()
+            .body
+
+    private fun JsonElement.withNullValues(): JsonElement = when (this) {
+        is JsonObject -> JsonObject(mapValues { it.value.withNullValues() })
+        is JsonArray -> JsonArray(map { it.withNullValues() })
+        else -> JsonNull
+    }
+
     private fun JsonElement.without(keys: Set<String>): JsonElement = when (this) {
         is JsonObject -> JsonObject((this - keys).mapValues { it.value.without(keys) })
         is JsonArray -> JsonArray(map { it.without(keys) })
@@ -133,6 +220,7 @@ internal class TmdbResponseDecodingTest {
 
     private companion object {
         const val AGGREGATE_CREDITS_FIXTURE = "tmdb/credits/success.json"
+        const val PERSON_FIXTURE = "tmdb/person/success.json"
 
         const val SEASON_WITHOUT_IMAGES_OR_CREDITS = """
             {
