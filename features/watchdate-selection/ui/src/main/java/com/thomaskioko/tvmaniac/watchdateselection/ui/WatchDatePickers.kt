@@ -115,5 +115,7 @@ internal fun WatchTimePickerDialog(
     }
 }
 
+internal fun today(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+
 private fun Long.toUtcDate(): LocalDate =
     Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date

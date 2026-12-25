@@ -75,7 +75,7 @@ public fun WatchDateSelection(
         containerColor = MaterialTheme.colorScheme.surface,
         shape = sheetShape,
         dragHandle = null,
-        modifier = modifier.semantics { testTagsAsResourceId = true },
+        modifier = modifier,
     ) {
         WatchDateSelectionContent(
             state = state,
@@ -99,6 +99,7 @@ internal fun WatchDateSelectionContent(
             .clip(sheetShape)
             .background(MaterialTheme.colorScheme.surface)
             .navigationBarsPadding()
+            .semantics { testTagsAsResourceId = true }
             .testTag(WatchDateSelectionTestTags.SHEET_TEST_TAG),
     ) {
         SheetGrabber()
@@ -151,7 +152,7 @@ internal fun WatchDateSelectionContent(
 
     if (showDatePicker) {
         WatchDatePickerDialog(
-            maxSelectableDate = state.maxSelectableDate,
+            maxSelectableDate = remember { maxOf(state.maxSelectableDate, today()) },
             onDismiss = { showDatePicker = false },
             onDateChosen = { date ->
                 showDatePicker = false

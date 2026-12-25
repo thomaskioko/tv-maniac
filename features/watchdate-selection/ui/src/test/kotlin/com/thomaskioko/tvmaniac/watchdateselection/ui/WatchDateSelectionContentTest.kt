@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertiesAndroid
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -26,8 +27,10 @@ import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionA
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContainExactly
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Rule
 import org.junit.Test
@@ -89,7 +92,8 @@ class WatchDateSelectionContentTest {
 
     @Test
     fun `should report the date and time given both pickers are confirmed`() {
-        state.value = pickedDateState
+        val latestDate = today()
+        state.value = pickedDateState.copy(maxSelectableDate = latestDate)
         showSheet()
 
         row(WatchDateSelectionTestTags.OTHER_DATE).performClick()
@@ -99,8 +103,30 @@ class WatchDateSelectionContentTest {
 
         composeTestRule.waitForIdle()
         val picked = actions.map { it as? WatchDateSelectionAction.DatePicked }
-        picked.map { it?.date }.shouldContainExactly(pickedDateState.maxSelectableDate)
+        picked.map { it?.date }.shouldContainExactly(latestDate)
         picked.single()?.time shouldBeIn listOf(earliest, currentMinute())
+    }
+
+    @Test
+    fun `should offer today given the day changed after the sheet opened`() {
+        val today = today()
+        state.value = pickedDateState.copy(maxSelectableDate = today.minus(1, DateTimeUnit.DAY))
+        showSheet()
+
+        row(WatchDateSelectionTestTags.OTHER_DATE).performClick()
+        row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
+        row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
+
+        composeTestRule.waitForIdle()
+        actions.map { (it as? WatchDateSelectionAction.DatePicked)?.date }.shouldContainExactly(today)
+    }
+
+    @Test
+    fun `should give the test tags to device tests as resource ids`() {
+        showSheet()
+
+        row(WatchDateSelectionTestTags.SHEET_TEST_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsPropertiesAndroid.TestTagsAsResourceId, true))
     }
 
     @Test

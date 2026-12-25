@@ -179,6 +179,7 @@ public struct WatchDateSelectionContent: View {
         )
         .datePickerStyle(.graphical)
         .labelsHidden()
+        .tint(theme.colors.secondary)
         .padding(.horizontal, theme.spacing.medium)
         .screenTag(WatchDateSelectionTestTags.shared.DATE_PICKER)
     }
@@ -196,8 +197,10 @@ public struct WatchDateSelectionContent: View {
                         onDatePicked(chosenDate)
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(.appOnSecondary)
                     .testTag(WatchDateSelectionTestTags.shared.PICKER_CONFIRM)
                 }
+                .tint(theme.colors.secondary)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 confirmButton
@@ -274,14 +277,14 @@ private let previewOptions = [
     WatchDateOptionRowModel(kind: .picked, label: "Pick a date & time"),
 ]
 
-private func previewSheet(
+private func previewContent(
     title: String = "When did you watch?",
     subtitle: String = "Slow Horses · S02E02",
     currentWatchedAtLabel: String? = nil,
     options: [WatchDateOptionRowModel] = previewOptions,
     selected: WatchDateOptionRowModel.Kind = .justNow,
     confirmLabel: String = "Mark watched"
-) -> some View {
+) -> WatchDateSelectionContent {
     WatchDateSelectionContent(
         title: title,
         subtitle: subtitle,
@@ -298,37 +301,42 @@ private func previewSheet(
         onConfirm: {},
         onDismiss: {}
     )
-    .appPreview()
 }
 
 #Preview("Episode") {
-    previewSheet()
+    previewContent().appPreview()
 }
 
 #Preview("No air date") {
-    previewSheet(options: [
+    previewContent(options: [
         previewOptions[0],
         WatchDateOptionRowModel(kind: .releaseDate, label: "Air date", isEnabled: false),
         previewOptions[3],
         previewOptions[4],
     ])
+    .appPreview()
 }
 
 #Preview("Picked date") {
-    previewSheet(
+    previewContent(
         options: Array(previewOptions.dropLast()) + [
             WatchDateOptionRowModel(kind: .picked, label: "Pick a date & time", detail: "12 Aug 2026, 19:45"),
         ],
         selected: .picked
     )
+    .appPreview()
 }
 
 #Preview("Edit") {
-    previewSheet(title: "Change watched date", currentWatchedAtLabel: "12 Jan 2026, 20:30")
+    previewContent(title: "Change watched date", currentWatchedAtLabel: "12 Jan 2026, 20:30")
+}
+
+#Preview("Date picker") {
+    previewContent().pickingDate(.now).appPreview()
 }
 
 #Preview("Season") {
-    previewSheet(
+    previewContent(
         subtitle: "The Terminal List · 4 Episodes",
         options: [
             previewOptions[0],
@@ -338,4 +346,5 @@ private func previewSheet(
         ],
         confirmLabel: "Mark 4 episodes watched"
     )
+    .appPreview()
 }
