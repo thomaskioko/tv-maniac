@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-@testable import Discover
+@testable import DiscoverUI
 import Models
 import SnapshotTestingLib
 import SwiftUI

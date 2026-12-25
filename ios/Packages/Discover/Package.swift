@@ -24,20 +24,29 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Discover",
+            name: "DiscoverUI",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "Models",
                 "UpNext",
+            ]
+        ),
+        .target(
+            name: "Discover",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+                "Models",
                 "TvManiacKit",
+                "DiscoverUI",
             ]
         ),
         .testTarget(
             name: "DiscoverTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "Discover",
+                "DiscoverUI",
                 "DesignSystem",
                 "Components",
                 "Models",
