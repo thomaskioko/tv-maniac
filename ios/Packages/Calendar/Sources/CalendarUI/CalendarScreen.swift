@@ -161,8 +161,7 @@ public struct CalendarScreen: View {
                                     showTitle: "Severance",
                                     posterUrl: nil,
                                     episodeInfo: "S02E01 · Hello, Ms. Cobel",
-                                    airTime: "03:00",
-                                    network: "Apple TV+",
+                                    airTime: "03:00 on Apple TV+",
                                     additionalEpisodesCount: 0
                                 ),
                             ]
@@ -203,8 +202,7 @@ public struct CalendarScreen: View {
                                 showTitle: "Severance",
                                 posterUrl: nil,
                                 episodeInfo: "S02E01 · Hello, Ms. Cobel",
-                                airTime: "03:00",
-                                network: "Apple TV+",
+                                airTime: "03:00 on Apple TV+",
                                 additionalEpisodesCount: 0
                             ),
                         ]
@@ -219,7 +217,6 @@ public struct CalendarScreen: View {
                                 posterUrl: nil,
                                 episodeInfo: "S02E04 · The Battle Begins",
                                 airTime: "15:45",
-                                network: nil,
                                 additionalEpisodesCount: 1
                             ),
                         ]

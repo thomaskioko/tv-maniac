@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.i18n
 
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey.AccountSwitchDialogMessage
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.ButtonErrorRetry
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelCalendarAirTimeOnNetwork
 import com.thomaskioko.tvmaniac.i18n.util.BaseResourceTests
 import dev.icerock.moko.resources.desc.StringDesc
 import io.kotest.matchers.shouldBe
@@ -80,5 +81,16 @@ class LocalizedStringTest : BaseResourceTests() {
 
         result = localizer.getString(ButtonErrorRetry)
         result shouldBe "Wiederholen"
+    }
+
+    @Test
+    fun should_name_the_time_and_network_in_each_language() = runTest {
+        val expectedTexts = mapOf("en" to "21:00 on AMC", "de" to "21:00 auf AMC", "fr" to "21:00 sur AMC")
+
+        expectedTexts.forEach { (language, text) ->
+            StringDesc.localeType = StringDesc.LocaleType.Custom(language)
+
+            localizer.getString(LabelCalendarAirTimeOnNetwork, "21:00", "AMC") shouldBe text
+        }
     }
 }

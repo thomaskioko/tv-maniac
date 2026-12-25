@@ -1,9 +1,9 @@
 import Components
 import DesignSystem
+@_exported import EpisodeDetailUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
-@_exported import EpisodeDetailUI
 
 public struct EpisodeDetailSheetView: View {
     private let presenter: EpisodeSheetPresenter

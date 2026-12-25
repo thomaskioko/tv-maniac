@@ -43,6 +43,12 @@ internal class CalendarStateMapper(
         }
     }
 
+    private fun resolveAirTime(entry: GroupedEpisodeEntry): String? {
+        val airTime = entry.airTime ?: return null
+        val network = entry.network ?: return airTime
+        return localizer.getString(StringResourceKey.LabelCalendarAirTimeOnNetwork, airTime, network)
+    }
+
     private fun toCalendarEpisodeItems(
         entries: List<GroupedEpisodeEntry>,
     ): ImmutableList<CalendarEpisodeItem> {
@@ -53,8 +59,7 @@ internal class CalendarStateMapper(
                 showTitle = entry.showTitle,
                 posterUrl = entry.posterUrl,
                 episodeInfo = entry.episodeInfo,
-                airTime = entry.airTime,
-                network = entry.network,
+                airTime = resolveAirTime(entry),
                 additionalEpisodesCount = entry.additionalEpisodesCount,
                 overview = entry.overview,
                 rating = entry.rating,

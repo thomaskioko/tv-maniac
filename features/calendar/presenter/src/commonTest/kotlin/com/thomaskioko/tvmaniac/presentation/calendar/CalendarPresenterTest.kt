@@ -25,6 +25,7 @@ import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -386,7 +387,7 @@ internal class CalendarPresenterTest {
             episode.episodeId shouldBe 10L
             episode.showTitle shouldBe "Breaking Bad"
             episode.posterUrl shouldBe "/poster.jpg"
-            episode.network shouldBe "AMC"
+            episode.airTime shouldEndWith " on AMC"
             episode.overview shouldBe "A great episode"
             episode.rating shouldBe 9.5
             episode.votes shouldBe 1000
