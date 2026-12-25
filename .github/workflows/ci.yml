@@ -696,7 +696,9 @@ jobs:
 
             -   name: 🧪 Test controlled benchmark provenance
                 if: ${{ needs.changes.outputs.bazel != 'false' }}
-                run: scripts/ci/test-bazel-ios-benchmark.sh
+                run: |
+                    scripts/ci/test-bazel-ios-benchmark.sh
+                    scripts/ci/test-bazel-ios-swift-benchmark.sh
 
             -   name: 🧪 Test the metrics scripts
                 if: ${{ needs.changes.outputs.bazel != 'false' }}

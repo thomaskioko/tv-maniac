@@ -51,7 +51,7 @@ case "$operation" in
         [[ $# -ge 1 ]] || usage
         mkdir -p "$output/summary"
         python3 "$metrics_dir/bazel-build-data.py" "$output" \
-            --profile "$output/profile.gz" --restored-key "${2:-}" \
+            --profile "$output/profile.gz" --actions-output "$output/summary/actions.csv" --restored-key "${2:-}" \
             --headers-dir "$1" --metadata-output "$output/summary/metadata.json" \
             > "$output/summary/metrics.csv"
         ;;
