@@ -773,6 +773,9 @@ jobs:
                     bazelrc: |
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🗂️ Restore the Bazel disk cache
                 uses: actions/cache/restore@v6
                 with:
@@ -780,6 +783,10 @@ jobs:
                     key: bazel-disk-ios-${{ github.sha }}
                     restore-keys: |
                         bazel-disk-ios-
+
+            # Here and not in bazel-tools-test, because the script needs PlistBuddy of macOS.
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -828,6 +835,9 @@ jobs:
                     bazelrc: |
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
 
             # Keyed by commit: a commit that changes only sources would never save a new cache under a
             # key of the BUILD files.
