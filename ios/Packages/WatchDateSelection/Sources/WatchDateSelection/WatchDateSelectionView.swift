@@ -1,7 +1,9 @@
 import Components
 import DesignSystem
 import SwiftUI
+import TvManiac
 import TvManiacKit
+@_exported import WatchDateSelectionUI
 
 public struct WatchDateSelectionView: View {
     private let presenter: WatchDateSelectionPresenter
