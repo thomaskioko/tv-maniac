@@ -674,5 +674,39 @@
         "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "3997400dc61550e11712162c2ffb44ad4399c761a35d5eefa5b18c6df02c246c"
       }
     }
+  },
+  {
+    "date": "2026-12-25T09:21:12Z",
+    "commit": "530fb900abed354357308d4422d9bdda65e567b6",
+    "event": "push",
+    "values": {
+      "build/critical-path": 135.9,
+      "build/actions": 1569,
+      "build/disk-cache-hits": 915,
+      "build/ran-actions": 223,
+      "build/wall-time": 560.7,
+      "build/analysis-time": 31.9,
+      "build/execution-time": 526.2,
+      "build/KotlinNativeCompile/executed-count": 98,
+      "build/KotlinNativeCompile/action-seconds": 502.5,
+      "build/KotlinNativeCache/executed-count": 97,
+      "build/KotlinNativeCache/action-seconds": 588.5,
+      "build/KotlinKsp/executed-count": 21,
+      "build/KotlinKsp/action-seconds": 230.9,
+      "build/KotlinNativeLink/executed-count": 1,
+      "build/KotlinNativeLink/action-seconds": 44.3,
+      "build/SwiftCompile/executed-count": 0,
+      "build/SwiftCompile/action-seconds": 0.0,
+      "build/Genrule/executed-count": 0,
+      "build/Genrule/action-seconds": 0.0,
+      "disk-cache/restored": 1
+    },
+    "metadata": {
+      "restoredCacheKey": "bazel-disk-ios-b1881f5c46f03c61b9b5e266d46616aab7edac1a",
+      "frameworkHeaderSha256": {
+        "TvManiac.framework/Headers/TvManiac.h": "49d60dbcdeb084f88aac1e9776bbe567a6477ec2e522d4308d44b0ba6a6e4f48",
+        "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "3997400dc61550e11712162c2ffb44ad4399c761a35d5eefa5b18c6df02c246c"
+      }
+    }
   }
 ]
