@@ -1,0 +1,163 @@
+name: Bazel iOS benchmark
+
+on:
+    workflow_dispatch:
+        inputs:
+            baseline:
+                description: Exact baseline commit SHA (40 hexadecimal characters)
+                required: true
+                type: string
+            candidate:
+                description: Exact candidate commit SHA (same as baseline for a warm control)
+                required: true
+                type: string
+            native_caches:
+                description: Kotlin/Native static caches
+                type: choice
+                options: ['true', 'false']
+                default: 'true'
+            repetitions:
+                description: Number of independent measured runs
+                type: choice
+                options: ['1', '3']
+                default: '1'
+
+permissions:
+    contents: read
+
+env:
+    XCODE_VERSION: '27.2'
+    BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ inputs.native_caches }}
+
+jobs:
+    seed:
+        runs-on: xcode-27
+        timeout-minutes: 90
+        steps:
+            -   name: Checkout benchmark tools
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.sha }}
+                    persist-credentials: false
+
+            -   name: Validate input commits
+                env:
+                    BASELINE: ${{ inputs.baseline }}
+                    CANDIDATE: ${{ inputs.candidate }}
+                run: scripts/ci/bazel-ios-benchmark.sh validate "$BASELINE" "$CANDIDATE"
+
+            -   name: Preserve benchmark tools outside the source tree
+                run: scripts/ci/bazel-ios-benchmark.sh prepare "$RUNNER_TEMP/benchmark-tools"
+
+            -   name: Checkout the baseline
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ inputs.baseline }}
+                    persist-credentials: false
+
+            -   name: Setup Xcode
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+
+            -   name: Restore the exact benchmark baseline cache (if already seeded)
+                id: cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-benchmark-cache
+                    key: ${{ env.BENCHMARK_CACHE_KEY }}
+
+            -   name: Seed the baseline
+                if: steps.cache.outputs.cache-hit != 'true'
+                env:
+                    NATIVE_CACHES: ${{ inputs.native_caches }}
+                run: bash "$RUNNER_TEMP/benchmark-tools/ci/bazel-ios-benchmark.sh" seed "$NATIVE_CACHES"
+
+            -   name: Save the immutable benchmark cache
+                if: steps.cache.outputs.cache-hit != 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-benchmark-cache
+                    key: ${{ env.BENCHMARK_CACHE_KEY }}
+
+            -   name: Upload seed diagnostics
+                if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-benchmark-seed
+                    path: ${{ runner.temp }}/bazel-benchmark-events
+                    retention-days: 30
+                    if-no-files-found: ignore
+
+    measure:
+        needs: seed
+        runs-on: xcode-27
+        timeout-minutes: 90
+        strategy:
+            fail-fast: false
+            max-parallel: 1
+            matrix:
+                repetition: ${{ fromJSON(inputs.repetitions == '3' && '[1,2,3]' || '[1]') }}
+        steps:
+            -   name: Checkout benchmark tools
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.sha }}
+                    persist-credentials: false
+
+            -   name: Preserve benchmark tools outside the source tree
+                run: scripts/ci/bazel-ios-benchmark.sh prepare "$RUNNER_TEMP/benchmark-tools"
+
+            -   name: Checkout the candidate
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ inputs.candidate }}
+                    persist-credentials: false
+
+            -   name: Setup Xcode
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+
+            -   name: Restore the exact benchmark baseline cache
+                id: cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-benchmark-cache
+                    key: ${{ env.BENCHMARK_CACHE_KEY }}
+                    fail-on-cache-miss: true
+
+            -   name: Verify an exact cache match
+                if: steps.cache.outputs.cache-hit != 'true'
+                run: exit 1
+
+            -   name: Measure the candidate on a fresh runner
+                env:
+                    NATIVE_CACHES: ${{ inputs.native_caches }}
+                    BAZEL_BENCHMARK_EXECUTION_LOG: 'true'
+                run: bash "$RUNNER_TEMP/benchmark-tools/ci/bazel-ios-benchmark.sh" measure "$NATIVE_CACHES"
+
+            -   name: Upload benchmark diagnostics
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-benchmark-measure-${{ matrix.repetition }}
+                    path: ${{ runner.temp }}/bazel-benchmark-events
+                    retention-days: 30
+                    if-no-files-found: ignore
