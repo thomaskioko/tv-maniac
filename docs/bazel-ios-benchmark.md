@@ -127,13 +127,13 @@ To compare two module layouts, seed each layout on its own and make the same dat
 
 ## Compare the build with and without native caches
 
-The normal build uses a Kotlin/Native static cache for each library, which `.bazelrc` turns on. Without the caches, Bazel runs fewer actions, but the link of the framework takes longer. This comparison shows which one costs more. Kotlin/Native compiles the code in both cases.
+A local build uses a Kotlin/Native static cache for each library, which `.bazelrc` turns on. CI turns the caches off with `--config=ci`, because most Kotlin changes there reach many modules. Without the caches, Bazel runs fewer actions, but the link of the framework takes longer. This comparison shows which one costs more. Kotlin/Native compiles the code in both cases.
 
 On GitHub, select `both` for the native cache input. The workflow makes one saved cache for each setting, measures the candidate with both, and adds a table to the summary of the run.
 
 The comparison stops when a measurement is missing, or when the commits, the tool versions, or the framework headers differ. It shows a warning when the runners have different hardware.
 
-Keep the KSP classpath the same, and measure each case of [Choose the two commits](#choose-the-two-commits). Change the default only when the build time is better in all of these cases with three repetitions, and the iOS jobs pass.
+Keep the KSP classpath the same, and measure each case of [Choose the two commits](#choose-the-two-commits). Change the default for local builds only when the build time is better in all of these cases with three repetitions, and the iOS jobs pass. For CI, weigh each case by how often it occurs in the recorded builds.
 
 ### Compare on a Mac
 
