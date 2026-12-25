@@ -79,15 +79,23 @@ def main():
     parser.add_argument("file")
     parser.add_argument("--event")
     parser.add_argument("--commit")
+    parser.add_argument("--metadata-json", type=Path, help="optional JSON object for non-numeric run metadata")
     parser.add_argument("--import-sheet-csv")
     parser.add_argument("--checkout", default="build/metrics-branch", type=Path)
     parser.add_argument("--remote", default="origin")
     args = parser.parse_args()
 
     if args.import_sheet_csv:
+        if args.metadata_json:
+            parser.error("--metadata-json cannot be used with --import-sheet-csv")
         added, imported = sheet_entries(args.import_sheet_csv), True
     elif args.event and args.commit:
         added, imported = stdin_entries(args.event, args.commit), False
+        if args.metadata_json:
+            metadata = json.loads(args.metadata_json.read_text())
+            if not isinstance(metadata, dict):
+                parser.error("--metadata-json must contain an object")
+            added[0]["metadata"] = metadata
     else:
         parser.error("--event and --commit are required unless --import-sheet-csv is given")
 

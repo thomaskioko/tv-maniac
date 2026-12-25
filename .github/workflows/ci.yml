@@ -832,7 +832,7 @@ jobs:
             -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
                 run: |
                     mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" --profile="$RUNNER_TEMP/bazel-build-events/profile.gz" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" --profile="$RUNNER_TEMP/bazel-build-events/profile.gz" --noslim_profile --experimental_profile_include_target_label --experimental_profile_include_primary_output //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
 
             -   name: 📸 Copy the snapshot test bundle
                 run: |
@@ -848,23 +848,6 @@ jobs:
                     path: snapshot-test-bundles
                     retention-days: 1
 
-            -   name: 📤 Upload the build events
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-build-events
-                    path: ${{ runner.temp }}/bazel-build-events
-                    retention-days: 7
-
-            -   name: 📈 Record the build data on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
-                run: |
-                    python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
-                      python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
-
             # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
                 run: |
@@ -878,6 +861,34 @@ jobs:
                     name: bazel-ios-framework-headers
                     path: bazel-ios-framework-headers
                     retention-days: 1
+
+            -   name: 📊 Summarize the build events and profile
+                env:
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: |
+                    events="$RUNNER_TEMP/bazel-build-events"
+                    mkdir -p "$events/summary"
+                    python3 scripts/metrics/bazel-build-data.py "$events" \
+                      --profile "$events/profile.gz" --restored-key "$RESTORED_KEY" \
+                      --headers-dir bazel-ios-framework-headers --metadata-output "$events/summary/metadata.json" \
+                      > "$events/summary/metrics.csv"
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 30
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: |
+                    summary="$RUNNER_TEMP/bazel-build-events/summary"
+                    python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA" \
+                      --metadata-json "$summary/metadata.json" < "$summary/metrics.csv"
 
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
