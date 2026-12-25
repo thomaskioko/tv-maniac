@@ -1,7 +1,11 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +19,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +58,7 @@ public fun PosterCard(
     libraryImageOverlay: ImageVector = Icons.Filled.Bookmarks,
     blurContent: Boolean = false,
     placeholderIconSize: Dp = 52.dp,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     PosterCard(
         onClick = onClick,
@@ -58,6 +66,7 @@ public fun PosterCard(
         modifier = modifier,
         shape = shape,
         imageWidth = imageWidth,
+        footer = footer,
         content = {
             Box {
                 PosterPlaceholder(
@@ -119,11 +128,32 @@ internal fun PosterCard(
     onLongClick: (() -> Unit)? = null,
     imageWidth: Dp = ImageType.Poster.width,
     shape: Shape = RectangleShape,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.medium)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    if (onLongClick == null) {
+    if (footer != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        Column(
+            modifier = modifier
+                .width(imageWidth)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
+        ) {
+            Card(shape = shape, elevation = elevation, colors = colors) {
+                Box(modifier = Modifier.indication(interactionSource, ripple())) {
+                    content()
+                }
+            }
+            footer()
+        }
+    } else if (onLongClick == null) {
         Card(
             onClick = onClick,
             modifier = modifier.width(imageWidth),
