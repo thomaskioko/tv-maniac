@@ -685,6 +685,10 @@ jobs:
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
 
+            -   name: 🧪 Test the metrics scripts
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
+
             -   name: 🌿 Setup Bazel
                 if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
                 uses: bazel-contrib/setup-bazel@0.19.2
@@ -830,16 +834,10 @@ jobs:
             # names the framework files that the header copy reads.
             # The profile has the time of each action, which the build events lack.
             -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
-                run: |
-                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" --profile="$RUNNER_TEMP/bazel-build-events/profile.gz" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
 
             -   name: 📸 Copy the snapshot test bundle
-                run: |
-                    mkdir snapshot-test-bundles
-                    bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
-                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
-                    du -sh snapshot-test-bundles
+                run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
 
             -   name: 📤 Upload the snapshot test bundle
                 uses: actions/upload-artifact@v7
@@ -848,29 +846,9 @@ jobs:
                     path: snapshot-test-bundles
                     retention-days: 1
 
-            -   name: 📤 Upload the build events
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-build-events
-                    path: ${{ runner.temp }}/bazel-build-events
-                    retention-days: 7
-
-            -   name: 📈 Record the build data on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
-                run: |
-                    python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
-                      python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
-
             # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
-                run: |
-                    bazel cquery --config=ci --output=files 'filter("(TvManiac|TvManiacTestTags)_ios_simulator_arm64$", deps(//ios:tv-maniac + //ios:tvmaniacUITests + //ios/Packages:SnapshotTests))' | sed -n 's|/Info\.plist$||p' > framework-folders.txt
-                    test "$(wc -l < framework-folders.txt)" -eq 2
-                    xargs scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers < framework-folders.txt
+                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
 
             -   name: 📤 Upload the framework headers
                 uses: actions/upload-artifact@v7
@@ -878,6 +856,25 @@ jobs:
                     name: bazel-ios-framework-headers
                     path: bazel-ios-framework-headers
                     retention-days: 1
+
+            -   name: 📊 Summarize the build events and profile
+                env:
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: scripts/ci/bazel-ios-build.sh summary "$RUNNER_TEMP/bazel-build-events" bazel-ios-framework-headers "$RESTORED_KEY"
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 30
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
 
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
