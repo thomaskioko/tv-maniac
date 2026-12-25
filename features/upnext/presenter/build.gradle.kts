@@ -51,6 +51,7 @@ kotlin {
                 implementation(projects.data.ratings.testing)
                 implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.watchdateSelection.nav)
+                implementation(projects.i18n.testing)
             }
         }
     }

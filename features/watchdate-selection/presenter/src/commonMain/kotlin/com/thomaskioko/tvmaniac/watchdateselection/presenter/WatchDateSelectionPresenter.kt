@@ -343,7 +343,7 @@ public class WatchDateSelectionPresenter internal constructor(
     )
 
     private suspend fun ratingRouteOrNull(): RatingSheetRoute? {
-        if (target != WatchedDateTarget.EPISODE) return null
+        if (!isSingleEpisode) return null
         val shouldRate = shouldPromptForRatingInteractor(
             ShouldPromptForRatingInteractor.Param(
                 showId = param.showId,

@@ -43,6 +43,7 @@ import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -90,7 +91,7 @@ public class UpNextPresenter internal constructor(
         observeUpNextInteractor.flow.map { result ->
             UpNextContent(
                 sortOrder = result.sortOption.toUpNextSortOrder(),
-                episodes = result.episodes.map { it.toUiModel() }.toImmutableList(),
+                episodes = result.episodes.map { it.toUiModel().withMenuItems() }.toImmutableList(),
             )
         },
         uiMessageManager.message,
@@ -122,6 +123,8 @@ public class UpNextPresenter internal constructor(
     public fun dispatch(action: UpNextAction) {
         when (action) {
             is UpNextShowClicked -> navigateToSeasonFromEpisode(action.showId)
+            is UpNextAction.EpisodeMenuItemClicked ->
+                rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
             is MarkWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
                     ?.let(episodeTracking::onCheckClicked)
@@ -175,14 +178,22 @@ public class UpNextPresenter internal constructor(
         }
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
-        val seasonId = state.value.episodes.firstOrNull { it.episodeId == episodeId }?.seasonId ?: return null
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? =
+        rowTarget(episodeId)?.copy(showId = showId, seasonNumber = seasonNumber, episodeNumber = episodeNumber)
+
+    private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? =
+        state.value.episodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+
+    private fun UpNextEpisodeUiModel.withMenuItems(): UpNextEpisodeUiModel =
+        copy(menuItems = trackingTarget()?.let(episodeTracking::menuItems) ?: persistentListOf())
+
+    private fun UpNextEpisodeUiModel.trackingTarget(): EpisodeTrackingTarget? {
         return EpisodeTrackingTarget(
             showId = showId,
-            seasonId = seasonId,
-            episodeId = episodeId,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
+            seasonId = seasonId ?: return null,
+            episodeId = episodeId ?: return null,
+            seasonNumber = seasonNumber ?: return null,
+            episodeNumber = episodeNumber ?: return null,
             isWatched = false,
             hasAired = true,
             isShowFollowed = true,

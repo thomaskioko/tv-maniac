@@ -1,5 +1,9 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails.model
 
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
 public data class ContinueTrackingEpisodeModel(
     val episodeId: Long,
     val seasonId: Long,
@@ -12,4 +16,5 @@ public data class ContinueTrackingEpisodeModel(
     val isWatched: Boolean,
     val daysUntilAir: Int?,
     val hasAired: Boolean,
+    val menuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
 )

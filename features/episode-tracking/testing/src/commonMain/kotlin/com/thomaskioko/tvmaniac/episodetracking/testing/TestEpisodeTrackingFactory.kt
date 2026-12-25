@@ -1,13 +1,17 @@
 package com.thomaskioko.tvmaniac.episodetracking.testing
 
 import com.arkivanov.decompose.ComponentContext
+import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.presenter.EpisodeTrackingPresenter
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.AppScope
@@ -22,6 +26,10 @@ public fun testEpisodeTrackingFactory(
     datastoreRepository: DatastoreRepository,
     ratingsRepository: RatingsRepository,
     subscriptionManager: SubscriptionManager,
+    followedShowsRepository: FollowedShowsRepository,
+    libraryRepository: LibraryRepository,
+    appScopeLauncher: AppScopeLauncher,
+    localizer: Localizer,
     errorToStringMapper: ErrorToStringMapper,
     logger: Logger,
 ): EpisodeTrackingFactory = EpisodeTrackingFactory { componentContext, uiMessageManager ->
@@ -33,6 +41,10 @@ public fun testEpisodeTrackingFactory(
             datastoreRepository = datastoreRepository,
             ratingsRepository = ratingsRepository,
             subscriptionManager = subscriptionManager,
+            followedShowsRepository = followedShowsRepository,
+            libraryRepository = libraryRepository,
+            appScopeLauncher = appScopeLauncher,
+            localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
         )
@@ -54,6 +66,10 @@ internal interface EpisodeTrackingTestGraph {
             @Provides datastoreRepository: DatastoreRepository,
             @Provides ratingsRepository: RatingsRepository,
             @Provides subscriptionManager: SubscriptionManager,
+            @Provides followedShowsRepository: FollowedShowsRepository,
+            @Provides libraryRepository: LibraryRepository,
+            @Provides appScopeLauncher: AppScopeLauncher,
+            @Provides localizer: Localizer,
             @Provides errorToStringMapper: ErrorToStringMapper,
             @Provides logger: Logger,
         ): EpisodeTrackingTestGraph

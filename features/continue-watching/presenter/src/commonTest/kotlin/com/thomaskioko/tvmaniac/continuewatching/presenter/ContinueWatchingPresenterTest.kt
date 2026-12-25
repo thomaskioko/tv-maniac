@@ -6,6 +6,10 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
@@ -14,6 +18,7 @@ import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -486,6 +491,43 @@ class ContinueWatchingPresenterTest {
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, true)
             awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
         }
+    }
+
+    @Test
+    fun `should give each row its menu items given an up next episode`() = runTest {
+        val presenter = showOnScreen(FakeNavigator())
+
+        val row = (presenter.state.value.watchNextEpisodes + presenter.state.value.staleEpisodes).single()
+
+        row.menuItems.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark season watched is chosen`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(ContinueWatchingAction.EpisodeMenuItemClicked(episodeId = 2L, item = EpisodeMenuItem.MarkSeason))
+
+        navigator.activatedOverlays.shouldContainExactly(
+            MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = MarkConfirmationKind.SEASON,
+                    showId = 1,
+                    episodeId = 2,
+                    seasonNumber = 1,
+                    episodeNumber = 2,
+                ),
+            ),
+        )
     }
 
     private fun showOnScreen(navigator: FakeNavigator, lastWatchedAt: Long? = null): ContinueWatchingPresenter {

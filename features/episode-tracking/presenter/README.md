@@ -93,6 +93,7 @@ graph TB
   subgraph :domain
     direction TB
     :domain:episode[episode]:::multiplatform
+    :domain:followedshows[followedshows]:::multiplatform
     :domain:ratings[ratings]:::multiplatform
     :domain:rewatch[rewatch]:::multiplatform
   end
@@ -105,12 +106,21 @@ graph TB
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:season-details
+    direction TB
+    :features:season-details:nav[nav]:::multiplatform
+  end
+  subgraph :features:show-details
+    direction TB
+    :features:show-details:nav[nav]:::multiplatform
+  end
   subgraph :features:watchdate-selection
     direction TB
     :features:watchdate-selection:nav[nav]:::multiplatform
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -163,6 +173,9 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:followedshows --> :core:base
+  :domain:followedshows --> :data:followedshows:api
+  :domain:followedshows --> :data:library:api
   :domain:ratings --> :core:base
   :domain:ratings --> :data:datastore:api
   :domain:ratings --> :data:episode:api
@@ -178,15 +191,25 @@ graph TB
   :features:episode-tracking:nav --> :navigation:api
   :features:episode-tracking:presenter --> :core:base
   :features:episode-tracking:presenter --> :core:logger:api
+  :features:episode-tracking:presenter --> :core:util:api
   :features:episode-tracking:presenter --> :core:view
+  :features:episode-tracking:presenter --> :data:episode:api
   :features:episode-tracking:presenter --> :domain:episode
+  :features:episode-tracking:presenter --> :domain:followedshows
   :features:episode-tracking:presenter --> :domain:ratings
   :features:episode-tracking:presenter --> :features:episode-tracking:nav
   :features:episode-tracking:presenter -.-> :features:rating-sheet:nav
+  :features:episode-tracking:presenter -.-> :features:season-details:nav
+  :features:episode-tracking:presenter -.-> :features:show-details:nav
   :features:episode-tracking:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-tracking:presenter --> :i18n:api
+  :features:episode-tracking:presenter -.-> :i18n:generator
   :features:episode-tracking:presenter --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
+  :features:season-details:nav --> :navigation:api
+  :features:show-details:nav --> :navigation:api
   :features:watchdate-selection:nav --> :navigation:api
+  :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

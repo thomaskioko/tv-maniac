@@ -35,11 +35,13 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressP
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsParams
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
@@ -48,6 +50,7 @@ import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
+import com.thomaskioko.tvmaniac.seasondetails.presenter.model.EpisodeDetailsModel
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -56,6 +59,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +95,7 @@ public class SeasonDetailsPresenter internal constructor(
     private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
+    followedShowsRepository: FollowedShowsRepository,
     episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext {
 
@@ -105,6 +110,12 @@ public class SeasonDetailsPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val coroutineScope = coroutineScope()
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
+    private val isShowFollowed: StateFlow<Boolean> = followedShowsRepository.observeIsTracked(param.showId)
+        .stateIn(
+            scope = coroutineScope,
+            started = SharingStarted.Eagerly,
+            initialValue = false,
+        )
     private var seasonLoadJob: Job? = null
     private val _state: MutableStateFlow<SeasonDetailsModel> = MutableStateFlow(SeasonDetailsModel.Empty)
 
@@ -119,9 +130,10 @@ public class SeasonDetailsPresenter internal constructor(
         observeRatingInteractor.flow,
         _state,
         episodeTracking.updatingEpisodeIds,
+        isShowFollowed,
     ) { seasonDetailsUpdating, checkingPreviousSeasons, episodeUpdating,
         detailsResult, watchProgress, unwatchedInPreviousSeasons, message,
-        userRating, currentState, markingEpisodeIds,
+        userRating, currentState, markingEpisodeIds, followed,
         ->
         val updatingEpisodeIds = (currentState.updatingEpisodeIds + markingEpisodeIds).toPersistentSet()
         currentState.copy(
@@ -136,7 +148,7 @@ public class SeasonDetailsPresenter internal constructor(
             imageUrl = detailsResult.seasonDetails.imageUrl,
             episodeDetailsList = detailsResult.seasonDetails.episodes.toEpisodes(
                 updatingEpisodesId = updatingEpisodeIds,
-            ),
+            ).map { it.withMenuItems(followed) }.toPersistentList(),
             seasonImages = detailsResult.images.toImageList(),
             seasonCast = detailsResult.cast.toCastList(localizer),
             watchProgress = watchProgress.progressPercentage,
@@ -180,6 +192,7 @@ public class SeasonDetailsPresenter internal constructor(
                     EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.id, source = ScreenSource.SEASON_DETAILS)),
                 )
                 SeasonDetailsBackClicked -> navigator.navigateBack()
+                is SeasonDetailsAction.EpisodeMenuItemClicked -> handleEpisodeMenuItem(action.episodeId, action.item)
                 ReloadSeasonDetails -> observeSeasonDetails(forceReload = true)
                 OnEpisodeHeaderClicked -> updateState { copy(expandEpisodeItems = !expandEpisodeItems) }
                 ShowGallery -> updateState { copy(dialogState = SeasonDialogState.Gallery) }
@@ -230,20 +243,45 @@ public class SeasonDetailsPresenter internal constructor(
         }
     }
 
-    private fun episodeTarget(episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget {
-        val episode = state.value.episodeDetailsList.firstOrNull { it.id == episodeId }
-        return EpisodeTrackingTarget(
-            showId = param.showId,
-            seasonId = param.seasonId,
-            episodeId = episodeId,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
-            isWatched = episode?.isWatched == true,
-            hasAired = episode?.hasAired != false,
-            isShowFollowed = false,
-            canOpenSeason = false,
-        )
+    private fun handleEpisodeMenuItem(episodeId: Long, item: EpisodeMenuItem) {
+        val episode = state.value.episodeDetailsList.firstOrNull { it.id == episodeId } ?: return
+        if (item == EpisodeMenuItem.MarkWatched) {
+            handleMarkEpisodeWatched(
+                MarkEpisodeWatched(
+                    episodeId = episodeId,
+                    seasonNumber = episode.seasonNumber,
+                    episodeNumber = episode.episodeNumber,
+                    hasPreviousUnwatched = episode.hasPreviousUnwatched,
+                ),
+            )
+        } else {
+            episodeTracking.onMenuItemClicked(episodeTarget(episodeId, episode.seasonNumber, episode.episodeNumber), item)
+        }
     }
+
+    private fun EpisodeDetailsModel.withMenuItems(followed: Boolean): EpisodeDetailsModel = copy(
+        menuItems = episodeTracking.menuItems(
+            episodeTarget(id, seasonNumber, episodeNumber, episode = this, followed = followed),
+        ),
+    )
+
+    private fun episodeTarget(
+        episodeId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        episode: EpisodeDetailsModel? = state.value.episodeDetailsList.firstOrNull { it.id == episodeId },
+        followed: Boolean = isShowFollowed.value,
+    ): EpisodeTrackingTarget = EpisodeTrackingTarget(
+        showId = param.showId,
+        seasonId = param.seasonId,
+        episodeId = episodeId,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        isWatched = episode?.isWatched == true,
+        hasAired = episode?.hasAired != false,
+        isShowFollowed = followed,
+        canOpenSeason = false,
+    )
 
     private fun handleMarkSeasonAsUnwatched() {
         updateState {

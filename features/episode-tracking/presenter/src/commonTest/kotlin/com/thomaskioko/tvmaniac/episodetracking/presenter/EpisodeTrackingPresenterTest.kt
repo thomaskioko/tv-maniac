@@ -5,23 +5,38 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeWatchedCall
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
+import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
+import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
@@ -33,10 +48,9 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -48,7 +62,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-internal class EpisodeTrackingPresenterTest {
+internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
 
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
@@ -57,6 +71,7 @@ internal class EpisodeTrackingPresenterTest {
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
     private val uiMessageManager = UiMessageManager()
+    private val followedShowsRepository = FakeFollowedShowsRepository()
 
     @BeforeTest
     fun setUp() {
@@ -324,6 +339,214 @@ internal class EpisodeTrackingPresenterTest {
         presenter.updatingEpisodeIds.value.shouldBeEmpty()
     }
 
+    @Test
+    fun `should list every item in order given an aired unwatched episode`() = runTest {
+        createPresenter().menuItems(target()).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should offer mark unwatched and keep mark season given a watched episode`() = runTest {
+        createPresenter().menuItems(target(isWatched = true)).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkUnwatched,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should offer no mark item and no rating given an episode that has not aired`() = runTest {
+        createPresenter().menuItems(target(hasAired = false)).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should not offer to open the season given the season is open`() = runTest {
+        createPresenter().menuItems(target(canOpenSeason = false)).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should not offer to stop tracking given the show is not followed`() = runTest {
+        createPresenter().menuItems(target(isShowFollowed = false)).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+        )
+    }
+
+    @Test
+    fun `should start a group at the links the rating and stop tracking given an aired episode`() = runTest {
+        val items = createPresenter().menuItems(target())
+
+        items.filter { it.startsGroup }.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+        items.filter { it.isDestructive }.map { it.item }.shouldContainExactly(EpisodeMenuItem.StopTracking)
+    }
+
+    @Test
+    fun `should not start a group at the first item given an episode that has not aired`() = runTest {
+        val items = createPresenter().menuItems(target(hasAired = false))
+
+        items.filter { it.startsGroup }.map { it.item }.shouldContainExactly(EpisodeMenuItem.StopTracking)
+    }
+
+    @Test
+    fun `should name each item with the episode code given an aired unwatched episode`() = runTest {
+        createPresenter().menuItems(target()).map { it.label }.shouldContainExactly(
+            "Mark S01E02 watched",
+            "Mark up to here",
+            "Mark season watched",
+            "Open show",
+            "Open season",
+            "Rate episode",
+            "Stop Tracking",
+        )
+    }
+
+    @Test
+    fun `should name the unwatch item with the episode code given a watched episode`() = runTest {
+        createPresenter().menuItems(target(isWatched = true)).first().label shouldBe "Mark S01E02 unwatched"
+    }
+
+    @Test
+    fun `should mark the episode given mark watched is chosen while custom watch date is off`() = runTest {
+        val presenter = createPresenter()
+
+        presenter.onMenuItemClicked(target(), EpisodeMenuItem.MarkWatched)
+        advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall shouldBe MarkEpisodeWatchedCall(
+            showId = SHOW_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = SEASON_NUMBER,
+            episodeNumber = EPISODE_NUMBER,
+        )
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the date sheet given mark watched is chosen while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        val presenter = createPresenter()
+
+        presenter.onMenuItemClicked(target(), EpisodeMenuItem.MarkWatched)
+        advanceUntilIdle()
+
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = false))
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should ask to confirm given mark unwatched is chosen`() = runTest {
+        assertOpensConfirmation(EpisodeMenuItem.MarkUnwatched, MarkConfirmationKind.UNWATCH)
+    }
+
+    @Test
+    fun `should ask to confirm given mark up to here is chosen`() = runTest {
+        assertOpensConfirmation(EpisodeMenuItem.MarkUpToHere, MarkConfirmationKind.UP_TO_EPISODE)
+    }
+
+    @Test
+    fun `should ask to confirm given mark season watched is chosen`() = runTest {
+        assertOpensConfirmation(EpisodeMenuItem.MarkSeason, MarkConfirmationKind.SEASON)
+    }
+
+    @Test
+    fun `should open the show over the screen given open show is chosen`() = runTest {
+        createPresenter().onMenuItemClicked(target(), EpisodeMenuItem.OpenShow)
+
+        navigator.navigatedRoutes.shouldContainExactly(ShowDetailsRoute(ShowDetailsParam(showId = SHOW_ID)))
+    }
+
+    @Test
+    fun `should open the season given open season is chosen`() = runTest {
+        createPresenter().onMenuItemClicked(target(), EpisodeMenuItem.OpenSeason)
+
+        navigator.navigatedRoutes.shouldContainExactly(
+            SeasonDetailsRoute(SeasonDetailsUiParam(showId = SHOW_ID, seasonId = SEASON_ID, seasonNumber = SEASON_NUMBER)),
+        )
+    }
+
+    @Test
+    fun `should open the rating sheet given rate is chosen`() = runTest {
+        createPresenter().onMenuItemClicked(target(), EpisodeMenuItem.Rate)
+
+        navigator.activatedOverlays.shouldContainExactly(
+            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = EPISODE_ID)),
+        )
+    }
+
+    @Test
+    fun `should stop tracking the show given stop tracking is chosen`() = runTest {
+        val presenter = createPresenter()
+
+        presenter.onMenuItemClicked(target(), EpisodeMenuItem.StopTracking)
+        advanceUntilIdle()
+
+        followedShowsRepository.removedShowIds.shouldContainExactly(SHOW_ID)
+        presenter.message.first().shouldBeNull()
+    }
+
+    @Test
+    fun `should show the library error given stop tracking fails`() = runTest {
+        val presenter = createPresenter(
+            followedShowsRepository = object : FollowedShowsRepository by followedShowsRepository {
+                override suspend fun removeFollowedShow(showId: Long): Unit = throw IllegalStateException("remove failed")
+            },
+        )
+
+        presenter.onMenuItemClicked(target(), EpisodeMenuItem.StopTracking)
+        advanceUntilIdle()
+
+        presenter.message.first()?.message shouldBe ErrorAction.UpdateLibrary.name
+    }
+
+    private suspend fun TestScope.assertOpensConfirmation(item: EpisodeMenuItem, kind: MarkConfirmationKind) {
+        val presenter = createPresenter()
+
+        presenter.onMenuItemClicked(target(isWatched = item == EpisodeMenuItem.MarkUnwatched), item)
+        advanceUntilIdle()
+
+        navigator.activatedOverlays.shouldContainExactly(
+            MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = kind,
+                    showId = SHOW_ID,
+                    episodeId = EPISODE_ID,
+                    seasonNumber = SEASON_NUMBER,
+                    episodeNumber = EPISODE_NUMBER,
+                ),
+            ),
+        )
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
     private suspend fun TestScope.assertHoldOpensDateSheet(isWatched: Boolean, customWatchDate: Boolean) {
         datastoreRepository.saveCustomWatchDateEnabled(customWatchDate)
         val presenter = createPresenter()
@@ -337,6 +560,7 @@ internal class EpisodeTrackingPresenterTest {
 
     private fun createPresenter(
         datastoreRepository: DatastoreRepository = this.datastoreRepository,
+        followedShowsRepository: FollowedShowsRepository = this.followedShowsRepository,
     ): EpisodeTrackingPresenter = EpisodeTrackingPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         uiMessageManager = uiMessageManager,
@@ -348,20 +572,31 @@ internal class EpisodeTrackingPresenterTest {
             subscriptionManager = FakeSubscriptionManager(),
             ratingsRepository = ratingsRepository,
         ),
+        unfollowShowInteractor = UnfollowShowInteractor(
+            followedShowsRepository = followedShowsRepository,
+            libraryRepository = FakeLibraryRepository(),
+            appScopeLauncher = FakeAppScopeLauncher(CoroutineScope(testDispatcher)),
+        ),
+        localizer = FakeLocalizer(),
         errorToStringMapper = ErrorToStringMapper { _, action -> action?.name ?: "none" },
         logger = FakeLogger(),
     )
 
-    private fun target(isWatched: Boolean = false) = EpisodeTrackingTarget(
+    private fun target(
+        isWatched: Boolean = false,
+        hasAired: Boolean = true,
+        isShowFollowed: Boolean = true,
+        canOpenSeason: Boolean = true,
+    ) = EpisodeTrackingTarget(
         showId = SHOW_ID,
         seasonId = SEASON_ID,
         episodeId = EPISODE_ID,
         seasonNumber = SEASON_NUMBER,
         episodeNumber = EPISODE_NUMBER,
         isWatched = isWatched,
-        hasAired = true,
-        isShowFollowed = true,
-        canOpenSeason = true,
+        hasAired = hasAired,
+        isShowFollowed = isShowFollowed,
+        canOpenSeason = canOpenSeason,
     )
 
     private fun dateSheet(isEdit: Boolean) = WatchDateSelectionRoute(
@@ -374,12 +609,6 @@ internal class EpisodeTrackingPresenterTest {
             isEdit = isEdit,
         ),
     )
-
-    private class SettingReadDatastoreRepository(
-        private val readSetting: suspend () -> Boolean,
-    ) : DatastoreRepository by FakeDatastoreRepository() {
-        override fun observeCustomWatchDateEnabled(): Flow<Boolean> = flow { emit(readSetting()) }
-    }
 
     private companion object {
         private const val SHOW_ID = 84958L
