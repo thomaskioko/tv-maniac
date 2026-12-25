@@ -123,9 +123,15 @@ The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job 
 `CoreKit` contains Swift-native infrastructure (including Sentry event handling).
 Kotlin protocol adapters live in `TvManiacKit/Interop`; only those adapters convert
 Kotlin values or implement Kotlin protocols. The Sentry tests remain in CoreKit.
-The WatchDateSelection, RatingSheet, EpisodeDetail, Settings, SeasonDetails,
-Calendar, Lists, Trailers, MoreShows, ShowList, Search, Profile, ShowDetails, MyShows, Discover and Statistics packages also expose
-Swift-only UI targets; their snapshot test libraries depend on those targets
-instead of Kotlin-facing presenter views. Test bundle names and snapshot folders
-are unchanged. `CalendarMappingTests` holds the Calendar test that needs Kotlin types. The Settings UI target gets its test tags from Kotlin through the
-`settingsTags` environment value, which `SettingsView` sets. CI checks that these targets, Progress and CoreKit have no transitive Bazel dependency on `//ios:TvManiac`.
+Each feature package keeps its screens in a Swift-only target whose name ends in `UI`, and its
+presenter views in the package target, which converts the Kotlin values and passes the test tags.
+`Progress` needs no Kotlin, so it has one target. Snapshot tests depend on the `UI` target. Test
+bundle names and snapshot folders are unchanged. A test that needs Kotlin types goes in a target
+whose name ends in `MappingTests`, such as `CalendarMappingTests`. The Settings and Statistics
+screens read their test tags from an environment value that the presenter view sets.
+
+Two checks keep the boundary:
+
+- SwiftLint reports a Kotlin import in a `UI` target, or in a file that declares a screen or sheet.
+- `scripts/ci/check-bazel-swift-boundaries.sh` runs in CI and fails when a `UI` target or a snapshot
+  test has a transitive Bazel dependency on `//ios:TvManiac`. It finds the targets by name.
