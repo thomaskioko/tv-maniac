@@ -82,6 +82,8 @@ private struct ProgressTabContent: View {
             lockedBadgeText: calendarState.lockedBadgeText,
             lockedActionText: calendarState.lockedActionText,
             lockedAccessibilityLabel: calendarState.lockedContentDescription,
+            screenTestTag: CalendarTestTags.shared.SCREEN_TEST_TAG,
+            loggedOutTestTag: CalendarTestTags.shared.LOGGED_OUT_STATE_TEST_TAG,
             onUpgradeClicked: { calendarPresenter.dispatch(action: CalendarUpgradeClicked()) },
             moreEpisodesFormat: { count in
                 String(format: calendarState.moreEpisodesFormat, count)
