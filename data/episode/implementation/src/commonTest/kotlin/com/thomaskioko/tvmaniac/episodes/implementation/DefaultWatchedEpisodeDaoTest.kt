@@ -12,8 +12,12 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
+import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_0_EPISODE_COUNT
+import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_0_ID
+import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_0_NUMBER
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_EPISODE_COUNT
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_ID
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_NUMBER
@@ -1304,6 +1308,117 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
                 WatchedShowComposition(year = null, genres = listOf("Comedy")),
             )
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should return the episode before given it is watched in the same season`() = runTest {
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+        watch(episodeId = 102L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 2L, watchedAt = CHOSEN_TIME)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 3L) shouldBe
+            PreviousEpisodeWatch(seasonNumber = SEASON_1_NUMBER, episodeNumber = 2L, watchedAt = CHOSEN_TIME)
+    }
+
+    @Test
+    fun `should return the last episode of the season before given the first episode of a season`() = runTest {
+        watch(episodeId = 107L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 7L, watchedAt = CHOSEN_TIME)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_2_NUMBER, 1L) shouldBe
+            PreviousEpisodeWatch(seasonNumber = SEASON_1_NUMBER, episodeNumber = 7L, watchedAt = CHOSEN_TIME)
+    }
+
+    @Test
+    fun `should return no watch before given only an earlier episode is watched`() = runTest {
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 3L) shouldBe null
+    }
+
+    @Test
+    fun `should return no watch before given the first episode of the show`() = runTest {
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 1L) shouldBe null
+    }
+
+    @Test
+    fun `should return no watch before given the episode before has an unknown date`() = runTest {
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = WatchedDate.UNKNOWN_MILLIS)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 2L) shouldBe null
+    }
+
+    @Test
+    fun `should return no watch before given the watch of the episode before waits for deletion`() = runTest {
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+        database.watchedEpisodesQueries.updatePendingActionByShowAndEpisode(
+            pending_action = WatchedEpisodeSyncOperation.DELETE.value,
+            show_id = testShowId,
+            episode_id = Id(101L),
+        )
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 2L) shouldBe null
+    }
+
+    @Test
+    fun `should return the episode before given its watch has no episode link`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 2L) shouldBe
+            PreviousEpisodeWatch(seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+    }
+
+    @Test
+    fun `should return no watch before given only a special comes before the first season`() = runTest {
+        insertSpecials()
+        watch(episodeId = 2L, seasonNumber = SEASON_0_NUMBER, episodeNumber = 2L, watchedAt = NOW)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 1L) shouldBe null
+    }
+
+    @Test
+    fun `should return the special before given a later special`() = runTest {
+        insertSpecials()
+        watch(episodeId = 1L, seasonNumber = SEASON_0_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+
+        watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_0_NUMBER, 2L) shouldBe
+            PreviousEpisodeWatch(seasonNumber = SEASON_0_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+    }
+
+    private suspend fun watch(episodeId: Long, seasonNumber: Long, episodeNumber: Long, watchedAt: Long) {
+        watchedEpisodeDao.markAsWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = episodeId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            includeSpecials = false,
+            watchedAt = watchedAt,
+        )
+    }
+
+    private fun insertSpecials() {
+        database.seasonsQueries.upsert(
+            id = Id(SEASON_0_ID),
+            show_id = testShowId,
+            season_number = SEASON_0_NUMBER,
+            title = "Specials",
+            overview = "Specials",
+            episode_count = SEASON_0_EPISODE_COUNT.toLong(),
+            image_url = null,
+        )
+        repeat(SEASON_0_EPISODE_COUNT) { index ->
+            database.episodesQueries.upsert(
+                id = Id(index + 1L),
+                season_id = Id(SEASON_0_ID),
+                show_id = testShowId,
+                title = "Special ${index + 1}",
+                overview = "Special ${index + 1} overview",
+                episode_number = index + 1L,
+                runtime = 45L,
+                image_url = null,
+                ratings = 8.0,
+                vote_count = 10L,
+                first_aired = LocalDate(2022, 12, 1).toEpochMillis(),
+            )
         }
     }
 

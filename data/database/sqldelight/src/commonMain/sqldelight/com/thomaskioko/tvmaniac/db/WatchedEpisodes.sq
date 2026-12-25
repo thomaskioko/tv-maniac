@@ -104,7 +104,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
   AND (
@@ -115,7 +117,7 @@ WHERE e.show_id = :showId
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY s.season_number, e.episode_number;
 
-getEpisodesForSeason:
+getUnwatchedEpisodesForSeason:
 SELECT
     e.id AS episode_id,
     s.season_number,
@@ -125,9 +127,43 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId AND s.season_number = :seasonNumber
+  AND we.id IS NULL
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY e.episode_number;
+
+previousEpisodeWatch:
+SELECT
+    previous.season_number,
+    previous.episode_number,
+    watched_episodes.watched_at
+FROM (
+    SELECT e.id AS episode_id, s.season_number, e.episode_number
+    FROM episode e
+    INNER JOIN season s ON e.season_id = s.id
+    WHERE e.show_id = :showId
+      AND (
+        (s.season_number = :season_number AND e.episode_number < :episode_number)
+        OR (s.season_number > 0 AND s.season_number < :season_number)
+      )
+    ORDER BY s.season_number DESC, e.episode_number DESC
+    LIMIT 1
+) AS previous
+INNER JOIN watched_episodes ON watched_episodes.show_id = :showId
+  AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (
+    watched_episodes.episode_id = previous.episode_id
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND watched_episodes.season_number = previous.season_number
+      AND watched_episodes.episode_number = previous.episode_number
+    )
+  )
+ORDER BY watched_episodes.episode_id IS NULL
+LIMIT 1;
 
 getTotalEpisodesForShow:
 SELECT COALESCE(SUM(episode_count), 0) AS total
@@ -156,7 +192,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -167,7 +205,9 @@ ORDER BY s.season_number, e.episode_number;
 getUnwatchedEpisodeCountInPreviousSeasons:
 SELECT COUNT(*) FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
