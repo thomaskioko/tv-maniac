@@ -58,6 +58,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 
 @NavDestination(
     route = WatchDateSelectionRoute::class,
@@ -94,7 +95,11 @@ public class WatchDateSelectionPresenter internal constructor(
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
-    private val sheetData = MutableStateFlow(SheetData())
+    private val sheetData = MutableStateFlow(
+        componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
+            ?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt) }
+            ?: SheetData(),
+    )
     private var isConfirmed = false
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
@@ -120,12 +125,15 @@ public class WatchDateSelectionPresenter internal constructor(
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildState(episode = null, rewatchCount = 0L, show = null, data = SheetData()),
+            initialValue = buildState(episode = null, rewatchCount = 0L, show = null, data = sheetData.value),
         )
 
     public val stateValue: Value<WatchDateSelectionState> = state.asValue(coroutineScope)
 
     init {
+        componentContext.stateKeeper.register(SELECTION_KEY, SavedSelection.serializer()) {
+            SavedSelection(selected = sheetData.value.selected, pickedAt = sheetData.value.pickedAt)
+        }
         observeEpisodeByIdInteractor(param.episodeId)
         observeEpisodeRewatchesInteractor(param.episodeId)
         observableShowDetailsInteractor(param.showId)
@@ -177,9 +185,9 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun confirm() {
-        if (isConfirmed) return
-        isConfirmed = true
         val data = sheetData.value
+        if (isConfirmed || !isSelectable(data.selected)) return
+        isConfirmed = true
         when (data.selected) {
             WatchDateOption.JustNow -> markWatched(watchedAt = dateTimeProvider.nowMillis())
             WatchDateOption.ReleaseDate -> markWatched(useReleaseDate = true)
@@ -358,12 +366,19 @@ public class WatchDateSelectionPresenter internal constructor(
         val markCount: Int? = null,
     )
 
+    @Serializable
+    private data class SavedSelection(
+        val selected: WatchDateOption,
+        val pickedAt: Long?,
+    )
+
     @AssistedFactory
     public fun interface Factory {
         public fun create(param: WatchDateSelectionParam): WatchDateSelectionPresenter
     }
 
     private companion object {
+        private const val SELECTION_KEY = "WatchDateSelection"
         private const val TAG = "WatchDateSelectionPresenter"
     }
 }

@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.watchdateselection.presenter
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeper
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -495,6 +497,48 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should save the picked date given the sheet is created again after the pick`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        presenter.dispatch(
+            WatchDateSelectionAction.DatePicked(date = LocalDate(2026, 1, 15), time = LocalTime(20, 30)),
+        )
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+
+        restoredPresenter.state.value.selected shouldBe WatchDateOption.Picked
+
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe
+            LocalDateTime(2026, 1, 15, 20, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+    }
+
+    @Test
+    fun `should save nothing given the sheet is created again and the previous watch has not loaded`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        setPreviousWatch(episodeNumber = 1L)
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.SameAsPrevious))
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe PREVIOUS_WATCHED_AT_MILLIS
+    }
+
+    @Test
     fun `should keep the selected option given the disabled air date is selected`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(firstAired = null))
 
@@ -888,9 +932,10 @@ internal class WatchDateSelectionPresenterTest {
     private fun createPresenter(
         param: WatchDateSelectionParam = episodeParam(),
         dateTimeProvider: DateTimeProvider = this.dateTimeProvider,
+        stateKeeper: StateKeeper = StateKeeperDispatcher(),
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
-        componentContext = DefaultComponentContext(lifecycle = lifecycle),
+        componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),
         observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
         observeEpisodeRewatchesInteractor = ObserveEpisodeRewatchesInteractor(rewatchRepository),
         observableShowDetailsInteractor = ObservableShowDetailsInteractor(
