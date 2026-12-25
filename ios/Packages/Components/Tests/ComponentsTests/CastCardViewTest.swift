@@ -10,10 +10,22 @@ class CastCardViewTest: SnapshotTestCase {
         CastCardView(
             profileUrl: "",
             name: "Rosario Dawson",
-            characterName: "Claire Temple"
+            characterName: "Claire Temple",
+            episodeCount: "30 Episodes"
         )
         .padding()
         .appPreview()
         .assertSnapshot(testName: "CastCardView")
+    }
+
+    func test_CastCardViewWithoutEpisodeCount() {
+        CastCardView(
+            profileUrl: "",
+            name: "Rosario Dawson",
+            characterName: "Claire Temple"
+        )
+        .padding()
+        .appPreview()
+        .assertSnapshot(testName: "CastCardViewNoEpisodeCount")
     }
 }

@@ -1,7 +1,6 @@
 import Components
 import DesignSystem
 import Models
-import ShowDetails
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -15,19 +14,22 @@ class CastListViewTest: SnapshotTestCase {
                     castId: 123,
                     name: "Rosario Dawson",
                     characterName: "Claire Temple",
-                    profileUrl: ""
+                    profileUrl: "",
+                    episodeCount: nil
                 ),
                 .init(
                     castId: 1234,
                     name: "Hailee Steinfeld",
-                    characterName: "Hailee Steinfeld",
-                    profileUrl: ""
+                    characterName: "Kate Bishop of the Young Avengers",
+                    profileUrl: "",
+                    episodeCount: "6 Episodes"
                 ),
                 .init(
                     castId: 1235,
                     name: "内田夕夜",
                     characterName: "Yuuya Uchida",
-                    profileUrl: ""
+                    profileUrl: "",
+                    episodeCount: "1 Episode"
                 ),
             ]
         )

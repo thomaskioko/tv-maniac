@@ -242,7 +242,7 @@ public struct SeasonDetailsScreen: View {
 
                 Spacer().frame(height: appTheme.spacing.large)
 
-                CastListView(title: state.castTitle, casts: state.casts)
+                CastListView(title: state.castTitle, casts: state.casts, itemPadding: \.xxSmall)
             },
             onScroll: { offset in
                 showGlass = ParallaxConstants.glassOpacity(from: offset)

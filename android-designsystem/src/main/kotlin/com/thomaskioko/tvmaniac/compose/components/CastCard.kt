@@ -1,25 +1,26 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
@@ -33,6 +34,7 @@ public fun CastCard(
     name: String,
     characterName: String,
     modifier: Modifier = Modifier,
+    episodeCount: String? = null,
     width: Dp = ImageType.Cast.width,
     height: Dp = width / ImageType.Cast.aspect,
     onClick: () -> Unit = {},
@@ -40,35 +42,26 @@ public fun CastCard(
     ScaleableCard(
         onClick = onClick,
         modifier = modifier,
+        footer = {
+            CastDetails(
+                name = name,
+                characterName = characterName,
+                episodeCount = episodeCount,
+                modifier = Modifier.width(width),
+            )
+        },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .size(width = width, height = height),
-            contentAlignment = Alignment.BottomStart,
-        ) {
+        Box(modifier = Modifier.size(width = width, height = height)) {
             CastPlaceholder(
                 modifier = Modifier.fillMaxSize(),
                 imageUrl = profileUrl,
-                name = name,
             )
 
             AsyncImageComposable(
                 model = profileUrl,
-                contentDescription = name,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(contentBackgroundGradient()),
-            )
-
-            CastNameOverlay(
-                name = name,
-                characterName = characterName,
             )
         }
     }
@@ -78,7 +71,6 @@ public fun CastCard(
 private fun CastPlaceholder(
     imageUrl: String?,
     modifier: Modifier = Modifier,
-    name: String? = null,
 ) {
     if (imageUrl.isNullOrEmpty()) {
         Box(
@@ -96,7 +88,7 @@ private fun CastPlaceholder(
             Icon(
                 modifier = Modifier.size(52.dp),
                 imageVector = Icons.Outlined.Person,
-                contentDescription = name,
+                contentDescription = null,
                 tint = Color.White.copy(alpha = 0.8f),
             )
         }
@@ -104,60 +96,69 @@ private fun CastPlaceholder(
 }
 
 @Composable
-private fun CastNameOverlay(
+private fun CastDetails(
     name: String,
     characterName: String,
+    episodeCount: String?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(TvManiacSpacing.xSmall)) {
-        Text(
+    Column(modifier = modifier.padding(top = TvManiacSpacing.xSmall)) {
+        CastDetailsLine(
             text = name,
-            modifier = Modifier
-                .padding(vertical = TvManiacSpacing.xxxSmall)
-                .fillMaxWidth(),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Text(
+        CastDetailsLine(
             text = characterName,
-            modifier = Modifier.fillMaxWidth(),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface,
-            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        episodeCount?.let {
+            CastDetailsLine(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
-private fun contentBackgroundGradient(): Brush {
-    val surface = MaterialTheme.colorScheme.surface
-    return remember(surface) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                surface.copy(alpha = 0.3f),
-                surface.copy(alpha = 0.6f),
-                surface.copy(alpha = 0.9f),
-                surface,
-            ),
-        )
-    }
+private fun CastDetailsLine(
+    text: String,
+    style: TextStyle,
+    color: Color,
+) {
+    Text(
+        text = text,
+        color = color,
+        style = style,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
 private fun CastCardPreview() {
-    CastCard(
-        profileUrl = null,
-        name = "Tom Hiddleston",
-        characterName = "Loki",
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall)) {
+        CastCard(
+            profileUrl = "/loki.jpg",
+            name = "Tom Hiddleston",
+            characterName = "Loki",
+            episodeCount = "12 Episodes",
+        )
+        CastCard(
+            profileUrl = "/sylvie.jpg",
+            name = "Sophia Di Martino",
+            characterName = "Sylvie",
+        )
+        CastCard(
+            profileUrl = null,
+            name = "Owen Wilson",
+            characterName = "Mobius M. Mobius",
+            episodeCount = "12 Episodes",
+        )
+    }
 }

@@ -107,6 +107,45 @@ internal class ScaleableCardTest {
         clicks shouldBe 1
     }
 
+    @Test
+    fun `should shrink the content and the footer together given the footer is pressed`() {
+        composeTestRule.setContent {
+            TvManiacTheme {
+                ScaleableCard(footer = { Text(text = "Footer") }) {
+                    PlainContent(label = "Second")
+                }
+            }
+        }
+        val restingContentWidth = labelWidth()
+        val restingFooterWidth = footerWidth()
+
+        composeTestRule.onNodeWithText("Footer", useUnmergedTree = true).performTouchInput { down(center) }
+
+        labelWidth() shouldBe (restingContentWidth * 0.96f plusOrMinus 0.5f)
+        footerWidth() shouldBe (restingFooterWidth * 0.96f plusOrMinus 0.5f)
+
+        composeTestRule.onNodeWithText("Footer", useUnmergedTree = true).performTouchInput { up() }
+
+        labelWidth() shouldBe (restingContentWidth plusOrMinus 0.5f)
+        footerWidth() shouldBe (restingFooterWidth plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should call the click handler given the footer is tapped`() {
+        var clicks = 0
+        composeTestRule.setContent {
+            TvManiacTheme {
+                ScaleableCard(onClick = { clicks++ }, footer = { Text(text = "Footer") }) {
+                    PlainContent(label = "Second")
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Footer", useUnmergedTree = true).performClick()
+
+        clicks shouldBe 1
+    }
+
     @Composable
     private fun PlainContent(label: String) {
         Box(modifier = Modifier.size(width = 150.dp, height = 100.dp)) {
@@ -115,6 +154,12 @@ internal class ScaleableCardTest {
     }
 
     private fun labelWidth(): Float = labelBounds().width
+
+    private fun footerWidth(): Float = composeTestRule
+        .onNodeWithText("Footer", useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .boundsInRoot
+        .width
 
     private fun labelLeft(): Float = labelBounds().left
 

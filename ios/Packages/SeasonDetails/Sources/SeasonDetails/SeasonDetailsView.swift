@@ -136,7 +136,8 @@ private extension SeasonDetailsModel {
                     castId: cast.id,
                     name: cast.name,
                     characterName: cast.characterName,
-                    profileUrl: cast.profileUrl
+                    profileUrl: cast.profileUrl,
+                    episodeCount: cast.episodeCount
                 )
             },
             userRating: userRating as? Int,

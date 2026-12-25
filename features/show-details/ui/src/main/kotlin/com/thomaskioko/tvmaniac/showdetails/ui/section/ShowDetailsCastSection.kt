@@ -75,6 +75,7 @@ private fun CastContent(
                         profileUrl = cast.profileUrl,
                         name = cast.name,
                         characterName = cast.characterName,
+                        episodeCount = cast.episodeCount,
                     )
                 }
             }

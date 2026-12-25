@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.seasondetails.ui.SeasonDetailsScreen
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsEpisodesError
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsLoaded
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsRated
+import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsWithCast
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,18 @@ class SeasonScreenshotTest {
             TvManiacBackground {
                 SeasonDetailsScreen(
                     state = seasonDetailsLoaded,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenCastState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsCast") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsWithCast,
                     onAction = {},
                 )
             }

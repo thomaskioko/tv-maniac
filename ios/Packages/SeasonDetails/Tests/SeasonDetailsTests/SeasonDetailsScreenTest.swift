@@ -50,8 +50,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
     ]
 
     private let sampleCasts: [SwiftCast] = [
-        SwiftCast(castId: 1, name: "Sean Bean", characterName: "Ned Stark", profileUrl: nil),
-        SwiftCast(castId: 2, name: "Emilia Clarke", characterName: "Daenerys Targaryen", profileUrl: nil),
+        SwiftCast(castId: 1, name: "Sean Bean", characterName: "Ned Stark", profileUrl: nil, episodeCount: "10 Episodes"),
+        SwiftCast(castId: 2, name: "Emilia Clarke", characterName: "Daenerys Targaryen", profileUrl: nil, episodeCount: "8 Episodes"),
     ]
 
     func test_SeasonDetailsScreen_Default() {

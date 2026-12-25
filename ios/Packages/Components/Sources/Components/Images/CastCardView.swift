@@ -16,24 +16,29 @@ public struct CastCardView: View {
     private let profileUrl: String?
     private let name: String
     private let characterName: String
+    private let episodeCount: String?
     private let action: () -> Void
 
     public init(
         profileUrl: String?,
         name: String,
         characterName: String,
+        episodeCount: String? = nil,
         action: @escaping () -> Void = {}
     ) {
         self.profileUrl = profileUrl
         self.name = name
         self.characterName = characterName
+        self.episodeCount = episodeCount
         self.action = action
     }
 
     public var body: some View {
         ScaleableCard(action: action) {
             profileImage
-                .overlay(nameOverlay)
+                .accessibilityHidden(true)
+        } footer: {
+            details
         }
     }
 
@@ -48,40 +53,35 @@ public struct CastCardView: View {
         .frame(width: cardWidth, height: cardHeight)
     }
 
-    private var nameOverlay: some View {
-        ZStack(alignment: .bottom) {
-            LinearGradient(
-                colors: [.clear, theme.colors.surface.opacity(0.7)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 80)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            nameView
-        }
-    }
-
-    private var nameView: some View {
-        VStack(alignment: .leading, spacing: theme.spacing.xxxSmall) {
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(name)
                 .textStyle(theme.typography.bodyMedium)
-            Text(characterName)
-                .textStyle(theme.typography.bodyMedium)
+                .foregroundStyle(theme.colors.onSurface)
+
+            Group {
+                Text(characterName)
+
+                if let episodeCount {
+                    Text(episodeCount)
+                }
+            }
+            .textStyle(theme.typography.bodySmall)
+            .foregroundStyle(theme.colors.onSurfaceVariant)
         }
-        .foregroundStyle(.appOnSurface)
         .lineLimit(1)
-        .padding(.horizontal, theme.spacing.xSmall)
-        .padding(.bottom, theme.spacing.xSmall)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, theme.spacing.xSmall)
+        .frame(width: cardWidth, alignment: .leading)
     }
 }
 
 #Preview {
-    VStack {
+    HStack(alignment: .top) {
         CastCardView(
             profileUrl: nil,
             name: "Rosario Dawson",
-            characterName: "Claire Temple"
+            characterName: "Claire Temple",
+            episodeCount: "30 Episodes"
         )
         CastCardView(
             profileUrl: "https://image.tmdb.org/t/p/w780/1mm7JGHIUX3GRRGXEV9QCzsI0ao.jpg",
