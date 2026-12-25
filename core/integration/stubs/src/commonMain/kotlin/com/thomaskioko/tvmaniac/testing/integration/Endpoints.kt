@@ -398,6 +398,13 @@ public object Endpoints {
             override val errorFixture: String = "trakt/shows/favorite/error.json"
         }
 
+        public object ShowsWatchedWeekly : Endpoint.Exact {
+            override val host: String = HOST
+            override val path: String = "/shows/watched/weekly"
+            override val successFixture: String = "trakt/shows/watched/success.json"
+            override val errorFixture: String = "trakt/shows/watched/error.json"
+        }
+
         public object GenresShows : Endpoint.Exact {
             override val host: String = HOST
             override val path: String = "/genres/shows"
@@ -668,6 +675,7 @@ public object Endpoints {
         PublicCatalog.ShowsTrending,
         PublicCatalog.ShowsPopular,
         PublicCatalog.ShowsFavoritedWeekly,
+        PublicCatalog.ShowsWatchedWeekly,
         PublicCatalog.GenresShows,
         Trakt.UsersMe,
         Trakt.UsersMeWatchlistShows,

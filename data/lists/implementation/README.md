@@ -82,7 +82,6 @@ graph TB
   :core:paging -.-> :data:shows:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:lists:api --> :data:account-manager:api
   :data:lists:implementation --> :api:trakt:api

@@ -68,7 +68,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:recommendedshows:api --> :data:database:sqldelight
   :data:recommendedshows:implementation --> :api:tmdb:api
