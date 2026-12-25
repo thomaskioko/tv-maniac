@@ -42,6 +42,7 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
     func test_WatchDateSelectionContent_DatePicker() throws {
         let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2025, month: 8, day: 12, hour: 19, minute: 45)))
         let view = makeSheet(pickerDate: date)
+            .environment(\.locale, Locale(identifier: "en_GB"))
         view.assertSnapshot(layout: .defaultDevice, testName: "WatchDateSelectionContent_DatePicker")
     }
 
