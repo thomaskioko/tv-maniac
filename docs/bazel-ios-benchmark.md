@@ -124,3 +124,52 @@ The list shows the modules that can compile again. To see which ones do, measure
 - A new query or a new column in a result, which changes the generated API.
 
 To compare two module layouts, seed each layout on its own and make the same database change in both. A benchmark from the old layout to the new one measures the move of the modules.
+
+## Compare the build with and without native caches
+
+The normal build uses a Kotlin/Native static cache for each library, which `.bazelrc` turns on. Without the caches, Bazel runs fewer actions, but the link of the framework takes longer. This comparison shows which one costs more. Kotlin/Native compiles the code in both cases.
+
+On GitHub, select `both` for the native cache input. The workflow makes one saved cache for each setting, measures the candidate with both, and adds a table to the summary of the run.
+
+The comparison stops when a measurement is missing, or when the commits, the tool versions, or the framework headers differ. It shows a warning when the runners have different hardware.
+
+Keep the KSP classpath the same, and measure each case of [Choose the two commits](#choose-the-two-commits). Change the default only when the build time is better in all of these cases with three repetitions, and the iOS jobs pass.
+
+### Compare on a Mac
+
+First copy the benchmark scripts, as step 1 of [Run the benchmark on a Mac](#run-the-benchmark-on-a-mac) shows. Close other apps that use the CPU, then compare both settings:
+
+1. Check out the baseline, then build one cache for each setting:
+
+   ```bash
+   root="$(mktemp -d)"
+   export BAZEL_BENCHMARK_BASELINE="$(git rev-parse HEAD)"
+   export BAZEL_BENCHMARK_KSP_CLASSPATH=full
+   for mode in true false; do
+       BAZEL_BENCHMARK_ROOT="$root/seed-$mode" BENCHMARK_CACHE_KEY="local-$mode" \
+           "$tools/ci/bazel-ios-benchmark.sh" seed "$mode"
+   done
+   ```
+
+2. Check out the candidate.
+3. Measure each setting three times and print the table:
+
+   ```bash
+   candidate="$(git rev-parse HEAD)"
+   mkdir -p "$root/results"
+   for rep in 1 2 3; do
+       for mode in true false; do
+           run="$root/run-$mode-$rep"
+           mkdir -p "$run"
+           cp -R "$root/seed-$mode/bazel-benchmark-cache" "$run/bazel-benchmark-cache"
+           BAZEL_BENCHMARK_ROOT="$run" BENCHMARK_CACHE_KEY="local-$mode" \
+               "$tools/ci/bazel-ios-benchmark.sh" measure "$mode"
+           cp -R "$run/bazel-benchmark-events" "$root/results/bazel-benchmark-summary-native-$mode-$rep"
+       done
+   done
+   python3 "$tools/metrics/compare-bazel-native-caches.py" "$root/results" \
+       --baseline "$BAZEL_BENCHMARK_BASELINE" --candidate "$candidate" \
+       --ksp-classpath "$BAZEL_BENCHMARK_KSP_CLASSPATH" --repetitions 3
+   ```
+
+   The table has the median and the range of each metric for both settings.
