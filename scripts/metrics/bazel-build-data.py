@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import bisect
+import csv
 import gzip
 import hashlib
 import json
@@ -15,6 +16,10 @@ PROFILE_MNEMONICS = (
     "KotlinKsp",
     "KotlinNativeLink",
     "SwiftCompile",
+    "SwiftPrecompileCModule",
+    "ObjcLink",
+    "BundleApp",
+    "ProcessAndSign",
     "Genrule",
 )
 
@@ -51,7 +56,7 @@ def step_values(step, metrics):
     }
 
 
-def profile_values(step, path):
+def profile_actions(path):
     # Action processing also includes cache hits. A local/worker spawn acquires resources
     # within its action-processing span. Count the outer action once, not nested worker
     # spans, and sum its elapsed time (concurrent actions can overlap).
@@ -63,24 +68,55 @@ def profile_values(step, path):
             acquired.setdefault((event["pid"], event["tid"]), []).append(event["ts"])
     for times in acquired.values():
         times.sort()
-    counts = dict.fromkeys(PROFILE_MNEMONICS, 0)
-    elapsed = dict.fromkeys(PROFILE_MNEMONICS, 0)
+    critical = {}
+    for event in events:
+        if event.get("cat") == "critical path component" and event.get("ph") == "X":
+            critical.setdefault((event["pid"], event["name"]), []).append(event)
+    actions = []
     for event in events:
         mnemonic = event.get("args", {}).get("mnemonic")
-        if event.get("cat") != "action processing" or event.get("ph") != "X" or mnemonic not in counts:
+        if event.get("cat") != "action processing" or event.get("ph") != "X" or mnemonic not in PROFILE_MNEMONICS:
             continue
         times = acquired.get((event["pid"], event["tid"]), [])
         start = event["ts"]
         index = bisect.bisect_left(times, start)
         if index < len(times) and times[index] < start + event["dur"]:
-            counts[mnemonic] += 1
-            elapsed[mnemonic] += event["dur"]
+            # Bazel records the critical component inside the outer action
+            # processing span; timestamps/durations need not be identical.
+            components = critical.get((event["pid"], "action '" + event.get("name", "") + "'"), [])
+            critical_us = sum(max(0, min(start + event["dur"], c["ts"] + c["dur"]) - max(start, c["ts"]))
+                              for c in components)
+            actions.append({
+                "mnemonic": mnemonic, "target": event.get("args", {}).get("target", ""),
+                "name": event.get("name", ""), "output": event.get("out", ""),
+                "seconds": event["dur"] / 1_000_000,
+                "critical_path_seconds": critical_us / 1_000_000,
+            })
+    return actions
+
+
+def profile_values(step, path, actions_output=None):
+    actions = profile_actions(path)
+    if actions_output:
+        with actions_output.open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["mnemonic", "target", "name", "output", "seconds", "critical_path_seconds"])
+            writer.writeheader()
+            writer.writerows(sorted(actions, key=lambda action: -action["seconds"]))
+    counts = dict.fromkeys(PROFILE_MNEMONICS, 0)
+    elapsed = dict.fromkeys(PROFILE_MNEMONICS, 0.0)
+    critical = dict.fromkeys(PROFILE_MNEMONICS, 0.0)
+    for action in actions:
+        mnemonic = action["mnemonic"]
+        counts[mnemonic] += 1
+        elapsed[mnemonic] += action["seconds"]
+        critical[mnemonic] += action["critical_path_seconds"]
     return {
         key: value
         for mnemonic in PROFILE_MNEMONICS
         for key, value in (
             (f"{step}/{mnemonic}/executed-count", counts[mnemonic]),
-            (f"{step}/{mnemonic}/action-seconds", round(elapsed[mnemonic] / 1_000_000, 1)),
+            (f"{step}/{mnemonic}/action-seconds", round(elapsed[mnemonic], 1)),
+            (f"{step}/{mnemonic}/critical-path-action-seconds", round(critical[mnemonic], 1)),
         )
     }
 
@@ -100,9 +136,12 @@ def main():
     parser.add_argument("folder", help="folder of build event JSON files, one for each build step, named after the step")
     parser.add_argument("--restored-key", default="", help="the key that the disk cache restore matched, empty when it found none")
     parser.add_argument("--profile", type=Path, help="trace profile for build.json (omit for older build events)")
+    parser.add_argument("--actions-output", type=Path, help="write individual executed actions as CSV")
     parser.add_argument("--headers-dir", type=Path, help="copied frameworks, for header SHA-256 metadata")
     parser.add_argument("--metadata-output", type=Path, help="write non-numeric build metadata outside the event JSON folder")
     args = parser.parse_args()
+    if args.actions_output and not args.profile:
+        parser.error("--actions-output requires --profile")
     if args.headers_dir and not args.metadata_output:
         parser.error("--headers-dir requires --metadata-output")
 
@@ -115,7 +154,7 @@ def main():
     if args.profile:
         if not (Path(args.folder) / "build.json").is_file():
             parser.error("--profile requires build.json")
-        values.update(profile_values("build", args.profile))
+        values.update(profile_values("build", args.profile, args.actions_output))
     if args.metadata_output:
         metadata = {"restoredCacheKey": args.restored_key}
         if args.headers_dir:
@@ -123,6 +162,7 @@ def main():
             if not headers:
                 sys.exit(f"No framework headers in {args.headers_dir}")
             metadata["frameworkHeaderSha256"] = headers
+            values["build/framework-header-bytes"] = sum((args.headers_dir / path).stat().st_size for path in headers)
         args.metadata_output.write_text(json.dumps(metadata, indent=2) + "\n")
     values["disk-cache/restored"] = 1 if args.restored_key else 0
     for metric, value in values.items():

@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import ProfileUI
 import SwiftUI
 import TvManiacKit
 
@@ -18,6 +19,8 @@ public struct ProfileTab: View {
     public var body: some View {
         ProfileScreen(
             state: uiState.toState(),
+            settingsButtonTag: ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG,
+            statisticsRowTag: ProfileTestTags.shared.STATISTICS_ROW_TEST_TAG,
             onSettingsClicked: { presenter.dispatch(action: ProfileActionSettingsClicked()) },
             onProviderSelected: { id in
                 presenter.dispatch(action: ProfileActionLoginClicked(provider: id == ProfileSyncProvider.simkl.name ? .simkl : .trakt))

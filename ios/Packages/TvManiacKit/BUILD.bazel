@@ -11,6 +11,8 @@ swift_package_library(
         "//ios/Packages/Models",
         "//ios/Packages/Components",
         "//ios/Packages/TraktAuthKit",
+        "@swiftpkg_firebase_ios_sdk//:FirebaseCrashlytics",
+        "@swiftpkg_firebase_ios_sdk//:FirebaseRemoteConfig",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],

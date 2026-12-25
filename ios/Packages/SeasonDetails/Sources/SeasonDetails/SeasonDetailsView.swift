@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import SeasonDetailsUI
 import SwiftUI
 import TvManiacKit
 

@@ -1,0 +1,169 @@
+import Components
+import DesignSystem
+import Models
+import SwiftUI
+
+public struct DiscoverCatalogContent: View {
+    private let trendingTitle: String
+    private let upcomingTitle: String
+    private let popularTitle: String
+    private let topRatedTitle: String
+    private let trendingShows: [SwiftShow]
+    private let upcomingShows: [SwiftShow]
+    private let popularShows: [SwiftShow]
+    private let topRatedShows: [SwiftShow]
+    private let trendingVisible: Bool
+    private let upcomingVisible: Bool
+    private let popularVisible: Bool
+    private let topRatedVisible: Bool
+    private let trendingCardTag: ((Int64) -> String)?
+    private let upcomingCardTag: ((Int64) -> String)?
+    private let popularCardTag: ((Int64) -> String)?
+    private let topRatedCardTag: ((Int64) -> String)?
+    private let onShowClicked: (Int64) -> Void
+    private let onTrendingMoreClicked: () -> Void
+    private let onUpcomingMoreClicked: () -> Void
+    private let onPopularMoreClicked: () -> Void
+    private let onTopRatedMoreClicked: () -> Void
+
+    public init(
+        trendingTitle: String,
+        upcomingTitle: String,
+        popularTitle: String,
+        topRatedTitle: String,
+        trendingShows: [SwiftShow],
+        upcomingShows: [SwiftShow],
+        popularShows: [SwiftShow],
+        topRatedShows: [SwiftShow],
+        trendingVisible: Bool = true,
+        upcomingVisible: Bool = true,
+        popularVisible: Bool = true,
+        topRatedVisible: Bool = true,
+        trendingCardTag: ((Int64) -> String)? = nil,
+        upcomingCardTag: ((Int64) -> String)? = nil,
+        popularCardTag: ((Int64) -> String)? = nil,
+        topRatedCardTag: ((Int64) -> String)? = nil,
+        onShowClicked: @escaping (Int64) -> Void,
+        onTrendingMoreClicked: @escaping () -> Void,
+        onUpcomingMoreClicked: @escaping () -> Void,
+        onPopularMoreClicked: @escaping () -> Void,
+        onTopRatedMoreClicked: @escaping () -> Void
+    ) {
+        self.trendingTitle = trendingTitle
+        self.upcomingTitle = upcomingTitle
+        self.popularTitle = popularTitle
+        self.topRatedTitle = topRatedTitle
+        self.trendingShows = trendingShows
+        self.upcomingShows = upcomingShows
+        self.popularShows = popularShows
+        self.topRatedShows = topRatedShows
+        self.trendingVisible = trendingVisible
+        self.upcomingVisible = upcomingVisible
+        self.popularVisible = popularVisible
+        self.topRatedVisible = topRatedVisible
+        self.trendingCardTag = trendingCardTag
+        self.upcomingCardTag = upcomingCardTag
+        self.popularCardTag = popularCardTag
+        self.topRatedCardTag = topRatedCardTag
+        self.onShowClicked = onShowClicked
+        self.onTrendingMoreClicked = onTrendingMoreClicked
+        self.onUpcomingMoreClicked = onUpcomingMoreClicked
+        self.onPopularMoreClicked = onPopularMoreClicked
+        self.onTopRatedMoreClicked = onTopRatedMoreClicked
+    }
+
+    public var body: some View {
+        VStack {
+            if trendingVisible {
+                HorizontalShowContentView(
+                    title: trendingTitle,
+                    chevronStyle: .chevronOnly,
+                    cardStyle: .poster,
+                    items: trendingShows,
+                    onClick: onShowClicked,
+                    onMoreClicked: onTrendingMoreClicked,
+                    cardTag: trendingCardTag
+                )
+            }
+
+            if upcomingVisible {
+                HorizontalShowContentView(
+                    title: upcomingTitle,
+                    chevronStyle: .chevronOnly,
+                    cardStyle: .poster,
+                    items: upcomingShows,
+                    onClick: onShowClicked,
+                    onMoreClicked: onUpcomingMoreClicked,
+                    cardTag: upcomingCardTag
+                )
+            }
+
+            if popularVisible {
+                HorizontalShowContentView(
+                    title: popularTitle,
+                    chevronStyle: .chevronOnly,
+                    cardStyle: .poster,
+                    items: popularShows,
+                    onClick: onShowClicked,
+                    onMoreClicked: onPopularMoreClicked,
+                    cardTag: popularCardTag
+                )
+            }
+
+            if topRatedVisible {
+                HorizontalShowContentView(
+                    title: topRatedTitle,
+                    chevronStyle: .chevronOnly,
+                    cardStyle: .poster,
+                    items: topRatedShows,
+                    onClick: onShowClicked,
+                    onMoreClicked: onTopRatedMoreClicked,
+                    cardTag: topRatedCardTag
+                )
+            }
+        }
+    }
+}
+
+#Preview("Catalog - Empty") {
+    DiscoverCatalogContent(
+        trendingTitle: "Trending Today",
+        upcomingTitle: "Upcoming",
+        popularTitle: "Popular",
+        topRatedTitle: "Top Rated",
+        trendingShows: [],
+        upcomingShows: [],
+        popularShows: [],
+        topRatedShows: [],
+        onShowClicked: { _ in },
+        onTrendingMoreClicked: {},
+        onUpcomingMoreClicked: {},
+        onPopularMoreClicked: {},
+        onTopRatedMoreClicked: {}
+    )
+    .appPreview()
+}
+
+#Preview("Catalog - Content") {
+    let samplePosters: [SwiftShow] = [
+        SwiftShow(showId: 1, title: "Breaking Bad", posterUrl: nil, inLibrary: false),
+        SwiftShow(showId: 2, title: "Game of Thrones", posterUrl: nil, inLibrary: false),
+        SwiftShow(showId: 3, title: "The Wire", posterUrl: nil, inLibrary: false),
+    ]
+    DiscoverCatalogContent(
+        trendingTitle: "Trending Today",
+        upcomingTitle: "Upcoming",
+        popularTitle: "Popular",
+        topRatedTitle: "Top Rated",
+        trendingShows: samplePosters,
+        upcomingShows: samplePosters,
+        popularShows: samplePosters,
+        topRatedShows: samplePosters,
+        onShowClicked: { _ in },
+        onTrendingMoreClicked: {},
+        onUpcomingMoreClicked: {},
+        onPopularMoreClicked: {},
+        onTopRatedMoreClicked: {}
+    )
+    .appPreview()
+}

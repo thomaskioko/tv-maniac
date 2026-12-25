@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import MoreShows
+import MoreShowsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
