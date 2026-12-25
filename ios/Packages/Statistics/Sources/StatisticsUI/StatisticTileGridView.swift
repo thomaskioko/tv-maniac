@@ -1,11 +1,11 @@
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 private let tileGridColumns = 2
 
 struct StatisticTileGridView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let tiles: [SwiftStatisticTile]
 
@@ -21,7 +21,7 @@ struct StatisticTileGridView: View {
                 HStack(spacing: theme.spacing.small) {
                     ForEach(row) { tile in
                         StatisticTileCardView(tile: tile)
-                            .testTag(StatisticsTestTags.shared.tile(id: tile.id))
+                            .testTag(tags.tile(tile.id))
                     }
 
                     if row.count < tileGridColumns {
@@ -33,7 +33,7 @@ struct StatisticTileGridView: View {
             }
         }
         .padding(.horizontal, theme.spacing.medium)
-        .screenTag(StatisticsTestTags.shared.TILE_GRID_TEST_TAG)
+        .screenTag(tags.tileGrid)
     }
 }
 

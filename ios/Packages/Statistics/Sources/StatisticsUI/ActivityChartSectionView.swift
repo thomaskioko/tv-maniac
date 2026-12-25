@@ -1,15 +1,15 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct ActivityChartSectionView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
     @SwiftUI.State private var selectedLabel: String?
 
     let bars: [SwiftActivityBar]
     let title: String
-    let sectionTestTag: String
+    let sectionTestTag: String?
     let sectionName: String
     var showAxisLabels: Bool = false
 
@@ -73,7 +73,7 @@ struct ActivityChartSectionView: View {
         .accessibilityLabel("\(bar.label), \(bar.caption)")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { selectedLabel = isSelected ? nil : bar.label }
-        .testTag(StatisticsTestTags.shared.activityBar(section: sectionName, label: bar.label))
+        .testTag(tags.activityBar(sectionName, bar.label))
     }
 
     private func tooltip(_ bar: SwiftActivityBar) -> some View {
@@ -99,7 +99,7 @@ struct ActivityChartSectionView: View {
                     lineWidth: 1
                 )
         )
-        .testTag(StatisticsTestTags.shared.ACTIVITY_TOOLTIP_TEST_TAG)
+        .testTag(tags.activityTooltip)
     }
 
     private var axisLabels: some View {
@@ -140,7 +140,7 @@ struct ActivityChartSectionView: View {
             .init(label: "Sun", caption: "0 episodes", fraction: 0),
         ],
         title: "Episodes by day of the week",
-        sectionTestTag: StatisticsTestTags.shared.WEEKDAY_ACTIVITY_TEST_TAG,
+        sectionTestTag: nil,
         sectionName: "weekday"
     )
 }

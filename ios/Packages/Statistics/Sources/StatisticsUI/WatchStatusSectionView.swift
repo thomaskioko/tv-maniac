@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct WatchStatusSectionView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let items: [SwiftWatchStatusItem]
     let title: String
@@ -14,12 +14,12 @@ struct WatchStatusSectionView: View {
             VStack(spacing: theme.spacing.small) {
                 ForEach(items) { item in
                     row(item)
-                        .testTag(StatisticsTestTags.shared.watchStatusRow(id: item.id))
+                        .testTag(tags.watchStatusRow(item.id))
                 }
             }
             .padding(.horizontal, theme.spacing.medium)
         }
-        .screenTag(StatisticsTestTags.shared.WATCH_STATUS_SECTION_TEST_TAG)
+        .screenTag(tags.watchStatusSection)
     }
 
     private func row(_ item: SwiftWatchStatusItem) -> some View {

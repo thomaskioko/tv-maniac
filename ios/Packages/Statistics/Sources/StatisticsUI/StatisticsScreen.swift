@@ -1,11 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
-import TvManiacKit
 
 public struct StatisticsScreen: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     private let state: State
     private let backButtonAccessibilityLabel: String
@@ -41,7 +40,7 @@ public struct StatisticsScreen: View {
                 onActionClick: onUpgradeClicked,
                 accessibilityLabel: state.labels.lockedContentDescription
             )
-            .testTag(state.isLocked ? StatisticsTestTags.shared.LOCKED_STATE_TEST_TAG : nil)
+            .testTag(state.isLocked ? tags.lockedState : nil)
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .swipeBackGesture(onSwipe: onBack)
@@ -54,7 +53,7 @@ public struct StatisticsScreen: View {
                     }
                     .tint(theme.colors.onSurface)
                     .accessibilityLabel(backButtonAccessibilityLabel)
-                    .testTag(StatisticsTestTags.shared.BACK_BUTTON_TEST_TAG)
+                    .testTag(tags.backButton)
                 }
             }
     }
@@ -63,10 +62,10 @@ public struct StatisticsScreen: View {
     private var stateBody: some View {
         if state.isLoading {
             LoadingIndicatorView()
-                .testTag(StatisticsTestTags.shared.LOADING_INDICATOR_TEST_TAG)
+                .testTag(tags.loadingIndicator)
         } else if state.showEmptyState {
             EmptyStateView(title: state.labels.emptyMessage)
-                .testTag(StatisticsTestTags.shared.EMPTY_STATE_TEST_TAG)
+                .testTag(tags.emptyState)
         } else if state.showContent {
             contentScrollView
         }
@@ -102,14 +101,14 @@ public struct StatisticsScreen: View {
                         .foregroundStyle(theme.colors.onSurfaceVariant)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, theme.spacing.medium)
-                        .testTag(StatisticsTestTags.shared.MARKED_WATCHED_NOTE_TEST_TAG)
+                        .testTag(tags.markedWatchedNote)
                 }
 
                 if !state.yearlyActivity.isEmpty {
                     ActivityChartSectionView(
                         bars: state.yearlyActivity,
                         title: state.labels.yearlyActivityTitle,
-                        sectionTestTag: StatisticsTestTags.shared.YEARLY_ACTIVITY_TEST_TAG,
+                        sectionTestTag: tags.yearlyActivity,
                         sectionName: "yearly",
                         showAxisLabels: true
                     )
@@ -119,7 +118,7 @@ public struct StatisticsScreen: View {
                     ActivityChartSectionView(
                         bars: state.monthlyActivity,
                         title: state.labels.monthlyActivityTitle,
-                        sectionTestTag: StatisticsTestTags.shared.MONTHLY_ACTIVITY_TEST_TAG,
+                        sectionTestTag: tags.monthlyActivity,
                         sectionName: "monthly"
                     )
                 }
@@ -128,7 +127,7 @@ public struct StatisticsScreen: View {
                     ActivityChartSectionView(
                         bars: state.weekdayActivity,
                         title: state.labels.weekdayActivityTitle,
-                        sectionTestTag: StatisticsTestTags.shared.WEEKDAY_ACTIVITY_TEST_TAG,
+                        sectionTestTag: tags.weekdayActivity,
                         sectionName: "weekday"
                     )
                 }
@@ -137,7 +136,7 @@ public struct StatisticsScreen: View {
                     ActivityChartSectionView(
                         bars: state.releaseYears,
                         title: state.labels.releaseYearsTitle,
-                        sectionTestTag: StatisticsTestTags.shared.RELEASE_YEARS_TEST_TAG,
+                        sectionTestTag: tags.releaseYears,
                         sectionName: "release_years",
                         showAxisLabels: true
                     )
@@ -163,8 +162,8 @@ public struct StatisticsScreen: View {
                     ShowRowSectionView(
                         shows: state.highestRatedShows,
                         title: state.labels.highestRatedTitle,
-                        rowTestTag: StatisticsTestTags.shared.HIGHEST_RATED_ROW_TEST_TAG,
-                        cardTestTag: { StatisticsTestTags.shared.highestRatedShowCard(showId: $0) },
+                        rowTestTag: tags.highestRatedRow,
+                        cardTestTag: tags.highestRatedShowCard,
                         onShowClick: onShowClicked
                     )
                 }
@@ -173,8 +172,8 @@ public struct StatisticsScreen: View {
                     ShowRowSectionView(
                         shows: state.mostWatchedShows,
                         title: state.labels.mostWatchedTitle,
-                        rowTestTag: StatisticsTestTags.shared.MOST_WATCHED_ROW_TEST_TAG,
-                        cardTestTag: { StatisticsTestTags.shared.mostWatchedShowCard(showId: $0) },
+                        rowTestTag: tags.mostWatchedRow,
+                        cardTestTag: tags.mostWatchedShowCard,
                         onShowClick: onShowClicked
                     )
                 }
@@ -183,6 +182,6 @@ public struct StatisticsScreen: View {
         }
         .contentMargins(.top, theme.spacing.small)
         .refreshable { await onRefresh() }
-        .testTag(StatisticsTestTags.shared.CONTENT_TEST_TAG)
+        .testTag(tags.content)
     }
 }
