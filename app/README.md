@@ -336,6 +336,7 @@ graph TB
     direction TB
     :features:cast-list:nav[nav]:::multiplatform
     :features:cast-list:presenter[presenter]:::multiplatform
+    :features:cast-list:ui[ui]:::android-library
   end
   subgraph :features:continue-watching
     direction TB
@@ -669,6 +670,7 @@ graph TB
   :app -.-> :features:calendar:ui
   :app -.-> :features:cast-list:nav
   :app -.-> :features:cast-list:presenter
+  :app -.-> :features:cast-list:ui
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
@@ -1369,6 +1371,12 @@ graph TB
   :features:cast-list:presenter --> :i18n:api
   :features:cast-list:presenter -.-> :i18n:generator
   :features:cast-list:presenter --> :navigation:api
+  :features:cast-list:ui -.-> :android-designsystem
+  :features:cast-list:ui --> :core:base
+  :features:cast-list:ui -.-> :core:test-tags
+  :features:cast-list:ui --> :features:cast-list:presenter
+  :features:cast-list:ui --> :navigation:api
+  :features:cast-list:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api

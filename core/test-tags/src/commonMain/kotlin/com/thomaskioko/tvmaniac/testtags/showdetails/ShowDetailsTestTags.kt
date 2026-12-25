@@ -14,6 +14,7 @@ public object ShowDetailsTestTags {
     public const val CAST_TAB_CHIP_TEST_TAG: String = "show_details_cast_tab_chip"
     public const val CREW_TAB_CHIP_TEST_TAG: String = "show_details_crew_tab_chip"
     public const val CAST_LIST_STYLE_BUTTON_TEST_TAG: String = "show_details_cast_list_style_button"
+    public const val CAST_SEE_ALL_BUTTON_TEST_TAG: String = "show_details_cast_see_all_button"
     public const val TRAILERS_LIST_TEST_TAG: String = "show_details_trailers_list"
     public const val SIMILAR_SHOWS_LIST_TEST_TAG: String = "show_details_similar_shows_list"
     public const val CONTINUE_TRACKING_SECTION_TEST_TAG: String = "show_details_continue_tracking_section"

@@ -4,9 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,9 +17,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastListStyleToggled
+import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastSeeAllClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastState
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastTabSelected
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
@@ -63,6 +68,7 @@ class ShowDetailsCastSectionTest {
         castLabel = "Cast",
         crewLabel = "Crew",
         listStyleLabel = "Toggle list style",
+        seeAllLabel = "See all",
     )
 
     @Test
@@ -93,6 +99,28 @@ class ShowDetailsCastSectionTest {
             .performClick()
 
         actions shouldBe listOf(ShowDetailsCastListStyleToggled)
+    }
+
+    @Test
+    fun `should ask for the full list given see all is tapped on the cast`() {
+        show(state)
+
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG)
+            .assertTextEquals("See all")
+            .assertHasClickAction()
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+
+        actions shouldBe listOf(ShowDetailsCastSeeAllClicked)
+    }
+
+    @Test
+    fun `should ask for the full list given see all is tapped on the crew`() {
+        show(state.copy(selectedTab = CastTab.CREW))
+
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG).performClick()
+
+        actions shouldBe listOf(ShowDetailsCastSeeAllClicked)
     }
 
     @Test

@@ -18,6 +18,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
     private val animeListId = 2L
     private val favoritesListTraktId = 34223248L
     private val animeListTraktId = 34223402L
+    private val leadActorName = "Bryan Cranston"
 
     @Test
     fun givenAuthenticatedUser_whenSignsIn_thenExploresSyncedSurfacesAndSignsOut() = runAppFlowTest {
@@ -129,6 +130,15 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
 
         showDetailsRobot
             .assertCrewChipDisplayed()
+            .clickCastSeeAllButton()
+
+        castListRobot
+            .assertSheetDisplayed()
+            .assertRowDisplayed(leadActorName)
+            .clickCloseButton()
+            .assertSheetDoesNotExist()
+
+        showDetailsRobot
             .pressBack()
 
         watchlistRobot

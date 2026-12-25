@@ -11,7 +11,7 @@ Use the [feature map](feature-map.md) to look up user flows. This companion list
 | Browse Up Next or Start Watching | None | [DiscoverMoreNavigationTests](../ios/tvmaniacUITests/DiscoverMoreNavigationTests.swift) (both lists and an Up Next refresh error) |
 | Search by title | [SearchFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/search/SearchFlowTest.kt) (submit, recent searches and a search error)<br>[SimklSearchJourneyTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/journey/SimklSearchJourneyTest.kt) (through Simkl) | [SearchTests](../ios/tvmaniacUITests/SearchTests.swift) (a query shows its saved result) |
 | Browse a genre | [SearchFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/search/SearchFlowTest.kt) | None |
-| Find cast, streaming providers and similar shows | [ShowDetailsFeaturesFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/showdetails/ShowDetailsFeaturesFlowTest.kt) (crew tab) | [ShowDetailsTests](../ios/tvmaniacUITests/ShowDetailsTests.swift) (crew tab) |
+| Find cast, streaming providers and similar shows | [ShowDetailsFeaturesFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/showdetails/ShowDetailsFeaturesFlowTest.kt) (crew tab, See all and its search) | [ShowDetailsTests](../ios/tvmaniacUITests/ShowDetailsTests.swift) (crew tab) |
 | Watch trailers | None | None |
 | Explore a season | [DiscoverToSeasonDetailsFlowTest](../app/src/sharedTest/kotlin/com/thomaskioko/tvmaniac/app/test/compose/flows/discover/DiscoverToSeasonDetailsFlowTest.kt) | [ShowDetailsTests](../ios/tvmaniacUITests/ShowDetailsTests.swift) (seasons are listed) |
 

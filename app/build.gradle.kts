@@ -88,6 +88,7 @@ dependencies {
     implementation(projects.features.statistics.ui)
     implementation(projects.features.showDetails.ui)
     implementation(projects.features.showList.ui)
+    implementation(projects.features.castList.ui)
     implementation(projects.features.trailers.ui)
     implementation(projects.features.upnext.ui)
     implementation(projects.features.widget.implementation)

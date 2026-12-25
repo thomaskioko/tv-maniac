@@ -4,9 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
@@ -127,6 +132,27 @@ class ShowDetailsScreenScreenshotTest {
             TvManiacBackground {
                 Column {
                     ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionGermanLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionGermanLargeText") {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = 2f)) {
+                TvManiacBackground {
+                    Column(modifier = Modifier.width(360.dp)) {
+                        ShowDetailsCastSection(
+                            state = previewCastState.copy(
+                                title = "Besetzung & Crew",
+                                castLabel = "Besetzung",
+                                seeAllLabel = "Alle anzeigen",
+                            ),
+                            onAction = {},
+                        )
+                    }
                 }
             }
         }

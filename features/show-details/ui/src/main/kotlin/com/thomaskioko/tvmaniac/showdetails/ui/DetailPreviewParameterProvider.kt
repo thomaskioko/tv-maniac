@@ -113,6 +113,7 @@ internal val previewCastState = ShowDetailsCastState(
     castLabel = "Cast",
     crewLabel = "Crew",
     listStyleLabel = "Toggle list style",
+    seeAllLabel = "See all",
     castsList = persistentListOf(
         CastModel(
             id = 1L,

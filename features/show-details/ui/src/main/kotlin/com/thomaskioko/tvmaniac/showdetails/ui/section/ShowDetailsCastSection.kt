@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.CastCard
 import com.thomaskioko.tvmaniac.compose.components.CastRow
+import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacChip
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -39,6 +42,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastListStyleToggled
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastPresenter
+import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastSeeAllClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastState
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastTabSelected
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
@@ -79,6 +83,8 @@ internal fun ShowDetailsCastSection(
             isListStyle = state.isListStyle,
             listStyleLabel = state.listStyleLabel,
             onListStyleClicked = { onAction(ShowDetailsCastListStyleToggled) },
+            seeAllLabel = state.seeAllLabel,
+            onSeeAllClicked = { onAction(ShowDetailsCastSeeAllClicked) },
         )
 
         if (hasCast && hasCrew) {
@@ -105,13 +111,17 @@ private fun CastHeader(
     isListStyle: Boolean,
     listStyleLabel: String,
     onListStyleClicked: () -> Unit,
+    seeAllLabel: String,
+    onSeeAllClicked: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = TvManiacSpacing.xxLarge)
             .padding(start = TvManiacSpacing.medium, end = TvManiacSpacing.xxSmall),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End,
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
@@ -124,16 +134,27 @@ private fun CastHeader(
                 .semantics { heading() },
         )
 
-        if (showListStyleButton) {
-            IconButton(
-                onClick = onListStyleClicked,
-                modifier = Modifier.testTag(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTextButton(
+                onClick = onSeeAllClicked,
+                shape = MaterialTheme.shapes.small,
+                buttonColors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+                modifier = Modifier.testTag(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG),
             ) {
-                Icon(
-                    imageVector = if (isListStyle) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.List,
-                    contentDescription = listStyleLabel,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+                Text(text = seeAllLabel)
+            }
+
+            if (showListStyleButton) {
+                IconButton(
+                    onClick = onListStyleClicked,
+                    modifier = Modifier.testTag(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG),
+                ) {
+                    Icon(
+                        imageVector = if (isListStyle) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.List,
+                        contentDescription = listStyleLabel,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }
