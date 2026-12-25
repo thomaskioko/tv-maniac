@@ -123,7 +123,8 @@ The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job 
 `CoreKit` contains Swift-native infrastructure (including Sentry event handling).
 Kotlin protocol adapters live in `TvManiacKit/Interop`; only those adapters convert
 Kotlin values or implement Kotlin protocols. The Sentry tests remain in CoreKit.
-The WatchDateSelection, RatingSheet and EpisodeDetail packages also expose
+The WatchDateSelection, RatingSheet, EpisodeDetail and Settings packages also expose
 Swift-only UI targets; their snapshot test libraries depend on those targets
 instead of Kotlin-facing presenter views. Test bundle names and snapshot folders
-are unchanged. CI checks that these targets and CoreKit have no transitive Bazel dependency on `//ios:TvManiac`.
+are unchanged. The Settings UI target gets its test tags from Kotlin through the
+`settingsTags` environment value, which `SettingsView` sets. CI checks that these targets and CoreKit have no transitive Bazel dependency on `//ios:TvManiac`.

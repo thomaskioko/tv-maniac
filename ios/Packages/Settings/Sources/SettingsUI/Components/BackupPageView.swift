@@ -1,12 +1,12 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 private let disabledOpacity: Double = 0.38
 
 struct BackupPageView: View {
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.settingsTags) private var tags
     @State private var editingFileName = false
     @State private var fileNameDraft = ""
     private let content: SettingsBackupContent
@@ -154,7 +154,7 @@ struct BackupPageView: View {
         }
         .buttonStyle(.plain)
         .disabled(content.isLocked)
-        .testTag(SettingsTestTags.shared.AUTO_BACKUP_LOCATION_ROW_TEST_TAG)
+        .testTag(tags.backupLocationRow)
         .accessibilityLabel(content.autoBackup.locationTitle)
         .accessibilityHint(content.autoBackup.locationLabel)
     }
@@ -187,7 +187,7 @@ struct BackupPageView: View {
         }
         .buttonStyle(.plain)
         .disabled(content.isLocked)
-        .testTag(SettingsTestTags.shared.BACKUP_FILE_NAME_ROW_TEST_TAG)
+        .testTag(tags.backupFileNameRow)
         .accessibilityLabel(content.autoBackup.fileNameTitle)
         .accessibilityHint(content.autoBackup.fileName)
     }
@@ -219,7 +219,7 @@ struct BackupPageView: View {
                                 isSelected: option.isSelected,
                                 action: option.onSelect
                             )
-                            .testTag(SettingsTestTags.shared.autoBackupScheduleChip(name: option.id))
+                            .testTag(tags.autoBackupScheduleChip(option.id))
                         }
                     }
                     .padding(appTheme.spacing.medium)
@@ -252,7 +252,7 @@ struct BackupPageView: View {
                 onToggle: content.autoBackup.onToggle
             )
         )
-        .testTag(SettingsTestTags.shared.AUTO_BACKUP_TOGGLE_TEST_TAG)
+        .testTag(tags.autoBackupToggle)
     }
 
     private var backupNowRow: some View {
@@ -287,7 +287,7 @@ struct BackupPageView: View {
         .buttonStyle(.plain)
         .disabled(content.autoBackup.isBackingUp || !content.autoBackup.hasLocation || content.isLocked)
         .opacity(content.autoBackup.hasLocation ? 1 : disabledOpacity)
-        .testTag(SettingsTestTags.shared.AUTO_BACKUP_NOW_ROW_TEST_TAG)
+        .testTag(tags.autoBackupNowRow)
         .accessibilityLabel(content.autoBackup.backupNowTitle)
         .accessibilityHint(content.autoBackup.backupNowDescription)
     }

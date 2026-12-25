@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import SettingsUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -55,13 +56,14 @@ public struct SettingsView: View {
         )
     }
 
-    // Separate opaque result types give the Swift type checker smaller
-    // expressions without introducing AnyView or changing modifier order.
+    /// Separate opaque result types give the Swift type checker smaller
+    /// expressions without introducing AnyView or changing modifier order.
     private var observedScreen: some View {
         SettingsScreen(
             state: screenState,
             onBack: { presenter.dispatch(action: BackClicked___()) }
         )
+        .environment(\.settingsTags, .kotlin)
         .id(store.fontSizePercent)
         .settingsObservers(
             uiState: uiState,
@@ -73,75 +75,75 @@ public struct SettingsView: View {
 
     private var screenWithAlerts: some View {
         observedScreen
-        .settingsAlerts(
-            uiState: uiState,
-            alerts: SettingsAlertBindings(
-                showingError: $showingErrorAlert,
-                showingLogout: $showingLogoutAlert,
-                showingSwitch: $showingSwitchAlert
-            ),
-            actions: SettingsAlertActions(
-                onLogout: { presenter.dispatch(action: AccountLogoutClicked()) },
-                onConfirmSwitch: { presenter.dispatch(action: ConfirmSwitchDiscard()) },
-                onDismissSwitchDialog: { presenter.dispatch(action: DismissSwitchDialog()) },
-                onDismissError: { id in presenter.dispatch(action: SettingsMessageShown(id: id)) }
+            .settingsAlerts(
+                uiState: uiState,
+                alerts: SettingsAlertBindings(
+                    showingError: $showingErrorAlert,
+                    showingLogout: $showingLogoutAlert,
+                    showingSwitch: $showingSwitchAlert
+                ),
+                actions: SettingsAlertActions(
+                    onLogout: { presenter.dispatch(action: AccountLogoutClicked()) },
+                    onConfirmSwitch: { presenter.dispatch(action: ConfirmSwitchDiscard()) },
+                    onDismissSwitchDialog: { presenter.dispatch(action: DismissSwitchDialog()) },
+                    onDismissError: { id in presenter.dispatch(action: SettingsMessageShown(id: id)) }
+                )
             )
-        )
     }
 
     private var screenWithPresentation: some View {
         screenWithAlerts
-        .alert(
-            String(.notification_permission_denied_title),
-            isPresented: $showNotificationPermissionDeniedAlert
-        ) {
-            Button(String(.notification_permission_denied_cancel), role: .cancel) {}
-            Button(String(.notification_permission_denied_settings)) {
-                if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(settingsUrl)
+            .alert(
+                String(.notification_permission_denied_title),
+                isPresented: $showNotificationPermissionDeniedAlert
+            ) {
+                Button(String(.notification_permission_denied_cancel), role: .cancel) {}
+                Button(String(.notification_permission_denied_settings)) {
+                    if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(settingsUrl)
+                    }
+                }
+            } message: {
+                Text(String(.notification_permission_denied_message))
+            }
+            .sheet(isPresented: $showPolicy) {
+                if let url = URL(string: uiState.privacyPolicyUrl) {
+                    SFSafariViewWrapper(url: url)
+                        .appTint()
+                        .appTheme()
                 }
             }
-        } message: {
-            Text(String(.notification_permission_denied_message))
-        }
-        .sheet(isPresented: $showPolicy) {
-            if let url = URL(string: uiState.privacyPolicyUrl) {
-                SFSafariViewWrapper(url: url)
-                    .appTint()
-                    .appTheme()
-            }
-        }
     }
 
     private var screenWithPreferenceObservers: some View {
         screenWithPresentation
-        .onAppear {
-            syncPreferencesFromPresenter()
-        }
-        .onChange(of: uiState.hapticFeedbackEnabled) { _, newValue in
-            store.hapticFeedbackEnabled = newValue
-        }
-        .onChange(of: uiState.fontSizePercent) { _, newValue in
-            store.fontSizePercent = Int(newValue)
-        }
-        .settingsPosterStyleObservers(uiState: uiState, store: store)
+            .onAppear {
+                syncPreferencesFromPresenter()
+            }
+            .onChange(of: uiState.hapticFeedbackEnabled) { _, newValue in
+                store.hapticFeedbackEnabled = newValue
+            }
+            .onChange(of: uiState.fontSizePercent) { _, newValue in
+                store.fontSizePercent = Int(newValue)
+            }
+            .settingsPosterStyleObservers(uiState: uiState, store: store)
     }
 
     public var body: some View {
         TvManiacTypographyScheme.updateFontScale(percent: store.fontSizePercent)
         return screenWithPreferenceObservers
-        .settingsBackupFolderPicker(
-            uiState: uiState,
-            presenter: presenter,
-            isPresented: $showingBackupFolderPicker
-        )
-        .settingsBackupImporter(
-            uiState: uiState,
-            presenter: presenter,
-            showingConfirm: $showingImportConfirm,
-            showingSource: $showingImportSource
-        )
-        .screenTag(SettingsTestTags.shared.SCREEN_TEST_TAG)
+            .settingsBackupFolderPicker(
+                uiState: uiState,
+                presenter: presenter,
+                isPresented: $showingBackupFolderPicker
+            )
+            .settingsBackupImporter(
+                uiState: uiState,
+                presenter: presenter,
+                showingConfirm: $showingImportConfirm,
+                showingSource: $showingImportSource
+            )
+            .screenTag(SettingsTestTags.shared.SCREEN_TEST_TAG)
     }
 
     private func syncPreferencesFromPresenter() {

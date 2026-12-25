@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiac
 
 public struct SettingsScreen<Theme: ThemeItem>: View {
     public struct State {
@@ -76,6 +75,7 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
     }
 
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.settingsTags) private var tags
 
     private let state: State
     private let onBack: () -> Void
@@ -112,7 +112,7 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
                     Image(systemName: "chevron.left")
                 }
                 .tint(appTheme.colors.onSurface)
-                .testTag(SettingsTestTags.shared.BACK_BUTTON_TEST_TAG)
+                .testTag(tags.backButton)
             }
         }
     }

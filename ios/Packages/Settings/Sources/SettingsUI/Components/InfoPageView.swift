@@ -1,9 +1,9 @@
 import DesignSystem
 import SwiftUI
-import TvManiacKit
 
 struct InfoPageView: View {
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.settingsTags) private var tags
     private let content: SettingsInfoContent
 
     init(content: SettingsInfoContent) {
@@ -27,7 +27,7 @@ struct InfoPageView: View {
                     .textStyle(appTheme.typography.bodyLarge)
                     .foregroundColor(appTheme.colors.secondary)
                     .onTapGesture(perform: content.onVersionTap)
-                    .testTag(SettingsTestTags.shared.INFO_VERSION_TEXT_TEST_TAG)
+                    .testTag(tags.infoVersion)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, appTheme.spacing.large)
