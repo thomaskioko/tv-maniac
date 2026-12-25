@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.data.backup.api.model.RestoreResult
 import com.thomaskioko.tvmaniac.data.backup.testing.FakeBackupDestination
 import com.thomaskioko.tvmaniac.data.backup.testing.FakeRestoredListWriter
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
+import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.DbTransactionRunner
@@ -36,6 +37,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -418,6 +420,18 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
         )
 
         repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+    }
+
+    @Test
+    fun `should restore the cast list style given the file has one`() = runTest(testDispatcher) {
+        datastoreRepository.saveCastListStyle(ListStyle.LIST)
+        val source = fileWith(BackupJson.encode(repository.createBackup()))
+        datastoreRepository.saveCastListStyle(ListStyle.GRID)
+
+        repository.restoreBackup(source)
+
+        datastoreRepository.observeCastListStyle().first() shouldBe ListStyle.LIST
+        datastoreRepository.observeListStyle().first() shouldBe ListStyle.GRID
     }
 
     @Test

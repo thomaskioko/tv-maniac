@@ -131,4 +131,5 @@ public data class BackupPreferences(
     @SerialName("quickRateEnabled") val quickRateEnabled: Boolean? = null,
     @SerialName("multiplePlaysEnabled") val multiplePlaysEnabled: Boolean? = null,
     @SerialName("customWatchDateEnabled") val customWatchDateEnabled: Boolean? = null,
+    @SerialName("castListStyle") val castListStyle: String? = null,
 )
