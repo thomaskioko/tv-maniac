@@ -48,7 +48,8 @@ struct ShowDetailsSeasonEpisodesSection: View {
                     episodeNumber: episode.episodeNumber
                 ))
             },
-            updatingEpisodeIds: Set(Array(state.updatingEpisodeIds).map(\.int64Value))
+            updatingEpisodeIds: Set(Array(state.updatingEpisodeIds).map(\.int64Value)),
+            episodeMenuItems: menuItems
         )
         SeasonProgressSection(
             title: String(.title_season_details),
@@ -77,5 +78,15 @@ struct ShowDetailsSeasonEpisodesSection: View {
                 presenter.dispatch(action: ShowDetailsSeasonClicked(params: params))
             }
         )
+    }
+
+    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(state.continueTrackingEpisodes).first { $0.episodeId == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            presenter.dispatch(action: ShowDetailsSeasonsEpisodesActionEpisodeMenuItemClicked(
+                episodeId: episodeId,
+                item: item
+            ))
+        }
     }
 }

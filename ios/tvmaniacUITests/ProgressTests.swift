@@ -35,4 +35,24 @@ final class ProgressTests: XCTestCase {
             "The calendar never asked a signed out account to log in."
         )
     }
+
+    func test_Progress_MarksTheSeasonFromTheRowMenuAfterAConfirmationWithTheCount() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        row.press(forDuration: 1.2)
+
+        let markSeason = app.buttons["Mark season watched"]
+        XCTAssertTrue(markSeason.waitForExistence(timeout: UITestTimeouts.screen), "Holding the row opened no menu.")
+        markSeason.tap()
+
+        let message = app.element(EpisodeActionsTestTags.shared.CONFIRMATION_MESSAGE)
+        XCTAssertTrue(message.waitForExistence(timeout: UITestTimeouts.screen), "No confirmation asked before the mark.")
+        XCTAssertTrue(
+            app.staticTexts["Mark 6 episodes as watched?"].waitForExistence(timeout: UITestTimeouts.screen),
+            "The confirmation shows \(message.label), not the count of the unwatched episodes of season 1."
+        )
+    }
 }

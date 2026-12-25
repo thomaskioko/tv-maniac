@@ -31,6 +31,7 @@ public struct EpisodeItemView: View {
     private let posterRadius: CGFloat
     private let onWatchedToggle: () -> Void
     private let onWatchedLongPress: (() -> Void)?
+    private let menuItems: [EpisodeRowMenuItem]
 
     public init(
         imageUrl: String?,
@@ -48,7 +49,8 @@ public struct EpisodeItemView: View {
         cornerRadius: CGFloat = Constants.defaultCornerRadius,
         posterRadius: CGFloat = Constants.defaultPosterRadius,
         onWatchedToggle: @escaping () -> Void = {},
-        onWatchedLongPress: (() -> Void)? = nil
+        onWatchedLongPress: (() -> Void)? = nil,
+        menuItems: [EpisodeRowMenuItem] = []
     ) {
         self.imageUrl = imageUrl
         self.episodeTitle = episodeTitle
@@ -66,19 +68,34 @@ public struct EpisodeItemView: View {
         self.posterRadius = posterRadius
         self.onWatchedToggle = onWatchedToggle
         self.onWatchedLongPress = onWatchedLongPress
+        self.menuItems = menuItems
     }
 
     public var body: some View {
+        row(
+            menuArea
+                .contentShape(Rectangle())
+                .episodeRowMenu(menuItems) { row(menuArea) }
+        )
+        .padding(.horizontal, theme.spacing.medium)
+    }
+
+    private func row(_ menuArea: some View) -> some View {
         HStack(spacing: 0) {
-            posterView
-            episodeDetails
+            menuArea
             watchedButton
         }
         .frame(height: episodeHeight)
         .frame(maxWidth: .infinity)
         .background(.appSurface)
         .cornerRadius(cornerRadius)
-        .padding(.horizontal, theme.spacing.medium)
+    }
+
+    private var menuArea: some View {
+        HStack(spacing: 0) {
+            posterView
+            episodeDetails
+        }
     }
 
     private var posterView: some View {

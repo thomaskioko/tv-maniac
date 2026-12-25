@@ -27,7 +27,15 @@ struct DiscoverUpNextSection: View {
             },
             onMoreClicked: {
                 presenter.dispatch(action: UpNextMoreClicked())
-            }
+            },
+            episodeMenuItems: menuItems
         )
+    }
+
+    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(state.nextEpisodes).first { $0.episodeId == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            presenter.dispatch(action: DiscoverUpNextActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
+        }
     }
 }

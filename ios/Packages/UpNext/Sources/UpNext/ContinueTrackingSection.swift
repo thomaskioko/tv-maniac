@@ -14,6 +14,7 @@ public struct ContinueTrackingSection: View {
     private let onMarkWatched: (SwiftContinueTrackingEpisode) -> Void
     private let onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)?
     private let updatingEpisodeIds: Set<Int64>
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         title: String,
@@ -23,7 +24,8 @@ public struct ContinueTrackingSection: View {
         tbdLabel: String,
         onMarkWatched: @escaping (SwiftContinueTrackingEpisode) -> Void,
         onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)? = nil,
-        updatingEpisodeIds: Set<Int64> = []
+        updatingEpisodeIds: Set<Int64> = [],
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.title = title
         self.episodes = episodes
@@ -33,6 +35,7 @@ public struct ContinueTrackingSection: View {
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.updatingEpisodeIds = updatingEpisodeIds
+        self.episodeMenuItems = episodeMenuItems
     }
 
     public var body: some View {
@@ -55,7 +58,8 @@ public struct ContinueTrackingSection: View {
                                     onMarkWatchedLongPress: onMarkWatchedLongPress.map { longPress in
                                         { longPress(episode) }
                                     },
-                                    isUpdating: updatingEpisodeIds.contains(episode.episodeId)
+                                    isUpdating: updatingEpisodeIds.contains(episode.episodeId),
+                                    menuItems: episodeMenuItems(episode.episodeId)
                                 )
                                 .id(episode.id)
                             }

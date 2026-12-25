@@ -35,6 +35,7 @@ swift_package_test(
         "//ios/Packages/SnapshotTestingLib",
         ":WatchDateSelectionUI",
         "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
     ],
     visibility = ["//visibility:public"],
 )

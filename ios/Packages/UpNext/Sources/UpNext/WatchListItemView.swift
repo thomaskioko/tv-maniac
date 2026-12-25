@@ -15,6 +15,7 @@ public struct WatchListItemView: View {
     let onMarkWatched: () -> Void
     let onMarkWatchedLongPress: (() -> Void)?
     let isUpdating: Bool
+    let menuItems: [EpisodeRowMenuItem]
 
     public init(
         episode: SwiftNextEpisode,
@@ -24,7 +25,8 @@ public struct WatchListItemView: View {
         onShowTitleClicked: @escaping (Int64) -> Void,
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
-        isUpdating: Bool = false
+        isUpdating: Bool = false,
+        menuItems: [EpisodeRowMenuItem] = []
     ) {
         self.episode = episode
         self.premiereLabel = premiereLabel
@@ -34,24 +36,42 @@ public struct WatchListItemView: View {
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
+        self.menuItems = menuItems
     }
 
     public var body: some View {
-        Button(action: {
-            onItemClicked(episode.showId, episode.episodeId)
-        }) {
-            HStack(alignment: .top, spacing: 0) {
-                posterView
-                episodeDetails
-                watchedButton
+        row(
+            Button(action: openEpisode) {
+                menuArea.contentShape(Rectangle())
             }
-            .frame(height: WatchListItemViewConstants.height)
-            .frame(maxWidth: .infinity)
-            .background(.appSurface)
-            .cornerRadius(WatchListItemViewConstants.cornerRadius)
-        }
-        .buttonStyle(PlainButtonStyle())
+            .buttonStyle(.plain)
+            .episodeRowMenu(menuItems) { row(menuArea) }
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: openEpisode)
         .padding(.horizontal, theme.spacing.medium)
+    }
+
+    private func openEpisode() {
+        onItemClicked(episode.showId, episode.episodeId)
+    }
+
+    private func row(_ menuArea: some View) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            menuArea
+            watchedButton
+        }
+        .frame(height: WatchListItemViewConstants.height)
+        .frame(maxWidth: .infinity)
+        .background(.appSurface)
+        .cornerRadius(WatchListItemViewConstants.cornerRadius)
+    }
+
+    private var menuArea: some View {
+        HStack(alignment: .top, spacing: 0) {
+            posterView
+            episodeDetails
+        }
     }
 
     private var posterView: some View {
