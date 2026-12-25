@@ -572,6 +572,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         castRepository.setSeasonCast(emptyList())
 
         presenter.state.test {
+            awaitItem() shouldBe SeasonDetailsModel.Empty
             testDispatcher.scheduler.advanceUntilIdle()
             presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
             testDispatcher.scheduler.advanceUntilIdle()
