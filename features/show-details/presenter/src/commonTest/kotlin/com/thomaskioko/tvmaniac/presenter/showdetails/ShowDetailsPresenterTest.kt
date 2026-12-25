@@ -51,6 +51,8 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveWatchProvidersInteract
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.similarshows.SimilarShowsInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
@@ -407,6 +409,24 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
         )
     }
 
+    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
+        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
+            object : EpisodeActionsChildGraph {
+                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
+                    EpisodeActionsPresenter(
+                        componentContext = componentContext,
+                        uiMessageManager = uiMessageManager,
+                        navigator = navigator,
+                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+                        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+                        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+                        logger = FakeLogger(),
+                    )
+                }
+            }
+    }
+
     private fun buildSeasonsEpisodes(
         componentContext: ComponentContext,
         showId: Long,
@@ -440,19 +460,16 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
                 dispatchers = dispatchers,
             ),
-            markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-                episodeRepository = episodeRepository,
-            ),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
                 episodeRepository = episodeRepository,
                 rewatchRepository = rewatchRepository,
             ),
             datastoreRepository = datastoreRepository,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             navigator = navigator,
             accountManager = accountManager,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
+            episodeActionsGraphFactory = episodeActionsGraphFactory(),
         )
 
     private fun buildCast(

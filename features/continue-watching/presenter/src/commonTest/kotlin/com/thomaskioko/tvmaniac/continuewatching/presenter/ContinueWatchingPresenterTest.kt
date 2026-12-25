@@ -14,6 +14,8 @@ import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
@@ -58,10 +60,7 @@ class ContinueWatchingPresenterTest {
     fun `should open the rating sheet given quick rate is on and an episode is marked watched`() = runTest {
         val navigator = FakeNavigator()
         factory.datastoreRepository.saveQuickRateEnabled(true)
-        val presenter = factory.create(
-            componentContext = DefaultComponentContext(lifecycle = lifecycle),
-            navigator = navigator,
-        )
+        val presenter = showOnScreen(navigator)
 
         presenter.dispatch(
             MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
@@ -75,10 +74,7 @@ class ContinueWatchingPresenterTest {
     @Test
     fun `should open the watch date sheet given the check button is long pressed`() = runTest {
         val navigator = FakeNavigator()
-        val presenter = factory.create(
-            componentContext = DefaultComponentContext(lifecycle = lifecycle),
-            navigator = navigator,
-        )
+        val presenter = showOnScreen(navigator)
 
         presenter.dispatch(
             MarkUpNextEpisodeWatchedLongPressed(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
@@ -95,17 +91,80 @@ class ContinueWatchingPresenterTest {
     @Test
     fun `should not open the rating sheet given quick rate is off`() = runTest {
         val navigator = FakeNavigator()
-        val presenter = factory.create(
-            componentContext = DefaultComponentContext(lifecycle = lifecycle),
-            navigator = navigator,
-        )
+        val presenter = showOnScreen(navigator)
 
         presenter.dispatch(
             MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
+        factory.episodeRepository.lastMarkEpisodeWatchedCall.shouldNotBeNull()
         navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should mark the episode given a tap while custom watch date is off`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        factory.episodeRepository.lastMarkEpisodeWatchedCall?.episodeId shouldBe 2L
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        factory.datastoreRepository.saveCustomWatchDateEnabled(true)
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+        route.param.episodeId shouldBe 2L
+        factory.episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should open the date sheet given a tap on a stale episode while custom watch date is on`() = runTest {
+        factory.datastoreRepository.saveCustomWatchDateEnabled(true)
+        factory.dateTimeProvider.setCurrentTimeMillis(LocalDate(2023, 11, 14).toEpochMillis())
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator, lastWatchedAt = LocalDate(2023, 10, 28).toEpochMillis())
+        presenter.state.value.staleEpisodes.size shouldBe 1
+
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+    }
+
+    @Test
+    fun `should clear the mark watched error given the message is shown`() = runTest {
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("upload failed") }
+        val presenter = showOnScreen(FakeNavigator())
+
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 3L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val message = presenter.state.value.message.shouldNotBeNull()
+        message.message shouldBe "upload failed"
+
+        presenter.dispatch(ContinueWatchingMessageShown(id = message.id))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message.shouldBeNull()
     }
 
     @Test
@@ -410,6 +469,18 @@ class ContinueWatchingPresenterTest {
             factory.subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, true)
             awaitItem().listStyle shouldBe ContinueWatchingListStyle.Compact
         }
+    }
+
+    private fun showOnScreen(navigator: FakeNavigator, lastWatchedAt: Long? = null): ContinueWatchingPresenter {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 2L, lastWatchedAt = lastWatchedAt)),
+        )
+        val presenter = factory.create(
+            componentContext = DefaultComponentContext(lifecycle = lifecycle),
+            navigator = navigator,
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        return presenter
     }
 
     private fun createNextEpisodeWithShow(

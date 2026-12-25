@@ -151,6 +151,10 @@ graph TB
     :features:continue-watching:presenter[presenter]:::multiplatform
     :features:continue-watching:ui[ui]:::android-library
   end
+  subgraph :features:episode-actions
+    direction TB
+    :features:episode-actions:presenter[presenter]:::multiplatform
+  end
   subgraph :features:home
     direction TB
     :features:home:nav[nav]:::multiplatform
@@ -295,14 +299,11 @@ graph TB
   :features:continue-watching:presenter --> :data:subscription:api
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
-  :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
-  :features:continue-watching:presenter --> :domain:ratings
+  :features:continue-watching:presenter --> :features:episode-actions:presenter
   :features:continue-watching:presenter --> :features:my-shows:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
-  :features:continue-watching:presenter --> :features:watchdate-selection:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:continue-watching:ui -.-> :android-designsystem
@@ -314,6 +315,14 @@ graph TB
   :features:continue-watching:ui -.-> :i18n:generator
   :features:continue-watching:ui --> :navigation:api
   :features:continue-watching:ui --> :navigation:ui
+  :features:episode-actions:presenter --> :core:base
+  :features:episode-actions:presenter --> :core:logger:api
+  :features:episode-actions:presenter --> :core:view
+  :features:episode-actions:presenter --> :domain:episode
+  :features:episode-actions:presenter --> :domain:ratings
+  :features:episode-actions:presenter -.-> :features:rating-sheet:nav
+  :features:episode-actions:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-actions:presenter --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api

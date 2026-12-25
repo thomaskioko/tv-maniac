@@ -13,6 +13,7 @@ kmp_module(
         "//domain/episode",
         "//domain/ratings",
         "//domain/seasondetails",
+        "//features/episode-actions/presenter",
         "//features/episode-sheet/nav",
         "//features/rating-sheet/nav",
         "//features/season-details/nav",

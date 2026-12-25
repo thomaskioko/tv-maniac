@@ -18,6 +18,7 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.ratings)
                 api(projects.domain.seasondetails)
+                api(projects.features.episodeActions.presenter)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
                 api(projects.features.seasonDetails.nav)

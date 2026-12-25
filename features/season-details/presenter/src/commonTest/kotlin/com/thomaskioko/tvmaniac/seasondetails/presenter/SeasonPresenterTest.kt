@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.seasondetails.presenter
 
 import app.cash.turbine.test
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
@@ -26,6 +27,8 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInte
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
@@ -47,11 +50,14 @@ import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -594,6 +600,97 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                 seasonNumber = 1,
                 episodeNumber = 1,
             )
+        }
+    }
+
+    @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.dispatch(
+            MarkEpisodeWatched(episodeId = 12345, seasonNumber = 1, episodeNumber = 5, hasPreviousUnwatched = false),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+        route.param.episodeId shouldBe 12345
+        route.param.episodeNumber shouldBe 5
+        route.param.markPrevious shouldBe false
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should ask about earlier episodes before the date sheet given custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            presenter.dispatch(
+                MarkEpisodeWatched(episodeId = 12345, seasonNumber = 1, episodeNumber = 5, hasPreviousUnwatched = true),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.MarkPreviousEpisodesConfirmation>()
+            navigator.activatedOverlays.shouldBeEmpty()
+
+            presenter.dispatch(SecondaryDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
+            navigator.activatedOverlays shouldHaveSize 1
+        }
+    }
+
+    @Test
+    fun `should mark only the current episode given the earlier ones are skipped while custom watch date is off`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes())
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            presenter.dispatch(
+                MarkEpisodeWatched(episodeId = 12345, seasonNumber = 1, episodeNumber = 5, hasPreviousUnwatched = true),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(SecondaryDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkEpisodeWatchedCall shouldBe MarkEpisodeWatchedCall(
+                showId = 1,
+                episodeId = 12345,
+                seasonNumber = 1,
+                episodeNumber = 5,
+            )
+            navigator.activatedOverlays.shouldBeEmpty()
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
+        }
+    }
+
+    @Test
+    fun `should show the episode as updating given the mark runs`() = runTest {
+        val upload = CompletableDeferred<Unit>()
+        episodeRepository.setMarkEpisodeWatchedBehavior { upload.await() }
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
+            testDispatcher.scheduler.runCurrent()
+
+            val marking = expectMostRecentItem()
+            marking.updatingEpisodeIds shouldContainExactly setOf(12345L)
+            marking.isEpisodeUpdating shouldBe true
+            marking.episodeDetailsList.single().isEpisodeUpdating shouldBe true
+
+            upload.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+
+            val marked = expectMostRecentItem()
+            marked.updatingEpisodeIds.shouldBeEmpty()
+            marked.isEpisodeUpdating shouldBe false
         }
     }
 
@@ -1651,11 +1748,29 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                 episodeRepository = episodeRepository,
             ),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
+            episodeActionsGraphFactory = episodeActionsGraphFactory(errorToStringMapper),
         )
+    }
+
+    private fun episodeActionsGraphFactory(errorToStringMapper: ErrorToStringMapper) = object : EpisodeActionsChildGraph.Factory {
+        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
+            object : EpisodeActionsChildGraph {
+                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
+                    EpisodeActionsPresenter(
+                        componentContext = componentContext,
+                        uiMessageManager = uiMessageManager,
+                        navigator = navigator,
+                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+                        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+                        errorToStringMapper = errorToStringMapper,
+                        logger = logger,
+                    )
+                }
+            }
     }
 }

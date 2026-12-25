@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes
 
 import app.cash.turbine.test
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -17,11 +18,14 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
@@ -40,6 +44,8 @@ import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -74,6 +80,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     private val followedShowsRepository = FakeFollowedShowsRepository()
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
+    private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
     private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
         datastoreRepository = datastoreRepository,
         subscriptionManager = FakeSubscriptionManager(),
@@ -294,6 +301,50 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     }
 
     @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().continueTrackingEpisodes shouldHaveSize 3
+
+            presenter.dispatch(
+                ShowDetailsMarkEpisodeWatched(showId = SHOW_ID, episodeId = 1001L, seasonNumber = 1L, episodeNumber = 1L),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+            route.param.episodeId shouldBe 1001L
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should clear the mark watched error given the message is shown`() = runTest {
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("upload failed") }
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(
+                ShowDetailsMarkEpisodeWatched(showId = SHOW_ID, episodeId = 1001L, seasonNumber = 1L, episodeNumber = 1L),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val message = expectMostRecentItem().message.shouldNotBeNull()
+            message.message shouldBe "upload failed"
+
+            presenter.clearMessage(message.id, message)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
     fun `should clear updating flag after mark watched completes`() = runTest {
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
@@ -376,6 +427,24 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         watchedEpisodeSyncRepository.getSyncedShowIds() shouldBe emptyList()
     }
 
+    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
+        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
+            object : EpisodeActionsChildGraph {
+                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
+                    EpisodeActionsPresenter(
+                        componentContext = componentContext,
+                        uiMessageManager = uiMessageManager,
+                        navigator = navigator,
+                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+                        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+                        errorToStringMapper = errorToStringMapper,
+                        logger = FakeLogger(),
+                    )
+                }
+            }
+    }
+
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
@@ -405,19 +474,16 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
                 dispatchers = dispatchers,
             ),
-            markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-                episodeRepository = episodeRepository,
-            ),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
                 episodeRepository = episodeRepository,
                 rewatchRepository = rewatchRepository,
             ),
             datastoreRepository = datastoreRepository,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+            errorToStringMapper = errorToStringMapper,
             logger = FakeLogger(),
+            episodeActionsGraphFactory = episodeActionsGraphFactory(),
         )
 
     private companion object {

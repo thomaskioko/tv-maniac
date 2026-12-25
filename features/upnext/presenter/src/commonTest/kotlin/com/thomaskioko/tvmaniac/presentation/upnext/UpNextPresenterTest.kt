@@ -1,8 +1,10 @@
 package com.thomaskioko.tvmaniac.presentation.upnext
 
 import app.cash.turbine.test
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
@@ -20,11 +22,14 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
@@ -77,11 +82,7 @@ internal class UpNextPresenterTest {
     private val navigator = FakeNavigator()
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
+    private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
     @BeforeTest
     fun setUp() {
@@ -243,34 +244,28 @@ internal class UpNextPresenterTest {
 
     @Test
     fun `should record mark watched call given MarkWatched action is dispatched`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
-        presenter.state.test {
-            awaitItem()
+        presenter.dispatch(
+            MarkWatched(
+                showId = 123L,
+                episodeId = 456L,
+                seasonNumber = 1L,
+                episodeNumber = 5L,
+            ),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            presenter.dispatch(
-                MarkWatched(
-                    showId = 123L,
-                    episodeId = 456L,
-                    seasonNumber = 1L,
-                    episodeNumber = 5L,
-                ),
-            )
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            val call = episodeRepository.lastMarkEpisodeWatchedCall
-            call?.showId shouldBe 123L
-            call?.episodeId shouldBe 456L
-            call?.seasonNumber shouldBe 1L
-            call?.episodeNumber shouldBe 5L
-
-            cancelAndIgnoreRemainingEvents()
-        }
+        val call = episodeRepository.lastMarkEpisodeWatchedCall
+        call?.showId shouldBe 123L
+        call?.episodeId shouldBe 456L
+        call?.seasonNumber shouldBe 1L
+        call?.episodeNumber shouldBe 5L
     }
 
     @Test
     fun `should open the watch date sheet given the check button is long pressed`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatchedLongPressed(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -286,6 +281,41 @@ internal class UpNextPresenterTest {
     }
 
     @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+        route.param.episodeId shouldBe 456L
+        route.param.episodeNumber shouldBe 5L
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should clear the mark watched error given the message is shown`() = runTest {
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("upload failed") }
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val message = presenter.state.value.message.shouldNotBeNull()
+        message.message shouldBe "upload failed"
+
+        presenter.dispatch(UpNextMessageShown(id = message.id))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message.shouldBeNull()
+    }
+
+    @Test
     fun `should go back given the back button is clicked`() = runTest {
         val presenter = createPresenter()
 
@@ -297,7 +327,7 @@ internal class UpNextPresenterTest {
     @Test
     fun `should open the rating sheet given quick rate is on and an episode is marked watched`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -310,7 +340,7 @@ internal class UpNextPresenterTest {
 
     @Test
     fun `should not open the rating sheet given quick rate is off`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -601,6 +631,14 @@ internal class UpNextPresenterTest {
         }
     }
 
+    private fun showOnScreen(vararg episodes: NextEpisodeWithShow): UpNextPresenter {
+        upNextRepository.setNextEpisodesForWatchlist(episodes.toList())
+        val presenter = createPresenter()
+        lifecycle.resume()
+        testDispatcher.scheduler.advanceUntilIdle()
+        return presenter
+    }
+
     private fun createPresenter(): UpNextPresenter {
         val observeUpNextInteractor = ObserveUpNextInteractor(
             repository = upNextRepository,
@@ -635,16 +673,11 @@ internal class UpNextPresenterTest {
             accountManager = accountManager,
         )
 
-        val markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-            episodeRepository = episodeRepository,
-        )
-
         return UpNextPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             navigator = navigator,
             observeUpNextInteractor = observeUpNextInteractor,
             syncContinueWatchingInteractor = syncContinueWatchingInteractor,
-            markEpisodeWatchedInteractor = markEpisodeWatchedInteractor,
             upNextRepository = upNextRepository,
             unfollowShowInteractor = UnfollowShowInteractor(
                 followedShowsRepository = followedShowsRepository,
@@ -652,11 +685,33 @@ internal class UpNextPresenterTest {
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+            errorToStringMapper = errorToStringMapper,
             logger = logger,
             syncObserver = syncObserver,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+            episodeActionsGraphFactory = episodeActionsGraphFactory(),
         )
+    }
+
+    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
+        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
+            object : EpisodeActionsChildGraph {
+                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
+                    EpisodeActionsPresenter(
+                        componentContext = componentContext,
+                        uiMessageManager = uiMessageManager,
+                        navigator = navigator,
+                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+                        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
+                            datastoreRepository = datastoreRepository,
+                            subscriptionManager = FakeSubscriptionManager(),
+                            ratingsRepository = ratingsRepository,
+                        ),
+                        errorToStringMapper = errorToStringMapper,
+                        logger = logger,
+                    )
+                }
+            }
     }
 
     private fun createTestNextEpisode(
@@ -664,9 +719,10 @@ internal class UpNextPresenterTest {
         showName: String,
         lastWatchedAt: Long? = null,
         firstAired: Long? = null,
+        episodeId: Long = showId * 100,
     ): NextEpisodeWithShow = NextEpisodeWithShow(
         showId = showId,
-        episodeId = showId * 100,
+        episodeId = episodeId,
         episodeName = "Episode 1",
         seasonId = showId * 10,
         seasonNumber = 1L,

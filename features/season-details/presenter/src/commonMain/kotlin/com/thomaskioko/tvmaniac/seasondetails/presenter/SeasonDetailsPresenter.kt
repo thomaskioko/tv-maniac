@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.seasondetails.presenter
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -22,7 +23,6 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.FetchPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.FetchPreviousSeasonsParams
 import com.thomaskioko.tvmaniac.domain.seasondetails.MarkSeasonUnwatchedInteractor
@@ -35,6 +35,8 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressP
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsParams
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -78,7 +80,6 @@ public class SeasonDetailsPresenter internal constructor(
     private val observableSeasonDetailsInteractor: ObservableSeasonDetailsInteractor,
     private val seasonDetailsInteractor: SeasonDetailsInteractor,
     private val markEpisodeWatchedInteractor: MarkEpisodeWatchedInteractor,
-    private val shouldPromptForRatingInteractor: ShouldPromptForRatingInteractor,
     private val markEpisodeUnwatchedInteractor: MarkEpisodeUnwatchedInteractor,
     private val markSeasonWatchedInteractor: MarkSeasonWatchedInteractor,
     private val markSeasonUnwatchedInteractor: MarkSeasonUnwatchedInteractor,
@@ -90,6 +91,7 @@ public class SeasonDetailsPresenter internal constructor(
     private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
+    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
 ) : ComponentContext by componentContext {
 
     private val seasonDetailsParam: SeasonDetailsParam = SeasonDetailsParam(
@@ -102,6 +104,10 @@ public class SeasonDetailsPresenter internal constructor(
     private val checkingPreviousSeasonsLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val coroutineScope = coroutineScope()
+    private val episodeActions = episodeActionsGraphFactory
+        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
+        .episodeActionsFactory
+        .create(uiMessageManager)
     private var seasonLoadJob: Job? = null
     private val _state: MutableStateFlow<SeasonDetailsModel> = MutableStateFlow(SeasonDetailsModel.Empty)
 
@@ -115,21 +121,24 @@ public class SeasonDetailsPresenter internal constructor(
         uiMessageManager.message,
         observeRatingInteractor.flow,
         _state,
+        episodeActions.updatingEpisodeIds,
     ) { seasonDetailsUpdating, checkingPreviousSeasons, episodeUpdating,
         detailsResult, watchProgress, unwatchedInPreviousSeasons, message,
-        userRating, currentState,
+        userRating, currentState, markingEpisodeIds,
         ->
+        val updatingEpisodeIds = (currentState.updatingEpisodeIds + markingEpisodeIds).toPersistentSet()
         currentState.copy(
             userRating = userRating,
             isSeasonDetailsUpdating = seasonDetailsUpdating,
-            isEpisodeUpdating = episodeUpdating,
+            isEpisodeUpdating = episodeUpdating || markingEpisodeIds.isNotEmpty(),
+            updatingEpisodeIds = updatingEpisodeIds,
             seasonId = detailsResult.seasonDetails.seasonId,
             seasonName = detailsResult.seasonDetails.name,
             seasonOverview = detailsResult.seasonDetails.seasonOverview ?: "",
             episodeCount = detailsResult.seasonDetails.episodeCount,
             imageUrl = detailsResult.seasonDetails.imageUrl,
             episodeDetailsList = detailsResult.seasonDetails.episodes.toEpisodes(
-                updatingEpisodesId = currentState.updatingEpisodeIds,
+                updatingEpisodesId = updatingEpisodeIds,
             ),
             seasonImages = detailsResult.images.toImageList(),
             seasonCast = detailsResult.cast.toCastList(localizer),
@@ -180,17 +189,8 @@ public class SeasonDetailsPresenter internal constructor(
                 is MarkSeasonAsWatched -> handleMarkSeasonAsWatched(action.hasUnwatchedInPreviousSeasons)
                 MarkSeasonAsUnwatched -> handleMarkSeasonAsUnwatched()
                 is MarkEpisodeWatched -> handleMarkEpisodeWatched(action)
-                is EpisodeWatchedLongPressed -> navigator.navigateTo(
-                    WatchDateSelectionRoute(
-                        WatchDateSelectionParam(
-                            target = WatchDateSelectionTarget.EPISODE,
-                            showId = param.showId,
-                            episodeId = action.episodeId,
-                            seasonNumber = action.seasonNumber,
-                            episodeNumber = action.episodeNumber,
-                            isEdit = true,
-                        ),
-                    ),
+                is EpisodeWatchedLongPressed -> episodeActions.onCheckHeld(
+                    episodeTarget(action.episodeId, action.seasonNumber, action.episodeNumber),
                 )
                 is MarkEpisodeUnwatched -> updateState {
                     copy(
@@ -212,14 +212,14 @@ public class SeasonDetailsPresenter internal constructor(
         }
     }
 
-    private suspend fun handleMarkEpisodeWatched(action: MarkEpisodeWatched) {
-        val params = MarkEpisodeWatchedParams(
-            showId = param.showId,
-            episodeId = action.episodeId,
-            seasonNumber = action.seasonNumber,
-            episodeNumber = action.episodeNumber,
-        )
+    private fun handleMarkEpisodeWatched(action: MarkEpisodeWatched) {
         if (action.hasPreviousUnwatched) {
+            val params = MarkEpisodeWatchedParams(
+                showId = param.showId,
+                episodeId = action.episodeId,
+                seasonNumber = action.seasonNumber,
+                episodeNumber = action.episodeNumber,
+            )
             updateState {
                 copy(
                     dialogState = SeasonDialogState.MarkPreviousEpisodesConfirmation(
@@ -229,8 +229,23 @@ public class SeasonDetailsPresenter internal constructor(
                 )
             }
         } else {
-            execute(WatchChange.WatchEpisode(params))
+            episodeActions.onCheckClicked(episodeTarget(action.episodeId, action.seasonNumber, action.episodeNumber))
         }
+    }
+
+    private fun episodeTarget(episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget {
+        val episode = state.value.episodeDetailsList.firstOrNull { it.id == episodeId }
+        return EpisodeActionTarget(
+            showId = param.showId,
+            seasonId = param.seasonId,
+            episodeId = episodeId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            isWatched = episode?.isWatched == true,
+            hasAired = episode?.hasAired != false,
+            isShowFollowed = false,
+            canOpenSeason = false,
+        )
     }
 
     private fun handleMarkSeasonAsUnwatched() {
@@ -264,7 +279,7 @@ public class SeasonDetailsPresenter internal constructor(
         }
     }
 
-    private suspend fun handleToggleEpisodeWatched(episodeId: Long) {
+    private fun handleToggleEpisodeWatched(episodeId: Long) {
         if (episodeId in state.value.updatingEpisodeIds) return
 
         val episode = state.value.episodeDetailsList.find { it.id == episodeId } ?: return
@@ -306,13 +321,13 @@ public class SeasonDetailsPresenter internal constructor(
     private suspend fun handleConfirmDialogAction() {
         val change = (state.value.dialogState as? SeasonDialogState.Confirmation)?.primaryChange ?: return
         updateState { copy(dialogState = SeasonDialogState.Hidden) }
-        execute(change, fromConfirmation = true)
+        execute(change)
     }
 
     private suspend fun handleSecondaryDialogAction() {
         val change = (state.value.dialogState as? SeasonDialogState.Confirmation)?.secondaryChange ?: return
         updateState { copy(dialogState = SeasonDialogState.Hidden) }
-        execute(change, fromConfirmation = true)
+        execute(change)
     }
 
     private fun watchDateRouteOrNull(change: WatchChange): WatchDateSelectionRoute? = when (change) {
@@ -337,8 +352,14 @@ public class SeasonDetailsPresenter internal constructor(
         is WatchChange.UnwatchEpisode, is WatchChange.UnwatchSeason -> null
     }
 
-    private suspend fun execute(change: WatchChange, fromConfirmation: Boolean = false) {
-        if (fromConfirmation && shouldShowDatePickerInteractor()) {
+    private suspend fun execute(change: WatchChange) {
+        if (change is WatchChange.WatchEpisode && !change.params.markPreviousEpisodes) {
+            val params = change.params
+            episodeActions.onCheckClicked(episodeTarget(params.episodeId, params.seasonNumber, params.episodeNumber))
+            return
+        }
+
+        if (shouldShowDatePickerInteractor()) {
             val route = watchDateRouteOrNull(change)
             if (route != null) {
                 navigator.navigateTo(route)
@@ -383,23 +404,6 @@ public class SeasonDetailsPresenter internal constructor(
 
         if (trackedEpisodeId != null) {
             updateState { copy(updatingEpisodeIds = (updatingEpisodeIds - trackedEpisodeId).toPersistentSet()) }
-        }
-
-        if (change is WatchChange.WatchEpisode && !change.params.markPreviousEpisodes) {
-            val params = change.params
-            val shouldPrompt = shouldPromptForRatingInteractor(
-                ShouldPromptForRatingInteractor.Param(
-                    showId = params.showId,
-                    episodeId = params.episodeId,
-                ),
-            )
-            if (shouldPrompt) {
-                navigator.navigateTo(
-                    RatingSheetRoute(
-                        RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = params.episodeId),
-                    ),
-                )
-            }
         }
     }
 

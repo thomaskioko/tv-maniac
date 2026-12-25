@@ -330,6 +330,7 @@ include(
     ":features:calendar:presenter",
     ":features:discover:presenter",
     ":features:discover:nav",
+    ":features:episode-actions:presenter",
     ":features:episode-sheet:presenter",
     ":features:episode-sheet:nav",
     ":features:episode-sheet:ui",

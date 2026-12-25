@@ -111,6 +111,10 @@ graph TB
     :domain:rewatch[rewatch]:::multiplatform
     :domain:seasondetails[seasondetails]:::multiplatform
   end
+  subgraph :features:episode-actions
+    direction TB
+    :features:episode-actions:presenter[presenter]:::multiplatform
+  end
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
@@ -207,6 +211,14 @@ graph TB
   :domain:seasondetails --> :data:episode:api
   :domain:seasondetails --> :data:rewatch:api
   :domain:seasondetails --> :data:seasondetails:api
+  :features:episode-actions:presenter --> :core:base
+  :features:episode-actions:presenter --> :core:logger:api
+  :features:episode-actions:presenter --> :core:view
+  :features:episode-actions:presenter --> :domain:episode
+  :features:episode-actions:presenter --> :domain:ratings
+  :features:episode-actions:presenter -.-> :features:rating-sheet:nav
+  :features:episode-actions:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-actions:presenter --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
@@ -217,6 +229,7 @@ graph TB
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
+  :features:season-details:presenter --> :features:episode-actions:presenter
   :features:season-details:presenter -.-> :features:episode-sheet:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav

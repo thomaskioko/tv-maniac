@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -18,41 +19,34 @@ import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedParams
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
 import com.thomaskioko.tvmaniac.presenter.showdetails.toSeasonModels
-import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
-import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
-import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
-import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
-import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
-import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,14 +62,13 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     observeContinueTrackingInteractor: ObserveContinueTrackingInteractor,
     private val fetchSeasonsEpisodesInteractor: FetchSeasonsEpisodesInteractor,
     private val syncShowEpisodeWatchesInteractor: SyncShowEpisodeWatchesInteractor,
-    private val markEpisodeWatchedInteractor: MarkEpisodeWatchedInteractor,
-    private val shouldPromptForRatingInteractor: ShouldPromptForRatingInteractor,
     private val markEpisodeUnwatchedInteractor: MarkEpisodeUnwatchedInteractor,
     private val navigator: Navigator,
     private val accountManager: AccountManager,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     datastoreRepository: DatastoreRepository,
+    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -84,6 +77,10 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val _state = MutableStateFlow(ShowDetailsSeasonsEpisodesState())
     private val updatingEpisodeIdsState = MutableStateFlow(persistentSetOf<Long>())
+    private val episodeActions = episodeActionsGraphFactory
+        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
+        .episodeActionsFactory
+        .create(uiMessageManager)
 
     init {
         observeSeasonsInteractor(showId)
@@ -103,7 +100,8 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         updatingEpisodeIdsState,
         episodeActionLoadingState.observable,
         datastoreRepository.observeSeasonSortOrder(),
-    ) { seasons, progress, continueEpisodes, message, currentState, isRefreshing, updatingEpisodeIds, isUpdating, sortOrder ->
+        episodeActions.updatingEpisodeIds,
+    ) { seasons, progress, continueEpisodes, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds ->
         val seasonModels = seasons.toSeasonModels().let {
             if (sortOrder == SeasonSortOrder.NEWEST_FIRST) it.reversed().toImmutableList() else it
         }
@@ -116,8 +114,8 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             continueTrackingEpisodes = continueEpisodes.toContinueTrackingModels(showId),
             continueTrackingScrollIndex = continueEpisodes.toScrollIndex(),
             isRefreshing = isRefreshing,
-            updatingEpisodeIds = updatingEpisodeIds,
-            isUpdating = isUpdating,
+            updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
+            isUpdating = isUnwatching || markingIds.isNotEmpty(),
             message = message,
         )
     }.stateIn(
@@ -143,47 +141,13 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 )
             }
 
-            is ShowDetailsMarkEpisodeWatched -> coroutineScope.launchUpdating(
-                id = action.episodeId,
-                updatingIds = updatingEpisodeIdsState,
-                counter = episodeActionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkWatched,
-            ) {
-                markEpisodeWatchedInteractor(
-                    MarkEpisodeWatchedParams(
-                        showId = action.showId,
-                        episodeId = action.episodeId,
-                        seasonNumber = action.seasonNumber,
-                        episodeNumber = action.episodeNumber,
-                        markPreviousEpisodes = false,
-                    ),
-                ).onCompletion {
-                    val shouldPrompt = shouldPromptForRatingInteractor(
-                        ShouldPromptForRatingInteractor.Param(showId = action.showId, episodeId = action.episodeId),
-                    )
-                    if (shouldPrompt) {
-                        navigator.navigateTo(
-                            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = action.episodeId)),
-                        )
-                    }
-                }
-            }
+            is ShowDetailsMarkEpisodeWatched ->
+                episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
+                    ?.let(episodeActions::onCheckClicked)
 
-            is ShowDetailsEpisodeWatchedLongPressed -> navigator.navigateTo(
-                WatchDateSelectionRoute(
-                    WatchDateSelectionParam(
-                        target = WatchDateSelectionTarget.EPISODE,
-                        showId = action.showId,
-                        episodeId = action.episodeId,
-                        seasonNumber = action.seasonNumber,
-                        episodeNumber = action.episodeNumber,
-                        isEdit = true,
-                    ),
-                ),
-            )
+            is ShowDetailsEpisodeWatchedLongPressed ->
+                episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
+                    ?.let(episodeActions::onCheckHeld)
 
             is ShowDetailsMarkEpisodeUnwatched -> coroutineScope.launchUpdating(
                 id = action.episodeId,
@@ -210,6 +174,21 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
     public fun clearMessage(id: Long, shown: UiMessage?) {
         uiMessageManager.clearMessagesLike(id, shown)
+    }
+
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget? {
+        val episode = state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId } ?: return null
+        return EpisodeActionTarget(
+            showId = showId,
+            seasonId = episode.seasonId,
+            episodeId = episodeId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            isWatched = episode.isWatched,
+            hasAired = episode.hasAired,
+            isShowFollowed = true,
+            canOpenSeason = true,
+        )
     }
 
     private fun observeAuthState() {

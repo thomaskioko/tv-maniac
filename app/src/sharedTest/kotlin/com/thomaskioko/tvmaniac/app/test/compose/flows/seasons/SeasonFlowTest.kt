@@ -32,6 +32,13 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .scrollToEpisodeRow(pilotEpisodeTraktId)
             .assertEpisodeRowDisplayed(pilotEpisodeTraktId)
             .clickMarkWatched(pilotEpisodeTraktId)
+
+        watchDateSelectionRobot
+            .assertSheetDisplayed()
+            .clickJustNow()
+            .clickConfirm()
+
+        seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
             .clickBackButton()
 

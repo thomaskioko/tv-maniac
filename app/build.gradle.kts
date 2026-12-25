@@ -161,6 +161,7 @@ dependencies {
     implementation(projects.features.debug.presenter)
     implementation(projects.features.calendar.presenter)
     implementation(projects.features.discover.presenter)
+    implementation(projects.features.episodeActions.presenter)
     implementation(projects.features.episodeSheet.presenter)
     implementation(projects.features.ratingSheet.presenter)
     implementation(projects.features.watchdateSelection.presenter)

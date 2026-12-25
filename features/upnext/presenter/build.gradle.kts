@@ -15,12 +15,9 @@ kotlin {
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
                 api(projects.data.upnext.api)
-                api(projects.domain.episode)
-                api(projects.domain.ratings)
-                api(projects.features.ratingSheet.nav)
-                api(projects.features.watchdateSelection.nav)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
+                api(projects.features.episodeActions.presenter)
                 api(projects.features.progress.nav)
 
                 api(libs.kotlinx.collections)
@@ -51,6 +48,10 @@ kotlin {
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.subscription.testing)
                 implementation(projects.data.ratings.testing)
+                implementation(projects.domain.episode)
+                implementation(projects.domain.ratings)
+                implementation(projects.features.ratingSheet.nav)
+                implementation(projects.features.watchdateSelection.nav)
             }
         }
     }

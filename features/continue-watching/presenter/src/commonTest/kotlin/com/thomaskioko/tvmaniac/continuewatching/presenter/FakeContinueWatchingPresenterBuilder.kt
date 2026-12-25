@@ -18,11 +18,14 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSections
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.UpNextSectionsMapper
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
+import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
+import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
@@ -67,6 +70,7 @@ class FakeContinueWatchingPresenterBuilder {
     private val fakeLogger = FakeLogger()
     private val fakeTraktActivityRepository = FakeTraktActivityRepository()
     private val fakeAccountManager = FakeAccountManager()
+    private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
     private val coroutineDispatcher = AppCoroutineDispatchers(
         main = testDispatcher,
@@ -74,10 +78,6 @@ class FakeContinueWatchingPresenterBuilder {
         computation = testDispatcher,
         databaseWrite = testDispatcher,
         databaseRead = testDispatcher,
-    )
-
-    private val fakeMarkEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-        episodeRepository = episodeRepository,
     )
 
     private val syncActivityInteractor = SyncActivityInteractor(
@@ -134,18 +134,35 @@ class FakeContinueWatchingPresenterBuilder {
         ),
         observeWatchlistSectionsInteractor = observeWatchlistSectionsInteractor,
         observeUpNextSectionsInteractor = observeUpNextSectionsInteractor,
-        markEpisodeWatchedInteractor = fakeMarkEpisodeWatchedInteractor,
-        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-            datastoreRepository = datastoreRepository,
-            subscriptionManager = subscriptionManager,
-            ratingsRepository = ratingsRepository,
-        ),
+        episodeActionsGraphFactory = episodeActionsGraphFactory(navigator),
         syncContinueWatchingInteractor = syncContinueWatchingInteractor,
         nitroFlag = nitroFlag,
         syncObserver = syncObserver,
         accountManager = fakeAccountManager,
-        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+        errorToStringMapper = errorToStringMapper,
         mapper = ContinueWatchingMapper(localizer),
         logger = fakeLogger,
     )
+
+    private fun episodeActionsGraphFactory(navigator: Navigator) = object : EpisodeActionsChildGraph.Factory {
+        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
+            object : EpisodeActionsChildGraph {
+                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
+                    EpisodeActionsPresenter(
+                        componentContext = componentContext,
+                        uiMessageManager = uiMessageManager,
+                        navigator = navigator,
+                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+                        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
+                            datastoreRepository = datastoreRepository,
+                            subscriptionManager = subscriptionManager,
+                            ratingsRepository = ratingsRepository,
+                        ),
+                        errorToStringMapper = errorToStringMapper,
+                        logger = fakeLogger,
+                    )
+                }
+            }
+    }
 }
