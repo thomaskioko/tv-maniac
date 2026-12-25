@@ -133,6 +133,23 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should do nothing given a tap and a hold on an episode that left the list`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 99L, seasonNumber = 1L, episodeNumber = 4L),
+        )
+        presenter.dispatch(
+            MarkUpNextEpisodeWatchedLongPressed(showId = 1L, episodeId = 99L, seasonNumber = 1L, episodeNumber = 4L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        factory.episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
     fun `should open the date sheet given a tap on a stale episode while custom watch date is on`() = runTest {
         factory.datastoreRepository.saveCustomWatchDateEnabled(true)
         factory.dateTimeProvider.setCurrentTimeMillis(LocalDate(2023, 11, 14).toEpochMillis())

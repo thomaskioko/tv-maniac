@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes
 
 import app.cash.turbine.test
-import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -16,18 +15,14 @@ import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsReposito
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
-import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
@@ -81,11 +76,6 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
     private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
 
     @BeforeTest
     fun setUp() {
@@ -318,6 +308,30 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
             val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
             route.param.episodeId shouldBe 1001L
             episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+            expectMostRecentItem().updatingEpisodeIds.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should do nothing given a tap and a hold on an episode that left the list`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().continueTrackingEpisodes shouldHaveSize 3
+
+            presenter.dispatch(
+                ShowDetailsMarkEpisodeWatched(showId = SHOW_ID, episodeId = 9999L, seasonNumber = 1L, episodeNumber = 9L),
+            )
+            presenter.dispatch(
+                ShowDetailsEpisodeWatchedLongPressed(showId = SHOW_ID, episodeId = 9999L, seasonNumber = 1L, episodeNumber = 9L),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+            navigator.lastActivatedOverlay.shouldBeNull()
+            expectNoEvents()
         }
     }
 
@@ -427,24 +441,6 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         watchedEpisodeSyncRepository.getSyncedShowIds() shouldBe emptyList()
     }
 
-    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
-        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
-            object : EpisodeActionsChildGraph {
-                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
-                    EpisodeActionsPresenter(
-                        componentContext = componentContext,
-                        uiMessageManager = uiMessageManager,
-                        navigator = navigator,
-                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
-                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
-                        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
-                        errorToStringMapper = errorToStringMapper,
-                        logger = FakeLogger(),
-                    )
-                }
-            }
-    }
-
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
@@ -483,7 +479,15 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
             accountManager = accountManager,
             errorToStringMapper = errorToStringMapper,
             logger = FakeLogger(),
-            episodeActionsGraphFactory = episodeActionsGraphFactory(),
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                errorToStringMapper = errorToStringMapper,
+                logger = FakeLogger(),
+            ),
         )
 
     private companion object {

@@ -35,8 +35,8 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressP
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsParams
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -91,7 +91,7 @@ public class SeasonDetailsPresenter internal constructor(
     private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
-    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
+    episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext {
 
     private val seasonDetailsParam: SeasonDetailsParam = SeasonDetailsParam(
@@ -104,10 +104,7 @@ public class SeasonDetailsPresenter internal constructor(
     private val checkingPreviousSeasonsLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val coroutineScope = coroutineScope()
-    private val episodeActions = episodeActionsGraphFactory
-        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
-        .episodeActionsFactory
-        .create(uiMessageManager)
+    private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
     private var seasonLoadJob: Job? = null
     private val _state: MutableStateFlow<SeasonDetailsModel> = MutableStateFlow(SeasonDetailsModel.Empty)
 
@@ -121,7 +118,7 @@ public class SeasonDetailsPresenter internal constructor(
         uiMessageManager.message,
         observeRatingInteractor.flow,
         _state,
-        episodeActions.updatingEpisodeIds,
+        episodeTracking.updatingEpisodeIds,
     ) { seasonDetailsUpdating, checkingPreviousSeasons, episodeUpdating,
         detailsResult, watchProgress, unwatchedInPreviousSeasons, message,
         userRating, currentState, markingEpisodeIds,
@@ -189,7 +186,7 @@ public class SeasonDetailsPresenter internal constructor(
                 is MarkSeasonAsWatched -> handleMarkSeasonAsWatched(action.hasUnwatchedInPreviousSeasons)
                 MarkSeasonAsUnwatched -> handleMarkSeasonAsUnwatched()
                 is MarkEpisodeWatched -> handleMarkEpisodeWatched(action)
-                is EpisodeWatchedLongPressed -> episodeActions.onCheckHeld(
+                is EpisodeWatchedLongPressed -> episodeTracking.onCheckHeld(
                     episodeTarget(action.episodeId, action.seasonNumber, action.episodeNumber),
                 )
                 is MarkEpisodeUnwatched -> updateState {
@@ -229,13 +226,13 @@ public class SeasonDetailsPresenter internal constructor(
                 )
             }
         } else {
-            episodeActions.onCheckClicked(episodeTarget(action.episodeId, action.seasonNumber, action.episodeNumber))
+            episodeTracking.onCheckClicked(episodeTarget(action.episodeId, action.seasonNumber, action.episodeNumber))
         }
     }
 
-    private fun episodeTarget(episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget {
+    private fun episodeTarget(episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget {
         val episode = state.value.episodeDetailsList.firstOrNull { it.id == episodeId }
-        return EpisodeActionTarget(
+        return EpisodeTrackingTarget(
             showId = param.showId,
             seasonId = param.seasonId,
             episodeId = episodeId,
@@ -355,7 +352,7 @@ public class SeasonDetailsPresenter internal constructor(
     private suspend fun execute(change: WatchChange) {
         if (change is WatchChange.WatchEpisode && !change.params.markPreviousEpisodes) {
             val params = change.params
-            episodeActions.onCheckClicked(episodeTarget(params.episodeId, params.seasonNumber, params.episodeNumber))
+            episodeTracking.onCheckClicked(episodeTarget(params.episodeId, params.seasonNumber, params.episodeNumber))
             return
         }
 

@@ -24,8 +24,8 @@ import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
@@ -68,7 +68,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     datastoreRepository: DatastoreRepository,
-    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
+    episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -77,10 +77,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val _state = MutableStateFlow(ShowDetailsSeasonsEpisodesState())
     private val updatingEpisodeIdsState = MutableStateFlow(persistentSetOf<Long>())
-    private val episodeActions = episodeActionsGraphFactory
-        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
-        .episodeActionsFactory
-        .create(uiMessageManager)
+    private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
         observeSeasonsInteractor(showId)
@@ -100,7 +97,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         updatingEpisodeIdsState,
         episodeActionLoadingState.observable,
         datastoreRepository.observeSeasonSortOrder(),
-        episodeActions.updatingEpisodeIds,
+        episodeTracking.updatingEpisodeIds,
     ) { seasons, progress, continueEpisodes, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds ->
         val seasonModels = seasons.toSeasonModels().let {
             if (sortOrder == SeasonSortOrder.NEWEST_FIRST) it.reversed().toImmutableList() else it
@@ -143,11 +140,11 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
             is ShowDetailsMarkEpisodeWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckClicked)
+                    ?.let(episodeTracking::onCheckClicked)
 
             is ShowDetailsEpisodeWatchedLongPressed ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckHeld)
+                    ?.let(episodeTracking::onCheckHeld)
 
             is ShowDetailsMarkEpisodeUnwatched -> coroutineScope.launchUpdating(
                 id = action.episodeId,
@@ -176,9 +173,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         uiMessageManager.clearMessagesLike(id, shown)
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget? {
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
         val episode = state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId } ?: return null
-        return EpisodeActionTarget(
+        return EpisodeTrackingTarget(
             showId = showId,
             seasonId = episode.seasonId,
             episodeId = episodeId,

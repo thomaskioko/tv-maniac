@@ -350,14 +350,15 @@ graph TB
     :features:discover:nav[nav]:::multiplatform
     :features:discover:presenter[presenter]:::multiplatform
   end
-  subgraph :features:episode-actions
-    direction TB
-    :features:episode-actions:presenter[presenter]:::multiplatform
-  end
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
     :features:episode-sheet:presenter[presenter]:::multiplatform
+  end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+    :features:episode-tracking:presenter[presenter]:::multiplatform
   end
   subgraph :features:feature-flags
     direction TB
@@ -1140,7 +1141,7 @@ graph TB
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
   :features:continue-watching:presenter --> :domain:followedshows
-  :features:continue-watching:presenter --> :features:episode-actions:presenter
+  :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
@@ -1185,14 +1186,6 @@ graph TB
   :features:discover:presenter -.-> :features:show-details:nav
   :features:discover:presenter --> :i18n:api
   :features:discover:presenter --> :navigation:api
-  :features:episode-actions:presenter --> :core:base
-  :features:episode-actions:presenter --> :core:logger:api
-  :features:episode-actions:presenter --> :core:view
-  :features:episode-actions:presenter --> :domain:episode
-  :features:episode-actions:presenter --> :domain:ratings
-  :features:episode-actions:presenter -.-> :features:rating-sheet:nav
-  :features:episode-actions:presenter -.-> :features:watchdate-selection:nav
-  :features:episode-actions:presenter --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
   :features:episode-sheet:presenter --> :core:base
   :features:episode-sheet:presenter --> :core:logger:api
@@ -1211,6 +1204,17 @@ graph TB
   :features:episode-sheet:presenter --> :i18n:api
   :features:episode-sheet:presenter -.-> :i18n:generator
   :features:episode-sheet:presenter --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
+  :features:episode-tracking:presenter --> :core:base
+  :features:episode-tracking:presenter --> :core:logger:api
+  :features:episode-tracking:presenter --> :core:view
+  :features:episode-tracking:presenter --> :domain:episode
+  :features:episode-tracking:presenter --> :domain:ratings
+  :features:episode-tracking:presenter --> :features:episode-tracking:nav
+  :features:episode-tracking:presenter -.-> :features:rating-sheet:nav
+  :features:episode-tracking:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-tracking:presenter --> :navigation:api
   :features:feature-flags:nav --> :navigation:api
   :features:feature-flags:presenter --> :core:base
   :features:feature-flags:presenter --> :core:feature-flags:api
@@ -1347,8 +1351,8 @@ graph TB
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
-  :features:season-details:presenter --> :features:episode-actions:presenter
   :features:season-details:presenter -.-> :features:episode-sheet:nav
+  :features:season-details:presenter --> :features:episode-tracking:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
@@ -1397,7 +1401,7 @@ graph TB
   :features:show-details:presenter --> :domain:rewatch
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
-  :features:show-details:presenter --> :features:episode-actions:presenter
+  :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
@@ -1461,8 +1465,8 @@ graph TB
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter --> :features:episode-actions:presenter
   :features:upnext:presenter -.-> :features:episode-sheet:nav
+  :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
@@ -1617,8 +1621,8 @@ graph TB
   :ios-framework --> :features:debug:presenter
   :ios-framework --> :features:discover:nav
   :ios-framework --> :features:discover:presenter
-  :ios-framework --> :features:episode-actions:presenter
   :ios-framework --> :features:episode-sheet:presenter
+  :ios-framework -.-> :features:episode-tracking:presenter
   :ios-framework -.-> :features:feature-flags:nav
   :ios-framework --> :features:feature-flags:presenter
   :ios-framework --> :features:genre-shows:presenter

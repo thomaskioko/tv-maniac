@@ -20,7 +20,6 @@ import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsReposito
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
@@ -32,7 +31,6 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInte
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveCommunityRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.RefreshCommunityRatingInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchStatusInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.StartRewatchSessionInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
@@ -51,10 +49,9 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveWatchProvidersInteract
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.similarshows.SimilarShowsInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -115,11 +112,6 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     private val rewatchRepository = FakeRewatchRepository()
     private val episodeRepository = FakeEpisodeRepository()
     private val datastoreRepository = FakeDatastoreRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
     private val notificationManager = FakeNotificationManager()
     private val seasonsRepository = FakeSeasonsRepository()
     private val castRepository = FakeCastRepository()
@@ -409,24 +401,6 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
         )
     }
 
-    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
-        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
-            object : EpisodeActionsChildGraph {
-                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
-                    EpisodeActionsPresenter(
-                        componentContext = componentContext,
-                        uiMessageManager = uiMessageManager,
-                        navigator = navigator,
-                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
-                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
-                        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
-                        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
-                        logger = FakeLogger(),
-                    )
-                }
-            }
-    }
-
     private fun buildSeasonsEpisodes(
         componentContext: ComponentContext,
         showId: Long,
@@ -469,7 +443,15 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             accountManager = accountManager,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
-            episodeActionsGraphFactory = episodeActionsGraphFactory(),
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+                logger = FakeLogger(),
+            ),
         )
 
     private fun buildCast(

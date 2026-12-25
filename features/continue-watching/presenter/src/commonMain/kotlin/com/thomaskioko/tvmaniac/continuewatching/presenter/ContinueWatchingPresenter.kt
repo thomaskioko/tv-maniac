@@ -17,8 +17,8 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInt
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.ContinueWatchingNitroFlagQualifier
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsPage
@@ -64,7 +64,7 @@ public class ContinueWatchingPresenter internal constructor(
     private val mapper: ContinueWatchingMapper,
     private val logger: Logger,
     private val accountManager: AccountManager,
-    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
+    episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext, MyShowsPage {
 
     private val watchlistLoadingState = ObservableLoadingCounter()
@@ -72,10 +72,7 @@ public class ContinueWatchingPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val coroutineScope = coroutineScope()
     private val queryFlow = MutableStateFlow("")
-    private val episodeActions = episodeActionsGraphFactory
-        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
-        .episodeActionsFactory
-        .create(uiMessageManager)
+    private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     // TODO:: This is an experiment. Move to repository
     private val nitroEnabled: StateFlow<Boolean> = nitroFlag
@@ -109,7 +106,7 @@ public class ContinueWatchingPresenter internal constructor(
     }
 
     public val state: StateFlow<ContinueWatchingState> = combine(
-        episodeActions.updatingEpisodeIds,
+        episodeTracking.updatingEpisodeIds,
         userRefreshState.observable,
         observeWatchlistSectionsInteractor.flow,
         observeUpNextSectionsInteractor.flow,
@@ -155,10 +152,10 @@ public class ContinueWatchingPresenter internal constructor(
             is ShowTitleClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             is MarkUpNextEpisodeWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckClicked)
+                    ?.let(episodeTracking::onCheckClicked)
             is MarkUpNextEpisodeWatchedLongPressed ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckHeld)
+                    ?.let(episodeTracking::onCheckHeld)
             is UnfollowShowFromUpNext -> unfollowShow(action.showId)
             is OpenSeasonFromUpNext -> navigator.navigateTo(
                 SeasonDetailsRoute(
@@ -174,10 +171,10 @@ public class ContinueWatchingPresenter internal constructor(
         }
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget? {
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
         val rows = state.value.watchNextEpisodes + state.value.staleEpisodes
         val seasonId = rows.firstOrNull { it.episodeId == episodeId }?.seasonId ?: return null
-        return EpisodeActionTarget(
+        return EpisodeTrackingTarget(
             showId = showId,
             seasonId = seasonId,
             episodeId = episodeId,

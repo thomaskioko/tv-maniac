@@ -108,10 +108,6 @@ graph TB
     direction TB
     :data:similar:api[api]:::multiplatform
   end
-  subgraph :data:subscription
-    direction TB
-    :data:subscription:api[api]:::multiplatform
-  end
   subgraph :data:sync-activity
     direction TB
     :data:sync-activity:api[api]:::multiplatform
@@ -137,18 +133,17 @@ graph TB
     :domain:continue-watching[continue-watching]:::multiplatform
     :domain:episode[episode]:::multiplatform
     :domain:followedshows[followedshows]:::multiplatform
-    :domain:ratings[ratings]:::multiplatform
     :domain:rewatch[rewatch]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
   end
-  subgraph :features:episode-actions
-    direction TB
-    :features:episode-actions:presenter[presenter]:::multiplatform
-  end
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
+  end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
   end
   subgraph :features:home
     direction TB
@@ -157,10 +152,6 @@ graph TB
   subgraph :features:progress
     direction TB
     :features:progress:nav[nav]:::multiplatform
-  end
-  subgraph :features:rating-sheet
-    direction TB
-    :features:rating-sheet:nav[nav]:::multiplatform
   end
   subgraph :features:season-details
     direction TB
@@ -174,10 +165,6 @@ graph TB
     direction TB
     :features:upnext:presenter[presenter]:::multiplatform
     :features:upnext:ui[ui]:::android-library
-  end
-  subgraph :features:watchdate-selection
-    direction TB
-    :features:watchdate-selection:nav[nav]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -264,13 +251,6 @@ graph TB
   :domain:followedshows --> :core:base
   :domain:followedshows --> :data:followedshows:api
   :domain:followedshows --> :data:library:api
-  :domain:ratings --> :core:base
-  :domain:ratings --> :data:datastore:api
-  :domain:ratings --> :data:episode:api
-  :domain:ratings --> :data:ratings:api
-  :domain:ratings --> :data:seasons:api
-  :domain:ratings --> :data:showdetails:api
-  :domain:ratings --> :data:subscription:api
   :domain:rewatch --> :core:base
   :domain:rewatch --> :core:util:api
   :domain:rewatch --> :data:account-manager:api
@@ -289,18 +269,11 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :features:episode-actions:presenter --> :core:base
-  :features:episode-actions:presenter --> :core:logger:api
-  :features:episode-actions:presenter --> :core:view
-  :features:episode-actions:presenter --> :domain:episode
-  :features:episode-actions:presenter --> :domain:ratings
-  :features:episode-actions:presenter -.-> :features:rating-sheet:nav
-  :features:episode-actions:presenter -.-> :features:watchdate-selection:nav
-  :features:episode-actions:presenter --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
-  :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :features:upnext:presenter --> :core:base
@@ -311,8 +284,8 @@ graph TB
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter --> :features:episode-actions:presenter
   :features:upnext:presenter -.-> :features:episode-sheet:nav
+  :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
@@ -326,7 +299,6 @@ graph TB
   :features:upnext:ui -.-> :i18n:generator
   :features:upnext:ui --> :navigation:api
   :features:upnext:ui --> :navigation:ui
-  :features:watchdate-selection:nav --> :navigation:api
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 

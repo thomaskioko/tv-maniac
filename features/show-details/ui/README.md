@@ -131,9 +131,9 @@ graph TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:similarshows[similarshows]:::multiplatform
   end
-  subgraph :features:episode-actions
+  subgraph :features:episode-tracking
     direction TB
-    :features:episode-actions:presenter[presenter]:::multiplatform
+    :features:episode-tracking:nav[nav]:::multiplatform
   end
   subgraph :features:rating-sheet
     direction TB
@@ -276,14 +276,8 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:similarshows --> :core:base
   :domain:similarshows --> :data:similar:api
-  :features:episode-actions:presenter --> :core:base
-  :features:episode-actions:presenter --> :core:logger:api
-  :features:episode-actions:presenter --> :core:view
-  :features:episode-actions:presenter --> :domain:episode
-  :features:episode-actions:presenter --> :domain:ratings
-  :features:episode-actions:presenter -.-> :features:rating-sheet:nav
-  :features:episode-actions:presenter -.-> :features:watchdate-selection:nav
-  :features:episode-actions:presenter --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:season-details:nav --> :navigation:api
@@ -306,7 +300,7 @@ graph TB
   :features:show-details:presenter --> :domain:rewatch
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
-  :features:show-details:presenter --> :features:episode-actions:presenter
+  :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav

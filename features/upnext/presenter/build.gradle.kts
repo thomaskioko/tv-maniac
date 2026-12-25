@@ -17,7 +17,7 @@ kotlin {
                 api(projects.data.upnext.api)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
-                api(projects.features.episodeActions.presenter)
+                api(projects.features.episodeTracking.nav)
                 api(projects.features.progress.nav)
 
                 api(libs.kotlinx.collections)
@@ -30,6 +30,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.features.episodeTracking.testing)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.syncstate.testing)
@@ -48,8 +49,6 @@ kotlin {
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.subscription.testing)
                 implementation(projects.data.ratings.testing)
-                implementation(projects.domain.episode)
-                implementation(projects.domain.ratings)
                 implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.watchdateSelection.nav)
             }

@@ -24,7 +24,7 @@ kmp_module(
         "//domain/rewatch",
         "//domain/showdetails",
         "//domain/similarshows",
-        "//features/episode-actions/presenter",
+        "//features/episode-tracking/nav",
         "//features/rating-sheet/nav",
         "//features/root/nav",
         "//features/season-details/nav",

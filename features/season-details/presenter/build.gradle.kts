@@ -18,7 +18,7 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.ratings)
                 api(projects.domain.seasondetails)
-                api(projects.features.episodeActions.presenter)
+                api(projects.features.episodeTracking.nav)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
                 api(projects.features.seasonDetails.nav)
@@ -32,6 +32,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.features.episodeTracking.testing)
                 implementation(libs.kotlinx.datetime)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.cast.testing)

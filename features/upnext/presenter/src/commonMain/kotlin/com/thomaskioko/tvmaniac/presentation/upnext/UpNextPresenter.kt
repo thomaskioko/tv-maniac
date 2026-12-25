@@ -17,8 +17,8 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionTarget
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -72,7 +72,7 @@ public class UpNextPresenter internal constructor(
     private val logger: Logger,
     syncObserver: SyncObserver,
     observeUpNextInteractor: ObserveUpNextInteractor,
-    episodeActionsGraphFactory: EpisodeActionsChildGraph.Factory,
+    episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext, ProgressPage {
 
     private val coroutineScope = coroutineScope()
@@ -80,10 +80,7 @@ public class UpNextPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val loadingState = ObservableLoadingCounter()
     private val refreshingState = ObservableLoadingCounter()
-    private val episodeActions = episodeActionsGraphFactory
-        .createEpisodeActionsGraph(childContext(key = "EpisodeActions"))
-        .episodeActionsFactory
-        .create(uiMessageManager)
+    private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
         observeAuthState()
@@ -99,7 +96,7 @@ public class UpNextPresenter internal constructor(
         uiMessageManager.message,
         refreshingState.observable,
         loadingState.observable,
-        episodeActions.updatingEpisodeIds,
+        episodeTracking.updatingEpisodeIds,
         syncObserver.isSyncing,
     ) { content, message, isRefreshing, isLoading, updatingEpisodeIds, isSyncing ->
         UpNextState(
@@ -127,10 +124,10 @@ public class UpNextPresenter internal constructor(
             is UpNextShowClicked -> navigateToSeasonFromEpisode(action.showId)
             is MarkWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckClicked)
+                    ?.let(episodeTracking::onCheckClicked)
             is MarkWatchedLongPressed ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
-                    ?.let(episodeActions::onCheckHeld)
+                    ?.let(episodeTracking::onCheckHeld)
             is UpNextChangeSortOption -> changeSortOption(action.sortOption)
             is RefreshUpNext -> refreshUpNext(isUserInitiated = true)
             is UpNextBackClicked -> navigator.navigateBack()
@@ -178,9 +175,9 @@ public class UpNextPresenter internal constructor(
         }
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeActionTarget? {
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
         val seasonId = state.value.episodes.firstOrNull { it.episodeId == episodeId }?.seasonId ?: return null
-        return EpisodeActionTarget(
+        return EpisodeTrackingTarget(
             showId = showId,
             seasonId = seasonId,
             episodeId = episodeId,

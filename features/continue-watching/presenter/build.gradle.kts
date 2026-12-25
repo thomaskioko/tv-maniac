@@ -18,7 +18,7 @@ kotlin {
                 api(projects.data.watchlistPrefs.api)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
-                api(projects.features.episodeActions.presenter)
+                api(projects.features.episodeTracking.nav)
                 api(projects.features.myShows.nav)
                 api(projects.i18n.api)
 
@@ -38,6 +38,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.features.episodeTracking.testing)
                 implementation(libs.kotlinx.datetime)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.featureFlags.testing)
@@ -61,8 +62,6 @@ kotlin {
                 implementation(projects.i18n.testing)
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.ratings.testing)
-                implementation(projects.domain.episode)
-                implementation(projects.domain.ratings)
                 implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.watchdateSelection.nav)
             }

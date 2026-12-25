@@ -17,17 +17,13 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInt
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.UpNextSectionsMapper
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
@@ -134,7 +130,15 @@ class FakeContinueWatchingPresenterBuilder {
         ),
         observeWatchlistSectionsInteractor = observeWatchlistSectionsInteractor,
         observeUpNextSectionsInteractor = observeUpNextSectionsInteractor,
-        episodeActionsGraphFactory = episodeActionsGraphFactory(navigator),
+        episodeTrackingFactory = testEpisodeTrackingFactory(
+            navigator = navigator,
+            episodeRepository = episodeRepository,
+            datastoreRepository = datastoreRepository,
+            ratingsRepository = ratingsRepository,
+            subscriptionManager = subscriptionManager,
+            errorToStringMapper = errorToStringMapper,
+            logger = fakeLogger,
+        ),
         syncContinueWatchingInteractor = syncContinueWatchingInteractor,
         nitroFlag = nitroFlag,
         syncObserver = syncObserver,
@@ -143,26 +147,4 @@ class FakeContinueWatchingPresenterBuilder {
         mapper = ContinueWatchingMapper(localizer),
         logger = fakeLogger,
     )
-
-    private fun episodeActionsGraphFactory(navigator: Navigator) = object : EpisodeActionsChildGraph.Factory {
-        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
-            object : EpisodeActionsChildGraph {
-                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
-                    EpisodeActionsPresenter(
-                        componentContext = componentContext,
-                        uiMessageManager = uiMessageManager,
-                        navigator = navigator,
-                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
-                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
-                        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-                            datastoreRepository = datastoreRepository,
-                            subscriptionManager = subscriptionManager,
-                            ratingsRepository = ratingsRepository,
-                        ),
-                        errorToStringMapper = errorToStringMapper,
-                        logger = fakeLogger,
-                    )
-                }
-            }
-    }
 }

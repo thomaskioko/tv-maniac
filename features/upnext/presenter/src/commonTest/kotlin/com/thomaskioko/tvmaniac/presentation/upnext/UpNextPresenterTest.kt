@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.presentation.upnext
 
 import app.cash.turbine.test
-import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -21,17 +20,13 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
-import com.thomaskioko.tvmaniac.episodeactions.presenter.EpisodeActionsPresenter
-import com.thomaskioko.tvmaniac.episodeactions.presenter.di.EpisodeActionsChildGraph
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
@@ -294,6 +289,22 @@ internal class UpNextPresenterTest {
         route.param.episodeId shouldBe 456L
         route.param.episodeNumber shouldBe 5L
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should do nothing given a tap and a hold on an episode that left the list`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 999L, seasonNumber = 1L, episodeNumber = 6L),
+        )
+        presenter.dispatch(
+            MarkWatchedLongPressed(showId = 123L, episodeId = 999L, seasonNumber = 1L, episodeNumber = 6L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        navigator.activatedOverlays.shouldBeEmpty()
     }
 
     @Test
@@ -688,30 +699,16 @@ internal class UpNextPresenterTest {
             errorToStringMapper = errorToStringMapper,
             logger = logger,
             syncObserver = syncObserver,
-            episodeActionsGraphFactory = episodeActionsGraphFactory(),
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                errorToStringMapper = errorToStringMapper,
+                logger = logger,
+            ),
         )
-    }
-
-    private fun episodeActionsGraphFactory() = object : EpisodeActionsChildGraph.Factory {
-        override fun createEpisodeActionsGraph(componentContext: ComponentContext): EpisodeActionsChildGraph =
-            object : EpisodeActionsChildGraph {
-                override val episodeActionsFactory = EpisodeActionsPresenter.Factory { uiMessageManager ->
-                    EpisodeActionsPresenter(
-                        componentContext = componentContext,
-                        uiMessageManager = uiMessageManager,
-                        navigator = navigator,
-                        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
-                        shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
-                        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-                            datastoreRepository = datastoreRepository,
-                            subscriptionManager = FakeSubscriptionManager(),
-                            ratingsRepository = ratingsRepository,
-                        ),
-                        errorToStringMapper = errorToStringMapper,
-                        logger = logger,
-                    )
-                }
-            }
     }
 
     private fun createTestNextEpisode(
