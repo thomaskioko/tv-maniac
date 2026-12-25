@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_0_NUMBER
 import com.thomaskioko.tvmaniac.episodes.implementation.MockData.SEASON_1_EPISODE_COUNT
@@ -325,6 +326,49 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count and mark only the earlier episodes given the marked episode is already watched`() = runTest {
+        markWatched(SEASON_1_NUMBER, 3L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countUpToEpisode(SEASON_1_NUMBER, 3L) shouldBe 2
+        markUpToEpisode(SEASON_1_NUMBER, 3L)
+
+        watchedDates(SEASON_1_NUMBER) shouldBe listOf(NOW, NOW, FIRST_WATCHED_AT)
+    }
+
+    @Test
+    fun `should keep the date of the marked episode given its watch has no episode link`() = runTest {
+        markWatchedWithoutEpisodeLink(SEASON_1_NUMBER, 2L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        markUpToEpisode(SEASON_1_NUMBER, 2L)
+
+        watchedDates(SEASON_1_NUMBER) shouldBe listOf(NOW, FIRST_WATCHED_AT)
+    }
+
+    @Test
+    fun `should mark the chosen episode again given its watch waits for deletion`() = runTest {
+        markWatched(SEASON_1_NUMBER, 2L, FIRST_WATCHED_AT)
+        val watch = database.watchedEpisodesQueries.getWatchedEpisodes(showIdForTraktId(TEST_SHOW_ID)).executeAsOne()
+        watchedEpisodeDao.updatePendingAction(watch.watched_id, WatchedEpisodeSyncOperation.DELETE)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        markUpToEpisode(SEASON_1_NUMBER, 2L)
+
+        watchedDates(SEASON_1_NUMBER) shouldBe listOf(NOW, NOW)
+    }
+
+    @Test
+    fun `should keep the last watched time of the show given nothing up to the episode is left to mark`() = runTest {
+        repeat(2) { markWatched(SEASON_1_NUMBER, it + 1L, FIRST_WATCHED_AT) }
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        markUpToEpisode(SEASON_1_NUMBER, 2L)
+
+        database.continueWatchingQueries.entries().executeAsList().single().last_watched_at shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
     fun `should count four given a season with two of six episodes watched is marked`() = runTest {
         insertSeason(seasonNumber = SEASON_3_NUMBER, episodeCount = 6)
         markWatched(SEASON_3_NUMBER, 1L, FIRST_WATCHED_AT)
@@ -459,6 +503,15 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
             episode_number = episodeNumber,
             watched_at = watchedAt,
             pending_action = "NOTHING",
+        )
+    }
+
+    private suspend fun TestScope.markUpToEpisode(seasonNumber: Long, episodeNumber: Long) {
+        buildRepository().markEpisodeAndPreviousEpisodesWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = episodeIdOf(seasonNumber, episodeNumber),
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
         )
     }
 

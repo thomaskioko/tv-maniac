@@ -96,6 +96,16 @@ class MarkWatchedAtInteractorTest {
     }
 
     @Test
+    fun `should mark the earlier episodes and record no viewing given the chosen episode is already watched`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, markPrevious = true))
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.markPreviousEpisodes shouldBe true
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
     fun `should record a viewing given the episode is already watched`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 

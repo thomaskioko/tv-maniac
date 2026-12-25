@@ -120,6 +120,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
+            .clickMarkWatched(pilotEpisodeTraktId)
             .scrollToMarkUnwatchedButton(pilotEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
             .clickMarkWatched(secondEpisodeTraktId)

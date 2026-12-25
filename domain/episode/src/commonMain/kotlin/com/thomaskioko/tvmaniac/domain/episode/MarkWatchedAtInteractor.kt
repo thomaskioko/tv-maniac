@@ -60,6 +60,15 @@ public class MarkWatchedAtInteractor(
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
             )
+        } else if (params.markPrevious) {
+            episodeRepository.markEpisodeAndPreviousEpisodesWatched(
+                showId = params.showId,
+                episodeId = params.episodeId,
+                seasonNumber = params.seasonNumber,
+                episodeNumber = params.episodeNumber,
+                watchedAt = params.watchedAt,
+                useReleaseDate = params.useReleaseDate,
+            )
         } else if (isWatched) {
             watchAgainInteractor.executeSync(
                 WatchAgainInteractor.Param(
@@ -69,15 +78,6 @@ public class MarkWatchedAtInteractor(
                     episodeNumber = params.episodeNumber,
                     watchedAt = rewatchedAt(episode, params),
                 ),
-            )
-        } else if (params.markPrevious) {
-            episodeRepository.markEpisodeAndPreviousEpisodesWatched(
-                showId = params.showId,
-                episodeId = params.episodeId,
-                seasonNumber = params.seasonNumber,
-                episodeNumber = params.episodeNumber,
-                watchedAt = params.watchedAt,
-                useReleaseDate = params.useReleaseDate,
             )
         } else {
             episodeRepository.markEpisodeAsWatched(
