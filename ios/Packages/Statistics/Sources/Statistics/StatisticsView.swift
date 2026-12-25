@@ -24,14 +24,14 @@ public struct StatisticsView: View {
             onShowClicked: { showId in presenter.dispatch(action: StatisticsActionShowClicked(showId: showId)) },
             onRefresh: { try? await presenter.refresh() }
         )
-        .onChange(of: uiState.message) { _, message in
+        .onChange(of: uiState.message, initial: true) { _, message in
             if let message {
-                toastManager.showError(title: String(.label_error), message: message.message)
-            }
-        }
-        .onChange(of: toastManager.toast) { _, newValue in
-            if newValue == nil, let message = uiState.message {
-                presenter.dispatch(action: StatisticsActionMessageShown(id: message.id))
+                toastManager.show(
+                    type: .error,
+                    title: String(.label_error),
+                    message: message.message,
+                    onDismiss: { presenter.dispatch(action: StatisticsActionMessageShown(id: message.id)) }
+                )
             }
         }
         .environment(\.statisticsTags, .kotlin)
