@@ -254,7 +254,6 @@ jobs:
         outputs:
             android-screenshots: ${{ steps.screenshots.outputs.changed }}
             android-screenshot-test: ${{ steps.screenshots.outputs.run }}
-            build-ios: ${{ steps.files.outputs.build-ios }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
             bazel-rules: ${{ steps.files.outputs.bazel-rules }}
@@ -302,7 +301,7 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
+                      { echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
@@ -506,9 +505,11 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
+    # On a pull request, bazel-build-ios and bazel-ios-snapshot-test check the iOS side in less than half the time.
+    # A required job that is skipped counts as passed.
     build-ios:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
@@ -691,6 +692,7 @@ jobs:
                     bash scripts/ci/test-check-bazel-pins-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
+                    bash scripts/ci/test-wait-for-artifact.sh
 
             -   name: 🧪 Test controlled benchmark provenance
                 if: ${{ needs.changes.outputs.bazel != 'false' }}
@@ -790,11 +792,15 @@ jobs:
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
 
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
     bazel-build-ios:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
-        outputs:
-            snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
@@ -915,17 +921,26 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
+    # Starts with bazel-build-ios, not after it: the first start of the simulator takes about 5 minutes on the runner,
+    # so it runs while the other runner builds.
     bazel-ios-snapshot-test:
-        needs: bazel-build-ios
-        if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' && needs.changes.outputs.snapshot-test != 'false' }}
         runs-on: xcode-27
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
         permissions:
             contents: read
+            actions: read
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -938,14 +953,19 @@ jobs:
             -   name: 📱 Boot the test simulator
                 run: ./scripts/ci/boot-test-simulator.sh
 
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            -   name: ⏳ Wait for the snapshot test bundle
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
+
             -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
-
-            -   name: ⏳ Wait for the simulator
-                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
             # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image

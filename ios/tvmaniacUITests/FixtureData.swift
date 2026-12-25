@@ -8,6 +8,7 @@ enum FixtureData {
     static let castName = "Aaron Paul"
     static let otherCastName = "Bryan Cranston"
     static let firstCrewId: Int64 = 34396
+    static let mostWatchedShowTitle = "The Wire"
 }
 
 enum DiscoverRow {

@@ -21,6 +21,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
 
     public fun stubBrowseGraph() {
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsFavoritedWeekly)
+        mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsWatchedWeekly)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.GenresShows)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsTrending)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsPopular)
