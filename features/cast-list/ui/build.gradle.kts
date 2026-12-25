@@ -15,6 +15,7 @@ dependencies {
     api(projects.navigation.ui)
 
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.collections)
