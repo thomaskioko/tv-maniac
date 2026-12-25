@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct WatchTimeHeroView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let watchTime: SwiftWatchTime
     let title: String
@@ -26,7 +26,7 @@ struct WatchTimeHeroView: View {
             .appShadow(theme.shadows.small)
             .padding(.horizontal, theme.spacing.medium)
         }
-        .testTag(StatisticsTestTags.shared.WATCH_TIME_HERO_TEST_TAG)
+        .testTag(tags.watchTimeHero)
     }
 
     private func segment(value: Int64, label: String) -> some View {

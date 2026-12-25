@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct RatingsSectionView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let ratings: [SwiftRatingBar]
     let title: String
@@ -17,12 +17,12 @@ struct RatingsSectionView: View {
             VStack(spacing: theme.spacing.xSmall) {
                 ForEach(ratings) { rating in
                     row(rating)
-                        .testTag(StatisticsTestTags.shared.ratingRow(rating: rating.rating))
+                        .testTag(tags.ratingRow(rating.rating))
                 }
             }
             .padding(.horizontal, theme.spacing.medium)
         }
-        .screenTag(StatisticsTestTags.shared.RATINGS_SECTION_TEST_TAG)
+        .screenTag(tags.ratingsSection)
     }
 
     private func row(_ rating: SwiftRatingBar) -> some View {

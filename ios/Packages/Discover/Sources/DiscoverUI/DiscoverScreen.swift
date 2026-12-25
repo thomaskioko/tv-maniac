@@ -2,9 +2,8 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
-public struct DiscoverScreen: View {
+public struct DiscoverScreen<Content: View>: View {
     public struct State {
         public let title: String
         public let isLoading: Bool
@@ -42,8 +41,9 @@ public struct DiscoverScreen: View {
     @Environment(\.appTheme) private var appTheme
 
     private let state: State
-    private let presenter: DiscoverShowsPresenter
     @Binding private var toast: Toast?
+    private let searchButtonTag: String?
+    private let content: Content
     private let onSearchClicked: () -> Void
     private let onRefresh: () -> Void
 
@@ -54,16 +54,18 @@ public struct DiscoverScreen: View {
 
     public init(
         state: State,
-        presenter: DiscoverShowsPresenter,
         toast: Binding<Toast?>,
+        searchButtonTag: String? = nil,
         onSearchClicked: @escaping () -> Void,
-        onRefresh: @escaping () -> Void
+        onRefresh: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
     ) {
         self.state = state
-        self.presenter = presenter
         _toast = toast
+        self.searchButtonTag = searchButtonTag
         self.onSearchClicked = onSearchClicked
         self.onRefresh = onRefresh
+        self.content = content()
     }
 
     public var body: some View {
@@ -120,7 +122,7 @@ public struct DiscoverScreen: View {
                     Image(systemName: "magnifyingglass")
                 }
                 .tint(appTheme.colors.onSurface)
-                .testTag(DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG)
+                .testTag(searchButtonTag)
             }
         }
         .scrollEdgeEffectHidden(showGlass == 0, for: .top)
@@ -163,9 +165,7 @@ public struct DiscoverScreen: View {
     private var scrollViewContent: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
-                DiscoverFeaturedSection(presenter: presenter.featuredPresenter)
-
-                DiscoverSectionsContent(presenter: presenter)
+                content
             }
         }
         .coordinateSpace(name: "discoverScroll")
@@ -187,39 +187,15 @@ public struct DiscoverScreen: View {
             action: onRefresh
         )
     }
-
-    private enum RefreshConstants {
-        static let threshold: CGFloat = 80
-        static let indicatorTopPadding: CGFloat = 100
-    }
 }
 
-private struct DiscoverSectionsContent: View {
-    @Environment(\.appTheme) private var appTheme
-    let presenter: DiscoverShowsPresenter
-    @StateValue private var startWatchingState: DiscoverStartWatchingState
-
-    init(presenter: DiscoverShowsPresenter) {
-        self.presenter = presenter
-        _startWatchingState = .init(presenter.startWatchingPresenter.stateValue)
-    }
-
-    var body: some View {
-        VStack {
-            DiscoverUpNextSection(presenter: presenter.upNextPresenter)
-            if startWatchingState.startWatchingVisible {
-                DiscoverStartWatchingSection(presenter: presenter.startWatchingPresenter)
-            }
-            DiscoverCatalogSection(presenter: presenter.catalogPresenter)
-        }
-        .padding(.top, appTheme.spacing.medium)
-        .background(.appBackground)
-        .offset(y: -10)
-    }
+private enum RefreshConstants {
+    static let threshold: CGFloat = 80
+    static let indicatorTopPadding: CGFloat = 100
 }
 
 #Preview("Loading") {
-    DiscoverScreenScaffoldPreview(
+    DiscoverScreen(
         state: DiscoverScreen.State(
             title: "Discover",
             isLoading: true,
@@ -230,13 +206,18 @@ private struct DiscoverSectionsContent: View {
             emptyContentText: "Nothing to show",
             emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
-        )
-    )
+        ),
+        toast: .constant(nil),
+        onSearchClicked: {},
+        onRefresh: {}
+    ) {
+        EmptyView()
+    }
     .appPreview()
 }
 
 #Preview("Empty") {
-    DiscoverScreenScaffoldPreview(
+    DiscoverScreen(
         state: DiscoverScreen.State(
             title: "Discover",
             isLoading: false,
@@ -247,13 +228,18 @@ private struct DiscoverSectionsContent: View {
             emptyContentText: "Nothing to show",
             emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
-        )
-    )
+        ),
+        toast: .constant(nil),
+        onSearchClicked: {},
+        onRefresh: {}
+    ) {
+        EmptyView()
+    }
     .appPreview()
 }
 
 #Preview("Error") {
-    DiscoverScreenScaffoldPreview(
+    DiscoverScreen(
         state: DiscoverScreen.State(
             title: "Discover",
             isLoading: false,
@@ -264,35 +250,12 @@ private struct DiscoverSectionsContent: View {
             emptyContentText: "Nothing to show",
             emptyMessageText: "Try again in a few minutes.",
             retryText: "Retry"
-        )
-    )
-    .appPreview()
-}
-
-private struct DiscoverScreenScaffoldPreview: View {
-    let state: DiscoverScreen.State
-
-    var body: some View {
-        Group {
-            if state.isLoading {
-                LoadingIndicatorView()
-            } else if state.isEmpty {
-                EmptyStateView(
-                    systemName: "list.bullet.below.rectangle",
-                    title: state.emptyContentText,
-                    message: state.emptyMessageText,
-                    buttonText: state.retryText,
-                    action: {}
-                )
-            } else if state.showError {
-                EmptyStateView(
-                    systemName: "exclamationmark.arrow.triangle.2.circlepath",
-                    title: state.errorMessage ?? "",
-                    buttonText: state.retryText,
-                    action: {}
-                )
-            }
-        }
-        .appScreen()
+        ),
+        toast: .constant(nil),
+        onSearchClicked: {},
+        onRefresh: {}
+    ) {
+        EmptyView()
     }
+    .appPreview()
 }

@@ -52,6 +52,8 @@ private struct ProgressTabContent: View {
     var body: some View {
         ProgressScreen(
             state: progressState.toState(),
+            upNextTabTag: ProgressTestTags.shared.UPNEXT_TAB,
+            calendarTabTag: ProgressTestTags.shared.CALENDAR_TAB,
             onPageChanged: { page in
                 presenter.dispatch(action: ProgressActionSelectPage(index: Int32(page)))
             },

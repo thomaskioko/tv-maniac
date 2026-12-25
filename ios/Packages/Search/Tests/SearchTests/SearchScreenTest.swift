@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import Search
+import SearchUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

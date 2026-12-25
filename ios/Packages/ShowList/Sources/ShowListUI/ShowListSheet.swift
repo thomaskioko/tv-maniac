@@ -1,7 +1,6 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiacKit
 
 public struct ShowListSheet: View {
     @Environment(\.appTheme) private var theme
@@ -53,8 +52,6 @@ public struct ShowListSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(16)
-        .appTint()
-        .appTheme()
     }
 
     private var loggedInContent: some View {

@@ -2,12 +2,13 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiac
 
 public struct ProfileScreen: View {
     @Environment(\.appTheme) var appTheme
 
     let state: State
+    let settingsButtonTag: String?
+    let statisticsRowTag: String?
     let onSettingsClicked: () -> Void
     let onProviderSelected: (String) -> Void
     let onViewListsClicked: () -> Void
@@ -19,6 +20,8 @@ public struct ProfileScreen: View {
 
     public init(
         state: State,
+        settingsButtonTag: String? = nil,
+        statisticsRowTag: String? = nil,
         onSettingsClicked: @escaping () -> Void,
         onProviderSelected: @escaping (String) -> Void,
         onViewListsClicked: @escaping () -> Void = {},
@@ -29,6 +32,8 @@ public struct ProfileScreen: View {
         onViewStatistics: @escaping () -> Void = {}
     ) {
         self.state = state
+        self.settingsButtonTag = settingsButtonTag
+        self.statisticsRowTag = statisticsRowTag
         self.onSettingsClicked = onSettingsClicked
         self.onProviderSelected = onProviderSelected
         self.onViewListsClicked = onViewListsClicked
@@ -62,7 +67,7 @@ public struct ProfileScreen: View {
                     Image(systemName: "gearshape")
                 }
                 .tint(appTheme.colors.onSurface)
-                .testTag(ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG)
+                .testTag(settingsButtonTag)
             }
         }
         .scrollEdgeEffectHidden(showGlass == 0, for: .top)
@@ -177,7 +182,7 @@ public struct ProfileScreen: View {
             title: state.statsTitle,
             showMore: true,
             onMoreClick: onViewStatistics,
-            moreTestTag: ProfileTestTags.shared.STATISTICS_ROW_TEST_TAG
+            moreTestTag: statisticsRowTag
         ) {
             VStack(spacing: appTheme.spacing.small) {
                 HStack(spacing: appTheme.spacing.small) {

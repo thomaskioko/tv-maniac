@@ -17,6 +17,7 @@ public struct SeasonProgressSection: View {
     private let episodesWatchedFormat: (_ watched: Int32, _ total: Int32) -> String
     private let episodesLeftFormat: (_ count: Int32) -> String
     private let upToDateLabel: String
+    private let seasonTag: (SwiftSeason) -> String?
     private let onSeasonClicked: (Int, SwiftSeason) -> Void
 
     public init(
@@ -31,6 +32,7 @@ public struct SeasonProgressSection: View {
         episodesWatchedFormat: @escaping (_ watched: Int32, _ total: Int32) -> String,
         episodesLeftFormat: @escaping (_ count: Int32) -> String,
         upToDateLabel: String,
+        seasonTag: @escaping (SwiftSeason) -> String? = { _ in nil },
         onSeasonClicked: @escaping (Int, SwiftSeason) -> Void
     ) {
         self.title = title
@@ -44,6 +46,7 @@ public struct SeasonProgressSection: View {
         self.episodesWatchedFormat = episodesWatchedFormat
         self.episodesLeftFormat = episodesLeftFormat
         self.upToDateLabel = upToDateLabel
+        self.seasonTag = seasonTag
         self.onSeasonClicked = onSeasonClicked
     }
 
@@ -133,6 +136,7 @@ public struct SeasonProgressSection: View {
                         SeasonProgressCard(
                             season: season,
                             isSelected: index == selectedSeasonIndex,
+                            testTag: seasonTag(season),
                             onClick: { onSeasonClicked(index, season) }
                         )
                         .id(index)

@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 import UpNext
 
 public struct MyShowsScreen: View {
@@ -59,6 +58,7 @@ public struct MyShowsScreen: View {
     @Environment(\.widthSizeClass) private var widthSizeClass
 
     private let state: State
+    private let emptyStateTag: String?
     private let onShowClicked: (Int64) -> Void
     private let onEpisodeClicked: (Int64, Int64) -> Void
     private let onShowTitleClicked: (Int64) -> Void
@@ -70,6 +70,7 @@ public struct MyShowsScreen: View {
 
     public init(
         state: State,
+        emptyStateTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
         onEpisodeClicked: @escaping (Int64, Int64) -> Void,
         onShowTitleClicked: @escaping (Int64) -> Void,
@@ -78,6 +79,7 @@ public struct MyShowsScreen: View {
         onRefresh: @escaping () async -> Void
     ) {
         self.state = state
+        self.emptyStateTag = emptyStateTag
         self.onShowClicked = onShowClicked
         self.onEpisodeClicked = onEpisodeClicked
         self.onShowTitleClicked = onShowTitleClicked
@@ -247,7 +249,7 @@ public struct MyShowsScreen: View {
             title: state.emptyText,
             message: subtitle
         )
-        .screenTag(MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG)
+        .screenTag(emptyStateTag)
     }
 
     private var upNextEmptyView: some View {
@@ -255,7 +257,7 @@ public struct MyShowsScreen: View {
             systemName: "checkmark.circle",
             title: state.upToDateText
         )
-        .screenTag(MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG)
+        .screenTag(emptyStateTag)
     }
 }
 

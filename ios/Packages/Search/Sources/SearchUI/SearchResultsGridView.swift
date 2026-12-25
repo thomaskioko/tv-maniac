@@ -2,20 +2,22 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct SearchResultsGridView: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.widthSizeClass) private var widthSizeClass
 
     private let items: [SwiftSearchShow]
+    private let itemTag: (Int64) -> String?
     private let onClick: (Int64) -> Void
 
     public init(
         items: [SwiftSearchShow],
+        itemTag: @escaping (Int64) -> String? = { _ in nil },
         onClick: @escaping (Int64) -> Void
     ) {
         self.items = items
+        self.itemTag = itemTag
         self.onClick = onClick
     }
 
@@ -32,7 +34,7 @@ public struct SearchResultsGridView: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(item.title)
                         .accessibilityAddTraits(.isButton)
-                        .testTag(SearchTestTags.shared.resultItem(traktId: item.showId))
+                        .testTag(itemTag(item.showId))
                 }
             }
             .padding(.horizontal, theme.spacing.medium)

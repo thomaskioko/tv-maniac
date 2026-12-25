@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public enum SearchScreenState {
     case loading
@@ -64,6 +63,9 @@ public struct SearchScreen: View {
 
     private let state: State
     @Binding private var query: String
+    private let screenTag: String?
+    private let filterButtonTag: String?
+    private let resultTag: (Int64) -> String?
     private let onShowClicked: (Int64) -> Void
     private let onRetry: () -> Void
     private let onBack: () -> Void
@@ -80,6 +82,9 @@ public struct SearchScreen: View {
     public init(
         state: State,
         query: Binding<String>,
+        screenTag: String? = nil,
+        filterButtonTag: String? = nil,
+        resultTag: @escaping (Int64) -> String? = { _ in nil },
         onShowClicked: @escaping (Int64) -> Void,
         onRetry: @escaping () -> Void,
         onBack: @escaping () -> Void,
@@ -91,6 +96,9 @@ public struct SearchScreen: View {
     ) {
         self.state = state
         _query = query
+        self.screenTag = screenTag
+        self.filterButtonTag = filterButtonTag
+        self.resultTag = resultTag
         self.onShowClicked = onShowClicked
         self.onRetry = onRetry
         self.onBack = onBack
@@ -124,7 +132,7 @@ public struct SearchScreen: View {
             }
         }
         .onAppear { searchText = query }
-        .screenTag(SearchTestTags.shared.SCREEN_TEST_TAG)
+        .screenTag(screenTag)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .disableAutocorrection(true)
@@ -150,7 +158,7 @@ public struct SearchScreen: View {
                 } label: {
                     Image(systemName: "line.3.horizontal.decrease")
                 }
-                .accessibilityIdentifier(SearchTestTags.shared.FILTER_BUTTON_TEST_TAG)
+                .testTag(filterButtonTag)
                 .tint(theme.colors.onSurface)
             }
         }
@@ -246,6 +254,7 @@ public struct SearchScreen: View {
 
             SearchResultsGridView(
                 items: results,
+                itemTag: resultTag,
                 onClick: { id in
                     onShowClicked(id)
                 }
