@@ -215,6 +215,10 @@ graph TB
     :data:seasons:api[api]:::multiplatform
     :data:seasons:implementation[implementation]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:showdetails
     direction TB
     :data:showdetails:api[api]:::multiplatform
@@ -642,8 +646,7 @@ graph TB
   :data:followedshows:implementation --> :core:util:api
   :data:followedshows:implementation --> :data:database:sqldelight
   :data:followedshows:implementation --> :data:followedshows:api
-  :data:genre:api --> :data:database:sqldelight
-  :data:genre:api --> :data:shows:api
+  :data:genre:api --> :data:show-model:api
   :data:genre:implementation --> :api:tmdb:api
   :data:genre:implementation --> :api:trakt:api
   :data:genre:implementation --> :core:base
@@ -800,6 +803,7 @@ graph TB
   :data:showdetails:implementation --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:shows:implementation --> :api:tmdb:api
   :data:shows:implementation --> :api:trakt:api
   :data:shows:implementation --> :core:base
@@ -1211,7 +1215,7 @@ graph TB
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view
   :features:genre-shows:presenter --> :data:genre:api
-  :features:genre-shows:presenter -.-> :data:shows:api
+  :features:genre-shows:presenter -.-> :data:show-model:api
   :features:genre-shows:presenter --> :features:genre-shows:nav
   :features:genre-shows:presenter -.-> :features:show-details:nav
   :features:genre-shows:presenter --> :navigation:api
