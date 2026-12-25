@@ -77,6 +77,7 @@ public class MarkWatchedAtInteractor(
                     seasonNumber = params.seasonNumber,
                     episodeNumber = params.episodeNumber,
                     watchedAt = rewatchedAt(episode, params),
+                    onStored = params.onStored,
                 ),
             )
         } else {
@@ -111,4 +112,5 @@ public data class MarkWatchedAtParams(
     val isEdit: Boolean = false,
     val watchedAt: Long? = null,
     val useReleaseDate: Boolean = false,
+    val onStored: () -> Unit = {},
 )

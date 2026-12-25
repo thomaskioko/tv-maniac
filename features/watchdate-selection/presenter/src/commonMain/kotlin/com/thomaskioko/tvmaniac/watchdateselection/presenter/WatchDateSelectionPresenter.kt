@@ -9,6 +9,8 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -45,11 +47,17 @@ import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -159,16 +167,28 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private suspend fun loadMarkCount() {
-        val markCount = getMarkCountInteractor(
-            GetMarkCountInteractor.Param(
-                target = target,
-                showId = param.showId,
-                seasonNumber = param.seasonNumber,
-                episodeNumber = param.episodeNumber,
-                markPrevious = param.markPrevious,
-            ),
-        )
-        sheetData.update { it.copy(markCount = markCount) }
+        flow {
+            emit(InvokeStarted)
+            val markCount = getMarkCountInteractor(
+                GetMarkCountInteractor.Param(
+                    target = target,
+                    showId = param.showId,
+                    seasonNumber = param.seasonNumber,
+                    episodeNumber = param.episodeNumber,
+                    markPrevious = param.markPrevious,
+                ),
+            )
+            sheetData.update { it.copy(markCount = markCount) }
+            emit(InvokeSuccess)
+        }
+            .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+            .collectStatus(
+                counter = markLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkWatched,
+            )
     }
 
     private fun select(option: WatchDateOption) {
@@ -314,30 +334,47 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
         appScopeLauncher.launch(TAG) {
-            val wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
-            val closeOnViewing = if (wasWatched) {
-                val viewingsBefore = observeEpisodeRewatchesInteractor.flow.first()
-                coroutineScope.launch {
-                    observeEpisodeRewatchesInteractor.flow.first { it > viewingsBefore }
-                    navigator.dismissOverlay()
-                }
-            } else {
-                null
+            var wasWatched = false
+            var isStored = false
+            var isFailed = false
+            val closeOnStored = {
+                isStored = true
+                coroutineScope.launch { navigator.dismissOverlay() }
+                Unit
             }
-            var isSaved = false
-            markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
-                .onEach { status -> if (status == InvokeSuccess) isSaved = true }
-                .collectStatus(
-                    counter = markLoadingState,
-                    logger = logger,
-                    uiMessageManager = uiMessageManager,
-                    errorToStringMapper = errorToStringMapper,
-                    errorAction = ErrorAction.MarkWatched,
-                )
+            try {
+                flow {
+                    emit(InvokeStarted)
+                    wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+                    emitAll(
+                        markWatchedAtInteractor(markParams(watchedAt, useReleaseDate, closeOnStored))
+                            .filter { it != InvokeStarted },
+                    )
+                }
+                    .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                    .map { status ->
+                        if (status !is InvokeError || !isStored) return@map status
+                        logger.error(TAG, "Failed after the viewing was stored", status.throwable)
+                        InvokeSuccess
+                    }
+                    .onEach { if (it is InvokeError) isFailed = true }
+                    .collectStatus(
+                        counter = markLoadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.MarkWatched,
+                    )
+            } catch (cancellation: CancellationException) {
+                if (!isStored) {
+                    markLoadingState.removeLoader()
+                    coroutineScope.launch { isConfirmed = false }
+                }
+                throw cancellation
+            }
+            if (isStored) return@launch
             coroutineScope.launch {
-                if (closeOnViewing?.isCompleted == true) return@launch
-                closeOnViewing?.cancel()
-                if (!isSaved) {
+                if (isFailed) {
                     isConfirmed = false
                     return@launch
                 }
@@ -348,7 +385,7 @@ public class WatchDateSelectionPresenter internal constructor(
         }
     }
 
-    private fun markParams(watchedAt: Long?, useReleaseDate: Boolean) = MarkWatchedAtParams(
+    private fun markParams(watchedAt: Long?, useReleaseDate: Boolean, onStored: () -> Unit) = MarkWatchedAtParams(
         target = target,
         showId = param.showId,
         episodeId = param.episodeId,
@@ -358,6 +395,7 @@ public class WatchDateSelectionPresenter internal constructor(
         isEdit = param.isEdit,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
+        onStored = onStored,
     )
 
     private suspend fun ratingRouteOrNull(): RatingSheetRoute? {

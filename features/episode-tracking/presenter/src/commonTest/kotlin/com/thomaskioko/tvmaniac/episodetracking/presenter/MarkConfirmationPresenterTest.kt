@@ -41,6 +41,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -62,6 +65,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     private val datastoreRepository = FakeDatastoreRepository()
     private val dateTimeProvider = FakeDateTimeProvider()
     private val logger = FakeLogger()
+    private val appScope = CoroutineScope(testDispatcher + SupervisorJob())
 
     @BeforeTest
     fun setUp() {
@@ -346,6 +350,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             presenter.dispatch(MarkConfirmationAction.Confirmed)
             testDispatcher.scheduler.advanceUntilIdle()
 
+            episodeRepository.lastMarkSeasonWatchedCall?.seasonNumber shouldBe SEASON_NUMBER
             navigator.overlayDismissCount shouldBe 1
             cancelAndIgnoreRemainingEvents()
         }
@@ -354,9 +359,13 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     @Test
     fun `should log the error and stay open given the setting cannot be read`() = runTest {
         setSeasonCount(8)
+        var isReadFailing = true
         val presenter = createPresenter(
             kind = MarkConfirmationKind.SEASON,
-            datastoreRepository = SettingReadDatastoreRepository { error("read failed") },
+            datastoreRepository = SettingReadDatastoreRepository {
+                if (isReadFailing) error("read failed")
+                false
+            },
         )
 
         presenter.state.test {
@@ -371,15 +380,26 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             logger.recordedErrors.map { it.throwable.message }.shouldContainExactly("read failed")
             episodeRepository.lastMarkSeasonWatchedCall.shouldBeNull()
             navigator.overlayDismissCount shouldBe 0
+
+            isReadFailing = false
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkSeasonWatchedCall?.seasonNumber shouldBe SEASON_NUMBER
+            navigator.overlayDismissCount shouldBe 1
         }
     }
 
     @Test
     fun `should name the unwatch action in the error given the unwatch fails`() = runTest {
+        var isUnwatchFailing = true
         val presenter = createPresenter(
             kind = MarkConfirmationKind.UNWATCH,
             episodeRepository = object : EpisodeRepository by episodeRepository {
-                override suspend fun markEpisodeAsUnwatched(showId: Long, episodeId: Long): Unit = error("remove failed")
+                override suspend fun markEpisodeAsUnwatched(showId: Long, episodeId: Long) {
+                    if (isUnwatchFailing) error("remove failed")
+                    episodeRepository.markEpisodeAsUnwatched(showId, episodeId)
+                }
             },
         )
 
@@ -390,6 +410,13 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
 
             expectMostRecentItem().error?.message shouldBe "MarkUnwatched: remove failed"
             navigator.overlayDismissCount shouldBe 0
+
+            isUnwatchFailing = false
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkEpisodeUnwatchedCall shouldBe MarkEpisodeUnwatchedCall(SHOW_ID, EPISODE_ID)
+            navigator.overlayDismissCount shouldBe 1
         }
     }
 
@@ -401,7 +428,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             kind = MarkConfirmationKind.SEASON,
             episodeRepository = repositoryBeforeCount {
                 countReads++
-                if (countReads == 1) error("count failed")
+                if (countReads <= 2) error("count failed")
             },
         )
 
@@ -415,13 +442,23 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             failed.message shouldBe ""
 
             presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
             presenter.dispatch(MarkConfirmationAction.Confirmed)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            expectMostRecentItem().message shouldBe "Mark 8 episodes as watched?"
-            countReads shouldBe 2
+            val counted = expectMostRecentItem()
+            counted.message shouldBe "Mark 8 episodes as watched?"
+            counted.error.shouldBeNull()
+            countReads shouldBe 3
             episodeRepository.lastMarkSeasonWatchedCall.shouldBeNull()
             navigator.overlayDismissCount shouldBe 0
+
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkSeasonWatchedCall?.seasonNumber shouldBe SEASON_NUMBER
+            navigator.overlayDismissCount shouldBe 1
         }
     }
 
@@ -441,7 +478,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show no error given the save is cancelled`() = runTest {
+    fun `should show no error given the setting read is cancelled`() = runTest {
         setSeasonCount(8)
         val presenter = createPresenter(
             kind = MarkConfirmationKind.SEASON,
@@ -453,9 +490,47 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             presenter.dispatch(MarkConfirmationAction.Confirmed)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            expectMostRecentItem().error.shouldBeNull()
+            val cancelled = expectMostRecentItem()
+            cancelled.error.shouldBeNull()
+            cancelled.isLoading shouldBe false
+            cancelled.isConfirmEnabled shouldBe true
             logger.recordedErrors.shouldBeEmpty()
             navigator.overlayDismissCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should save on a second confirm given the account is signed out while the save waits`() = runTest {
+        setSeasonCount(8)
+        var saveCount = 0
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            episodeRepository = repositoryBeforeSeasonSave {
+                saveCount++
+                if (saveCount == 1) awaitCancellation()
+            },
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.runCurrent()
+
+            appScope.coroutineContext.cancelChildren()
+            testDispatcher.scheduler.runCurrent()
+
+            val cancelled = expectMostRecentItem()
+            cancelled.isLoading shouldBe false
+            cancelled.isConfirmEnabled shouldBe true
+            cancelled.error.shouldBeNull()
+            logger.recordedErrors.shouldBeEmpty()
+
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            saveCount shouldBe 2
+            episodeRepository.lastMarkSeasonWatchedCall?.seasonNumber shouldBe SEASON_NUMBER
+            navigator.overlayDismissCount shouldBe 1
         }
     }
 
@@ -570,7 +645,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
         errorToStringMapper = ErrorToStringMapper { throwable, action -> "${action?.name}: ${throwable.message}" },
         dateTimeProvider = dateTimeProvider,
         logger = logger,
-        appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+        appScopeLauncher = FakeAppScopeLauncher(scope = appScope),
     )
 
     private companion object {

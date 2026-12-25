@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchEpisode
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSession
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchSessionStatus
 import com.thomaskioko.tvmaniac.data.rewatch.api.RemoteRewatchWriteResult
+import com.thomaskioko.tvmaniac.data.rewatch.api.RewatchSessionDao
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchSyncProviderDataSource
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
@@ -149,6 +150,54 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
         )
 
         repository.observeEpisodeRewatches(EPISODE_ID).first() shouldBe 1L
+    }
+
+    @Test
+    fun `should report the viewing as stored once given it is saved and not yet uploaded`() = runTest {
+        val repository = buildRepository()
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        val seenWhenStored = mutableListOf<Pair<Long, Boolean>>()
+
+        repository.addEpisodeToSession(
+            sessionId = sessionId,
+            showId = TMDB_ID,
+            episodeId = EPISODE_ID,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            watchedAt = REWATCHED_AT,
+            onStored = {
+                val storedRows = rewatchSessionDao.unsentEpisodes().size.toLong()
+                seenWhenStored += storedRows to (rewatchSyncProviderDataSource.lastWrite != null)
+            },
+        )
+
+        seenWhenStored shouldBe listOf(1L to false)
+        rewatchSyncProviderDataSource.lastWrite.shouldNotBeNull()
+    }
+
+    @Test
+    fun `should not report the viewing as stored given the save fails`() = runTest {
+        val repository = buildRepository(
+            sessionDao = object : RewatchSessionDao by rewatchSessionDao {
+                override fun addEpisodeToSession(sessionId: Long, episodeId: Long, watchedAt: Long): Long = error("disk full")
+            },
+        )
+        val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
+        var storedCount = 0
+
+        shouldThrow<IllegalStateException> {
+            repository.addEpisodeToSession(
+                sessionId = sessionId,
+                showId = TMDB_ID,
+                episodeId = EPISODE_ID,
+                seasonNumber = 1L,
+                episodeNumber = 1L,
+                watchedAt = REWATCHED_AT,
+                onStored = { storedCount++ },
+            )
+        }
+
+        storedCount shouldBe 0
     }
 
     @Test
@@ -1488,8 +1537,9 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
 
     private fun buildRepository(
         activeSource: () -> FakeRewatchSyncProviderDataSource? = { rewatchSyncProviderDataSource },
+        sessionDao: RewatchSessionDao = rewatchSessionDao,
     ): DefaultRewatchRepository = DefaultRewatchRepository(
-        rewatchSessionDao = rewatchSessionDao,
+        rewatchSessionDao = sessionDao,
         tvShowsDao = tvShowsDao,
         activeSource = activeSource,
         syncObserver = syncObserver,

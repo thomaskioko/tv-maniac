@@ -58,9 +58,11 @@ public class DefaultRewatchRepository(
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long,
+        onStored: () -> Unit,
     ) {
         syncMutex.withLock {
             val rowId = rewatchSessionDao.addEpisodeToSession(sessionId = sessionId, episodeId = episodeId, watchedAt = watchedAt)
+            onStored()
             pushRewatch(
                 rowId = rowId,
                 localSessionId = sessionId,

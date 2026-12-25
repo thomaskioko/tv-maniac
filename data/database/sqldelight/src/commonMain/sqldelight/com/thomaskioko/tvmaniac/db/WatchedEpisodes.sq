@@ -305,6 +305,7 @@ WHERE watched_episodes.show_id = :showId
         SELECT 1 FROM episode e
         INNER JOIN season s ON e.season_id = s.id
         WHERE e.id = :episodeId
+          AND e.show_id = :showId
           AND s.season_number = watched_episodes.season_number
           AND e.episode_number = watched_episodes.episode_number
       )

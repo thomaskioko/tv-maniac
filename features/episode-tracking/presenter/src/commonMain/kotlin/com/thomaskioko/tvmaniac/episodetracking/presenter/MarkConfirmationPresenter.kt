@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -124,6 +125,7 @@ public class MarkConfirmationPresenter internal constructor(
                         markPrevious = isUpToEpisode,
                     ),
                 )
+                clearErrors()
                 emit(InvokeSuccess)
             }
                 .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
@@ -137,6 +139,10 @@ public class MarkConfirmationPresenter internal constructor(
         }
     }
 
+    private suspend fun clearErrors() {
+        while (true) uiMessageManager.clearMessage(uiMessageManager.message.first()?.id ?: break)
+    }
+
     private fun confirm() {
         val count = markCount.value
         if (!isUnwatch && count == null) return loadMarkCount()
@@ -145,20 +151,26 @@ public class MarkConfirmationPresenter internal constructor(
         appScopeLauncher.launch(LOG_TAG) {
             var opensDateSheet = false
             var isFailed = false
-            flow {
-                emit(InvokeStarted)
-                opensDateSheet = !isUnwatch && shouldShowDatePickerInteractor()
-                if (opensDateSheet) emit(InvokeSuccess) else emitAll(save().filter { it != InvokeStarted })
+            try {
+                flow {
+                    emit(InvokeStarted)
+                    opensDateSheet = !isUnwatch && shouldShowDatePickerInteractor()
+                    if (opensDateSheet) emit(InvokeSuccess) else emitAll(save().filter { it != InvokeStarted })
+                }
+                    .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                    .onEach { if (it is InvokeError) isFailed = true }
+                    .collectStatus(
+                        counter = loadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = if (isUnwatch) ErrorAction.MarkUnwatched else ErrorAction.MarkWatched,
+                    )
+            } catch (cancellation: CancellationException) {
+                loadingState.removeLoader()
+                coroutineScope.launch { isConfirmed = false }
+                throw cancellation
             }
-                .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
-                .onEach { if (it is InvokeError) isFailed = true }
-                .collectStatus(
-                    counter = loadingState,
-                    logger = logger,
-                    uiMessageManager = uiMessageManager,
-                    errorToStringMapper = errorToStringMapper,
-                    errorAction = if (isUnwatch) ErrorAction.MarkUnwatched else ErrorAction.MarkWatched,
-                )
             coroutineScope.launch {
                 when {
                     isFailed -> isConfirmed = false
