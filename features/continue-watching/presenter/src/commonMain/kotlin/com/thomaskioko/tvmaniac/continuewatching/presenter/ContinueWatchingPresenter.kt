@@ -197,6 +197,7 @@ public class ContinueWatchingPresenter internal constructor(
         hasAired = true,
         isShowFollowed = true,
         canOpenSeason = true,
+        canOpenShow = true,
     )
 
     private fun unfollowShow(showId: Long) {

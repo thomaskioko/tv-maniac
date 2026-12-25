@@ -7,9 +7,15 @@ import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeStatus
+import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
+import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.episode.GetMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
@@ -35,6 +41,7 @@ import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,7 +49,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -64,6 +73,7 @@ public class MarkConfirmationPresenter internal constructor(
     private val dateTimeProvider: DateTimeProvider,
     private val navigator: Navigator,
     private val localizer: Localizer,
+    private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     private val appScopeLauncher: AppScopeLauncher,
 ) {
@@ -72,60 +82,92 @@ public class MarkConfirmationPresenter internal constructor(
     private val isUpToEpisode = param.kind == MarkConfirmationKind.UP_TO_EPISODE
 
     private val coroutineScope = componentContext.coroutineScope()
-    private val savingState = ObservableLoadingCounter()
+    private val loadingState = ObservableLoadingCounter()
+    private val uiMessageManager = UiMessageManager()
     private val markCount = MutableStateFlow<Int?>(null)
+    private var countJob: Job? = null
     private var isConfirmed = false
 
-    public val state: StateFlow<MarkConfirmationState> = combine(markCount, savingState.observable, ::buildState)
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildState(count = null, isSaving = false),
-        )
+    public val state: StateFlow<MarkConfirmationState> =
+        combine(markCount, loadingState.observable, uiMessageManager.message, ::buildState)
+            .stateIn(
+                scope = coroutineScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = buildState(count = null, isLoading = !isUnwatch, error = null),
+            )
 
     public val stateValue: Value<MarkConfirmationState> = state.asValue(coroutineScope)
 
     init {
-        if (!isUnwatch) coroutineScope.launch { loadMarkCount() }
+        if (!isUnwatch) loadMarkCount()
     }
 
     public fun dispatch(action: MarkConfirmationAction) {
         when (action) {
             MarkConfirmationAction.Confirmed -> confirm()
             MarkConfirmationAction.Dismissed -> navigator.dismissOverlay()
+            is MarkConfirmationAction.MessageShown -> coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
         }
     }
 
-    private suspend fun loadMarkCount() {
-        markCount.value = getMarkCountInteractor(
-            GetMarkCountInteractor.Param(
-                target = if (isUpToEpisode) WatchedDateTarget.EPISODE else WatchedDateTarget.SEASON,
-                showId = param.showId,
-                seasonNumber = param.seasonNumber,
-                episodeNumber = if (isUpToEpisode) param.episodeNumber else 0,
-                markPrevious = isUpToEpisode,
-            ),
-        )
+    private fun loadMarkCount() {
+        if (countJob?.isActive == true) return
+        countJob = coroutineScope.launch {
+            flow {
+                emit(InvokeStarted)
+                markCount.value = getMarkCountInteractor(
+                    GetMarkCountInteractor.Param(
+                        target = if (isUpToEpisode) WatchedDateTarget.EPISODE else WatchedDateTarget.SEASON,
+                        showId = param.showId,
+                        seasonNumber = param.seasonNumber,
+                        episodeNumber = if (isUpToEpisode) param.episodeNumber else 0,
+                        markPrevious = isUpToEpisode,
+                    ),
+                )
+                emit(InvokeSuccess)
+            }
+                .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkWatched,
+                )
+        }
     }
 
     private fun confirm() {
-        if (isConfirmed || !canConfirm(markCount.value)) return
+        val count = markCount.value
+        if (!isUnwatch && count == null) return loadMarkCount()
+        if (isConfirmed || count == 0) return
         isConfirmed = true
         appScopeLauncher.launch(LOG_TAG) {
             var opensDateSheet = false
+            var isFailed = false
             flow {
+                emit(InvokeStarted)
                 opensDateSheet = !isUnwatch && shouldShowDatePickerInteractor()
-                if (!opensDateSheet) emitAll(save())
+                if (opensDateSheet) emit(InvokeSuccess) else emitAll(save().filter { it != InvokeStarted })
             }
                 .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
-                .collectStatus(counter = savingState, logger = logger)
+                .onEach { if (it is InvokeError) isFailed = true }
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = if (isUnwatch) ErrorAction.MarkUnwatched else ErrorAction.MarkWatched,
+                )
             coroutineScope.launch {
-                if (opensDateSheet) navigator.navigateTo(dateSheetRoute()) else navigator.dismissOverlay()
+                when {
+                    isFailed -> isConfirmed = false
+                    opensDateSheet -> navigator.navigateTo(dateSheetRoute())
+                    else -> navigator.dismissOverlay()
+                }
             }
         }
     }
-
-    private fun canConfirm(count: Int?): Boolean = isUnwatch || (count != null && count > 0)
 
     private fun save(): Flow<InvokeStatus> = when (param.kind) {
         MarkConfirmationKind.UNWATCH -> markEpisodeUnwatchedInteractor(
@@ -163,16 +205,17 @@ public class MarkConfirmationPresenter internal constructor(
         ),
     )
 
-    private fun buildState(count: Int?, isSaving: Boolean): MarkConfirmationState {
-        val isConfirmEnabled = !isSaving && canConfirm(count)
+    private fun buildState(count: Int?, isLoading: Boolean, error: UiMessage?): MarkConfirmationState {
+        val isConfirmEnabled = !isLoading && count != 0
         if (isUnwatch) {
             return MarkConfirmationState(
                 title = localizer.getString(StringResourceKey.DialogTitleEpisodeUnwatched),
                 message = localizer.getString(StringResourceKey.DialogMessageEpisodeUnwatched),
                 confirmLabel = localizer.getString(StringResourceKey.DialogButtonYes),
                 cancelLabel = localizer.getString(StringResourceKey.DialogButtonNo),
-                isLoading = isSaving,
+                isLoading = isLoading,
                 isConfirmEnabled = isConfirmEnabled,
+                error = error,
             )
         }
         return MarkConfirmationState(
@@ -188,8 +231,9 @@ public class MarkConfirmationPresenter internal constructor(
                 localizer.getString(StringResourceKey.BtnMarkEpisodeCount, count)
             },
             cancelLabel = localizer.getString(StringResourceKey.LabelCancel),
-            isLoading = count == null || isSaving,
+            isLoading = isLoading,
             isConfirmEnabled = isConfirmEnabled,
+            error = error,
         )
     }
 

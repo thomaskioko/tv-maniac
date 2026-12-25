@@ -66,13 +66,13 @@ public class DiscoverShowsPresenter internal constructor(
         val hasLocalShows = upNext.nextEpisodes.isNotEmpty() ||
             (startWatching.startWatchingVisible && startWatching.startWatchingShows.isNotEmpty())
         val isEmpty = featured.isEmpty && catalog.isEmpty && !hasLocalShows
-        val message = oldestMessage(featured.message, catalog.message, upNext.message)
+        val loadMessage = oldestMessage(featured.message, catalog.message)
         DiscoverViewState(
             isRefreshing = isRefreshing,
             isLoading = isRefreshing && isEmpty,
-            isEmpty = !isRefreshing && isEmpty && message == null,
-            loadError = message?.message.takeIf { !isRefreshing && isEmpty },
-            message = message.takeUnless { isEmpty },
+            isEmpty = !isRefreshing && isEmpty && loadMessage == null,
+            loadError = loadMessage?.message.takeIf { !isRefreshing && isEmpty },
+            message = oldestMessage(loadMessage.takeUnless { isEmpty }, upNext.message),
         )
     }.stateIn(
         scope = coroutineScope,

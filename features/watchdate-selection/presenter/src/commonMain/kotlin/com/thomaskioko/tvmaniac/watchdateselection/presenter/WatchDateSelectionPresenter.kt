@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.db.EpisodeById
@@ -70,7 +71,7 @@ public class WatchDateSelectionPresenter internal constructor(
     @Assisted private val param: WatchDateSelectionParam,
     componentContext: ComponentContext,
     observeEpisodeByIdInteractor: ObserveEpisodeByIdInteractor,
-    observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
+    private val observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
     observableShowDetailsInteractor: ObservableShowDetailsInteractor,
     private val getMarkCountInteractor: GetMarkCountInteractor,
     private val episodeRepository: EpisodeRepository,
@@ -121,12 +122,13 @@ public class WatchDateSelectionPresenter internal constructor(
     private val unknownDateDetail = localizer.getString(StringResourceKey.LabelWatchedDateUnknownDetail)
     private val markWatchedLabel = localizer.getString(StringResourceKey.LabelEpisodeActionMarkWatched)
 
-    public val state: StateFlow<WatchDateSelectionState> = combine(episode, rewatchCount, show, sheetData, ::buildState)
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildState(episode = null, rewatchCount = 0L, show = null, data = sheetData.value),
-        )
+    public val state: StateFlow<WatchDateSelectionState> =
+        combine(episode, rewatchCount, show, sheetData, uiMessageManager.message, ::buildState)
+            .stateIn(
+                scope = coroutineScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = buildState(episode = null, rewatchCount = 0L, show = null, data = sheetData.value, error = null),
+            )
 
     public val stateValue: Value<WatchDateSelectionState> = state.asValue(coroutineScope)
 
@@ -146,6 +148,7 @@ public class WatchDateSelectionPresenter internal constructor(
             is WatchDateSelectionAction.DatePicked -> pick(action.date, action.time)
             WatchDateSelectionAction.Confirmed -> confirm()
             WatchDateSelectionAction.Dismissed -> navigator.dismissOverlay()
+            is WatchDateSelectionAction.MessageShown -> coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
         }
     }
 
@@ -202,6 +205,7 @@ public class WatchDateSelectionPresenter internal constructor(
         rewatchCount: Long,
         show: ShowDetails?,
         data: SheetData,
+        error: UiMessage?,
     ): WatchDateSelectionState = WatchDateSelectionState(
         title = if (isEditing(episode, rewatchCount)) editTitle else sheetTitle,
         subtitle = subtitle(episode, show, data.markCount),
@@ -211,6 +215,7 @@ public class WatchDateSelectionPresenter internal constructor(
         selected = data.selected,
         currentWatchedAtLabel = currentWatchedAtLabel(episode, rewatchCount),
         maxSelectableDate = today(),
+        error = error,
     )
 
     private fun subtitle(episode: EpisodeById?, show: ShowDetails?, markCount: Int?): String {
@@ -310,7 +315,15 @@ public class WatchDateSelectionPresenter internal constructor(
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
         appScopeLauncher.launch(TAG) {
             val wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
-            if (wasWatched) coroutineScope.launch { navigator.dismissOverlay() }
+            val closeOnViewing = if (wasWatched) {
+                val viewingsBefore = observeEpisodeRewatchesInteractor.flow.first()
+                coroutineScope.launch {
+                    observeEpisodeRewatchesInteractor.flow.first { it > viewingsBefore }
+                    navigator.dismissOverlay()
+                }
+            } else {
+                null
+            }
             var isSaved = false
             markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
                 .onEach { status -> if (status == InvokeSuccess) isSaved = true }
@@ -321,9 +334,14 @@ public class WatchDateSelectionPresenter internal constructor(
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.MarkWatched,
                 )
-            if (wasWatched) return@launch
             coroutineScope.launch {
-                val ratingRoute = if (isSaved) ratingRouteOrNull() else null
+                if (closeOnViewing?.isCompleted == true) return@launch
+                closeOnViewing?.cancel()
+                if (!isSaved) {
+                    isConfirmed = false
+                    return@launch
+                }
+                val ratingRoute = if (wasWatched) null else ratingRouteOrNull()
                 navigator.dismissOverlay()
                 if (ratingRoute != null) navigator.navigateTo(ratingRoute)
             }

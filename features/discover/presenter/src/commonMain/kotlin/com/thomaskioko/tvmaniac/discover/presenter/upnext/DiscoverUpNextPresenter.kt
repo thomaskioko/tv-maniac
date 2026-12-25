@@ -88,6 +88,7 @@ public class DiscoverUpNextPresenter internal constructor(
         hasAired = true,
         isShowFollowed = true,
         canOpenSeason = true,
+        canOpenShow = true,
     )
 }
 

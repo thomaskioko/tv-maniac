@@ -15,4 +15,5 @@ public data class EpisodeTrackingTarget(
     val hasAired: Boolean,
     val isShowFollowed: Boolean,
     val canOpenSeason: Boolean,
+    val canOpenShow: Boolean,
 )

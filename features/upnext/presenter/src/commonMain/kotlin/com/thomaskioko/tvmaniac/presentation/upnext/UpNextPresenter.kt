@@ -198,6 +198,7 @@ public class UpNextPresenter internal constructor(
             hasAired = true,
             isShowFollowed = true,
             canOpenSeason = true,
+            canOpenShow = true,
         )
     }
 

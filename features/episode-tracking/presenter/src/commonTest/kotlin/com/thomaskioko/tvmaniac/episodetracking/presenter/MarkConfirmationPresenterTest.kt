@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -15,6 +16,7 @@ import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
+import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.testing.CountEpisodesToMarkCall
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
@@ -33,13 +35,17 @@ import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -250,6 +256,48 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should run one save given confirmed twice`() = runTest {
+        setSeasonCount(8)
+        var saveCount = 0
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            episodeRepository = repositoryBeforeSeasonSave { saveCount++ },
+        )
+        advanceUntilIdle()
+
+        presenter.dispatch(MarkConfirmationAction.Confirmed)
+        presenter.dispatch(MarkConfirmationAction.Confirmed)
+        advanceUntilIdle()
+
+        saveCount shouldBe 1
+    }
+
+    @Test
+    fun `should save once and close nothing later given the sheet is dismissed during the save`() = runTest {
+        setSeasonCount(8)
+        val save = CompletableDeferred<Unit>()
+        var saveCount = 0
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            episodeRepository = repositoryBeforeSeasonSave {
+                saveCount++
+                save.await()
+            },
+        )
+        advanceUntilIdle()
+        presenter.dispatch(MarkConfirmationAction.Confirmed)
+        runCurrent()
+
+        presenter.dispatch(MarkConfirmationAction.Dismissed)
+        lifecycle.destroy()
+        save.complete(Unit)
+        advanceUntilIdle()
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
     fun `should save the mark given the sheet closes before the save runs`() = runTest {
         setSeasonCount(8)
         val presenter = createPresenter(MarkConfirmationKind.SEASON)
@@ -277,31 +325,157 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should log the error and close given the save fails`() = runTest {
+    fun `should log the error and stay open given the save fails`() = runTest {
         setSeasonCount(8)
         episodeRepository.setMarkSeasonWatchedError(IllegalStateException("upload failed"))
+        val presenter = createPresenter(MarkConfirmationKind.SEASON)
 
-        confirm(MarkConfirmationKind.SEASON)
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
 
-        logger.recordedErrors.map { it.throwable.message }.shouldContainExactly("upload failed")
-        navigator.overlayDismissCount shouldBe 1
+            val failed = expectMostRecentItem()
+            failed.error?.message shouldBe "MarkWatched: upload failed"
+            failed.isLoading shouldBe false
+            failed.isConfirmEnabled shouldBe true
+            logger.recordedErrors.map { it.throwable.message }.shouldContainExactly("upload failed")
+            navigator.overlayDismissCount shouldBe 0
+
+            episodeRepository.setMarkSeasonWatchedError(null)
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
-    fun `should log the error and close given the setting cannot be read`() = runTest {
+    fun `should log the error and stay open given the setting cannot be read`() = runTest {
         setSeasonCount(8)
         val presenter = createPresenter(
             kind = MarkConfirmationKind.SEASON,
             datastoreRepository = SettingReadDatastoreRepository { error("read failed") },
         )
-        advanceUntilIdle()
 
-        presenter.dispatch(MarkConfirmationAction.Confirmed)
-        advanceUntilIdle()
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
 
-        logger.recordedErrors.map { it.throwable.message }.shouldContainExactly("read failed")
-        episodeRepository.lastMarkSeasonWatchedCall.shouldBeNull()
-        navigator.overlayDismissCount shouldBe 1
+            val failed = expectMostRecentItem()
+            failed.error?.message shouldBe "MarkWatched: read failed"
+            failed.isLoading shouldBe false
+            failed.isConfirmEnabled shouldBe true
+            logger.recordedErrors.map { it.throwable.message }.shouldContainExactly("read failed")
+            episodeRepository.lastMarkSeasonWatchedCall.shouldBeNull()
+            navigator.overlayDismissCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should name the unwatch action in the error given the unwatch fails`() = runTest {
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.UNWATCH,
+            episodeRepository = object : EpisodeRepository by episodeRepository {
+                override suspend fun markEpisodeAsUnwatched(showId: Long, episodeId: Long): Unit = error("remove failed")
+            },
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().error?.message shouldBe "MarkUnwatched: remove failed"
+            navigator.overlayDismissCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should count again and save nothing given confirmed after the count failed`() = runTest {
+        setSeasonCount(8)
+        var countReads = 0
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            episodeRepository = repositoryBeforeCount {
+                countReads++
+                if (countReads == 1) error("count failed")
+            },
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val failed = expectMostRecentItem()
+            failed.error?.message shouldBe "MarkWatched: count failed"
+            failed.isLoading shouldBe false
+            failed.isConfirmEnabled shouldBe true
+            failed.message shouldBe ""
+
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe "Mark 8 episodes as watched?"
+            countReads shouldBe 2
+            episodeRepository.lastMarkSeasonWatchedCall.shouldBeNull()
+            navigator.overlayDismissCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should show no error given the count read is cancelled`() = runTest {
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            episodeRepository = repositoryBeforeCount { throw CancellationException("cancelled") },
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().error.shouldBeNull()
+            logger.recordedErrors.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should show no error given the save is cancelled`() = runTest {
+        setSeasonCount(8)
+        val presenter = createPresenter(
+            kind = MarkConfirmationKind.SEASON,
+            datastoreRepository = SettingReadDatastoreRepository { throw CancellationException("cancelled") },
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().error.shouldBeNull()
+            logger.recordedErrors.shouldBeEmpty()
+            navigator.overlayDismissCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should clear the error given it has been shown`() = runTest {
+        setSeasonCount(8)
+        episodeRepository.setMarkSeasonWatchedError(IllegalStateException("upload failed"))
+        val presenter = createPresenter(MarkConfirmationKind.SEASON)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+            val error = expectMostRecentItem().error.shouldNotBeNull()
+
+            presenter.dispatch(MarkConfirmationAction.MessageShown(error.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().error.shouldBeNull()
+        }
     }
 
     private suspend fun TestScope.assertState(kind: MarkConfirmationKind, expected: MarkConfirmationState) {
@@ -344,9 +518,32 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
         )
     }
 
+    private fun repositoryBeforeSeasonSave(beforeSave: suspend () -> Unit): EpisodeRepository =
+        object : EpisodeRepository by episodeRepository {
+            override suspend fun markSeasonWatched(showId: Long, seasonNumber: Long, watchedAt: Long?, useReleaseDate: Boolean) {
+                beforeSave()
+                episodeRepository.markSeasonWatched(showId, seasonNumber, watchedAt, useReleaseDate)
+            }
+        }
+
+    private fun repositoryBeforeCount(beforeCount: suspend () -> Unit): EpisodeRepository =
+        object : EpisodeRepository by episodeRepository {
+            override suspend fun countEpisodesToMark(
+                target: WatchedDateTarget,
+                showId: Long,
+                seasonNumber: Long,
+                episodeNumber: Long,
+                markPrevious: Boolean,
+            ): Int {
+                beforeCount()
+                return episodeRepository.countEpisodesToMark(target, showId, seasonNumber, episodeNumber, markPrevious)
+            }
+        }
+
     private fun createPresenter(
         kind: MarkConfirmationKind,
         datastoreRepository: DatastoreRepository = this.datastoreRepository,
+        episodeRepository: EpisodeRepository = this.episodeRepository,
     ): MarkConfirmationPresenter = MarkConfirmationPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         param = MarkConfirmationParam(
@@ -370,6 +567,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
         ),
         shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
         localizer = FakeLocalizer(),
+        errorToStringMapper = ErrorToStringMapper { throwable, action -> "${action?.name}: ${throwable.message}" },
         dateTimeProvider = dateTimeProvider,
         logger = logger,
         appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),

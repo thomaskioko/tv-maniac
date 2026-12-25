@@ -41,6 +41,7 @@ import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
@@ -340,7 +341,10 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
-        rewatchRepository.setAddEpisodeToSessionBehavior { providerAnswer.await() }
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 2L)
+            providerAnswer.await()
+        }
 
         val presenter = createPresenter(param = episodeParam(isEdit = true))
         settle(presenter)
@@ -371,7 +375,7 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should still dismiss the sheet given the watch date fails to save`() = runTest {
+    fun `should keep the sheet open with the error given the watch date fails to save`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
 
@@ -380,7 +384,48 @@ internal class WatchDateSelectionPresenterTest {
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
 
+        navigator.overlayDismissCount shouldBe 0
+        settle(presenter).error?.message shouldBe "Disk is full"
+
+        episodeRepository.setMarkEpisodeWatchedBehavior {}
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
         navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the sheet open with the error given another viewing cannot be saved`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 0
+        settle(presenter).error?.message shouldBe "Disk is full"
+
+        rewatchRepository.setAddEpisodeToSessionBehavior { rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 2L) }
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should clear the error given it has been shown`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+        val error = settle(presenter).error.shouldNotBeNull()
+
+        presenter.dispatch(WatchDateSelectionAction.MessageShown(error.id))
+
+        settle(presenter).error.shouldBeNull()
     }
 
     @Test
@@ -394,7 +439,7 @@ internal class WatchDateSelectionPresenterTest {
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
 
-        navigator.overlayDismissCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 0
         navigator.activatedOverlays.shouldBeEmpty()
     }
 

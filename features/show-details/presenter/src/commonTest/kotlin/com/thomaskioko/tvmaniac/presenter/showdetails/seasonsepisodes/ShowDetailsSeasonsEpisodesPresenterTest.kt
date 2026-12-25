@@ -462,7 +462,6 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 EpisodeMenuItem.MarkWatched,
                 EpisodeMenuItem.MarkUpToHere,
                 EpisodeMenuItem.MarkSeason,
-                EpisodeMenuItem.OpenShow,
                 EpisodeMenuItem.OpenSeason,
                 EpisodeMenuItem.Rate,
                 EpisodeMenuItem.StopTracking,

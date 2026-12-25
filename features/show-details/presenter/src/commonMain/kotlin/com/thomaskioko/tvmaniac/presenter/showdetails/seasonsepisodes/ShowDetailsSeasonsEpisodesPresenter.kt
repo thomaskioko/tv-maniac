@@ -195,6 +195,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         hasAired = hasAired,
         isShowFollowed = true,
         canOpenSeason = true,
+        canOpenShow = false,
     )
 
     private fun observeAuthState() {

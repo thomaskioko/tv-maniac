@@ -29,7 +29,10 @@ import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
+import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
+import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
@@ -386,6 +389,26 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should not offer to open the show given the show is open`() = runTest {
+        createPresenter().menuItems(target(canOpenShow = false)).map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should start no links group given neither the show nor the season can be opened`() = runTest {
+        createPresenter().menuItems(target(canOpenShow = false, canOpenSeason = false))
+            .filter { it.startsGroup }
+            .map { it.item }
+            .shouldContainExactly(EpisodeMenuItem.Rate, EpisodeMenuItem.StopTracking)
+    }
+
+    @Test
     fun `should not offer to stop tracking given the show is not followed`() = runTest {
         createPresenter().menuItems(target(isShowFollowed = false)).map { it.item }.shouldContainExactly(
             EpisodeMenuItem.MarkWatched,
@@ -479,18 +502,26 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should open the show over the screen given open show is chosen`() = runTest {
-        createPresenter().onMenuItemClicked(target(), EpisodeMenuItem.OpenShow)
+        val navigator = TestNavigator()
 
-        navigator.navigatedRoutes.shouldContainExactly(ShowDetailsRoute(ShowDetailsParam(showId = SHOW_ID)))
+        navigator.test {
+            createPresenter(navigator = navigator).onMenuItemClicked(target(), EpisodeMenuItem.OpenShow)
+
+            awaitPushToFront(ShowDetailsRoute(ShowDetailsParam(showId = SHOW_ID)))
+        }
     }
 
     @Test
     fun `should open the season given open season is chosen`() = runTest {
-        createPresenter().onMenuItemClicked(target(), EpisodeMenuItem.OpenSeason)
+        val navigator = TestNavigator()
 
-        navigator.navigatedRoutes.shouldContainExactly(
-            SeasonDetailsRoute(SeasonDetailsUiParam(showId = SHOW_ID, seasonId = SEASON_ID, seasonNumber = SEASON_NUMBER)),
-        )
+        navigator.test {
+            createPresenter(navigator = navigator).onMenuItemClicked(target(), EpisodeMenuItem.OpenSeason)
+
+            awaitPushToFront(
+                SeasonDetailsRoute(SeasonDetailsUiParam(showId = SHOW_ID, seasonId = SEASON_ID, seasonNumber = SEASON_NUMBER)),
+            )
+        }
     }
 
     @Test
@@ -561,6 +592,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
     private fun createPresenter(
         datastoreRepository: DatastoreRepository = this.datastoreRepository,
         followedShowsRepository: FollowedShowsRepository = this.followedShowsRepository,
+        navigator: Navigator = this.navigator,
     ): EpisodeTrackingPresenter = EpisodeTrackingPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         uiMessageManager = uiMessageManager,
@@ -587,6 +619,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         hasAired: Boolean = true,
         isShowFollowed: Boolean = true,
         canOpenSeason: Boolean = true,
+        canOpenShow: Boolean = true,
     ) = EpisodeTrackingTarget(
         showId = SHOW_ID,
         seasonId = SEASON_ID,
@@ -597,6 +630,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         hasAired = hasAired,
         isShowFollowed = isShowFollowed,
         canOpenSeason = canOpenSeason,
+        canOpenShow = canOpenShow,
     )
 
     private fun dateSheet(isEdit: Boolean) = WatchDateSelectionRoute(

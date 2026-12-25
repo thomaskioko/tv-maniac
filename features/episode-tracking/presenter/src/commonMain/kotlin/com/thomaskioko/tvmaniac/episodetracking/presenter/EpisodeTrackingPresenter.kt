@@ -121,7 +121,10 @@ public class EpisodeTrackingPresenter internal constructor(
             target.isWatched -> listOf(EpisodeMenuItem.MarkUnwatched, EpisodeMenuItem.MarkSeason)
             else -> listOf(EpisodeMenuItem.MarkWatched, EpisodeMenuItem.MarkUpToHere, EpisodeMenuItem.MarkSeason)
         }
-        val links = listOfNotNull(EpisodeMenuItem.OpenShow, EpisodeMenuItem.OpenSeason.takeIf { target.canOpenSeason })
+        val links = listOfNotNull(
+            EpisodeMenuItem.OpenShow.takeIf { target.canOpenShow },
+            EpisodeMenuItem.OpenSeason.takeIf { target.canOpenSeason },
+        )
         val rating = listOfNotNull(EpisodeMenuItem.Rate.takeIf { target.hasAired })
         val tracking = listOfNotNull(EpisodeMenuItem.StopTracking.takeIf { target.isShowFollowed })
 

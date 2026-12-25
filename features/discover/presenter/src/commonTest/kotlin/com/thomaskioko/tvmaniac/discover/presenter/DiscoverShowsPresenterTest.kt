@@ -596,6 +596,38 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should keep a menu error as a message until closed given every section is empty`() = runTest {
+        setCatalogData(persistentListOf())
+        upNextRepository.setNextEpisodesForWatchlist(listOf(upNextEpisode()))
+        val presenter = buildPresenter(
+            followedShowsRepository = object : FollowedShowsRepository by FakeFollowedShowsRepository() {
+                override suspend fun removeFollowedShow(showId: Long) {
+                    upNextRepository.setNextEpisodesForWatchlist(emptyList())
+                    throw IllegalStateException("Couldn't stop tracking.")
+                }
+            },
+        )
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            presenter.upNextPresenter.dispatch(
+                DiscoverUpNextAction.EpisodeMenuItemClicked(episodeId = 99L, item = EpisodeMenuItem.StopTracking),
+            )
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.loadError shouldBe null
+            state.message?.message shouldBe "Couldn't stop tracking."
+
+            presenter.dispatch(MessageShown(state.message!!.id))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
     private fun upNextEpisode() = NextEpisodeWithShow(
         showId = 1L,
         showName = "Test Show",

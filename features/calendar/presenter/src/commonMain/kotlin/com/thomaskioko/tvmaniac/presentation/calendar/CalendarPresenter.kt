@@ -160,6 +160,7 @@ public class CalendarPresenter internal constructor(
             hasAired = hasAired,
             isShowFollowed = isShowFollowed,
             canOpenSeason = true,
+            canOpenShow = true,
         )
     }
 

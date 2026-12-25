@@ -281,6 +281,7 @@ public class SeasonDetailsPresenter internal constructor(
         hasAired = episode?.hasAired != false,
         isShowFollowed = followed,
         canOpenSeason = false,
+        canOpenShow = true,
     )
 
     private fun handleMarkSeasonAsUnwatched() {
