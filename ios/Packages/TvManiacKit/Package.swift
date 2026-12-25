@@ -15,6 +15,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/firebase/firebase-ios-sdk", exact: "13.1.1", traits: []),
         .package(name: "CoreKit", path: "../CoreKit"),
         .package(name: "DesignSystem", path: "../DesignSystem"),
         .package(name: "Models", path: "../Models"),
@@ -30,6 +31,8 @@ let package = Package(
                 "Models",
                 "Components",
                 "TraktAuthKit",
+                .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk"),
+                .product(name: "FirebaseRemoteConfig", package: "firebase-ios-sdk"),
             ]
         ),
     ],

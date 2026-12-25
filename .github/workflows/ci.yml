@@ -103,10 +103,17 @@ jobs:
                 run: ./gradlew graphUpdate
 
             -   name: Fail on stale graphs
-                run: |
-                    git add -- '**/README.md'
-                    git diff --cached --quiet --exit-code -- '**/README.md' \
-                      || { echo "::error::Module graphs are stale. Run ./gradlew graphUpdate and commit the updated README.md files."; exit 1; }
+                id: graph-check
+                run: scripts/ci/check-module-graphs.sh "$RUNNER_TEMP/module-graphs.patch"
+
+            -   name: Upload generated module graph patch
+                if: ${{ failure() && steps.graph-check.outcome == 'failure' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: module-graphs-patch
+                    path: ${{ runner.temp }}/module-graphs.patch
+                    retention-days: 7
+                    if-no-files-found: ignore
 
     localization-check:
         runs-on: ubuntu-latest
@@ -247,7 +254,6 @@ jobs:
         outputs:
             android-screenshots: ${{ steps.screenshots.outputs.changed }}
             android-screenshot-test: ${{ steps.screenshots.outputs.run }}
-            build-ios: ${{ steps.files.outputs.build-ios }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
             bazel-rules: ${{ steps.files.outputs.bazel-rules }}
@@ -295,7 +301,7 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
+                      { echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
@@ -499,9 +505,11 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
+    # On a pull request, bazel-build-ios and bazel-ios-snapshot-test check the iOS side in less than half the time.
+    # A required job that is skipped counts as passed.
     build-ios:
         needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         outputs:
             snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
@@ -684,6 +692,17 @@ jobs:
                     bash scripts/ci/test-check-bazel-pins-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
+                    bash scripts/ci/test-wait-for-artifact.sh
+
+            -   name: 🧪 Test controlled benchmark provenance
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: |
+                    scripts/ci/test-bazel-ios-benchmark.sh
+                    scripts/ci/test-bazel-ios-swift-benchmark.sh
+
+            -   name: 🧪 Test the metrics scripts
+                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: 🌿 Setup Bazel
                 if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
@@ -756,6 +775,9 @@ jobs:
                     bazelrc: |
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🗂️ Restore the Bazel disk cache
                 uses: actions/cache/restore@v6
                 with:
@@ -764,19 +786,30 @@ jobs:
                     restore-keys: |
                         bazel-disk-ios-
 
+            # Here and not in bazel-tools-test, because the script needs PlistBuddy of macOS.
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
+
             -   name: 🧪 Test the Bazel rules
                 env:
                     BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
                 run: bazel test --config=ci //bazel/rules/...
 
+            -   name: 🔍 Verify KSP header classpaths
+                run: scripts/ci/check-bazel-ksp-headers.sh
+
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
+
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
 
     bazel-build-ios:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
-        outputs:
-            snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
@@ -805,6 +838,9 @@ jobs:
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             # Keyed by commit: a commit that changes only sources would never save a new cache under a
             # key of the BUILD files.
             -   name: 🗂️ Restore the Bazel disk cache
@@ -828,17 +864,12 @@ jobs:
             # package, so the static frameworks are linked and uploaded once, not once for each package.
             # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
             # names the framework files that the header copy reads.
+            # The profile has the time of each action, which the build events lack.
             -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
-                run: |
-                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
-                    bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' --build_event_json_file="$RUNNER_TEMP/bazel-build-events/build.json" //ios:tv-maniac //ios:tvmaniacUITests //ios/Packages:SnapshotTests
+                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
 
             -   name: 📸 Copy the snapshot test bundle
-                run: |
-                    mkdir snapshot-test-bundles
-                    bazel cquery --config=ci --output=files //ios/Packages:SnapshotTests.__internal__.__test_bundle | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
-                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq 1
-                    du -sh snapshot-test-bundles
+                run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
 
             -   name: 📤 Upload the snapshot test bundle
                 uses: actions/upload-artifact@v7
@@ -847,29 +878,9 @@ jobs:
                     path: snapshot-test-bundles
                     retention-days: 1
 
-            -   name: 📤 Upload the build events
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-build-events
-                    path: ${{ runner.temp }}/bazel-build-events
-                    retention-days: 7
-
-            -   name: 📈 Record the build data on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
-                run: |
-                    python3 scripts/metrics/bazel-build-data.py "$RUNNER_TEMP/bazel-build-events" --restored-key "$RESTORED_KEY" |
-                      python3 scripts/metrics/append.py build-data/bazel-build-ios.json --event "$EVENT" --commit "$GITHUB_SHA"
-
             # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
-                run: |
-                    bazel cquery --config=ci --output=files 'filter("(TvManiac|TvManiacTestTags)_ios_simulator_arm64$", deps(//ios:tv-maniac + //ios:tvmaniacUITests + //ios/Packages:SnapshotTests))' | sed -n 's|/Info\.plist$||p' > framework-folders.txt
-                    test "$(wc -l < framework-folders.txt)" -eq 2
-                    xargs scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers < framework-folders.txt
+                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
 
             -   name: 📤 Upload the framework headers
                 uses: actions/upload-artifact@v7
@@ -877,6 +888,32 @@ jobs:
                     name: bazel-ios-framework-headers
                     path: bazel-ios-framework-headers
                     retention-days: 1
+
+            -   name: 📊 Summarize the build events and profile
+                env:
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: scripts/ci/bazel-ios-build.sh summary "$RUNNER_TEMP/bazel-build-events" bazel-ios-framework-headers "$RESTORED_KEY"
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 30
+
+            # In this job, and not in bazel-rules-test, because that job skips a change to a Kotlin module.
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
+
+            -   name: 🔍 Check Swift dependency boundaries
+                run: scripts/ci/check-bazel-swift-boundaries.sh
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
 
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
@@ -899,17 +936,26 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
+    # Starts with bazel-build-ios, not after it: the first start of the simulator takes about 5 minutes on the runner,
+    # so it runs while the other runner builds.
     bazel-ios-snapshot-test:
-        needs: bazel-build-ios
-        if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' && needs.changes.outputs.snapshot-test != 'false' }}
         runs-on: xcode-27
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
         permissions:
             contents: read
+            actions: read
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -922,14 +968,19 @@ jobs:
             -   name: 📱 Boot the test simulator
                 run: ./scripts/ci/boot-test-simulator.sh
 
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            -   name: ⏳ Wait for the snapshot test bundle
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
+
             -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
-
-            -   name: ⏳ Wait for the simulator
-                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
             # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image

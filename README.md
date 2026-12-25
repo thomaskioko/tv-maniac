@@ -80,6 +80,7 @@ For detailed documentation:
 - [Navigation](docs/architecture/navigation.md)
 - [Dependency Injection](docs/architecture/dependency-injection.md)
 - [Integration Testing](docs/architecture/integration-testing.md)
+- [Benchmark the Bazel iOS build](docs/bazel-ios-benchmark.md)
 
 ---
 

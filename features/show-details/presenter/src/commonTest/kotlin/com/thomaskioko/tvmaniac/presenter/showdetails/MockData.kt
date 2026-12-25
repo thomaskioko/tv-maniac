@@ -64,6 +64,7 @@ val showCast = listOf(
         name = "Tom Hiddleston",
         profile_path = "/profile.jpg",
         character_name = "Loki",
+        episode_count = null,
     ),
 )
 

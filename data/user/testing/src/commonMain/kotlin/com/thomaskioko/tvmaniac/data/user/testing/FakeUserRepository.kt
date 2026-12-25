@@ -13,10 +13,14 @@ public class FakeUserRepository(
 
     private val _userProfile = MutableStateFlow(userProfile)
     private var statsFetchGate: CompletableDeferred<Unit>? = null
+    private val profileFetches = mutableListOf<Boolean>()
 
     public fun setUserProfile(profile: UserProfile?) {
         _userProfile.value = profile
     }
+
+    /** The `forceRefresh` value of each profile fetch, in call order. */
+    public fun profileFetches(): List<Boolean> = profileFetches.toList()
 
     /** Suspends [fetchUserStats] until [releaseStatsFetch], keeping the profile load in progress. */
     public fun holdStatsFetch() {
@@ -34,6 +38,7 @@ public class FakeUserRepository(
     override suspend fun getCurrentUser(): UserProfile? = _userProfile.value
 
     override suspend fun fetchUserProfile(username: String, forceRefresh: Boolean) {
+        profileFetches += forceRefresh
     }
 
     override suspend fun fetchUserStats(slug: String, forceRefresh: Boolean) {

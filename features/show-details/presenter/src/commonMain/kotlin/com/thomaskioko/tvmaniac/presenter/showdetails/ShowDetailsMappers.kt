@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
@@ -35,13 +36,16 @@ internal fun DomainShowDetails.toHeaderState(localizer: Localizer): ShowDetailsH
         genres = genres.toImmutableList(),
     )
 
-internal fun List<DomainCasts>.toCastModels(): ImmutableList<CastModel> =
+internal fun List<DomainCasts>.toCastModels(localizer: Localizer): ImmutableList<CastModel> =
     map {
         CastModel(
             id = it.id,
             name = it.name,
             profileUrl = it.profileUrl,
             characterName = it.characterName,
+            episodeCount = it.episodeCount
+                ?.takeIf { count -> count > 0 }
+                ?.let { count -> localizer.getPlural(PluralsResourceKey.EpisodeCount, count.toInt()) },
         )
     }.toImmutableList()
 

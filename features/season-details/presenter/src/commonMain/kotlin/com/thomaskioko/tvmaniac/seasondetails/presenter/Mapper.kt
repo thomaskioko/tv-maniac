@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.seasondetails.presenter
 
 import com.thomaskioko.tvmaniac.domain.seasondetails.model.SeasonCast
 import com.thomaskioko.tvmaniac.domain.seasondetails.model.SeasonImages
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.Cast
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.EpisodeDetailsModel
@@ -52,13 +54,16 @@ internal fun List<SeasonImages>.toImageList(): PersistentList<SeasonImagesModel>
     }
         .toPersistentList()
 
-internal fun List<SeasonCast>.toCastList(): PersistentList<Cast> =
+internal fun List<SeasonCast>.toCastList(localizer: Localizer): PersistentList<Cast> =
     this.map {
         Cast(
             id = it.id,
             name = it.name,
             profileUrl = it.profilePath,
             characterName = it.characterName,
+            episodeCount = it.episodeCount
+                ?.takeIf { count -> count > 0 }
+                ?.let { count -> localizer.getPlural(PluralsResourceKey.EpisodeCount, count.toInt()) },
         )
     }
         .toPersistentList()

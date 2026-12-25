@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import ShowDetails
+import ShowDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -9,6 +9,8 @@ import XCTest
 class ProviderListViewTest: SnapshotTestCase {
     func test_ProviderListView() {
         ProviderListView(
+            title: "Wo zu sehen",
+            subtitle: "Bereitgestellt von JustWatch",
             items: [
                 .init(
                     providerId: 123,

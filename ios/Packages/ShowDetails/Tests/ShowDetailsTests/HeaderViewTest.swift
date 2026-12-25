@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import ShowDetails
+import ShowDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -11,6 +11,8 @@ class HeaderViewTest: SnapshotTestCase {
         HeaderView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             backdropImageUrl: "",
             status: "Continuing",
             year: "2024",
@@ -19,6 +21,7 @@ class HeaderViewTest: SnapshotTestCase {
             communityVotes: 12500,
             seasonCount: 2,
             seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { "\($0) votes" },
             progress: 0
         )
         .appPreview()
@@ -29,6 +32,8 @@ class HeaderViewTest: SnapshotTestCase {
         HeaderView(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             backdropImageUrl: "",
             status: "Continuing",
             year: "2024",
@@ -37,6 +42,7 @@ class HeaderViewTest: SnapshotTestCase {
             communityVotes: nil,
             seasonCount: 2,
             seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { "\($0) votes" },
             progress: 0
         )
         .appPreview()

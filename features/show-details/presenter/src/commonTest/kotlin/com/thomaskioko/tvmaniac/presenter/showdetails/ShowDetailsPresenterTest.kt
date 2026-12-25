@@ -472,6 +472,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
+            localizer = localizer,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )

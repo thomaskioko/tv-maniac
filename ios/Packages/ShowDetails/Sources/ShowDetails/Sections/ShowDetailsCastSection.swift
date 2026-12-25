@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import ShowDetailsUI
 import SwiftUI
 import TvManiacKit
 
@@ -15,6 +16,7 @@ struct ShowDetailsCastSection: View {
 
     var body: some View {
         CastListView(
+            title: String(.title_casts),
             casts: Array(state.castsList).map { $0.toSwift() }
         )
     }

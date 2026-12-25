@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import MyShowsUI
 import SwiftUI
 import TvManiacKit
 
@@ -89,9 +90,16 @@ private struct MyShowsTabContent: View {
         }
         .sheet(isPresented: $showSortOptions) {
             MyShowsSortOptionsSheet(
-                selectedSortOption: uiState.sortOption,
-                onSortOptionSelected: { sortOption in
-                    presenter.dispatch(action: MyShowsActionChangeSortOption(sortOption: sortOption))
+                title: String(.label_library_sort_by),
+                showLessLabel: String(.label_library_filter_show_less),
+                showMoreLabel: String(.label_library_filter_show_more),
+                options: MyShowsSortOption.entries.map { $0.toSwift() },
+                selectedOption: uiState.sortOption.toSwift(),
+                screenTag: MyShowsTestTags.shared.SORT_SHEET_TEST_TAG,
+                onOptionSelected: { option in
+                    if let sortOption = MyShowsSortOption.entries.first(where: { $0.name == option.id }) {
+                        presenter.dispatch(action: MyShowsActionChangeSortOption(sortOption: sortOption))
+                    }
                 }
             )
             .presentationDetents([.medium, .large])
@@ -267,6 +275,7 @@ private struct MyShowsTabContent: View {
                 watchNextEpisodes: watchNextEpisodesSwift,
                 staleEpisodes: staleEpisodesSwift
             ),
+            emptyStateTag: MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG,
             onShowClicked: { id in
                 continueWatchingPresenter.dispatch(action: ContinueWatchingShowClicked(showId: id))
             },

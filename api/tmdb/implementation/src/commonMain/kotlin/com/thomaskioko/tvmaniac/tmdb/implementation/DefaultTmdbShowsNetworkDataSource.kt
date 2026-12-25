@@ -5,7 +5,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.safeRequest
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowsNetworkDataSource
-import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbFindResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbGenreResult
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResult
@@ -146,11 +146,11 @@ public class DefaultTmdbShowsNetworkDataSource(
         }
     }
 
-    override suspend fun getShowCredits(tmdbId: Long): ApiResponse<CreditsResponse> {
+    override suspend fun getShowAggregateCredits(tmdbId: Long): ApiResponse<TmdbAggregateCreditsResponse> {
         return httpClient.safeRequest {
             url {
                 method = HttpMethod.Get
-                path("3/tv/$tmdbId/credits")
+                path("3/tv/$tmdbId/aggregate_credits")
             }
         }
     }

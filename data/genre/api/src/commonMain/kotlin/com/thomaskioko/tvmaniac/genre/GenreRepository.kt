@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.genre
 
 import androidx.paging.PagingData
-import com.thomaskioko.tvmaniac.db.Tvshow
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -24,10 +23,6 @@ public interface GenreRepository {
     )
 
     public fun observeGenresWithShows(): Flow<List<ShowGenresEntity>>
-
-    public suspend fun observeShowByGenreId(
-        id: String,
-    ): Flow<List<Tvshow>>
 
     public suspend fun observeGenrePosters()
 

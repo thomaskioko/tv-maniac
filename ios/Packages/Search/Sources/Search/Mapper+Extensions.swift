@@ -1,3 +1,4 @@
+import SearchUI
 import TvManiac
 import TvManiacKit
 

@@ -12,6 +12,7 @@ kmp_module(
         "//data/account-manager/api",
         "//data/database/sqldelight",
         "//data/request-manager/api",
+        "//data/shows/api",
         "//data/sync-activity/api",
     ],
     maven_deps = [

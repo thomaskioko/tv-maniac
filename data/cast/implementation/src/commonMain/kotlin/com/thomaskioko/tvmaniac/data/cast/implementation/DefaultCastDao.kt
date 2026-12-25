@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.data.cast.api.CastDao
 import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.SeasonCast
+import com.thomaskioko.tvmaniac.db.SeasonId
 import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
@@ -35,11 +36,17 @@ public class DefaultCastDao(
             character_name = entity.character_name,
             profile_path = entity.profile_path,
             popularity = entity.popularity,
+            episode_count = entity.episode_count,
+            display_order = entity.display_order,
         )
     }
 
     override fun deleteShowCast(showId: Id<ShowId>) {
         database.castQueries.deleteShowCast(showId)
+    }
+
+    override fun deleteSeasonCast(seasonId: Id<SeasonId>) {
+        database.castQueries.deleteSeasonCast(seasonId)
     }
 
     override suspend fun getShowCast(showId: Long): List<ShowCast> =

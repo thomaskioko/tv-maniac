@@ -54,6 +54,7 @@ class ObserveCastInteractorTest {
             name = "Test Actor",
             profile_path = "/path.jpg",
             character_name = "Test Character",
+            episode_count = 12L,
         )
         castRepository.setShowCast(listOf(showCast))
         interactor(84958L)
@@ -65,6 +66,7 @@ class ObserveCastInteractorTest {
                     name = "Test Actor",
                     profileUrl = "/path.jpg",
                     characterName = "Test Character",
+                    episodeCount = 12L,
                 ),
             )
             cancelAndConsumeRemainingEvents()

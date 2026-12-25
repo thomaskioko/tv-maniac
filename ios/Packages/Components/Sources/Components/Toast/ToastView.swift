@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct ToastView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dismissLabel) private var dismissLabel
 
     private let type: ToastStyle
     private let title: String
@@ -37,7 +38,7 @@ public struct ToastView: View {
                         .textStyle(theme.typography.titleMedium)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Dismiss"))
+                .accessibilityLabel(Text(dismissLabel))
             }
 
             Text(message)

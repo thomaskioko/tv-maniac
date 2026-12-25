@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import SettingsUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -19,7 +20,7 @@ extension View {
         .onChange(of: uiState.imageQuality) { _, imageQuality in
             store.imageQuality = imageQuality.toSwift()
         }
-        .onChange(of: uiState.message) { _, message in
+        .onChange(of: uiState.message, initial: true) { _, message in
             showingErrorAlert.wrappedValue = message?.type == .error
         }
         .onChange(of: uiState.showSwitchConfirmation) { _, show in

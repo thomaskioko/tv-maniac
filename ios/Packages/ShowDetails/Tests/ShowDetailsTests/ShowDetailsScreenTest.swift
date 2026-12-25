@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import ShowDetails
+import ShowDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -25,6 +25,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            votesCountFormat: { "\($0) votes" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {
@@ -39,6 +42,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            votesCountFormat: { "\($0) votes" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {
@@ -58,6 +64,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             state: sampleState,
             toast: .constant(nil),
             seasonCountFormat: { "\($0) Seasons" },
+            votesCountFormat: { "\($0) votes" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
             onBack: {},
             onRefresh: {}
         ) {

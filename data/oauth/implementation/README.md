@@ -30,10 +30,6 @@ graph TB
     direction TB
     :data:account-manager:api[api]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:datastore
     direction TB
     :data:datastore:api[api]:::multiplatform
@@ -58,8 +54,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
   :data:datastore:api --> :i18n:generator
   :data:oauth:api --> :data:account-manager:api
   :data:oauth:implementation --> :core:base
