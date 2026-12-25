@@ -22,18 +22,26 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "EpisodeDetailUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+            ]
+        ),
+        .target(
             name: "EpisodeDetail",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "TvManiacKit",
+                "EpisodeDetailUI",
             ]
         ),
         .testTarget(
             name: "EpisodeDetailTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "EpisodeDetail",
+                "EpisodeDetailUI",
                 "DesignSystem",
                 "Components",
             ],

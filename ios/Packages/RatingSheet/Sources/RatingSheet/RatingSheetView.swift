@@ -1,7 +1,9 @@
 import Components
 import DesignSystem
 import SwiftUI
+import TvManiac
 import TvManiacKit
+@_exported import RatingSheetUI
 
 public struct RatingSheetView: View {
     private let presenter: RatingSheetPresenter
