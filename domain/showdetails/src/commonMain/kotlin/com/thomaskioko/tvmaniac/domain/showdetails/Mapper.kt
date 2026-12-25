@@ -2,10 +2,12 @@ package com.thomaskioko.tvmaniac.domain.showdetails
 
 import com.thomaskioko.tvmaniac.db.SelectByShowId
 import com.thomaskioko.tvmaniac.db.ShowCast
+import com.thomaskioko.tvmaniac.db.ShowCrew
 import com.thomaskioko.tvmaniac.db.ShowSeasons
 import com.thomaskioko.tvmaniac.db.SimilarShows
 import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Casts
+import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewMember
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Providers
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Season
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Show
@@ -20,6 +22,17 @@ internal fun List<ShowCast>.toCastList(): List<Casts> =
             profileUrl = it.profile_path,
             characterName = it.character_name,
             episodeCount = it.episode_count,
+        )
+    }
+
+internal fun List<ShowCrew>.toCrewList(): List<CrewMember> =
+    map {
+        CrewMember(
+            id = it.person_id.id,
+            name = it.name,
+            profileUrl = it.profile_path,
+            job = it.job,
+            department = it.department,
         )
     }
 

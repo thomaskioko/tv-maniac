@@ -69,6 +69,17 @@ public class DefaultDatastoreRepository(
             ListStyle.entries.find { it.name == preferences[KEY_LIST_STYLE] } ?: ListStyle.GRID
         }
 
+    override suspend fun saveCastListStyle(listStyle: ListStyle) {
+        dataStore.edit { preferences ->
+            preferences[KEY_CAST_LIST_STYLE] = listStyle.name
+        }
+    }
+
+    override fun observeCastListStyle(): Flow<ListStyle> =
+        dataStore.data.map { preferences ->
+            ListStyle.entries.find { it.name == preferences[KEY_CAST_LIST_STYLE] } ?: ListStyle.GRID
+        }
+
     override suspend fun saveImageQuality(quality: ImageQuality) {
         dataStore.edit { preferences ->
             preferences[KEY_IMAGE_QUALITY] = quality.name
@@ -523,6 +534,7 @@ public class DefaultDatastoreRepository(
         public val KEY_THEME: Preferences.Key<String> = stringPreferencesKey("app_theme")
         public val KEY_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("app_language")
         public val KEY_LIST_STYLE: Preferences.Key<String> = stringPreferencesKey("list_style")
+        public val KEY_CAST_LIST_STYLE: Preferences.Key<String> = stringPreferencesKey("cast_list_style")
         public val KEY_IMAGE_QUALITY: Preferences.Key<String> = stringPreferencesKey("image_quality")
         public val KEY_OPEN_TRAILERS_IN_YOUTUBE: Preferences.Key<Boolean> = booleanPreferencesKey("open_trailers_in_youtube")
         public val KEY_INCLUDE_SPECIALS: Preferences.Key<Boolean> = booleanPreferencesKey("include_specials")

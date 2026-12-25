@@ -5,11 +5,13 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
+import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.implementation.DefaultDatastoreRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
@@ -114,6 +116,27 @@ internal class DatastoreRepositoryTest {
             awaitItem() shouldBe false
             awaitItem() shouldBe true
         }
+    }
+
+    @Test
+    fun `should emit grid cast list style given nothing has been saved`() = runTest {
+        repository.observeCastListStyle().test { awaitItem() shouldBe ListStyle.GRID }
+    }
+
+    @Test
+    fun `should keep the library list style given the cast list style is saved`() = runTest {
+        repository.saveCastListStyle(ListStyle.LIST)
+
+        repository.observeCastListStyle().first() shouldBe ListStyle.LIST
+        repository.observeListStyle().first() shouldBe ListStyle.GRID
+    }
+
+    @Test
+    fun `should keep the cast list style given the library list style is saved`() = runTest {
+        repository.saveListStyle(ListStyle.LIST)
+
+        repository.observeListStyle().first() shouldBe ListStyle.LIST
+        repository.observeCastListStyle().first() shouldBe ListStyle.GRID
     }
 
     @Test

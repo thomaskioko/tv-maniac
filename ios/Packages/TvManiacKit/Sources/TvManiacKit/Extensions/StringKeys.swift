@@ -138,6 +138,7 @@ public enum StringKey: String {
     case label_calendar_tomorrow
     case label_cancel
     case label_continue_watching
+    case label_crew
     case label_debug_account_type_description
     case label_debug_account_type_free
     case label_debug_account_type_premium
@@ -168,6 +169,9 @@ public enum StringKey: String {
     case label_debug_trigger_native_crash_title
     case label_debug_upnext_sync_description
     case label_debug_upnext_sync_title
+    case label_department_directing
+    case label_department_production
+    case label_department_writing
     case label_discover_empty_message
     case label_discover_featured
     case label_discover_popular
@@ -578,6 +582,7 @@ public enum StringKey: String {
     case title_all_seasons
     case title_browse_by_genre
     case title_calendar
+    case title_cast_and_crew
     case title_casts
     case title_category_featured
     case title_category_popular
