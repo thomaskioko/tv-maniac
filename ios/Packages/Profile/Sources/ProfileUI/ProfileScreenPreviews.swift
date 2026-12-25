@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiac
 
 struct StatValueText: View {
     @Environment(\.appTheme) private var appTheme

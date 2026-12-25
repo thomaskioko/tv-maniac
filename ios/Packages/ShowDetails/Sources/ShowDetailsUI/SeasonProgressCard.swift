@@ -2,22 +2,24 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct SeasonProgressCard: View {
     @Environment(\.appTheme) private var theme
 
     private let season: SwiftSeason
     private let isSelected: Bool
+    private let testTag: String?
     private let onClick: () -> Void
 
     public init(
         season: SwiftSeason,
         isSelected: Bool,
+        testTag: String? = nil,
         onClick: @escaping () -> Void
     ) {
         self.season = season
         self.isSelected = isSelected
+        self.testTag = testTag
         self.onClick = onClick
     }
 
@@ -27,7 +29,7 @@ public struct SeasonProgressCard: View {
             isSelected: isSelected,
             action: onClick
         )
-        .testTag(ShowDetailsTestTags.shared.seasonChip(seasonNumber: season.seasonNumber))
+        .testTag(testTag)
     }
 }
 

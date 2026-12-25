@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiac
 
 extension ProfileScreen {
     // MARK: - User Lists Section

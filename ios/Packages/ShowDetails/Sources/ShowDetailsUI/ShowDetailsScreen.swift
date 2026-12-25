@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct ShowDetailsScreen<Content: View>: View {
     public struct State {
@@ -51,6 +50,7 @@ public struct ShowDetailsScreen<Content: View>: View {
     private let votesCountFormat: (Int) -> String
     private let showMoreLabel: String
     private let showLessLabel: String
+    private let backButtonTag: String?
     private let onBack: () -> Void
     private let onRefresh: () -> Void
 
@@ -63,6 +63,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         votesCountFormat: @escaping (Int) -> String,
         showMoreLabel: String,
         showLessLabel: String,
+        backButtonTag: String? = nil,
         onBack: @escaping () -> Void,
         onRefresh: @escaping () -> Void,
         @ViewBuilder content: () -> Content
@@ -73,6 +74,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.votesCountFormat = votesCountFormat
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
+        self.backButtonTag = backButtonTag
         self.onBack = onBack
         self.onRefresh = onRefresh
         self.content = content()
@@ -125,7 +127,7 @@ public struct ShowDetailsScreen<Content: View>: View {
                     Image(systemName: "chevron.left")
                 }
                 .tint(appTheme.colors.onSurface)
-                .testTag(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
+                .testTag(backButtonTag)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: onRefresh) {

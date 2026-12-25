@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import ShowDetailsUI
 import SwiftUI
 import TvManiacKit
 import UpNext
@@ -65,6 +66,7 @@ struct ShowDetailsSeasonEpisodesSection: View {
                 String(.episodes_left, quantity: Int(count), Int(count))
             },
             upToDateLabel: String(.label_up_to_date),
+            seasonTag: { ShowDetailsTestTags.shared.seasonChip(seasonNumber: $0.seasonNumber) },
             onSeasonClicked: { index, season in
                 let params = ShowSeasonDetailsParam(
                     showId: season.tvShowId,
