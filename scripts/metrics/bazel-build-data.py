@@ -16,7 +16,7 @@ PROFILE_MNEMONICS = (
     "KotlinKsp",
     "KotlinNativeLink",
     "SwiftCompile",
-    "SwiftPrecompileClangModule",
+    "SwiftPrecompileCModule",
     "ObjcLink",
     "BundleApp",
     "ProcessAndSign",
