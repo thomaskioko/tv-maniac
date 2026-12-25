@@ -12,7 +12,7 @@ kotlin {
                 api(libs.kotlinx.collections)
 
                 api(projects.core.view)
-                implementation(projects.data.shows.api)
+                implementation(projects.data.shows.model)
                 implementation(projects.features.showDetails.nav)
             }
         }

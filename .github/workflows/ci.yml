@@ -769,6 +769,9 @@ jobs:
                     BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
                 run: bazel test --config=ci //bazel/rules/...
 
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
+
             -   name: 🔍 Verify KSP header classpaths
                 run: scripts/ci/check-bazel-ksp-headers.sh
 

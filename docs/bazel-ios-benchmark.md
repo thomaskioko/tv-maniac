@@ -61,3 +61,39 @@ Locally set `BAZEL_BENCHMARK_KSP_CLASSPATH=header` for both seed and measure, an
 use a distinct cache from the full-classpath run. Compare KSP action counts,
 critical path, cache hits, Kotlin/Native recompiles and Swift recompiles. Do not
 switch the default until the app verification and controlled comparisons pass.
+
+## Isolate SQLDelight changes
+
+The Genre repository, domain module and Genre Shows presenter should not
+compile against the generated database API. The concrete Genre DAO stays in
+the implementation module; the reusable `ShowEntity` DTO keeps its package
+but lives in `:data:shows:model`. The unused legacy repository observation
+that exposed a generated `Tvshow` row was removed. The database schema and
+queries are unchanged.
+
+Check the boundary on both Apple architectures (also exercised by CI):
+
+```bash
+scripts/ci/check-bazel-genre-boundary.sh
+```
+
+For a before/after inventory, preserve the script outside the checkout and run
+it from the repository root at both commits:
+
+```bash
+scripts/ci/check-bazel-genre-boundary.sh report
+```
+
+This reports possible reverse dependencies from Bazel's unconfigured graph,
+not actual cache misses. Compare it with trace/execution data.
+
+Do not benchmark the one-time module move as though it were an incremental
+SQL change. Seed each layout separately, then apply the same isolated Genre
+Shows SQL change to its respective baseline, keeping the native-cache and KSP
+settings fixed. Include a signature-preserving query-body edit and a query
+projection/API edit; use a warm control and three repetitions per case. Compare
+KotlinNativeCompile, KotlinNativeCache and KotlinKsp counts and durations,
+critical path and header hashes. Expect fewer affected Genre targets, not
+elimination of every database-dependent compile; other feature APIs still
+expose database types. Run the existing Genre repository, DAO and presenter
+tests and check the generated BUILD files against Gradle before merging.

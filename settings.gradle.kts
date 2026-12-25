@@ -238,6 +238,7 @@ include(
     ":data:showdetails:implementation",
     ":data:showdetails:testing",
     ":data:shows:api",
+    ":data:shows:model",
     ":data:shows:implementation",
     ":data:shows:testing",
     ":data:similar:api",

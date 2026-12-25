@@ -8,6 +8,7 @@ kotlin {
             dependencies {
                 api(projects.data.accountManager.api)
                 api(projects.data.database.sqldelight)
+                api(projects.data.shows.model)
             }
         }
 
