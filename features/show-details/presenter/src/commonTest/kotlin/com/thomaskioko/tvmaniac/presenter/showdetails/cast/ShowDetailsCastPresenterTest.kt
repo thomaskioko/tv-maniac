@@ -384,6 +384,7 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceUntilIdle()
         job.cancel()
 
+        states.last().castsList.map { it.id } shouldBe listOf(1L)
         states.last().crew.size shouldBe 1
         states.filter { it.castsList.isNotEmpty() && it.crew.isEmpty() } shouldBe emptyList()
     }
