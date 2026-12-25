@@ -14,6 +14,7 @@ dependencies {
     api(projects.navigation.api)
     api(projects.navigation.ui)
 
+    implementation(projects.core.view)
     implementation(projects.i18n.generator)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.compose.foundation)
