@@ -53,6 +53,22 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Tmdb.WatchProviders)
     }
 
+    public fun stubPersonName(personId: Long, name: String) {
+        mockHandler.stub(
+            path = "/3/person/$personId",
+            body = FixtureLoader.load(Endpoints.Tmdb.Person.successFixture).replace("\"Jared Harris\"", "\"$name\""),
+            host = Endpoints.Tmdb.Person.host,
+        )
+    }
+
+    public fun stubShowDetailsTitle(tmdbId: Long, title: String) {
+        mockHandler.stub(
+            path = "/3/tv/$tmdbId",
+            body = FixtureLoader.load(Endpoints.Tmdb.ShowDetails.successFixture).replace("\"Breaking Bad\"", "\"$title\""),
+            host = Endpoints.Tmdb.ShowDetails.host,
+        )
+    }
+
     public fun stubSearch(query: String) {
         mockHandler.stubSearchByQuery(query)
     }

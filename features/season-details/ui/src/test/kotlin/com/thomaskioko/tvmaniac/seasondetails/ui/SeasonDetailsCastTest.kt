@@ -38,8 +38,8 @@ class SeasonDetailsCastTest {
         composeTestRule.waitForIdle()
         actions.clear()
 
-        composeTestRule.onNodeWithText("Tom Hiddleston").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Sophia Di Martino").assertIsDisplayed().performClick()
 
-        actions shouldBe listOf(SeasonDetailsCastClicked(1L))
+        actions shouldBe listOf(SeasonDetailsCastClicked(2L))
     }
 }

@@ -53,12 +53,16 @@ class ShowDetailsCastSectionTest {
 
     private val cast = persistentListOf(
         CastModel(id = 1L, name = "Tom Hiddleston", characterName = "Loki", episodeCount = "12 Episodes"),
+        CastModel(id = 3L, name = "Owen Wilson", characterName = "Mobius", episodeCount = "6 Episodes"),
     )
 
     private val crew = persistentListOf(
         CrewDepartmentModel(
             title = "Directing",
-            members = persistentListOf(CrewMemberModel(id = 2L, name = "Kate Herron", profileUrl = null, job = "Director")),
+            members = persistentListOf(
+                CrewMemberModel(id = 2L, name = "Kate Herron", profileUrl = null, job = "Director"),
+                CrewMemberModel(id = 4L, name = "Dan DeLeeuw", profileUrl = null, job = "Second Unit Director"),
+            ),
         ),
     )
 
@@ -194,27 +198,27 @@ class ShowDetailsCastSectionTest {
     fun `should ask for the person given a cast card is tapped`() {
         show(state)
 
-        composeTestRule.onNodeWithText("Tom Hiddleston").performClick()
+        composeTestRule.onNodeWithText("Owen Wilson").performClick()
 
-        actions shouldBe listOf(ShowDetailsCastPersonClicked(1L))
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(3L))
     }
 
     @Test
     fun `should ask for the person given a cast row is tapped`() {
         show(state.copy(isListStyle = true))
 
-        composeTestRule.onNodeWithText("Tom Hiddleston").performClick()
+        composeTestRule.onNodeWithText("Owen Wilson").performClick()
 
-        actions shouldBe listOf(ShowDetailsCastPersonClicked(1L))
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(3L))
     }
 
     @Test
     fun `should ask for the person given a crew row is tapped`() {
         show(state.copy(selectedTab = CastTab.CREW))
 
-        composeTestRule.onNodeWithText("Kate Herron").performClick()
+        composeTestRule.onNodeWithText("Dan DeLeeuw").performClick()
 
-        actions shouldBe listOf(ShowDetailsCastPersonClicked(2L))
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(4L))
     }
 
     private fun show(state: ShowDetailsCastState) {

@@ -152,7 +152,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
 
         val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
         route.param.ratingType shouldBe RatingSheetType.SEASON
-        route.param.id shouldBe 1L
+        route.param.id shouldBe 12343L
     }
 
     @Test
@@ -1627,7 +1627,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             param = SeasonDetailsUiParam(
                 showId = 1,
-                seasonId = 1,
+                seasonId = 12343,
                 seasonNumber = seasonNumber,
             ),
             navigator = navigator,

@@ -26,6 +26,10 @@ graph TB
     direction TB
     :core:util:api[api]:::multiplatform
   end
+  subgraph :data:cast
+    direction TB
+    :data:cast:api[api]:::multiplatform
+  end
   subgraph :data:database
     direction TB
     :data:database:sqldelight[sqldelight]:::multiplatform
@@ -63,9 +67,11 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
+  :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:people:api --> :data:database:sqldelight
   :domain:people --> :core:base
+  :domain:people --> :data:cast:api
   :domain:people --> :data:people:api
   :features:person-sheet:nav --> :navigation:api
   :features:person-sheet:presenter --> :core:base

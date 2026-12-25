@@ -78,7 +78,7 @@ public class PersonSheetPresenter internal constructor(
     public val stateValue: Value<PersonSheetState> = state.asValue(coroutineScope)
 
     init {
-        observePersonInteractor(param.personId)
+        observePersonInteractor(ObservePersonInteractor.Param(personId = param.personId, showId = param.showId))
         fetchPerson()
     }
 

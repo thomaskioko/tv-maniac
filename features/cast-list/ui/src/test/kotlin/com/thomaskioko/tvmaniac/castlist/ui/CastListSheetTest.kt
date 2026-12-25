@@ -148,9 +148,9 @@ class CastListSheetTest {
     fun `should ask for the person given a cast row is tapped`() {
         show()
 
-        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).assert(hasClickAction()).performClick()
+        composeTestRule.onNodeWithTag(CastListTestTags.row(2L)).assert(hasClickAction()).performClick()
 
-        actions shouldBe listOf(CastListAction.PersonClicked(1L))
+        actions shouldBe listOf(CastListAction.PersonClicked(2L))
     }
 
     @Test
@@ -158,14 +158,19 @@ class CastListSheetTest {
         state.update {
             it.copy(
                 selectedTab = CastListTab.Crew,
-                crew = persistentListOf(CastListDepartmentModel(title = "Directing", members = persistentListOf(director))),
+                crew = persistentListOf(
+                    CastListDepartmentModel(
+                        title = "Directing",
+                        members = persistentListOf(director, director.copy(id = 2L, name = "Dan DeLeeuw")),
+                    ),
+                ),
             )
         }
         show()
 
-        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).performClick()
+        composeTestRule.onNodeWithTag(CastListTestTags.row(2L)).performClick()
 
-        actions shouldBe listOf(CastListAction.PersonClicked(1L))
+        actions shouldBe listOf(CastListAction.PersonClicked(2L))
     }
 
     @Test

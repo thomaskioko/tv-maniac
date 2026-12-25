@@ -30,6 +30,7 @@ kotlin {
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.util.testing)
+                implementation(projects.data.cast.testing)
                 implementation(projects.data.people.testing)
                 implementation(projects.i18n.testing)
             }

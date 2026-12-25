@@ -16,17 +16,16 @@ internal fun PersonSheetState.withPerson(
     localizer: Localizer,
     dateTimeProvider: DateTimeProvider,
 ): PersonSheetState {
-    val creditInShow = person.shows.firstOrNull { it.showTmdbId == showId }
     return copy(
         name = person.name,
         profileUrl = person.profileUrl,
-        roleInShow = creditInShow?.role,
-        episodesInShow = creditInShow?.episodeCount
+        roleInShow = person.roleInShow,
+        episodesInShow = person.episodesInShow
             ?.takeIf { it > 0 }
             ?.let { localizer.getPlural(PluralsResourceKey.EpisodeCount, it.toInt()) },
         bornLine = person.bornLine(localizer, dateTimeProvider),
         biography = person.biography,
-        otherShows = person.shows.filter { it.showTmdbId != showId }.map { it.toPersonShowModel() }.toImmutableList(),
+        otherShows = person.shows.filter { it.showTmdbId != showId && it.title.isNotBlank() }.map { it.toPersonShowModel() }.toImmutableList(),
     )
 }
 

@@ -106,7 +106,21 @@
         "posters": []
     },
     "aggregate_credits": {
-        "cast": [],
+        "cast": [
+            {
+                "id": 84497,
+                "name": "Aaron Paul",
+                "profile_path": null,
+                "popularity": 1.0,
+                "total_episode_count": 7,
+                "roles": [
+                    {
+                        "character": "Jesse Pinkman",
+                        "episode_count": 7
+                    }
+                ]
+            }
+        ],
         "crew": []
     }
 }

@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
 import com.thomaskioko.tvmaniac.data.people.api.PersonRepository
 import com.thomaskioko.tvmaniac.data.people.testing.FakePersonRepository
 import com.thomaskioko.tvmaniac.db.Id
@@ -18,8 +19,11 @@ import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
+import com.thomaskioko.tvmaniac.navigation.NavRoute
+import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetParam
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.personsheet.presenter.model.PersonShowModel
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
@@ -53,6 +57,7 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
     )
     private val localizer = FakeLocalizer()
     private val personRepository = FakePersonRepository()
+    private val castRepository = FakeCastRepository()
     private val navigator = FakeNavigator()
     private val dateTimeProvider = object : DateTimeProvider by FakeDateTimeProvider() {
         override fun formatDisplayDate(date: LocalDate, timeZone: TimeZone): String = "date $date"
@@ -125,6 +130,19 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
                 PersonShowModel(id = 2L, title = "Show 2", posterUrl = "/poster.jpg", role = "Lane Pryce", year = "2007"),
                 PersonShowModel(id = 1L, title = "Show 1", posterUrl = "/poster.jpg", role = null, year = null),
             )
+        }
+    }
+
+    @Test
+    fun `should leave out an other show given it has no title`() = runTest {
+        personRepository.setPerson(person())
+        personRepository.setShowCredits(PERSON_ID, listOf(credit(showId = 1L, title = " "), credit(showId = 2L)))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().otherShows.map { it.id } shouldBe listOf(2L)
         }
     }
 
@@ -350,6 +368,30 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
         navigator.navigatedRoutes shouldBe emptyList()
     }
 
+    @Test
+    fun `should close the sheet before the show opens given another show is tapped`() = runTest {
+        val calls = mutableListOf<String>()
+        val recordingNavigator = object : Navigator by navigator {
+            override fun dismissOverlay() {
+                calls += "close"
+            }
+
+            override fun pushToFront(route: NavRoute) {
+                calls += "open"
+            }
+        }
+        val presenter = createPresenter(navigator = recordingNavigator)
+
+        presenter.dispatch(PersonSheetAction.ShowClicked(showTmdbId = 2L))
+
+        calls shouldBe listOf("close", "open")
+    }
+
+    @Test
+    fun `should pass the person and the show to the sheet given a route`() {
+        PersonSheetRoute(1L, 2L).param shouldBe PersonSheetParam(personId = 1L, showId = 2L)
+    }
+
     private fun repositoryAnsweringAfter(request: CompletableDeferred<Unit>): PersonRepository =
         object : PersonRepository by personRepository {
             override suspend fun fetchPerson(id: Long, forceRefresh: Boolean) {
@@ -378,9 +420,10 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
         role: String? = "Role $showId",
         episodeCount: Long? = null,
         firstAirYear: Long? = 2021L,
+        title: String = "Show $showId",
     ) = PersonShowCredits(
         show_tmdb_id = showId,
-        title = "Show $showId",
+        title = title,
         poster_path = "/poster.jpg",
         role = role,
         episode_count = episodeCount,
@@ -389,12 +432,14 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
 
     private fun createPresenter(
         repository: PersonRepository = personRepository,
+        navigator: Navigator = this.navigator,
     ): PersonSheetPresenter =
         PersonSheetPresenter(
             param = PersonSheetParam(personId = PERSON_ID, showId = SHOW_ID),
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             observePersonInteractor = ObservePersonInteractor(
                 personRepository = repository,
+                castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
             fetchPersonInteractor = FetchPersonInteractor(

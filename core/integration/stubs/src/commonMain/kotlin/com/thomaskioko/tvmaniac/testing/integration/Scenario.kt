@@ -23,6 +23,9 @@ public object Scenarios {
             stubBrowseGraph()
             stubTraktUsersMeUnauthorized()
             stubSearch(SEARCH_QUERY)
+            stubPersonName(personId = 84497L, name = "Aaron Paul")
+            stubPersonName(personId = 1177777L, name = "Alex Graves")
+            stubShowDetailsTitle(tmdbId = 1104L, title = "Mad Men")
         },
         Scenario(name = AUTHENTICATED_TRAKT) {
             stubBrowseGraph()
