@@ -8,6 +8,7 @@ kmp_module(
     deps = [
         "//data/account-manager/api",
         "//data/database/sqldelight",
+        "//data/show-model/api",
     ],
     maven_deps = [
         "org_jetbrains_kotlinx_kotlinx_coroutines_core",

@@ -6,7 +6,6 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
 import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
-import com.thomaskioko.tvmaniac.db.Tvshow
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreShowsStoreKey
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
@@ -70,8 +69,6 @@ public class DefaultGenreRepository(
     }
 
     override fun observeGenresWithShows(): Flow<List<ShowGenresEntity>> = genreDao.observeGenres()
-
-    override suspend fun observeShowByGenreId(id: String): Flow<List<Tvshow>> = genreDao.observeShowsByGenreId(id)
 
     override suspend fun observeGenrePosters() {
         genreDao.observeGenres()

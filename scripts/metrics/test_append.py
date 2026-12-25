@@ -77,6 +77,14 @@ class AppendTest(unittest.TestCase):
         text = git(self.bare, "show", f"metrics:{FILE}")
         self.assertTrue(re.match(r'^\[\n  \{\n    "date"', text))
 
+    def test_should_keep_optional_metadata_separate_from_numeric_values(self):
+        metadata = self.work / "metadata.json"
+        metadata.write_text(json.dumps({"restoredCacheKey": "baseline", "frameworkHeaderSha256": {"TvManiac.h": "abc"}}))
+        self.append(FILE, "--event", "push", "--commit", "sha", "--metadata-json", str(metadata), lines="build/wall-time,12.5\n")
+        [entry] = self.branch_file()
+        self.assertEqual(entry["values"], {"build/wall-time": 12.5})
+        self.assertEqual(entry["metadata"], json.loads(metadata.read_text()))
+
     def test_should_add_the_entry_after_the_existing_ones_given_an_existing_file(self):
         self.record("schedule", "first", "section/__text,100\n")
         self.record("workflow_dispatch", "second", "section/__text,120\n")
