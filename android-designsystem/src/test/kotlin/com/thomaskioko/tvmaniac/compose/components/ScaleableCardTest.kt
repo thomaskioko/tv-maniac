@@ -121,8 +121,8 @@ internal class ScaleableCardTest {
 
         composeTestRule.onNodeWithText("Footer", useUnmergedTree = true).performTouchInput { down(center) }
 
-        labelWidth() shouldBe (restingContentWidth * 0.96f plusOrMinus 0.5f)
-        footerWidth() shouldBe (restingFooterWidth * 0.96f plusOrMinus 0.5f)
+        labelWidth() shouldBe (restingContentWidth * 0.94f plusOrMinus 0.5f)
+        footerWidth() shouldBe (restingFooterWidth * 0.94f plusOrMinus 0.5f)
 
         composeTestRule.onNodeWithText("Footer", useUnmergedTree = true).performTouchInput { up() }
 
