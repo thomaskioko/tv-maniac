@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct CastAndCrewView: View {
     @Environment(\.appTheme) private var theme
@@ -15,6 +14,9 @@ public struct CastAndCrewView: View {
     private let crew: [SwiftCrewDepartment]
     private let selectedTab: SwiftCastTab
     private let isListStyle: Bool
+    private let sectionTag: String?
+    private let listStyleButtonTag: String?
+    private let tabTag: (SwiftCastTab) -> String?
     private let onTabSelected: (SwiftCastTab) -> Void
     private let onListStyleToggled: () -> Void
 
@@ -27,6 +29,9 @@ public struct CastAndCrewView: View {
         crew: [SwiftCrewDepartment],
         selectedTab: SwiftCastTab = .cast,
         isListStyle: Bool = false,
+        sectionTag: String? = nil,
+        listStyleButtonTag: String? = nil,
+        tabTag: @escaping (SwiftCastTab) -> String? = { _ in nil },
         onTabSelected: @escaping (SwiftCastTab) -> Void = { _ in },
         onListStyleToggled: @escaping () -> Void = {}
     ) {
@@ -38,6 +43,9 @@ public struct CastAndCrewView: View {
         self.crew = crew
         self.selectedTab = selectedTab
         self.isListStyle = isListStyle
+        self.sectionTag = sectionTag
+        self.listStyleButtonTag = listStyleButtonTag
+        self.tabTag = tabTag
         self.onTabSelected = onTabSelected
         self.onListStyleToggled = onListStyleToggled
     }
@@ -69,7 +77,7 @@ public struct CastAndCrewView: View {
                     CastListView(casts: casts)
                 }
             }
-            .screenTag(ShowDetailsTestTags.shared.CAST_LIST_TEST_TAG)
+            .screenTag(sectionTag)
         }
     }
 
@@ -89,7 +97,7 @@ public struct CastAndCrewView: View {
                 }
                 .foregroundStyle(theme.colors.onSurface)
                 .accessibilityLabel(listStyleLabel)
-                .testTag(ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+                .testTag(listStyleButtonTag)
             }
         }
         .frame(minHeight: theme.spacing.xxLarge)
@@ -99,16 +107,16 @@ public struct CastAndCrewView: View {
 
     private var tabs: some View {
         HStack(spacing: theme.spacing.xSmall) {
-            tabChip(.cast, label: castLabel, testTag: ShowDetailsTestTags.shared.CAST_TAB_CHIP_TEST_TAG)
-            tabChip(.crew, label: crewLabel, testTag: ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
+            tabChip(.cast, label: castLabel)
+            tabChip(.crew, label: crewLabel)
         }
         .padding(.horizontal, theme.spacing.medium)
     }
 
-    private func tabChip(_ tab: SwiftCastTab, label: String, testTag: String) -> some View {
+    private func tabChip(_ tab: SwiftCastTab, label: String) -> some View {
         ChipView(label: label, isSelected: shownTab == tab, action: { onTabSelected(tab) })
             .accessibilityAddTraits(shownTab == tab ? .isSelected : [])
-            .testTag(testTag)
+            .testTag(tabTag(tab))
     }
 
     private var castList: some View {
