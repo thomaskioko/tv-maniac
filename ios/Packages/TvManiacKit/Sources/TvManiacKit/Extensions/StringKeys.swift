@@ -236,6 +236,9 @@ public enum StringKey: String {
     case label_mark_show_watched
     case label_mark_show_watched_confirm_title
     case label_ok
+    case label_person_born
+    case label_person_born_in
+    case label_person_other_shows
     case label_premium_badge
     case label_rating_sheet_header
     case label_rating_sheet_title

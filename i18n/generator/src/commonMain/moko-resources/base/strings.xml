@@ -252,6 +252,9 @@
     <string name="btn_see_all">See all</string>
     <string name="label_cast_search_hint">Actor or character</string>
     <string name="label_cast_search_empty">No results found. Try another search.</string>
+    <string name="label_person_other_shows">Other shows</string>
+    <string name="label_person_born">Born %1$s</string>
+    <string name="label_person_born_in">Born %1$s in %2$s</string>
 
     <string name="msg_search_show_hint">Search shows…</string>
     <string name="generic_empty_content">Nothing to show</string>
