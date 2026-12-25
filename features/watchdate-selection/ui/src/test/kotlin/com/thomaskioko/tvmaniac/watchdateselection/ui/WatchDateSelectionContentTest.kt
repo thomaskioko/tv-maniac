@@ -1,8 +1,11 @@
 package com.thomaskioko.tvmaniac.watchdateselection.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -26,12 +29,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOption
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionAction
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
@@ -165,6 +170,30 @@ class WatchDateSelectionContentTest {
     }
 
     @Test
+    fun `should give the pickers readable colors given each theme`() {
+        val pickerColors = mutableMapOf<Theme, ColorScheme>()
+        composeTestRule.setContent {
+            Theme.entries.forEach { theme ->
+                TvManiacTheme(appTheme = theme) {
+                    PickerTheme { pickerColors[theme] = MaterialTheme.colorScheme }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        val unreadable = pickerColors.filterValues { colors ->
+            val contrasts = listOf(
+                contrast(colors.primary, colors.surfaceContainerHigh),
+                contrast(colors.onPrimary, colors.primary),
+                contrast(colors.onPrimaryContainer, colors.primaryContainer),
+            )
+            contrasts.min() < MIN_TEXT_CONTRAST
+        }
+        pickerColors.keys.shouldContainExactlyInAnyOrder(Theme.entries)
+        unreadable.keys.shouldBeEmpty()
+    }
+
+    @Test
     fun `should report nothing given a picker is cancelled`() {
         showSheet()
 
@@ -206,9 +235,12 @@ class WatchDateSelectionContentTest {
     private fun buttonContrast(tag: String): Float {
         val layouts = mutableListOf<TextLayoutResult>()
         row(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val text = layouts.single().layoutInput.style.color.luminance()
-        val dialog = DarkColorScheme.surfaceContainerHigh.luminance()
-        return (maxOf(text, dialog) + 0.05f) / (minOf(text, dialog) + 0.05f)
+        return contrast(layouts.single().layoutInput.style.color, DarkColorScheme.surfaceContainerHigh)
+    }
+
+    private fun contrast(first: Color, second: Color): Float {
+        val (darker, lighter) = listOf(first.luminance(), second.luminance()).sorted()
+        return (lighter + 0.05f) / (darker + 0.05f)
     }
 
     private fun showSheet(fontScale: Float = 1f) {

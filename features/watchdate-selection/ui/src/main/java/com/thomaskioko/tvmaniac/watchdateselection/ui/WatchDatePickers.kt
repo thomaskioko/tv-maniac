@@ -14,6 +14,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -32,15 +33,18 @@ import kotlin.time.Instant
 @Composable
 internal fun PickerTheme(content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    MaterialTheme(
-        colorScheme = colors.copy(
+    val isDark = colors.surfaceContainerHigh.luminance() < 0.5f
+    val pickerColors = if (isDark) {
+        colors.copy(
             primary = colors.secondary,
             onPrimary = colors.onSecondary,
             primaryContainer = colors.secondary,
             onPrimaryContainer = colors.onSecondary,
-        ),
-        content = content,
-    )
+        )
+    } else {
+        colors
+    }
+    MaterialTheme(colorScheme = pickerColors, content = content)
 }
 
 @Composable
