@@ -4,9 +4,9 @@ Use the manually dispatched **Bazel iOS benchmark** workflow after it is availab
 
 Start with a warm control (same SHA twice) and one repetition. Then run a leaf Kotlin implementation edit, an isolated SQLDelight query and consumer change, the standalone profile-refresh change, and an exported presenter ABI change. Use three repetitions for decisions and compare median and range of build wall times, critical paths, action counts and accumulated action durations. Header hashes indicate exported ABI changes. The trace can be opened in Perfetto. Raw execution logs may contain command arguments and environment metadata, so do not supply app secrets to the benchmark.
 
-Each dispatch seeds a disk cache for the selected baseline and native-cache setting. The measured jobs run on fresh Mac runners with an exact copy of the seed, a fresh output base and no production disk-cache save or delete. Measured jobs never save the candidate cache. A missing cache fails the measurement rather than silently measuring a cold build. Separate dispatches and native-cache settings cannot share the cache. The baseline and candidate retain their own pinned dependency versions; verify these are equal except when intentionally testing a rule change.
+Each dispatch seeds a disk cache for the selected baseline and each requested native-cache setting. The measured jobs run on fresh Mac runners with an exact copy of the seed, a fresh output base and no production disk-cache save or delete. Measured jobs never save the candidate cache. A missing cache fails the measurement rather than silently measuring a cold build. Separate dispatches and native-cache settings cannot share the cache. The baseline and candidate retain their own pinned dependency versions; verify these are equal except when intentionally testing a rule change.
 
-Leave native caches enabled for the Kotlin invalidation work. To compare them later, run independent dispatches with the same baseline/candidate and repetitions and opposite native-cache settings. Compare both leaf and broad changes, not just linking time. These are build benchmarks, not replacements for the regular iOS tests.
+Leave native caches enabled for the Kotlin invalidation work. Use the paired experiment below to compare on and off with the same baseline/candidate and repetitions. These are build benchmarks, not replacements for the regular iOS tests.
 
 ## Run locally on macOS
 
@@ -97,3 +97,79 @@ critical path and header hashes. Expect fewer affected Genre targets, not
 elimination of every database-dependent compile; other feature APIs still
 expose database types. Run the existing Genre repository, DAO and presenter
 tests and check the generated BUILD files against Gradle before merging.
+
+## Separate Kotlin/Native static cache experiment
+
+Production builds still enable native caches via `.bazelrc`. Disabling
+`@rules_kmp//config:native_caches` does not disable Kotlin/Native compilation;
+it tests whether fewer per-library cache actions outweigh the cost of whole
+framework linking. Keep KSP mode fixed (start with `full`) and do not change
+runners or any other build settings.
+
+Select `native_caches: both` in **Bazel iOS benchmark**. Each mode has its own
+immutable baseline cache and one or three independent candidate measurements
+on fresh GitHub-hosted runners. Each restore checks the seed manifest against
+the selected baseline SHA, mode, KSP classpath, Bazel and Xcode versions.
+A lightweight summary job compares the medians and observed ranges, action
+counts and cumulative action seconds, and checks framework header hashes. It
+fails on missing measurements, different versions, or mismatched headers.
+It also flags observed runner CPU/memory differences. Traces and execution
+logs are retained separately; benchmark caches still share GitHub's storage
+quota with other caches.
+
+Run the following cases separately (one repetition for a smoke test, three
+per setting for decisions):
+
+| Case | Baseline/candidate | Why |
+| --- | --- | --- |
+| Warm control | Same SHA | Detect measurement and cache overhead, including full link cost. |
+| Leaf Kotlin implementation | One method-body edit, stable ABI | Test the main expected benefit of native caches. |
+| Broad Kotlin/SQLDelight change | Same isolated Genre Shows query/consumer edit in each mode | Test the expensive remaining rebuild case. |
+| Profile refresh / presenter | Same refresh edit or exported ABI edit in each mode | Test changes with framework and Swift rebuilds. |
+
+Use exact SHAs from the same layout, after the prior optimizations are
+validated. Report wall time, critical path, native compile/cache/link action
+counts and seconds, KSP and Swift actions, and header hashes. An increase in
+link time can offset the elimination of native cache work; only switch the
+default in a later change if the measured wall-time trade-off is worthwhile
+across representative cases, and the regular iOS builds and tests pass.
+Do not interpret a single runner timing as an improvement.
+
+### Paired experiment locally
+
+Prepare the benchmark tools while on this branch (as described above), then
+check out the desired baseline and run:
+
+```bash
+root="$(mktemp -d)"
+export BAZEL_BENCHMARK_BASELINE="$(git rev-parse HEAD)"
+export BAZEL_BENCHMARK_KSP_CLASSPATH=full
+for mode in true false; do
+    BAZEL_BENCHMARK_ROOT="$root/seed-$mode" BENCHMARK_CACHE_KEY="local-$mode" \
+        "$tools/ci/bazel-ios-benchmark.sh" seed "$mode"
+done
+```
+
+Checkout the candidate (or leave the baseline for a warm control). Use a new
+output base and copy of the matching immutable seed for every repetition:
+
+```bash
+candidate="$(git rev-parse HEAD)"
+mkdir -p "$root/results"
+for rep in 1 2 3; do
+    for mode in true false; do
+        run="$root/run-$mode-$rep"
+        mkdir -p "$run"
+        cp -R "$root/seed-$mode/bazel-benchmark-cache" "$run/bazel-benchmark-cache"
+        BAZEL_BENCHMARK_ROOT="$run" BENCHMARK_CACHE_KEY="local-$mode" \
+            "$tools/ci/bazel-ios-benchmark.sh" measure "$mode"
+        cp -R "$run/bazel-benchmark-events" "$root/results/bazel-benchmark-summary-native-$mode-$rep"
+    done
+done
+python3 "$tools/metrics/compare-bazel-native-caches.py" "$root/results" \
+    --baseline "$BAZEL_BENCHMARK_BASELINE" --candidate "$candidate" \
+    --ksp-classpath "$BAZEL_BENCHMARK_KSP_CLASSPATH" --repetitions 3
+```
+
+Keep the local machine otherwise idle and do not mix local and CI samples.
+Compact execution logging remains disabled by default locally.

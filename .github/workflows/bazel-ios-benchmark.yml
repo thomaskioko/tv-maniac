@@ -12,9 +12,9 @@ on:
                 required: true
                 type: string
             native_caches:
-                description: Kotlin/Native static caches
+                description: Kotlin/Native static caches (both compares two independent seed caches)
                 type: choice
-                options: ['true', 'false']
+                options: ['true', 'false', 'both']
                 default: 'true'
             ksp_classpath:
                 description: KSP dependency KLIB classpath (header requires the updated rules_kmp pin)
@@ -33,12 +33,19 @@ permissions:
 env:
     BAZEL_BENCHMARK_KSP_CLASSPATH: ${{ inputs.ksp_classpath }}
     XCODE_VERSION: '27.2'
-    BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ inputs.native_caches }}-ksp-${{ inputs.ksp_classpath }}
+    BAZEL_BENCHMARK_BASELINE: ${{ inputs.baseline }}
 
 jobs:
     seed:
         runs-on: xcode-27
         timeout-minutes: 90
+        strategy:
+            fail-fast: false
+            max-parallel: 1
+            matrix:
+                native_caches: ${{ fromJSON(inputs.native_caches == 'both' && '["true","false"]' || inputs.native_caches == 'false' && '["false"]' || '["true"]') }}
+        env:
+            BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ matrix.native_caches }}-ksp-${{ inputs.ksp_classpath }}
         steps:
             -   name: Checkout benchmark tools
                 uses: actions/checkout@v7
@@ -84,7 +91,7 @@ jobs:
             -   name: Seed the baseline
                 if: steps.cache.outputs.cache-hit != 'true'
                 env:
-                    NATIVE_CACHES: ${{ inputs.native_caches }}
+                    NATIVE_CACHES: ${{ matrix.native_caches }}
                 run: bash "$RUNNER_TEMP/benchmark-tools/ci/bazel-ios-benchmark.sh" seed "$NATIVE_CACHES"
 
             -   name: Save the immutable benchmark cache
@@ -98,7 +105,7 @@ jobs:
                 if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
                 uses: actions/upload-artifact@v7
                 with:
-                    name: bazel-benchmark-seed
+                    name: bazel-benchmark-seed-native-${{ matrix.native_caches }}
                     path: ${{ runner.temp }}/bazel-benchmark-events
                     retention-days: 30
                     if-no-files-found: ignore
@@ -112,6 +119,9 @@ jobs:
             max-parallel: 1
             matrix:
                 repetition: ${{ fromJSON(inputs.repetitions == '3' && '[1,2,3]' || '[1]') }}
+                native_caches: ${{ fromJSON(inputs.native_caches == 'both' && '["true","false"]' || inputs.native_caches == 'false' && '["false"]' || '["true"]') }}
+        env:
+            BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ matrix.native_caches }}-ksp-${{ inputs.ksp_classpath }}
         steps:
             -   name: Checkout benchmark tools
                 uses: actions/checkout@v7
@@ -155,15 +165,53 @@ jobs:
 
             -   name: Measure the candidate on a fresh runner
                 env:
-                    NATIVE_CACHES: ${{ inputs.native_caches }}
+                    NATIVE_CACHES: ${{ matrix.native_caches }}
                     BAZEL_BENCHMARK_EXECUTION_LOG: 'true'
                 run: bash "$RUNNER_TEMP/benchmark-tools/ci/bazel-ios-benchmark.sh" measure "$NATIVE_CACHES"
+
+            -   name: Upload benchmark comparison inputs
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-benchmark-summary-native-${{ matrix.native_caches }}-${{ matrix.repetition }}
+                    path: |
+                        ${{ runner.temp }}/bazel-benchmark-events/environment.txt
+                        ${{ runner.temp }}/bazel-benchmark-events/seed.env
+                        ${{ runner.temp }}/bazel-benchmark-events/summary/metrics.csv
+                        ${{ runner.temp }}/bazel-benchmark-events/summary/metadata.json
+                    retention-days: 30
+                    if-no-files-found: error
 
             -   name: Upload benchmark diagnostics
                 if: ${{ !cancelled() }}
                 uses: actions/upload-artifact@v7
                 with:
-                    name: bazel-benchmark-measure-${{ matrix.repetition }}
+                    name: bazel-benchmark-measure-native-${{ matrix.native_caches }}-${{ matrix.repetition }}
                     path: ${{ runner.temp }}/bazel-benchmark-events
                     retention-days: 30
                     if-no-files-found: ignore
+
+
+    compare:
+        needs: [seed, measure]
+        if: ${{ !cancelled() && inputs.native_caches == 'both' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: Checkout benchmark tools
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.sha }}
+                    persist-credentials: false
+
+            -   name: Download measured diagnostics
+                uses: actions/download-artifact@v8
+                with:
+                    pattern: bazel-benchmark-summary-native-*
+                    path: benchmark-artifacts
+
+            -   name: Compare cache modes
+                env:
+                    BASELINE: ${{ inputs.baseline }}
+                    CANDIDATE: ${{ inputs.candidate }}
+                    REPETITIONS: ${{ inputs.repetitions }}
+                run: python3 scripts/metrics/compare-bazel-native-caches.py benchmark-artifacts --baseline "$BASELINE" --candidate "$CANDIDATE" --ksp-classpath "$BAZEL_BENCHMARK_KSP_CLASSPATH" --repetitions "$REPETITIONS" --output "$GITHUB_STEP_SUMMARY"
