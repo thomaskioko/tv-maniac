@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +25,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
 @Composable
@@ -38,11 +35,11 @@ public fun CastCard(
     modifier: Modifier = Modifier,
     width: Dp = ImageType.Cast.width,
     height: Dp = width / ImageType.Cast.aspect,
+    onClick: () -> Unit = {},
 ) {
-    Card(
+    ScaleableCard(
+        onClick = onClick,
         modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.large),
     ) {
         Box(
             modifier = Modifier

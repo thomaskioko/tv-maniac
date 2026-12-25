@@ -16,18 +16,25 @@ public struct CastCardView: View {
     private let profileUrl: String?
     private let name: String
     private let characterName: String
+    private let action: () -> Void
 
-    public init(profileUrl: String?, name: String, characterName: String) {
+    public init(
+        profileUrl: String?,
+        name: String,
+        characterName: String,
+        action: @escaping () -> Void = {}
+    ) {
         self.profileUrl = profileUrl
         self.name = name
         self.characterName = characterName
+        self.action = action
     }
 
     public var body: some View {
-        profileImage
-            .overlay(nameOverlay)
-            .clipShape(RoundedRectangle(cornerRadius: theme.shapes.small, style: .continuous))
-            .appShadow(theme.shadows.large, color: theme.colors.outline.opacity(0.3))
+        ScaleableCard(action: action) {
+            profileImage
+                .overlay(nameOverlay)
+        }
     }
 
     private var profileImage: some View {
