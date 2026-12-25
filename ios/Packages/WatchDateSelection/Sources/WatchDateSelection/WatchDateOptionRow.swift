@@ -32,6 +32,7 @@ struct WatchDateOptionRow: View {
 
     let option: WatchDateOptionRowModel
     let isSelected: Bool
+    let notSelectedLabel: String
     let action: () -> Void
 
     var body: some View {
@@ -64,6 +65,7 @@ struct WatchDateOptionRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!option.isEnabled)
+        .accessibilityValue(isSelected ? "" : notSelectedLabel)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -76,16 +78,19 @@ private let disabledOpacity = 0.38
         WatchDateOptionRow(
             option: WatchDateOptionRowModel(kind: .justNow, label: "Just now", detail: "16 Aug 2026, 20:30"),
             isSelected: true,
+            notSelectedLabel: "Not selected",
             action: {}
         )
         WatchDateOptionRow(
             option: WatchDateOptionRowModel(kind: .unknown, label: "Very long time ago", detail: "I don't remember"),
             isSelected: false,
+            notSelectedLabel: "Not selected",
             action: {}
         )
         WatchDateOptionRow(
             option: WatchDateOptionRowModel(kind: .releaseDate, label: "Air date", isEnabled: false),
             isSelected: false,
+            notSelectedLabel: "Not selected",
             action: {}
         )
     }

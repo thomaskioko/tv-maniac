@@ -42,7 +42,7 @@ internal val editState = episodeState.copy(
 internal val editUnknownDateState = editState.copy(currentWatchedAtLabel = "A long time ago")
 
 internal val seasonState = episodeState.copy(
-    subtitle = "The Terminal List · 4 episodes",
+    subtitle = "The Terminal List · 4 Episodes",
     options = persistentListOf(justNow, airDate.copy(detail = null), unknownDate, pickDate),
     confirmLabel = "Mark 4 episodes watched",
 )

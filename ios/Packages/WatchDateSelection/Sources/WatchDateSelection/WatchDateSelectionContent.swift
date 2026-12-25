@@ -14,6 +14,7 @@ public struct WatchDateSelectionContent: View {
     private let selected: WatchDateOptionRowModel.Kind
     private let confirmLabel: String
     private let dismissLabel: String
+    private let notSelectedLabel: String
     private let pickerConfirmLabel: String
     private let pickerCancelLabel: String
     private let onOptionSelected: (WatchDateOptionRowModel.Kind) -> Void
@@ -34,6 +35,7 @@ public struct WatchDateSelectionContent: View {
         selected: WatchDateOptionRowModel.Kind,
         confirmLabel: String,
         dismissLabel: String,
+        notSelectedLabel: String,
         pickerConfirmLabel: String,
         pickerCancelLabel: String,
         onOptionSelected: @escaping (WatchDateOptionRowModel.Kind) -> Void,
@@ -49,12 +51,21 @@ public struct WatchDateSelectionContent: View {
         self.selected = selected
         self.confirmLabel = confirmLabel
         self.dismissLabel = dismissLabel
+        self.notSelectedLabel = notSelectedLabel
         self.pickerConfirmLabel = pickerConfirmLabel
         self.pickerCancelLabel = pickerCancelLabel
         self.onOptionSelected = onOptionSelected
         self.onDatePicked = onDatePicked
         self.onConfirm = onConfirm
         self.onDismiss = onDismiss
+    }
+
+    func pickingDate(_ date: Date) -> Self {
+        var copy = self
+        copy._isPickingDate = State(initialValue: true)
+        copy._chosenDate = State(initialValue: date)
+        copy._latestSelectableDate = State(initialValue: date)
+        return copy
     }
 
     public var body: some View {
@@ -78,7 +89,6 @@ public struct WatchDateSelectionContent: View {
         }
         .frame(maxWidth: .infinity)
         .screenTag(WatchDateSelectionTestTags.shared.SHEET_TEST_TAG)
-        .onAppear { latestSelectableDate = .now }
     }
 
     private var grabber: some View {
@@ -147,7 +157,11 @@ public struct WatchDateSelectionContent: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(options) { option in
-                    WatchDateOptionRow(option: option, isSelected: option.kind == selected) {
+                    WatchDateOptionRow(
+                        option: option,
+                        isSelected: option.kind == selected,
+                        notSelectedLabel: notSelectedLabel
+                    ) {
                         select(option.kind)
                     }
                     .testTag(option.kind.testTag)
@@ -209,7 +223,8 @@ public struct WatchDateSelectionContent: View {
 
     private func select(_ kind: WatchDateOptionRowModel.Kind) {
         if kind == .picked {
-            chosenDate = min(.now, latestSelectableDate)
+            latestSelectableDate = .now
+            chosenDate = latestSelectableDate
             isPickingDate = true
         } else {
             onOptionSelected(kind)
@@ -275,6 +290,7 @@ private func previewSheet(
         selected: selected,
         confirmLabel: confirmLabel,
         dismissLabel: "Dismiss",
+        notSelectedLabel: "Not selected",
         pickerConfirmLabel: "OK",
         pickerCancelLabel: "Cancel",
         onOptionSelected: { _ in },
@@ -313,7 +329,7 @@ private func previewSheet(
 
 #Preview("Season") {
     previewSheet(
-        subtitle: "The Terminal List · 4 episodes",
+        subtitle: "The Terminal List · 4 Episodes",
         options: [
             previewOptions[0],
             WatchDateOptionRowModel(kind: .releaseDate, label: "Air date"),

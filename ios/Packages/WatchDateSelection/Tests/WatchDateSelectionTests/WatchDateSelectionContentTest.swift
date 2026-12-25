@@ -1,7 +1,7 @@
 import DesignSystem
 import SnapshotTestingLib
 import SwiftUI
-import WatchDateSelection
+@testable import WatchDateSelection
 import XCTest
 
 class WatchDateSelectionContentTest: SnapshotTestCase {
@@ -32,11 +32,17 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
 
     func test_WatchDateSelectionContent_Season() {
         let view = makeSheet(
-            subtitle: "The Terminal List · 4 episodes",
+            subtitle: "The Terminal List · 4 Episodes",
             options: [justNow, seasonAirDate, unknownDate, pickDate],
             confirmLabel: "Mark 4 episodes watched"
         )
         view.assertSnapshot(layout: .defaultDevice, testName: "WatchDateSelectionContent_Season")
+    }
+
+    func test_WatchDateSelectionContent_DatePicker() throws {
+        let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2025, month: 8, day: 12, hour: 19, minute: 45)))
+        let view = makeSheet(pickerDate: date)
+        view.assertSnapshot(layout: .defaultDevice, testName: "WatchDateSelectionContent_DatePicker")
     }
 
     private func makeSheet(
@@ -45,9 +51,10 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
         currentWatchedAtLabel: String? = nil,
         options: [WatchDateOptionRowModel]? = nil,
         selected: WatchDateOptionRowModel.Kind = .justNow,
-        confirmLabel: String = "Mark watched"
+        confirmLabel: String = "Mark watched",
+        pickerDate: Date? = nil
     ) -> some View {
-        WatchDateSelectionContent(
+        let content = WatchDateSelectionContent(
             title: title,
             subtitle: subtitle,
             currentWatchedAtLabel: currentWatchedAtLabel,
@@ -55,6 +62,7 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
             selected: selected,
             confirmLabel: confirmLabel,
             dismissLabel: "Dismiss",
+            notSelectedLabel: "Not selected",
             pickerConfirmLabel: "OK",
             pickerCancelLabel: "Cancel",
             onOptionSelected: { _ in },
@@ -62,7 +70,8 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
             onConfirm: {},
             onDismiss: {}
         )
-        .appPreview()
+        return (pickerDate.map(content.pickingDate) ?? content)
+            .appPreview()
     }
 
     private let justNow = WatchDateOptionRowModel(kind: .justNow, label: "Just now", detail: "16 Aug 2026, 20:30")

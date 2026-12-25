@@ -24,7 +24,11 @@ import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTe
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOption
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionAction
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContainExactly
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
+import kotlin.time.Clock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -88,11 +93,14 @@ class WatchDateSelectionContentTest {
         showSheet()
 
         row(WatchDateSelectionTestTags.OTHER_DATE).performClick()
+        val earliest = currentMinute()
         row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
         row(WatchDateSelectionTestTags.PICKER_CONFIRM).performClick()
 
         composeTestRule.waitForIdle()
-        actions.map { (it as? WatchDateSelectionAction.DatePicked)?.date }.shouldContainExactly(pickedDateState.maxSelectableDate)
+        val picked = actions.map { it as? WatchDateSelectionAction.DatePicked }
+        picked.map { it?.date }.shouldContainExactly(pickedDateState.maxSelectableDate)
+        picked.single()?.time shouldBeIn listOf(earliest, currentMinute())
     }
 
     @Test
@@ -128,6 +136,9 @@ class WatchDateSelectionContentTest {
         row(WatchDateSelectionTestTags.OTHER_DATE).performScrollTo().assertIsDisplayed()
         row(WatchDateSelectionTestTags.CONFIRM).assertIsDisplayed()
     }
+
+    private fun currentMinute(): LocalTime =
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time.let { LocalTime(it.hour, it.minute) }
 
     private fun row(tag: String) = composeTestRule.onNodeWithTag(tag)
 

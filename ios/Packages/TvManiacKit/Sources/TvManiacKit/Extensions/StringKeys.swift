@@ -374,6 +374,7 @@ public enum StringKey: String {
     case label_watch_status_watchlist
     case label_watched_date_edit_title
     case label_watched_date_just_now
+    case label_watched_date_not_selected
     case label_watched_date_other
     case label_watched_date_release_date
     case label_watched_date_same_as_previous

@@ -31,6 +31,7 @@ public struct WatchDateSelectionView: View {
             selected: state.selected.rowKind,
             confirmLabel: state.confirmLabel,
             dismissLabel: String(.cd_dismiss),
+            notSelectedLabel: String(.label_watched_date_not_selected),
             pickerConfirmLabel: String(.label_ok),
             pickerCancelLabel: String(.label_cancel),
             onOptionSelected: { kind in
@@ -55,7 +56,7 @@ public struct WatchDateSelectionView: View {
     }
 
     private func datePickedAction(for date: Date) -> WatchDateSelectionActionDatePicked {
-        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return WatchDateSelectionActionDatePicked(
             date: Kotlinx_datetimeLocalDate(
                 year: Int32(parts.year ?? 0),

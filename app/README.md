@@ -603,6 +603,7 @@ graph TB
   :app -.-> :data:search:implementation
   :app -.-> :data:seasondetails:implementation
   :app -.-> :data:seasons:implementation
+  :app -.-> :data:showdetails:api
   :app -.-> :data:showdetails:implementation
   :app -.-> :data:shows:implementation
   :app -.-> :data:similar:implementation
@@ -1882,6 +1883,7 @@ graph TB
   :features:watchdate-selection:presenter --> :domain:episode
   :features:watchdate-selection:presenter --> :domain:ratings
   :features:watchdate-selection:presenter --> :domain:rewatch
+  :features:watchdate-selection:presenter --> :domain:showdetails
   :features:watchdate-selection:presenter --> :features:rating-sheet:nav
   :features:watchdate-selection:presenter --> :features:watchdate-selection:nav
   :features:watchdate-selection:presenter --> :i18n:api
