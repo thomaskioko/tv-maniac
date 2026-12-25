@@ -2,6 +2,19 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "DiscoverUI",
+    package = "Discover",
+    srcs = glob(["Sources/DiscoverUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+        "//ios/Packages/Models",
+        "//ios/Packages/UpNext",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "Discover",
     package = "Discover",
     srcs = glob(["Sources/Discover/**/*.swift"]),
@@ -9,8 +22,8 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
-        "//ios/Packages/UpNext",
         "//ios/Packages/TvManiacKit",
+        ":DiscoverUI",
     ],
     visibility = ["//visibility:public"],
 )
@@ -22,7 +35,7 @@ swift_package_test(
     data = glob(["Tests/DiscoverTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":Discover",
+        ":DiscoverUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
