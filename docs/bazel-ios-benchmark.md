@@ -173,3 +173,31 @@ First copy the benchmark scripts, as step 1 of [Run the benchmark on a Mac](#run
    ```
 
    The table has the median and the range of each metric for both settings.
+
+## Swift and KSP nightly benchmark
+
+The [Swift and KSP benchmark](../.github/workflows/bazel-ios-swift-benchmark.yml)
+runs nightly at 02:37 UTC on main. It seeds KSP `full` and `header` independently,
+keeps native caches enabled, and measures a warm control, a Settings Swift body
+mutation and a private Kotlin API-module implementation mutation. Each measurement
+gets a fresh output base and its own copy of the seed disk cache. The job restores
+the changed source after every measurement. The manual dispatch supports all six
+scenarios (including Components, CoreKit, and exported Kotlin API changes) and
+three repetitions. Nightly observations are smoke samples, not speedup claims.
+
+On a dedicated clean macOS checkout:
+
+```bash
+BAZEL_SWIFT_BENCHMARK_ROOT="$(mktemp -d)" scripts/ci/bazel-ios-swift-benchmark.sh run full 1 nightly
+BAZEL_SWIFT_BENCHMARK_ROOT="$(mktemp -d)" scripts/ci/bazel-ios-swift-benchmark.sh run header 3 all
+```
+
+Use separate scratch roots. Keep output and compiler logs free of secrets. The
+`summary/actions.csv` file lists locally executed actions by target and primary
+output; its critical-path column matches overlapping trace components with the same
+action name (unmatched components are not attributed). The usual metrics now include link, bundle and
+signing action time, and aggregate framework header bytes. Action time is not
+wall-clock time. For a **separate** diagnostic run, use
+`scripts/ci/profile-swift-compiler.sh /path/to/output`; the frontend timing flags
+change action keys and should never be used in measured runs. Explicit Swift
+module features are intentionally not enabled.
