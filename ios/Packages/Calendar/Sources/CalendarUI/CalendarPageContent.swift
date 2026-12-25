@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct CalendarPageContent: View {
     public struct State: Equatable {
@@ -36,6 +35,8 @@ public struct CalendarPageContent: View {
     private let lockedBadgeText: String
     private let lockedActionText: String
     private let lockedAccessibilityLabel: String
+    private let screenTestTag: String?
+    private let loggedOutTestTag: String?
     private let onUpgradeClicked: () -> Void
     private let moreEpisodesFormat: (Int32) -> String
     private let onPreviousWeek: () -> Void
@@ -47,6 +48,8 @@ public struct CalendarPageContent: View {
         lockedBadgeText: String = "",
         lockedActionText: String = "",
         lockedAccessibilityLabel: String = "",
+        screenTestTag: String? = nil,
+        loggedOutTestTag: String? = nil,
         onUpgradeClicked: @escaping () -> Void = {},
         moreEpisodesFormat: @escaping (Int32) -> String,
         onPreviousWeek: @escaping () -> Void,
@@ -57,6 +60,8 @@ public struct CalendarPageContent: View {
         self.lockedBadgeText = lockedBadgeText
         self.lockedActionText = lockedActionText
         self.lockedAccessibilityLabel = lockedAccessibilityLabel
+        self.screenTestTag = screenTestTag
+        self.loggedOutTestTag = loggedOutTestTag
         self.onUpgradeClicked = onUpgradeClicked
         self.moreEpisodesFormat = moreEpisodesFormat
         self.onPreviousWeek = onPreviousWeek
@@ -110,7 +115,7 @@ public struct CalendarPageContent: View {
             }
         }
         .appScreen()
-        .screenTag(CalendarTestTags.shared.SCREEN_TEST_TAG)
+        .screenTag(screenTestTag)
     }
 
     @ViewBuilder
@@ -150,7 +155,7 @@ public struct CalendarPageContent: View {
                 )
                 .frame(maxWidth: .infinity)
             }
-            .screenTag(CalendarTestTags.shared.LOGGED_OUT_STATE_TEST_TAG)
+            .screenTag(loggedOutTestTag)
         case let .empty(title, message):
             CenteredFullScreenView {
                 EmptyStateView(
