@@ -336,6 +336,7 @@ include(
     ":features:episode-tracking:presenter",
     ":features:episode-tracking:nav",
     ":features:episode-tracking:testing",
+    ":features:episode-tracking:ui",
     ":features:rating-sheet:presenter",
     ":features:rating-sheet:nav",
     ":features:rating-sheet:ui",

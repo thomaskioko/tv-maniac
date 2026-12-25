@@ -235,6 +235,7 @@ graph TB
   :features:season-details:ui --> :core:base
   :features:season-details:ui -.-> :core:test-tags
   :features:season-details:ui -.-> :core:view
+  :features:season-details:ui -.-> :features:episode-tracking:nav
   :features:season-details:ui --> :features:season-details:presenter
   :features:season-details:ui -.-> :i18n:generator
   :features:season-details:ui --> :navigation:api

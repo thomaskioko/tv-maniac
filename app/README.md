@@ -359,6 +359,7 @@ graph TB
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
     :features:episode-tracking:presenter[presenter]:::multiplatform
+    :features:episode-tracking:ui[ui]:::android-library
   end
   subgraph :features:feature-flags
     direction TB
@@ -679,6 +680,7 @@ graph TB
   :app -.-> :features:episode-sheet:ui
   :app -.-> :features:episode-tracking:nav
   :app -.-> :features:episode-tracking:presenter
+  :app -.-> :features:episode-tracking:ui
   :app -.-> :features:feature-flags:nav
   :app -.-> :features:feature-flags:presenter
   :app -.-> :features:feature-flags:ui
@@ -1359,6 +1361,7 @@ graph TB
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:episode-tracking:nav
   :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
   :features:calendar:ui --> :navigation:api
@@ -1383,6 +1386,7 @@ graph TB
   :features:continue-watching:ui -.-> :core:test-tags
   :features:continue-watching:ui -.-> :core:view
   :features:continue-watching:ui --> :features:continue-watching:presenter
+  :features:continue-watching:ui -.-> :features:episode-tracking:nav
   :features:continue-watching:ui -.-> :features:home:nav
   :features:continue-watching:ui -.-> :i18n:generator
   :features:continue-watching:ui --> :navigation:api
@@ -1440,6 +1444,7 @@ graph TB
   :features:discover:ui -.-> :core:test-tags
   :features:discover:ui -.-> :core:view
   :features:discover:ui --> :features:discover:presenter
+  :features:discover:ui -.-> :features:episode-tracking:nav
   :features:discover:ui -.-> :features:home:nav
   :features:discover:ui -.-> :i18n:generator
   :features:discover:ui --> :navigation:api
@@ -1488,6 +1493,13 @@ graph TB
   :features:episode-tracking:presenter --> :i18n:api
   :features:episode-tracking:presenter -.-> :i18n:generator
   :features:episode-tracking:presenter --> :navigation:api
+  :features:episode-tracking:ui -.-> :android-designsystem
+  :features:episode-tracking:ui --> :core:base
+  :features:episode-tracking:ui -.-> :core:test-tags
+  :features:episode-tracking:ui -.-> :core:view
+  :features:episode-tracking:ui --> :features:episode-tracking:presenter
+  :features:episode-tracking:ui --> :navigation:api
+  :features:episode-tracking:ui --> :navigation:ui
   :features:feature-flags:nav --> :navigation:api
   :features:feature-flags:presenter --> :core:base
   :features:feature-flags:presenter --> :core:feature-flags:api
@@ -1725,6 +1737,7 @@ graph TB
   :features:season-details:ui --> :core:base
   :features:season-details:ui -.-> :core:test-tags
   :features:season-details:ui -.-> :core:view
+  :features:season-details:ui -.-> :features:episode-tracking:nav
   :features:season-details:ui --> :features:season-details:presenter
   :features:season-details:ui -.-> :i18n:generator
   :features:season-details:ui --> :navigation:api
@@ -1795,6 +1808,7 @@ graph TB
   :features:show-details:ui --> :core:base
   :features:show-details:ui -.-> :core:test-tags
   :features:show-details:ui -.-> :core:view
+  :features:show-details:ui -.-> :features:episode-tracking:nav
   :features:show-details:ui -.-> :features:show-details:nav
   :features:show-details:ui --> :features:show-details:presenter
   :features:show-details:ui -.-> :i18n:generator
@@ -1884,7 +1898,6 @@ graph TB
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav
@@ -1894,6 +1907,7 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
+  :features:upnext:ui -.-> :features:episode-tracking:nav
   :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator
@@ -1917,6 +1931,7 @@ graph TB
   :features:watchdate-selection:ui -.-> :android-designsystem
   :features:watchdate-selection:ui --> :core:base
   :features:watchdate-selection:ui -.-> :core:test-tags
+  :features:watchdate-selection:ui -.-> :core:view
   :features:watchdate-selection:ui --> :features:watchdate-selection:presenter
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api

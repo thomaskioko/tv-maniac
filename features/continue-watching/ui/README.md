@@ -295,6 +295,7 @@ graph TB
   :features:continue-watching:ui -.-> :core:test-tags
   :features:continue-watching:ui -.-> :core:view
   :features:continue-watching:ui --> :features:continue-watching:presenter
+  :features:continue-watching:ui -.-> :features:episode-tracking:nav
   :features:continue-watching:ui -.-> :features:home:nav
   :features:continue-watching:ui -.-> :i18n:generator
   :features:continue-watching:ui --> :navigation:api

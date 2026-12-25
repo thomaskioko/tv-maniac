@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.app.test.compose.journey
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.TEST_PROFILE_SLUG
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTestTags
+import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import org.junit.Test
 
 internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
@@ -164,6 +166,18 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertUpNextPageDisplayed()
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .assertUpNextEpisodeDisplayed(breakingBadTmdbId)
+
+        episodeActionsRobot
+            .holdRow(UpNextTestTags.episodeRow(breakingBadTmdbId))
+            .assertMenuDisplayed()
+            .clickMenuItem(EpisodeMenuItem.OpenShow)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .pressBack()
+
+        progressRobot
+            .scrollToUpNextEpisode(breakingBadTmdbId)
             .clickUpNextEpisodeRow(breakingBadTmdbId)
 
         seasonDetailsRobot

@@ -15,6 +15,7 @@ dependencies {
     api(projects.navigation.api)
     api(projects.navigation.ui)
 
+    implementation(projects.features.episodeTracking.nav)
     implementation(projects.features.showDetails.nav)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)
@@ -28,4 +29,5 @@ dependencies {
     implementation(libs.kotlinx.collections)
     implementation(libs.moko.resources)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.kotest.assertions)
 }
