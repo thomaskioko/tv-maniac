@@ -59,6 +59,8 @@ available_xcodes(
 )
 BUILD
 
+# setup-bazel writes its bazelrc with no line break at the end.
+echo >> "$bazelrc"
 for owner in bazel_tools+ apple_support++; do
   echo "common --override_repository=${owner}xcode_configure_extension+local_config_xcode=$output" >> "$bazelrc"
 done

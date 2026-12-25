@@ -23,7 +23,7 @@ check() {
     plist "$DEVELOPER_DIR/Platforms/$platform.platform/Developer/SDKs/$platform.sdk/SDKSettings.plist" Version "$sdk.0"
     sdk=$((sdk + 1))
   done
-  echo "common --show_timestamps" > "$temp/bazelrc"
+  printf "common --show_timestamps" > "$temp/bazelrc"
   bash "$script" "$temp/out" "$temp/bazelrc"
   local build=$temp/out/BUILD.bazel
   grep -Fq "    version = \"$expected\"," "$build"
