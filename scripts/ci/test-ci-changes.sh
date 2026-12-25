@@ -39,6 +39,7 @@ expect "runs the Bazel rule tests for the Kotlin upgrade script" "build-ios=true
 expect "runs the Bazel tool tests for the Gradle wrapper" "build-ios=true snapshot-test=false bazel=false bazel-rules=true bazel-module=false" 'gradle/wrapper/gradle-wrapper.properties'
 expect "runs the Bazel tool tests for the BUILD file generator" "build-ios=true snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'bazel/tools/generate_build_files.py'
 expect "runs the Bazel rule tests for a change to the change filter" "build-ios=true snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'scripts/ci/ci-changes.sh'
+expect "runs the Bazel rule tests for the KSP classpath check" "build-ios=true snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'scripts/ci/check-bazel-ksp-headers.sh'
 expect "runs the Bazel jobs for a Swift package change" "build-ios=true snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'ios/Packages/Home/Sources/Home/HomeView.swift'
 expect "runs the Bazel jobs for a package manifest" "build-ios=true snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'ios/Packages/TraktAuthKit/Package.swift'
 expect "runs the Bazel jobs for the Swift package pins" "build-ios=true snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'bazel/spm/Package.resolved'
