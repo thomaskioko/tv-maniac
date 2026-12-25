@@ -29,6 +29,7 @@ public struct SearchTab: View {
             state: uiState.toState(categoryLabels: categoryLabels),
             query: searchQueryBinding,
             screenTag: SearchTestTags.shared.SCREEN_TEST_TAG,
+            filterButtonTag: SearchTestTags.shared.FILTER_BUTTON_TEST_TAG,
             resultTag: { SearchTestTags.shared.resultItem(traktId: $0) },
             onShowClicked: { id in presenter.dispatch(action: SearchShowClicked(showId: id)) },
             onRetry: { presenter.dispatch(action: ReloadShowContent()) },
