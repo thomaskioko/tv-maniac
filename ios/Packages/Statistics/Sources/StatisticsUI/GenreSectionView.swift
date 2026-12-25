@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct GenreSectionView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let genres: [SwiftGenreSlice]
     let title: String
@@ -18,17 +18,17 @@ struct GenreSectionView: View {
                         .textStyle(theme.typography.bodyMedium)
                         .foregroundStyle(theme.colors.onSurfaceVariant)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .screenTag(StatisticsTestTags.shared.GENRES_EMPTY_MESSAGE_TEST_TAG)
+                        .screenTag(tags.genresEmptyMessage)
                 } else {
                     ForEach(genres) { genre in
                         row(genre)
-                            .testTag(StatisticsTestTags.shared.genreRow(name: genre.name))
+                            .testTag(tags.genreRow(genre.name))
                     }
                 }
             }
             .padding(.horizontal, theme.spacing.medium)
         }
-        .screenTag(StatisticsTestTags.shared.GENRES_SECTION_TEST_TAG)
+        .screenTag(tags.genresSection)
     }
 
     private func row(_ genre: SwiftGenreSlice) -> some View {

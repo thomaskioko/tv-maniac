@@ -1,7 +1,6 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct ShowRowSectionView: View {
     @Environment(\.appTheme) private var theme
@@ -9,8 +8,8 @@ struct ShowRowSectionView: View {
 
     let shows: [SwiftShowRowItem]
     let title: String
-    let rowTestTag: String
-    let cardTestTag: (Int64) -> String
+    let rowTestTag: String?
+    let cardTestTag: (Int64) -> String?
     let onShowClick: (Int64) -> Void
 
     private var posterWidth: CGFloat {
@@ -66,8 +65,8 @@ struct ShowRowSectionView: View {
             .init(showId: 1399, title: "Game of Thrones", posterPath: nil, caption: "73 episodes"),
         ],
         title: "Episodes by show",
-        rowTestTag: StatisticsTestTags.shared.MOST_WATCHED_ROW_TEST_TAG,
-        cardTestTag: { StatisticsTestTags.shared.mostWatchedShowCard(showId: $0) },
+        rowTestTag: nil,
+        cardTestTag: { _ in nil },
         onShowClick: { _ in }
     )
 }

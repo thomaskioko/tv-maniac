@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiac
 
 struct WatchHeatMapSectionView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.statisticsTags) private var tags
 
     let heatMap: SwiftWatchHeatMap
     let title: String
@@ -36,7 +36,7 @@ struct WatchHeatMapSectionView: View {
                     .padding(.horizontal, theme.spacing.medium)
             }
         }
-        .screenTag(StatisticsTestTags.shared.HEAT_MAP_TEST_TAG)
+        .screenTag(tags.heatMap)
     }
 
     private func cell(level: Int?, isToday: Bool) -> some View {
@@ -65,7 +65,7 @@ struct WatchHeatMapSectionView: View {
                 .textStyle(theme.typography.labelSmall)
                 .foregroundStyle(theme.colors.onSurfaceVariant)
         }
-        .testTag(StatisticsTestTags.shared.HEAT_MAP_LEGEND_TEST_TAG)
+        .testTag(tags.heatMapLegend)
     }
 
     private func isToday(_ columnIndex: Int, _ rowIndex: Int) -> Bool {
