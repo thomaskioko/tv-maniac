@@ -41,6 +41,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -315,6 +316,30 @@ internal class WatchDateSelectionPresenterTest {
 
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should dismiss the sheet given the provider has not answered for another viewing`() = runTest {
+        val providerAnswer = CompletableDeferred<Unit>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { providerAnswer.await() }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.runCurrent()
+
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+
+        providerAnswer.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
     }
 
     @Test

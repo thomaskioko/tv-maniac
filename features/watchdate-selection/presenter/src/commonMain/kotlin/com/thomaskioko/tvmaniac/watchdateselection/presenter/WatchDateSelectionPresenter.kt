@@ -302,6 +302,7 @@ public class WatchDateSelectionPresenter internal constructor(
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
         appScopeLauncher.launch(TAG) {
             val wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+            if (wasWatched) coroutineScope.launch { navigator.dismissOverlay() }
             var isSaved = false
             markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
                 .onEach { status -> if (status == InvokeSuccess) isSaved = true }
@@ -312,8 +313,9 @@ public class WatchDateSelectionPresenter internal constructor(
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.MarkWatched,
                 )
+            if (wasWatched) return@launch
             coroutineScope.launch {
-                val ratingRoute = if (isSaved) ratingRouteOrNull(wasWatched) else null
+                val ratingRoute = if (isSaved) ratingRouteOrNull() else null
                 navigator.dismissOverlay()
                 if (ratingRoute != null) navigator.navigateTo(ratingRoute)
             }
@@ -332,9 +334,8 @@ public class WatchDateSelectionPresenter internal constructor(
         useReleaseDate = useReleaseDate,
     )
 
-    private suspend fun ratingRouteOrNull(wasWatched: Boolean): RatingSheetRoute? {
+    private suspend fun ratingRouteOrNull(): RatingSheetRoute? {
         if (target != WatchedDateTarget.EPISODE) return null
-        if (wasWatched) return null
         val shouldRate = shouldPromptForRatingInteractor(
             ShouldPromptForRatingInteractor.Param(
                 showId = param.showId,
