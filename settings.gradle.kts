@@ -355,6 +355,8 @@ include(
     ":features:show-list:nav",
     ":features:show-list:presenter",
     ":features:show-list:ui",
+    ":features:cast-list:nav",
+    ":features:cast-list:presenter",
     ":features:upnext:presenter",
     ":features:my-shows:presenter",
     ":ios-framework",

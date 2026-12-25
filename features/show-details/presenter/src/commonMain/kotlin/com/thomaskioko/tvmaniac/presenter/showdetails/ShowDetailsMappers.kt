@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
+import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewDepartment
+import com.thomaskioko.tvmaniac.domain.showdetails.model.groupByDepartment
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
@@ -54,23 +56,20 @@ internal fun List<DomainCasts>.toCastModels(localizer: Localizer): ImmutableList
 
 private const val CREW_DEPARTMENT_LIMIT = 5
 
-private val crewDepartments = listOf(
-    "Directing" to StringResourceKey.LabelDepartmentDirecting,
-    "Writing" to StringResourceKey.LabelDepartmentWriting,
-    "Production" to StringResourceKey.LabelDepartmentProduction,
-)
-
-internal fun List<DomainCrewMember>.toCrewDepartmentModels(localizer: Localizer): ImmutableList<CrewDepartmentModel> {
-    val membersByDepartment = groupBy { it.department }
-    return crewDepartments.mapNotNull { (department, titleKey) ->
-        membersByDepartment[department]?.let { members ->
-            CrewDepartmentModel(
-                title = localizer.getString(titleKey),
-                members = members.take(CREW_DEPARTMENT_LIMIT).map { it.toCrewMemberModel() }.toImmutableList(),
-            )
-        }
+internal fun List<DomainCrewMember>.toCrewDepartmentModels(localizer: Localizer): ImmutableList<CrewDepartmentModel> =
+    groupByDepartment().map { (department, members) ->
+        CrewDepartmentModel(
+            title = localizer.getString(department.titleKey()),
+            members = members.take(CREW_DEPARTMENT_LIMIT).map { it.toCrewMemberModel() }.toImmutableList(),
+        )
     }.toImmutableList()
-}
+
+private fun CrewDepartment.titleKey(): StringResourceKey =
+    when (this) {
+        CrewDepartment.Directing -> StringResourceKey.LabelDepartmentDirecting
+        CrewDepartment.Writing -> StringResourceKey.LabelDepartmentWriting
+        CrewDepartment.Production -> StringResourceKey.LabelDepartmentProduction
+    }
 
 private fun DomainCrewMember.toCrewMemberModel(): CrewMemberModel =
     CrewMemberModel(

@@ -7,3 +7,5 @@ public sealed interface ShowDetailsCastAction
 public data class ShowDetailsCastTabSelected(val tab: CastTab) : ShowDetailsCastAction
 
 public data object ShowDetailsCastListStyleToggled : ShowDetailsCastAction
+
+public data object ShowDetailsCastSeeAllClicked : ShowDetailsCastAction

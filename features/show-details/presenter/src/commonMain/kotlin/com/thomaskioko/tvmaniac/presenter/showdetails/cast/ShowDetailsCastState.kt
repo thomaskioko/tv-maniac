@@ -16,6 +16,7 @@ public data class ShowDetailsCastState(
     val castLabel: String = "",
     val crewLabel: String = "",
     val listStyleLabel: String = "",
+    val seeAllLabel: String = "",
     val isRefreshing: Boolean = false,
     val message: UiMessage? = null,
 )

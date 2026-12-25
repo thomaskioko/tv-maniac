@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.presenter.showdetails.cast
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
+import com.thomaskioko.tvmaniac.castlist.nav.CastListRoute
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
@@ -19,6 +20,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCastInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCrewInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.toCastModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toCrewDepartmentModels
@@ -50,6 +52,7 @@ public class ShowDetailsCastPresenter internal constructor(
     observeCastInteractor: ObserveCastInteractor,
     observeCrewInteractor: ObserveCrewInteractor,
     private val fetchCastInteractor: FetchCastInteractor,
+    private val navigator: Navigator,
     private val datastoreRepository: DatastoreRepository,
     private val accountManager: AccountManager,
     private val localizer: Localizer,
@@ -66,6 +69,7 @@ public class ShowDetailsCastPresenter internal constructor(
         castLabel = localizer.getString(StringResourceKey.TitleCasts),
         crewLabel = localizer.getString(StringResourceKey.LabelCrew),
         listStyleLabel = localizer.getString(StringResourceKey.CdToggleListStyle),
+        seeAllLabel = localizer.getString(StringResourceKey.BtnSeeAll),
     )
 
     init {
@@ -103,6 +107,7 @@ public class ShowDetailsCastPresenter internal constructor(
         when (action) {
             is ShowDetailsCastTabSelected -> selectedTab.value = action.tab
             ShowDetailsCastListStyleToggled -> toggleListStyle()
+            ShowDetailsCastSeeAllClicked -> navigator.navigateTo(CastListRoute(showId))
         }
     }
 
