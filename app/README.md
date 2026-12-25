@@ -1917,6 +1917,7 @@ graph TB
   :features:watchdate-selection:ui -.-> :android-designsystem
   :features:watchdate-selection:ui --> :core:base
   :features:watchdate-selection:ui -.-> :core:test-tags
+  :features:watchdate-selection:ui -.-> :core:view
   :features:watchdate-selection:ui --> :features:watchdate-selection:presenter
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api
