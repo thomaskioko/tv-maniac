@@ -131,6 +131,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -221,6 +222,7 @@ graph TB
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
+  :features:season-details:presenter --> :i18n:api
   :features:season-details:presenter --> :navigation:api
   :features:season-details:ui -.-> :android-designsystem
   :features:season-details:ui --> :core:base
@@ -231,6 +233,7 @@ graph TB
   :features:season-details:ui --> :navigation:api
   :features:season-details:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :navigation:api
+  :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 

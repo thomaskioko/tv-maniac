@@ -19,6 +19,7 @@ internal fun List<ShowCast>.toCastList(): List<Casts> =
             name = it.name,
             profileUrl = it.profile_path,
             characterName = it.character_name,
+            episodeCount = it.episode_count,
         )
     }
 

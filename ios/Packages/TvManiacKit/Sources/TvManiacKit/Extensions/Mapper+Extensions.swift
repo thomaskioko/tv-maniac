@@ -154,7 +154,8 @@ public extension TvManiac.CastModel {
             castId: id,
             name: name,
             characterName: characterName,
-            profileUrl: profileUrl
+            profileUrl: profileUrl,
+            episodeCount: episodeCount
         )
     }
 }
