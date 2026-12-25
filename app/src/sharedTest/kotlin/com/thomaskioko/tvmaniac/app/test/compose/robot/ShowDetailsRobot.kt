@@ -187,6 +187,37 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         assertDisplayed(ShowDetailsTestTags.CAST_LIST_TEST_TAG)
     }
 
+    fun assertCrewChipDisplayed() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG,
+        )
+        assertDisplayed(ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG)
+    }
+
+    fun clickCrewChip() = apply {
+        assertCrewChipDisplayed()
+        click(ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun clickCastListStyleButton() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG,
+        )
+        click(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun assertCastListStyleButtonDoesNotExist() = apply {
+        assertDoesNotExist(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+    }
+
+    fun assertCrewMemberDisplayed(name: String) = apply {
+        assertTextDisplayed(name, substring = false)
+    }
+
     fun assertTrailersListDisplayed() = apply {
         scrollDownUntilTag(
             listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,

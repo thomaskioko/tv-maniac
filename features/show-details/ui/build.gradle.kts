@@ -28,4 +28,5 @@ dependencies {
     implementation(libs.kotlinx.collections)
     implementation(libs.moko.resources)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.kotest.assertions)
 }
