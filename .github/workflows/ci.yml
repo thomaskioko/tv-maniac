@@ -780,9 +780,6 @@ jobs:
                     BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
                 run: bazel test --config=ci //bazel/rules/...
 
-            -   name: 🔍 Check the Genre database boundary
-                run: scripts/ci/check-bazel-genre-boundary.sh
-
             -   name: 🔍 Verify KSP header classpaths
                 run: scripts/ci/check-bazel-ksp-headers.sh
 
@@ -882,6 +879,10 @@ jobs:
                     name: bazel-build-events
                     path: ${{ runner.temp }}/bazel-build-events
                     retention-days: 30
+
+            # In this job, and not in bazel-rules-test, because that job skips a change to a Kotlin module.
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
 
             -   name: 📈 Record the build data on the metrics branch
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
