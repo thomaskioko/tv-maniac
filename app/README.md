@@ -407,6 +407,7 @@ graph TB
     direction TB
     :features:person-sheet:nav[nav]:::multiplatform
     :features:person-sheet:presenter[presenter]:::multiplatform
+    :features:person-sheet:ui[ui]:::android-library
   end
   subgraph :features:profile
     direction TB
@@ -715,6 +716,7 @@ graph TB
   :app -.-> :features:my-shows:ui
   :app -.-> :features:person-sheet:nav
   :app -.-> :features:person-sheet:presenter
+  :app -.-> :features:person-sheet:ui
   :app -.-> :features:profile:nav
   :app -.-> :features:profile:presenter
   :app -.-> :features:profile:ui
@@ -1629,6 +1631,13 @@ graph TB
   :features:person-sheet:presenter --> :i18n:api
   :features:person-sheet:presenter -.-> :i18n:generator
   :features:person-sheet:presenter --> :navigation:api
+  :features:person-sheet:ui -.-> :android-designsystem
+  :features:person-sheet:ui --> :core:base
+  :features:person-sheet:ui -.-> :core:test-tags
+  :features:person-sheet:ui -.-> :core:view
+  :features:person-sheet:ui --> :features:person-sheet:presenter
+  :features:person-sheet:ui --> :navigation:api
+  :features:person-sheet:ui --> :navigation:ui
   :features:profile:nav --> :navigation:api
   :features:profile:presenter --> :core:base
   :features:profile:presenter --> :core:feature-flags:api

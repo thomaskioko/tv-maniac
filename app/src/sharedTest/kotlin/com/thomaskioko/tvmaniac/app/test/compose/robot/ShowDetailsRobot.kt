@@ -187,6 +187,11 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         assertDisplayed(ShowDetailsTestTags.CAST_LIST_TEST_TAG)
     }
 
+    fun clickCastMember(name: String) = apply {
+        assertCastListDisplayed()
+        clickText(name)
+    }
+
     fun assertCrewChipDisplayed() = apply {
         scrollDownUntilTag(
             listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
@@ -221,6 +226,10 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         )
         click(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG)
         waitForIdle()
+    }
+
+    fun assertShowTitleDisplayed(title: String) = apply {
+        assertTextDisplayed(title, substring = false)
     }
 
     fun assertCrewMemberDisplayed(name: String) = apply {

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testing.integration.ui.TIMEOUT_MILLIS
 import com.thomaskioko.tvmaniac.testtags.castlist.CastListTestTags
@@ -43,6 +44,12 @@ internal class CastListRobot(composeUi: ComposeUiTest) : BaseRobot<CastListRobot
         awaitCondition(TIMEOUT_MILLIS) {
             fetchNodesSafely(matcher = isRow, useUnmergedTree = false).orEmpty().size > 1
         }
+    }
+
+    fun clickRow(name: String) = apply {
+        awaitMatcherAtLeastOne(matcher = isRow and hasText(name, substring = false))
+        composeUi.onNode(isRow and hasText(name, substring = false)).performClick()
+        waitForIdle()
     }
 
     fun typeQuery(query: String) = apply {

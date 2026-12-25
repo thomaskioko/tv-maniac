@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastListStyleToggled
+import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastPersonClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastSeeAllClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastState
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastTabSelected
@@ -187,6 +188,33 @@ class ShowDetailsCastSectionTest {
 
         composeTestRule.onNodeWithText("Cast & crew").assertDoesNotExist()
         composeTestRule.onNodeWithTag(ShowDetailsTestTags.CAST_LIST_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should ask for the person given a cast card is tapped`() {
+        show(state)
+
+        composeTestRule.onNodeWithText("Tom Hiddleston").performClick()
+
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(1L))
+    }
+
+    @Test
+    fun `should ask for the person given a cast row is tapped`() {
+        show(state.copy(isListStyle = true))
+
+        composeTestRule.onNodeWithText("Tom Hiddleston").performClick()
+
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(1L))
+    }
+
+    @Test
+    fun `should ask for the person given a crew row is tapped`() {
+        show(state.copy(selectedTab = CastTab.CREW))
+
+        composeTestRule.onNodeWithText("Kate Herron").performClick()
+
+        actions shouldBe listOf(ShowDetailsCastPersonClicked(2L))
     }
 
     private fun show(state: ShowDetailsCastState) {

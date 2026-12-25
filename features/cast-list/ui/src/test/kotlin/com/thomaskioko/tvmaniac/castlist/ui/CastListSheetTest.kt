@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -143,10 +145,38 @@ class CastListSheetTest {
     }
 
     @Test
-    fun `should offer no click given a row`() {
+    fun `should ask for the person given a cast row is tapped`() {
         show()
 
-        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).assert(!hasClickAction())
+        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).assert(hasClickAction()).performClick()
+
+        actions shouldBe listOf(CastListAction.PersonClicked(1L))
+    }
+
+    @Test
+    fun `should ask for the person given a crew row is tapped`() {
+        state.update {
+            it.copy(
+                selectedTab = CastListTab.Crew,
+                crew = persistentListOf(CastListDepartmentModel(title = "Directing", members = persistentListOf(director))),
+            )
+        }
+        show()
+
+        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).performClick()
+
+        actions shouldBe listOf(CastListAction.PersonClicked(1L))
+    }
+
+    @Test
+    fun `should close the keyboard given a row is tapped while searching`() {
+        show()
+        composeTestRule.onNodeWithTag(CastListTestTags.SEARCH_FIELD_TEST_TAG).performTextInput("Actor")
+        composeTestRule.onNodeWithTag(CastListTestTags.SEARCH_FIELD_TEST_TAG).assertIsFocused()
+
+        composeTestRule.onNodeWithTag(CastListTestTags.row(1L)).performClick()
+
+        composeTestRule.onNodeWithTag(CastListTestTags.SEARCH_FIELD_TEST_TAG).assertIsNotFocused()
     }
 
     @Test

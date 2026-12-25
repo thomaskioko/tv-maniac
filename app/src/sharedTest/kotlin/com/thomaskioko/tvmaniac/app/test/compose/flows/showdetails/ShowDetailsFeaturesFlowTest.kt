@@ -2,6 +2,9 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.showdetails
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.testing.integration.Endpoints
+import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
+import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import org.junit.Test
 
@@ -13,6 +16,9 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val ratedScoreValue = 8
     private val directorName = "Alex Graves"
     private val actorName = "Aaron Paul"
+    private val personName = "Jared Harris"
+    private val otherShowTmdbId = 1104L
+    private val otherShowTitle = "Mad Men"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
@@ -80,6 +86,71 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertOnlyRow(actorName)
             .clearQuery()
             .assertSeveralRows()
+    }
+
+    @Test
+    fun givenShowDetails_whenCastMemberClicked_thenPersonSheetShowsThePerson() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .assertName(personName)
+            .assertOtherShow(otherShowTmdbId, otherShowTitle)
+    }
+
+    @Test
+    fun givenCastList_whenRowClicked_thenPersonSheetTakesItsPlace() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastSeeAllButton()
+
+        castListRobot
+            .assertSheetDisplayed()
+            .clickRow(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .assertName(personName)
+
+        castListRobot
+            .assertSheetDoesNotExist()
+    }
+
+    @Test
+    fun givenPersonSheet_whenOtherShowClicked_thenItsShowDetailsOpen() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+        stubShowDetailsTitle(tmdbId = otherShowTmdbId, title = otherShowTitle)
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .clickOtherShow(otherShowTmdbId)
+            .assertSheetDoesNotExist()
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertShowTitleDisplayed(otherShowTitle)
     }
 
     @Test
@@ -167,5 +238,14 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertClearRatingButtonDisplayed()
             .clickClearRatingButton()
             .assertClearRatingButtonDoesNotExist()
+    }
+
+    private fun stubShowDetailsTitle(tmdbId: Long, title: String) {
+        val template = FixtureLoader.load(Endpoints.Tmdb.ShowDetails.successFixture)
+        MockEngineHandler.handler.stub(
+            path = "/3/tv/$tmdbId",
+            body = template.replace("\"Breaking Bad\"", "\"$title\""),
+            host = Endpoints.Tmdb.ShowDetails.host,
+        )
     }
 }

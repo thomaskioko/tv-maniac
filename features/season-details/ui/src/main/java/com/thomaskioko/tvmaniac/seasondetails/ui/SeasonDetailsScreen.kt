@@ -110,6 +110,7 @@ import com.thomaskioko.tvmaniac.seasondetails.presenter.EpisodeClicked
 import com.thomaskioko.tvmaniac.seasondetails.presenter.ReloadSeasonDetails
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsAction
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsBackClicked
+import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsCastClicked
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsMessageShown
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsModel
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsPresenter
@@ -499,7 +500,10 @@ private fun BodyContent(
             )
         }
 
-        CastContent(seasonDetailsModel.seasonCast)
+        CastContent(
+            castList = seasonDetailsModel.seasonCast,
+            onCastClicked = { onAction(SeasonDetailsCastClicked(it)) },
+        )
     }
 }
 
@@ -521,6 +525,7 @@ private fun LoadErrorView(
 @Composable
 private fun CastContent(
     castList: ImmutableList<Cast>,
+    onCastClicked: (Long) -> Unit,
 ) {
     if (castList.isEmpty()) return
     Column {
@@ -554,6 +559,7 @@ private fun CastContent(
                         name = cast.name,
                         characterName = cast.characterName,
                         episodeCount = cast.episodeCount,
+                        onClick = { onCastClicked(cast.id) },
                         modifier = Modifier.padding(
                             start = if (index == 0) TvManiacSpacing.medium else TvManiacSpacing.none,
                             end = if (index == castList.size - 1) TvManiacSpacing.medium else TvManiacSpacing.xSmall,

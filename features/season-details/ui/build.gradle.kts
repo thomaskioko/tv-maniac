@@ -26,5 +26,8 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.collections)
     implementation(libs.moko.resources)
+    testImplementation(projects.core.theme.api)
+
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.kotest.assertions)
 }
