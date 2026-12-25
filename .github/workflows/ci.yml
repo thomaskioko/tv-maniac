@@ -769,6 +769,9 @@ jobs:
                     BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
                 run: bazel test --config=ci //bazel/rules/...
 
+            -   name: 🔍 Verify KSP header classpaths
+                run: scripts/ci/check-bazel-ksp-headers.sh
+
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
 
