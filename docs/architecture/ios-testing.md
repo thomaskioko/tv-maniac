@@ -117,3 +117,10 @@ Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the sch
 The Fastlane jobs run on `main` only, because the Bazel jobs check each pull request in less time. They build once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build. `bazel-ios-snapshot-test` builds nothing: it starts its simulator while `bazel-build-ios` builds, then downloads the snapshot test bundle from that job, and runs it on the test simulator with `scripts/ci/run-bazel-snapshot-tests.sh`.
 
 The UI tests run every night in the `ios-ui-test` job of `nightly.yml`. The job runs `build_tvmaniac`, then `fastlane ios ui_tests prebuilt:true`, with fake keys. `bazel-ios-ui-test` builds the app and the UI test bundle with Bazel, then runs `bazel test --config=ci --flaky_test_attempts=3 //ios:tvmaniacUITests`, with no keys. When a scheduled run fails, the `Post Report` job opens an issue, and the next run that passes closes it.
+
+### Swift / Kotlin dependency boundary
+
+`CoreKit` contains Swift-native infrastructure (including Sentry event handling).
+Kotlin protocol adapters live in `TvManiacKit/Interop`; only those adapters convert
+Kotlin values or implement Kotlin protocols. The Sentry tests remain in CoreKit.
+CI checks that CoreKit has no transitive Bazel dependency on `//ios:TvManiac`.

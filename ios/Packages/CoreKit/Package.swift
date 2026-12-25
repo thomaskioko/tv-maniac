@@ -23,8 +23,6 @@ let package = Package(
             name: "CoreKit",
             dependencies: [
                 .product(name: "FirebaseCore", package: "firebase-ios-sdk"),
-                .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk"),
-                .product(name: "FirebaseRemoteConfig", package: "firebase-ios-sdk"),
                 .product(name: "Nuke", package: "Nuke"),
                 .product(name: "Sentry", package: "sentry-cocoa"),
             ]

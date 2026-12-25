@@ -1,8 +1,7 @@
 import Foundation
 @_spi(Private) import Sentry
-import TvManiac
 
-public final class SentryCocoaClient: SentryCocoaBridge {
+public final class SentryClient {
     private let eventFilter = SentryEventFilter { event in
         let envelope = SentryEnvelope(id: event.eventId, singleItem: SentryEnvelopeItem(event: event))
         SentrySDK.internal.envelope.store(envelope)
@@ -38,14 +37,14 @@ public final class SentryCocoaClient: SentryCocoaBridge {
     public func captureException(
         type: String,
         message: String?,
-        stackAddresses: [KotlinLong],
+        stackAddresses: [Int64],
         tags: [String: String],
         isCrash: Bool
     ) {
         let event = SentryEvents.makeEvent(
             type: type,
             message: message,
-            stackAddresses: stackAddresses.map(\.int64Value),
+            stackAddresses: stackAddresses,
             tags: tags,
             isCrash: isCrash
         )

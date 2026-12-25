@@ -890,6 +890,9 @@ jobs:
             -   name: 🔍 Check the Genre database boundary
                 run: scripts/ci/check-bazel-genre-boundary.sh
 
+            -   name: 🔍 Check Swift dependency boundaries
+                run: scripts/ci/check-bazel-swift-boundaries.sh
+
             -   name: 📈 Record the build data on the metrics branch
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 env:
