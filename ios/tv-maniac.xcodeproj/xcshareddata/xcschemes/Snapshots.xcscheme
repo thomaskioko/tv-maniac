@@ -91,6 +91,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CalendarMappingTests"
+               BuildableName = "CalendarMappingTests"
+               BlueprintName = "CalendarMappingTests"
+               ReferencedContainer = "container:Packages/Calendar">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "MyShowsTests"
                BuildableName = "MyShowsTests"
                BlueprintName = "MyShowsTests"

@@ -7,11 +7,8 @@ swift_package_library(
     srcs = glob(["Sources/CoreKit/**/*.swift"]),
     deps = [
         "@swiftpkg_firebase_ios_sdk//:FirebaseCore",
-        "@swiftpkg_firebase_ios_sdk//:FirebaseCrashlytics",
-        "@swiftpkg_firebase_ios_sdk//:FirebaseRemoteConfig",
         "@swiftpkg_nuke//:Nuke",
         "@swiftpkg_sentry_cocoa//:Sentry",
-        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )

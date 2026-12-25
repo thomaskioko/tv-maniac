@@ -2,6 +2,19 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "MyShowsUI",
+    package = "MyShows",
+    srcs = glob(["Sources/MyShowsUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+        "//ios/Packages/Models",
+        "//ios/Packages/UpNext",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "MyShows",
     package = "MyShows",
     srcs = glob(["Sources/MyShows/**/*.swift"]),
@@ -9,8 +22,8 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
-        "//ios/Packages/UpNext",
         "//ios/Packages/TvManiacKit",
+        ":MyShowsUI",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
@@ -23,7 +36,7 @@ swift_package_test(
     data = glob(["Tests/MyShowsTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":MyShows",
+        ":MyShowsUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",

@@ -1,3 +1,4 @@
+import ProfileUI
 import TvManiac
 
 public extension TvManiac.UserListModel {

@@ -1,6 +1,6 @@
 import DesignSystem
 import Models
-import ShowDetails
+import ShowDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

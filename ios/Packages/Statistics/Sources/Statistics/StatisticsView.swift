@@ -1,4 +1,5 @@
 import Components
+import StatisticsUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -33,6 +34,7 @@ public struct StatisticsView: View {
                 presenter.dispatch(action: StatisticsActionMessageShown(id: message.id))
             }
         }
+        .environment(\.statisticsTags, .kotlin)
         .screenTag(StatisticsTestTags.shared.SCREEN_TEST_TAG)
     }
 }

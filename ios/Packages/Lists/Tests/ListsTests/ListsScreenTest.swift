@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-@testable import Lists
+@testable import ListsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

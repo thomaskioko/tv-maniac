@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import SeasonDetails
+import SeasonDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

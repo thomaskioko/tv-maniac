@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-import EpisodeDetail
+import EpisodeDetailUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

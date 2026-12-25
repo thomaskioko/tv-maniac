@@ -52,6 +52,8 @@ private struct ProgressTabContent: View {
     var body: some View {
         ProgressScreen(
             state: progressState.toState(),
+            upNextTabTag: ProgressTestTags.shared.UPNEXT_TAB,
+            calendarTabTag: ProgressTestTags.shared.CALENDAR_TAB,
             onPageChanged: { page in
                 presenter.dispatch(action: ProgressActionSelectPage(index: Int32(page)))
             },
@@ -82,6 +84,8 @@ private struct ProgressTabContent: View {
             lockedBadgeText: calendarState.lockedBadgeText,
             lockedActionText: calendarState.lockedActionText,
             lockedAccessibilityLabel: calendarState.lockedContentDescription,
+            screenTestTag: CalendarTestTags.shared.SCREEN_TEST_TAG,
+            loggedOutTestTag: CalendarTestTags.shared.LOGGED_OUT_STATE_TEST_TAG,
             onUpgradeClicked: { calendarPresenter.dispatch(action: CalendarUpgradeClicked()) },
             moreEpisodesFormat: { count in
                 String(format: calendarState.moreEpisodesFormat, count)

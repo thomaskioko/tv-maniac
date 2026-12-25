@@ -1,4 +1,4 @@
-@testable import CastList
+import CastListUI
 import DesignSystem
 import Models
 import SnapshotTestingLib

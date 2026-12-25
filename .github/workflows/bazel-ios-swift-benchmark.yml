@@ -1,0 +1,85 @@
+name: Bazel iOS Swift and KSP benchmark
+
+on:
+    schedule:
+        - cron: '37 2 * * *'
+    workflow_dispatch:
+        inputs:
+            suite:
+                description: Nightly smoke cases or all controlled mutations
+                type: choice
+                options: [nightly, all]
+                default: nightly
+            repetitions:
+                description: Independent measurements per scenario and KSP mode
+                type: choice
+                options: ['1', '3']
+                default: '1'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: bazel-ios-swift-benchmark
+    cancel-in-progress: false
+
+jobs:
+    benchmark:
+        runs-on: xcode-27
+        timeout-minutes: 180
+        strategy:
+            fail-fast: false
+            max-parallel: 1
+            matrix:
+                ksp: [full, header]
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+
+            -   uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: '27.2'
+
+            -   uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+
+            -   name: Run isolated benchmark scenarios
+                env:
+                    BAZEL_SWIFT_BENCHMARK_ROOT: ${{ runner.temp }}/swift-benchmark
+                    KSP: ${{ matrix.ksp }}
+                    REPETITIONS: ${{ inputs.repetitions || '1' }}
+                    SUITE: ${{ inputs.suite || 'nightly' }}
+                run: scripts/ci/bazel-ios-swift-benchmark.sh run "$KSP" "$REPETITIONS" "$SUITE"
+
+            -   name: Upload benchmark diagnostics
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: swift-benchmark-${{ matrix.ksp }}
+                    path: ${{ runner.temp }}/swift-benchmark/*/bazel-benchmark-events/
+                    retention-days: 30
+                    if-no-files-found: error
+
+    compare:
+        needs: benchmark
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+
+            -   uses: actions/download-artifact@v8
+                with:
+                    pattern: swift-benchmark-*
+                    path: benchmark-artifacts
+
+            -   name: Compare KSP classpaths
+                env:
+                    REPETITIONS: ${{ inputs.repetitions || '1' }}
+                    SUITE: ${{ inputs.suite || 'nightly' }}
+                run: scripts/ci/compare-swift-benchmark.sh benchmark-artifacts "$REPETITIONS" "$SUITE"

@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -35,8 +37,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.CastCard
 import com.thomaskioko.tvmaniac.compose.components.CastRow
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
+import com.thomaskioko.tvmaniac.compose.components.IconChip
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
-import com.thomaskioko.tvmaniac.compose.components.TvManiacChip
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastAction
@@ -171,13 +173,15 @@ private fun CastTabs(
         modifier = Modifier.padding(horizontal = TvManiacSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
-        TvManiacChip(
+        IconChip(
+            icon = Icons.Filled.People,
             text = castLabel,
             selected = selectedTab == CastTab.CAST,
             onClick = { onTabClicked(CastTab.CAST) },
             modifier = Modifier.testTag(ShowDetailsTestTags.CAST_TAB_CHIP_TEST_TAG),
         )
-        TvManiacChip(
+        IconChip(
+            icon = Icons.Filled.Videocam,
             text = crewLabel,
             selected = selectedTab == CastTab.CREW,
             onClick = { onTabClicked(CastTab.CREW) },

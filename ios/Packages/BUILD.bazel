@@ -4,6 +4,7 @@ load("//bazel/rules/swift:defs.bzl", "swift_package_test_bundle")
 test_suite(
     name = "snapshot_tests",
     tests = [
+        "//ios/Packages/Calendar:CalendarMappingTests",
         "//ios/Packages/Calendar:CalendarTests",
         "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",
@@ -36,6 +37,7 @@ test_suite(
 swift_package_test_bundle(
     name = "SnapshotTests",
     tests = [
+        "//ios/Packages/Calendar:CalendarMappingTests",
         "//ios/Packages/Calendar:CalendarTests",
         "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",

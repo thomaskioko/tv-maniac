@@ -22,18 +22,26 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "WatchDateSelectionUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+            ]
+        ),
+        .target(
             name: "WatchDateSelection",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "TvManiacKit",
+                "WatchDateSelectionUI",
             ]
         ),
         .testTarget(
             name: "WatchDateSelectionTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "WatchDateSelection",
+                "WatchDateSelectionUI",
                 "DesignSystem",
             ],
             exclude: ["__Snapshots__"]
