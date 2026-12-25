@@ -27,7 +27,7 @@ public class DefaultTmdbSeasonDetailsNetworkDataSource(
         url {
             method = HttpMethod.Get
             path("3/tv/$id/season/$seasonNumber")
-            parameter("append_to_response", "credits,videos,images")
+            parameter("append_to_response", "aggregate_credits,videos,images")
         }
     }
 }

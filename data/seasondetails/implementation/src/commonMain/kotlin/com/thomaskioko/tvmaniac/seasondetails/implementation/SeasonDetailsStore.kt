@@ -70,17 +70,20 @@ public class SeasonDetailsStore(
                     )
                 }
 
-                response.credits.cast.forEach { cast ->
+                castDao.deleteSeasonCast(Id(params.seasonId))
+                response.aggregateCredits.cast.forEachIndexed { index, cast ->
                     castDao.upsert(
                         Casts(
-                            id = Id(cast.id.toLong()),
+                            id = Id(cast.id),
                             trakt_id = null,
                             show_id = showId,
                             season_id = Id(params.seasonId),
                             name = cast.name,
-                            character_name = cast.character,
+                            character_name = cast.roles.firstOrNull()?.character.orEmpty(),
                             profile_path = cast.profilePath?.let { formatterUtil.formatTmdbPosterPath(it) },
                             popularity = cast.popularity,
+                            episode_count = cast.totalEpisodeCount?.toLong(),
+                            display_order = index.toLong(),
                         ),
                     )
                 }

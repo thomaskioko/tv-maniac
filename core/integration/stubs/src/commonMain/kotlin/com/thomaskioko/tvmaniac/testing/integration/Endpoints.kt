@@ -625,7 +625,7 @@ public object Endpoints {
 
         public object Credits : Endpoint.Pattern {
             override val host: String = HOST
-            override val pathRegex: String = "/3/tv/\\d+/credits"
+            override val pathRegex: String = "/3/tv/\\d+/aggregate_credits"
             override val successFixture: String = "tmdb/credits/success.json"
             override val errorFixture: String = "tmdb/credits/error.json"
         }
