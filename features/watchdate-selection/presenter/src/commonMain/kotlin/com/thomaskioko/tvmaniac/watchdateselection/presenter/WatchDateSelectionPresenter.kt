@@ -79,7 +79,7 @@ public class WatchDateSelectionPresenter internal constructor(
     @Assisted private val param: WatchDateSelectionParam,
     componentContext: ComponentContext,
     observeEpisodeByIdInteractor: ObserveEpisodeByIdInteractor,
-    private val observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
+    observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
     observableShowDetailsInteractor: ObservableShowDetailsInteractor,
     private val getMarkCountInteractor: GetMarkCountInteractor,
     private val episodeRepository: EpisodeRepository,
@@ -109,7 +109,7 @@ public class WatchDateSelectionPresenter internal constructor(
             ?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt) }
             ?: SheetData(),
     )
-    private var isConfirmed = false
+    private var isFirstWatch = false
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
@@ -209,8 +209,9 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun confirm() {
         val data = sheetData.value
-        if (isConfirmed || !isSelectable(data.selected)) return
-        isConfirmed = true
+        if (data.stateAtConfirm != null || !isSelectable(data.selected)) return
+        val stateAtConfirm = buildState(episode.value, rewatchCount.value, show.value, data, error = null)
+        sheetData.update { it.copy(stateAtConfirm = stateAtConfirm) }
         when (data.selected) {
             WatchDateOption.JustNow -> markWatched(watchedAt = dateTimeProvider.nowMillis())
             WatchDateOption.ReleaseDate -> markWatched(useReleaseDate = true)
@@ -226,7 +227,7 @@ public class WatchDateSelectionPresenter internal constructor(
         show: ShowDetails?,
         data: SheetData,
         error: UiMessage?,
-    ): WatchDateSelectionState = WatchDateSelectionState(
+    ): WatchDateSelectionState = data.stateAtConfirm?.copy(error = error) ?: WatchDateSelectionState(
         title = if (isEditing(episode, rewatchCount)) editTitle else sheetTitle,
         subtitle = subtitle(episode, show, data.markCount),
         posterUrl = show?.posterImageUrl,
@@ -346,6 +347,7 @@ public class WatchDateSelectionPresenter internal constructor(
                 flow {
                     emit(InvokeStarted)
                     wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+                    if (isSingleEpisode && !wasWatched) isFirstWatch = true
                     emitAll(
                         markWatchedAtInteractor(markParams(watchedAt, useReleaseDate, closeOnStored))
                             .filter { it != InvokeStarted },
@@ -368,14 +370,14 @@ public class WatchDateSelectionPresenter internal constructor(
             } catch (cancellation: CancellationException) {
                 if (!isStored) {
                     markLoadingState.removeLoader()
-                    coroutineScope.launch { isConfirmed = false }
+                    coroutineScope.launch { allowConfirm() }
                 }
                 throw cancellation
             }
             if (isStored) return@launch
             coroutineScope.launch {
                 if (isFailed) {
-                    isConfirmed = false
+                    allowConfirm()
                     return@launch
                 }
                 val ratingRoute = if (wasWatched) null else ratingRouteOrNull()
@@ -385,6 +387,10 @@ public class WatchDateSelectionPresenter internal constructor(
         }
     }
 
+    private fun allowConfirm() {
+        sheetData.update { it.copy(stateAtConfirm = null) }
+    }
+
     private fun markParams(watchedAt: Long?, useReleaseDate: Boolean, onStored: () -> Unit) = MarkWatchedAtParams(
         target = target,
         showId = param.showId,
@@ -392,7 +398,7 @@ public class WatchDateSelectionPresenter internal constructor(
         seasonNumber = param.seasonNumber,
         episodeNumber = param.episodeNumber,
         markPrevious = param.markPrevious,
-        isEdit = param.isEdit,
+        isEdit = param.isEdit || isFirstWatch,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
         onStored = onStored,
@@ -420,6 +426,7 @@ public class WatchDateSelectionPresenter internal constructor(
         val pickedAt: Long? = null,
         val previousWatch: PreviousEpisodeWatch? = null,
         val markCount: Int? = null,
+        val stateAtConfirm: WatchDateSelectionState? = null,
     )
 
     @Serializable

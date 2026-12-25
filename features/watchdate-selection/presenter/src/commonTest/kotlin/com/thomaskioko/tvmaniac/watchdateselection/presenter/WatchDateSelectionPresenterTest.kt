@@ -528,6 +528,78 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should correct the date given the account is signed out after a first watch is stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+            awaitCancellation()
+        }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        appCoroutineScope.coroutineContext.cancelChildren()
+        testDispatcher.scheduler.runCurrent()
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should correct the date given a first watch fails after it is stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+            throw IllegalStateException("Disk is full")
+        }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the title and date line given the held episode is stored while the sheet closes`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+        }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val beforeConfirm = settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+        settle(presenter) shouldBe beforeConfirm
+    }
+
+    @Test
+    fun `should follow the episode again given the save fails after it is stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+            throw IllegalStateException("Disk is full")
+        }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        settle(presenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
+        settle(presenter).currentWatchedAtLabel.shouldNotBeNull()
+    }
+
+    @Test
     fun `should correct the date given mark watched is tapped before the episode loads`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
 
