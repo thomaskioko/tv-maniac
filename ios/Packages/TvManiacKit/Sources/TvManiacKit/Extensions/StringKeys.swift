@@ -376,8 +376,10 @@ public enum StringKey: String {
     case label_watched_date_just_now
     case label_watched_date_other
     case label_watched_date_release_date
+    case label_watched_date_same_as_previous
     case label_watched_date_title
     case label_watched_date_unknown
+    case label_watched_date_unknown_detail
     case label_watched_date_unknown_display
     case label_watchlist_create
     case label_watchlist_create_custom_list
@@ -623,6 +625,7 @@ public enum PluralKey: String {
     case backup_episodes_restored
     case backup_shows_restored
     case backup_shows_skipped
+    case btn_mark_episodes_watched
     case day_count
     case day_label
     case dialog_message_mark_show_watched

@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.seasons
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
+import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
 import org.junit.Test
 
 internal class SeasonFlowTest : BaseAppFlowTest() {
@@ -62,6 +63,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
@@ -79,6 +81,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
@@ -104,6 +107,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(seasonTwoFirstEpisodeTraktId)
@@ -146,10 +150,43 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .scrollToMarkUnwatchedButton(secondEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
+    }
+
+    @Test
+    fun givenWatchDateSheet_whenOptionsSelectedAndSheetClosed_thenEpisodeStaysUnwatched() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .longPressMarkWatched(secondEpisodeTraktId)
+
+        watchDateSelectionRobot
+            .assertSheetDisplayed()
+            .clickUnknownDate()
+            .assertSelected(WatchDateSelectionTestTags.UNKNOWN_DATE)
+            .assertNotSelected(WatchDateSelectionTestTags.JUST_NOW)
+            .clickJustNow()
+            .assertSelected(WatchDateSelectionTestTags.JUST_NOW)
+            .assertNotSelected(WatchDateSelectionTestTags.UNKNOWN_DATE)
+            .clickClose()
+            .assertSheetDoesNotExist()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(secondEpisodeTraktId)
+            .assertMarkWatchedDisplayed(secondEpisodeTraktId)
     }
 
     @Test
@@ -184,6 +221,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .scrollToMarkUnwatchedButton(secondEpisodeTraktId)

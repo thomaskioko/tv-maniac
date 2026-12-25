@@ -611,9 +611,11 @@
     <string name="label_watched_date_edit_title">Sehdatum ändern</string>
     <string name="label_watched_date_just_now">Gerade eben</string>
     <string name="label_watched_date_release_date">Ausstrahlungsdatum</string>
-    <string name="label_watched_date_other">Anderes Datum …</string>
-    <string name="label_watched_date_unknown">Datum unbekannt</string>
+    <string name="label_watched_date_other">Datum und Uhrzeit wählen</string>
+    <string name="label_watched_date_unknown">Vor sehr langer Zeit</string>
     <string name="label_watched_date_unknown_display">Vor langer Zeit</string>
+    <string name="label_watched_date_same_as_previous">Gleiche Zeit wie %s</string>
+    <string name="label_watched_date_unknown_detail">Ich erinnere mich nicht</string>
     <string name="label_mark_show_watched">Serie als gesehen markieren</string>
     <string name="label_mark_show_watched_confirm_title">Serie als gesehen markieren?</string>
 
