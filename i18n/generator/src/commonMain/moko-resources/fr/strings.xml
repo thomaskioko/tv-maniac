@@ -678,4 +678,12 @@
     <string name="widget_next_episode_description">Affiche l'affiche du prochain épisode de votre liste.</string>
     <string name="widget_empty_watchlist">Rien à regarder. Marquez un épisode comme vu pour voir le suivant ici.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">Marquer %1$s comme vu</string>
+    <string name="label_episode_menu_mark_unwatched">Marquer %1$s comme non vu</string>
+    <string name="label_episode_menu_mark_up_to_here">Marquer jusqu\'ici comme vu</string>
+    <string name="label_episode_menu_mark_season">Marquer la saison comme vue</string>
+    <string name="dialog_title_mark_season_watched">Marquer cette saison comme vue ?</string>
+    <string name="dialog_title_mark_up_to_episode">Marquer jusqu\'à %1$s comme vu ?</string>
+    <string name="dialog_message_no_episodes_to_mark">Vous avez vu tous les épisodes diffusés.</string>
+    <string name="btn_mark_episode_count">Marquer %1$d</string>
 </resources>

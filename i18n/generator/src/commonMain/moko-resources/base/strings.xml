@@ -677,4 +677,12 @@
     <string name="widget_next_episode_description">See the poster for the next episode on your watchlist.</string>
     <string name="widget_empty_watchlist">Nothing to watch next. Mark an episode as watched to see the next one here.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">Mark %1$s watched</string>
+    <string name="label_episode_menu_mark_unwatched">Mark %1$s unwatched</string>
+    <string name="label_episode_menu_mark_up_to_here">Mark up to here</string>
+    <string name="label_episode_menu_mark_season">Mark season watched</string>
+    <string name="dialog_title_mark_season_watched">Mark this season watched?</string>
+    <string name="dialog_title_mark_up_to_episode">Mark up to %1$s watched?</string>
+    <string name="dialog_message_no_episodes_to_mark">You have watched every episode that has aired.</string>
+    <string name="btn_mark_episode_count">Mark %1$d</string>
 </resources>

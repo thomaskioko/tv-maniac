@@ -92,4 +92,8 @@
         <item quantity="one">Mark %d episode watched</item>
         <item quantity="other">Mark %d episodes watched</item>
     </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">Mark %d episode as watched?</item>
+        <item quantity="other">Mark %d episodes as watched?</item>
+    </plurals>
 </resources>

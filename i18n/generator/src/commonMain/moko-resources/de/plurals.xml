@@ -92,4 +92,8 @@
         <item quantity="one">%d Folge als gesehen markieren</item>
         <item quantity="other">%d Folgen als gesehen markieren</item>
     </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">%d Episode als gesehen markieren?</item>
+        <item quantity="other">%d Episoden als gesehen markieren?</item>
+    </plurals>
 </resources>

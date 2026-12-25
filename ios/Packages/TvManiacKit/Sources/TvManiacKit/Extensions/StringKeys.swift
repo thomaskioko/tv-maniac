@@ -9,6 +9,7 @@ public enum StringKey: String {
     case badge_premiere
     case btn_add_to_list
     case btn_in_list
+    case btn_mark_episode_count
     case btn_search_clear_recent
     case button_error_retry
     case cd_back
@@ -43,11 +44,14 @@ public enum StringKey: String {
     case dialog_message_episode_unwatched
     case dialog_message_mark_previous
     case dialog_message_mark_previous_seasons
+    case dialog_message_no_episodes_to_mark
     case dialog_message_unwatched
     case dialog_message_watched
     case dialog_title_episode_unwatched
     case dialog_title_mark_previous
     case dialog_title_mark_previous_seasons
+    case dialog_title_mark_season_watched
+    case dialog_title_mark_up_to_episode
     case dialog_title_unwatched
     case dialog_title_watched
     case error_action_change_notifications
@@ -182,6 +186,10 @@ public enum StringKey: String {
     case label_episode_action_open_show
     case label_episode_action_unfollow_show
     case label_episode_action_watch_again
+    case label_episode_menu_mark_season
+    case label_episode_menu_mark_unwatched
+    case label_episode_menu_mark_up_to_here
+    case label_episode_menu_mark_watched
     case label_error
     case label_feature_flag_reset
     case label_feature_flag_source_firebase
@@ -629,6 +637,7 @@ public enum PluralKey: String {
     case btn_mark_episodes_watched
     case day_count
     case day_label
+    case dialog_message_mark_episode_count
     case dialog_message_mark_show_watched
     case episode_count
     case episodes_left
