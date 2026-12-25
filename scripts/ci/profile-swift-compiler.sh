@@ -6,6 +6,6 @@ shift
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$output"
 bash "$script_dir/bazel-ios-build.sh" build "$output" \
-    --swiftcopt=-Xfrontend --swiftcopt=-debug-time-function-bodies \
-    --swiftcopt=-Xfrontend --swiftcopt=-debug-time-expression-type-checking \
+    --@rules_swift//swift:copt=-Xfrontend --@rules_swift//swift:copt=-debug-time-function-bodies \
+    --@rules_swift//swift:copt=-Xfrontend --@rules_swift//swift:copt=-debug-time-expression-type-checking \
     "$@" 2>&1 | tee "$output/swift-compiler.log"
