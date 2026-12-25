@@ -68,7 +68,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:cast:implementation --> :api:tmdb:api
   :data:cast:implementation --> :api:trakt:api
