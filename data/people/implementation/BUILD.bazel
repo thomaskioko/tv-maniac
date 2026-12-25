@@ -13,6 +13,7 @@ kmp_module(
         "//data/database/sqldelight",
         "//data/people/api",
         "//data/request-manager/api",
+        "//data/shows/api",
     ],
     maven_deps = [
         "app_cash_sqldelight_coroutines_extensions",

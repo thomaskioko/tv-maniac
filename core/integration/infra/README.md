@@ -620,6 +620,7 @@ graph TB
   :data:people:implementation --> :data:database:sqldelight
   :data:people:implementation --> :data:people:api
   :data:people:implementation --> :data:request-manager:api
+  :data:people:implementation --> :data:shows:api
   :data:ratings:api --> :core:network-util:api
   :data:ratings:api --> :data:account-manager:api
   :data:ratings:api --> :data:database:sqldelight

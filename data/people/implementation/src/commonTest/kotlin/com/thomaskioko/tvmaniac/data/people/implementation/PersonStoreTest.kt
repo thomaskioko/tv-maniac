@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.db.Person
 import com.thomaskioko.tvmaniac.db.PersonShowCredits
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.PERSON_DETAILS
+import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonCreditResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonTvCreditsResponse
@@ -46,6 +47,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
     private val requestManager = FakeRequestManagerRepository(isRecordingRequests = true)
     private val formatterUtil = FakeFormatterUtil()
     private val dateTimeProvider = FakeDateTimeProvider()
+    private val tvShowsDao = FakeTvShowsDao()
     private lateinit var repository: DefaultPersonRepository
 
     @BeforeTest
@@ -58,6 +60,7 @@ internal class PersonStoreTest : BaseDatabaseTest() {
             personStore = PersonStore(
                 tmdbNetworkDataSource = tmdbSource,
                 personDao = personDao,
+                tvShowsDao = tvShowsDao,
                 formatterUtil = formatterUtil,
                 dateTimeProvider = dateTimeProvider,
                 requestManagerRepository = requestManager,
@@ -308,6 +311,26 @@ internal class PersonStoreTest : BaseDatabaseTest() {
         repository.observePersonShowCredits(OTHER_PERSON_ID).first().map { it.show_tmdb_id } shouldBe listOf(2L)
     }
 
+    @Test
+    fun `should save each show given the person has credits`() = runTest(testDispatcher) {
+        dateTimeProvider.setExtractYearResult("2021")
+        setCredits(
+            cast = listOf(credit(showId = 1, character = "Hari Seldon"), credit(showId = 2, character = "Self", posterPath = null)),
+            crew = listOf(credit(showId = 3, job = "Director")),
+        )
+
+        repository.fetchPerson(PERSON_ID)
+
+        val shows = tvShowsDao.entries()
+        shows.map { it.tmdb_id.id } shouldBe listOf(3L, 1L)
+        shows.last().name shouldBe "Show 1"
+        shows.last().overview shouldBe "Overview 1"
+        shows.last().year shouldBe "2021"
+        shows.last().poster_path shouldBe IMAGE_URL
+        shows.last().ratings shouldBe 7.5
+        shows.last().vote_count shouldBe 12L
+    }
+
     private fun setPerson(response: TmdbPersonResponse) {
         tmdbSource.setPerson(ApiResponse.Success(response))
     }
@@ -328,6 +351,9 @@ internal class PersonStoreTest : BaseDatabaseTest() {
     ) = TmdbPersonCreditResponse(
         id = showId,
         name = "Show $showId",
+        overview = "Overview $showId",
+        voteAverage = 7.5,
+        voteCount = 12,
         posterPath = posterPath,
         firstAirDate = "2021-09-23",
         character = character,

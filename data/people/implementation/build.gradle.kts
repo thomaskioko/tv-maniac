@@ -12,6 +12,7 @@ kotlin {
                 api(projects.core.util.api)
                 api(projects.data.database.sqldelight)
                 api(projects.data.requestManager.api)
+                api(projects.data.shows.api)
                 implementation(projects.core.networkUtil.api)
                 implementation(libs.sqldelight.extensions)
             }
@@ -23,6 +24,7 @@ kotlin {
                 implementation(projects.core.util.testing)
                 implementation(projects.data.database.testing)
                 implementation(projects.data.requestManager.testing)
+                implementation(projects.data.shows.testing)
             }
         }
     }
