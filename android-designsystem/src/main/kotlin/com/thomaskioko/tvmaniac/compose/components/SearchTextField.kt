@@ -65,10 +65,16 @@ public fun SearchTextContainer(
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
 
-    val textState = remember(query) {
+    val textState = remember {
         mutableStateOf(TextFieldValue(query, TextRange(query.length)))
     }
     val hasFocus = remember { mutableStateOf(false) }
+
+    LaunchedEffect(query) {
+        if (query != textState.value.text) {
+            textState.value = TextFieldValue(query, TextRange(query.length))
+        }
+    }
 
     LaunchedEffect(scrollableState) {
         snapshotFlow { scrollableState.isScrollInProgress }
