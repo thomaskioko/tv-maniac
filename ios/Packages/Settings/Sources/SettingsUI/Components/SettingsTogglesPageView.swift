@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
-import TvManiacKit
 
 struct SettingsTogglesPageView: View {
+    @Environment(\.settingsTags) private var tags
     private let toggles: [SettingsToggleItem]
 
     init(toggles: [SettingsToggleItem]) {
@@ -13,18 +13,11 @@ struct SettingsTogglesPageView: View {
         SettingsCard {
             ForEach(Array(toggles.enumerated()), id: \.element.id) { index, toggle in
                 SettingsToggleRow(toggle)
-                    .testTag(toggleTestTag(for: toggle.id))
+                    .testTag(tags.toggle(toggle.id))
                 if index != toggles.count - 1 {
                     SettingsRowDivider()
                 }
             }
-        }
-    }
-
-    private func toggleTestTag(for id: String) -> String? {
-        switch id {
-        case "quick-rate": SettingsTestTags.shared.QUICK_RATE_TOGGLE_TEST_TAG
-        default: nil
         }
     }
 }

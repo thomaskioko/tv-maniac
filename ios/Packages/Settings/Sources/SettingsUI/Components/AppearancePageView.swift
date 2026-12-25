@@ -1,10 +1,10 @@
 import Components
 import DesignSystem
 import SwiftUI
-import TvManiacKit
 
 struct AppearancePageView<Theme: ThemeItem>: View {
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.settingsTags) private var tags
     private let themeItem: SettingsThemeItem<Theme>
     private let imageQualityItem: SettingsImageQualityItem
 
@@ -45,7 +45,7 @@ struct AppearancePageView<Theme: ThemeItem>: View {
                                     isSelected: option.id == imageQualityItem.selectedOptionId,
                                     action: option.onSelect
                                 )
-                                .testTag(SettingsTestTags.shared.imageQualityChip(name: option.id))
+                                .testTag(tags.imageQualityChip(option.id))
                             }
                         }
                         Text(imageQualityItem.subtitle)
