@@ -1,4 +1,5 @@
 import SwiftUI
+import TrailersUI
 import TvManiac
 import TvManiacKit
 

@@ -128,6 +128,17 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
+    fun showDetailsCastSection() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSection") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCastState)
+                }
+            }
+        }
+    }
+
+    @Test
     fun showDetailsLoadedWithErrorInfoState() {
         composeTestRule.captureMultiDevice("ShowDetailsLoadedWithErrorInfoState") {
             TvManiacBackground {

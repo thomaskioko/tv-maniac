@@ -61,7 +61,6 @@ graph TB
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
-    :core:locale:implementation[implementation]:::multiplatform
   end
   subgraph :core:logger
     direction TB
@@ -210,6 +209,10 @@ graph TB
     direction TB
     :data:seasons:api[api]:::multiplatform
     :data:seasons:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
   end
   subgraph :data:showdetails
     direction TB
@@ -548,7 +551,6 @@ graph TB
   :app -.-> :core:feature-flags:api
   :app -.-> :core:feature-flags:implementation
   :app -.-> :core:imageloading:implementation
-  :app -.-> :core:locale:implementation
   :app -.-> :core:logger:api
   :app -.-> :core:logger:implementation
   :app -.-> :core:network-util:implementation
@@ -751,8 +753,6 @@ graph TB
   :core:imageloading:implementation --> :core:base
   :core:imageloading:implementation --> :core:imageloading:api
   :core:imageloading:implementation --> :core:theme:api
-  :core:locale:implementation -.-> :core:base
-  :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:feature-flags:api
@@ -774,7 +774,6 @@ graph TB
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
   :data:account-manager:implementation --> :data:oauth:api
@@ -872,8 +871,7 @@ graph TB
   :data:followedshows:implementation --> :core:util:api
   :data:followedshows:implementation --> :data:database:sqldelight
   :data:followedshows:implementation --> :data:followedshows:api
-  :data:genre:api --> :data:database:sqldelight
-  :data:genre:api --> :data:shows:api
+  :data:genre:api --> :data:show-model:api
   :data:genre:implementation --> :api:tmdb:api
   :data:genre:implementation --> :api:trakt:api
   :data:genre:implementation --> :core:base
@@ -1021,6 +1019,7 @@ graph TB
   :data:showdetails:implementation --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:shows:implementation --> :api:tmdb:api
   :data:shows:implementation --> :api:trakt:api
   :data:shows:implementation --> :core:base
@@ -1066,6 +1065,7 @@ graph TB
   :data:sync-activity:implementation --> :data:account-manager:api
   :data:sync-activity:implementation --> :data:database:sqldelight
   :data:sync-activity:implementation --> :data:request-manager:api
+  :data:sync-activity:implementation -.-> :data:shows:api
   :data:sync-activity:implementation --> :data:sync-activity:api
   :data:topratedshows:api --> :core:base
   :data:topratedshows:api --> :data:database:sqldelight
@@ -1483,7 +1483,7 @@ graph TB
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view
   :features:genre-shows:presenter --> :data:genre:api
-  :features:genre-shows:presenter -.-> :data:shows:api
+  :features:genre-shows:presenter -.-> :data:show-model:api
   :features:genre-shows:presenter --> :features:genre-shows:nav
   :features:genre-shows:presenter -.-> :features:show-details:nav
   :features:genre-shows:presenter --> :navigation:api
@@ -1691,6 +1691,7 @@ graph TB
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
+  :features:season-details:presenter --> :i18n:api
   :features:season-details:presenter --> :navigation:api
   :features:season-details:ui -.-> :android-designsystem
   :features:season-details:ui --> :core:base
@@ -1904,7 +1905,6 @@ graph TB
   :features:widget:implementation -.-> :i18n:generator
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
-  :i18n:implementation --> :core:locale:api
   :i18n:implementation -.-> :core:network-util:api
   :i18n:implementation -.-> :data:account-manager:api
   :i18n:implementation -.-> :data:backup:api

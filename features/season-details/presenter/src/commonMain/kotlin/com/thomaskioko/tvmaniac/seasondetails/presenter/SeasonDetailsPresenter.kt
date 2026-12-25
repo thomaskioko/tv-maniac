@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
@@ -86,6 +87,7 @@ public class SeasonDetailsPresenter internal constructor(
     observeUnwatchedInPreviousSeasonsInteractor: ObserveUnwatchedInPreviousSeasonsInteractor,
     observeRatingInteractor: ObserveRatingInteractor,
     private val shouldShowDatePickerInteractor: ShouldShowDatePickerInteractor,
+    private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
@@ -130,7 +132,7 @@ public class SeasonDetailsPresenter internal constructor(
                 updatingEpisodesId = currentState.updatingEpisodeIds,
             ),
             seasonImages = detailsResult.images.toImageList(),
-            seasonCast = detailsResult.cast.toCastList(),
+            seasonCast = detailsResult.cast.toCastList(localizer),
             watchProgress = watchProgress.progressPercentage,
             isCheckingPreviousSeasons = checkingPreviousSeasons,
             isSeasonWatched = watchProgress.isSeasonWatched,

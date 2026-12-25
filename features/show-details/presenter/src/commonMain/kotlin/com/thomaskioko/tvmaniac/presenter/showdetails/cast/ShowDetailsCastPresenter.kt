@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchCastInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCastInteractor
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.presenter.showdetails.toCastModels
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private const val CAST_ROW_LIMIT = 20
+
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
 @AssistedInject
 public class ShowDetailsCastPresenter internal constructor(
@@ -39,6 +42,7 @@ public class ShowDetailsCastPresenter internal constructor(
     observeCastInteractor: ObserveCastInteractor,
     private val fetchCastInteractor: FetchCastInteractor,
     private val accountManager: AccountManager,
+    private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
@@ -59,7 +63,7 @@ public class ShowDetailsCastPresenter internal constructor(
         uiMessageManager.message,
     ) { isLoading, cast, message ->
         ShowDetailsCastState(
-            castsList = cast.toCastModels(),
+            castsList = cast.take(CAST_ROW_LIMIT).toCastModels(localizer),
             isRefreshing = isLoading,
             message = message,
         )

@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import SeasonDetailsUI
 import SwiftUI
 import TvManiacKit
 
@@ -136,14 +137,18 @@ private extension SeasonDetailsModel {
                     castId: cast.id,
                     name: cast.name,
                     characterName: cast.characterName,
-                    profileUrl: cast.profileUrl
+                    profileUrl: cast.profileUrl,
+                    episodeCount: cast.episodeCount
                 )
             },
             userRating: userRating as? Int,
             errorTitle: loadError ?? String(.error_generic),
             errorRetryText: String(.button_error_retry),
             overviewTitle: String(.title_season_overview),
+            showMoreLabel: String(.label_library_filter_show_more),
+            showLessLabel: String(.label_library_filter_show_less),
             episodesTitle: String(.title_episodes),
+            castTitle: String(.title_casts),
             tbdLabel: String(.label_tbd),
             rateLabel: String(.label_action_rate),
             rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG

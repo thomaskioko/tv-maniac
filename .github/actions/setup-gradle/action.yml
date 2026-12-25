@@ -25,7 +25,18 @@ runs:
         APP_PROPERTIES: ${{ inputs.app-properties }}
       run: ./scripts/ci/write-local-properties.sh
 
+    # The macOS image ships Temurin 21 outside the tool cache, so setup-java asked the Adoptium API and
+    # downloaded the same JDK in each run, and the job failed when the API refused the request.
+    - name: Use the JDK 21 of the macOS image
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        : "${JAVA_HOME_21_arm64:?the runner image has no JDK 21}"
+        echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+        echo "$JAVA_HOME_21_arm64/bin" >> "$GITHUB_PATH"
+
     - name: Set up JDK 21
+      if: runner.os != 'macOS'
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin'

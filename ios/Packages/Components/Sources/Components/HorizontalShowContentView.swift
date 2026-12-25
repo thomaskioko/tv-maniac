@@ -82,7 +82,8 @@ public struct HorizontalShowContentView: View {
                         .contentShape(Rectangle())
                         .onTapGesture { onClick(item.showId) }
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(item.title), tap to view details")
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(.isButton)
                         .testTag(cardTag?(item.showId))
                 }
             }

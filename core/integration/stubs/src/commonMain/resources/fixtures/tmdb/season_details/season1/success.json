@@ -105,7 +105,8 @@
     "images": {
         "posters": []
     },
-    "credits": {
-        "cast": []
+    "aggregate_credits": {
+        "cast": [],
+        "crew": []
     }
 }

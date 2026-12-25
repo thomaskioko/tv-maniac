@@ -30,10 +30,6 @@ graph TB
     direction TB
     :data:account-manager:api[api]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:rewatch
     direction TB
     :data:rewatch:api[api]:::multiplatform
@@ -49,8 +45,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
   :data:rewatch:api --> :core:network-util:api
   :data:rewatch:api --> :data:account-manager:api
   :domain:rewatch --> :core:base

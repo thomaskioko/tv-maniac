@@ -155,6 +155,9 @@ jobs:
                         build --disk_cache=/Users/runner/.cache/bazel-disk
                         test --test_env=CI
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🌿 Start the Bazel server
                 run: bazel info release
 
@@ -267,6 +270,9 @@ jobs:
                     bazelrc: |
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
 
             -   name: 🗂️ Restore the Bazel disk cache
                 uses: actions/cache/restore@v6

@@ -1,4 +1,5 @@
 import DesignSystem
+import SettingsUI
 import SwiftUI
 import TvManiac
 import UIKit

@@ -3,7 +3,7 @@ import DesignSystem
 import Models
 import SnapshotTestingLib
 import SwiftUI
-import Trailers
+import TrailersUI
 import XCTest
 
 class TrailersScreenTest: SnapshotTestCase {

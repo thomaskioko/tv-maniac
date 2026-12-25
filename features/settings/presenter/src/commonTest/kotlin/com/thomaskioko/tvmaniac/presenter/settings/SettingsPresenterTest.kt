@@ -29,6 +29,7 @@ import com.thomaskioko.tvmaniac.data.logout.testing.FakeLogoutHandler
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.user.testing.FakeUserRepository
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
+import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -343,13 +344,16 @@ class SettingsPresenterTest {
             initial.posterCornerStyle shouldBe SettingsPosterCornerStyle.SHARP
 
             presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
-            awaitItem().posterWidth shouldBe SettingsPosterWidth.LARGE
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().posterWidth shouldBe SettingsPosterWidth.LARGE
 
             presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
-            awaitItem().landscapeWidth shouldBe SettingsPosterWidth.COMPACT
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().landscapeWidth shouldBe SettingsPosterWidth.COMPACT
 
             presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.PILL))
-            awaitItem().posterCornerStyle shouldBe SettingsPosterCornerStyle.PILL
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().posterCornerStyle shouldBe SettingsPosterCornerStyle.PILL
 
             datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
             datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.COMPACT
@@ -712,10 +716,29 @@ class SettingsPresenterTest {
                 state = awaitItem()
             }
             state.switchUnsavedCount shouldBe 3
+            state.switchDialogMessage shouldBe "You have 3 unsaved changes that will be discarded."
             state.pendingSwitchProvider shouldBe SettingsSyncProvider.SIMKL
             cancelAndIgnoreRemainingEvents()
         }
         accountManager.lastLogoutProvider shouldBe null
+    }
+
+    @Test
+    fun `should name one change in the confirmation given one unsaved change`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        libraryRepository.setPendingFollowedShowsCount(1L)
+
+        presenter.state.test {
+            awaitItem()
+            presenter.dispatch(SwitchProviderClicked(SettingsSyncProvider.SIMKL))
+
+            var state = awaitItem()
+            while (!state.showSwitchConfirmation) {
+                state = awaitItem()
+            }
+            state.switchDialogMessage shouldBe "You have 1 unsaved change that will be discarded."
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -873,6 +896,138 @@ class SettingsPresenterTest {
         presenter.state.test {
             expectMostRecentItem().theme shouldBe ThemeModel.SYSTEM
         }
+    }
+
+    @Test
+    fun `should not store a premium theme or poster style given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+        presenter.dispatch(LandscapeWidthSelected(SettingsPosterWidth.COMPACT))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.SYSTEM_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.STANDARD
+        datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.STANDARD
+    }
+
+    @Test
+    fun `should not ask for the notification permission given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.EpisodeNotifications)
+        presenter.dispatch(EpisodeNotificationsToggled(true))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.EpisodeNotifications, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeShowNotificationRationale().first() shouldBe false
+    }
+
+    @Test
+    fun `should not turn on quick rate given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
+        presenter.dispatch(QuickRateToggled(true))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.QuickRate, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeQuickRateEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should not store a widget theme given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.WidgetTheming)
+        presenter.dispatch(WidgetThemeSelected(ThemeModel.CRIMSON))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.WidgetTheming, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeWidgetTheme().first() shouldBe null
+    }
+
+    @Test
+    fun `should keep the poster style given access is denied after a new corner style and a reset`() = runTest {
+        datastoreRepository.savePosterWidth(PosterWidth.LARGE)
+        datastoreRepository.savePosterCornerStyle(PosterCornerStyle.PILL)
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(PosterCornerStyleSelected(SettingsPosterCornerStyle.SHARP))
+        presenter.dispatch(PosterStyleReset)
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
+        datastoreRepository.observePosterCornerStyle().first() shouldBe PosterCornerStyle.PILL
+    }
+
+    @Test
+    fun `should not change the automatic backup given access is denied after the choices`() = runTest {
+        val storedFileName = datastoreRepository.observeBackupFileName().first()
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CloudBackup)
+        presenter.dispatch(AutoBackupToggled(true))
+        presenter.dispatch(AutoBackupScheduleSelected(SettingsBackupInterval.MONTHLY))
+        presenter.dispatch(BackupFileNameChanged("my shows"))
+        presenter.dispatch(AutoBackupLocationClicked)
+        presenter.dispatch(BackupDestinationSelected(LOCATION))
+        testScheduler.advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.CloudBackup, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeAutoBackupEnabled().first() shouldBe false
+        datastoreRepository.observeAutoBackupInterval().first() shouldBe AutoBackupInterval.WEEKLY
+        datastoreRepository.observeBackupFileName().first() shouldBe storedFileName
+        datastoreRepository.getBackupFolder().shouldBeNull()
+    }
+
+    @Test
+    fun `should keep the free theme given access is denied for the premium theme chosen after it`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.DARK))
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, false)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
+    }
+
+    @Test
+    fun `should store the premium theme and poster width only once access is granted`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(PosterWidthSelected(SettingsPosterWidth.LARGE))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.SYSTEM_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.STANDARD
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, true)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.TERMINAL_THEME
+        datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
+    }
+
+    @Test
+    fun `should keep the free theme given access is granted after a premium and a free theme were chosen`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.CustomThemes)
+        presenter.dispatch(ThemeSelected(ThemeModel.TERMINAL))
+        presenter.dispatch(ThemeSelected(ThemeModel.DARK))
+        testScheduler.advanceUntilIdle()
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
+
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, true)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.DARK_THEME
     }
 
     @Test

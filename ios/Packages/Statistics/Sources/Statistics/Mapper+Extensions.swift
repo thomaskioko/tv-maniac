@@ -1,3 +1,4 @@
+import StatisticsUI
 import TvManiac
 
 extension StatisticsState {

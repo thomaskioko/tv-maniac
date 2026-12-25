@@ -1,9 +1,9 @@
 package com.thomaskioko.tvmaniac.seasondetails.implementation
 
 import com.thomaskioko.tvmaniac.db.Id
-import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.EpisodesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.ImagesResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.VideosResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -106,7 +106,7 @@ internal class TmdbSeasonMapperTest {
         voteAverage = 8.0,
         videos = VideosResponse(arrayListOf()),
         images = ImagesResponse(arrayListOf()),
-        credits = CreditsResponse(),
+        aggregateCredits = TmdbAggregateCreditsResponse(),
     )
 
     private companion object {

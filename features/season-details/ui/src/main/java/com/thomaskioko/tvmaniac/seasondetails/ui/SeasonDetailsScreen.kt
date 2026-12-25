@@ -545,11 +545,15 @@ private fun CastContent(
                 state = lazyListState,
                 flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
             ) {
-                itemsIndexed(castList) { index, cast ->
+                itemsIndexed(
+                    items = castList,
+                    key = { _, cast -> cast.id },
+                ) { index, cast ->
                     CastCard(
                         profileUrl = cast.profileUrl,
                         name = cast.name,
                         characterName = cast.characterName,
+                        episodeCount = cast.episodeCount,
                         modifier = Modifier.padding(
                             start = if (index == 0) TvManiacSpacing.medium else TvManiacSpacing.none,
                             end = if (index == castList.size - 1) TvManiacSpacing.medium else TvManiacSpacing.xSmall,

@@ -12,5 +12,12 @@ kotlin {
                 api(projects.data.seasondetails.api)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(projects.data.cast.testing)
+                implementation(projects.data.seasondetails.testing)
+            }
+        }
     }
 }

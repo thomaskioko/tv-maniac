@@ -9,16 +9,19 @@ public struct SwiftCast: Identifiable, Equatable {
     public let name: String
     public let characterName: String
     public let profileUrl: String?
+    public let episodeCount: String?
 
     public init(
         castId: Int64,
         name: String,
         characterName: String,
-        profileUrl: String?
+        profileUrl: String?,
+        episodeCount: String?
     ) {
         self.castId = castId
         self.name = name
         self.characterName = characterName
         self.profileUrl = profileUrl
+        self.episodeCount = episodeCount
     }
 }

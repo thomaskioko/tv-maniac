@@ -1,5 +1,6 @@
 import Components
 import DesignSystem
+import SearchUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -27,6 +28,9 @@ public struct SearchTab: View {
         SearchScreen(
             state: uiState.toState(categoryLabels: categoryLabels),
             query: searchQueryBinding,
+            screenTag: SearchTestTags.shared.SCREEN_TEST_TAG,
+            filterButtonTag: SearchTestTags.shared.FILTER_BUTTON_TEST_TAG,
+            resultTag: { SearchTestTags.shared.resultItem(traktId: $0) },
             onShowClicked: { id in presenter.dispatch(action: SearchShowClicked(showId: id)) },
             onRetry: { presenter.dispatch(action: ReloadShowContent()) },
             onBack: { presenter.dispatch(action: BackClicked__()) },
@@ -53,9 +57,12 @@ private extension SearchShowState {
             searchPlaceholder: String(.label_search_placeholder),
             emptyResultsMessage: String(.label_search_empty_results),
             retryButtonText: String(.button_error_retry),
+            showLessLabel: String(.label_library_filter_show_less),
+            showMoreLabel: String(.label_library_filter_show_more),
             selectedCategory: categoryLabels.first { $0.category == selectedCategory }?.label ?? "",
             categories: categoryLabels.map(\.label),
             categoryTitle: categoryTitle,
+            canChangeCategory: canChangeCategory,
             recentSearchesTitle: String(.label_search_recent),
             clearRecentSearchesText: String(.btn_search_clear_recent)
         )

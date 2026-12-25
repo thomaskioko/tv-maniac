@@ -154,7 +154,8 @@ public extension TvManiac.CastModel {
             castId: id,
             name: name,
             characterName: characterName,
-            profileUrl: profileUrl
+            profileUrl: profileUrl,
+            episodeCount: episodeCount
         )
     }
 }
@@ -291,7 +292,9 @@ public extension TvManiac.UpNextEpisodeItem {
             runtime: runtime,
             overview: overview,
             badge: badge?.toSwift() ?? .none,
-            remainingEpisodes: remainingEpisodes
+            remainingEpisodes: remainingEpisodes,
+            watchedCount: watchedCount,
+            totalCount: totalCount
         )
     }
 }
