@@ -16,6 +16,7 @@ import GenreShows
 import Home
 import Lists
 import MoreShows
+import PersonSheet
 import RatingSheet
 import Search
 import SeasonDetails
@@ -68,6 +69,11 @@ public enum ScreenRegistryBootstrap {
             for: CastListPresenter.self,
             builder: { CastListSheetView(presenter: $0) },
             dismiss: { $0.dispatch(action: CastListActionDismissed()) }
+        )
+        registry.registerSheet(
+            for: PersonSheetPresenter.self,
+            builder: { PersonSheetView(presenter: $0) },
+            dismiss: { $0.dispatch(action: PersonSheetActionDismissed()) }
         )
         registry.registerSheet(
             for: RatingSheetPresenter.self,

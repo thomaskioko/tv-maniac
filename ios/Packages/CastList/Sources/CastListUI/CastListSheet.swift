@@ -14,6 +14,7 @@ public struct CastListSheet: View {
     private let onDismiss: () -> Void
     private let onQueryChanged: (String) -> Void
     private let onTabSelected: (SwiftCastTab) -> Void
+    private let onPersonClicked: (Int64) -> Void
 
     @SwiftUI.State private var query: String
     @SwiftUI.State private var scrollPosition = ScrollPosition(edge: .top)
@@ -24,13 +25,15 @@ public struct CastListSheet: View {
         tags: Tags = Tags(),
         onDismiss: @escaping () -> Void = {},
         onQueryChanged: @escaping (String) -> Void = { _ in },
-        onTabSelected: @escaping (SwiftCastTab) -> Void = { _ in }
+        onTabSelected: @escaping (SwiftCastTab) -> Void = { _ in },
+        onPersonClicked: @escaping (Int64) -> Void = { _ in }
     ) {
         self.state = state
         self.tags = tags
         self.onDismiss = onDismiss
         self.onQueryChanged = onQueryChanged
         self.onTabSelected = onTabSelected
+        self.onPersonClicked = onPersonClicked
         _query = .init(initialValue: state.query)
     }
 
@@ -197,7 +200,8 @@ public struct CastListSheet: View {
             CastRowView(
                 profileUrl: cast.profileUrl,
                 name: cast.name,
-                details: [cast.characterName, cast.episodeCount ?? ""]
+                details: [cast.characterName, cast.episodeCount ?? ""],
+                action: { openPerson(cast.castId) }
             )
             .testTag(tags.row(cast.castId))
         }
@@ -212,10 +216,17 @@ public struct CastListSheet: View {
                 .accessibilityAddTraits(.isHeader)
 
             ForEach(department.members.map { (id: "\(department.id)_\($0.id)", member: $0) }, id: \.id) { row in
-                CastRowView(profileUrl: row.member.profileUrl, name: row.member.name, details: [row.member.job])
-                    .testTag(tags.row(row.member.id))
+                CastRowView(profileUrl: row.member.profileUrl, name: row.member.name, details: [row.member.job]) {
+                    openPerson(row.member.id)
+                }
+                .testTag(tags.row(row.member.id))
             }
         }
+    }
+
+    private func openPerson(_ id: Int64) {
+        isSearchFocused = false
+        onPersonClicked(id)
     }
 }
 

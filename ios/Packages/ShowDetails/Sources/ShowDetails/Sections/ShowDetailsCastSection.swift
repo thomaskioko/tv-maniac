@@ -36,7 +36,8 @@ struct ShowDetailsCastSection: View {
             },
             onTabSelected: { presenter.dispatch(action: ShowDetailsCastTabSelected(tab: $0.toKotlin())) },
             onListStyleToggled: { presenter.dispatch(action: ShowDetailsCastListStyleToggled()) },
-            onSeeAllClicked: { presenter.dispatch(action: ShowDetailsCastSeeAllClicked()) }
+            onSeeAllClicked: { presenter.dispatch(action: ShowDetailsCastSeeAllClicked()) },
+            onPersonClicked: { presenter.dispatch(action: ShowDetailsCastPersonClicked(personId: $0)) }
         )
     }
 }

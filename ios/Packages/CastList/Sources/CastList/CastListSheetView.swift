@@ -31,7 +31,8 @@ public struct CastListSheetView: View {
             ),
             onDismiss: { presenter.dispatch(action: CastListActionDismissed()) },
             onQueryChanged: { presenter.dispatch(action: CastListActionQueryChanged(text: $0)) },
-            onTabSelected: { presenter.dispatch(action: CastListActionTabSelected(tab: $0.toKotlin())) }
+            onTabSelected: { presenter.dispatch(action: CastListActionTabSelected(tab: $0.toKotlin())) },
+            onPersonClicked: { presenter.dispatch(action: CastListActionPersonClicked(id: $0)) }
         )
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

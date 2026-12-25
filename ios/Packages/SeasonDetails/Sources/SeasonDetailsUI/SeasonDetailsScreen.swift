@@ -96,6 +96,7 @@ public struct SeasonDetailsScreen: View {
     private let onEpisodeWatchToggle: (SwiftEpisode) -> Void
     private let onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)?
     private let onEpisodeTapped: (SwiftEpisode) -> Void
+    private let onCastClicked: (Int64) -> Void
 
     public init(
         state: State,
@@ -111,7 +112,8 @@ public struct SeasonDetailsScreen: View {
         onRateClicked: @escaping () -> Void = {},
         onEpisodeWatchToggle: @escaping (SwiftEpisode) -> Void,
         onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)? = nil,
-        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in }
+        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in },
+        onCastClicked: @escaping (Int64) -> Void = { _ in }
     ) {
         self.state = state
         self.seasonImagesCountFormat = seasonImagesCountFormat
@@ -127,6 +129,7 @@ public struct SeasonDetailsScreen: View {
         self.onEpisodeWatchToggle = onEpisodeWatchToggle
         self.onEpisodeWatchLongPress = onEpisodeWatchLongPress
         self.onEpisodeTapped = onEpisodeTapped
+        self.onCastClicked = onCastClicked
     }
 
     @SwiftUI.State private var showGlass: Double = 0
@@ -242,7 +245,7 @@ public struct SeasonDetailsScreen: View {
 
                 Spacer().frame(height: appTheme.spacing.large)
 
-                CastListView(title: state.castTitle, casts: state.casts, itemPadding: \.xxSmall)
+                CastListView(title: state.castTitle, casts: state.casts, itemPadding: \.xxSmall, onCastClicked: onCastClicked)
             },
             onScroll: { offset in
                 showGlass = ParallaxConstants.glassOpacity(from: offset)

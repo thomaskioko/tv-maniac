@@ -301,6 +301,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "PersonSheetTests"
+               BuildableName = "PersonSheetTests"
+               BlueprintName = "PersonSheetTests"
+               ReferencedContainer = "container:Packages/PersonSheet">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "CoreKitTests"
                BuildableName = "CoreKitTests"
                BlueprintName = "CoreKitTests"
