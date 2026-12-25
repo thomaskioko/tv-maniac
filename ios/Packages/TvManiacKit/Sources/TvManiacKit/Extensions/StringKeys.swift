@@ -10,6 +10,7 @@ public enum StringKey: String {
     case btn_add_to_list
     case btn_in_list
     case btn_search_clear_recent
+    case btn_see_all
     case button_error_retry
     case cd_back
     case cd_clear
@@ -137,6 +138,8 @@ public enum StringKey: String {
     case label_calendar_today
     case label_calendar_tomorrow
     case label_cancel
+    case label_cast_search_empty
+    case label_cast_search_hint
     case label_continue_watching
     case label_crew
     case label_debug_account_type_description
