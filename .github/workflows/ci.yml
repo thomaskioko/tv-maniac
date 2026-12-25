@@ -692,6 +692,7 @@ jobs:
                     bash scripts/ci/test-check-bazel-pins-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
+                    bash scripts/ci/test-wait-for-artifact.sh
 
             -   name: 🧪 Test controlled benchmark provenance
                 if: ${{ needs.changes.outputs.bazel != 'false' }}
@@ -794,8 +795,6 @@ jobs:
     bazel-build-ios:
         needs: changes
         if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
-        outputs:
-            snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
@@ -920,13 +919,16 @@ jobs:
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
+    # Starts with bazel-build-ios, not after it: the first start of the simulator takes about 5 minutes on the runner,
+    # so it runs while the other runner builds.
     bazel-ios-snapshot-test:
-        needs: bazel-build-ios
-        if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
+        needs: changes
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' && needs.changes.outputs.snapshot-test != 'false' }}
         runs-on: xcode-27
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
         permissions:
             contents: read
+            actions: read
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -939,14 +941,19 @@ jobs:
             -   name: 📱 Boot the test simulator
                 run: ./scripts/ci/boot-test-simulator.sh
 
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            -   name: ⏳ Wait for the snapshot test bundle
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
+
             -   name: 📥 Download the snapshot test bundle
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
-
-            -   name: ⏳ Wait for the simulator
-                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
             # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
