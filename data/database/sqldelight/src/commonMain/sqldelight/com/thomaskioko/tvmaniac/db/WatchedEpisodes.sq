@@ -106,7 +106,7 @@ FROM episode e
 INNER JOIN season s ON e.season_id = s.id
 LEFT JOIN watched_episodes we ON we.show_id = :showId
   AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
-  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
   AND (
@@ -129,7 +129,7 @@ FROM episode e
 INNER JOIN season s ON e.season_id = s.id
 LEFT JOIN watched_episodes we ON we.show_id = :showId
   AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
-  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId AND s.season_number = :seasonNumber
   AND we.id IS NULL
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
@@ -194,7 +194,7 @@ FROM episode e
 INNER JOIN season s ON e.season_id = s.id
 LEFT JOIN watched_episodes we ON we.show_id = :showId
   AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
-  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -207,7 +207,7 @@ SELECT COUNT(*) FROM episode e
 INNER JOIN season s ON e.season_id = s.id
 LEFT JOIN watched_episodes we ON we.show_id = :showId
   AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
-  AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))

@@ -20,6 +20,7 @@ class MarkWatchedAtInteractorTest {
 
     private val interactor = MarkWatchedAtInteractor(
         episodeRepository = episodeRepository,
+        rewatchRepository = rewatchRepository,
         watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
         dateTimeProvider = dateTimeProvider,
     )
@@ -113,6 +114,27 @@ class MarkWatchedAtInteractorTest {
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe PICKED_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
+    fun `should record a viewing given the sheet is editing an episode with a rewatch`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true))
+
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe PICKED_MILLIS
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should mark the episode given the sheet is editing an episode that is no longer watched`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true))
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe PICKED_MILLIS
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
     }
 
     @Test

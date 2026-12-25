@@ -322,7 +322,7 @@ public class WatchDateSelectionPresenter internal constructor(
         seasonNumber = param.seasonNumber,
         episodeNumber = param.episodeNumber,
         markPrevious = param.markPrevious,
-        isEdit = isEditing(episode.value, rewatchCount.value),
+        isEdit = param.isEdit,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
     )

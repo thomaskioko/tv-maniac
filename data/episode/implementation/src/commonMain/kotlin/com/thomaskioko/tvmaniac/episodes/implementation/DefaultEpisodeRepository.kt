@@ -165,18 +165,12 @@ public class DefaultEpisodeRepository(
         useReleaseDate: Boolean,
     ) {
         val includeSpecials = getIncludeSpecials()
-        val episodes = watchedEpisodeDao.getUnwatchedEpisodesForSeason(
-            showId = showId,
-            seasonNumber = seasonNumber,
-            watchedAt = watchedAt,
-            useReleaseDate = useReleaseDate,
-        )
         watchedEpisodeDao.markSeasonAsWatched(
             showId = showId,
             seasonNumber = seasonNumber,
-            episodes = episodes,
             includeSpecials = includeSpecials,
             watchedAt = watchedAt,
+            useReleaseDate = useReleaseDate,
         )
         cancelPendingSeasonNotifications(showId, seasonNumber, includePreviousSeasons = false)
 
@@ -312,7 +306,7 @@ public class DefaultEpisodeRepository(
     }
 
     private suspend fun countSeasonEpisodesToMark(showId: Long, seasonNumber: Long, markPrevious: Boolean): Int {
-        val inSeason = watchedEpisodeDao.getUnwatchedEpisodesForSeason(showId, seasonNumber).size
+        val inSeason = watchedEpisodeDao.getUnwatchedEpisodeCountInSeason(showId, seasonNumber).toInt()
         if (!markPrevious) return inSeason
         val inPreviousSeasons = watchedEpisodeDao.getUnwatchedEpisodeCountInPreviousSeasons(showId, seasonNumber, getIncludeSpecials())
         return inSeason + inPreviousSeasons.toInt()

@@ -293,6 +293,18 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should correct the date given mark watched is tapped before the episode loads`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe NOW_MILLIS
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
     fun `should still dismiss the sheet given the watch date fails to save`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
@@ -406,7 +418,7 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should keep just now given the disabled air date is selected`() = runTest {
+    fun `should keep the selected option given the disabled air date is selected`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(firstAired = null))
 
         val presenter = createPresenter()
@@ -819,6 +831,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository = episodeRepository,
         markWatchedAtInteractor = MarkWatchedAtInteractor(
             episodeRepository = episodeRepository,
+            rewatchRepository = rewatchRepository,
             watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
             dateTimeProvider = dateTimeProvider,
         ),

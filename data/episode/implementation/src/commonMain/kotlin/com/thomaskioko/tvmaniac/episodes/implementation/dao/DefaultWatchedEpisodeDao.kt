@@ -15,7 +15,6 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
-import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatchParams
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -324,30 +323,31 @@ public class DefaultWatchedEpisodeDao(
     override suspend fun markSeasonAsWatched(
         showId: Long,
         seasonNumber: Long,
-        episodes: List<EpisodeWatchParams>,
         includeSpecials: Boolean,
         watchedAt: Long?,
+        useReleaseDate: Boolean,
     ) {
         val timestamp = watchedAt ?: dateTimeProvider.nowMillis()
         withContext(dispatchers.databaseWrite) {
             val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext
             database.transaction {
+                val episodes = database.watchedEpisodesQueries
+                    .getUnwatchedEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
+                    .executeAsList()
+                if (episodes.isEmpty()) return@transaction
+
                 val _ = database.continueWatchingQueries.upsertMembershipForLocalMark(
                     showId = internalShowId,
                     tmdbId = null,
                     watchedAt = timestamp,
                 )
                 episodes.forEach { episode ->
-                    require(episode.seasonNumber == seasonNumber) {
-                        "Episode ${episode.episodeId} - ${episode.episodeNumber} belongs to season ${episode.seasonNumber}, not $seasonNumber"
-                    }
-                    val episodeTimestamp = episode.watchedAt ?: timestamp
                     val _ = database.watchedEpisodesQueries.markAsWatched(
                         show_id = internalShowId,
-                        episode_id = Id(episode.episodeId),
-                        season_number = episode.seasonNumber,
-                        episode_number = episode.episodeNumber,
-                        watched_at = episodeTimestamp,
+                        episode_id = episode.episode_id,
+                        season_number = episode.season_number,
+                        episode_number = episode.episode_number,
+                        watched_at = releaseDateOrNull(episode.first_aired, episode.runtime, useReleaseDate) ?: timestamp,
                         pending_action = WatchedEpisodeSyncOperation.UPLOAD.value,
                     )
                 }
@@ -404,6 +404,12 @@ public class DefaultWatchedEpisodeDao(
                     )
                     .executeAsList()
 
+                val currentSeasonEpisodes = database.watchedEpisodesQueries
+                    .getUnwatchedEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
+                    .executeAsList()
+
+                if (unwatchedEpisodesInPreviousSeasons.isEmpty() && currentSeasonEpisodes.isEmpty()) return@transaction
+
                 unwatchedEpisodesInPreviousSeasons.forEach { episode ->
                     val _ = database.watchedEpisodesQueries.markAsWatched(
                         show_id = internalShowId,
@@ -414,10 +420,6 @@ public class DefaultWatchedEpisodeDao(
                         pending_action = WatchedEpisodeSyncOperation.UPLOAD.value,
                     )
                 }
-
-                val currentSeasonEpisodes = database.watchedEpisodesQueries
-                    .getUnwatchedEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
-                    .executeAsList()
 
                 val _ = database.continueWatchingQueries.upsertMembershipForLocalMark(
                     showId = internalShowId,
@@ -547,27 +549,15 @@ public class DefaultWatchedEpisodeDao(
         )
     }
 
-    override suspend fun getUnwatchedEpisodesForSeason(
-        showId: Long,
-        seasonNumber: Long,
-        watchedAt: Long?,
-        useReleaseDate: Boolean,
-    ): List<EpisodeWatchParams> {
-        return withContext(dispatchers.databaseRead) {
-            val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext emptyList()
+    override suspend fun getUnwatchedEpisodeCountInSeason(showId: Long, seasonNumber: Long): Long =
+        withContext(dispatchers.databaseRead) {
+            val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext 0L
             database.watchedEpisodesQueries
                 .getUnwatchedEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
                 .executeAsList()
-                .map { result ->
-                    EpisodeWatchParams(
-                        episodeId = result.episode_id.id,
-                        seasonNumber = result.season_number,
-                        episodeNumber = result.episode_number,
-                        watchedAt = releaseDateOrNull(result.first_aired, result.runtime, useReleaseDate) ?: watchedAt,
-                    )
-                }
+                .size
+                .toLong()
         }
-    }
 
     override suspend fun getUnwatchedEpisodeCountUpToEpisode(
         showId: Long,

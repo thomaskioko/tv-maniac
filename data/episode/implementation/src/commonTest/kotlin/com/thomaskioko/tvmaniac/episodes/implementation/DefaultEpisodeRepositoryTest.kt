@@ -179,6 +179,67 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count and mark only the other episodes given a watch before the marked episode has no episode link`() = runTest {
+        markWatchedWithoutEpisodeLink(SEASON_1_NUMBER, 1L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countUpToEpisode(SEASON_1_NUMBER, 3L) shouldBe 2
+        buildRepository().markEpisodeAndPreviousEpisodesWatched(
+            showId = TEST_SHOW_ID,
+            episodeId = episodeIdOf(SEASON_1_NUMBER, 3L),
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 3L,
+        )
+
+        watchedDates(SEASON_1_NUMBER) shouldBe listOf(FIRST_WATCHED_AT, NOW, NOW)
+    }
+
+    @Test
+    fun `should leave out a watch with no episode link given the seasons before are counted`() = runTest {
+        markWatchedWithoutEpisodeLink(SEASON_1_NUMBER, 1L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countSeason(SEASON_2_NUMBER, markPrevious = true) shouldBe SEASON_1_EPISODE_COUNT + SEASON_2_EPISODE_COUNT - 1
+    }
+
+    @Test
+    fun `should keep the watch of a renumbered episode given the season of its old number is marked`() = runTest {
+        markWatchedUnderOldNumber(episodeId = episodeIdOf(SEASON_1_NUMBER, 1L), SEASON_2_NUMBER, 1L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        countSeason(SEASON_2_NUMBER) shouldBe SEASON_2_EPISODE_COUNT - 1
+        buildRepository().markSeasonWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_2_NUMBER)
+
+        val watch = database.watchedEpisodesQueries
+            .getWatchedEpisodesForSeason(showIdForTraktId(TEST_SHOW_ID), SEASON_2_NUMBER)
+            .executeAsList()
+            .first()
+        watch.episode_id shouldBe Id(episodeIdOf(SEASON_1_NUMBER, 1L))
+        watch.watched_at shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
+    fun `should keep the watch of a renumbered episode given the whole show is marked`() = runTest {
+        markWatchedUnderOldNumber(episodeId = episodeIdOf(SEASON_1_NUMBER, 1L), SEASON_2_NUMBER, 1L, FIRST_WATCHED_AT)
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        buildRepository().markShowWatched(showId = TEST_SHOW_ID)
+
+        watchedDates(SEASON_2_NUMBER).first() shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
+    fun `should keep the last watched time of the show given a season with no unwatched episodes is marked`() = runTest {
+        repeat(SEASON_1_EPISODE_COUNT) { markWatched(SEASON_1_NUMBER, it + 1L, FIRST_WATCHED_AT) }
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        buildRepository().markSeasonWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_1_NUMBER)
+        buildRepository().markSeasonAndPreviousSeasonsWatched(showId = TEST_SHOW_ID, seasonNumber = SEASON_1_NUMBER)
+
+        database.continueWatchingQueries.entries().executeAsList().single().last_watched_at shouldBe FIRST_WATCHED_AT
+    }
+
+    @Test
     fun `should give the watch of the episode before given it is watched`() = runTest {
         markWatched(SEASON_1_NUMBER, 1L, FIRST_WATCHED_AT)
 
@@ -339,6 +400,17 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
         database.watchedEpisodesQueries.upsert(
             show_id = showIdForTraktId(TEST_SHOW_ID),
             episode_id = null,
+            season_number = seasonNumber,
+            episode_number = episodeNumber,
+            watched_at = watchedAt,
+            pending_action = "NOTHING",
+        )
+    }
+
+    private fun markWatchedUnderOldNumber(episodeId: Long, seasonNumber: Long, episodeNumber: Long, watchedAt: Long) {
+        database.watchedEpisodesQueries.upsert(
+            show_id = showIdForTraktId(TEST_SHOW_ID),
+            episode_id = Id(episodeId),
             season_number = seasonNumber,
             episode_number = episodeNumber,
             watched_at = watchedAt,

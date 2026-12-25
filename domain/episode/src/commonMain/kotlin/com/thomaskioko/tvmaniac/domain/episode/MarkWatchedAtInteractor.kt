@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.domain.episode
 
 import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
+import com.thomaskioko.tvmaniac.data.rewatch.api.RewatchRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
 @Inject
 public class MarkWatchedAtInteractor(
     private val episodeRepository: EpisodeRepository,
+    private val rewatchRepository: RewatchRepository,
     private val watchAgainInteractor: WatchAgainInteractor,
     private val dateTimeProvider: DateTimeProvider,
 ) : Interactor<MarkWatchedAtParams>() {
@@ -49,7 +51,8 @@ public class MarkWatchedAtInteractor(
 
     private suspend fun markEpisode(params: MarkWatchedAtParams) {
         val episode = episodeRepository.observeEpisodeById(params.episodeId).first()
-        if (params.isEdit) {
+        val isWatched = episode != null && episode.is_watched != 0L
+        if (params.isEdit && isWatched && rewatchRepository.observeEpisodeRewatches(params.episodeId).first() == 0L) {
             episodeRepository.updateWatchedDate(
                 showId = params.showId,
                 seasonNumber = params.seasonNumber,
@@ -57,7 +60,7 @@ public class MarkWatchedAtInteractor(
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
             )
-        } else if (episode != null && episode.is_watched != 0L) {
+        } else if (isWatched) {
             watchAgainInteractor.executeSync(
                 WatchAgainInteractor.Param(
                     showId = params.showId,

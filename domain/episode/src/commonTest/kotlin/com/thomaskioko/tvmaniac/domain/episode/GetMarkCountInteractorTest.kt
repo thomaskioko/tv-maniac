@@ -15,7 +15,7 @@ class GetMarkCountInteractorTest {
     )
 
     @Test
-    fun `should count four given an episode with three unwatched before it`() = runTest {
+    fun `should return the count up to the episode given earlier episodes are marked too`() = runTest {
         episodeRepository.setEpisodesToMarkCount(
             call = CountEpisodesToMarkCall(
                 target = WatchedDateTarget.EPISODE,
@@ -41,7 +41,7 @@ class GetMarkCountInteractorTest {
     }
 
     @Test
-    fun `should count four given a season with two of six episodes watched`() = runTest {
+    fun `should return the count of the season given the target is a season`() = runTest {
         episodeRepository.setEpisodesToMarkCount(
             call = CountEpisodesToMarkCall(target = WatchedDateTarget.SEASON, showId = SHOW_ID, seasonNumber = 3),
             count = 4,
@@ -55,7 +55,7 @@ class GetMarkCountInteractorTest {
     }
 
     @Test
-    fun `should leave out an episode that has not aired given the whole show is marked`() = runTest {
+    fun `should return the count of the show given the target is a show`() = runTest {
         episodeRepository.setEpisodesToMarkCount(
             call = CountEpisodesToMarkCall(target = WatchedDateTarget.SHOW, showId = SHOW_ID),
             count = 2,
