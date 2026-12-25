@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.PosterCard
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -93,60 +95,71 @@ internal fun WatchDateSelectionContent(
     var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(sheetShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .navigationBarsPadding()
-            .semantics { testTagsAsResourceId = true }
-            .testTag(WatchDateSelectionTestTags.SHEET_TEST_TAG),
-    ) {
-        SheetGrabber()
-
-        SheetHeader(
-            state = state,
-            onClose = { onAction(WatchDateSelectionAction.Dismissed) },
-        )
-
+    Box(modifier = modifier, propagateMinConstraints = true) {
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .selectableGroup(),
+                .fillMaxWidth()
+                .clip(sheetShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .navigationBarsPadding()
+                .semantics { testTagsAsResourceId = true }
+                .testTag(WatchDateSelectionTestTags.SHEET_TEST_TAG),
         ) {
-            state.options.forEach { model ->
-                WatchDateOptionRow(
-                    label = model.label,
-                    detail = model.detail,
-                    selected = model.option == state.selected,
-                    enabled = model.isEnabled,
-                    onClick = {
-                        if (model.option == WatchDateOption.Picked) {
-                            showDatePicker = true
-                        } else {
-                            onAction(WatchDateSelectionAction.OptionSelected(model.option))
-                        }
-                    },
-                    modifier = Modifier.testTag(model.option.testTag),
-                )
+            SheetGrabber()
+
+            SheetHeader(
+                state = state,
+                onClose = { onAction(WatchDateSelectionAction.Dismissed) },
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup(),
+            ) {
+                state.options.forEach { model ->
+                    WatchDateOptionRow(
+                        label = model.label,
+                        detail = model.detail,
+                        selected = model.option == state.selected,
+                        enabled = model.isEnabled,
+                        onClick = {
+                            if (model.option == WatchDateOption.Picked) {
+                                showDatePicker = true
+                            } else {
+                                onAction(WatchDateSelectionAction.OptionSelected(model.option))
+                            }
+                        },
+                        modifier = Modifier.testTag(model.option.testTag),
+                    )
+                }
+            }
+
+            FilledTextButton(
+                onClick = { onAction(WatchDateSelectionAction.Confirmed) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(TvManiacSpacing.medium)
+                    .heightIn(min = 48.dp)
+                    .testTag(WatchDateSelectionTestTags.CONFIRM),
+                shape = MaterialTheme.shapes.medium,
+                buttonColors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                ),
+            ) {
+                Text(text = state.confirmLabel, style = MaterialTheme.typography.labelLarge)
             }
         }
 
-        FilledTextButton(
-            onClick = { onAction(WatchDateSelectionAction.Confirmed) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(TvManiacSpacing.medium)
-                .heightIn(min = 48.dp)
-                .testTag(WatchDateSelectionTestTags.CONFIRM),
-            shape = MaterialTheme.shapes.medium,
-            buttonColors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
-            ),
-        ) {
-            Text(text = state.confirmLabel, style = MaterialTheme.typography.labelLarge)
+        key(state.error?.id) {
+            TvManiacSnackBarHost(
+                message = state.error?.message,
+                messageId = state.error?.id,
+                modifier = Modifier.matchParentSize(),
+                onDismiss = { state.error?.let { onAction(WatchDateSelectionAction.MessageShown(it.id)) } },
+            )
         }
     }
 

@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.watchdateselection.ui.WatchDateSelectionContent
 import com.thomaskioko.tvmaniac.watchdateselection.ui.editState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.editUnknownDateState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.episodeState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.errorState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.noAirDateState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.pickedDateState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.seasonState
@@ -78,6 +79,15 @@ class WatchDateSelectionScreenshotTest {
         composeTestRule.captureMultiDevice("WatchDateSelectionSeason") {
             TvManiacBackground {
                 WatchDateSelectionContent(state = seasonState, onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun watchDateSelectionError() {
+        composeTestRule.captureMultiDevice("WatchDateSelectionError") {
+            TvManiacBackground {
+                WatchDateSelectionContent(state = errorState, onAction = {})
             }
         }
     }
