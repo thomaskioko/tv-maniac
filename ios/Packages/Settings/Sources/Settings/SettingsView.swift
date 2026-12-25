@@ -55,9 +55,10 @@ public struct SettingsView: View {
         )
     }
 
-    public var body: some View {
-        TvManiacTypographyScheme.updateFontScale(percent: store.fontSizePercent)
-        return SettingsScreen(
+    // Separate opaque result types give the Swift type checker smaller
+    // expressions without introducing AnyView or changing modifier order.
+    private var observedScreen: some View {
+        SettingsScreen(
             state: screenState,
             onBack: { presenter.dispatch(action: BackClicked___()) }
         )
@@ -68,6 +69,10 @@ public struct SettingsView: View {
             showingErrorAlert: $showingErrorAlert,
             showingSwitchAlert: $showingSwitchAlert
         )
+    }
+
+    private var screenWithAlerts: some View {
+        observedScreen
         .settingsAlerts(
             uiState: uiState,
             alerts: SettingsAlertBindings(
@@ -82,6 +87,10 @@ public struct SettingsView: View {
                 onDismissError: { id in presenter.dispatch(action: SettingsMessageShown(id: id)) }
             )
         )
+    }
+
+    private var screenWithPresentation: some View {
+        screenWithAlerts
         .alert(
             String(.notification_permission_denied_title),
             isPresented: $showNotificationPermissionDeniedAlert
@@ -102,13 +111,12 @@ public struct SettingsView: View {
                     .appTheme()
             }
         }
+    }
+
+    private var screenWithPreferenceObservers: some View {
+        screenWithPresentation
         .onAppear {
-            store.imageQuality = uiState.imageQuality.toSwift()
-            store.hapticFeedbackEnabled = uiState.hapticFeedbackEnabled
-            store.fontSizePercent = Int(uiState.fontSizePercent)
-            store.posterWidthScale = Double(uiState.posterWidth.scale)
-            store.landscapeWidthScale = Double(uiState.landscapeWidth.scale)
-            store.posterCornerRadius = Double(uiState.posterCornerStyle.cornerRadius)
+            syncPreferencesFromPresenter()
         }
         .onChange(of: uiState.hapticFeedbackEnabled) { _, newValue in
             store.hapticFeedbackEnabled = newValue
@@ -117,6 +125,11 @@ public struct SettingsView: View {
             store.fontSizePercent = Int(newValue)
         }
         .settingsPosterStyleObservers(uiState: uiState, store: store)
+    }
+
+    public var body: some View {
+        TvManiacTypographyScheme.updateFontScale(percent: store.fontSizePercent)
+        return screenWithPreferenceObservers
         .settingsBackupFolderPicker(
             uiState: uiState,
             presenter: presenter,
@@ -129,5 +142,14 @@ public struct SettingsView: View {
             showingSource: $showingImportSource
         )
         .screenTag(SettingsTestTags.shared.SCREEN_TEST_TAG)
+    }
+
+    private func syncPreferencesFromPresenter() {
+        store.imageQuality = uiState.imageQuality.toSwift()
+        store.hapticFeedbackEnabled = uiState.hapticFeedbackEnabled
+        store.fontSizePercent = Int(uiState.fontSizePercent)
+        store.posterWidthScale = Double(uiState.posterWidth.scale)
+        store.landscapeWidthScale = Double(uiState.landscapeWidth.scale)
+        store.posterCornerRadius = Double(uiState.posterCornerStyle.cornerRadius)
     }
 }
