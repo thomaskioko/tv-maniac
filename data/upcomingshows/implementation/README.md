@@ -47,6 +47,10 @@ graph TB
     direction TB
     :data:request-manager:api[api]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:shows
     direction TB
     :data:shows:api[api]:::multiplatform
@@ -67,10 +71,10 @@ graph TB
   :core:paging -.-> :data:shows:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:upcomingshows:api --> :core:base
   :data:upcomingshows:api --> :data:database:sqldelight
   :data:upcomingshows:api --> :data:shows:api

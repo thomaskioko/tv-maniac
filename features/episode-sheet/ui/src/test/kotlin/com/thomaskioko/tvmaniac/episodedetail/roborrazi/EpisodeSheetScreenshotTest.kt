@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.episodedetail.roborrazi
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailContent
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailSheetLoadingUi
@@ -209,5 +210,24 @@ class EpisodeSheetScreenshotTest {
                 )
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `should show the votes in German given the phone is in German`() {
+        composeTestRule.setContent {
+            TvManiacBackground {
+                EpisodeDetailContent(
+                    state = EpisodeDetailSheetState(
+                        isLoading = false,
+                        episodeTitle = "Wednesday",
+                        rating = 7.9,
+                        voteCount = 856,
+                    ),
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("856 Stimmen", substring = true).assertExists()
     }
 }

@@ -3,17 +3,24 @@ package com.thomaskioko.tvmaniac.tmdb.implementation
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 
 internal class TmdbResponseDecodingTest {
@@ -27,7 +34,71 @@ internal class TmdbResponseDecodingTest {
         val season = response.shouldBeInstanceOf<ApiResponse.Success<TmdbSeasonDetailsResponse>>().body
         season.episodes.size shouldBe 1
         season.images.posters.size shouldBe 0
-        season.credits.cast.size shouldBe 0
+        season.aggregateCredits.cast.size shouldBe 0
+        season.aggregateCredits.crew.size shouldBe 0
+    }
+
+    @Test
+    fun `should ask for aggregate credits given season details`() = runTest {
+        var appended: String? = null
+        val dataSource = DefaultTmdbSeasonDetailsNetworkDataSource(
+            httpClient = clientAnswering(SEASON_WITHOUT_IMAGES_OR_CREDITS) { appended = it.parameters["append_to_response"] },
+        )
+
+        dataSource.getSeasonDetails(id = 1399, seasonNumber = 1)
+
+        appended shouldBe "aggregate_credits,videos,images"
+    }
+
+    @Test
+    fun `should decode season aggregate credits given an actor with two roles`() = runTest {
+        val dataSource = DefaultTmdbSeasonDetailsNetworkDataSource(httpClient = clientAnswering(SEASON_WITH_AGGREGATE_CREDITS))
+
+        val response = dataSource.getSeasonDetails(id = 93740, seasonNumber = 1)
+
+        val season = response.shouldBeInstanceOf<ApiResponse.Success<TmdbSeasonDetailsResponse>>().body
+        val actor = season.aggregateCredits.cast.single()
+        actor.name shouldBe "Jared Harris"
+        actor.roles.first().character shouldBe "Hari Seldon"
+        actor.totalEpisodeCount shouldBe 10
+    }
+
+    @Test
+    fun `should decode aggregate credits given the saved reply`() = runTest {
+        var requestedPath: String? = null
+        val dataSource = DefaultTmdbShowsNetworkDataSource(
+            httpClient = clientAnswering(FixtureLoader.load(AGGREGATE_CREDITS_FIXTURE)) { requestedPath = it.encodedPath },
+        )
+
+        val response = dataSource.getShowAggregateCredits(tmdbId = 93740)
+
+        requestedPath shouldBe "/3/tv/93740/aggregate_credits"
+        val credits = response.shouldBeInstanceOf<ApiResponse.Success<TmdbAggregateCreditsResponse>>().body
+        val actorWithTwoRoles = credits.cast.single { it.id == 2957L }
+        actorWithTwoRoles.totalEpisodeCount shouldBe 11
+        actorWithTwoRoles.roles.map { it.character } shouldBe listOf("Dr. Ebling Mis", "Advocate Xylas")
+        credits.crew.filter { it.id == 34396L }.map { it.department } shouldBe listOf("Directing", "Production")
+        credits.crew.flatMap { it.jobs }.map { it.job to it.episodeCount } shouldContain ("Co-Executive Producer" to 20)
+    }
+
+    @Test
+    fun `should decode aggregate credits given the reply has no roles jobs photos or episode counts`() = runTest {
+        val reply = Json.parseToJsonElement(FixtureLoader.load(AGGREGATE_CREDITS_FIXTURE))
+            .without(setOf("roles", "jobs", "profile_path", "total_episode_count"))
+        val dataSource = DefaultTmdbShowsNetworkDataSource(httpClient = clientAnswering(reply.toString()))
+
+        val response = dataSource.getShowAggregateCredits(tmdbId = 93740)
+
+        val credits = response.shouldBeInstanceOf<ApiResponse.Success<TmdbAggregateCreditsResponse>>().body
+        val actor = credits.cast.first()
+        actor.name shouldBe "Jared Harris"
+        actor.roles shouldBe emptyList()
+        actor.profilePath shouldBe null
+        actor.totalEpisodeCount shouldBe null
+        val member = credits.crew.first()
+        member.jobs shouldBe emptyList()
+        member.profilePath shouldBe null
+        member.totalEpisodeCount shouldBe null
     }
 
     @Test
@@ -39,10 +110,17 @@ internal class TmdbResponseDecodingTest {
         response.shouldBeInstanceOf<ApiResponse.Success<TmdbShowDetailsResponse>>().body.name shouldBe "Show"
     }
 
-    private fun clientAnswering(body: String) = tmdbHttpClient(
+    private fun JsonElement.without(keys: Set<String>): JsonElement = when (this) {
+        is JsonObject -> JsonObject((this - keys).mapValues { it.value.without(keys) })
+        is JsonArray -> JsonArray(map { it.without(keys) })
+        else -> this
+    }
+
+    private fun clientAnswering(body: String, onRequest: (Url) -> Unit = {}) = tmdbHttpClient(
         tmdbAccessToken = "token",
         json = Json { ignoreUnknownKeys = true },
-        httpClientEngine = MockEngine {
+        httpClientEngine = MockEngine { request ->
+            onRequest(request.url)
             respond(
                 content = body,
                 status = HttpStatusCode.OK,
@@ -54,6 +132,8 @@ internal class TmdbResponseDecodingTest {
     )
 
     private companion object {
+        const val AGGREGATE_CREDITS_FIXTURE = "tmdb/credits/success.json"
+
         const val SEASON_WITHOUT_IMAGES_OR_CREDITS = """
             {
               "id": 3624,
@@ -74,6 +154,31 @@ internal class TmdbResponseDecodingTest {
                   "vote_count": 10
                 }
               ]
+            }
+        """
+
+        const val SEASON_WITH_AGGREGATE_CREDITS = """
+            {
+              "id": 131379,
+              "name": "Season 1",
+              "overview": "",
+              "season_number": 1,
+              "vote_average": 7.0,
+              "videos": { "results": [] },
+              "episodes": [],
+              "aggregate_credits": {
+                "cast": [
+                  {
+                    "id": 15440,
+                    "name": "Jared Harris",
+                    "total_episode_count": 10,
+                    "roles": [
+                      { "character": "Hari Seldon", "episode_count": 8 },
+                      { "character": "Vault Hari", "episode_count": 2 }
+                    ]
+                  }
+                ]
+              }
             }
         """
 

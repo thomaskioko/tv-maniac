@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import SeasonDetails
+import SeasonDetailsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -50,8 +50,8 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
     ]
 
     private let sampleCasts: [SwiftCast] = [
-        SwiftCast(castId: 1, name: "Sean Bean", characterName: "Ned Stark", profileUrl: nil),
-        SwiftCast(castId: 2, name: "Emilia Clarke", characterName: "Daenerys Targaryen", profileUrl: nil),
+        SwiftCast(castId: 1, name: "Sean Bean", characterName: "Ned Stark", profileUrl: nil, episodeCount: "10 Episodes"),
+        SwiftCast(castId: 2, name: "Emilia Clarke", characterName: "Daenerys Targaryen", profileUrl: nil, episodeCount: "8 Episodes"),
     ]
 
     func test_SeasonDetailsScreen_Default() {
@@ -72,7 +72,10 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -109,7 +112,10 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -147,7 +153,10 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Couldn't load the season. You're offline.",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),
@@ -200,7 +209,10 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 errorTitle: "Something went wrong",
                 errorRetryText: "Retry",
                 overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
                 episodesTitle: "Episodes",
+                castTitle: "Cast",
                 tbdLabel: "TBD",
                 rateLabel: "Rate"
             ),

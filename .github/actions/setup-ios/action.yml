@@ -49,16 +49,16 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.spm-cache-path }}
-        key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
-        restore-keys: ${{ runner.os }}-spm-
+        key: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-
 
     - name: Restore and save SPM dependencies
       if: github.event_name != 'pull_request'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}
-        key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
-        restore-keys: ${{ runner.os }}-spm-
+        key: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-
 
     - name: 🔑 Resolve Kotlin version
       if: inputs.build-tools == 'true'

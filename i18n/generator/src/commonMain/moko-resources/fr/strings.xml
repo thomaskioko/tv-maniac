@@ -535,7 +535,6 @@
 
     <string name="label_account_switch_action">Passer à %s</string>
     <string name="label_account_switch_dialog_title">Passer à %s ?</string>
-    <string name="label_account_switch_dialog_message">Vous avez %d modifications non enregistrées qui seront ignorées.</string>
     <string name="label_account_switch_dialog_confirm">Ignorer et changer</string>
     <string name="label_account_switching">Changement…</string>
     <string name="label_rating_sheet_header">Vous notez</string>

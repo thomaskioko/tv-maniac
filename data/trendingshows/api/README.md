@@ -30,6 +30,10 @@ graph TB
     direction TB
     :data:database:sqldelight[sqldelight]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:shows
     direction TB
     :data:shows:api[api]:::multiplatform
@@ -45,10 +49,10 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:trendingshows:api --> :core:base
   :data:trendingshows:api --> :data:database:sqldelight
   :data:trendingshows:api --> :data:shows:api

@@ -43,51 +43,55 @@ public class GenreShowsStore(
 ) : Store<GenreShowsStoreKey, List<ShowEntity>> by storeBuilder(
     fetcher = Fetcher.of { key: GenreShowsStoreKey ->
         coroutineScope {
-            val traktShows: List<TraktShowResponse> = when (key.category) {
-                GenreShowCategory.POPULAR ->
-                    traktRemoteDataSource.getPopularShows(page = key.page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
-                        .getOrThrow()
-                GenreShowCategory.TRENDING ->
-                    traktRemoteDataSource.getTrendingShows(page = key.page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
-                        .getOrThrow()
-                        .map { it.show }
-                GenreShowCategory.TOP_RATED ->
-                    traktRemoteDataSource.getFavoritedShows(page = key.page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
-                        .getOrThrow()
-                        .map { it.show }
-                GenreShowCategory.MOST_WATCHED ->
-                    traktRemoteDataSource.getMostWatchedShows(page = key.page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
-                        .getOrThrow()
-                        .map { it.show }
-            }
+            (key.lastPage downTo key.page).flatMap { page ->
+                val traktShows: List<TraktShowResponse> = when (key.category) {
+                    GenreShowCategory.POPULAR ->
+                        traktRemoteDataSource.getPopularShows(page = page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
+                            .getOrThrow()
+                    GenreShowCategory.TRENDING ->
+                        traktRemoteDataSource.getTrendingShows(page = page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
+                            .getOrThrow()
+                            .map { it.show }
+                    GenreShowCategory.TOP_RATED ->
+                        traktRemoteDataSource.getFavoritedShows(page = page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
+                            .getOrThrow()
+                            .map { it.show }
+                    GenreShowCategory.MOST_WATCHED ->
+                        traktRemoteDataSource.getMostWatchedShows(page = page.toInt(), limit = GENRE_PAGE_SIZE, genres = key.genreSlug)
+                            .getOrThrow()
+                            .map { it.show }
+                }
 
-            traktShows
-                .withIndex()
-                .mapNotNull { (index, show) ->
-                    val tmdbId = show.ids.tmdb ?: return@mapNotNull null
-                    async {
-                        when (val tmdbDetails = tmdbDetailsDataSource.getShowDetails(tmdbId)) {
-                            is ApiResponse.Success -> GenreShowWithImages(
-                                traktShow = show,
-                                tmdbId = tmdbId,
-                                tmdbPosterPath = tmdbDetails.body.posterPath,
-                                tmdbBackdropPath = tmdbDetails.body.backdropPath,
-                                pageOrder = index,
-                            )
+                traktShows
+                    .withIndex()
+                    .mapNotNull { (index, show) ->
+                        val tmdbId = show.ids.tmdb ?: return@mapNotNull null
+                        async {
+                            when (val tmdbDetails = tmdbDetailsDataSource.getShowDetails(tmdbId)) {
+                                is ApiResponse.Success -> GenreShowWithImages(
+                                    traktShow = show,
+                                    tmdbId = tmdbId,
+                                    tmdbPosterPath = tmdbDetails.body.posterPath,
+                                    tmdbBackdropPath = tmdbDetails.body.backdropPath,
+                                    page = page,
+                                    pageOrder = index,
+                                )
 
-                            is ApiResponse.Unauthenticated,
-                            is ApiResponse.Error,
-                            -> GenreShowWithImages(
-                                traktShow = show,
-                                tmdbId = tmdbId,
-                                tmdbPosterPath = null,
-                                tmdbBackdropPath = null,
-                                pageOrder = index,
-                            )
+                                is ApiResponse.Unauthenticated,
+                                is ApiResponse.Error,
+                                -> GenreShowWithImages(
+                                    traktShow = show,
+                                    tmdbId = tmdbId,
+                                    tmdbPosterPath = null,
+                                    tmdbBackdropPath = null,
+                                    page = page,
+                                    pageOrder = index,
+                                )
+                            }
                         }
                     }
-                }
-                .awaitAll()
+                    .awaitAll()
+            }
         }
     },
     sourceOfTruth = SourceOfTruth.of<GenreShowsStoreKey, List<GenreShowWithImages>, List<ShowEntity>>(
@@ -95,17 +99,23 @@ public class GenreShowsStore(
         writer = { key, response ->
             withContext(dispatchers.databaseWrite) {
                 databaseTransactionRunner {
-                    if (key.page == 1L) {
-                        traktGenreDao.deleteShowsByGenreSlugAndCategory(key.genreSlug, key.category.name)
-                    } else {
-                        traktGenreDao.deleteShowsByGenreSlugCategoryAndPage(key.genreSlug, key.category.name, key.page)
+                    val isGenreEmpty = key.page == 1L && response.none { it.page == key.page }
+                    (key.page..key.lastPage).forEach { page ->
+                        traktGenreDao.deleteShowsByGenreSlugCategoryAndPage(slug = key.genreSlug, category = key.category.name, page = page)
+                        requestManagerRepository.upsert(
+                            entityId = genreShowsRequestId(slug = key.genreSlug, category = key.category, page = page),
+                            requestType = GENRE_SHOWS.name,
+                        )
                     }
-                    requestManagerRepository.upsert(
-                        entityId = genreShowsRequestId(key.genreSlug, key.category, key.page),
-                        requestType = GENRE_SHOWS.name,
-                    )
+                    if (key.page == 1L) {
+                        traktGenreDao.deleteShowsByGenreSlugCategoryAfterPage(
+                            slug = key.genreSlug,
+                            category = key.category.name,
+                            page = if (isGenreEmpty) key.page else GENRE_REFRESH_PAGES,
+                        )
+                    }
 
-                    response.forEach { showWithImages ->
+                    response.filterNot { isGenreEmpty }.forEach { showWithImages ->
                         val show = showWithImages.traktShow
                         val showId = show.ids.trakt
                         val tmdbId = showWithImages.tmdbId
@@ -125,7 +135,7 @@ public class GenreShowsStore(
                             showId = tmdbId,
                             pageOrder = showWithImages.pageOrder.toLong(),
                             category = key.category.name,
-                            page = key.page,
+                            page = showWithImages.page,
                         )
                     }
                 }
@@ -144,6 +154,7 @@ internal data class GenreShowWithImages(
     val tmdbId: Long,
     val tmdbPosterPath: String?,
     val tmdbBackdropPath: String?,
+    val page: Long,
     val pageOrder: Int,
 )
 

@@ -89,6 +89,10 @@ public class DatabaseFactory(private val sqlDriver: SqlDriver) {
             show_idAdapter = IdAdapter(),
             season_idAdapter = IdAdapter(),
         ),
+        crewAdapter = Crew.Adapter(
+            person_idAdapter = IdAdapter(),
+            show_idAdapter = IdAdapter(),
+        ),
         watch_providersAdapter = Watch_providers.Adapter(
             idAdapter = IdAdapter(),
             tmdb_idAdapter = IdAdapter(),

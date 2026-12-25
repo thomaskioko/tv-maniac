@@ -125,8 +125,8 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
-        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
-        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
+        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${s.style ?? LINE[i]}` })),
+        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${s.style ?? LINE[i]}` })),
       ],
     });
     const xs = plot.scale('x');
@@ -135,7 +135,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     const nearest = d3.bisector((x) => x).center;
     const svg = d3.select(plot);
     const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', CHART_HEIGHT - margin.bottom).style('display', 'none');
-    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${LINE[i]}`).attr('r', 5).style('display', 'none'));
+    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${s.style ?? LINE[i]}`).attr('r', 5).style('display', 'none'));
     svg.on('pointermove', (event) => {
       const [x] = d3.pointer(event, plot);
       const i = nearest(px, x);
@@ -147,7 +147,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       const group = (items) => (items.length ? [h('div', { class: 'group' }, ...items)] : []);
       tip.replaceChildren(
         h('div', { class: 'when' }, formatDate(row.t)),
-        ...group(series.map((s, k) => kv(LINE[k], s.label, s.format(row)))),
+        ...group(series.map((s, k) => kv(s.style ?? LINE[k], s.label, s.format(row)))),
         ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day average`, t.format(row)))),
         ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
@@ -177,7 +177,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const legend = h(
     'div',
     { class: 'legend' },
-    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${s.style ?? LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
     trends.length
       ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
       : null,
@@ -447,19 +447,10 @@ const buildDataTable = (model) => {
   const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
   const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
-    'bazel-build-ios build steps',
-    `${restores}${framework}`,
+    'Build iOS with Bazel',
+    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Minimum time is the critical path of Bazel: the time the build would take with no limit on CPUs. ${restores}${framework}`,
     'cols-steps',
-    [
-      'Step',
-      'Wall time, latest',
-      'Analysis time, latest',
-      'Critical path, median',
-      'Critical path, latest',
-      'Actions, latest',
-      'Ran actions, latest',
-      'From the disk cache',
-    ],
+    ['Step', 'Total time', 'Analysis', 'Minimum time', 'Minimum, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
       h(
         'div',
@@ -467,8 +458,8 @@ const buildDataTable = (model) => {
         h('span', { class: 'num job-name' }, row.step),
         h('span', { class: 'num r' }, formatDuration(row.wallTime)),
         h('span', { class: 'num r muted' }, formatDuration(row.analysisTime)),
-        h('span', { class: 'num r' }, formatDuration(row.criticalPath)),
-        h('span', { class: 'num r muted' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r muted' }, formatDuration(row.criticalPath)),
         h('span', { class: 'num r' }, formatCount(row.actions)),
         h('span', { class: 'num r' }, formatCount(row.ranActions)),
         h('span', { class: 'num r' }, formatCount(row.diskCacheHits)),
@@ -561,12 +552,12 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
-const LOW_SAMPLE_PAIR_NOTE = `Fewer than ${LOW_SAMPLE_RUNS} successful runs of a job: its median rests on few runs.`;
+const LOW_SAMPLE_PAIR_NOTE = `One of the two jobs has fewer than ${LOW_SAMPLE_RUNS} successful runs on this day, so its median is less sure.`;
 const lowSampleRow = (row) => (row.lowSample ? { ...row, note: LOW_SAMPLE_PAIR_NOTE } : row);
 
 const latestLine = (pair) => {
   const few = pair.chart.at(-1)?.lowSample ? ` (a day with fewer than ${LOW_SAMPLE_RUNS} runs)` : '';
-  return `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}${few}`;
+  return `Latest: Gradle ${formatDuration(pair.gradleMedian)}, Bazel ${formatDuration(pair.bazelMedian)}${few}`;
 };
 
 const jobPairChart = (pair) =>
@@ -578,8 +569,8 @@ const jobPairChart = (pair) =>
     h('div', { class: 'muted' }, latestLine(pair)),
     lineChart({
       rows: pair.chart.map(lowSampleRow),
-      a: { label: pair.gradle, value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
-      b: { label: pair.bazel, value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
+      a: { label: 'Gradle', value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
+      b: { label: 'Bazel', style: 'bazel', value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
       yLabel: 'Run time (min)',
       yFormat: (v) => v.toFixed(1),
       zero: true,
@@ -632,6 +623,21 @@ function buildTimesPage(files) {
               label: `${selected.label} build time over time`,
             }),
           ),
+          selected.referenceChart &&
+            h(
+              'section',
+              { class: 'card panel chart' },
+              h('h2', {}, `${selected.label}, difference from a fixed commit`),
+              h('div', { class: 'muted' }, 'Each run also measures one fixed commit on the same runner. A slow runner slows both. One run can differ by several percent with no change, so look for a rise that stays.'),
+              lineChart({
+                rows: selected.referenceChart.map((r) => ({ ...r, extra: [['Median', formatBuildTime(r.median)], ['Fixed commit', formatBuildTime(r.fixed)]] })),
+                a: { label: 'Difference', value: (r) => r.difference, format: (r) => formatPercent(r.difference) },
+                yLabel: 'Difference (%)',
+                yFormat: (v) => v.toFixed(0),
+                zero: true,
+                label: `${selected.label} difference from the fixed commit over time`,
+              }),
+            ),
           h(
             'section',
             { class: 'card panel flush' },

@@ -2,8 +2,10 @@ package com.thomaskioko.tvmaniac.data.cast.implementation
 
 import com.thomaskioko.tvmaniac.data.cast.api.CastDao
 import com.thomaskioko.tvmaniac.data.cast.api.CastRepository
+import com.thomaskioko.tvmaniac.data.cast.api.CrewDao
 import com.thomaskioko.tvmaniac.db.SeasonCast
 import com.thomaskioko.tvmaniac.db.ShowCast
+import com.thomaskioko.tvmaniac.db.ShowCrew
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -15,6 +17,7 @@ import org.mobilenativefoundation.store.store5.impl.extensions.get
 @ContributesBinding(AppScope::class)
 public class DefaultCastRepository(
     private val dao: CastDao,
+    private val crewDao: CrewDao,
     private val showCastStore: ShowCastStore,
 ) : CastRepository {
 
@@ -31,4 +34,7 @@ public class DefaultCastRepository(
 
     override fun observeShowCast(showId: Long): Flow<List<ShowCast>> =
         dao.observeShowCast(showId)
+
+    override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> =
+        crewDao.observeShowCrew(showId)
 }

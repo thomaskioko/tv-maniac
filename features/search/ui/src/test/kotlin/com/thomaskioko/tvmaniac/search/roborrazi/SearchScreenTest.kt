@@ -49,7 +49,7 @@ class SearchScreenTest {
             TvManiacBackground {
                 SearchScreen(
                     state = SearchShowState(
-                        isRefreshing = false,
+                        isRefreshing = true,
                         message = UiMessage(message = "Couldn't search. No response from TMDB. Check your connection and try again."),
                     ),
                     onAction = {},

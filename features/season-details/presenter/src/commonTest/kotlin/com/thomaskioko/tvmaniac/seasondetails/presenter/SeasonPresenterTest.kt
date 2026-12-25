@@ -31,6 +31,9 @@ import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeWatchedCall
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
@@ -65,8 +68,9 @@ import kotlin.test.Test
 private fun LocalDate.toEpochMillis(): Long =
     atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
-class SeasonPresenterTest {
+class SeasonPresenterTest : BaseLocalizerTest() {
 
+    private val localizer = FakeLocalizer()
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
     private val logger = FakeLogger()
@@ -234,6 +238,7 @@ class SeasonPresenterTest {
                 trakt_id = Id(1L),
                 name = "Updated Actor",
                 character_name = "Updated Character",
+                episode_count = null,
                 profile_path = "updated_profile_path",
             ),
         )
@@ -1538,6 +1543,70 @@ class SeasonPresenterTest {
         }
     }
 
+    @Test
+    fun `should show the episode count given a season cast member with episodes`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodeCount = 1))
+        castRepository.setSeasonCast(listOf(seasonCastMember(id = 1, episodeCount = 8)))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().seasonCast.single().episodeCount shouldBe
+                localizer.getPlural(PluralsResourceKey.EpisodeCount, 8)
+        }
+    }
+
+    @Test
+    fun `should show no episode count given a season cast member with no stored count or a count of zero`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodeCount = 1))
+        castRepository.setSeasonCast(
+            listOf(
+                seasonCastMember(id = 1, episodeCount = null),
+                seasonCastMember(id = 2, episodeCount = 0),
+            ),
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().seasonCast.map { it.episodeCount } shouldBe listOf(null, null)
+        }
+    }
+
+    @Test
+    fun `should keep every season cast member given more than twenty`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodeCount = 1))
+        castRepository.setSeasonCast((1L..25L).map { id -> seasonCastMember(id = id, episodeCount = id) })
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().seasonCast.map { it.id } shouldBe (1L..25L).toList()
+        }
+    }
+
+    @Test
+    fun `should keep the stored season cast order given members out of id order`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodeCount = 1))
+        castRepository.setSeasonCast(listOf(3L, 1L, 2L).map { id -> seasonCastMember(id = id, episodeCount = id) })
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().seasonCast.map { it.id } shouldBe listOf(3L, 1L, 2L)
+        }
+    }
+
+    private fun seasonCastMember(id: Long, episodeCount: Long?): SeasonCast =
+        SeasonCast(
+            cast_id = Id(id),
+            trakt_id = null,
+            name = "Actor $id",
+            profile_path = null,
+            character_name = "Character $id",
+            episode_count = episodeCount,
+        )
+
     private fun buildSeasonDetailsPresenter(
         seasonNumber: Long = 1,
         errorToStringMapper: ErrorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
@@ -1584,6 +1653,7 @@ class SeasonPresenterTest {
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+            localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
         )

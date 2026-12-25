@@ -1,4 +1,4 @@
-import Calendar
+import CalendarUI
 import Components
 import DesignSystem
 import Models

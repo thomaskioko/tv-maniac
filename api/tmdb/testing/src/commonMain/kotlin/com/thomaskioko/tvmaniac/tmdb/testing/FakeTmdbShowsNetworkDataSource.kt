@@ -2,14 +2,18 @@ package com.thomaskioko.tvmaniac.tmdb.testing
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowsNetworkDataSource
-import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbGenreResult
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResult
 
 public class FakeTmdbShowsNetworkDataSource(
     private var findShowByExternalIdResponse: ApiResponse<Long?> = ApiResponse.Success(null),
-    private var showCreditsResponse: ApiResponse<CreditsResponse> =
-        ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowsNetworkDataSource: getShowCredits not configured"),
+    private var showAggregateCreditsResponse: ApiResponse<TmdbAggregateCreditsResponse> =
+        ApiResponse.Error.HttpError(
+            code = 500,
+            errorBody = null,
+            errorMessage = "FakeTmdbShowsNetworkDataSource: getShowAggregateCredits not configured",
+        ),
 ) : TmdbShowsNetworkDataSource {
 
     private var upcomingShowsResponse: ApiResponse<TmdbShowResult> =
@@ -23,8 +27,8 @@ public class FakeTmdbShowsNetworkDataSource(
         upcomingShowsResponse = response
     }
 
-    public fun setShowCredits(response: ApiResponse<CreditsResponse>) {
-        showCreditsResponse = response
+    public fun setShowAggregateCredits(response: ApiResponse<TmdbAggregateCreditsResponse>) {
+        showAggregateCreditsResponse = response
     }
 
     override suspend fun getAiringToday(page: Long): ApiResponse<TmdbShowResult> =
@@ -72,8 +76,8 @@ public class FakeTmdbShowsNetworkDataSource(
     override suspend fun getShowGenres(): ApiResponse<TmdbGenreResult> =
         error("FakeTmdbShowsNetworkDataSource: getShowGenres not configured")
 
-    override suspend fun getShowCredits(tmdbId: Long): ApiResponse<CreditsResponse> =
-        showCreditsResponse
+    override suspend fun getShowAggregateCredits(tmdbId: Long): ApiResponse<TmdbAggregateCreditsResponse> =
+        showAggregateCreditsResponse
 
     override suspend fun findShowByExternalId(
         externalId: String,

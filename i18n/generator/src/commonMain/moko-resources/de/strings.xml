@@ -538,7 +538,6 @@
 
     <string name="label_account_switch_action">Zu %s wechseln</string>
     <string name="label_account_switch_dialog_title">Zu %s wechseln?</string>
-    <string name="label_account_switch_dialog_message">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</string>
     <string name="label_account_switch_dialog_confirm">Verwerfen &amp; wechseln</string>
     <string name="label_account_switching">Wird gewechselt…</string>
     <string name="label_rating_sheet_header">Sie bewerten</string>

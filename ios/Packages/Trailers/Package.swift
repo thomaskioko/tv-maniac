@@ -24,20 +24,29 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "TrailersUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+                "Models",
+                "YouTubePlayerKit",
+            ]
+        ),
+        .target(
             name: "Trailers",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "Models",
                 "TvManiacKit",
-                "YouTubePlayerKit",
+                "TrailersUI",
             ]
         ),
         .testTarget(
             name: "TrailersTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "Trailers",
+                "TrailersUI",
                 "DesignSystem",
                 "Components",
                 "Models",

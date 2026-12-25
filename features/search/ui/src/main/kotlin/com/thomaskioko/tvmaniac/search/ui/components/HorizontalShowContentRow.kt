@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.BoxTextItems
+import com.thomaskioko.tvmaniac.compose.components.KeepRowAtStart
 import com.thomaskioko.tvmaniac.compose.components.PosterBackdropCard
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -41,6 +42,9 @@ internal fun HorizontalShowContentRow(
     val lazyListState = rememberLazyListState()
 
     if (tvShows.isNullOrEmpty()) return
+
+    KeepRowAtStart(rowState = lazyListState, firstCardKey = tvShows.first().showId)
+
     Column(modifier = modifier) {
         BoxTextItems(
             title = title,

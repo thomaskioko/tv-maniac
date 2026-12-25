@@ -112,6 +112,7 @@ internal val previewCastState = ShowDetailsCastState(
             name = "Character",
             profileUrl = null,
             characterName = "Starring",
+            episodeCount = "12 Episodes",
         ),
     ),
 )

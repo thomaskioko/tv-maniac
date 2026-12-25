@@ -17,6 +17,7 @@ kmp_module(
         "//features/rating-sheet/nav",
         "//features/season-details/nav",
         "//features/watchdate-selection/nav",
+        "//i18n/api",
         "//navigation/api",
     ],
     maven_deps = [

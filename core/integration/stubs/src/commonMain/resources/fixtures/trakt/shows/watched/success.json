@@ -1,0 +1,269 @@
+[
+    {
+        "watcher_count": 900,
+        "play_count": 5000,
+        "collected_count": 40,
+        "collector_count": 30,
+        "show": {
+            "ids": {
+                "imdb": "tt0306414",
+                "plex": {
+                    "guid": "5d9c086c7d06d9001ffd27ae",
+                    "slug": "the-wire"
+                },
+                "slug": "the-wire",
+                "tmdb": 1438,
+                "tvdb": 79126,
+                "trakt": 1429
+            },
+            "airs": {
+                "day": "Sunday",
+                "time": "21:00",
+                "timezone": "America/New_York"
+            },
+            "year": 2002,
+            "title": "The Wire",
+            "votes": 18330,
+            "colors": {
+                "poster": [
+                    "#B9BCB9",
+                    "#12191C"
+                ]
+            },
+            "genres": [
+                "drama",
+                "crime"
+            ],
+            "images": {
+                "logo": [
+                    "media.trakt.tv/images/shows/000/001/429/logos/medium/e1d82c6d48.png.webp"
+                ],
+                "thumb": [
+                    "media.trakt.tv/images/shows/000/001/429/thumbs/medium/0bdf8fdd22.jpg.webp"
+                ],
+                "banner": [
+                    "media.trakt.tv/images/shows/000/001/429/banners/medium/255b8dbad9.jpg.webp"
+                ],
+                "fanart": [
+                    "media.trakt.tv/images/shows/000/001/429/fanarts/medium/57a4cb4ee2.jpg.webp"
+                ],
+                "poster": [
+                    "media.trakt.tv/images/shows/000/001/429/posters/medium/bc28def267.jpg.webp"
+                ],
+                "clearart": [
+                    "media.trakt.tv/images/shows/000/001/429/cleararts/medium/0a64558702.png.webp"
+                ]
+            },
+            "rating": 9.186251640319824,
+            "status": "ended",
+            "country": "us",
+            "network": "HBO",
+            "runtime": 60,
+            "tagline": "Listen carefully.",
+            "trailer": "https://youtube.com/watch?v=uDcQbk78CSw",
+            "homepage": "https://www.hbo.com/the-wire",
+            "language": "en",
+            "overview": "Told from the points of view of both the Baltimore homicide and narcotics detectives and their targets, the series captures a universe in which the national war on drugs has become a permanent, self-sustaining bureaucracy, and distinctions between good and evil are routinely obliterated.",
+            "languages": [
+                "zh",
+                "en",
+                "el",
+                "es"
+            ],
+            "subgenres": [
+                "corruption",
+                "gangster",
+                "organized-crime",
+                "police",
+                "police-detective",
+                "admiring",
+                "drug-dealer",
+                "dramatic",
+                "cautionary",
+                "callous",
+                "informative",
+                "violence"
+            ],
+            "social_ids": {
+                "twitter": "",
+                "facebook": "TheWire",
+                "instagram": "",
+                "wikipedia": "The_Wire"
+            },
+            "updated_at": "2026-04-29T09:44:24.000Z",
+            "first_aired": "2002-06-03T01:00:00.000Z",
+            "certification": "TV-MA",
+            "comment_count": 125,
+            "total_runtime": 3598,
+            "aired_episodes": 60,
+            "original_title": "The Wire",
+            "available_translations": [
+                "ar",
+                "bg",
+                "bs",
+                "cs",
+                "da",
+                "de",
+                "el",
+                "en",
+                "es",
+                "et",
+                "fa",
+                "fi",
+                "fr",
+                "he",
+                "hr",
+                "hu",
+                "it",
+                "ja",
+                "ko",
+                "lt",
+                "lv",
+                "nl",
+                "no",
+                "pl",
+                "pt",
+                "ro",
+                "ru",
+                "sk",
+                "sl",
+                "sr",
+                "sv",
+                "th",
+                "tr",
+                "uk",
+                "vi",
+                "zh"
+            ]
+        }
+    },
+    {
+        "watcher_count": 800,
+        "play_count": 4000,
+        "collected_count": 40,
+        "collector_count": 30,
+        "show": {
+            "ids": {
+                "imdb": "tt0141842",
+                "plex": {
+                    "guid": "5d9c086c46115600200aa302",
+                    "slug": "the-sopranos"
+                },
+                "slug": "the-sopranos",
+                "tmdb": 1398,
+                "tvdb": 75299,
+                "trakt": 1389
+            },
+            "airs": {
+                "day": "Sunday",
+                "time": "21:00",
+                "timezone": "America/New_York"
+            },
+            "year": 1999,
+            "title": "The Sopranos",
+            "votes": 19214,
+            "colors": {
+                "poster": [
+                    "#D5B6AD",
+                    "#0D0B08"
+                ]
+            },
+            "genres": [
+                "drama",
+                "crime"
+            ],
+            "images": {
+                "logo": [
+                    "media.trakt.tv/images/shows/000/001/389/logos/medium/ae252b9f75.png.webp"
+                ],
+                "thumb": [
+                    "media.trakt.tv/images/shows/000/001/389/thumbs/medium/6bb665c10c.jpg.webp"
+                ],
+                "banner": [
+                    "media.trakt.tv/images/shows/000/001/389/banners/medium/eac6fb1520.jpg.webp"
+                ],
+                "fanart": [
+                    "media.trakt.tv/images/shows/000/001/389/fanarts/medium/3502767e81.jpg.webp"
+                ],
+                "poster": [
+                    "media.trakt.tv/images/shows/000/001/389/posters/medium/4d97f66ec7.jpg.webp"
+                ],
+                "clearart": [
+                    "media.trakt.tv/images/shows/000/001/389/cleararts/medium/0ffd7060d4.png.webp"
+                ]
+            },
+            "rating": 9.11158561706543,
+            "status": "ended",
+            "country": "us",
+            "network": "HBO",
+            "runtime": 55,
+            "tagline": "Family. Redefined.",
+            "trailer": "https://youtube.com/watch?v=Q8cBFvpqmH0",
+            "homepage": "https://www.hbo.com/the-sopranos",
+            "language": "en",
+            "overview": "The story of New Jersey-based Italian-American mobster Tony Soprano and the difficulties he faces as he tries to balance the conflicting requirements of his home life and the criminal organization he heads. Those difficulties are often highlighted through his ongoing professional relationship with psychiatrist Jennifer Melfi. The show features Tony's family members and Mafia associates in prominent roles and story arcs, most notably his wife Carmela and his cousin and protégé Christopher Moltisanti.",
+            "languages": [
+                "en"
+            ],
+            "subgenres": [
+                "organized-crime",
+                "family-relationships",
+                "dysfunctional-family",
+                "drug-dealer",
+                "mafia"
+            ],
+            "social_ids": {
+                "twitter": null,
+                "facebook": "TheSopranos",
+                "instagram": null,
+                "wikipedia": "The_Sopranos"
+            },
+            "updated_at": "2026-04-29T08:40:55.000Z",
+            "first_aired": "1999-01-11T02:00:00.000Z",
+            "certification": "TV-MA",
+            "comment_count": 83,
+            "total_runtime": 4656,
+            "aired_episodes": 86,
+            "original_title": "The Sopranos",
+            "available_translations": [
+                "ar",
+                "bg",
+                "bs",
+                "cs",
+                "da",
+                "de",
+                "el",
+                "en",
+                "es",
+                "et",
+                "fa",
+                "fi",
+                "fr",
+                "he",
+                "hr",
+                "hu",
+                "it",
+                "ja",
+                "ka",
+                "ko",
+                "lt",
+                "lv",
+                "nl",
+                "no",
+                "pl",
+                "pt",
+                "ro",
+                "ru",
+                "sk",
+                "sl",
+                "sr",
+                "sv",
+                "th",
+                "tr",
+                "uk",
+                "vi",
+                "zh"
+            ]
+        }
+    }
+]

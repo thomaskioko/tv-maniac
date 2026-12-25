@@ -186,6 +186,10 @@ graph TB
     :data:seasons:api[api]:::multiplatform
     :data:seasons:implementation[implementation]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:showdetails
     direction TB
     :data:showdetails:api[api]:::multiplatform
@@ -474,7 +478,6 @@ graph TB
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
   :data:account-manager:implementation --> :data:oauth:api
@@ -664,6 +667,7 @@ graph TB
   :data:showdetails:implementation --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:shows:implementation --> :api:tmdb:api
   :data:shows:implementation --> :api:trakt:api
   :data:shows:implementation --> :core:base
@@ -701,6 +705,7 @@ graph TB
   :data:sync-activity:implementation --> :data:account-manager:api
   :data:sync-activity:implementation --> :data:database:sqldelight
   :data:sync-activity:implementation --> :data:request-manager:api
+  :data:sync-activity:implementation -.-> :data:shows:api
   :data:sync-activity:implementation --> :data:sync-activity:api
   :data:trailers:api --> :data:database:sqldelight
   :data:traktauth:implementation --> :api:trakt:api
@@ -909,7 +914,6 @@ graph TB
   :features:show-details:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
-  :i18n:implementation --> :core:locale:api
   :i18n:implementation -.-> :core:network-util:api
   :i18n:implementation -.-> :data:account-manager:api
   :i18n:implementation -.-> :data:backup:api

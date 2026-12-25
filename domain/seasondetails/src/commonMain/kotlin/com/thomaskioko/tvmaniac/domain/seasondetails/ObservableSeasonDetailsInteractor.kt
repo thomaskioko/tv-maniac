@@ -31,6 +31,7 @@ public class ObservableSeasonDetailsInteractor(
                         name = castMember.name,
                         profilePath = castMember.profile_path,
                         characterName = castMember.character_name,
+                        episodeCount = castMember.episode_count,
                     )
                 },
             )
