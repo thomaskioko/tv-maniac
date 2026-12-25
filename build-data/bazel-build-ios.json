@@ -742,5 +742,39 @@
         "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "3997400dc61550e11712162c2ffb44ad4399c761a35d5eefa5b18c6df02c246c"
       }
     }
+  },
+  {
+    "date": "2026-12-25T11:32:12Z",
+    "commit": "2956dfe8c4f3a301ab1ea059072dac75c74fe0ee",
+    "event": "push",
+    "values": {
+      "build/critical-path": 141.3,
+      "build/actions": 1569,
+      "build/disk-cache-hits": 1065,
+      "build/ran-actions": 73,
+      "build/wall-time": 231.8,
+      "build/analysis-time": 25.2,
+      "build/execution-time": 205.1,
+      "build/KotlinNativeCompile/executed-count": 7,
+      "build/KotlinNativeCompile/action-seconds": 76.4,
+      "build/KotlinNativeCache/executed-count": 6,
+      "build/KotlinNativeCache/action-seconds": 59.7,
+      "build/KotlinKsp/executed-count": 0,
+      "build/KotlinKsp/action-seconds": 0.0,
+      "build/KotlinNativeLink/executed-count": 2,
+      "build/KotlinNativeLink/action-seconds": 45.2,
+      "build/SwiftCompile/executed-count": 46,
+      "build/SwiftCompile/action-seconds": 209.4,
+      "build/Genrule/executed-count": 0,
+      "build/Genrule/action-seconds": 0.0,
+      "disk-cache/restored": 1
+    },
+    "metadata": {
+      "restoredCacheKey": "bazel-disk-ios-b3b92c0deba8cf372165d0663738880e0c39a3bb",
+      "frameworkHeaderSha256": {
+        "TvManiac.framework/Headers/TvManiac.h": "51f9a857988e5df555a5f5bbd47db4d0e60516007f8d722c917e8d27b8681ecf",
+        "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "e797459f1357a092f09a54f3921ceed2d5947fa012432cd0df2597094136dda7"
+      }
+    }
   }
 ]
