@@ -415,11 +415,13 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
 
     @Test
     fun `should import given the file was written by the current version`() = runTest(testDispatcher) {
+        datastoreRepository.saveCastListStyle(ListStyle.LIST)
         val source = fileWith(
             """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {}}""",
         )
 
         repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+        datastoreRepository.observeCastListStyle().first() shouldBe ListStyle.LIST
     }
 
     @Test

@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEmpty
 
 @Inject
 public class ObserveCrewInteractor(
@@ -17,6 +18,7 @@ public class ObserveCrewInteractor(
 
     override fun createObservable(params: Long): Flow<List<CrewMember>> =
         castRepository.observeShowCrew(params)
+            .onEmpty { emit(emptyList()) }
             .map { it.toCrewList() }
             .flowOn(dispatchers.io)
 }

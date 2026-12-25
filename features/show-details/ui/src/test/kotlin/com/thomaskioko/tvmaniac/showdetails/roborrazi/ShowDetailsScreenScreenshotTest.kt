@@ -22,7 +22,9 @@ import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateMarkShowWatched
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateRated
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostStateWithMessage
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastAndNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewProvidersState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSimilarState
@@ -169,6 +171,28 @@ class ShowDetailsScreenScreenshotTest {
             TvManiacBackground {
                 Column {
                     ShowDetailsCastSection(state = previewNoCastState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCrewState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCastAndNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCastAndNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCastAndNoCrewState, onAction = {})
                 }
             }
         }

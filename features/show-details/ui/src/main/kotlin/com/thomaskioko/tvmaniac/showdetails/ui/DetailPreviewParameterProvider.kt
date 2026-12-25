@@ -161,10 +161,11 @@ internal val previewCastListState = previewCastState.copy(isListStyle = true)
 
 internal val previewCrewState = previewCastState.copy(selectedTab = CastTab.CREW)
 
-internal val previewNoCastState = previewCastState.copy(
-    castsList = persistentListOf(),
-    crew = persistentListOf(),
-)
+internal val previewNoCastState = previewCastState.copy(castsList = persistentListOf())
+
+internal val previewNoCrewState = previewCastState.copy(crew = persistentListOf())
+
+internal val previewNoCastAndNoCrewState = previewNoCastState.copy(crew = persistentListOf())
 
 internal val previewProvidersState = ShowDetailsProvidersState(
     providers = persistentListOf(

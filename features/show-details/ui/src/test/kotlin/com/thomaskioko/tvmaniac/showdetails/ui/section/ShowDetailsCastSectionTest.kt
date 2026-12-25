@@ -2,10 +2,13 @@ package com.thomaskioko.tvmaniac.showdetails.ui.section
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -100,6 +103,21 @@ class ShowDetailsCastSectionTest {
         composeTestRule.onNodeWithText("Kate Herron").assertIsDisplayed()
         composeTestRule.onNodeWithText("Director").assertIsDisplayed()
         composeTestRule.onNodeWithText("Tom Hiddleston").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should mark the title and the departments as headings given the crew tab is selected`() {
+        show(state.copy(selectedTab = CastTab.CREW))
+
+        composeTestRule.onNodeWithText("Cast & crew").assert(isHeading())
+        composeTestRule.onNodeWithText("Directing").assert(isHeading())
+    }
+
+    @Test
+    fun `should read the name and the job as one item given a crew member`() {
+        show(state.copy(selectedTab = CastTab.CREW))
+
+        composeTestRule.onNode(hasText("Kate Herron") and hasText("Director")).assertIsDisplayed()
     }
 
     @Test

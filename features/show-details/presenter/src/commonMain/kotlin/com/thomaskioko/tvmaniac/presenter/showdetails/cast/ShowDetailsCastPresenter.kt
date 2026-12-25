@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -79,7 +78,7 @@ public class ShowDetailsCastPresenter internal constructor(
     public val state: StateFlow<ShowDetailsCastState> = combine(
         loadingState.observable,
         observeCastInteractor.flow,
-        observeCrewInteractor.flow.onStart { emit(emptyList()) },
+        observeCrewInteractor.flow,
         datastoreRepository.observeCastListStyle(),
         uiMessageManager.message,
     ) { isLoading, cast, crew, listStyle, message ->

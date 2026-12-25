@@ -31,9 +31,13 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -313,6 +317,27 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should list a person under both departments given they have a job in each`() = runTest {
+        castRepository.setShowCast(showCast)
+        val presenter = buildPresenter()
+        castRepository.setShowCrew(
+            listOf(
+                crewMember(id = 1, department = "Directing").copy(job = "Director"),
+                crewMember(id = 1, department = "Production").copy(job = "Executive Producer"),
+            ),
+        )
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().crew.map { department -> department.title to department.members.map { it.job } } shouldBe listOf(
+                localizer.getString(StringResourceKey.LabelDepartmentDirecting) to listOf("Director"),
+                localizer.getString(StringResourceKey.LabelDepartmentProduction) to listOf("Executive Producer"),
+            )
+        }
+    }
+
+    @Test
     fun `should keep showing the cast given the show has no crew`() = runTest {
         val presenter = buildPresenter()
         castRepository.setShowCast(showCast)
@@ -340,6 +365,27 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
 
             expectMostRecentItem().castsList.map { it.id } shouldBe listOf(1L)
         }
+    }
+
+    @Test
+    fun `should show the cast and the crew together given the crew loads after the cast`() = runTest {
+        castRepository.setShowCast(showCast)
+        val presenter = buildPresenter(
+            repository = object : CastRepository by castRepository {
+                override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> = flow {
+                    delay(100)
+                    emit(listOf(crewMember(id = 1, department = "Directing")))
+                }
+            },
+        )
+        val states = mutableListOf<ShowDetailsCastState>()
+        val job = launch(testDispatcher) { presenter.state.toList(states) }
+
+        testDispatcher.scheduler.advanceUntilIdle()
+        job.cancel()
+
+        states.last().crew.size shouldBe 1
+        states.filter { it.castsList.isNotEmpty() && it.crew.isEmpty() } shouldBe emptyList()
     }
 
     @Test

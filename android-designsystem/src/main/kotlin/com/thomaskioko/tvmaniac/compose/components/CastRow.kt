@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -20,6 +21,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 private val RowHeight = 56.dp
 private val PhotoSize = 40.dp
+private const val LARGE_FONT_SCALE = 1.5f
 
 @Composable
 public fun CastRow(
@@ -28,6 +30,8 @@ public fun CastRow(
     modifier: Modifier = Modifier,
     details: ImmutableList<String> = persistentListOf(),
 ) {
+    val maxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 1
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -43,7 +47,7 @@ public fun CastRow(
                 text = name,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
 
@@ -53,7 +57,7 @@ public fun CastRow(
                     text = metadataWithAccentDots(shownDetails),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

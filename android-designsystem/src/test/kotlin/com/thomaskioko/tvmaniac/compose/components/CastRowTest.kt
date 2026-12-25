@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,11 +10,15 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
@@ -74,10 +79,58 @@ internal class CastRowTest {
             .assertHasNoClickAction()
     }
 
+    @Test
+    fun `should wrap a long name and long details given a large font scale`() {
+        showShortAndLongRows(fontSizePercent = 200)
+
+        rowHeight(LONG_DETAILS_TAG) shouldBeGreaterThan rowHeight(ROW_TAG)
+        rowHeight(LONG_NAME_TAG) shouldBeGreaterThan rowHeight(ROW_TAG)
+    }
+
+    @Test
+    fun `should keep a long name and long details on one line each given a normal font scale`() {
+        showShortAndLongRows(fontSizePercent = 130)
+
+        rowHeight(LONG_DETAILS_TAG) shouldBe rowHeight(ROW_TAG)
+        rowHeight(LONG_NAME_TAG) shouldBe rowHeight(ROW_TAG)
+    }
+
+    private fun showShortAndLongRows(fontSizePercent: Int) {
+        composeTestRule.setContent {
+            TvManiacTheme(fontSizePercent = fontSizePercent) {
+                Column {
+                    CastRow(
+                        profileUrl = null,
+                        name = "Tom Hiddleston",
+                        details = persistentListOf("Loki", "12 Episodes"),
+                        modifier = Modifier.testTag(ROW_TAG),
+                    )
+                    CastRow(
+                        profileUrl = null,
+                        name = "Tom Hiddleston",
+                        details = persistentListOf(LONG_TEXT, "12 Episodes"),
+                        modifier = Modifier.testTag(LONG_DETAILS_TAG),
+                    )
+                    CastRow(
+                        profileUrl = null,
+                        name = LONG_TEXT,
+                        details = persistentListOf("Loki", "12 Episodes"),
+                        modifier = Modifier.testTag(LONG_NAME_TAG),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun rowHeight(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().height
+
     private fun textLines() = composeTestRule
         .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
 
     private companion object {
         const val ROW_TAG = "cast_row"
+        const val LONG_DETAILS_TAG = "cast_row_long_details"
+        const val LONG_NAME_TAG = "cast_row_long_name"
+        const val LONG_TEXT = "Loki Laufeyson, God of Mischief and Variant of Asgard"
     }
 }
