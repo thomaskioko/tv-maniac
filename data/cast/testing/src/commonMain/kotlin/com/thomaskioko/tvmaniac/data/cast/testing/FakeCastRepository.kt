@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 
 public class FakeCastRepository : CastRepository {
 
@@ -35,7 +36,7 @@ public class FakeCastRepository : CastRepository {
         seasonCastEntityList.asSharedFlow()
 
     override fun observeShowCast(showId: Long): Flow<List<ShowCast>> =
-        showCastEntityList.asStateFlow()
+        showCastEntityList.map { cast -> cast.filter { it.show_id.id == showId } }
 
     override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> =
         showCrewEntityList.asStateFlow()

@@ -129,7 +129,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.tmdbId shouldBe 849583L
+            state.tmdbId shouldBe 84958L
             state.title shouldBe "Loki"
             state.year shouldBe "2021-06-09"
             state.language shouldBe "en"

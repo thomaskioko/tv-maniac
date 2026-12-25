@@ -111,7 +111,7 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should list every other show in the stored order given the person has a credit in this show`() = runTest {
+    fun `should list the other shows with a title in the stored order given the person has a credit in this show`() = runTest {
         personRepository.setPerson(person())
         personRepository.setShowCredits(
             PERSON_ID,
@@ -147,7 +147,7 @@ internal class PersonSheetPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show no role and no episode count given the person has no credit in this show`() = runTest {
+    fun `should show no role and no episode count given the person has no credit and no cast row in this show`() = runTest {
         personRepository.setPerson(person())
         personRepository.setShowCredits(PERSON_ID, listOf(credit(showId = 1L)))
         val presenter = createPresenter()
