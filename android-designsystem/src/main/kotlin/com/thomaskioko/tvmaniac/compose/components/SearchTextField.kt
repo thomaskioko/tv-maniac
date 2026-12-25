@@ -59,6 +59,7 @@ public fun SearchTextContainer(
     keyboardType: KeyboardType = KeyboardType.Text,
     isLoading: Boolean = false,
     onSubmit: () -> Unit = {},
+    clearLabel: String = MR.strings.cd_clear_text.resolve(LocalContext.current),
     content: @Composable () -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -69,9 +70,14 @@ public fun SearchTextContainer(
         mutableStateOf(TextFieldValue(query, TextRange(query.length)))
     }
     val hasFocus = remember { mutableStateOf(false) }
+    val sentQueries = remember { mutableListOf<String>() }
 
     LaunchedEffect(query) {
-        if (query != textState.value.text) {
+        val reply = sentQueries.indexOf(query)
+        if (reply >= 0) {
+            sentQueries.subList(0, reply + 1).clear()
+        } else if (query != textState.value.text) {
+            sentQueries.clear()
             textState.value = TextFieldValue(query, TextRange(query.length))
         }
     }
@@ -101,12 +107,15 @@ public fun SearchTextContainer(
         hint = hint,
         keyboardType = keyboardType,
         isLoading = isLoading,
+        clearLabel = clearLabel,
         onTextChanged = { newValue ->
+            if (newValue.text != textState.value.text) sentQueries.add(newValue.text)
             textState.value = newValue
             onQueryChanged(newValue.text)
         },
         onFocusChanged = { hasFocus.value = it },
         onClearClick = {
+            if (textState.value.text.isNotEmpty()) sentQueries.add("")
             textState.value = TextFieldValue()
             onClearQuery()
             keyboardController?.hide()
@@ -132,6 +141,7 @@ private fun SearchTextFieldContent(
     onFocusChanged: (Boolean) -> Unit,
     onClearClick: () -> Unit,
     onSubmit: () -> Unit,
+    clearLabel: String,
     modifier: Modifier = Modifier,
     textFieldModifier: Modifier = Modifier,
     isLoading: Boolean = false,
@@ -149,6 +159,7 @@ private fun SearchTextFieldContent(
             isLoading = isLoading,
             onSubmit = onSubmit,
             onClearClick = onClearClick,
+            clearLabel = clearLabel,
         )
 
         content()
@@ -164,6 +175,7 @@ private fun SearchTextField(
     keyboardType: KeyboardType,
     onSubmit: () -> Unit,
     onClearClick: () -> Unit,
+    clearLabel: String,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     shape: Shape = MaterialTheme.shapes.medium,
@@ -209,7 +221,7 @@ private fun SearchTextField(
             IconButton(onClick = onClearClick) {
                 Icon(
                     imageVector = Icons.Filled.Clear,
-                    contentDescription = MR.strings.cd_clear_text.resolve(LocalContext.current),
+                    contentDescription = clearLabel,
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
             }

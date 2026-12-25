@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
@@ -56,15 +58,83 @@ internal class SearchTextFieldTest {
         composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("Loki")
     }
 
-    private fun showField() {
+    @Test
+    fun `should keep the newer text given an older query comes back late`() {
+        query = ""
+        showField(onQueryChanged = {})
+        type("a")
+        type("b")
+
+        reply("a")
+        type("c")
+
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("abc")
+    }
+
+    @Test
+    fun `should keep the cursor in the middle given an older query comes back late`() {
+        showField(onQueryChanged = {})
+        composeTestRule.onNodeWithTag(FIELD_TAG).performTextInputSelection(TextRange(0))
+        type("J")
+        type("o")
+
+        reply("JHarris")
+        type("n")
+
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("JonHarris")
+    }
+
+    @Test
+    fun `should keep the new text given the reply to a clear comes back late`() {
+        query = ""
+        showField(onQueryChanged = {}, onClearQuery = {})
+        type("a")
+        composeTestRule.onNodeWithContentDescription("Clear Text").performClick()
+        type("b")
+
+        reply("a")
+        reply("")
+
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("b")
+    }
+
+    @Test
+    fun `should show the outside query given it arrives after typing`() {
+        query = ""
+        showField(onQueryChanged = {})
+        type("a")
+        type("b")
+        reply("a")
+        reply("ab")
+
+        reply("Loki")
+        type("!")
+
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("Loki!")
+    }
+
+    private fun type(text: String) {
+        composeTestRule.onNodeWithTag(FIELD_TAG).performTextInput(text)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun reply(text: String) {
+        composeTestRule.runOnIdle { query = text }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun showField(
+        onQueryChanged: (String) -> Unit = { query = it },
+        onClearQuery: () -> Unit = { query = "" },
+    ) {
         composeTestRule.setContent {
             TvManiacTheme {
                 SearchTextContainer(
                     query = query,
                     hint = "Search",
                     scrollableState = remember { LazyListState() },
-                    onQueryChanged = { query = it },
-                    onClearQuery = { query = "" },
+                    onQueryChanged = onQueryChanged,
+                    onClearQuery = onClearQuery,
                     textFieldModifier = Modifier.testTag(FIELD_TAG),
                     content = {},
                 )
