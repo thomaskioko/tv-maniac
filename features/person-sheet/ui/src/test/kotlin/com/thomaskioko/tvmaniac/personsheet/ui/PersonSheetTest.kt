@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import com.thomaskioko.tvmaniac.compose.theme.ImageType
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.personsheet.presenter.PersonSheetAction
@@ -51,6 +54,7 @@ class PersonSheetTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<PersonSheetAction>()
+    private var posterWidth = 0.dp
 
     @Test
     fun `should show every section given the person has all the data`() {
@@ -119,9 +123,9 @@ class PersonSheetTest {
     fun `should ask to open the show given an other show is tapped`() {
         show(previewContentState)
 
-        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(1104L)).performScrollTo().performClick()
+        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(87108L)).performScrollTo().performClick()
 
-        actions shouldBe listOf(PersonSheetAction.ShowClicked(1104L))
+        actions shouldBe listOf(PersonSheetAction.ShowClicked(87108L))
     }
 
     @Test
@@ -150,6 +154,15 @@ class PersonSheetTest {
     }
 
     @Test
+    fun `should report the error as shown given its time is over for a saved person`() {
+        show(previewContentState.copy(message = UiMessage(message = "You're offline", id = 7L)))
+
+        composeTestRule.mainClock.advanceTimeBy(60_000)
+
+        actions shouldBe listOf(PersonSheetAction.MessageShown(7L))
+    }
+
+    @Test
     fun `should keep the error until it is dismissed given no saved person`() {
         show(previewErrorState)
         composeTestRule.mainClock.advanceTimeBy(60_000)
@@ -173,8 +186,26 @@ class PersonSheetTest {
 
         composeTestRule.onNodeWithTag(PersonSheetTestTags.OTHER_SHOWS_LIST_TEST_TAG)
             .performScrollTo()
-            .performScrollToNode(hasTestTag(PersonSheetTestTags.show(63247L)))
-        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(63247L)).assert(hasText("Anderson Dawes"))
+            .performScrollToNode(hasTestTag(PersonSheetTestTags.show(2933L)))
+        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(2933L)).assert(hasText("The Riches") and hasText("Wayne Malloy"))
+    }
+
+    @Test
+    fun `should give the words under a poster the width of the sheet given large text`() {
+        show(previewGermanState, fontScale = 1.5f)
+
+        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(1104L))
+            .performScrollTo()
+            .assertWidthIsEqualTo(411.dp - TvManiacSpacing.medium * 2)
+    }
+
+    @Test
+    fun `should keep each show as wide as its poster given normal text`() {
+        show(previewContentState)
+
+        composeTestRule.onNodeWithTag(PersonSheetTestTags.show(1104L))
+            .performScrollTo()
+            .assertWidthIsEqualTo(posterWidth)
     }
 
     private fun hasClickLabel(label: String): SemanticsMatcher =
@@ -187,6 +218,7 @@ class PersonSheetTest {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = fontScale)) {
                 TvManiacTheme {
+                    posterWidth = ImageType.Poster.width
                     PersonSheet(state = state, onAction = actions::add)
                 }
             }

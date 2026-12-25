@@ -42,6 +42,11 @@ class PersonSheetTest: SnapshotTestCase {
         .assertSnapshot(testName: "PersonSheet_Error")
     }
 
+    func test_PersonSheet_ContentError() {
+        sheet(content(), toast: Toast(type: .error, message: "No connection. Check your network."))
+            .assertSnapshot(testName: "PersonSheet_ContentError")
+    }
+
     func test_PersonSheet_GermanAccessibilitySize() {
         sheet(
             PersonSheet.State(
@@ -50,7 +55,16 @@ class PersonSheetTest: SnapshotTestCase {
                 episodesInShow: "20 Folgen",
                 bornLine: "Geboren: Aug 24, 1961 in London, England, UK",
                 biography: biography,
-                otherShows: shows,
+                otherShows: [
+                    .init(
+                        id: 456,
+                        title: "The Simpsons",
+                        posterUrl: nil,
+                        role: "Homer Simpson / Abe Simpson / Barney Gumble / Krusty (voice)"
+                    ),
+                    .init(id: 1104, title: "Mad Men", posterUrl: nil, role: "Lane Pryce, Director"),
+                    .init(id: 4040, title: "New York Undercover", posterUrl: nil, role: nil),
+                ],
                 otherShowsTitle: "Weitere Serien",
                 closeLabel: "Schließen",
                 showMoreLabel: "Mehr anzeigen",

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.personsheet.presenter.PersonSheetState
 import com.thomaskioko.tvmaniac.personsheet.ui.PersonSheet
 import com.thomaskioko.tvmaniac.personsheet.ui.previewContentState
@@ -49,6 +50,11 @@ class PersonSheetScreenshotTest {
     @Test
     fun personSheetError() {
         capture("PersonSheetError", previewErrorState)
+    }
+
+    @Test
+    fun personSheetContentError() {
+        capture("PersonSheetContentError", previewContentState.copy(message = UiMessage(message = "You're offline", id = 1L)))
     }
 
     @Test

@@ -23,7 +23,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 private val RowHeight = 56.dp
 private val PhotoSize = 40.dp
-private const val LARGE_FONT_SCALE = 1.5f
+internal const val LARGE_FONT_SCALE = 1.5f
 
 @Composable
 public fun CastRow(

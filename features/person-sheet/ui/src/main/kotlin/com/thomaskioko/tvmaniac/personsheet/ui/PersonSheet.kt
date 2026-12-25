@@ -256,7 +256,8 @@ private fun OtherShows(
     onShowClicked: (Long) -> Unit,
 ) {
     val lazyListState = rememberLazyListState()
-    val maxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 2
+    val isLargeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val maxLines = if (isLargeText) Int.MAX_VALUE else 2
 
     Column(modifier = Modifier.padding(top = TvManiacSpacing.xSmall, bottom = TvManiacSpacing.large)) {
         Text(
@@ -283,7 +284,9 @@ private fun OtherShows(
                 PosterCard(
                     imageUrl = show.posterUrl,
                     onClick = { onShowClicked(show.id) },
-                    modifier = Modifier.testTag(PersonSheetTestTags.show(show.id)),
+                    modifier = Modifier
+                        .testTag(PersonSheetTestTags.show(show.id))
+                        .then(if (isLargeText) Modifier.fillParentMaxWidth() else Modifier),
                     footer = {
                         Text(
                             text = show.title,

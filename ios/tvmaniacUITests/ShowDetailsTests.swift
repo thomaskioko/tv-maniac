@@ -156,7 +156,11 @@ final class ShowDetailsTests: XCTestCase {
 
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
 
-        let sheet = app.awaitPersonSheet()
+        let sheet = app.awaitPersonSheet(name: FixtureData.castName)
+        sheet.assertText("label CONTAINS %@", FixtureData.castRole)
+        sheet.assertText("label CONTAINS %@", FixtureData.castEpisodes)
+        sheet.assertText("label BEGINSWITH 'Born' AND label CONTAINS %@", FixtureData.personBirthPlace)
+        sheet.assertText("label CONTAINS %@", FixtureData.personBiography)
         app.element(PersonSheetTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
     }
@@ -169,14 +173,14 @@ final class ShowDetailsTests: XCTestCase {
         app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG))
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
 
-        let sheet = app.awaitPersonSheet()
+        let sheet = app.awaitPersonSheet(name: FixtureData.castName)
         app.element(PersonSheetTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
 
         app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG))
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.directorName))
 
-        app.awaitPersonSheet()
+        app.awaitPersonSheet(name: FixtureData.directorName)
     }
 
     func test_ShowDetails_ReplacesTheCastListWithThePersonSheet() {
@@ -190,7 +194,7 @@ final class ShowDetailsTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "The cast list row is not a button.")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
 
-        let sheet = app.awaitPersonSheet()
+        let sheet = app.awaitPersonSheet(name: FixtureData.castName)
         XCTAssertTrue(castList.waitForNonExistence(timeout: UITestTimeouts.screen), "The cast list stayed open.")
         XCTAssertTrue(
             app.keyboards.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen),
@@ -211,7 +215,7 @@ final class ShowDetailsTests: XCTestCase {
         app.openShowDetailsFromSearch()
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
-        let sheet = app.awaitPersonSheet()
+        let sheet = app.awaitPersonSheet(name: FixtureData.castName)
 
         let otherShow = app.element(PersonSheetTestTags.shared.show(showTmdbId: FixtureData.personOtherShowId))
         XCTAssertTrue(otherShow.waitForExistence(timeout: UITestTimeouts.screen), "The sheet listed no other show.")
@@ -221,12 +225,43 @@ final class ShowDetailsTests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
         let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
         XCTAssertTrue(backButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The other show did not open.")
+        XCTAssertTrue(
+            app.staticTexts[FixtureData.personOtherShowTitle].waitForExistence(timeout: UITestTimeouts.screen),
+            "The show that opened is not \(FixtureData.personOtherShowTitle)."
+        )
         backButton.tap()
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         XCTAssertFalse(
             app.element(SearchTestTags.shared.SCREEN_TEST_TAG).waitForExistence(timeout: UITestTimeouts.shortProbe),
             "The other show did not open on top of the first one."
         )
+    }
+
+    func test_ShowDetails_OpensThePersonSheetFromACrewRowOfTheCastList() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let castList = app.openCastList()
+        app.element(CastListTestTags.shared.CREW_TAB_CHIP_TEST_TAG).tap()
+
+        app.tapAfterScrolling(
+            castList.buttons.matching(NSPredicate(format: "label CONTAINS %@", FixtureData.directorName)).firstMatch
+        )
+
+        app.awaitPersonSheet(name: FixtureData.directorName)
+    }
+
+    func test_SeasonDetails_OpensThePersonSheetFromACastCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        app.openShowDetailsFromSearch()
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
+        XCTAssertTrue(
+            app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            "Season details never opened."
+        )
+
+        app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
+
+        app.awaitPersonSheet(name: FixtureData.castName)
     }
 
     func test_SeasonDetails_ClosesTheImageGallery() {
@@ -276,6 +311,7 @@ private extension XCUIApplication {
 
     @discardableResult
     func awaitPersonSheet(
+        name expectedName: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> XCUIElement {
@@ -287,7 +323,7 @@ private extension XCUIApplication {
             file: file,
             line: line
         )
-        XCTAssertEqual(name.label, FixtureData.personName, file: file, line: line)
+        XCTAssertEqual(name.label, expectedName, file: file, line: line)
         return sheet
     }
 
@@ -316,6 +352,21 @@ private extension XCUIApplication {
 }
 
 private extension XCUIElement {
+    func assertText(
+        _ format: String,
+        _ value: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let text = staticTexts.matching(NSPredicate(format: format, value)).firstMatch
+        XCTAssertTrue(
+            text.waitForExistence(timeout: UITestTimeouts.screen),
+            "No text matched \(format) with \(value).",
+            file: file,
+            line: line
+        )
+    }
+
     func element(labelContaining text: String) -> XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }

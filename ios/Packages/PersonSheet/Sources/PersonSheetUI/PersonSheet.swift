@@ -139,14 +139,23 @@ public struct PersonSheet: View {
             .padding(.top, theme.spacing.small)
 
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: theme.spacing.xSmall) {
-                ForEach(state.otherShows) { show in
-                    showCard(show, textWidth: cardTextWidth)
-                }
-            }
-            .padding(.horizontal, theme.spacing.medium)
+            showRow(cardTextWidth: cardTextWidth)
+                .padding(.horizontal, theme.spacing.medium)
         }
         .screenTag(tags.otherShows)
+    }
+
+    @ViewBuilder
+    private func showRow(cardTextWidth: CGFloat) -> some View {
+        let cards = ForEach(state.otherShows) { show in
+            showCard(show, textWidth: cardTextWidth)
+        }
+
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(alignment: .top, spacing: theme.spacing.xSmall) { cards }
+        } else {
+            LazyHStack(alignment: .top, spacing: theme.spacing.xSmall) { cards }
+        }
     }
 
     private func showCard(_ show: Show, textWidth: CGFloat) -> some View {
@@ -162,12 +171,17 @@ public struct PersonSheet: View {
                 )
                 .accessibilityHidden(true)
 
-                ZStack(alignment: .topLeading) {
-                    showText(title: " ", role: " ", reservesSpace: true)
-                        .hidden()
+                if dynamicTypeSize.isAccessibilitySize {
                     showText(title: show.title, role: show.role ?? "", reservesSpace: false)
+                        .frame(width: textWidth, alignment: .leading)
+                } else {
+                    ZStack(alignment: .topLeading) {
+                        showText(title: " ", role: " ", reservesSpace: true)
+                            .hidden()
+                        showText(title: show.title, role: show.role ?? "", reservesSpace: false)
+                    }
+                    .frame(width: posterWidth, alignment: .leading)
                 }
-                .frame(width: dynamicTypeSize.isAccessibilitySize ? textWidth : posterWidth, alignment: .leading)
             }
             .contentShape(Rectangle())
         }
@@ -180,13 +194,13 @@ public struct PersonSheet: View {
             Text(title)
                 .textStyle(theme.typography.bodyMedium)
                 .foregroundStyle(theme.colors.onSurface)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2, reservesSpace: reservesSpace)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? Int.max : 2, reservesSpace: reservesSpace)
 
             if !role.isEmpty {
                 Text(role)
                     .textStyle(theme.typography.bodySmall)
                     .foregroundStyle(theme.colors.onSurfaceVariant)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2, reservesSpace: reservesSpace)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? Int.max : 2, reservesSpace: reservesSpace)
             }
         }
         .multilineTextAlignment(.leading)

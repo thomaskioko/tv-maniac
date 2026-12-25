@@ -146,7 +146,7 @@ internal fun PosterCard(
                     onLongClick = onLongClick,
                 ),
         ) {
-            Card(shape = shape, elevation = elevation, colors = colors) {
+            Card(modifier = Modifier.width(imageWidth), shape = shape, elevation = elevation, colors = colors) {
                 Box(modifier = Modifier.indication(interactionSource, ripple())) {
                     content()
                 }

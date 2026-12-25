@@ -39,6 +39,12 @@ internal val previewGermanState = previewContentState.copy(
         "war. Er ist der Sohn des irischen Schauspielers Richard Harris und der walisischen Schauspielerin Elizabeth " +
         "Rees-Williams. Er studierte Theater und Literatur an der Duke University und ließ sich danach an der Royal " +
         "Central School of Speech and Drama in London ausbilden.",
+    otherShows = persistentListOf(
+        previewContentState.otherShows[0].copy(role = "Homer Simpson / Abe Simpson / Barney Gumble / Krusty (voice)"),
+        previewContentState.otherShows[1],
+        previewContentState.otherShows[2],
+        previewContentState.otherShows[3].copy(role = "Wayne Malloy"),
+    ),
     otherShowsTitle = "Weitere Serien",
     closeLabel = "Schließen",
     showMoreLabel = "Mehr anzeigen",
