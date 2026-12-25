@@ -1072,6 +1072,7 @@ graph TB
   :domain:notifications --> :domain:showdetails
   :domain:notifications --> :i18n:api
   :domain:people --> :core:base
+  :domain:people --> :data:cast:api
   :domain:people --> :data:people:api
   :domain:ratings --> :core:base
   :domain:ratings --> :data:datastore:api
