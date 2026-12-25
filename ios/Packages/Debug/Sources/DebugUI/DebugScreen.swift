@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiac
 
 public struct DebugScreen: View {
     public struct State: Equatable {
@@ -19,15 +18,18 @@ public struct DebugScreen: View {
 
     private let state: State
     @Binding private var toast: Toast?
+    private let screenTag: String?
     private let onBack: () -> Void
 
     public init(
         state: State,
         toast: Binding<Toast?>,
+        screenTag: String? = nil,
         onBack: @escaping () -> Void
     ) {
         self.state = state
         _toast = toast
+        self.screenTag = screenTag
         self.onBack = onBack
     }
 
@@ -66,7 +68,7 @@ public struct DebugScreen: View {
             }
         }
         .toastView(toast: $toast)
-        .screenTag(DebugTestTags.shared.SCREEN_TEST_TAG)
+        .screenTag(screenTag)
     }
 
     private func debugRow(for item: DebugMenuItem) -> some View {
