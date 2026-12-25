@@ -113,8 +113,14 @@ final class ShowDetailsTests: XCTestCase {
         let sheet = app.openCastList()
 
         let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        let close = app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG)
         field.tap()
-        field.typeText(FixtureData.castName)
+        field.typeText(String(FixtureData.castName.prefix(1)))
+        XCTAssertTrue(
+            close.waitForNonExistence(timeout: UITestTimeouts.shortProbe) || !close.isHittable,
+            "The search field did not move to the top while typing."
+        )
+        field.typeText(String(FixtureData.castName.dropFirst()))
 
         XCTAssertEqual(field.value as? String, FixtureData.castName)
         XCTAssertTrue(field.isHittable, "The search field left the screen while typing.")
@@ -122,7 +128,6 @@ final class ShowDetailsTests: XCTestCase {
 
         app.buttons["Clear Text"].tap()
         field.typeText("\n")
-        let close = app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG)
         sheet.swipeUp()
         sheet.swipeUp()
 

@@ -113,6 +113,19 @@ internal class SearchTextFieldTest {
         composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("Loki!")
     }
 
+    @Test
+    fun `should show each outside query given an older one was never sent back`() {
+        query = ""
+        showField(onQueryChanged = {})
+        type("a")
+        type("b")
+
+        reply("Loki")
+        reply("a")
+
+        composeTestRule.onNodeWithTag(FIELD_TAG).assertTextContains("a")
+    }
+
     private fun type(text: String) {
         composeTestRule.onNodeWithTag(FIELD_TAG).performTextInput(text)
         composeTestRule.waitForIdle()
