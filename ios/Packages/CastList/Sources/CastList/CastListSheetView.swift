@@ -13,7 +13,7 @@ public struct CastListSheetView: View {
 
     public var body: some View {
         CastListSheet(
-            state: state.toSwift(clearLabel: String(.cd_clear_text)),
+            state: state.toSwift(),
             onDismiss: { presenter.dispatch(action: CastListActionDismissed()) },
             onQueryChanged: { presenter.dispatch(action: CastListActionQueryChanged(text: $0)) },
             onTabSelected: { presenter.dispatch(action: CastListActionTabSelected(tab: $0.toKotlin())) }

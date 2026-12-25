@@ -53,6 +53,7 @@ public class CastListPresenter internal constructor(
         crewLabel = localizer.getString(StringResourceKey.LabelCrew),
         closeLabel = localizer.getString(StringResourceKey.CdDismiss),
         searchHint = localizer.getString(StringResourceKey.LabelCastSearchHint),
+        clearLabel = localizer.getString(StringResourceKey.CdClearText),
     )
 
     public val state: StateFlow<CastListState> = combine(

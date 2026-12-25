@@ -18,5 +18,6 @@ public data class CastListState(
     val crewLabel: String = "",
     val closeLabel: String = "",
     val searchHint: String = "",
+    val clearLabel: String = "",
     val emptyLabel: String? = null,
 )

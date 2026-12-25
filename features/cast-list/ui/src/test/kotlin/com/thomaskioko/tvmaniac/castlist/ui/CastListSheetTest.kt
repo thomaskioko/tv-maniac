@@ -75,11 +75,12 @@ class CastListSheetTest {
             crewLabel = "Crew",
             closeLabel = "Dismiss",
             searchHint = "Actor or character",
+            clearLabel = "Clear search",
         ),
     )
 
     @Test
-    fun `should keep every letter given the user types fast`() {
+    fun `should send the whole name as the query given it is typed letter by letter`() {
         show()
 
         "Herron".forEach {
@@ -95,7 +96,7 @@ class CastListSheetTest {
         state.update { it.copy(query = "Herron") }
         show()
 
-        composeTestRule.onNodeWithContentDescription("Clear Text").performClick()
+        composeTestRule.onNodeWithContentDescription("Clear search").performClick()
 
         actions shouldBe listOf(CastListAction.QueryChanged(""))
     }
@@ -170,11 +171,18 @@ class CastListSheetTest {
 
     @Test
     fun `should start at the top again given the tab changes`() {
+        val longCrew = (LAST_ID + 1..LAST_ID * 2).map { director.copy(id = it) }.toImmutableList()
+        state.update { it.copy(crew = persistentListOf(CastListDepartmentModel(title = "Directing", members = longCrew))) }
         show()
         scrollToLastRow()
 
         state.update { it.copy(selectedTab = CastListTab.Crew) }
         composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(CastListTestTags.row(LAST_ID + 1)).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(CastListTestTags.LIST_TEST_TAG)
+            .performScrollToNode(hasTestTag(CastListTestTags.row(LAST_ID * 2)))
         state.update { it.copy(selectedTab = CastListTab.Cast) }
         composeTestRule.waitForIdle()
 

@@ -73,6 +73,60 @@ final class ShowDetailsTests: XCTestCase {
         )
         XCTAssertTrue(actor.exists, "Searching for \(FixtureData.castName) removed the row.")
         XCTAssertEqual(field.value as? String, FixtureData.castName)
+
+        app.buttons["Clear Text"].tap()
+        XCTAssertTrue(
+            otherActor.waitForExistence(timeout: UITestTimeouts.screen),
+            "Clearing the search did not bring \(FixtureData.otherCastName) back."
+        )
+
+        field.typeText("\n")
+        let list = app.element(CastListTestTags.shared.LIST_TEST_TAG)
+        list.swipeUp()
+        list.swipeUp()
+        XCTAssertFalse(otherActor.exists && otherActor.isHittable, "The cast list did not scroll.")
+
+        app.element(CastListTestTags.shared.CREW_TAB_CHIP_TEST_TAG).tap()
+        let firstCrewRow = app.element(CastListTestTags.shared.row(personId: FixtureData.firstCrewId))
+        XCTAssertTrue(
+            firstCrewRow.waitForExistence(timeout: UITestTimeouts.screen) && firstCrewRow.isHittable,
+            "The Crew tab did not start at its first row."
+        )
+        XCTAssertTrue(
+            sheet.element(labelContaining: FixtureData.directorName).exists,
+            "The Crew tab never listed \(FixtureData.directorName)."
+        )
+
+        app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The sheet stayed open.")
+        XCTAssertTrue(
+            app.element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG).isHittable,
+            "Show details is not back on screen."
+        )
+    }
+
+    func test_ShowDetails_ScrollsTheCastListControlsAwayAtAnAccessibilityTextSize() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.search,
+            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        )
+        let sheet = app.openCastList()
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        field.tap()
+        field.typeText(FixtureData.castName)
+
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+        XCTAssertTrue(field.isHittable, "The search field left the screen while typing.")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The search field lost its focus while typing.")
+
+        app.buttons["Clear Text"].tap()
+        field.typeText("\n")
+        let close = app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG)
+        sheet.swipeUp()
+        sheet.swipeUp()
+
+        XCTAssertFalse(close.exists && close.isHittable, "The header did not scroll with the rows.")
     }
 
     func test_ShowDetails_KeepsTheCursorWhenTheCastQueryIsEditedInTheMiddle() {

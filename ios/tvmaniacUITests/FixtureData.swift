@@ -7,6 +7,7 @@ enum FixtureData {
     static let directorName = "Alex Graves"
     static let castName = "Aaron Paul"
     static let otherCastName = "Bryan Cranston"
+    static let firstCrewId: Int64 = 34396
 }
 
 enum DiscoverRow {

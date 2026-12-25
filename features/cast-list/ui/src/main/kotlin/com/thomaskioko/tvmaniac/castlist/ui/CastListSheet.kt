@@ -102,6 +102,7 @@ internal fun CastListSheet(
             onQueryChanged = { onAction(CastListAction.QueryChanged(it)) },
             onClearQuery = { onAction(CastListAction.QueryChanged("")) },
             textFieldModifier = Modifier.testTag(CastListTestTags.SEARCH_FIELD_TEST_TAG),
+            clearLabel = state.clearLabel,
         ) {
             CastListRows(state = state, listState = listState)
         }

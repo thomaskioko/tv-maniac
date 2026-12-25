@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.castlist.presenter.CastListState
 import com.thomaskioko.tvmaniac.castlist.ui.CastListSheet
 import com.thomaskioko.tvmaniac.castlist.ui.previewCastState
+import com.thomaskioko.tvmaniac.castlist.ui.previewCrewOnlyState
+import com.thomaskioko.tvmaniac.castlist.ui.previewCrewQueryState
 import com.thomaskioko.tvmaniac.castlist.ui.previewCrewState
 import com.thomaskioko.tvmaniac.castlist.ui.previewNoResultsState
 import com.thomaskioko.tvmaniac.castlist.ui.previewQueryState
@@ -45,6 +47,16 @@ class CastListScreenshotTest {
     @Test
     fun castListNoResults() {
         capture("CastListNoResults", previewNoResultsState)
+    }
+
+    @Test
+    fun castListCrewOnly() {
+        capture("CastListCrewOnly", previewCrewOnlyState)
+    }
+
+    @Test
+    fun castListCrewQueryResults() {
+        capture("CastListCrewQueryResults", previewCrewQueryState)
     }
 
     private fun capture(name: String, state: CastListState) {

@@ -348,6 +348,25 @@ internal class CastListPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should keep the query and filter the crew given the tab changes`() = runTest {
+        insertSearchableCastAndCrew()
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(CastListAction.QueryChanged("waldron"))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(CastListAction.TabSelected(CastListTab.Crew))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.query shouldBe "waldron"
+            state.crew.flatMap { department -> department.members.map { it.id } } shouldBe listOf(4L)
+        }
+    }
+
+    @Test
     fun `should show the show title given the show is stored`() = runTest {
         insertSearchableCastAndCrew()
         showDetailsRepository.setShowDetailsResult(storedShow(name = "Loki"))
@@ -390,6 +409,7 @@ internal class CastListPresenterTest : BaseLocalizerTest() {
             state.crewLabel shouldBe localizer.getString(StringResourceKey.LabelCrew)
             state.searchHint shouldBe localizer.getString(StringResourceKey.LabelCastSearchHint)
             state.closeLabel shouldBe localizer.getString(StringResourceKey.CdDismiss)
+            state.clearLabel shouldBe localizer.getString(StringResourceKey.CdClearText)
         }
     }
 

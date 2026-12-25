@@ -2,7 +2,7 @@ import Models
 import TvManiac
 
 extension CastListState {
-    func toSwift(clearLabel: String) -> CastListSheet.State {
+    func toSwift() -> CastListSheet.State {
         CastListSheet.State(
             title: title,
             showTitle: showTitle,

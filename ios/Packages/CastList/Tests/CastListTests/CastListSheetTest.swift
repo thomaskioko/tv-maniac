@@ -42,6 +42,16 @@ class CastListSheetTest: SnapshotTestCase {
             .assertSnapshot(testName: "CastListSheet_NoResults")
     }
 
+    func test_CastListSheet_CrewOnly() {
+        sheet(showTitle: "", selectedTab: .crew, isShowingTabs: false, casts: [], crew: crew)
+            .assertSnapshot(testName: "CastListSheet_CrewOnly")
+    }
+
+    func test_CastListSheet_CrewQueryResults() {
+        sheet(query: "Director", selectedTab: .crew, casts: [], crew: [crew[0]])
+            .assertSnapshot(testName: "CastListSheet_CrewQueryResults")
+    }
+
     func test_CastListSheet_GermanAccessibilitySize() {
         sheet(
             title: "Besetzung & Crew",
@@ -57,10 +67,12 @@ class CastListSheetTest: SnapshotTestCase {
 
     private func sheet(
         title: String = "Cast & crew",
+        showTitle: String = "Loki",
         searchHint: String = "Actor or character",
         castLabel: String = "Cast",
         query: String = "",
         selectedTab: SwiftCastTab = .cast,
+        isShowingTabs: Bool = true,
         casts: [SwiftCast],
         crew: [SwiftCrewDepartment],
         emptyLabel: String? = nil
@@ -68,7 +80,7 @@ class CastListSheetTest: SnapshotTestCase {
         CastListSheet(
             state: CastListSheet.State(
                 title: title,
-                showTitle: "Loki",
+                showTitle: showTitle,
                 closeLabel: "Dismiss",
                 searchHint: searchHint,
                 clearLabel: "Clear Text",
@@ -76,7 +88,7 @@ class CastListSheetTest: SnapshotTestCase {
                 crewLabel: "Crew",
                 query: query,
                 selectedTab: selectedTab,
-                isShowingTabs: true,
+                isShowingTabs: isShowingTabs,
                 casts: casts,
                 crew: crew,
                 emptyLabel: emptyLabel

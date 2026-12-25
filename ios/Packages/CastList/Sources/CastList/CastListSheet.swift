@@ -6,6 +6,9 @@ import TvManiacKit
 
 public struct CastListSheet: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static let searchFieldID = "searchField"
 
     private let state: State
     private let onDismiss: () -> Void
@@ -31,18 +34,27 @@ public struct CastListSheet: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.small) {
-            header
-
-            if state.isShowingTabs {
-                tabs
+            if !dynamicTypeSize.isAccessibilitySize {
+                controls
             }
 
-            searchField
             rows
         }
         .padding(.top, theme.spacing.large)
         .background(theme.colors.background)
         .screenTag(CastListTestTags.shared.SHEET_TEST_TAG)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        header
+
+        if state.isShowingTabs {
+            tabs
+        }
+
+        searchField
+            .id(Self.searchFieldID)
     }
 
     private var header: some View {
@@ -138,31 +150,44 @@ public struct CastListSheet: View {
 
     private var rows: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-                if let emptyLabel = state.emptyLabel {
-                    Text(emptyLabel)
-                        .textStyle(theme.typography.bodyMedium)
-                        .foregroundStyle(theme.colors.onSurfaceVariant)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, theme.spacing.large)
-                        .testTag(CastListTestTags.shared.EMPTY_LABEL_TEST_TAG)
+            VStack(alignment: .leading, spacing: theme.spacing.small) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    controls
                 }
 
-                switch state.selectedTab {
-                case .cast:
-                    castRows
-                case .crew:
-                    crewRows
+                LazyVStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
+                    if let emptyLabel = state.emptyLabel {
+                        Text(emptyLabel)
+                            .textStyle(theme.typography.bodyMedium)
+                            .foregroundStyle(theme.colors.onSurfaceVariant)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, theme.spacing.large)
+                            .testTag(CastListTestTags.shared.EMPTY_LABEL_TEST_TAG)
+                    }
+
+                    switch state.selectedTab {
+                    case .cast:
+                        castRows
+                    case .crew:
+                        crewRows
+                    }
                 }
+                .padding(.horizontal, theme.spacing.medium)
+                .padding(.bottom, theme.spacing.xSmall)
             }
-            .padding(.horizontal, theme.spacing.medium)
-            .padding(.bottom, theme.spacing.xSmall)
+            .scrollTargetLayout()
         }
         .scrollPosition($scrollPosition)
         .scrollDismissesKeyboard(.immediately)
         .screenTag(CastListTestTags.shared.LIST_TEST_TAG)
-        .onChange(of: state.query) { scrollPosition.scrollTo(edge: .top) }
+        .onChange(of: state.query) {
+            if dynamicTypeSize.isAccessibilitySize {
+                scrollPosition.scrollTo(id: Self.searchFieldID, anchor: .top)
+            } else {
+                scrollPosition.scrollTo(edge: .top)
+            }
+        }
         .onChange(of: state.selectedTab) { scrollPosition.scrollTo(edge: .top) }
     }
 

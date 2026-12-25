@@ -34,6 +34,7 @@ internal val previewCastState = CastListState(
     crewLabel = "Crew",
     closeLabel = "Dismiss",
     searchHint = "Actor or character",
+    clearLabel = "Clear Text",
 )
 
 internal val previewCrewState = previewCastState.copy(selectedTab = CastListTab.Crew)
@@ -51,7 +52,26 @@ internal val previewNoResultsState = previewCastState.copy(
     emptyLabel = "No results found. Try another search.",
 )
 
+internal val previewCrewOnlyState = previewCrewState.copy(
+    showTitle = "",
+    isShowingTabs = false,
+    cast = persistentListOf(),
+)
+
+internal val previewCrewQueryState = previewCrewState.copy(
+    query = "Director",
+    cast = persistentListOf(),
+    crew = persistentListOf(previewCastState.crew[0]),
+)
+
 internal class CastListPreviewParameterProvider : PreviewParameterProvider<CastListState> {
     override val values: Sequence<CastListState>
-        get() = sequenceOf(previewCastState, previewCrewState, previewQueryState, previewNoResultsState)
+        get() = sequenceOf(
+            previewCastState,
+            previewCrewState,
+            previewQueryState,
+            previewNoResultsState,
+            previewCrewOnlyState,
+            previewCrewQueryState,
+        )
 }
