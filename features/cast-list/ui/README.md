@@ -98,6 +98,10 @@ graph TB
     :features:cast-list:presenter[presenter]:::multiplatform
     :features:cast-list:ui[ui]:::android-library
   end
+  subgraph :features:person-sheet
+    direction TB
+    :features:person-sheet:nav[nav]:::multiplatform
+  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -152,6 +156,7 @@ graph TB
   :features:cast-list:presenter --> :core:base
   :features:cast-list:presenter --> :domain:showdetails
   :features:cast-list:presenter --> :features:cast-list:nav
+  :features:cast-list:presenter --> :features:person-sheet:nav
   :features:cast-list:presenter --> :i18n:api
   :features:cast-list:presenter -.-> :i18n:generator
   :features:cast-list:presenter --> :navigation:api
@@ -161,6 +166,7 @@ graph TB
   :features:cast-list:ui --> :features:cast-list:presenter
   :features:cast-list:ui --> :navigation:api
   :features:cast-list:ui --> :navigation:ui
+  :features:person-sheet:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
