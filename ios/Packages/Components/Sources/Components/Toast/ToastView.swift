@@ -4,6 +4,7 @@ import SwiftUI
 public struct ToastView: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.dismissLabel) private var dismissLabel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let type: ToastStyle
     private let title: String
@@ -44,7 +45,7 @@ public struct ToastView: View {
             Text(message)
                 .textStyle(theme.typography.bodyMedium)
                 .foregroundStyle(.appOnPrimary)
-                .lineLimit(3)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
         }
         .padding(theme.spacing.medium)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
