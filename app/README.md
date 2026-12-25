@@ -175,6 +175,11 @@ graph TB
     :data:oauth:api[api]:::multiplatform
     :data:oauth:implementation[implementation]:::multiplatform
   end
+  subgraph :data:people
+    direction TB
+    :data:people:api[api]:::multiplatform
+    :data:people:implementation[implementation]:::multiplatform
+  end
   subgraph :data:popularshows
     direction TB
     :data:popularshows:api[api]:::multiplatform
@@ -313,6 +318,7 @@ graph TB
     :domain:lists[lists]:::multiplatform
     :domain:logout[logout]:::multiplatform
     :domain:notifications[notifications]:::multiplatform
+    :domain:people[people]:::multiplatform
     :domain:ratings[ratings]:::multiplatform
     :domain:recently-watched[recently-watched]:::multiplatform
     :domain:rewatch[rewatch]:::multiplatform
@@ -396,6 +402,11 @@ graph TB
     :features:my-shows:nav[nav]:::multiplatform
     :features:my-shows:presenter[presenter]:::multiplatform
     :features:my-shows:ui[ui]:::android-library
+  end
+  subgraph :features:person-sheet
+    direction TB
+    :features:person-sheet:nav[nav]:::multiplatform
+    :features:person-sheet:presenter[presenter]:::multiplatform
   end
   subgraph :features:profile
     direction TB
@@ -599,6 +610,7 @@ graph TB
   :app -.-> :data:logout:api
   :app -.-> :data:logout:implementation
   :app -.-> :data:oauth:implementation
+  :app -.-> :data:people:implementation
   :app -.-> :data:popularshows:api
   :app -.-> :data:popularshows:implementation
   :app -.-> :data:ratings:api
@@ -653,6 +665,7 @@ graph TB
   :app -.-> :domain:lists
   :app -.-> :domain:logout
   :app -.-> :domain:notifications
+  :app -.-> :domain:people
   :app -.-> :domain:ratings
   :app -.-> :domain:recently-watched
   :app -.-> :domain:rewatch
@@ -700,6 +713,8 @@ graph TB
   :app -.-> :features:my-shows:nav
   :app -.-> :features:my-shows:presenter
   :app -.-> :features:my-shows:ui
+  :app -.-> :features:person-sheet:nav
+  :app -.-> :features:person-sheet:presenter
   :app -.-> :features:profile:nav
   :app -.-> :features:profile:presenter
   :app -.-> :features:profile:ui
@@ -946,6 +961,14 @@ graph TB
   :data:oauth:implementation --> :data:datastore:api
   :data:oauth:implementation --> :data:oauth:api
   :data:oauth:implementation --> :data:request-manager:api
+  :data:people:api --> :data:database:sqldelight
+  :data:people:implementation --> :api:tmdb:api
+  :data:people:implementation --> :core:base
+  :data:people:implementation -.-> :core:network-util:api
+  :data:people:implementation --> :core:util:api
+  :data:people:implementation --> :data:database:sqldelight
+  :data:people:implementation --> :data:people:api
+  :data:people:implementation --> :data:request-manager:api
   :data:popularshows:api --> :core:base
   :data:popularshows:api --> :data:database:sqldelight
   :data:popularshows:api --> :data:shows:api
@@ -1274,6 +1297,8 @@ graph TB
   :domain:notifications --> :data:seasons:api
   :domain:notifications --> :domain:showdetails
   :domain:notifications --> :i18n:api
+  :domain:people --> :core:base
+  :domain:people --> :data:people:api
   :domain:ratings --> :core:base
   :domain:ratings --> :data:datastore:api
   :domain:ratings --> :data:episode:api
@@ -1368,6 +1393,7 @@ graph TB
   :features:cast-list:presenter --> :core:base
   :features:cast-list:presenter --> :domain:showdetails
   :features:cast-list:presenter --> :features:cast-list:nav
+  :features:cast-list:presenter --> :features:person-sheet:nav
   :features:cast-list:presenter --> :i18n:api
   :features:cast-list:presenter -.-> :i18n:generator
   :features:cast-list:presenter --> :navigation:api
@@ -1591,6 +1617,17 @@ graph TB
   :features:my-shows:ui -.-> :i18n:generator
   :features:my-shows:ui --> :navigation:api
   :features:my-shows:ui --> :navigation:ui
+  :features:person-sheet:nav --> :navigation:api
+  :features:person-sheet:presenter --> :core:base
+  :features:person-sheet:presenter --> :core:logger:api
+  :features:person-sheet:presenter --> :core:util:api
+  :features:person-sheet:presenter --> :core:view
+  :features:person-sheet:presenter --> :domain:people
+  :features:person-sheet:presenter --> :features:person-sheet:nav
+  :features:person-sheet:presenter -.-> :features:show-details:nav
+  :features:person-sheet:presenter --> :i18n:api
+  :features:person-sheet:presenter -.-> :i18n:generator
+  :features:person-sheet:presenter --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:profile:presenter --> :core:base
   :features:profile:presenter --> :core:feature-flags:api
@@ -1712,6 +1749,7 @@ graph TB
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
   :features:season-details:presenter -.-> :features:episode-sheet:nav
+  :features:season-details:presenter -.-> :features:person-sheet:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
@@ -1778,6 +1816,7 @@ graph TB
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
   :features:show-details:presenter -.-> :features:cast-list:nav
+  :features:show-details:presenter -.-> :features:person-sheet:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav

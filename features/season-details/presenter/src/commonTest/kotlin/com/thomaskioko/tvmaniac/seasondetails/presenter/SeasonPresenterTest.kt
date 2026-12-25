@@ -35,6 +35,7 @@ import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
@@ -152,6 +153,17 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
         route.param.ratingType shouldBe RatingSheetType.SEASON
         route.param.id shouldBe 1L
+    }
+
+    @Test
+    fun `should open the person sheet given a cast member is tapped`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodeCount = 1))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.dispatch(SeasonDetailsCastClicked(personId = 15440L))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.lastActivatedOverlay shouldBe PersonSheetRoute(personId = 15440L, showId = 1L)
     }
 
     @Test

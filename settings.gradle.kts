@@ -362,6 +362,8 @@ include(
     ":features:cast-list:nav",
     ":features:cast-list:presenter",
     ":features:cast-list:ui",
+    ":features:person-sheet:nav",
+    ":features:person-sheet:presenter",
     ":features:upnext:presenter",
     ":features:my-shows:presenter",
     ":ios-framework",

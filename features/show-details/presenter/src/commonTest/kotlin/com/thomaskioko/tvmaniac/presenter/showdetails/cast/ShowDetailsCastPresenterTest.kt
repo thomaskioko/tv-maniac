@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
@@ -221,6 +222,15 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
         presenter.dispatch(ShowDetailsCastSeeAllClicked)
 
         navigator.lastActivatedOverlay shouldBe CastListRoute(showId = SHOW_ID)
+    }
+
+    @Test
+    fun `should open the person sheet given a person is tapped`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.dispatch(ShowDetailsCastPersonClicked(personId = 15440L))
+
+        navigator.lastActivatedOverlay shouldBe PersonSheetRoute(personId = 15440L, showId = SHOW_ID)
     }
 
     @Test

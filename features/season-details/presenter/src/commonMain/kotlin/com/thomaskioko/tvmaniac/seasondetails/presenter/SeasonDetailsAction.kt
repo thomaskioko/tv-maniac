@@ -52,3 +52,7 @@ public data class EpisodeClicked(
 ) : SeasonDetailsAction
 
 public data object SeasonRatingClicked : SeasonDetailsAction
+
+public data class SeasonDetailsCastClicked(
+    val personId: Long,
+) : SeasonDetailsAction

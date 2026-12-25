@@ -9,3 +9,5 @@ public data class ShowDetailsCastTabSelected(val tab: CastTab) : ShowDetailsCast
 public data object ShowDetailsCastListStyleToggled : ShowDetailsCastAction
 
 public data object ShowDetailsCastSeeAllClicked : ShowDetailsCastAction
+
+public data class ShowDetailsCastPersonClicked(val personId: Long) : ShowDetailsCastAction

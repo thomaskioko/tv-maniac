@@ -40,6 +40,7 @@ kotlin {
                 api(projects.features.showDetails.nav)
                 api(projects.features.showList.nav)
                 implementation(projects.features.castList.nav)
+                implementation(projects.features.personSheet.nav)
                 api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)

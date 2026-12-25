@@ -9,6 +9,7 @@ kmp_module(
         "//core/base",
         "//domain/showdetails",
         "//features/cast-list/nav",
+        "//features/person-sheet/nav",
         "//i18n/api",
         "//i18n/generator",
         "//navigation/api",
