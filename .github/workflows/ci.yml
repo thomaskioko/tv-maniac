@@ -696,7 +696,9 @@ jobs:
 
             -   name: 🧪 Test controlled benchmark provenance
                 if: ${{ needs.changes.outputs.bazel != 'false' }}
-                run: scripts/ci/test-bazel-ios-benchmark.sh
+                run: |
+                    scripts/ci/test-bazel-ios-benchmark.sh
+                    scripts/ci/test-bazel-ios-swift-benchmark.sh
 
             -   name: 🧪 Test the metrics scripts
                 if: ${{ needs.changes.outputs.bazel != 'false' }}
@@ -773,6 +775,9 @@ jobs:
                     bazelrc: |
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🗂️ Restore the Bazel disk cache
                 uses: actions/cache/restore@v6
                 with:
@@ -780,6 +785,10 @@ jobs:
                     key: bazel-disk-ios-${{ github.sha }}
                     restore-keys: |
                         bazel-disk-ios-
+
+            # Here and not in bazel-tools-test, because the script needs PlistBuddy of macOS.
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
 
             -   name: 🧪 Test the Bazel rules
                 env:
@@ -791,6 +800,12 @@ jobs:
 
             -   name: 📦 Build the fixture frameworks with -c opt
                 run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
+
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
 
     bazel-build-ios:
         needs: changes
@@ -822,6 +837,9 @@ jobs:
                     bazelrc: |
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
 
             # Keyed by commit: a commit that changes only sources would never save a new cache under a
             # key of the BUILD files.
@@ -888,6 +906,9 @@ jobs:
             -   name: 🔍 Check the Genre database boundary
                 run: scripts/ci/check-bazel-genre-boundary.sh
 
+            -   name: 🔍 Check Swift dependency boundaries
+                run: scripts/ci/check-bazel-swift-boundaries.sh
+
             -   name: 📈 Record the build data on the metrics branch
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 env:
@@ -914,6 +935,12 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
+
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}

@@ -1,5 +1,6 @@
 import Components
 import DesignSystem
+import MyShowsUI
 import SwiftUI
 import TvManiac
 import TvManiacKit

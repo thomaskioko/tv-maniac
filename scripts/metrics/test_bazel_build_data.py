@@ -140,18 +140,25 @@ class BazelBuildDataTest(unittest.TestCase):
             span("action processing", "KSP", 200, 1_250_000, 2, mnemonic="KotlinKsp"),
             span("action count (local)", "Resources acquired", 205, 1_000_000, 2),
             span("action processing", "cached Swift", 200, 1_250_000, 3, mnemonic="SwiftCompile"),
+            span("action processing", "Swift module", 200, 1_250_000, 4, mnemonic="SwiftCompile", target="//ios:foo"),
+            span("action count (local)", "Resources acquired", 205, 1_000_000, 4),
+            span("critical path component", "action 'Swift module'", 300, 900_000, 0),
         ]
         with gzip.open(profile, "wt") as handle:
             json.dump({"traceEvents": events}, handle)
 
-        result = run(self.folder, "--profile", str(profile))
+        actions = self.folder / "actions.csv"
+        result = run(self.folder, "--profile", str(profile), "--actions-output", str(actions))
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(values(result)["build/KotlinNativeCompile/executed-count"], "1")
         self.assertEqual(values(result)["build/KotlinNativeCompile/action-seconds"], "2.5")
         self.assertEqual(values(result)["build/KotlinKsp/executed-count"], "1")
         self.assertEqual(values(result)["build/KotlinKsp/action-seconds"], "1.2")
-        self.assertEqual(values(result)["build/SwiftCompile/executed-count"], "0")
+        self.assertEqual(values(result)["build/SwiftCompile/executed-count"], "1")
+        self.assertEqual(values(result)["build/SwiftCompile/critical-path-action-seconds"], "0.9")
+        self.assertIn("//ios:foo", actions.read_text())
+        self.assertNotIn("cached Swift", actions.read_text())
 
     def test_should_omit_profile_metrics_without_a_profile(self):
         self.write("build.json", metrics_event("1s", 10, 8))

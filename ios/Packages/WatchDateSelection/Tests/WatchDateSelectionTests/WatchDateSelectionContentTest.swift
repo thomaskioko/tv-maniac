@@ -1,7 +1,7 @@
 import DesignSystem
 import SnapshotTestingLib
 import SwiftUI
-@testable import WatchDateSelection
+@testable import WatchDateSelectionUI
 import XCTest
 
 class WatchDateSelectionContentTest: SnapshotTestCase {

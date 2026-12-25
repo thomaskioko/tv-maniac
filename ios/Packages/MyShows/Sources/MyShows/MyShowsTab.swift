@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import MyShowsUI
 import SwiftUI
 import TvManiacKit
 
@@ -267,6 +268,7 @@ private struct MyShowsTabContent: View {
                 watchNextEpisodes: watchNextEpisodesSwift,
                 staleEpisodes: staleEpisodesSwift
             ),
+            emptyStateTag: MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG,
             onShowClicked: { id in
                 continueWatchingPresenter.dispatch(action: ContinueWatchingShowClicked(showId: id))
             },

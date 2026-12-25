@@ -1,6 +1,8 @@
 import Components
 import DesignSystem
+@_exported import EpisodeDetailUI
 import SwiftUI
+import TvManiac
 import TvManiacKit
 
 public struct EpisodeDetailSheetView: View {

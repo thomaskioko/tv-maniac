@@ -1,7 +1,9 @@
 import Components
 import DesignSystem
 import SwiftUI
+import TvManiac
 import TvManiacKit
+@_exported import WatchDateSelectionUI
 
 public struct WatchDateSelectionView: View {
     private let presenter: WatchDateSelectionPresenter
@@ -48,6 +50,8 @@ public struct WatchDateSelectionView: View {
                 presenter.dispatch(action: WatchDateSelectionActionDismissed())
             }
         )
+        .screenTag(WatchDateSelectionTestTags.shared.SHEET_TEST_TAG)
+        .environment(\.watchDateSelectionTags, .kotlin)
         .onPreferenceChange(WatchDateSheetHeightKey.self) { sheetHeight = $0 }
         .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.hidden)

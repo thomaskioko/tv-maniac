@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import Settings
+import SettingsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
