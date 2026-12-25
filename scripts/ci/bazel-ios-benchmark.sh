@@ -22,6 +22,9 @@ native_caches=${2:?Specify true or false}
 case "$mode" in seed|measure) ;; *) echo "Unknown mode: $mode" >&2; exit 1;; esac
 case "$native_caches" in true|false) ;; *) echo "Invalid native cache setting" >&2; exit 1;; esac
 
+ksp_classpath=${BAZEL_BENCHMARK_KSP_CLASSPATH:-full}
+case "$ksp_classpath" in full|header) ;; *) echo "Invalid KSP classpath setting" >&2; exit 1;; esac
+
 # For local execution choose a new root for the seed and for each independent measurement.
 root=${BAZEL_BENCHMARK_ROOT:-${RUNNER_TEMP:-}}
 [[ -n "$root" ]] || { echo "Set BAZEL_BENCHMARK_ROOT to an isolated scratch directory" >&2; exit 1; }
@@ -42,12 +45,17 @@ flags=(
     "--disk_cache=$cache"
     "--@rules_kmp//config:native_caches=$native_caches"
 )
+# Full is the rules default, including for historical commits predating the flag.
+if [[ "$ksp_classpath" == header ]]; then
+    flags+=("--@rules_kmp//config:ksp_klib_classpath=header")
+fi
+query_flags=("${flags[@]}")
 {
     git rev-parse HEAD
     bazel --version
     xcodebuild -version
     sysctl -n hw.ncpu hw.memsize
-    printf 'native_caches=%s\ncache_key=%s\n' "$native_caches" "${BENCHMARK_CACHE_KEY:-}"
+    printf 'native_caches=%s\nksp_classpath=%s\ncache_key=%s\n' "$native_caches" "$ksp_classpath" "${BENCHMARK_CACHE_KEY:-}"
 } > "$events/environment.txt"
 
 if [[ "$mode" == measure ]]; then
@@ -61,7 +69,6 @@ bash "$script_dir/bazel-ios-build.sh" build "$events" "${flags[@]}"
 
 if [[ "$mode" == measure ]]; then
     # Do not overwrite the measured execution log with a subsequent cquery.
-    query_flags=("--disk_cache=$cache" "--@rules_kmp//config:native_caches=$native_caches")
     bash "$script_dir/bazel-ios-build.sh" headers "$events/framework-headers" "${query_flags[@]}"
     bash "$script_dir/bazel-ios-build.sh" summary "$events" "$events/framework-headers" "${BENCHMARK_CACHE_KEY:-local-seed}"
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

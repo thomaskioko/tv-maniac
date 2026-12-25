@@ -16,6 +16,11 @@ on:
                 type: choice
                 options: ['true', 'false']
                 default: 'true'
+            ksp_classpath:
+                description: KSP dependency KLIB classpath (header requires the updated rules_kmp pin)
+                type: choice
+                options: [full, header]
+                default: full
             repetitions:
                 description: Number of independent measured runs
                 type: choice
@@ -26,8 +31,9 @@ permissions:
     contents: read
 
 env:
+    BAZEL_BENCHMARK_KSP_CLASSPATH: ${{ inputs.ksp_classpath }}
     XCODE_VERSION: '27.2'
-    BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ inputs.native_caches }}
+    BENCHMARK_CACHE_KEY: bazel-bench-ios-${{ github.run_id }}-${{ inputs.baseline }}-native-${{ inputs.native_caches }}-ksp-${{ inputs.ksp_classpath }}
 
 jobs:
     seed:

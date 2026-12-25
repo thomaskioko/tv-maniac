@@ -75,3 +75,27 @@ Compare the median and the range of the repetitions, not one run. Each measureme
 - `summary/metadata.json`: the hash of each framework header. A different hash means that the exported Kotlin API changed, so Swift code compiles again.
 - `profile.gz`: the time of each action. Open it in [Perfetto](https://ui.perfetto.dev).
 - `environment.txt`: the commit, the tool versions, and the hardware.
+
+## Compare the KSP classpaths
+
+By default, KSP reads the full libraries of the modules that it depends on, so a change inside a function runs KSP again in each module that depends on it. The `ksp_klib_classpath` option of `rules_kmp` changes what KSP reads:
+
+- `full`: the full libraries. This is the default.
+- `header`: only the public API of the libraries. JVM modules and test modules that read internal code keep the full libraries.
+- `verify`: runs KSP with both, and fails when the generated code or resources differ.
+
+Before you measure `header`, check that KSP generates the same code. CI checks the test modules in `bazel-rules-test` with this script:
+
+```bash
+scripts/ci/check-bazel-ksp-headers.sh
+```
+
+To check the whole app, build it with `verify`. This runs KSP two times, so don't use its build time:
+
+```bash
+scripts/ci/bazel-ios-build.sh build "$(mktemp -d)" --@rules_kmp//config:ksp_klib_classpath=verify
+```
+
+Then run the benchmark two times with the same two commits: one time with `full` and one time with `header`. Both commits must have a `rules_kmp` version with the option. On GitHub, select the value in the KSP input. On a Mac, set `BAZEL_BENCHMARK_KSP_CLASSPATH=header` for the seed and for each measurement, and use a new seed folder.
+
+Compare the `KotlinKsp` count and time first, then the critical path and the build time.
