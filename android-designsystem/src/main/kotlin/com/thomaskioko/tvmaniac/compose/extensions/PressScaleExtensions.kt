@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val PRESSED_SCALE = 0.96f
+private const val PRESSED_SCALE = 0.94f
 private val PressSpring = spring(
     dampingRatio = Spring.DampingRatioMediumBouncy,
     stiffness = Spring.StiffnessMedium,

@@ -41,7 +41,7 @@ internal class CastCardTest {
 
         composeTestRule.onNodeWithText("Tom Hiddleston", useUnmergedTree = true).performTouchInput { down(center) }
 
-        nameWidth() shouldBe (restingWidth * 0.96f plusOrMinus 0.5f)
+        nameWidth() shouldBe (restingWidth * 0.94f plusOrMinus 0.5f)
 
         composeTestRule.onNodeWithText("Tom Hiddleston", useUnmergedTree = true).performTouchInput { up() }
 

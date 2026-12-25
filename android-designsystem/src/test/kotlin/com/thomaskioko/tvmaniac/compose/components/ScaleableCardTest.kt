@@ -51,7 +51,7 @@ internal class ScaleableCardTest {
 
         composeTestRule.onNodeWithText("Second", useUnmergedTree = true).performTouchInput { down(center) }
 
-        labelWidth() shouldBe (restingWidth * 0.96f plusOrMinus 0.5f)
+        labelWidth() shouldBe (restingWidth * 0.94f plusOrMinus 0.5f)
 
         composeTestRule.onNodeWithText("Second", useUnmergedTree = true).performTouchInput { up() }
 
@@ -78,7 +78,7 @@ internal class ScaleableCardTest {
         composeTestRule.onNodeWithText("Second", useUnmergedTree = true).performTouchInput { down(center) }
         composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getTapTimeout().toLong())
 
-        labelWidth() shouldBe (restingWidth * 0.96f plusOrMinus 0.5f)
+        labelWidth() shouldBe (restingWidth * 0.94f plusOrMinus 0.5f)
 
         composeTestRule.onNodeWithText("Second", useUnmergedTree = true)
             .performTouchInput { moveBy(Offset(x = -3 * viewConfiguration.touchSlop, y = 0f)) }

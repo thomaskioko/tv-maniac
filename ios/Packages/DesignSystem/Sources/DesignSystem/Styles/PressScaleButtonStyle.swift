@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let pressedScale: CGFloat = 0.96
+private let pressedScale: CGFloat = 0.94
 private let pressStiffness: Double = 1500
 private let pressSpring = Animation.spring(response: 2 * Double.pi / pressStiffness.squareRoot(), dampingFraction: 0.5)
 
