@@ -1,0 +1,77 @@
+# Benchmark the Bazel iOS build
+
+Compare the Bazel iOS build of two commits when you want to know which actions a change runs again, and how long they take. To check that the app works, use the iOS jobs of the CI workflow instead: a benchmark builds the app and the test bundles, but runs no tests.
+
+A benchmark has two parts:
+
+- The seed builds the baseline commit one time and saves its disk cache.
+- A measurement builds the candidate commit from an exact copy of that cache, with a new output base.
+
+A measurement never saves its cache, and a benchmark never changes the caches or the metrics of the normal builds. When the saved cache is missing, the measurement stops.
+
+## Choose the two commits
+
+Make the candidate differ from the baseline by one change. Keep the versions of Kotlin, Xcode, Bazel, and the dependencies the same, unless the version is the change that you measure.
+
+Start with the same commit for both and one repetition. Almost every action then comes from the cache, so the result shows the time that the benchmark itself needs. Then measure the cases that you want to know about:
+
+| Change in the candidate | What it shows |
+|---|---|
+| The body of one Kotlin function | The smallest Kotlin build |
+| One query in a `.sq` file and the code that uses it | The cost of a database change |
+| An exported presenter API | How much Swift code compiles again |
+
+Use three repetitions before you make a decision, because the time of one run on a GitHub runner varies.
+
+## Run the benchmark on GitHub
+
+You need the full 40-character SHA of both commits. The workflow must be on `main` before GitHub shows it.
+
+1. On the repository page, select **Actions** > **Bazel iOS benchmark** > **Run workflow**.
+2. Enter the baseline and the candidate commit.
+3. Select the native cache setting and the number of repetitions, then select **Run workflow**.
+4. When the run ends, open its summary to see the metrics. The build profiles are in the artifacts of the run, which GitHub keeps for 30 days.
+
+The benchmark uploads the execution log, which has the arguments and the environment of each command. Don't add secrets to this workflow.
+
+## Run the benchmark on a Mac
+
+You need the Xcode version that CI uses. Run each command from the root of the repository:
+
+1. Copy the benchmark scripts out of the repository, so that they stay the same when you check out another commit:
+
+   ```bash
+   tools="$(mktemp -d)"
+   scripts/ci/bazel-ios-benchmark.sh prepare "$tools"
+   ```
+
+2. Check out the baseline, then build its cache in a new folder:
+
+   ```bash
+   seed="$(mktemp -d)"
+   BAZEL_BENCHMARK_ROOT="$seed" "$tools/ci/bazel-ios-benchmark.sh" seed true
+   ```
+
+   The last argument turns the Kotlin/Native static caches on or off.
+
+3. Check out the candidate.
+4. For each repetition, copy the cache to a new folder and measure the build:
+
+   ```bash
+   run="$(mktemp -d)"
+   cp -R "$seed/bazel-benchmark-cache" "$run/bazel-benchmark-cache"
+   BAZEL_BENCHMARK_ROOT="$run" "$tools/ci/bazel-ios-benchmark.sh" measure true
+   ```
+
+   The script prints the metrics and saves the results in `$run/bazel-benchmark-events`.
+
+Compare these times only with other runs on the same Mac. To also save the execution log, set `BAZEL_BENCHMARK_EXECUTION_LOG=true`, but only when your environment has no secrets.
+
+## Read the results
+
+Compare the median and the range of the repetitions, not one run. Each measurement has these files:
+
+- `summary/metrics.csv`: the build time, the critical path, and the count and the time of each action type. Actions run in parallel, so the sum of their times is longer than the build.
+- `summary/metadata.json`: the hash of each framework header. A different hash means that the exported Kotlin API changed, so Swift code compiles again.
+- `profile.gz`: the time of each action. Open it in [Perfetto](https://ui.perfetto.dev).
+- `environment.txt`: the commit, the tool versions, and the hardware.
