@@ -107,15 +107,14 @@ public struct CastAndCrewView: View {
 
     private var tabs: some View {
         HStack(spacing: theme.spacing.xSmall) {
-            tabChip(.cast, label: castLabel)
-            tabChip(.crew, label: crewLabel)
+            tabChip(.cast, icon: "person.2.fill", label: castLabel)
+            tabChip(.crew, icon: "video.fill", label: crewLabel)
         }
         .padding(.horizontal, theme.spacing.medium)
     }
 
-    private func tabChip(_ tab: SwiftCastTab, label: String) -> some View {
-        ChipView(label: label, isSelected: shownTab == tab, action: { onTabSelected(tab) })
-            .accessibilityAddTraits(shownTab == tab ? .isSelected : [])
+    private func tabChip(_ tab: SwiftCastTab, icon: String, label: String) -> some View {
+        IconChip(icon: icon, label: label, isSelected: shownTab == tab, action: { onTabSelected(tab) })
             .testTag(tabTag(tab))
     }
 
