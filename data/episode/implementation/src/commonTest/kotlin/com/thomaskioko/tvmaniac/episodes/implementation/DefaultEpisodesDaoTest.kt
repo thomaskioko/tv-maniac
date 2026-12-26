@@ -444,14 +444,41 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the number of a watch given its upload has started`() = runTest {
+    fun `should move the watch after its sync given its upload has started`() = runTest {
         insertShowWithTwoSeasons()
         markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L, pendingAction = "UPLOAD")
-        watchedEpisodeDao().startUploads()
-
+        val watchId = watchedEpisodeDao().startUploads().single().watched_id
         episodesDao.insert(episode(id = 200L, seasonId = 10L, number = 1L))
-
         watchedNumbers() shouldBe mapOf(200L to (2L to 1L))
+
+        database.watchedEpisodesQueries.markAsSynced(syncedAt = 2000L, id = watchId, watchedAt = 1000L, sentAction = "UPLOAD")
+        episodesDao.insert(episode(id = 201L, seasonId = 20L, number = 2L))
+
+        watchedNumbers() shouldBe mapOf(200L to (1L to 1L))
+        watches().single().watched_at shouldBe 1000L
+    }
+
+    @Test
+    fun `should move only the synced watch given the other waits for its date change`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L, pendingAction = "UPDATE")
+        markEpisodeWatched(showId = 1L, episodeId = 201L, seasonNumber = 2L, episodeNumber = 2L)
+
+        episodesDao.insert(listOf(episode(id = 200L, seasonId = 10L, number = 1L), episode(id = 201L, seasonId = 10L, number = 2L)))
+
+        watchedNumbers() shouldBe mapOf(200L to (2L to 1L), 201L to (1L to 2L))
+    }
+
+    @Test
+    fun `should move both watches given their new numbers are below the lowest number`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 1L, episodeId = 201L, seasonNumber = 2L, episodeNumber = 2L)
+        markEpisodeWatched(showId = 1L, episodeId = null, seasonNumber = 2L, episodeNumber = -4L)
+
+        episodesDao.insert(listOf(episode(id = 200L, seasonId = 20L, number = -6L), episode(id = 201L, seasonId = 20L, number = -5L)))
+
+        watchedNumbers() shouldBe mapOf(200L to (2L to -6L), 201L to (2L to -5L), null to (2L to -4L))
     }
 
     @Test

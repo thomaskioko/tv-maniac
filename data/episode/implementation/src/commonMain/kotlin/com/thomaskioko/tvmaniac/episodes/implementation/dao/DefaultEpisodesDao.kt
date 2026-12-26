@@ -72,7 +72,7 @@ public class DefaultEpisodesDao(
         val moves = movableWatches(watches)
         if (moves.isEmpty()) return
 
-        val lowestNumber = watches.minOf { it.episode_number }.coerceAtMost(0L)
+        val lowestNumber = watches.minOf { minOf(it.episode_number, it.current_episode_number) }.coerceAtMost(0L)
         moves.forEach { watch ->
             val _ = watchQueries.updateNumbers(
                 seasonNumber = watch.season_number,
