@@ -26,6 +26,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         ),
     )
 
+    private val seasonsResultByNumber = mutableMapOf<Long, MutableStateFlow<SeasonDetailsWithEpisodes>>()
+
     private val continueTrackingResult = MutableStateFlow<ContinueTrackingResult?>(null)
 
     private val fetchedSeasons = mutableListOf<SeasonDetailsParam>()
@@ -42,6 +44,10 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
 
     public fun setSeasonsResult(result: SeasonDetailsWithEpisodes) {
         seasonsResult.value = result
+    }
+
+    public fun setSeasonsResult(seasonNumber: Long, result: SeasonDetailsWithEpisodes) {
+        seasonsResultByNumber.getOrPut(seasonNumber) { MutableStateFlow(result) }.value = result
     }
 
     public fun setFetchError(error: Throwable?) {
@@ -124,7 +130,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         previousSeasonsError?.let { throw it }
     }
 
-    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = seasonsResult.asStateFlow()
+    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> =
+        (seasonsResultByNumber[param.seasonNumber] ?: seasonsResult).asStateFlow()
 
     override fun observeSeasonImages(id: Long): Flow<List<SeasonImages>> = flowOf(emptyList())
 

@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.episodes.api
 
 import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -16,6 +17,8 @@ import kotlin.time.Duration
 public interface EpisodeRepository {
 
     public fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?>
+
+    public fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>>
 
     /** Observes the most-recently watched episodes across all shows, newest first. */
     public fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>>

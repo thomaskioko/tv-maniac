@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -86,6 +87,7 @@ private class CountingCalendarEpisodeRepository : EpisodeRepository {
     var lastDays: Int = 0
 
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> = flowOf(null)
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> = flowOf(emptyList())
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> = flowOf(emptyList())
     override fun observeWatchedEpisodeRuntimes(): Flow<List<WatchedEpisodeRuntime>> = flowOf(emptyList())
     override fun observeWatchedShowComposition(): Flow<List<WatchedShowComposition>> = flowOf(emptyList())

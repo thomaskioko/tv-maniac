@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -50,6 +51,10 @@ public class DefaultEpisodeRepository(
 
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> =
         episodesDao.observeEpisodeById(episodeId)
+
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> =
+        watchedEpisodeDao.observeEpisodeWatches(episodeId)
+            .distinctUntilChanged()
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> =
         watchedEpisodeDao.observeRecentlyWatched(limit)

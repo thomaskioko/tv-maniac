@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.episodes.testing
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -16,6 +17,7 @@ import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
 public data class MarkEpisodeWatchedCall(
@@ -93,6 +95,8 @@ public class FakeEpisodeRepository : EpisodeRepository {
     }
     private val nextEpisodesForWatchlist = MutableStateFlow<List<NextEpisodeWithShow>>(emptyList())
     private val episodeByIdFlow = MutableStateFlow<EpisodeById?>(null)
+    private val episodeFlowsById = mutableMapOf<Long, MutableStateFlow<EpisodeById?>>()
+    private val episodeWatchesFlow = MutableStateFlow<Map<Long, List<EpisodeWatch>>>(emptyMap())
     private val seasonWatchProgressFlow = MutableStateFlow(SeasonWatchProgress(0, 0, 0, 0))
     private val showWatchProgressFlow = MutableStateFlow(ShowWatchProgress(0, 0, 0))
     private val allSeasonsWatchProgressFlow = MutableStateFlow<List<SeasonWatchProgress>>(emptyList())
@@ -141,8 +145,16 @@ public class FakeEpisodeRepository : EpisodeRepository {
         markSeasonWatchedError = error
     }
 
+    public fun setEpisodeWatches(episodeId: Long, watches: List<EpisodeWatch>) {
+        episodeWatchesFlow.value += episodeId to watches
+    }
+
     public fun setEpisodeById(episode: EpisodeById?) {
         episodeByIdFlow.value = episode
+    }
+
+    public fun setEpisodeById(episodeId: Long, episode: EpisodeById) {
+        episodeFlowsById.getOrPut(episodeId) { MutableStateFlow(episode) }.value = episode
     }
 
     public fun setSeasonWatchProgress(progress: SeasonWatchProgress) {
@@ -196,7 +208,10 @@ public class FakeEpisodeRepository : EpisodeRepository {
     }
 
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> =
-        episodeByIdFlow.asStateFlow()
+        (episodeFlowsById[episodeId] ?: episodeByIdFlow).asStateFlow()
+
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> =
+        episodeWatchesFlow.map { watches -> watches[episodeId].orEmpty() }
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> =
         recentlyWatchedFlow.asStateFlow()

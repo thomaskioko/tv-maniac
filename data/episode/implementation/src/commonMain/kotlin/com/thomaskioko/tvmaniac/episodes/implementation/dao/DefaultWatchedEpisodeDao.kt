@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -57,6 +58,22 @@ public class DefaultWatchedEpisodeDao(
                 .catch { emit(emptyList()) }
         }
     }
+
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> =
+        database.watchedEpisodesQueries
+            .episodeWatches(Id(episodeId))
+            .asFlow()
+            .mapToList(dispatchers.databaseRead)
+            .map { rows ->
+                rows.map { row ->
+                    val isRewatch = row.is_rewatch != 0L
+                    EpisodeWatch(
+                        id = if (isRewatch) "rewatch-${row.row_id}" else "watch-${row.row_id}",
+                        watchedAt = row.watched_at.takeUnless { WatchedDate.isUnknown(it) },
+                        isRewatch = isRewatch,
+                    )
+                }
+            }
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> {
         return database.watchedEpisodesQueries

@@ -84,6 +84,15 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should give the watch of an episode given it is marked as watched`() = runTest {
+        markWatched(SEASON_1_NUMBER, 1L, FIRST_WATCHED_AT)
+
+        buildRepository().observeEpisodeWatches(101L).test {
+            awaitItem().map { it.watchedAt } shouldBe listOf(FIRST_WATCHED_AT)
+        }
+    }
+
+    @Test
     fun `should observe all seasons watch progress with correct counts`() = runTest {
         watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 101L, SEASON_1_NUMBER, 1L, false)
         watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 102L, SEASON_1_NUMBER, 2L, false)

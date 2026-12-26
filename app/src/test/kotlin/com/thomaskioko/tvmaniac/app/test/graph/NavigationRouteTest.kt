@@ -4,6 +4,8 @@ import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.castlist.nav.CastListRoute
 import com.thomaskioko.tvmaniac.debug.nav.DebugRoute
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
@@ -51,6 +53,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             CastListRoute(showId = 1L),
             PersonSheetRoute(personId = 1L, showId = 1L),
             MarkConfirmationRoute(MarkConfirmationParam(kind = MarkConfirmationKind.SEASON, showId = 1L, seasonNumber = 1L)),
+            EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 1L)),
         )
 
         val destinations = activityGraph.navDestinations
@@ -97,6 +100,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             CastListRoute::class,
             PersonSheetRoute::class,
             MarkConfirmationRoute::class,
+            EpisodeDetailsRoute::class,
         )
 
         val bindings = activityGraph.navRouteBindings
