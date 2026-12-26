@@ -110,7 +110,7 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
         watchedEpisodeDao.observeAllSeasonsWatchProgress(999L).test {
             val progress = awaitItem()
             progress.shouldBeEmpty()
-            awaitComplete()
+            expectNoEvents()
         }
     }
 

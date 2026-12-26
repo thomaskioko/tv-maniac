@@ -69,6 +69,18 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should be tracked given the show is saved and followed after the screen opens`() = runTest {
+        dao.observeIsTracked(tmdbId = 4L).test {
+            awaitItem() shouldBe false
+
+            insertShow(tmdbId = 4L)
+            dao.upsert(FollowedShowEntry(showId = 4L, followedAt = Clock.System.now(), pendingAction = PendingAction.UPLOAD))
+
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
     fun `should upsert followed show entry`() {
         val entry = FollowedShowEntry(
             showId = 1L,
