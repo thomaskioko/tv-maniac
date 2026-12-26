@@ -260,6 +260,50 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenUnwatchedPreviousEpisodes_whenBackPressedInTheQuestion_thenNoEpisodeIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(secondEpisodeTraktId)
+            .clickMarkWatched(secondEpisodeTraktId)
+            .assertMarkPreviousEpisodesDialogDisplayed()
+            .pressBackOnDialog()
+            .assertMarkPreviousEpisodesDialogDoesNotExist()
+            .assertMarkWatchedDisplayed(secondEpisodeTraktId)
+    }
+
+    @Test
+    fun givenUnwatchedPreviousSeason_whenBackPressedInTheQuestion_thenNoEpisodeIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .clickSeasonWatchedToggle()
+            .assertMarkPreviousSeasonsDialogDisplayed()
+            .pressBackOnDialog()
+            .assertMarkPreviousSeasonsDialogDoesNotExist()
+            .scrollToMarkWatchedButton(seasonTwoFirstEpisodeTraktId)
+            .assertMarkWatchedDisplayed(seasonTwoFirstEpisodeTraktId)
+    }
+
+    @Test
     fun givenAuthenticatedUser_whenSeasonRated_thenRatingPersistsAndCanBeCleared() = runAppFlowTest {
         scenarios.stubTmdb()
         scenarios.stubActiveProvider(SyncProviderSource.TRAKT)

@@ -640,6 +640,7 @@ private fun MarkPreviousEpisodesDialog(
         dismissButtonText = MR.strings.dialog_button_just_this.resolve(context),
         onConfirm = onMarkAll,
         onDismiss = onMarkJustThis,
+        onDismissRequest = onDismiss,
         confirmButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_EPISODES_DIALOG_CONFIRM_BUTTON_TEST_TAG,
         dismissButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_EPISODES_DIALOG_DISMISS_BUTTON_TEST_TAG,
     )
@@ -679,6 +680,7 @@ private fun MarkPreviousSeasonsDialog(
         dismissButtonText = MR.strings.dialog_button_just_this_season.resolve(context),
         onConfirm = onMarkAll,
         onDismiss = onMarkJustThis,
+        onDismissRequest = onDismiss,
         confirmButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_CONFIRM_BUTTON_TEST_TAG,
         dismissButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_DISMISS_BUTTON_TEST_TAG,
     )
