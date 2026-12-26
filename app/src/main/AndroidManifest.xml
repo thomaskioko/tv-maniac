@@ -18,8 +18,7 @@
     android:theme="@style/Theme.TvManiac.Splash">
 
     <profileable
-      android:shell="true"
-      tools:targetApi="29" />
+      android:shell="true" />
 
     <provider
       android:name="androidx.startup.InitializationProvider"
