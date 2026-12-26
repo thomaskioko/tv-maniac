@@ -880,6 +880,8 @@ internal class WatchDateSelectionPresenterTest {
         val stateKeeper = StateKeeperDispatcher()
         val presenter = createPresenter(param = param, stateKeeper = stateKeeper)
         selectAndConfirm(presenter, WatchDateOption.Unknown)
+        settle(presenter).error?.message shouldBe "Disk is full"
+        navigator.overlayDismissCount shouldBe 0
         isSaveFailing = false
 
         val restoredPresenter = createPresenter(param = param, stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
@@ -894,10 +896,12 @@ internal class WatchDateSelectionPresenterTest {
     @Test
     fun `should keep the synced date given an edit fails after its viewing is removed and a sync stores another`() = runTest {
         val param = episodeParam(intent = WatchDateSelectionIntent.EDIT)
-        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
         episodeRepository.setMarkEpisodeWatchedBehavior { error("Disk is full") }
 
         val presenter = createPresenter(param = param)
+        settle(presenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
+        episodeRepository.setEpisodeById(testEpisode())
         settle(presenter)
         selectAndConfirm(presenter, WatchDateOption.JustNow)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
