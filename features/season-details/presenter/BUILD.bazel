@@ -14,6 +14,7 @@ kmp_module(
         "//domain/ratings",
         "//domain/seasondetails",
         "//features/episode-sheet/nav",
+        "//features/episode-tracking/nav",
         "//features/rating-sheet/nav",
         "//features/season-details/nav",
         "//features/watchdate-selection/nav",

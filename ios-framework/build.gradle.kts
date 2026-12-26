@@ -116,6 +116,7 @@ kotlin {
                 api(projects.features.startWatching.presenter)
                 api(projects.features.upnext.presenter)
                 api(projects.features.debug.presenter)
+                implementation(projects.features.episodeTracking.presenter)
                 api(projects.features.episodeSheet.presenter)
                 api(projects.features.ratingSheet.presenter)
                 api(projects.features.watchdateSelection.presenter)

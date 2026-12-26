@@ -17,14 +17,13 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInt
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.UpNextSectionsMapper
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
@@ -67,6 +66,7 @@ class FakeContinueWatchingPresenterBuilder {
     private val fakeLogger = FakeLogger()
     private val fakeTraktActivityRepository = FakeTraktActivityRepository()
     private val fakeAccountManager = FakeAccountManager()
+    private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
     private val coroutineDispatcher = AppCoroutineDispatchers(
         main = testDispatcher,
@@ -74,10 +74,6 @@ class FakeContinueWatchingPresenterBuilder {
         computation = testDispatcher,
         databaseWrite = testDispatcher,
         databaseRead = testDispatcher,
-    )
-
-    private val fakeMarkEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-        episodeRepository = episodeRepository,
     )
 
     private val syncActivityInteractor = SyncActivityInteractor(
@@ -134,17 +130,20 @@ class FakeContinueWatchingPresenterBuilder {
         ),
         observeWatchlistSectionsInteractor = observeWatchlistSectionsInteractor,
         observeUpNextSectionsInteractor = observeUpNextSectionsInteractor,
-        markEpisodeWatchedInteractor = fakeMarkEpisodeWatchedInteractor,
-        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
+        episodeTrackingFactory = testEpisodeTrackingFactory(
+            navigator = navigator,
+            episodeRepository = episodeRepository,
             datastoreRepository = datastoreRepository,
-            subscriptionManager = subscriptionManager,
             ratingsRepository = ratingsRepository,
+            subscriptionManager = subscriptionManager,
+            errorToStringMapper = errorToStringMapper,
+            logger = fakeLogger,
         ),
         syncContinueWatchingInteractor = syncContinueWatchingInteractor,
         nitroFlag = nitroFlag,
         syncObserver = syncObserver,
         accountManager = fakeAccountManager,
-        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+        errorToStringMapper = errorToStringMapper,
         mapper = ContinueWatchingMapper(localizer),
         logger = fakeLogger,
     )

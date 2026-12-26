@@ -132,6 +132,7 @@ kmp_module(
         "//features/discover/nav",
         "//features/discover/presenter",
         "//features/episode-sheet/presenter",
+        "//features/episode-tracking/presenter",
         "//features/feature-flags/nav",
         "//features/feature-flags/presenter",
         "//features/genre-shows/presenter",

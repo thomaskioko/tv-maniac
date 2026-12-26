@@ -355,6 +355,11 @@ graph TB
     :features:episode-sheet:presenter[presenter]:::multiplatform
     :features:episode-sheet:ui[ui]:::android-library
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+    :features:episode-tracking:presenter[presenter]:::multiplatform
+  end
   subgraph :features:feature-flags
     direction TB
     :features:feature-flags:nav[nav]:::multiplatform
@@ -672,6 +677,8 @@ graph TB
   :app -.-> :features:episode-sheet:nav
   :app -.-> :features:episode-sheet:presenter
   :app -.-> :features:episode-sheet:ui
+  :app -.-> :features:episode-tracking:nav
+  :app -.-> :features:episode-tracking:presenter
   :app -.-> :features:feature-flags:nav
   :app -.-> :features:feature-flags:presenter
   :app -.-> :features:feature-flags:ui
@@ -1362,14 +1369,11 @@ graph TB
   :features:continue-watching:presenter --> :data:subscription:api
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
-  :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
-  :features:continue-watching:presenter --> :domain:ratings
+  :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
-  :features:continue-watching:presenter --> :features:watchdate-selection:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
   :features:continue-watching:ui -.-> :android-designsystem
@@ -1463,6 +1467,17 @@ graph TB
   :features:episode-sheet:ui -.-> :i18n:generator
   :features:episode-sheet:ui --> :navigation:api
   :features:episode-sheet:ui --> :navigation:ui
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
+  :features:episode-tracking:presenter --> :core:base
+  :features:episode-tracking:presenter --> :core:logger:api
+  :features:episode-tracking:presenter --> :core:view
+  :features:episode-tracking:presenter --> :domain:episode
+  :features:episode-tracking:presenter --> :domain:ratings
+  :features:episode-tracking:presenter --> :features:episode-tracking:nav
+  :features:episode-tracking:presenter -.-> :features:rating-sheet:nav
+  :features:episode-tracking:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-tracking:presenter --> :navigation:api
   :features:feature-flags:nav --> :navigation:api
   :features:feature-flags:presenter --> :core:base
   :features:feature-flags:presenter --> :core:feature-flags:api
@@ -1689,6 +1704,7 @@ graph TB
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
   :features:season-details:presenter -.-> :features:episode-sheet:nav
+  :features:season-details:presenter --> :features:episode-tracking:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
@@ -1754,6 +1770,7 @@ graph TB
   :features:show-details:presenter --> :domain:rewatch
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
+  :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
@@ -1855,15 +1872,12 @@ graph TB
   :features:upnext:presenter --> :data:account-manager:api
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
-  :features:upnext:presenter --> :domain:episode
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter --> :domain:ratings
   :features:upnext:presenter -.-> :features:episode-sheet:nav
+  :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
-  :features:upnext:presenter --> :features:rating-sheet:nav
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
-  :features:upnext:presenter --> :features:watchdate-selection:nav
   :features:upnext:presenter --> :navigation:api
   :features:upnext:ui -.-> :android-designsystem
   :features:upnext:ui --> :core:base

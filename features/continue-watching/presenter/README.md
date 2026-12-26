@@ -135,7 +135,6 @@ graph TB
     :domain:continue-watching[continue-watching]:::multiplatform
     :domain:episode[episode]:::multiplatform
     :domain:followedshows[followedshows]:::multiplatform
-    :domain:ratings[ratings]:::multiplatform
     :domain:rewatch[rewatch]:::multiplatform
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
@@ -144,13 +143,13 @@ graph TB
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
   subgraph :features:my-shows
     direction TB
     :features:my-shows:nav[nav]:::multiplatform
-  end
-  subgraph :features:rating-sheet
-    direction TB
-    :features:rating-sheet:nav[nav]:::multiplatform
   end
   subgraph :features:season-details
     direction TB
@@ -159,10 +158,6 @@ graph TB
   subgraph :features:show-details
     direction TB
     :features:show-details:nav[nav]:::multiplatform
-  end
-  subgraph :features:watchdate-selection
-    direction TB
-    :features:watchdate-selection:nav[nav]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -246,13 +241,6 @@ graph TB
   :domain:followedshows --> :core:base
   :domain:followedshows --> :data:followedshows:api
   :domain:followedshows --> :data:library:api
-  :domain:ratings --> :core:base
-  :domain:ratings --> :data:datastore:api
-  :domain:ratings --> :data:episode:api
-  :domain:ratings --> :data:ratings:api
-  :domain:ratings --> :data:seasons:api
-  :domain:ratings --> :data:showdetails:api
-  :domain:ratings --> :data:subscription:api
   :domain:rewatch --> :core:base
   :domain:rewatch --> :core:util:api
   :domain:rewatch --> :data:account-manager:api
@@ -279,21 +267,18 @@ graph TB
   :features:continue-watching:presenter --> :data:subscription:api
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
-  :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
-  :features:continue-watching:presenter --> :domain:ratings
+  :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
-  :features:continue-watching:presenter --> :features:rating-sheet:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
-  :features:continue-watching:presenter --> :features:watchdate-selection:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api
-  :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
-  :features:watchdate-selection:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
