@@ -49,7 +49,7 @@ public class DefaultWatchedEpisodeSyncRepository(
         if (accountManager.getActiveProvider() == null) return
 
         syncMutex.withLock {
-            processPendingEpisodesToUploads()
+            uploadPending()
             processPendingEpisodeUpdates()
             processPendingEpisodesDeletes()
         }
@@ -59,14 +59,8 @@ public class DefaultWatchedEpisodeSyncRepository(
         if (accountManager.getActiveProvider() == null) return
 
         syncMutex.withLock {
-            val pendingUploads = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD)
-            val pendingUpdates = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
-            val pendingDeletes = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.DELETE)
-            if (pendingUploads.isNotEmpty()) {
-                uploadPending(pendingUploads)
-            }
-            val removals = (if (pendingUpdates.isNotEmpty()) updatePending(pendingUpdates) else 0) +
-                (if (pendingDeletes.isNotEmpty()) deletePending(pendingDeletes) else 0)
+            uploadPending()
+            val removals = processPendingEpisodeUpdates() + processPendingEpisodesDeletes()
 
             if (removals > 0) {
                 logger.debug(TAG, "Deferring bulk pull this cycle after pushing $removals removal(s)")
@@ -112,25 +106,18 @@ public class DefaultWatchedEpisodeSyncRepository(
 
     override suspend fun getWatchedShowsMissingGenres(): List<Long> = dao.getWatchedShowsMissingGenres()
 
-    private suspend fun processPendingEpisodesToUploads() {
-        val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD)
-        if (pending.isEmpty()) return
-
-        uploadPending(pending)
-    }
-
-    private suspend fun processPendingEpisodeUpdates() {
+    private suspend fun processPendingEpisodeUpdates(): Int {
         val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
-        if (pending.isEmpty()) return
+        if (pending.isEmpty()) return 0
 
-        updatePending(pending)
+        return updatePending(pending)
     }
 
-    private suspend fun processPendingEpisodesDeletes() {
+    private suspend fun processPendingEpisodesDeletes(): Int {
         val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.DELETE)
-        if (pending.isEmpty()) return
+        if (pending.isEmpty()) return 0
 
-        deletePending(pending)
+        return deletePending(pending)
     }
 
     private suspend fun updatePending(
@@ -142,23 +129,29 @@ public class DefaultWatchedEpisodeSyncRepository(
         val entries = pending.map(::toEntry)
 
         val removedIds = source.removeEpisodeEntries(entries).map { it.id }.toSet()
-        val sentIds = source.addEpisodeEntries(entries).map { it.id }.filter { it in removedIds }
+        val sent = source.addEpisodeEntries(entries).filter { it.id in removedIds }
 
-        dao.updatePendingActions(sentIds, WatchedEpisodeSyncOperation.NOTHING)
+        dao.markAsSynced(sent)
 
-        logger.debug(TAG, "Successfully updated ${sentIds.size} of ${pending.size} episodes")
-        return sentIds.size
+        logger.debug(TAG, "Successfully updated ${sent.size} of ${pending.size} episodes")
+        return sent.size
     }
 
-    private suspend fun uploadPending(
-        pending: List<com.thomaskioko.tvmaniac.db.GetEntriesByPendingAction>,
-    ) {
+    private suspend fun uploadPending() {
         val source = activeSource() ?: return
+        val pending = dao.startUploads()
+        if (pending.isEmpty()) return
         logger.debug(TAG, "Processing ${pending.size} pending uploads")
 
         val sent = source.addEpisodeEntries(pending.map(::toEntry))
 
-        dao.updatePendingActions(sent.map { it.id }, WatchedEpisodeSyncOperation.NOTHING)
+        dao.markAsSynced(sent)
+        val sentIds = sent.map { it.id }.toSet()
+        dao.clearSending(
+            pending
+                .filter { it.synced_at == null && it.trakt_id == null && it.watched_id !in sentIds }
+                .map { it.watched_id },
+        )
 
         logger.debug(TAG, "Successfully uploaded ${sent.size} of ${pending.size} episodes")
     }
@@ -171,7 +164,7 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         val sent = source.removeEpisodeEntries(pending.map(::toEntry))
 
-        dao.deleteByIds(sent.map { it.id })
+        dao.deleteRemoved(sent.map { it.id })
 
         logger.debug(TAG, "Successfully deleted ${sent.size} of ${pending.size} episodes")
         return sent.size
