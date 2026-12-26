@@ -101,6 +101,30 @@ class SeasonScreenshotTest {
     }
 
     @Test
+    fun seasonDetailsScreenUnairedWithOverviewState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsUnairedWithOverviewState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsUnaired.copy(seasonOverview = "Loki returns to the Time Variance Authority."),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenNoOverviewState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsNoOverviewState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsLoaded.copy(seasonOverview = ""),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun seasonDetailsScreenErrorState() {
         composeTestRule.captureMultiDevice("SeasonDetailsErrorState") {
             TvManiacBackground {

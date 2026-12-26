@@ -164,11 +164,17 @@ private fun rewriteTraktShowIds(template: String, show: ShowFixture): String {
  * under the canonical show's season ids and takes ownership of them. The canonical show is then
  * left with no seasons, its watched episodes stop counting, and it drops out of every
  * `watched_count > 0` query. The per-show ids here match what [stubShow] writes, so both paths
- * agree. The canonical show keeps the untouched body.
+ * agree. The canonical show keeps its own season ids.
+ *
+ * The season [unairedSeasonNumber] has no episodes and no overview in each reply, and no reply lists
+ * the season [removedSeasonNumber].
  */
-public fun MockEngineHandler.stubTmdbShowDetailsPattern(unairedSeasonNumber: Int? = null) {
+public fun MockEngineHandler.stubTmdbShowDetailsPattern(
+    unairedSeasonNumber: Int? = null,
+    removedSeasonNumber: Int? = null,
+) {
     val fixture = FixtureLoader.load(Endpoints.Tmdb.ShowDetails.successFixture)
-    val template = unairedSeasonNumber?.let { withoutEpisodes(fixture, it) } ?: fixture
+    val template = rewriteSeasons(fixture, unairedSeasonNumber, removedSeasonNumber)
     stubPattern(
         pathRegex = Endpoints.Tmdb.ShowDetails.pathRegex,
         host = Endpoints.Tmdb.ShowDetails.host,
@@ -186,16 +192,18 @@ public fun MockEngineHandler.stubTmdbShowDetailsPattern(unairedSeasonNumber: Int
     }
 }
 
-private fun withoutEpisodes(template: String, seasonNumber: Int): String {
+private fun rewriteSeasons(template: String, unairedSeasonNumber: Int?, removedSeasonNumber: Int?): String {
+    if (unairedSeasonNumber == null && removedSeasonNumber == null) return template
     val obj = Json.parseToJsonElement(template).jsonObject
-    val seasons = obj.getValue("seasons").jsonArray.map { season ->
-        val seasonObj = season.jsonObject
-        if (seasonObj.getValue("season_number").jsonPrimitive.int == seasonNumber) {
-            JsonObject(seasonObj + mapOf("episode_count" to JsonPrimitive(0), "overview" to JsonPrimitive("")))
-        } else {
-            season
+    val seasons = obj.getValue("seasons").jsonArray.map { it.jsonObject }
+        .filterNot { it.getValue("season_number").jsonPrimitive.int == removedSeasonNumber }
+        .map { season ->
+            if (season.getValue("season_number").jsonPrimitive.int == unairedSeasonNumber) {
+                JsonObject(season + mapOf("episode_count" to JsonPrimitive(0), "overview" to JsonPrimitive("")))
+            } else {
+                season
+            }
         }
-    }
     return Json.encodeToString(JsonObject.serializer(), JsonObject(obj + ("seasons" to JsonArray(seasons))))
 }
 

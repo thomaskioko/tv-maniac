@@ -209,7 +209,6 @@ internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
 internal class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
     private var cast: List<TmdbAggregateCastResponse> = emptyList()
     private val answers = mutableMapOf<Long, suspend () -> ApiResponse<TmdbSeasonDetailsResponse>>()
-    private val answeredSeasons = mutableListOf<Long>()
 
     fun setCast(vararg members: TmdbAggregateCastResponse) {
         cast = members.toList()
@@ -219,11 +218,8 @@ internal class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
         answers[seasonNumber] = answer
     }
 
-    fun answeredSeasons(): List<Long> = answeredSeasons.toList()
-
     override suspend fun getSeasonDetails(id: Long, seasonNumber: Long): ApiResponse<TmdbSeasonDetailsResponse> {
         answers[seasonNumber]?.let { answer -> return answer() }
-        answeredSeasons += seasonNumber
         return ApiResponse.Success(
             TmdbSeasonDetailsResponse(
                 episodes = arrayListOf(),

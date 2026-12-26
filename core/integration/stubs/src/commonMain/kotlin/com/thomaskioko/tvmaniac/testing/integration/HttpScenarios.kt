@@ -60,6 +60,10 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         )
     }
 
+    public fun stubRemovedSecondSeason() {
+        mockHandler.stubTmdbShowDetailsPattern(removedSeasonNumber = 2)
+    }
+
     public fun stubSearch(query: String) {
         mockHandler.stubSearchByQuery(query)
     }

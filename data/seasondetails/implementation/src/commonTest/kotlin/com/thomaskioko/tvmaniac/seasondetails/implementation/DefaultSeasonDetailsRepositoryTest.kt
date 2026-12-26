@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerReposit
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsDao
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsRepository
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCastResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -41,13 +42,14 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
     private val tmdbSource = FakeTmdbSeasonSource()
     private val seasonsRepository = FakeSeasonsRepository()
     private val requestManagerRepository = FakeRequestManagerRepository(isRecordingRequests = true)
+    private val castDao by lazy { DatabaseCastDao(database) }
     private val episodesDao = IgnoringEpisodesDao()
     private val seasonDetailsDao by lazy { DefaultSeasonDetailsDao(database, showIdResolver, dispatchers) }
     private val repository by lazy {
         DefaultSeasonDetailsRepository(
             store = SeasonDetailsStore(
                 tmdbRemoteDataSource = tmdbSource,
-                castDao = DatabaseCastDao(database),
+                castDao = castDao,
                 episodesDao = episodesDao,
                 seasonsDao = FakeSeasonsDao(),
                 seasonDetailsDao = seasonDetailsDao,
@@ -69,6 +71,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
 
     @BeforeTest
     fun setUp() {
+        tmdbSource.setCast(TmdbAggregateCastResponse(id = PERSON_ID, name = "Actor", totalEpisodeCount = 1))
         insertShow()
         insertSeason(seasonNumber = 1, episodeCount = 1)
         insertSeason(seasonNumber = 2, episodeCount = 0)
@@ -98,7 +101,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncShowSeasonDetails(SHOW_TMDB_ID, forceRefresh = true)
 
-        tmdbSource.answeredSeasons() shouldBe listOf(1L, 3L)
+        seasonsWithSavedCast() shouldBe listOf(1L, 3L)
         repository.isShowSeasonSyncExpired(SHOW_TMDB_ID) shouldBe false
     }
 
@@ -109,7 +112,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
 
             repository.syncShowSeasonDetails(SHOW_TMDB_ID, forceRefresh = true)
 
-            tmdbSource.answeredSeasons() shouldBe listOf(2L, 3L)
+            seasonsWithSavedCast() shouldBe listOf(2L, 3L)
             repository.isShowSeasonSyncExpired(SHOW_TMDB_ID) shouldBe false
         }
 
@@ -122,7 +125,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
         val error = shouldThrowAny { repository.syncShowSeasonDetails(SHOW_TMDB_ID, forceRefresh = true) }
 
         error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
-        tmdbSource.answeredSeasons() shouldBe listOf(1L)
+        seasonsWithSavedCast() shouldBe listOf(1L)
         repository.isShowSeasonSyncExpired(SHOW_TMDB_ID) shouldBe true
     }
 
@@ -139,7 +142,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
         sync.cancel()
         sync.join()
 
-        tmdbSource.answeredSeasons() shouldBe listOf(1L)
+        seasonsWithSavedCast() shouldBe listOf(1L)
         repository.isShowSeasonSyncExpired(SHOW_TMDB_ID) shouldBe true
     }
 
@@ -149,7 +152,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
 
         repository.syncPreviousSeasonsEpisodes(SHOW_TMDB_ID, beforeSeasonNumber = 4, forceRefresh = true)
 
-        tmdbSource.answeredSeasons() shouldBe listOf(1L, 3L)
+        seasonsWithSavedCast() shouldBe listOf(1L, 3L)
     }
 
     @Test
@@ -172,11 +175,32 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should be unaired given TMDB answers with no episodes for an announced season`() = runTest(testDispatcher) {
+        repository.fetchSeasonDetails(param(UNAIRED_SEASON), forceRefresh = true)
+
+        repository.observeSeasonDetails(param(UNAIRED_SEASON)).first().isUnaired shouldBe true
+    }
+
+    @Test
+    fun `should fail given TMDB answers 404 for a season whose episodes are not stored`() = runTest(testDispatcher) {
+        insertSeason(seasonNumber = 4, episodeCount = 8)
+        tmdbSource.setAnswer(4) { notFound() }
+
+        val error = shouldThrowAny { repository.fetchSeasonDetails(param(4), forceRefresh = true) }
+
+        error.toSyncError().shouldBeInstanceOf<SyncError.Permanent.NotFound>()
+        repository.observeSeasonDetails(param(4)).first().isUnaired shouldBe false
+    }
+
+    @Test
     fun `should not be unaired given an announced season with a stored episode`() = runTest(testDispatcher) {
         insertEpisode(seasonNumber = UNAIRED_SEASON)
 
         repository.observeSeasonDetails(param(UNAIRED_SEASON)).first().isUnaired shouldBe false
     }
+
+    private suspend fun seasonsWithSavedCast(): List<Long> =
+        listOf(1L, 2L, 3L).filter { castDao.observeSeasonCast(it).first().isNotEmpty() }
 
     private fun notFound() =
         ApiResponse.Error.HttpError<Nothing>(code = 404, errorBody = null, errorMessage = "Not found")
@@ -236,5 +260,6 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
         private const val SHOW_TMDB_ID = 4000L
         private const val AIRED_SEASON = 1L
         private const val UNAIRED_SEASON = 2L
+        private const val PERSON_ID = 7L
     }
 }

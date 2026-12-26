@@ -137,6 +137,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .clickShowCard(breakingBadTmdbId)
         trackShow()
 
+        scenarios.discover.stubRemovedSecondSeason()
         showDetailsRobot.clickRefreshButton()
         rootRobot.assertNoSnackbarDisplayed()
 
@@ -147,6 +148,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .assertUnairedMessageDisplayed()
 
         rootRobot.assertNoSnackbarDisplayed()
+        seasonDetailsRobot.assertUnairedMessageDisplayed()
     }
 
     @Test

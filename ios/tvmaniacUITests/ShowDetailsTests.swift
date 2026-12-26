@@ -53,12 +53,16 @@ final class ShowDetailsTests: XCTestCase {
         )
         seasonChip.tap()
 
+        let unairedMessage = app.element(SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG)
         XCTAssertTrue(
-            app.element(SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG)
-                .waitForExistence(timeout: UITestTimeouts.screen),
+            unairedMessage.waitForExistence(timeout: UITestTimeouts.screen),
             "Season details never said that the season has not aired."
         )
-        XCTAssertFalse(app.buttons["Retry"].exists, "Season details shows an error for a season that has not aired.")
+        XCTAssertFalse(
+            app.buttons["Retry"].waitForExistence(timeout: UITestTimeouts.refresh),
+            "Season details shows an error for a season that has not aired."
+        )
+        XCTAssertTrue(unairedMessage.exists, "The message went away after the season loaded.")
     }
 
     func test_SeasonDetails_ClosesTheImageGallery() {
