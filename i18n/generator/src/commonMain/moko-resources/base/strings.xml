@@ -245,6 +245,11 @@
     <string name="title_providers_label">Provided by JustWatch</string>
 
     <string name="title_casts">Cast</string>
+    <string name="title_cast_and_crew">Cast &amp; crew</string>
+    <string name="label_crew">Crew</string>
+    <string name="label_department_directing">Directing</string>
+    <string name="label_department_writing">Writing</string>
+    <string name="label_department_production">Production</string>
 
     <string name="msg_search_show_hint">Search shows…</string>
     <string name="generic_empty_content">Nothing to show</string>

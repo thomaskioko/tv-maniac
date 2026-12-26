@@ -132,6 +132,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .pressBack()
 
         showDetailsRobot
+            .assertCrewChipDisplayed()
             .pressBack()
 
         watchlistRobot

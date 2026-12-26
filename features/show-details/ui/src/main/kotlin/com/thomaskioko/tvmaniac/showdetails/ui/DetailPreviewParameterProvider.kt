@@ -5,7 +5,10 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.ShowDetailsState
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastState
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewMemberModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowModel
@@ -106,16 +109,63 @@ internal val previewSeasonsEpisodesState = ShowDetailsSeasonsEpisodesState(
 )
 
 internal val previewCastState = ShowDetailsCastState(
+    title = "Cast & crew",
+    castLabel = "Cast",
+    crewLabel = "Crew",
+    listStyleLabel = "Toggle list style",
     castsList = persistentListOf(
         CastModel(
             id = 1L,
-            name = "Character",
+            name = "Tom Hiddleston",
             profileUrl = null,
-            characterName = "Starring",
+            characterName = "Loki",
             episodeCount = "12 Episodes",
+        ),
+        CastModel(
+            id = 2L,
+            name = "Sophia Di Martino",
+            profileUrl = null,
+            characterName = "Sylvie",
+        ),
+        CastModel(
+            id = 3L,
+            name = "Owen Wilson",
+            profileUrl = null,
+            characterName = "",
+        ),
+    ),
+    crew = persistentListOf(
+        CrewDepartmentModel(
+            title = "Directing",
+            members = persistentListOf(
+                CrewMemberModel(id = 4L, name = "Kate Herron", profileUrl = null, job = "Director"),
+            ),
+        ),
+        CrewDepartmentModel(
+            title = "Writing",
+            members = persistentListOf(
+                CrewMemberModel(id = 5L, name = "Michael Waldron", profileUrl = null, job = "Writer"),
+                CrewMemberModel(id = 6L, name = "Eric Martin", profileUrl = null, job = "Story Editor"),
+            ),
+        ),
+        CrewDepartmentModel(
+            title = "Production",
+            members = persistentListOf(
+                CrewMemberModel(id = 7L, name = "Kevin Feige", profileUrl = null, job = "Executive Producer"),
+            ),
         ),
     ),
 )
+
+internal val previewCastListState = previewCastState.copy(isListStyle = true)
+
+internal val previewCrewState = previewCastState.copy(selectedTab = CastTab.CREW)
+
+internal val previewNoCastState = previewCastState.copy(castsList = persistentListOf())
+
+internal val previewNoCrewState = previewCastState.copy(crew = persistentListOf())
+
+internal val previewNoCastAndNoCrewState = previewNoCastState.copy(crew = persistentListOf())
 
 internal val previewProvidersState = ShowDetailsProvidersState(
     providers = persistentListOf(

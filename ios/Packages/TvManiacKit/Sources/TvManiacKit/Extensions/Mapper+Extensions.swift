@@ -160,6 +160,33 @@ public extension TvManiac.CastModel {
     }
 }
 
+public extension TvManiac.CrewDepartmentModel {
+    func toSwift() -> SwiftCrewDepartment {
+        .init(title: title, members: members.map { $0.toSwift() })
+    }
+}
+
+public extension TvManiac.CrewMemberModel {
+    func toSwift() -> SwiftCrewMember {
+        .init(id: id, name: name, profileUrl: profileUrl, job: job)
+    }
+}
+
+public extension TvManiac.CastTab {
+    func toSwift() -> SwiftCastTab {
+        self == .crew ? .crew : .cast
+    }
+}
+
+public extension SwiftCastTab {
+    func toKotlin() -> TvManiac.CastTab {
+        switch self {
+        case .cast: .cast
+        case .crew: .crew
+        }
+    }
+}
+
 public extension TvManiac.ProviderModel {
     func toSwift() -> SwiftProviders {
         .init(providerId: id, logoUrl: logoUrl)

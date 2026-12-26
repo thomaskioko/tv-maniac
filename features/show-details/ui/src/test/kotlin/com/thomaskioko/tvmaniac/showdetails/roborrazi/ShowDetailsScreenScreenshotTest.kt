@@ -18,7 +18,9 @@ import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
 import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingSection
+import com.thomaskioko.tvmaniac.showdetails.ui.previewCastListState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateInList
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateMarkShowWatched
@@ -26,6 +28,9 @@ import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateMarkShowWatched
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateRated
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostStateWithMessage
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastAndNoCrewState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewProvidersState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSimilarState
@@ -110,7 +115,7 @@ class ShowDetailsScreenScreenshotTest {
                         ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
                     }
                     item(key = "casts") {
-                        ShowDetailsCastSection(state = previewCastState)
+                        ShowDetailsCastSection(state = previewCastState, onAction = {})
                     }
                     item(key = "similar") {
                         ShowDetailsSimilarSection(state = previewSimilarState, onAction = {})
@@ -139,7 +144,62 @@ class ShowDetailsScreenScreenshotTest {
         composeTestRule.captureMultiDevice("ShowDetailsCastSection") {
             TvManiacBackground {
                 Column {
-                    ShowDetailsCastSection(state = previewCastState)
+                    ShowDetailsCastSection(state = previewCastState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionList() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionList") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCastListState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCrewState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCast() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCast") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCastState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCrewState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCastAndNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCastAndNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCastAndNoCrewState, onAction = {})
                 }
             }
         }

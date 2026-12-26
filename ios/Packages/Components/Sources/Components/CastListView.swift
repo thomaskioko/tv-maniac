@@ -13,12 +13,12 @@ import SwiftUI
 public struct CastListView: View {
     @Environment(\.appTheme) private var theme
 
-    private let title: String
+    private let title: String?
     private let casts: [SwiftCast]
     private let itemPadding: KeyPath<TvManiacSpacingScheme, CGFloat>
 
     public init(
-        title: String,
+        title: String? = nil,
         casts: [SwiftCast],
         itemPadding: KeyPath<TvManiacSpacingScheme, CGFloat> = \.xSmall
     ) {
@@ -30,7 +30,9 @@ public struct CastListView: View {
     public var body: some View {
         VStack(alignment: .leading) {
             if !casts.isEmpty {
-                ChevronTitle(title: title)
+                if let title {
+                    ChevronTitle(title: title)
+                }
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top) {
@@ -42,7 +44,7 @@ public struct CastListView: View {
                                 episodeCount: cast.episodeCount
                             )
                             .padding([.leading, .trailing], theme.spacing[keyPath: itemPadding])
-                            .padding(.leading, cast.id == casts.first?.id ? theme.spacing.medium : 0)
+                            .padding(.leading, cast.id == casts.first?.id ? theme.spacing.medium - theme.spacing[keyPath: itemPadding] : 0)
                         }
                     }
                     .padding([.bottom, .trailing], theme.spacing.medium)

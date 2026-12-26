@@ -42,6 +42,14 @@ public data class Casts(
     val episodeCount: Long?,
 )
 
+public data class CrewMember(
+    val id: Long,
+    val name: String,
+    val profileUrl: String?,
+    val job: String,
+    val department: String,
+)
+
 public data class Providers(
     val id: Long,
     val logoUrl: String?,

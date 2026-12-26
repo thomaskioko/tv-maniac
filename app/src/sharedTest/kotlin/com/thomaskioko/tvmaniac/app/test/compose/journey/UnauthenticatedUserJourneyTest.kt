@@ -54,6 +54,7 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .clickShowCard(breakingBadTmdbId)
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .assertTrackButtonDisplayed()
+            .assertCrewChipDisplayed()
             .pressBack()
 
         discoverRobot

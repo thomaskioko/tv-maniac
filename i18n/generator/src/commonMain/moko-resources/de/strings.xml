@@ -198,6 +198,11 @@
     <string name="title_providers_label">Bereitgestellt von JustWatch</string>
 
     <string name="title_casts">Besetzung</string>
+    <string name="title_cast_and_crew">Besetzung &amp; Crew</string>
+    <string name="label_crew">Crew</string>
+    <string name="label_department_directing">Regie</string>
+    <string name="label_department_writing">Drehbuch</string>
+    <string name="label_department_production">Produktion</string>
 
     <string name="msg_search_show_hint">Serien suchen…</string>
     <string name="generic_empty_content">Keine Inhalte</string>

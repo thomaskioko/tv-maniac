@@ -11,6 +11,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val pilotEpisodeTraktId = 73640L
     private val favoritesListId = 1L
     private val ratedScoreValue = 8
+    private val directorName = "Alex Graves"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
@@ -42,6 +43,22 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertCastListDisplayed()
             .assertTrailersListDisplayed()
             .assertSimilarShowsListDisplayed()
+    }
+
+    @Test
+    fun givenShowDetails_whenCrewChipClicked_thenDirectorIsShown() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastListStyleButton()
+            .clickCrewChip()
+            .assertCrewMemberDisplayed(directorName)
+            .assertCastListStyleButtonDoesNotExist()
     }
 
     @Test

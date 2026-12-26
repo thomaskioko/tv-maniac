@@ -196,6 +196,11 @@
     <string name="title_providers_label">Fourni par JustWatch</string>
 
     <string name="title_casts">Distribution</string>
+    <string name="title_cast_and_crew">Distribution et équipe</string>
+    <string name="label_crew">Équipe</string>
+    <string name="label_department_directing">Réalisation</string>
+    <string name="label_department_writing">Scénario</string>
+    <string name="label_department_production">Production</string>
 
     <string name="msg_search_show_hint">Rechercher des séries…</string>
     <string name="generic_empty_content">Rien à afficher</string>

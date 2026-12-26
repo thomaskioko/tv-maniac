@@ -19,6 +19,7 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val appThemeFlow = MutableStateFlow(AppTheme.SYSTEM_THEME)
     private val languageFlow = MutableStateFlow("en")
     private val listStyleFlow = MutableStateFlow(ListStyle.GRID)
+    private val castListStyleFlow = MutableStateFlow(ListStyle.GRID)
     private val imageQualityFlow = MutableStateFlow(ImageQuality.AUTO)
     private val openTrailersInYoutubeFlow = MutableStateFlow(false)
     private val includeSpecialsFlow = MutableStateFlow(false)
@@ -75,6 +76,12 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeListStyle(): Flow<ListStyle> = listStyleFlow.asStateFlow()
+
+    override suspend fun saveCastListStyle(listStyle: ListStyle) {
+        castListStyleFlow.value = listStyle
+    }
+
+    override fun observeCastListStyle(): Flow<ListStyle> = castListStyleFlow.asStateFlow()
 
     override suspend fun saveImageQuality(quality: ImageQuality) {
         imageQualityFlow.value = quality
