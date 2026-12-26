@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent.Failed
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent.Marked
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ class HoldWhileMarkedTest {
 
     private val episodeMarkEvents = DefaultEpisodeMarkEvents()
     private val list = MutableStateFlow(FIRST_LIST)
+    private val savingEpisodeIds = MutableStateFlow(emptySet<Long>())
 
     @Test
     fun `should keep the old list for 2400 milliseconds given a listed episode is marked`() = runTest {
@@ -154,7 +156,7 @@ class HoldWhileMarkedTest {
 
     @Test
     fun `should show the newest list without a label given it is collected again`() = runTest {
-        val marked = list.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, episodeIds = { it })
+        val marked = list.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, savingEpisodeIds, episodeIds = { it })
         val first = mutableListOf<MarkedList<List<Long>>>()
         val firstCollector = launch { marked.collect(first::add) }
         runCurrent()
@@ -169,10 +171,41 @@ class HoldWhileMarkedTest {
         second.value shouldBe MarkedList(SECOND_LIST)
     }
 
+    @Test
+    fun `should keep the marked row until the save ends given a save longer than the wait`() = runTest {
+        val shown = show()
+
+        savingEpisodeIds.value = setOf(1L)
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L))
+
+        list.value = SECOND_LIST
+        savingEpisodeIds.value = emptySet()
+        runCurrent()
+
+        shown.value shouldBe MarkedList(SECOND_LIST)
+    }
+
+    @Test
+    fun `should show the first list without a label given the episode is marked before it`() = runTest {
+        val lists = MutableSharedFlow<List<Long>>()
+        val shown = show(lists.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, savingEpisodeIds, episodeIds = { it }))
+
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        advanceTimeBy(3_000)
+        lists.emit(FIRST_LIST)
+        runCurrent()
+
+        shown.value shouldBe MarkedList(FIRST_LIST)
+    }
+
     private fun TestScope.show(
         viewKey: (List<Long>) -> Any? = { null },
     ): StateFlow<MarkedList<List<Long>>?> =
-        show(list.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, episodeIds = { it }, viewKey = viewKey))
+        show(list.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, savingEpisodeIds, episodeIds = { it }, viewKey = viewKey))
 
     private fun TestScope.show(marked: Flow<MarkedList<List<Long>>>): StateFlow<MarkedList<List<Long>>?> {
         val shown = marked.stateIn(backgroundScope, SharingStarted.Eagerly, null)

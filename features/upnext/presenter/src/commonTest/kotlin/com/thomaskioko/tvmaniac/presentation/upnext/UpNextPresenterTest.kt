@@ -59,6 +59,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -732,6 +733,28 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         tapCheck(presenter)
 
         saves shouldBe 1
+    }
+
+    @Test
+    fun `should keep the watched label until the save ends given a save longer than the wait`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            save.await()
+            showEpisodes(nextEpisode)
+        }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(10_000)
+
+        presenter.state.value.episodes.single().watchedLabel.shouldNotBeNull()
+
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+
+        val row = presenter.state.value.episodes.single()
+        row.episodeId shouldBe 101L
+        row.watchedLabel.shouldBeNull()
     }
 
     @Test

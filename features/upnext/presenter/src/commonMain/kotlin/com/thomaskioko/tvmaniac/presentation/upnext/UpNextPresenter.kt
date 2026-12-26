@@ -96,6 +96,7 @@ public class UpNextPresenter internal constructor(
             .holdWhileMarked(
                 events = episodeMarkEvents.events,
                 duration = MARKED_ROW_DURATION,
+                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )

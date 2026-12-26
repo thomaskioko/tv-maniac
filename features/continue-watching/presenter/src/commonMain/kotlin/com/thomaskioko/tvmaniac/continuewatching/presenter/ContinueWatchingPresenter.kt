@@ -120,6 +120,7 @@ public class ContinueWatchingPresenter internal constructor(
             .holdWhileMarked(
                 events = episodeMarkEvents.events,
                 duration = MARKED_ROW_DURATION,
+                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
                 episodeIds = { (_, sections) -> (sections.watchNext + sections.stale).map { it.episodeId } },
                 viewKey = { (query, _) -> query },
             ),

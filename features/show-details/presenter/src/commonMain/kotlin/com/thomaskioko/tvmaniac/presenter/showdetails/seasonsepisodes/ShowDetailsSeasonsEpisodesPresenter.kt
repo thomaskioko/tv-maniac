@@ -102,6 +102,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         observeContinueTrackingInteractor.flow.holdWhileMarked(
             events = episodeMarkEvents.events,
             duration = MARKED_ROW_DURATION,
+            savingEpisodeIds = episodeTracking.updatingEpisodeIds,
             episodeIds = { episodes -> episodes.map { it.id } },
         ),
         uiMessageManager.message,

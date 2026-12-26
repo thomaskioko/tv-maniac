@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlin.time.Duration
@@ -24,6 +25,7 @@ public data class MarkedList<T>(
 public fun <T> Flow<T>.holdWhileMarked(
     events: SharedFlow<EpisodeMarkEvent>,
     duration: Duration,
+    savingEpisodeIds: Flow<Set<Long>>,
     episodeIds: (T) -> List<Long?>,
     viewKey: (T) -> Any? = { null },
 ): Flow<MarkedList<T>> {
@@ -35,6 +37,9 @@ public fun <T> Flow<T>.holdWhileMarked(
         launch { source.collect(lists::send) }
 
         var newest = lists.receive()
+        do {
+            val earlyMark = marks.tryReceive()
+        } while (earlyMark.isSuccess)
         var shown = newest
         var markedIds = emptySet<Long>()
         var wait: Job? = null
@@ -47,7 +52,11 @@ public fun <T> Flow<T>.holdWhileMarked(
                     } else if (event.episodeId in episodeIds(shown)) {
                         markedIds = markedIds + event.episodeId
                         wait?.cancel()
-                        wait = launch { delay(duration) }
+                        val waitingIds = markedIds
+                        wait = launch {
+                            delay(duration)
+                            savingEpisodeIds.first { savingIds -> savingIds.none { it in waitingIds } }
+                        }
                     }
                 }
                 lists.onReceive { list ->
