@@ -44,6 +44,7 @@ import kotlinx.collections.immutable.ImmutableList
 internal fun WatchHistorySection(
     watchHistory: ImmutableList<WatchModel>,
     canWatchAgain: Boolean,
+    isActive: Boolean,
     labels: EpisodeDetailsLabels,
     onAction: (EpisodeDetailsAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,7 +66,7 @@ internal fun WatchHistorySection(
 
             watchHistory.forEach { watch ->
                 key(watch.id) {
-                    WatchRow(watch = watch, labels = labels, onAction = onAction)
+                    WatchRow(watch = watch, isActive = isActive, labels = labels, onAction = onAction)
                 }
             }
 
@@ -79,6 +80,7 @@ internal fun WatchHistorySection(
 @Composable
 private fun WatchRow(
     watch: WatchModel,
+    isActive: Boolean,
     labels: EpisodeDetailsLabels,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
@@ -107,6 +109,7 @@ private fun WatchRow(
         Box {
             IconButton(
                 onClick = { isMenuOpen = true },
+                enabled = isActive,
                 modifier = Modifier.testTag(EpisodeDetailsTestTags.watchMenuButton(watch.id)),
             ) {
                 Icon(
@@ -117,7 +120,7 @@ private fun WatchRow(
             }
 
             DropdownMenu(
-                expanded = isMenuOpen,
+                expanded = isMenuOpen && isActive,
                 onDismissRequest = { isMenuOpen = false },
                 modifier = Modifier.semantics { testTagsAsResourceId = true },
             ) {
@@ -172,6 +175,7 @@ private fun WatchHistorySectionPreview() {
     WatchHistorySection(
         watchHistory = previewWatchedState.watchHistory,
         canWatchAgain = true,
+        isActive = true,
         labels = previewLabels,
         onAction = {},
     )

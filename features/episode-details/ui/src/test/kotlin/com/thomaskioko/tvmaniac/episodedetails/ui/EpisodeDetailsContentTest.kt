@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -241,6 +243,64 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
+    fun `should send nothing given the old watch again or cast card is tapped while the text fades`() {
+        show(previewWatchedState)
+
+        changeToAnEpisodeWithNoSections()
+        tap(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG)
+        tap(EpisodeDetailsTestTags.castCard(11))
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not open the old watch menu given it is tapped while the text fades`() {
+        show(singleWatchState())
+
+        changeToAnEpisodeWithNoSections()
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        repeat(2) { composeTestRule.mainClock.advanceTimeByFrame() }
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should close the open watch menu given the episode changes`() {
+        show(singleWatchState())
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertIsDisplayed()
+
+        changeToAnEpisodeWithNoSections()
+        composeTestRule.mainClock.advanceTimeBy(130)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should open the watch menu given the text of the next episode is on screen`() {
+        show(singleWatchState())
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        tap(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchClicked)
+    }
+
+    @Test
+    fun `should select an episode of the new season given the season changes at the same place`() {
+        show(previewState)
+
+        state = state.copy(selectedEpisodeId = 101, episodes = pages(100, 101, 102))
+        composeTestRule.waitForIdle()
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(102))
+    }
+
+    @Test
     fun `should center the page and send the next swipe given the screen is restored during a drag`() {
         val restorationTester = StateRestorationTester(composeTestRule)
         state = previewState
@@ -428,16 +488,16 @@ class EpisodeDetailsContentTest {
 
     @Test
     fun `should return to the first episode given next and then previous on a screen reader`() {
-        show(previewState, followSelection = true)
+        show(previewState.copy(selectedEpisodeId = 1), followSelection = true)
 
         runCustomAction("Next episode")
         composeTestRule.waitForIdle()
-        assertCentered(3)
+        assertCentered(2)
         runCustomAction("Previous episode")
         composeTestRule.waitForIdle()
 
-        assertCentered(2)
-        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3), EpisodeDetailsAction.EpisodeSelected(2))
+        assertCentered(1)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2), EpisodeDetailsAction.EpisodeSelected(1))
     }
 
     @Config(sdk = [29])
@@ -532,6 +592,16 @@ class EpisodeDetailsContentTest {
         show(previewState.copy(episode = previewEpisode.copy(isUpdating = true)))
 
         composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `should show progress only while the episode is saving`() {
+        show(previewState)
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertDoesNotExist()
+
+        changeWithoutFinishingAnimations { it.copy(episode = previewEpisode.copy(isUpdating = true)) }
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -852,6 +922,19 @@ class EpisodeDetailsContentTest {
     private fun changeEpisodeWithoutAdvancing() {
         changeWithoutFinishingAnimations {
             it.copy(selectedEpisodeId = 3, episode = previewEpisode.copy(code = "S02E03", title = "Next title"))
+        }
+    }
+
+    private fun changeToAnEpisodeWithNoSections() {
+        changeWithoutFinishingAnimations {
+            it.copy(
+                selectedEpisodeId = 3,
+                episode = previewEpisode.copy(overview = null),
+                watchHistory = persistentListOf(),
+                canWatchAgain = false,
+                cast = persistentListOf(),
+                crew = persistentListOf(),
+            )
         }
     }
 

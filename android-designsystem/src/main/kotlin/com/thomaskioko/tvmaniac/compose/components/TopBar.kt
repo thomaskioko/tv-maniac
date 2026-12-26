@@ -61,11 +61,9 @@ public fun TvManiacTopBar(
     title: @Composable () -> Unit = {},
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
 ) {
     TopAppBar(
         modifier = modifier.shadow(elevation = elevation),
-        expandedHeight = expandedHeight,
         scrollBehavior = scrollBehavior,
         title = title,
         navigationIcon = navigationIcon,

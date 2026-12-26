@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -46,7 +45,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
 import com.thomaskioko.tvmaniac.compose.components.InlineSectionError
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
@@ -133,10 +131,8 @@ private fun EpisodeTopBar(
 ) {
     val titleStyle = MaterialTheme.typography.titleMedium
     val smallestTitleSize = MaterialTheme.typography.labelSmall.fontSize
-    val wrappedTitleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() * 2 }
 
     TvManiacTopBar(
-        expandedHeight = max(TopAppBarDefaults.TopAppBarExpandedHeight, wrappedTitleHeight),
         navigationIcon = {
             IconButton(
                 onClick = { onAction(EpisodeDetailsAction.BackClicked) },
@@ -272,6 +268,7 @@ private fun EpisodeText(
                 WatchHistorySection(
                     watchHistory = target.watchHistory,
                     canWatchAgain = target.canWatchAgain,
+                    isActive = target.selectedEpisodeId == state.selectedEpisodeId,
                     labels = target.labels,
                     onAction = onShownAction,
                 )
