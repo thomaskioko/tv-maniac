@@ -106,7 +106,9 @@ public class WatchDateSelectionPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val savedSelection = componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
     private val sheetData = MutableStateFlow(
-        savedSelection?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt, attemptedDates = it.attemptedDates) } ?: SheetData(),
+        savedSelection?.let {
+            SheetData(selected = it.selected, pickedAt = it.pickedAt, attemptedDates = it.attemptedDates)
+        } ?: SheetData(),
     )
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
@@ -230,13 +232,13 @@ public class WatchDateSelectionPresenter internal constructor(
         data: SheetData,
         error: UiMessage?,
     ): WatchDateSelectionState = data.stateAtConfirm?.copy(error = error) ?: WatchDateSelectionState(
-        title = if (isEditing(episode, rewatchCount, data)) editTitle else sheetTitle,
+        title = if (isEditing(episode = episode, rewatchCount = rewatchCount, data = data)) editTitle else sheetTitle,
         subtitle = subtitle(episode, show, data.markCount),
         posterUrl = show?.posterImageUrl,
         confirmLabel = confirmLabel(data.markCount),
         options = options(episode, data),
         selected = data.selected,
-        currentWatchedAtLabel = currentWatchedAtLabel(episode, rewatchCount, data),
+        currentWatchedAtLabel = currentWatchedAtLabel(episode = episode, rewatchCount = rewatchCount, data = data),
         maxSelectableDate = today(),
         error = error,
     )
@@ -318,7 +320,7 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun currentWatchedAtLabel(episode: EpisodeById?, rewatchCount: Long, data: SheetData): String? {
-        if (!isEditing(episode, rewatchCount, data)) return null
+        if (!isEditing(episode = episode, rewatchCount = rewatchCount, data = data)) return null
         val watchedAt = episode?.watched_at ?: return null
         return if (WatchedDate.isUnknown(watchedAt)) {
             unknownDateDisplayLabel
@@ -339,6 +341,7 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
         var isStored = false
+        val earlierDates = sheetData.value.attemptedDates
         rememberAttempt(episode = episode.value, watchedAt = watchedAt, useReleaseDate = useReleaseDate)
         appScopeLauncher.launch(TAG) {
             var wasWatched = false
@@ -355,7 +358,12 @@ public class WatchDateSelectionPresenter internal constructor(
                 rememberAttempt(episode = storedEpisode, watchedAt = watchedAt, useReleaseDate = useReleaseDate)
                 emitAll(
                     markWatchedAtInteractor(
-                        markParams(watchedAt = watchedAt, useReleaseDate = useReleaseDate, onStored = closeOnStored),
+                        markParams(
+                            watchedAt = watchedAt,
+                            useReleaseDate = useReleaseDate,
+                            earlierDates = earlierDates,
+                            onStored = closeOnStored,
+                        ),
                     )
                         .filter { it != InvokeStarted },
                 )
@@ -395,7 +403,7 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun rememberAttempt(episode: EpisodeById?, watchedAt: Long?, useReleaseDate: Boolean) {
         val isSheetViewing = when {
-            episode == null -> !param.isEdit
+            episode == null -> !param.isEdit || sheetData.value.attemptedDates.isNotEmpty()
             episode.is_watched == 0L -> true
             else -> episode.watched_at in sheetData.value.attemptedDates
         }
@@ -404,15 +412,20 @@ public class WatchDateSelectionPresenter internal constructor(
         if (date != null) sheetData.update { it.copy(attemptedDates = it.attemptedDates + date) }
     }
 
-    private fun markParams(watchedAt: Long?, useReleaseDate: Boolean, onStored: () -> Unit) = MarkWatchedAtParams(
+    private fun markParams(
+        watchedAt: Long?,
+        useReleaseDate: Boolean,
+        earlierDates: Set<Long>,
+        onStored: () -> Unit,
+    ) = MarkWatchedAtParams(
         target = target,
         showId = param.showId,
         episodeId = param.episodeId,
         seasonNumber = param.seasonNumber,
         episodeNumber = param.episodeNumber,
         markPrevious = param.markPrevious,
-        isEdit = param.isEdit,
-        attemptedDates = sheetData.value.attemptedDates,
+        isEdit = param.isEdit && sheetData.value.attemptedDates.isEmpty(),
+        attemptedDates = earlierDates,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
         onStored = onStored,

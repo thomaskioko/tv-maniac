@@ -112,7 +112,7 @@ public class EpisodeTrackingPresenter internal constructor(
     }
 
     override fun onCheckHeld(target: EpisodeTrackingTarget) {
-        openDateSheet(target, isEdit = true)
+        openDateSheet(target, isEdit = target.isWatched)
     }
 
     override fun menuItems(target: EpisodeTrackingTarget): ImmutableList<EpisodeMenuItemModel> {

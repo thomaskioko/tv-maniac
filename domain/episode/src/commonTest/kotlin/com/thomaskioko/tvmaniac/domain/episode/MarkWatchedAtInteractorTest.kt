@@ -145,7 +145,7 @@ class MarkWatchedAtInteractorTest {
     fun `should record a viewing given the existing mark has a date that the sheet did not try to save`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
 
-        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true, attemptedDates = setOf(PICKED_MILLIS)))
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, attemptedDates = setOf(PICKED_MILLIS)))
 
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe PICKED_MILLIS
         episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()

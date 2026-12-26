@@ -702,7 +702,7 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should keep the synced date given a held unwatched episode fails to save and a sync stores a viewing after a rotation`() = runTest {
+    fun `should keep the synced date given a held episode fails to save and a sync stores a viewing after a rotation`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
         val stateKeeper = StateKeeperDispatcher()
@@ -836,6 +836,69 @@ internal class WatchDateSelectionPresenterTest {
 
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+    }
+
+    @Test
+    fun `should correct the date given a held episode is confirmed again before it loads and the sheet is created again`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+            throw IllegalStateException("Disk is full")
+        }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(param = episodeParam(isEdit = true), stateKeeper = stateKeeper)
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        val secondLifecycle = LifecycleRegistry().apply { resume() }
+        val secondStateKeeper = StateKeeperDispatcher(stateKeeper.save())
+        val secondPresenter = createPresenter(
+            param = episodeParam(isEdit = true),
+            stateKeeper = secondStateKeeper,
+            lifecycle = secondLifecycle,
+        )
+        secondPresenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        secondPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        val savedState = secondStateKeeper.save()
+        secondLifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
+
+        val thirdPresenter = createPresenter(
+            param = episodeParam(isEdit = true),
+            stateKeeper = StateKeeperDispatcher(savedState),
+            lifecycle = LifecycleRegistry().apply { resume() },
+        )
+        settle(thirdPresenter)
+        selectAndConfirm(thirdPresenter, WatchDateOption.JustNow)
+
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should add a viewing given a watched episode with the same date is confirmed before it loads`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
+
+        val presenter = createPresenter()
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+    }
+
+    @Test
+    fun `should add a viewing given a sync stores the chosen date after the first mark is confirmed`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
     }
 
     @Test

@@ -53,7 +53,7 @@ public class MarkWatchedAtInteractor(
     private suspend fun markEpisode(params: MarkWatchedAtParams) {
         val episode = episodeRepository.observeEpisodeById(params.episodeId).first()
         val isWatched = episode != null && episode.is_watched != 0L
-        val isEdit = if (params.attemptedDates.isEmpty()) params.isEdit else episode?.watched_at in params.attemptedDates
+        val isEdit = params.isEdit || episode?.watched_at in params.attemptedDates
         if (isEdit && isWatched && rewatchRepository.observeEpisodeRewatches(params.episodeId).first() == 0L) {
             episodeRepository.updateWatchedDate(
                 showId = params.showId,
