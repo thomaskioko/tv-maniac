@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.watchdateselection.presenter
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.instancekeeper.getOrCreateSimple
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -106,13 +108,18 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
-    private val uiMessageManager = UiMessageManager()
+    private val uiMessageManager = componentContext.instanceKeeper.getOrCreateSimple(key = "uiMessageManager") { UiMessageManager() }
     private val savedSelection = componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
-    private val sheetData = MutableStateFlow(
-        savedSelection?.let {
-            SheetData(selected = it.selected, pickedAt = it.pickedAt, attemptedDates = it.attemptedDates)
-        } ?: SheetData(),
-    )
+    private val sheetData = componentContext.instanceKeeper.getOrCreateSimple(key = "sheetData") {
+        MutableStateFlow(
+            savedSelection?.let {
+                SheetData(selected = it.selected, pickedAt = it.pickedAt, attemptedDates = it.attemptedDates)
+            } ?: SheetData(),
+        )
+    }
+    private val finishedSave = componentContext.instanceKeeper.getOrCreateSimple(key = "finishedSave") {
+        MutableStateFlow<FinishedSave?>(null)
+    }
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
@@ -155,6 +162,7 @@ public class WatchDateSelectionPresenter internal constructor(
         observeEpisodeRewatchesInteractor(param.episodeId)
         observableShowDetailsInteractor(param.showId)
         coroutineScope.launch { if (isSingleEpisode) loadPreviousWatch() else loadMarkCount() }
+        coroutineScope.launch { close(finishedSave.filterNotNull().first()) }
     }
 
     public fun dispatch(action: WatchDateSelectionAction) {
@@ -351,8 +359,7 @@ public class WatchDateSelectionPresenter internal constructor(
             var isFailed = false
             val closeOnStored = {
                 isStored = true
-                coroutineScope.launch { navigator.dismissOverlay() }
-                Unit
+                finishedSave.value = FinishedSave(ratingRoute = null)
             }
             flow {
                 emit(InvokeStarted)
@@ -386,18 +393,19 @@ public class WatchDateSelectionPresenter internal constructor(
                     errorAction = ErrorAction.MarkWatched,
                 )
             if (isStored) return@launch
-            coroutineScope.launch {
-                if (isFailed) {
-                    allowConfirm()
-                    return@launch
-                }
-                val ratingRoute = if (wasWatched) null else ratingRouteOrNull()
-                navigator.dismissOverlay()
-                if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+            if (isFailed) {
+                allowConfirm()
+                return@launch
             }
+            finishedSave.value = FinishedSave(ratingRoute = if (wasWatched) null else ratingRouteOrNull())
         }.invokeOnCompletion { cause ->
-            if (cause is CancellationException && !isStored) coroutineScope.launch { allowConfirm() }
+            if (cause is CancellationException && !isStored) allowConfirm()
         }
+    }
+
+    private fun close(finishedSave: FinishedSave) {
+        navigator.dismissOverlay()
+        finishedSave.ratingRoute?.let(navigator::navigateTo)
     }
 
     private fun allowConfirm() {
@@ -466,6 +474,8 @@ public class WatchDateSelectionPresenter internal constructor(
         val attemptedDates: Set<Long> = emptySet(),
         val stateAtConfirm: WatchDateSelectionState? = null,
     )
+
+    private data class FinishedSave(val ratingRoute: RatingSheetRoute?)
 
     @Serializable
     private data class SavedSelection(

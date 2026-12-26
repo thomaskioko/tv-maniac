@@ -1,6 +1,8 @@
 package com.thomaskioko.tvmaniac.watchdateselection.presenter
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
@@ -1535,6 +1537,86 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
+    @Test
+    fun `should close and save one viewing given the screen rotates while another viewing is saved`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            save.await()
+            saveCount++
+        }
+        val rotatedPresenter = rotateWhileSaveRuns(episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
+
+        rotatedPresenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        confirmWhileSaveWaits(rotatedPresenter)
+        navigator.overlayDismissCount shouldBe 0
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should open the rating sheet given the screen rotates while a first watch is saved`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+        rotateWhileSaveRuns(episodeParam())
+
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays shouldBe listOf(
+            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = EPISODE_ID)),
+        )
+    }
+
+    @Test
+    fun `should show the error and save on a second confirm given the screen rotates while a save fails`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        var isSaveFailing = true
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            save.await()
+            if (isSaveFailing) error("Disk is full") else saveCount++
+        }
+        val rotatedPresenter = rotateWhileSaveRuns(episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
+
+        save.complete(Unit)
+        settle(rotatedPresenter).error?.message shouldBe "Disk is full"
+        navigator.overlayDismissCount shouldBe 0
+
+        isSaveFailing = false
+        selectAndConfirm(rotatedPresenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    private fun rotateWhileSaveRuns(param: WatchDateSelectionParam): WatchDateSelectionPresenter {
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(param = param, stateKeeper = stateKeeper, instanceKeeper = instanceKeeper)
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+        val savedState = stateKeeper.save()
+        lifecycle.destroy()
+
+        val rotatedPresenter = createPresenter(
+            param = param,
+            stateKeeper = StateKeeperDispatcher(savedState),
+            instanceKeeper = instanceKeeper,
+            lifecycle = LifecycleRegistry().apply { resume() },
+        )
+        testDispatcher.scheduler.runCurrent()
+        return rotatedPresenter
+    }
+
     private fun settle(presenter: WatchDateSelectionPresenter): WatchDateSelectionState {
         testDispatcher.scheduler.advanceUntilIdle()
         return presenter.state.value
@@ -1647,12 +1729,17 @@ internal class WatchDateSelectionPresenterTest {
         param: WatchDateSelectionParam = episodeParam(),
         dateTimeProvider: DateTimeProvider = this.dateTimeProvider,
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
+        instanceKeeper: InstanceKeeper = InstanceKeeperDispatcher(),
         episodeRepository: EpisodeRepository = this.episodeRepository,
         ratingsRepository: RatingsRepository = this.ratingsRepository,
         lifecycle: LifecycleRegistry = this.lifecycle,
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
-        componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),
+        componentContext = DefaultComponentContext(
+            lifecycle = lifecycle,
+            stateKeeper = stateKeeper,
+            instanceKeeper = instanceKeeper,
+        ),
         observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
         observeEpisodeRewatchesInteractor = ObserveEpisodeRewatchesInteractor(rewatchRepository),
         observableShowDetailsInteractor = ObservableShowDetailsInteractor(
