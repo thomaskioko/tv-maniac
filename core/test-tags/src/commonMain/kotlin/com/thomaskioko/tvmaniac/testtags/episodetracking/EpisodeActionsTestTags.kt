@@ -9,4 +9,5 @@ public object EpisodeActionsTestTags {
     public const val CONFIRMATION_CANCEL: String = "episode_actions_confirmation_cancel"
     public const val CONFIRMATION_LOADING: String = "episode_actions_confirmation_loading"
     public fun menuItem(item: String): String = "episode_actions_menu_item_$item"
+    public fun watchedRow(episodeId: Long): String = "episode_watched_row_$episodeId"
 }

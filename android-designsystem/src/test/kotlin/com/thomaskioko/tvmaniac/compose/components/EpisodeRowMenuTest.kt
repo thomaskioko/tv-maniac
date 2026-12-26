@@ -285,6 +285,18 @@ internal class EpisodeRowMenuTest {
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem("MarkUnwatched")).assertIsDisplayed()
     }
 
+    @Test
+    fun `should keep the menu closed given the items go and come back`() {
+        showPosterRow()
+        composeTestRule.onNodeWithText("Poster").performTouchInput { longClick() }
+
+        rowItems = persistentListOf()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+        rowItems = menuItems()
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+    }
+
     private fun row() = composeTestRule.onNodeWithTag(ROW)
 
     private fun openMenuForThreeFrames() {
