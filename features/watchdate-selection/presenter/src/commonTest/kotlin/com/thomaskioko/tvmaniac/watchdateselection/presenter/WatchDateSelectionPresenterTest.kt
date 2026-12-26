@@ -10,6 +10,8 @@ import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.ratings.api.EpisodeRating
+import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
@@ -564,6 +566,96 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
         navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should correct the date given the sheet is created again after a first watch fails once stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+            throw IllegalStateException("Disk is full")
+        }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
+
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should correct the date given the sheet is created again while a first watch is saved`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            save.await()
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+        }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+        val savedState = stateKeeper.save()
+        lifecycle.destroy()
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val restoredPresenter = createPresenter(
+            stateKeeper = StateKeeperDispatcher(savedState),
+            lifecycle = LifecycleRegistry().apply { resume() },
+        )
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
+
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should save on a second confirm given the account is signed out before the save starts`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { saveCount++ }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        appCoroutineScope.coroutineContext.cancelChildren()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        saveCount shouldBe 0
+        navigator.overlayDismissCount shouldBe 0
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should close with no rating sheet given the rating cannot be read after a save`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(
+            ratingsRepository = object : RatingsRepository by ratingsRepository {
+                override fun observeEpisodeRating(episodeId: Long): Flow<EpisodeRating> = flow { error("Read failed") }
+            },
+        )
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
+        logger.recordedErrors.map { it.throwable.message } shouldBe listOf("Read failed")
     }
 
     @Test
@@ -1235,6 +1327,8 @@ internal class WatchDateSelectionPresenterTest {
         dateTimeProvider: DateTimeProvider = this.dateTimeProvider,
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
         episodeRepository: EpisodeRepository = this.episodeRepository,
+        ratingsRepository: RatingsRepository = this.ratingsRepository,
+        lifecycle: LifecycleRegistry = this.lifecycle,
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
         componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),

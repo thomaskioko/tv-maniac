@@ -104,12 +104,11 @@ public class WatchDateSelectionPresenter internal constructor(
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
+    private val savedSelection = componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
     private val sheetData = MutableStateFlow(
-        componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
-            ?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt) }
-            ?: SheetData(),
+        savedSelection?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt) } ?: SheetData(),
     )
-    private var isFirstWatch = false
+    private var isFirstWatch = savedSelection?.isFirstWatch == true
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
@@ -142,7 +141,7 @@ public class WatchDateSelectionPresenter internal constructor(
 
     init {
         componentContext.stateKeeper.register(SELECTION_KEY, SavedSelection.serializer()) {
-            SavedSelection(selected = sheetData.value.selected, pickedAt = sheetData.value.pickedAt)
+            SavedSelection(selected = sheetData.value.selected, pickedAt = sheetData.value.pickedAt, isFirstWatch = isFirstWatch)
         }
         observeEpisodeByIdInteractor(param.episodeId)
         observeEpisodeRewatchesInteractor(param.episodeId)
@@ -334,46 +333,38 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
+        var isStored = false
         appScopeLauncher.launch(TAG) {
             var wasWatched = false
-            var isStored = false
             var isFailed = false
             val closeOnStored = {
                 isStored = true
                 coroutineScope.launch { navigator.dismissOverlay() }
                 Unit
             }
-            try {
-                flow {
-                    emit(InvokeStarted)
-                    wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
-                    if (isSingleEpisode && !wasWatched) isFirstWatch = true
-                    emitAll(
-                        markWatchedAtInteractor(markParams(watchedAt, useReleaseDate, closeOnStored))
-                            .filter { it != InvokeStarted },
-                    )
-                }
-                    .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
-                    .map { status ->
-                        if (status !is InvokeError || !isStored) return@map status
-                        logger.error(TAG, "Failed after the viewing was stored", status.throwable)
-                        InvokeSuccess
-                    }
-                    .onEach { if (it is InvokeError) isFailed = true }
-                    .collectStatus(
-                        counter = markLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.MarkWatched,
-                    )
-            } catch (cancellation: CancellationException) {
-                if (!isStored) {
-                    markLoadingState.removeLoader()
-                    coroutineScope.launch { allowConfirm() }
-                }
-                throw cancellation
+            flow {
+                emit(InvokeStarted)
+                wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+                if (isSingleEpisode && !wasWatched) isFirstWatch = true
+                emitAll(
+                    markWatchedAtInteractor(markParams(watchedAt, useReleaseDate, closeOnStored))
+                        .filter { it != InvokeStarted },
+                )
             }
+                .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                .map { status ->
+                    if (status !is InvokeError || !isStored) return@map status
+                    logger.error(TAG, "Failed after the viewing was stored", status.throwable)
+                    InvokeSuccess
+                }
+                .onEach { if (it is InvokeError) isFailed = true }
+                .collectStatus(
+                    counter = ObservableLoadingCounter(),
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkWatched,
+                )
             if (isStored) return@launch
             coroutineScope.launch {
                 if (isFailed) {
@@ -384,6 +375,8 @@ public class WatchDateSelectionPresenter internal constructor(
                 navigator.dismissOverlay()
                 if (ratingRoute != null) navigator.navigateTo(ratingRoute)
             }
+        }.invokeOnCompletion { cause ->
+            if (cause is CancellationException && !isStored) coroutineScope.launch { allowConfirm() }
         }
     }
 
@@ -406,12 +399,19 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private suspend fun ratingRouteOrNull(): RatingSheetRoute? {
         if (!isSingleEpisode) return null
-        val shouldRate = shouldPromptForRatingInteractor(
-            ShouldPromptForRatingInteractor.Param(
-                showId = param.showId,
-                episodeId = param.episodeId,
-            ),
-        )
+        val shouldRate = try {
+            shouldPromptForRatingInteractor(
+                ShouldPromptForRatingInteractor.Param(
+                    showId = param.showId,
+                    episodeId = param.episodeId,
+                ),
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            logger.error(TAG, "Failed to check the rating prompt", failure)
+            false
+        }
         if (!shouldRate) return null
         return RatingSheetRoute(
             RatingSheetParam(
@@ -433,6 +433,7 @@ public class WatchDateSelectionPresenter internal constructor(
     private data class SavedSelection(
         val selected: WatchDateOption,
         val pickedAt: Long?,
+        val isFirstWatch: Boolean = false,
     )
 
     @AssistedFactory
