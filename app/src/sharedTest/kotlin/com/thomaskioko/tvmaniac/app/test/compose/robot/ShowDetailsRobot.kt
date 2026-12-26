@@ -5,8 +5,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 
@@ -175,8 +177,10 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun clickRefreshButton() = apply {
-        assertDisplayed(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
-        click(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
+        assertDisplayed(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG, useUnmergedTree = true)
+        composeUi
+            .onNode(hasTestTag(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG), useUnmergedTree = true)
+            .performTouchInput { click() }
     }
 
     fun assertCastListDisplayed() = apply {
