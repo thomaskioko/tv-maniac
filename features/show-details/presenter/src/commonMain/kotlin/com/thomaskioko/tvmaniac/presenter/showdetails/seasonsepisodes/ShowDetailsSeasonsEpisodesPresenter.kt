@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
 import com.thomaskioko.tvmaniac.presenter.showdetails.toSeasonModels
@@ -108,7 +109,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             watchedEpisodesCount = progress.watchedCount,
             totalEpisodesCount = progress.totalCount,
             watchProgress = progress.progressPercentage,
-            continueTrackingEpisodes = continueEpisodes.toContinueTrackingModels(showId),
+            continueTrackingEpisodes = continueEpisodes.toContinueTrackingModels(showId)
+                .map { it.copy(menuItems = episodeTracking.menuItems(it.trackingTarget())) }
+                .toImmutableList(),
             continueTrackingScrollIndex = continueEpisodes.toScrollIndex(),
             isRefreshing = isRefreshing,
             updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
@@ -146,6 +149,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
                     ?.let(episodeTracking::onCheckHeld)
 
+            is ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked ->
+                rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
+
             is ShowDetailsMarkEpisodeUnwatched -> coroutineScope.launchUpdating(
                 id = action.episodeId,
                 updatingIds = updatingEpisodeIdsState,
@@ -173,20 +179,24 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         uiMessageManager.clearMessagesLike(id, shown)
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
-        val episode = state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId } ?: return null
-        return EpisodeTrackingTarget(
-            showId = showId,
-            seasonId = episode.seasonId,
-            episodeId = episodeId,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
-            isWatched = episode.isWatched,
-            hasAired = episode.hasAired,
-            isShowFollowed = true,
-            canOpenSeason = true,
-        )
-    }
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? =
+        rowTarget(episodeId)?.copy(showId = showId, seasonNumber = seasonNumber, episodeNumber = episodeNumber)
+
+    private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? =
+        state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+
+    private fun ContinueTrackingEpisodeModel.trackingTarget(): EpisodeTrackingTarget = EpisodeTrackingTarget(
+        showId = showId,
+        seasonId = seasonId,
+        episodeId = episodeId,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        isWatched = isWatched,
+        hasAired = hasAired,
+        isShowFollowed = true,
+        canOpenSeason = true,
+        canOpenShow = false,
+    )
 
     private fun observeAuthState() {
         coroutineScope.launch {

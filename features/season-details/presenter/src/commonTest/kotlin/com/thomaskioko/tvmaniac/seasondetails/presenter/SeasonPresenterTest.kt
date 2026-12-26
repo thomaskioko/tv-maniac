@@ -3,11 +3,13 @@ package com.thomaskioko.tvmaniac.seasondetails.presenter
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
@@ -29,8 +31,14 @@ import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeWatchedCall
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -55,6 +63,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -84,6 +93,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     private val ratingsRepository = FakeRatingsRepository()
     private val navigator = FakeNavigator()
     private val datastoreRepository = FakeDatastoreRepository()
+    private val followedShowsRepository = FakeFollowedShowsRepository()
     private val coroutineDispatcher = AppCoroutineDispatchers(
         main = testDispatcher,
         io = testDispatcher,
@@ -199,6 +209,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                     daysUntilAir = null,
                     hasAired = true,
                     hasPreviousUnwatched = false,
+                    menuItems = unwatchedMenu("S00E01"),
                 ),
             ),
         )
@@ -280,6 +291,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                         daysUntilAir = null,
                         hasAired = true,
                         hasPreviousUnwatched = false,
+                        menuItems = unwatchedMenu("S01E01"),
                     ),
                 ),
                 seasonCast = persistentListOf(),
@@ -1691,6 +1703,95 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should give each row its menu items given a followed show`() = runTest {
+        followedShowsRepository.setTrackedShowIds(setOf(1L))
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeDetailsList.single().menuItems.map { it.item }.shouldContainExactly(
+                EpisodeMenuItem.MarkWatched,
+                EpisodeMenuItem.MarkUpToHere,
+                EpisodeMenuItem.MarkSeason,
+                EpisodeMenuItem.OpenShow,
+                EpisodeMenuItem.Rate,
+                EpisodeMenuItem.StopTracking,
+            )
+        }
+    }
+
+    @Test
+    fun `should not offer to stop tracking given the show is not followed`() = runTest {
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeDetailsList.single().menuItems.map { it.item }.shouldContainExactly(
+                EpisodeMenuItem.MarkWatched,
+                EpisodeMenuItem.MarkUpToHere,
+                EpisodeMenuItem.MarkSeason,
+                EpisodeMenuItem.OpenShow,
+                EpisodeMenuItem.Rate,
+            )
+        }
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark season watched is chosen`() = runTest {
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(SeasonDetailsAction.EpisodeMenuItemClicked(episodeId = 12345, item = EpisodeMenuItem.MarkSeason))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.activatedOverlays.shouldContainExactly(
+                MarkConfirmationRoute(
+                    MarkConfirmationParam(
+                        kind = MarkConfirmationKind.SEASON,
+                        showId = 1,
+                        episodeId = 12345,
+                        seasonNumber = 1,
+                        episodeNumber = 1,
+                    ),
+                ),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should ask about earlier episodes given mark watched is chosen after an unwatched episode`() = runTest {
+        setEpisodes(twoUnwatchedEpisodes)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(SeasonDetailsAction.EpisodeMenuItemClicked(episodeId = 12346, item = EpisodeMenuItem.MarkWatched))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.MarkPreviousEpisodesConfirmation>()
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        }
+    }
+
+    private suspend fun setEpisodes(episodes: List<EpisodeDetails>) {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = episodes))
+        castRepository.setSeasonCast(emptyList())
+    }
+
+    private fun unwatchedMenu(code: String) = persistentListOf(
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkWatched, "Mark $code watched", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkUpToHere, "Mark up to here", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkSeason, "Mark season watched", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.OpenShow, "Open show", isDestructive = false, startsGroup = true),
+        EpisodeMenuItemModel(EpisodeMenuItem.Rate, "Rate episode", isDestructive = false, startsGroup = true),
+    )
+
     private fun seasonCastMember(id: Long, episodeCount: Long?): SeasonCast =
         SeasonCast(
             cast_id = Id(id),
@@ -1749,12 +1850,17 @@ class SeasonPresenterTest : BaseLocalizerTest() {
             localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
+            followedShowsRepository = followedShowsRepository,
             episodeTrackingFactory = testEpisodeTrackingFactory(
                 navigator = navigator,
                 episodeRepository = episodeRepository,
                 datastoreRepository = datastoreRepository,
                 ratingsRepository = ratingsRepository,
                 subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                localizer = localizer,
                 errorToStringMapper = errorToStringMapper,
                 logger = logger,
             ),

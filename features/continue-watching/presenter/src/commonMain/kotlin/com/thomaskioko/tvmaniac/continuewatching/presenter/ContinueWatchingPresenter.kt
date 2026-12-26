@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
+import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
@@ -35,6 +36,8 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.watchlistprefs.api.WatchlistPrefsRepository
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -128,8 +131,8 @@ public class ContinueWatchingPresenter internal constructor(
             labels = mapper.resolveLabels(query),
             watchNextItems = sectionedItems.watchNext,
             staleItems = sectionedItems.stale,
-            watchNextEpisodes = sectionedEpisodes.watchNext,
-            staleEpisodes = sectionedEpisodes.stale,
+            watchNextEpisodes = sectionedEpisodes.watchNext.withMenuItems(),
+            staleEpisodes = sectionedEpisodes.stale.withMenuItems(),
             message = message,
             updatingEpisodeIds = updatingEpisodeIds,
             isUpdating = updatingEpisodeIds.isNotEmpty(),
@@ -146,6 +149,8 @@ public class ContinueWatchingPresenter internal constructor(
 
     public fun dispatch(action: ContinueWatchingAction) {
         when (action) {
+            is ContinueWatchingAction.EpisodeMenuItemClicked ->
+                rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
             is ContinueWatchingShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             is ContinueWatchingMessageShown -> clearMessage(action.id)
             is UpNextEpisodeClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
@@ -171,21 +176,29 @@ public class ContinueWatchingPresenter internal constructor(
         }
     }
 
-    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? {
+    private fun episodeTarget(showId: Long, episodeId: Long, seasonNumber: Long, episodeNumber: Long): EpisodeTrackingTarget? =
+        rowTarget(episodeId)?.copy(showId = showId, seasonNumber = seasonNumber, episodeNumber = episodeNumber)
+
+    private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? {
         val rows = state.value.watchNextEpisodes + state.value.staleEpisodes
-        val seasonId = rows.firstOrNull { it.episodeId == episodeId }?.seasonId ?: return null
-        return EpisodeTrackingTarget(
-            showId = showId,
-            seasonId = seasonId,
-            episodeId = episodeId,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
-            isWatched = false,
-            hasAired = true,
-            isShowFollowed = true,
-            canOpenSeason = true,
-        )
+        return rows.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
     }
+
+    private fun ImmutableList<UpNextEpisodeItem>.withMenuItems(): ImmutableList<UpNextEpisodeItem> =
+        map { it.copy(menuItems = episodeTracking.menuItems(it.trackingTarget())) }.toImmutableList()
+
+    private fun UpNextEpisodeItem.trackingTarget(): EpisodeTrackingTarget = EpisodeTrackingTarget(
+        showId = showId,
+        seasonId = seasonId,
+        episodeId = episodeId,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        isWatched = false,
+        hasAired = true,
+        isShowFollowed = true,
+        canOpenSeason = true,
+        canOpenShow = true,
+    )
 
     private fun unfollowShow(showId: Long) {
         coroutineScope.launch {

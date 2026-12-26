@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.watchdateselection.presenter
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
@@ -23,6 +24,7 @@ import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveEpisodeRewatchesInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
+import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
@@ -32,7 +34,9 @@ import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -41,12 +45,17 @@ import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -247,6 +256,20 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should not open the rating sheet given the episodes up to here are marked`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L, markPrevious = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.activatedOverlays.shouldBeEmpty()
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
     fun `should open the rating sheet given the check button is held on an unwatched episode`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = false))
@@ -301,6 +324,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe NOW_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        navigator.overlayDismissCount shouldBe 1
     }
 
     @Test
@@ -326,7 +350,7 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
-        rewatchRepository.setAddEpisodeToSessionBehavior { providerAnswer.await() }
+        rewatchRepository.setAddEpisodeToSessionUploadBehavior { providerAnswer.await() }
 
         val presenter = createPresenter(param = episodeParam(isEdit = true))
         settle(presenter)
@@ -345,6 +369,165 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should keep the sheet open given a sync adds a viewing while the save waits`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { save.await() }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 2L)
+        testDispatcher.scheduler.runCurrent()
+
+        navigator.overlayDismissCount shouldBe 0
+
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should close once and save one viewing given the save fails after it is stored`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { saveCount++ }
+        rewatchRepository.setAddEpisodeToSessionUploadBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+        settle(presenter).error.shouldBeNull()
+        logger.recordedErrors.map { it.throwable.message } shouldBe listOf("Disk is full")
+    }
+
+    @Test
+    fun `should save on a second confirm given the episode cannot be read the first time`() = runTest {
+        var isReadFailing = false
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(
+            episodeRepository = object : EpisodeRepository by episodeRepository {
+                override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> =
+                    if (isReadFailing) flow { error("Read failed") } else episodeRepository.observeEpisodeById(episodeId)
+            },
+        )
+        settle(presenter)
+        isReadFailing = true
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        settle(presenter).error?.message shouldBe "Read failed"
+        navigator.overlayDismissCount shouldBe 0
+
+        isReadFailing = false
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should leave the next overlay open given the sheet is dismissed before the viewing is saved`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            save.await()
+            saveCount++
+        }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.Dismissed)
+        lifecycle.destroy()
+        navigator.navigateTo(RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = EPISODE_ID)))
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should show the error and still save given the episodes cannot be counted`() = runTest {
+        val presenter = createPresenter(
+            param = seasonParam(),
+            episodeRepository = object : EpisodeRepository by episodeRepository {
+                override suspend fun countEpisodesToMark(
+                    target: WatchedDateTarget,
+                    showId: Long,
+                    seasonNumber: Long,
+                    episodeNumber: Long,
+                    markPrevious: Boolean,
+                ): Int = error("Count failed")
+            },
+        )
+
+        settle(presenter).error?.message shouldBe "Count failed"
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastMarkSeasonWatchedCall?.watchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should save on a second confirm given the account is signed out while the save waits`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            saveCount++
+            if (saveCount == 1) awaitCancellation()
+        }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        appCoroutineScope.coroutineContext.cancelChildren()
+        testDispatcher.scheduler.runCurrent()
+
+        settle(presenter).error.shouldBeNull()
+        navigator.overlayDismissCount shouldBe 0
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 2
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should not save a second viewing given the account is signed out after the viewing is stored`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { saveCount++ }
+        rewatchRepository.setAddEpisodeToSessionUploadBehavior { awaitCancellation() }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        appCoroutineScope.coroutineContext.cancelChildren()
+        testDispatcher.scheduler.runCurrent()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
     fun `should correct the date given mark watched is tapped before the episode loads`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
 
@@ -357,7 +540,7 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should still dismiss the sheet given the watch date fails to save`() = runTest {
+    fun `should keep the sheet open with the error given the watch date fails to save`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
 
@@ -366,7 +549,48 @@ internal class WatchDateSelectionPresenterTest {
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
 
+        navigator.overlayDismissCount shouldBe 0
+        settle(presenter).error?.message shouldBe "Disk is full"
+
+        episodeRepository.setMarkEpisodeWatchedBehavior {}
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
         navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the sheet open with the error given another viewing cannot be saved`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 0
+        settle(presenter).error?.message shouldBe "Disk is full"
+
+        rewatchRepository.setAddEpisodeToSessionBehavior { rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 2L) }
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should clear the error given it has been shown`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter()
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+        val error = settle(presenter).error.shouldNotBeNull()
+
+        presenter.dispatch(WatchDateSelectionAction.MessageShown(error.id))
+
+        settle(presenter).error.shouldBeNull()
     }
 
     @Test
@@ -380,7 +604,7 @@ internal class WatchDateSelectionPresenterTest {
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
 
-        navigator.overlayDismissCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 0
         navigator.activatedOverlays.shouldBeEmpty()
     }
 
@@ -837,6 +1061,11 @@ internal class WatchDateSelectionPresenterTest {
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
+    private fun confirmWhileSaveWaits(presenter: WatchDateSelectionPresenter) {
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.runCurrent()
+    }
+
     private fun pickAndConfirm(presenter: WatchDateSelectionPresenter, date: LocalDate, time: LocalTime) {
         presenter.dispatch(WatchDateSelectionAction.DatePicked(date = date, time = time))
         presenter.dispatch(WatchDateSelectionAction.Confirmed)
@@ -933,6 +1162,7 @@ internal class WatchDateSelectionPresenterTest {
         param: WatchDateSelectionParam = episodeParam(),
         dateTimeProvider: DateTimeProvider = this.dateTimeProvider,
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
+        episodeRepository: EpisodeRepository = this.episodeRepository,
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
         componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),

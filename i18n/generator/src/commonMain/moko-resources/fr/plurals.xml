@@ -102,4 +102,8 @@
         <item quantity="many">Marquer %d d'épisodes comme vus</item>
         <item quantity="other">Marquer %d épisodes comme vus</item>
     </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">Marquer %d épisode comme vu ?</item>
+        <item quantity="other">Marquer %d épisodes comme vus ?</item>
+    </plurals>
 </resources>

@@ -229,24 +229,10 @@ public class DefaultWatchedEpisodeDao(
         withContext(dispatchers.databaseWrite) {
             val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return@withContext
             database.transaction {
-                val entry = database.watchedEpisodesQueries
-                    .getEntryByShowAndEpisode(internalShowId, Id(episodeId))
-                    .executeAsOneOrNull()
-
-                if (entry != null) {
-                    if (entry.trakt_id != null) {
-                        val _ = database.watchedEpisodesQueries.updatePendingActionByShowAndEpisode(
-                            pending_action = WatchedEpisodeSyncOperation.DELETE.value,
-                            show_id = internalShowId,
-                            episode_id = Id(episodeId),
-                        )
-                    } else {
-                        val _ = database.watchedEpisodesQueries.markAsUnwatched(
-                            show_id = internalShowId,
-                            episode_id = Id(episodeId),
-                        )
-                    }
-                }
+                database.watchedEpisodesQueries
+                    .getWatchesOfEpisode(showId = internalShowId, episodeId = Id(episodeId))
+                    .executeAsList()
+                    .forEach { watch -> removeWatch(watchedId = watch.watched_id, traktId = watch.trakt_id) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
@@ -368,19 +354,21 @@ public class DefaultWatchedEpisodeDao(
                     .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
                     .executeAsList()
 
-                seasonRows.forEach { row ->
-                    if (row.trakt_id != null) {
-                        val _ = database.watchedEpisodesQueries.updatePendingAction(
-                            pending_action = WatchedEpisodeSyncOperation.DELETE.value,
-                            id = row.watched_id,
-                        )
-                    } else {
-                        val _ = database.watchedEpisodesQueries.deleteById(row.watched_id)
-                    }
-                }
+                seasonRows.forEach { row -> removeWatch(watchedId = row.watched_id, traktId = row.trakt_id) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
+        }
+    }
+
+    private fun removeWatch(watchedId: Long, traktId: Long?) {
+        if (traktId != null) {
+            val _ = database.watchedEpisodesQueries.updatePendingAction(
+                pending_action = WatchedEpisodeSyncOperation.DELETE.value,
+                id = watchedId,
+            )
+        } else {
+            val _ = database.watchedEpisodesQueries.deleteById(watchedId)
         }
     }
 
@@ -462,6 +450,9 @@ public class DefaultWatchedEpisodeDao(
                     episodeNumber = episodeNumber,
                     includeSpecials = includeSpecials,
                 )
+                val isMarkedEpisodeWatched =
+                    database.episodesQueries.episodeById(Id(episodeId)).executeAsOneOrNull()?.is_watched == 1L
+                if (isMarkedEpisodeWatched && unwatchedEpisodes.isEmpty()) return@transaction
 
                 unwatchedEpisodes.forEach { episode ->
                     val _ = database.watchedEpisodesQueries.markAsWatched(
@@ -474,21 +465,23 @@ public class DefaultWatchedEpisodeDao(
                     )
                 }
 
-                val markedEpisode = getEpisodeOrNull(internalShowId, seasonNumber, episodeNumber)
                 val _ = database.continueWatchingQueries.upsertMembershipForLocalMark(
                     showId = internalShowId,
                     tmdbId = null,
                     watchedAt = timestamp,
                 )
-                val _ = database.watchedEpisodesQueries.markAsWatched(
-                    show_id = internalShowId,
-                    episode_id = Id(episodeId),
-                    season_number = seasonNumber,
-                    episode_number = episodeNumber,
-                    watched_at = releaseDateOrNull(markedEpisode?.first_aired, markedEpisode?.runtime, useReleaseDate)
-                        ?: timestamp,
-                    pending_action = WatchedEpisodeSyncOperation.UPLOAD.value,
-                )
+                if (!isMarkedEpisodeWatched) {
+                    val markedEpisode = getEpisodeOrNull(internalShowId, seasonNumber, episodeNumber)
+                    val _ = database.watchedEpisodesQueries.markAsWatched(
+                        show_id = internalShowId,
+                        episode_id = Id(episodeId),
+                        season_number = seasonNumber,
+                        episode_number = episodeNumber,
+                        watched_at = releaseDateOrNull(markedEpisode?.first_aired, markedEpisode?.runtime, useReleaseDate)
+                            ?: timestamp,
+                        pending_action = WatchedEpisodeSyncOperation.UPLOAD.value,
+                    )
+                }
                 recalculateLastWatched(internalShowId, includeSpecials)
             }
         }

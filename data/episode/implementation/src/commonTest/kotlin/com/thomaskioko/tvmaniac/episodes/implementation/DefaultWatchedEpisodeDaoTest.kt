@@ -1350,11 +1350,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     @Test
     fun `should return no watch before given the watch of the episode before waits for deletion`() = runTest {
         watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
-        database.watchedEpisodesQueries.updatePendingActionByShowAndEpisode(
-            pending_action = WatchedEpisodeSyncOperation.DELETE.value,
-            show_id = testShowId,
-            episode_id = Id(101L),
-        )
+        watchedEpisodeDao.updatePendingAction(readWatchedRow(episodeNumber = 1L).watched_id, WatchedEpisodeSyncOperation.DELETE)
 
         watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_1_NUMBER, 2L) shouldBe null
     }
@@ -1382,6 +1378,85 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
 
         watchedEpisodeDao.getPreviousEpisodeWatch(TEST_SHOW_ID, SEASON_0_NUMBER, 2L) shouldBe
             PreviousEpisodeWatch(seasonNumber = SEASON_0_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+    }
+
+    @Test
+    fun `should remove a watch with no episode link given its episode is marked unwatched`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should queue the removal of a watch with no episode link given the provider knows it`() = runTest {
+        database.watchedEpisodesQueries.upsertFromTrakt(
+            show_id = testShowId,
+            episode_id = null,
+            season_number = SEASON_1_NUMBER,
+            episode_number = 1L,
+            watched_at = CHOSEN_TIME,
+            trakt_id = 9001L,
+            synced_at = CHOSEN_TIME,
+            pending_action = WatchedEpisodeSyncOperation.NOTHING.value,
+        )
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        readWatchedRow(episodeNumber = 1L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
+    }
+
+    @Test
+    fun `should remove both watches given its episode is also watched under another number`() = runTest {
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, episodeId = 101L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep a watch linked to another episode given it holds the number of the unwatched episode`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, episodeId = 102L)
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        watchedAtFor(episodeNumber = 1L) shouldBe CHOSEN_TIME
+    }
+
+    @Test
+    fun `should keep the watch of a show given the unwatched episode belongs to another show`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+        addShow(OTHER_SHOW_TMDB_ID, year = "2020-01-01", genres = null)
+        val otherShowId = showIdForTraktId(OTHER_SHOW_TMDB_ID)
+        database.seasonsQueries.upsert(
+            id = Id(900L),
+            show_id = otherShowId,
+            season_number = SEASON_1_NUMBER,
+            title = "Season 1",
+            overview = "First season",
+            episode_count = 1L,
+            image_url = null,
+        )
+        database.episodesQueries.upsert(
+            id = Id(901L),
+            season_id = Id(900L),
+            show_id = otherShowId,
+            title = "Episode 1",
+            overview = "Episode 1 overview",
+            episode_number = 1L,
+            runtime = 45L,
+            image_url = null,
+            ratings = 8.0,
+            vote_count = 10L,
+            first_aired = LocalDate(2023, 1, 1).toEpochMillis(),
+        )
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 901L, includeSpecials = false)
+
+        watchedAtFor(episodeNumber = 1L) shouldBe CHOSEN_TIME
     }
 
     private suspend fun watch(episodeId: Long, seasonNumber: Long, episodeNumber: Long, watchedAt: Long) {

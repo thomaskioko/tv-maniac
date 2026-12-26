@@ -9,6 +9,7 @@ kmp_module(
         "//core/base",
         "//core/logger/api",
         "//core/view",
+        "//data/followedshows/api",
         "//data/seasondetails/api",
         "//domain/episode",
         "//domain/ratings",

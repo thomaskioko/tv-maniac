@@ -799,6 +799,7 @@ graph TB
   :data:calendar:implementation --> :core:base
   :data:calendar:implementation -.-> :core:network-util:api
   :data:calendar:implementation --> :core:syncstate:api
+  :data:calendar:implementation --> :core:util:api
   :data:calendar:implementation --> :data:account-manager:api
   :data:calendar:implementation --> :data:calendar:api
   :data:calendar:implementation --> :data:database:sqldelight
@@ -1348,6 +1349,7 @@ graph TB
   :features:calendar:presenter --> :data:subscription:api
   :features:calendar:presenter --> :domain:calendar
   :features:calendar:presenter -.-> :features:episode-sheet:nav
+  :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
@@ -1424,6 +1426,7 @@ graph TB
   :features:discover:presenter --> :domain:start-watching
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-sheet:nav
+  :features:discover:presenter --> :features:episode-tracking:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav
@@ -1471,12 +1474,19 @@ graph TB
   :features:episode-tracking:nav --> :navigation:api
   :features:episode-tracking:presenter --> :core:base
   :features:episode-tracking:presenter --> :core:logger:api
+  :features:episode-tracking:presenter --> :core:util:api
   :features:episode-tracking:presenter --> :core:view
+  :features:episode-tracking:presenter --> :data:episode:api
   :features:episode-tracking:presenter --> :domain:episode
+  :features:episode-tracking:presenter --> :domain:followedshows
   :features:episode-tracking:presenter --> :domain:ratings
   :features:episode-tracking:presenter --> :features:episode-tracking:nav
   :features:episode-tracking:presenter -.-> :features:rating-sheet:nav
+  :features:episode-tracking:presenter -.-> :features:season-details:nav
+  :features:episode-tracking:presenter -.-> :features:show-details:nav
   :features:episode-tracking:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-tracking:presenter --> :i18n:api
+  :features:episode-tracking:presenter -.-> :i18n:generator
   :features:episode-tracking:presenter --> :navigation:api
   :features:feature-flags:nav --> :navigation:api
   :features:feature-flags:presenter --> :core:base
@@ -1699,6 +1709,7 @@ graph TB
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
+  :features:season-details:presenter --> :data:followedshows:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
@@ -1906,6 +1917,7 @@ graph TB
   :features:watchdate-selection:ui -.-> :android-designsystem
   :features:watchdate-selection:ui --> :core:base
   :features:watchdate-selection:ui -.-> :core:test-tags
+  :features:watchdate-selection:ui -.-> :core:view
   :features:watchdate-selection:ui --> :features:watchdate-selection:presenter
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api

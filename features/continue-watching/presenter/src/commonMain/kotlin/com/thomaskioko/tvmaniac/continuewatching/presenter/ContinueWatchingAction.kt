@@ -1,6 +1,10 @@
 package com.thomaskioko.tvmaniac.continuewatching.presenter
 
-public sealed interface ContinueWatchingAction
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+
+public sealed interface ContinueWatchingAction {
+    public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : ContinueWatchingAction
+}
 
 public data class ContinueWatchingShowClicked(val showId: Long) : ContinueWatchingAction
 

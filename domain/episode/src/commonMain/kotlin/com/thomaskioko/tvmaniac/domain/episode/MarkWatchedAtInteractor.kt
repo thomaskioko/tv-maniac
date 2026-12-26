@@ -60,16 +60,6 @@ public class MarkWatchedAtInteractor(
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
             )
-        } else if (isWatched) {
-            watchAgainInteractor.executeSync(
-                WatchAgainInteractor.Param(
-                    showId = params.showId,
-                    episodeId = params.episodeId,
-                    seasonNumber = params.seasonNumber,
-                    episodeNumber = params.episodeNumber,
-                    watchedAt = rewatchedAt(episode, params),
-                ),
-            )
         } else if (params.markPrevious) {
             episodeRepository.markEpisodeAndPreviousEpisodesWatched(
                 showId = params.showId,
@@ -78,6 +68,17 @@ public class MarkWatchedAtInteractor(
                 episodeNumber = params.episodeNumber,
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
+            )
+        } else if (isWatched) {
+            watchAgainInteractor.executeSync(
+                WatchAgainInteractor.Param(
+                    showId = params.showId,
+                    episodeId = params.episodeId,
+                    seasonNumber = params.seasonNumber,
+                    episodeNumber = params.episodeNumber,
+                    watchedAt = rewatchedAt(episode, params),
+                    onStored = params.onStored,
+                ),
             )
         } else {
             episodeRepository.markEpisodeAsWatched(
@@ -111,4 +112,5 @@ public data class MarkWatchedAtParams(
     val isEdit: Boolean = false,
     val watchedAt: Long? = null,
     val useReleaseDate: Boolean = false,
+    val onStored: () -> Unit = {},
 )

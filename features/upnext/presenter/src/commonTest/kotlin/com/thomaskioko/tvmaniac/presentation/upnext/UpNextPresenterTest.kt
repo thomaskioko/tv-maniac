@@ -26,8 +26,14 @@ import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
@@ -46,6 +52,7 @@ import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -62,7 +69,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-internal class UpNextPresenterTest {
+internal class UpNextPresenterTest : BaseLocalizerTest() {
 
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
@@ -642,6 +649,40 @@ internal class UpNextPresenterTest {
         }
     }
 
+    @Test
+    fun `should give each row its menu items given an up next episode`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+
+        presenter.state.value.episodes.single().menuItems.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark up to here is chosen`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 100))
+
+        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = EpisodeMenuItem.MarkUpToHere))
+
+        navigator.activatedOverlays.shouldContainExactly(
+            MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = MarkConfirmationKind.UP_TO_EPISODE,
+                    showId = 1,
+                    episodeId = 100,
+                    seasonNumber = 1,
+                    episodeNumber = 1,
+                ),
+            ),
+        )
+    }
+
     private fun showOnScreen(vararg episodes: NextEpisodeWithShow): UpNextPresenter {
         upNextRepository.setNextEpisodesForWatchlist(episodes.toList())
         val presenter = createPresenter()
@@ -705,6 +746,10 @@ internal class UpNextPresenterTest {
                 datastoreRepository = datastoreRepository,
                 ratingsRepository = ratingsRepository,
                 subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+                localizer = FakeLocalizer(),
                 errorToStringMapper = errorToStringMapper,
                 logger = logger,
             ),

@@ -7,15 +7,18 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.featuredshows.api.FeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.featuredshows.api.interactor.FeaturedShowsInteractor
 import com.thomaskioko.tvmaniac.data.featuredshows.testing.FakeFeaturedShowsRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsInteractor
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsInteractor
@@ -30,6 +33,7 @@ import com.thomaskioko.tvmaniac.discover.presenter.featured.DiscoverFeaturedPres
 import com.thomaskioko.tvmaniac.discover.presenter.featured.di.DiscoverFeaturedChildGraph
 import com.thomaskioko.tvmaniac.discover.presenter.startwatching.DiscoverStartWatchingPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.startwatching.di.DiscoverStartWatchingChildGraph
+import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextAction
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.di.DiscoverUpNextChildGraph
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
@@ -40,6 +44,11 @@ import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveUpcomingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.genre.GenreShowsInteractor
 import com.thomaskioko.tvmaniac.domain.startwatching.ObserveStartWatchingInteractor
+import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -51,12 +60,15 @@ import com.thomaskioko.tvmaniac.search.nav.SearchRoute
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
+import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
+import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.upnext.testing.FakeUpNextRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -556,6 +568,86 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
         topRatedShowsRepository.setTopRatedShows(list)
     }
 
+    @Test
+    fun `should show the error until closed given stop tracking an up next episode fails`() = runTest {
+        setCatalogData(showList())
+        upNextRepository.setNextEpisodesForWatchlist(listOf(upNextEpisode()))
+        val presenter = buildPresenter(
+            followedShowsRepository = object : FollowedShowsRepository by FakeFollowedShowsRepository() {
+                override suspend fun removeFollowedShow(showId: Long): Unit = throw IllegalStateException("Couldn't stop tracking.")
+            },
+        )
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            presenter.upNextPresenter.dispatch(
+                DiscoverUpNextAction.EpisodeMenuItemClicked(episodeId = 99L, item = EpisodeMenuItem.StopTracking),
+            )
+            testScheduler.advanceUntilIdle()
+
+            val message = expectMostRecentItem().message
+            message?.message shouldBe "Couldn't stop tracking."
+
+            presenter.dispatch(MessageShown(message!!.id))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
+    @Test
+    fun `should keep a menu error as a message until closed given every section is empty`() = runTest {
+        setCatalogData(persistentListOf())
+        upNextRepository.setNextEpisodesForWatchlist(listOf(upNextEpisode()))
+        val presenter = buildPresenter(
+            followedShowsRepository = object : FollowedShowsRepository by FakeFollowedShowsRepository() {
+                override suspend fun removeFollowedShow(showId: Long) {
+                    upNextRepository.setNextEpisodesForWatchlist(emptyList())
+                    throw IllegalStateException("Couldn't stop tracking.")
+                }
+            },
+        )
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            presenter.upNextPresenter.dispatch(
+                DiscoverUpNextAction.EpisodeMenuItemClicked(episodeId = 99L, item = EpisodeMenuItem.StopTracking),
+            )
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.loadError shouldBe null
+            state.message?.message shouldBe "Couldn't stop tracking."
+
+            presenter.dispatch(MessageShown(state.message!!.id))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message shouldBe null
+        }
+    }
+
+    private fun upNextEpisode() = NextEpisodeWithShow(
+        showId = 1L,
+        showName = "Test Show",
+        showPoster = "/poster.jpg",
+        showStatus = "Ended",
+        showYear = "2024",
+        episodeId = 99L,
+        episodeName = "Pilot",
+        seasonId = 2L,
+        seasonNumber = 1L,
+        episodeNumber = 1L,
+        runtime = 45L,
+        stillPath = "/still.jpg",
+        overview = "Overview",
+        seasonCount = 2,
+        episodeCount = 12,
+        watchedCount = 0,
+        totalCount = 10,
+    )
+
     private fun showList() = List(3) {
         ShowEntity(showId = 84958L, tmdbId = 84958L, title = "Loki", posterPath = "/loki.jpg", inLibrary = false)
     }.toImmutableList()
@@ -566,11 +658,12 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
         featuredFetcher: FeaturedShowsRepository = featuredShowsRepository,
         trendingFetcher: TrendingShowsRepository = trendingShowsRepository,
         popularFetcher: PopularShowsRepository = popularShowsRepository,
+        followedShowsRepository: FollowedShowsRepository = FakeFollowedShowsRepository(),
     ): DiscoverShowsPresenter = DiscoverShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         featuredGraphFactory = featuredFactory(navigator, featuredFetcher),
         catalogGraphFactory = catalogFactory(navigator, trendingFetcher, popularFetcher),
-        upNextGraphFactory = upNextFactory(navigator),
+        upNextGraphFactory = upNextFactory(navigator, followedShowsRepository),
         startWatchingGraphFactory = startWatchingFactory(navigator),
         navigator = navigator,
     ).also { lifecycle.resume() }
@@ -621,13 +714,29 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
             }
     }
 
-    private fun upNextFactory(navigator: Navigator) = object : DiscoverUpNextChildGraph.Factory {
+    private fun upNextFactory(
+        navigator: Navigator,
+        followedShowsRepository: FollowedShowsRepository,
+    ) = object : DiscoverUpNextChildGraph.Factory {
         override fun createDiscoverUpNextGraph(componentContext: ComponentContext): DiscoverUpNextChildGraph =
             object : DiscoverUpNextChildGraph {
                 override val discoverUpNextPresenter = DiscoverUpNextPresenter(
                     componentContext = componentContext,
                     navigator = navigator,
                     observeUpNextInteractor = ObserveUpNextInteractor(upNextRepository),
+                    episodeTrackingFactory = testEpisodeTrackingFactory(
+                        navigator = navigator,
+                        episodeRepository = FakeEpisodeRepository(),
+                        datastoreRepository = datastoreRepository,
+                        ratingsRepository = FakeRatingsRepository(),
+                        subscriptionManager = FakeSubscriptionManager(),
+                        followedShowsRepository = followedShowsRepository,
+                        libraryRepository = FakeLibraryRepository(),
+                        appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                        localizer = fakeLocalizer,
+                        errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
+                        logger = FakeLogger(),
+                    ),
                 )
             }
     }

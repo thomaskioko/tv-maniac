@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.watchdateselection.presenter
 
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
@@ -13,6 +14,7 @@ public data class WatchDateSelectionState(
     val confirmLabel: String = "",
     val currentWatchedAtLabel: String? = null,
     val maxSelectableDate: LocalDate,
+    val error: UiMessage? = null,
 )
 
 public enum class WatchDateOption {

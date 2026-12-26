@@ -680,4 +680,12 @@
     <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus Ihrer Merkliste.</string>
     <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Markieren Sie eine Episode als gesehen, um die nächste hier zu sehen.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">%1$s als gesehen markieren</string>
+    <string name="label_episode_menu_mark_unwatched">%1$s als ungesehen markieren</string>
+    <string name="label_episode_menu_mark_up_to_here">Bis hierher als gesehen markieren</string>
+    <string name="label_episode_menu_mark_season">Staffel als gesehen markieren</string>
+    <string name="dialog_title_mark_season_watched">Diese Staffel als gesehen markieren?</string>
+    <string name="dialog_title_mark_up_to_episode">Bis %1$s als gesehen markieren?</string>
+    <string name="dialog_message_no_episodes_to_mark">Sie haben alle ausgestrahlten Episoden gesehen.</string>
+    <string name="btn_mark_episode_count">%1$d markieren</string>
 </resources>

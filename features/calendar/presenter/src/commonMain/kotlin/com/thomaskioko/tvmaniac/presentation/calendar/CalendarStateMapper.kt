@@ -66,6 +66,12 @@ internal class CalendarStateMapper(
                 votes = entry.votes,
                 runtime = entry.runtime,
                 formattedAirDate = entry.formattedAirDate,
+                seasonId = entry.seasonId,
+                seasonNumber = entry.seasonNumber,
+                episodeNumber = entry.episodeNumber,
+                isWatched = entry.isWatched,
+                hasAired = entry.hasAired,
+                isShowFollowed = entry.isShowFollowed,
             )
         }.toImmutableList()
     }

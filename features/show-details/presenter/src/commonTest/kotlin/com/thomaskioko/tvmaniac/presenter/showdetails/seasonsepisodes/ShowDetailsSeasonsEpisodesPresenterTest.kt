@@ -6,9 +6,11 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
@@ -22,9 +24,14 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingIntera
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.testContinueTrackingResult
 import com.thomaskioko.tvmaniac.presenter.showdetails.testSeasonWatchProgress
@@ -39,11 +46,13 @@ import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -441,6 +450,53 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         watchedEpisodeSyncRepository.getSyncedShowIds() shouldBe emptyList()
     }
 
+    @Test
+    fun `should give each row its menu items given continue tracking episodes`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingEpisodes.first().menuItems.map { it.item }.shouldContainExactly(
+                EpisodeMenuItem.MarkWatched,
+                EpisodeMenuItem.MarkUpToHere,
+                EpisodeMenuItem.MarkSeason,
+                EpisodeMenuItem.OpenSeason,
+                EpisodeMenuItem.Rate,
+                EpisodeMenuItem.StopTracking,
+            )
+        }
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark up to here is chosen`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(
+                ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(episodeId = 1002L, item = EpisodeMenuItem.MarkUpToHere),
+            )
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.activatedOverlays.shouldContainExactly(
+                MarkConfirmationRoute(
+                    MarkConfirmationParam(
+                        kind = MarkConfirmationKind.UP_TO_EPISODE,
+                        showId = SHOW_ID,
+                        episodeId = 1002L,
+                        seasonNumber = 1L,
+                        episodeNumber = 2L,
+                    ),
+                ),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
@@ -485,6 +541,10 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 datastoreRepository = datastoreRepository,
                 ratingsRepository = ratingsRepository,
                 subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                localizer = FakeLocalizer(),
                 errorToStringMapper = errorToStringMapper,
                 logger = FakeLogger(),
             ),

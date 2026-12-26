@@ -6,15 +6,26 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.calendar.CalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.testing.FakeCalendarRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
+import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.calendar.CalendarEpisodeFormatter
 import com.thomaskioko.tvmaniac.domain.calendar.CalendarWeekCalculator
 import com.thomaskioko.tvmaniac.domain.calendar.FetchCalendarInteractor
 import com.thomaskioko.tvmaniac.domain.calendar.ObserveCalendarInteractor
+import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
@@ -23,9 +34,11 @@ import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -484,6 +497,77 @@ internal class CalendarPresenterTest {
         }
     }
 
+    @Test
+    fun `should give each row its menu items given an aired episode of a followed show`() = runTest {
+        calendarRepository.setCalendarEntries(listOf(createTestEntry(seasonId = 100, airDate = todayEpochMillis())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.dateGroups.single().episodes.single().menuItems.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should offer to unwatch and not to stop tracking given a watched episode of a show that is not followed`() = runTest {
+        calendarRepository.setCalendarEntries(
+            listOf(createTestEntry(seasonId = 100, airDate = todayEpochMillis(), isWatched = true, isShowFollowed = false)),
+        )
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.dateGroups.single().episodes.single().menuItems.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkUnwatched,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+        )
+    }
+
+    @Test
+    fun `should give a row no menu given the episode has no season`() = runTest {
+        calendarRepository.setCalendarEntries(listOf(createTestEntry(seasonId = null, airDate = todayEpochMillis())))
+        val presenter = createPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.dateGroups.single().episodes.single().menuItems.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should ask to confirm the first episode of a grouped row given mark season watched is chosen`() = runTest {
+        val airDate = todayEpochMillis()
+        calendarRepository.setCalendarEntries(
+            listOf(
+                createTestEntry(episodeId = 10, seasonId = 100, episodeNumber = 1, airDate = airDate),
+                createTestEntry(episodeId = 11, seasonId = 100, episodeNumber = 2, airDate = airDate),
+            ),
+        )
+        val navigator = FakeNavigator()
+        val presenter = createPresenter(navigator = navigator)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(CalendarAction.EpisodeMenuItemClicked(episodeId = 10, item = EpisodeMenuItem.MarkSeason))
+
+        navigator.activatedOverlays.shouldContainExactly(
+            MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = MarkConfirmationKind.SEASON,
+                    showId = 1,
+                    episodeId = 10,
+                    seasonNumber = 1,
+                    episodeNumber = 1,
+                ),
+            ),
+        )
+    }
+
     private fun createPresenter(
         navigator: FakeNavigator = FakeNavigator(),
     ): CalendarPresenter {
@@ -530,6 +614,19 @@ internal class CalendarPresenterTest {
             calendarStateMapper = calendarStateMapper,
             errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
             logger = logger,
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = FakeEpisodeRepository(),
+                datastoreRepository = FakeDatastoreRepository(),
+                ratingsRepository = FakeRatingsRepository(),
+                subscriptionManager = subscriptionManager,
+                followedShowsRepository = FakeFollowedShowsRepository(),
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                localizer = FakeLocalizer(),
+                errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
+                logger = logger,
+            ),
         )
     }
 
@@ -561,9 +658,13 @@ internal class CalendarPresenterTest {
         overview: String? = "Test overview",
         rating: Double? = 8.0,
         votes: Int? = 100,
+        seasonId: Long? = null,
+        isWatched: Boolean = false,
+        isShowFollowed: Boolean = true,
     ): CalendarEntry = CalendarEntry(
         showId = showId,
         episodeId = episodeId,
+        seasonId = seasonId,
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
         episodeTitle = episodeTitle,
@@ -575,5 +676,8 @@ internal class CalendarPresenterTest {
         overview = overview,
         rating = rating,
         votes = votes,
+        isWatched = isWatched,
+        hasAired = true,
+        isShowFollowed = isShowFollowed,
     )
 }

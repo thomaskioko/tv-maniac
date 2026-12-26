@@ -75,10 +75,6 @@ ON CONFLICT(show_id, season_number, episode_number) DO UPDATE SET
     watched_at = excluded.watched_at,
     pending_action = excluded.pending_action;
 
-markAsUnwatched:
-DELETE FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
-
 deleteAllForShow:
 DELETE FROM watched_episodes
 WHERE show_id = ?;
@@ -280,11 +276,6 @@ UPDATE watched_episodes
 SET pending_action = ?
 WHERE id = ?;
 
-updatePendingActionByShowAndEpisode:
-UPDATE watched_episodes
-SET pending_action = ?
-WHERE show_id = ? AND episode_id = ?;
-
 deleteById:
 DELETE FROM watched_episodes WHERE id = ?;
 
@@ -300,19 +291,26 @@ WHERE show_id = :showId
   AND pending_action = 'NOTHING'
   AND (synced_at IS NULL OR synced_at < :syncedAt);
 
-getEntryByShowAndEpisode:
+getWatchesOfEpisode:
 SELECT
     watched_episodes.id AS watched_id,
-    watched_episodes.show_id,
-    watched_episodes.episode_id,
-    watched_episodes.season_number,
-    watched_episodes.episode_number,
-    watched_episodes.watched_at,
-    watched_episodes.trakt_id,
-    watched_episodes.synced_at,
-    watched_episodes.pending_action
+    watched_episodes.trakt_id
 FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
+WHERE watched_episodes.show_id = :showId
+  AND (
+    watched_episodes.episode_id = :episodeId
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM episode e
+        INNER JOIN season s ON e.season_id = s.id
+        WHERE e.id = :episodeId
+          AND e.show_id = :showId
+          AND s.season_number = watched_episodes.season_number
+          AND e.episode_number = watched_episodes.episode_number
+      )
+    )
+  );
 
 -- Most-recent watched_at across live (non-DELETE/SYNCED_DELETE) rows for a show.
 -- Returns null when the show has no remaining live watch rows.

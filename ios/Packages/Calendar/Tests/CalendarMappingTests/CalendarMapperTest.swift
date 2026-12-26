@@ -20,7 +20,14 @@ final class CalendarMapperTest: XCTestCase {
                     rating: nil,
                     votes: nil,
                     runtime: nil,
-                    formattedAirDate: nil
+                    formattedAirDate: nil,
+                    seasonId: nil,
+                    seasonNumber: 2,
+                    episodeNumber: 1,
+                    isWatched: false,
+                    hasAired: true,
+                    isShowFollowed: true,
+                    menuItems: []
                 ),
             ]
         )
