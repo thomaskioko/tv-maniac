@@ -83,28 +83,45 @@ class RatingSheetScreenshotTest {
 
     @Test
     fun ratingSheetUnwatchedEpisodeWithSpoilersHidden() {
-        captureEpisodeWithSpoilersHidden("RatingSheetUnwatchedEpisodeSpoilersHidden", showsUnwatchedEpisode = true)
+        captureWithImage("RatingSheetUnwatchedEpisodeSpoilersHidden", unwatchedEpisode, hidesSpoilers = true)
+    }
+
+    @Test
+    fun ratingSheetUnwatchedEpisodeWithSpoilersShown() {
+        captureWithImage("RatingSheetUnwatchedEpisodeSpoilersShown", unwatchedEpisode, hidesSpoilers = false)
     }
 
     @Test
     fun ratingSheetWatchedEpisodeWithSpoilersHidden() {
-        captureEpisodeWithSpoilersHidden("RatingSheetWatchedEpisodeSpoilersHidden", showsUnwatchedEpisode = false)
+        captureWithImage(
+            name = "RatingSheetWatchedEpisodeSpoilersHidden",
+            state = unwatchedEpisode.copy(showsUnwatchedEpisode = false),
+            hidesSpoilers = true,
+        )
     }
 
-    private fun captureEpisodeWithSpoilersHidden(name: String, showsUnwatchedEpisode: Boolean) {
+    @Test
+    fun ratingSheetPosterWithSpoilersHidden() {
+        captureWithImage(
+            name = "RatingSheetPosterSpoilersHidden",
+            state = ratingSheetState(title = "Lioness", subtitle = "2023", posterUrl = "/lioness.jpg", userRating = null),
+            hidesSpoilers = true,
+        )
+    }
+
+    private val unwatchedEpisode = ratingSheetState(
+        title = "Sacrificial Soldiers",
+        subtitle = "Lioness • S1E1",
+        backdropUrl = "/sacrificial-soldiers.jpg",
+        userRating = null,
+    ).copy(showsUnwatchedEpisode = true)
+
+    private fun captureWithImage(name: String, state: RatingSheetState, hidesSpoilers: Boolean) {
         showStripesAsImages()
         composeTestRule.captureMultiDevice(name) {
-            CompositionLocalProvider(LocalInspectionMode provides false, LocalBlurUnwatchedEnabled provides true) {
+            CompositionLocalProvider(LocalInspectionMode provides false, LocalBlurUnwatchedEnabled provides hidesSpoilers) {
                 TvManiacBackground {
-                    RatingSheetContent(
-                        state = ratingSheetState(
-                            title = "Sacrificial Soldiers",
-                            subtitle = "Lioness • S1E1",
-                            backdropUrl = "/sacrificial-soldiers.jpg",
-                            userRating = null,
-                        ).copy(showsUnwatchedEpisode = showsUnwatchedEpisode),
-                        onAction = {},
-                    )
+                    RatingSheetContent(state = state, onAction = {})
                 }
             }
         }

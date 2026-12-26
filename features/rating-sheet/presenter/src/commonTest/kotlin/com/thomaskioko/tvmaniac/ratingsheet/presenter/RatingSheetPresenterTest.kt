@@ -158,6 +158,7 @@ internal class RatingSheetPresenterTest {
             state.subtitle shouldBe "Lioness"
             state.posterUrl shouldBe "/season-1.jpg"
             state.backdropUrl.shouldBeNull()
+            state.showsUnwatchedEpisode shouldBe false
         }
     }
 
