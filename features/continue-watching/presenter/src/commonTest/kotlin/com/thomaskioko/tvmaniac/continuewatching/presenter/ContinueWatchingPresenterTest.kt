@@ -23,6 +23,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -571,6 +572,26 @@ class ContinueWatchingPresenterTest {
 
         saves shouldBe 1
         navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the watched label until the save ends given a save longer than the wait`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        val presenter = showOnScreen(FakeNavigator())
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior {
+            save.await()
+            showNextEpisode()
+        }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(10_000)
+
+        presenter.state.value.watchNextEpisodes.single().watchedLabel.shouldNotBeNull()
+
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.watchNextEpisodes.single().watchedLabel.shouldBeNull()
     }
 
     @Test

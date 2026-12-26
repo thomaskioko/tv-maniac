@@ -190,16 +190,15 @@ class HoldWhileMarkedTest {
     }
 
     @Test
-    fun `should show the first list without a label given the episode is marked before it`() = runTest {
+    fun `should give the row a label given the episode is marked while the list loads again`() = runTest {
         val lists = MutableSharedFlow<List<Long>>()
         val shown = show(lists.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, savingEpisodeIds, episodeIds = { it }))
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
-        advanceTimeBy(3_000)
         lists.emit(FIRST_LIST)
         runCurrent()
 
-        shown.value shouldBe MarkedList(FIRST_LIST)
+        shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L))
     }
 
     private fun TestScope.show(

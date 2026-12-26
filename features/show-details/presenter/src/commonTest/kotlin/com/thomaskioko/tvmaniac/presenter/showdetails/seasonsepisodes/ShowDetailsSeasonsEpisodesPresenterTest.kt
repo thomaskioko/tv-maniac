@@ -55,6 +55,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -528,6 +529,29 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
             after.continueTrackingEpisodes.first().isWatched shouldBe true
             after.continueTrackingEpisodes.first().watchedLabel.shouldBeNull()
             after.continueTrackingScrollIndex shouldBe 1
+        }
+    }
+
+    @Test
+    fun `should keep the watched label until the save ends given a save longer than the wait`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(10_000)
+
+            presenter.state.value.continueTrackingEpisodes.first().watchedLabel.shouldNotBeNull()
+
+            save.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+
+            presenter.state.value.continueTrackingEpisodes.first().watchedLabel.shouldBeNull()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

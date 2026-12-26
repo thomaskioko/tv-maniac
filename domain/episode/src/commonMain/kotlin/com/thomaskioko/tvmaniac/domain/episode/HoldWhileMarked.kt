@@ -37,9 +37,6 @@ public fun <T> Flow<T>.holdWhileMarked(
         launch { source.collect(lists::send) }
 
         var newest = lists.receive()
-        do {
-            val earlyMark = marks.tryReceive()
-        } while (earlyMark.isSuccess)
         var shown = newest
         var markedIds = emptySet<Long>()
         var wait: Job? = null
