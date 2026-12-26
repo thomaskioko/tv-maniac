@@ -19,5 +19,6 @@ public sealed interface RatingTarget {
         val seasonNumber: Long,
         val episodeNumber: Long,
         val backdropUrl: String?,
+        val isWatched: Boolean,
     ) : RatingTarget
 }

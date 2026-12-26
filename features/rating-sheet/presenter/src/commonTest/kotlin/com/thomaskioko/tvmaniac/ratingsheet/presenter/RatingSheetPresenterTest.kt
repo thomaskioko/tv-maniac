@@ -26,9 +26,11 @@ import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsRepository
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotBeEmpty
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -178,6 +180,35 @@ internal class RatingSheetPresenterTest {
     }
 
     @Test
+    fun `should show an unwatched episode given the episode target is not watched`() = runTest {
+        episodeRepository.setEpisodeById(episodeById(title = "Sacrificial Soldiers", isWatched = 0L))
+
+        showsUnwatchedEpisode(RatingSheetType.EPISODE) shouldBe true
+    }
+
+    @Test
+    fun `should not show an unwatched episode given the episode target is watched`() = runTest {
+        episodeRepository.setEpisodeById(episodeById(title = "Sacrificial Soldiers", isWatched = 1L))
+
+        showsUnwatchedEpisode(RatingSheetType.EPISODE) shouldBe false
+    }
+
+    @Test
+    fun `should not show an unwatched episode given a show target`() = runTest {
+        showDetailsRepository.setShowDetailsResult(tvshowDetails(name = "Lioness", year = "2023"))
+
+        showsUnwatchedEpisode(RatingSheetType.SHOW) shouldBe false
+    }
+
+    private fun showsUnwatchedEpisode(type: RatingSheetType): Boolean {
+        val presenter = createPresenter(RatingSheetParam(ratingType = type, id = 1L))
+        val collection = appCoroutineScope.launch { presenter.state.collect {} }
+        testDispatcher.scheduler.advanceUntilIdle()
+        collection.cancel()
+        return presenter.state.value.also { it.title.shouldNotBeEmpty() }.showsUnwatchedEpisode
+    }
+
+    @Test
     fun `should dismiss overlay given dismissed`() = runTest {
         val presenter = createPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -226,7 +257,13 @@ internal class RatingSheetPresenterTest {
         in_library = 0L,
     )
 
-    private fun episodeById(title: String, showName: String, seasonNumber: Long, episodeNumber: Long) = EpisodeById(
+    private fun episodeById(
+        title: String,
+        showName: String = "Lioness",
+        seasonNumber: Long = 1L,
+        episodeNumber: Long = 1L,
+        isWatched: Long = 0L,
+    ) = EpisodeById(
         episode_id = Id(3L),
         season_id = Id(2L),
         show_id = Id(1L),
@@ -240,7 +277,7 @@ internal class RatingSheetPresenterTest {
         first_aired = null,
         season_number = seasonNumber,
         show_name = showName,
-        is_watched = 0L,
+        is_watched = isWatched,
         watched_at = null,
     )
 }
