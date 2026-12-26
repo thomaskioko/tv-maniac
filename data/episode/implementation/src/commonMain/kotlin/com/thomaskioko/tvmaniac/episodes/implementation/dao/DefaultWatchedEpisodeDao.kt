@@ -26,9 +26,12 @@ import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -601,21 +604,30 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeUnwatchedCountInPreviousSeasons(
         showId: Long,
         seasonNumber: Long,
         includeSpecials: Boolean,
     ): Flow<Long> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(0L)
-        return database.watchedEpisodesQueries
+        fun countQuery(internalShowId: Id<ShowId>) = database.watchedEpisodesQueries
             .getUnwatchedEpisodeCountInPreviousSeasons(
                 showId = internalShowId,
                 season_number = seasonNumber,
                 include_specials = if (includeSpecials) 1L else 0L,
                 nowMillis = dateTimeProvider.nowMillis(),
             )
+        return database.tvShowQueries.getShowIdByTmdbId(Id(showId))
             .asFlow()
-            .map { it.executeAsOne() }
+            .map { it.executeAsOneOrNull() }
+            .distinctUntilChanged()
+            .flatMapLatest { internalShowId ->
+                if (internalShowId == null) {
+                    flowOf(0L)
+                } else {
+                    countQuery(internalShowId).asFlow().map { countQuery(internalShowId).executeAsOne() }
+                }
+            }
             .catch { emit(0L) }
     }
 

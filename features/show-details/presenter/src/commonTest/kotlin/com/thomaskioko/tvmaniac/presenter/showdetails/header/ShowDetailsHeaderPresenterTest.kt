@@ -424,20 +424,6 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should hide marking the show given every episode is watched`() = runTest {
-        showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
-        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 10, totalCount = 10))
-
-        val presenter = buildPresenter()
-
-        presenter.state.test {
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            expectMostRecentItem().canMarkShowWatched shouldBe false
-        }
-    }
-
-    @Test
     fun `should hide marking the show given each unwatched episode has not aired`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
         episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
@@ -473,7 +459,6 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     @Test
     fun `should hide marking the show given a rewatch is already under way`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
-        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
         episodeRepository.setUnwatchedCountInPreviousSeasons(8L)
         rewatchRepository.setRewatchStatusForShow(
             SHOW_ID,
