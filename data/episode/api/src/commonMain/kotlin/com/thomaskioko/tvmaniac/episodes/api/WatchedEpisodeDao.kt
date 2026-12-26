@@ -137,7 +137,7 @@ public interface WatchedEpisodeDao {
 
     public suspend fun clearSending(ids: List<Long>)
 
-    public suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>)
+    public suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>, sentAction: WatchedEpisodeSyncOperation)
 
     public fun deleteAll()
 

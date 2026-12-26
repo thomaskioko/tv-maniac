@@ -670,7 +670,7 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>) {
+    override suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>, sentAction: WatchedEpisodeSyncOperation) {
         if (entries.isEmpty()) return
         val syncedAt = dateTimeProvider.nowMillis()
         withContext(dispatchers.databaseWrite) {
@@ -680,6 +680,7 @@ public class DefaultWatchedEpisodeDao(
                         syncedAt = syncedAt,
                         id = entry.id,
                         watchedAt = entry.watchedAt.toEpochMilliseconds(),
+                        sentAction = sentAction.value,
                     )
                 }
             }
