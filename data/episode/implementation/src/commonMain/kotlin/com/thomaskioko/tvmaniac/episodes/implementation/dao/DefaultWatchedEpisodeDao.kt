@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
+import com.thomaskioko.tvmaniac.db.observeForShow
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
@@ -30,9 +31,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -46,12 +44,17 @@ public class DefaultWatchedEpisodeDao(
 ) : WatchedEpisodeDao {
 
     override fun observeWatchedEpisodes(showId: Long): Flow<List<GetWatchedEpisodes>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return database.watchedEpisodesQueries
-            .getWatchedEpisodes(internalShowId)
-            .asFlow()
-            .mapToList(dispatchers.databaseRead)
-            .catch { emit(emptyList()) }
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = emptyList(),
+        ) { internalShowId ->
+            database.watchedEpisodesQueries
+                .getWatchedEpisodes(internalShowId)
+                .asFlow()
+                .mapToList(dispatchers.databaseRead)
+                .catch { emit(emptyList()) }
+        }
     }
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> {
@@ -246,67 +249,80 @@ public class DefaultWatchedEpisodeDao(
         showId: Long,
         seasonNumber: Long,
     ): Flow<SeasonWatchProgress> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId)
-            ?: return flowOf(SeasonWatchProgress(showId, seasonNumber, 0, 0))
-        return combine(
-            database.watchedEpisodesQueries
-                .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
-                .asFlow()
-                .mapToList(dispatchers.databaseRead),
-            database.watchedEpisodesQueries
-                .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
-                .asFlow()
-                .map { it.executeAsOne() },
-        ) { watchedEpisodes, totalCount ->
-            SeasonWatchProgress(
-                showId = showId,
-                seasonNumber = seasonNumber,
-                watchedCount = watchedEpisodes.size,
-                totalCount = totalCount.toInt(),
-            )
-        }.catch {
-            emit(SeasonWatchProgress(showId, seasonNumber, 0, 0))
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = SeasonWatchProgress(showId, seasonNumber, 0, 0),
+        ) { internalShowId ->
+            combine(
+                database.watchedEpisodesQueries
+                    .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
+                    .asFlow()
+                    .mapToList(dispatchers.databaseRead),
+                database.watchedEpisodesQueries
+                    .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
+                    .asFlow()
+                    .map { it.executeAsOne() },
+            ) { watchedEpisodes, totalCount ->
+                SeasonWatchProgress(
+                    showId = showId,
+                    seasonNumber = seasonNumber,
+                    watchedCount = watchedEpisodes.size,
+                    totalCount = totalCount.toInt(),
+                )
+            }.catch {
+                emit(SeasonWatchProgress(showId, seasonNumber, 0, 0))
+            }
         }
     }
 
     override fun observeShowWatchProgress(showId: Long): Flow<ShowWatchProgress> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId)
-            ?: return flowOf(ShowWatchProgress(showId, 0, 0))
-        return combine(
-            database.watchedEpisodesQueries
-                .getWatchedEpisodesCountForShow(internalShowId)
-                .asFlow()
-                .map { it.executeAsOne() },
-            database.watchedEpisodesQueries
-                .getTotalEpisodesForShow(internalShowId)
-                .asFlow()
-                .map { it.executeAsOne() },
-        ) { watchedCount, totalCount ->
-            ShowWatchProgress(
-                showId = showId,
-                watchedCount = watchedCount.toInt(),
-                totalCount = totalCount.toInt(),
-            )
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = ShowWatchProgress(showId, 0, 0),
+        ) { internalShowId ->
+            combine(
+                database.watchedEpisodesQueries
+                    .getWatchedEpisodesCountForShow(internalShowId)
+                    .asFlow()
+                    .map { it.executeAsOne() },
+                database.watchedEpisodesQueries
+                    .getTotalEpisodesForShow(internalShowId)
+                    .asFlow()
+                    .map { it.executeAsOne() },
+            ) { watchedCount, totalCount ->
+                ShowWatchProgress(
+                    showId = showId,
+                    watchedCount = watchedCount.toInt(),
+                    totalCount = totalCount.toInt(),
+                )
+            }
         }
     }
 
     override fun observeAllSeasonsWatchProgress(showId: Long): Flow<List<SeasonWatchProgress>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return database.watchedEpisodesQueries
-            .getAllSeasonsWatchProgress(internalShowId)
-            .asFlow()
-            .mapToList(dispatchers.databaseRead)
-            .map { results ->
-                results.map { result ->
-                    SeasonWatchProgress(
-                        showId = showId,
-                        seasonNumber = result.season_number,
-                        watchedCount = result.watched_count.toInt(),
-                        totalCount = result.total_count.toInt(),
-                    )
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = emptyList(),
+        ) { internalShowId ->
+            database.watchedEpisodesQueries
+                .getAllSeasonsWatchProgress(internalShowId)
+                .asFlow()
+                .mapToList(dispatchers.databaseRead)
+                .map { results ->
+                    results.map { result ->
+                        SeasonWatchProgress(
+                            showId = showId,
+                            seasonNumber = result.season_number,
+                            watchedCount = result.watched_count.toInt(),
+                            totalCount = result.total_count.toInt(),
+                        )
+                    }
                 }
-            }
-            .catch { emit(emptyList()) }
+                .catch { emit(emptyList()) }
+        }
     }
 
     override suspend fun markSeasonAsWatched(
@@ -617,18 +633,13 @@ public class DefaultWatchedEpisodeDao(
                 include_specials = if (includeSpecials) 1L else 0L,
                 nowMillis = dateTimeProvider.nowMillis(),
             )
-        return database.tvShowQueries.getShowIdByTmdbId(Id(showId))
-            .asFlow()
-            .map { it.executeAsOneOrNull() }
-            .distinctUntilChanged()
-            .flatMapLatest { internalShowId ->
-                if (internalShowId == null) {
-                    flowOf(0L)
-                } else {
-                    countQuery(internalShowId).asFlow().map { countQuery(internalShowId).executeAsOne() }
-                }
-            }
-            .catch { emit(0L) }
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = 0L,
+        ) { internalShowId ->
+            countQuery(internalShowId).asFlow().map { countQuery(internalShowId).executeAsOne() }
+        }.catch { emit(0L) }
     }
 
     override suspend fun entriesByPendingAction(action: WatchedEpisodeSyncOperation): List<GetEntriesByPendingAction> {

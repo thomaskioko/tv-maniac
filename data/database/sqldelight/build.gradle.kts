@@ -18,7 +18,14 @@ kotlin {
             }
         }
 
-        commonMain { dependencies { api(projects.core.logger.api) } }
+        commonMain {
+            dependencies {
+                api(libs.coroutines.core)
+                api(projects.core.logger.api)
+
+                implementation(libs.sqldelight.extensions)
+            }
+        }
 
         commonTest {
             dependencies {

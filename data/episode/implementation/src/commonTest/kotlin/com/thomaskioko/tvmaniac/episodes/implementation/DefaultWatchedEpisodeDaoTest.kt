@@ -255,11 +255,11 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should return empty list for non-existent show`() = runTest {
+    fun `should show empty season progress given the show is not saved`() = runTest {
         watchedEpisodeDao.observeAllSeasonsWatchProgress(999L).test {
             val progress = awaitItem()
             progress.shouldBeEmpty()
-            awaitComplete()
+            expectNoEvents()
         }
     }
 
@@ -1167,7 +1167,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
             addShow(NEW_SHOW_TMDB_ID, year = "2023-01-01", genres = null)
             addAiredEpisode(showTmdbId = NEW_SHOW_TMDB_ID)
 
-            expectMostRecentItem() shouldBe 1L
+            awaitItem() shouldBe 1L
             cancelAndIgnoreRemainingEvents()
         }
     }
