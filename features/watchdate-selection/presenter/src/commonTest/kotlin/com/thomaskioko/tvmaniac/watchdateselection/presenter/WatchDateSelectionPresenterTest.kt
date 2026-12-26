@@ -1,35 +1,49 @@
 package com.thomaskioko.tvmaniac.watchdateselection.presenter
 
-import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeper
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
+import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.TvshowDetails
+import com.thomaskioko.tvmaniac.domain.episode.GetMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveEpisodeRewatchesInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
+import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
+import com.thomaskioko.tvmaniac.episodes.testing.CountEpisodesToMarkCall
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
+import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,11 +74,17 @@ internal class WatchDateSelectionPresenterTest {
     private val localizer = FakeLocalizer()
     private val logger = FakeLogger()
     private val dateTimeProvider = FakeDateTimeProvider()
+    private val showDetailsRepository = FakeShowDetailsRepository()
+    private val echoingDateTimeProvider = object : DateTimeProvider by dateTimeProvider {
+        override fun epochToDisplayDateTime(epochMillis: Long, timeZone: TimeZone): String = "$epochMillis in ${timeZone.id}"
+    }
+    private val appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         dateTimeProvider.setCurrentTimeMillis(NOW_MILLIS)
+        lifecycle.resume()
     }
 
     @AfterTest
@@ -80,8 +100,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         val call = episodeRepository.lastMarkEpisodeWatchedCall
         call?.watchedAt shouldBe NOW_MILLIS
@@ -95,8 +114,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.ReleaseDateSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.ReleaseDate)
 
         val call = episodeRepository.lastMarkEpisodeWatchedCall
         call?.useReleaseDate shouldBe true
@@ -110,8 +128,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.UnknownDateSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
 
         episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
     }
@@ -124,13 +141,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(
-            WatchDateSelectionAction.OtherDateSelected(
-                date = LocalDate(2026, 1, 15),
-                time = LocalTime(20, 30),
-            ),
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
+        pickAndConfirm(presenter, date = LocalDate(2026, 1, 15), time = LocalTime(20, 30))
 
         episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe
             LocalDateTime(2026, 1, 15, 20, 30).toInstant(BERLIN).toEpochMilliseconds()
@@ -144,13 +155,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(
-            WatchDateSelectionAction.OtherDateSelected(
-                date = LocalDate(2026, 7, 15),
-                time = LocalTime(20, 30),
-            ),
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
+        pickAndConfirm(presenter, date = LocalDate(2026, 7, 15), time = LocalTime(20, 30))
 
         val summer = LocalDateTime(2026, 7, 15, 20, 30).toInstant(BERLIN).toEpochMilliseconds()
         val winter = LocalDateTime(2026, 1, 15, 20, 30).toInstant(BERLIN).toEpochMilliseconds()
@@ -166,13 +171,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(
-            WatchDateSelectionAction.OtherDateSelected(
-                date = LocalDate(2030, 1, 1),
-                time = LocalTime(12, 0),
-            ),
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
+        pickAndConfirm(presenter, date = LocalDate(2030, 1, 1), time = LocalTime(12, 0))
 
         episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe NOW_MILLIS
     }
@@ -184,7 +183,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.state.value.isReleaseDateEnabled shouldBe false
+        presenter.state.value.option(WatchDateOption.ReleaseDate)?.isEnabled shouldBe false
     }
 
     @Test
@@ -194,7 +193,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.state.value.isReleaseDateEnabled shouldBe true
+        presenter.state.value.option(WatchDateOption.ReleaseDate)?.isEnabled shouldBe true
     }
 
     @Test
@@ -229,8 +228,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         navigator.overlayDismissCount shouldBe 1
     }
@@ -243,10 +241,34 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
+    }
+
+    @Test
+    fun `should open the rating sheet given the check button is held on an unwatched episode`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
+    }
+
+    @Test
+    fun `should not open the rating sheet given an edit is confirmed before the episode loads`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.activatedOverlays.shouldBeEmpty()
     }
 
     @Test
@@ -257,8 +279,7 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         navigator.activatedOverlays.shouldBeEmpty()
     }
@@ -275,8 +296,7 @@ internal class WatchDateSelectionPresenterTest {
         presenter.state.value.title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
         presenter.state.value.currentWatchedAtLabel shouldBe "12 Jan 2026 20:30"
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe NOW_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
@@ -294,11 +314,46 @@ internal class WatchDateSelectionPresenterTest {
         presenter.state.value.title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
         presenter.state.value.currentWatchedAtLabel.shouldBeNull()
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
-        testDispatcher.scheduler.advanceUntilIdle()
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should dismiss the sheet given the provider has not answered for another viewing`() = runTest {
+        val providerAnswer = CompletableDeferred<Unit>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+        rewatchRepository.setAddEpisodeToSessionBehavior { providerAnswer.await() }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.runCurrent()
+
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+
+        providerAnswer.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should correct the date given mark watched is tapped before the episode loads`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe NOW_MILLIS
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
     }
 
     @Test
@@ -309,9 +364,455 @@ internal class WatchDateSelectionPresenterTest {
         val presenter = createPresenter()
         settle(presenter)
 
-        presenter.dispatch(WatchDateSelectionAction.JustNowSelected)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should not open the rating sheet given the watch date fails to save`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the rating sheet given an unwatched episode is confirmed before it loads`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
         testDispatcher.scheduler.advanceUntilIdle()
 
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
+    }
+
+    @Test
+    fun `should save the current time given nothing else is selected`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.state.value.selected shouldBe WatchDateOption.JustNow
+
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should save the time of the tap on mark watched given just now is selected`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+        dateTimeProvider.setCurrentTimeMillis(NOW_MILLIS + HOUR_MILLIS)
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe NOW_MILLIS + HOUR_MILLIS
+    }
+
+    @Test
+    fun `should save nothing given an option is selected and a date is picked`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        settle(presenter)
+
+        presenter.state.value.selected shouldBe WatchDateOption.Unknown
+
+        presenter.dispatch(
+            WatchDateSelectionAction.DatePicked(date = LocalDate(2026, 1, 15), time = LocalTime(20, 30)),
+        )
+        settle(presenter)
+
+        presenter.state.value.selected shouldBe WatchDateOption.Picked
+        appScopeLauncher.launches.shouldBeEmpty()
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        navigator.overlayDismissCount shouldBe 0
+    }
+
+    @Test
+    fun `should save once given mark watched is tapped twice`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { saveCount++ }
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        saveCount shouldBe 1
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep just now given pick a date is selected before a date is picked`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Picked))
+        settle(presenter)
+
+        presenter.state.value.selected shouldBe WatchDateOption.JustNow
+    }
+
+    @Test
+    fun `should save the picked date given pick a date is selected again after another option`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.dispatch(
+            WatchDateSelectionAction.DatePicked(date = LocalDate(2026, 1, 15), time = LocalTime(20, 30)),
+        )
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        selectAndConfirm(presenter, WatchDateOption.Picked)
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe
+            LocalDateTime(2026, 1, 15, 20, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+    }
+
+    @Test
+    fun `should save the picked date given the sheet is created again after the pick`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        presenter.dispatch(
+            WatchDateSelectionAction.DatePicked(date = LocalDate(2026, 1, 15), time = LocalTime(20, 30)),
+        )
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+
+        restoredPresenter.state.value.selected shouldBe WatchDateOption.Picked
+
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe
+            LocalDateTime(2026, 1, 15, 20, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+    }
+
+    @Test
+    fun `should save nothing given the sheet is created again and the previous watch has not loaded`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        setPreviousWatch(episodeNumber = 1L)
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.SameAsPrevious))
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+
+        restoredPresenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe PREVIOUS_WATCHED_AT_MILLIS
+    }
+
+    @Test
+    fun `should keep the selected option given the disabled air date is selected`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(firstAired = null))
+
+        val presenter = createPresenter()
+        settle(presenter)
+
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.ReleaseDate))
+        settle(presenter)
+
+        presenter.state.value.selected shouldBe WatchDateOption.Unknown
+    }
+
+    @Test
+    fun `should list the options of an episode with their dates`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(firstAired = AIR_DATE_MILLIS))
+
+        val presenter = createPresenter(dateTimeProvider = echoingDateTimeProvider)
+        val state = settle(presenter)
+
+        state.options shouldBe listOf(
+            justNowOption(detail = echo(NOW_MILLIS)),
+            releaseDateOption(detail = echo(AIR_DATE_MILLIS + RUNTIME_MILLIS)),
+            unknownOption(),
+            pickedOption(detail = null),
+        )
+        presenter.stateValue.value shouldBe state
+    }
+
+    @Test
+    fun `should list the options before the episode is loaded`() = runTest {
+        val presenter = createPresenter()
+
+        presenter.stateValue.value.options.map { it.option } shouldBe listOf(
+            WatchDateOption.JustNow,
+            WatchDateOption.ReleaseDate,
+            WatchDateOption.Unknown,
+            WatchDateOption.Picked,
+        )
+        presenter.stateValue.value.selected shouldBe WatchDateOption.JustNow
+    }
+
+    @Test
+    fun `should show no date on the air date option given the episode has no air date`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(firstAired = null))
+
+        val presenter = createPresenter(dateTimeProvider = echoingDateTimeProvider)
+        val state = settle(presenter)
+
+        state.option(WatchDateOption.ReleaseDate) shouldBe releaseDateOption(detail = null, isEnabled = false)
+    }
+
+    @Test
+    fun `should show the picked date and time given a date is picked`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(dateTimeProvider = echoingDateTimeProvider)
+        settle(presenter)
+        presenter.dispatch(
+            WatchDateSelectionAction.DatePicked(date = LocalDate(2026, 1, 15), time = LocalTime(20, 30)),
+        )
+
+        settle(presenter).option(WatchDateOption.Picked) shouldBe pickedOption(
+            detail = echo(LocalDateTime(2026, 1, 15, 20, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()),
+        )
+    }
+
+    @Test
+    fun `should offer the time of the episode before after the air date`() = runTest {
+        setPreviousWatch(episodeNumber = 2L)
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L), dateTimeProvider = echoingDateTimeProvider)
+        val state = settle(presenter)
+
+        state.options.map { it.option } shouldBe listOf(
+            WatchDateOption.JustNow,
+            WatchDateOption.ReleaseDate,
+            WatchDateOption.SameAsPrevious,
+            WatchDateOption.Unknown,
+            WatchDateOption.Picked,
+        )
+        state.option(WatchDateOption.SameAsPrevious) shouldBe WatchDateOptionModel(
+            option = WatchDateOption.SameAsPrevious,
+            label = localizer.getString(StringResourceKey.LabelWatchedDateSameAsPrevious, "S02E01"),
+            detail = echo(PREVIOUS_WATCHED_AT_MILLIS),
+            isEnabled = true,
+        )
+    }
+
+    @Test
+    fun `should save the exact instant of the episode before given same time is selected`() = runTest {
+        setPreviousWatch(episodeNumber = 2L)
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L))
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.SameAsPrevious)
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe PREVIOUS_WATCHED_AT_MILLIS
+        episodeRepository.lastMarkEpisodeWatchedCall?.useReleaseDate shouldBe false
+    }
+
+    @Test
+    fun `should not offer the time of the episode before given a season`() = runTest {
+        setPreviousWatch(episodeNumber = 0L)
+
+        val presenter = createPresenter(param = seasonParam())
+
+        settle(presenter).options.map { it.option } shouldBe OPTIONS_WITHOUT_SAME_TIME
+    }
+
+    @Test
+    fun `should not offer the time of the episode before given a show`() = runTest {
+        setPreviousWatch(seasonNumber = 0L, episodeNumber = 0L)
+
+        val presenter = createPresenter(param = showParam())
+
+        settle(presenter).options.map { it.option } shouldBe OPTIONS_WITHOUT_SAME_TIME
+    }
+
+    @Test
+    fun `should not offer the time of the episode before given the episodes up to here`() = runTest {
+        setPreviousWatch(episodeNumber = 2L)
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L, markPrevious = true))
+
+        settle(presenter).options.map { it.option } shouldBe OPTIONS_WITHOUT_SAME_TIME
+    }
+
+    @Test
+    fun `should show no air date given the episodes up to here`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(firstAired = AIR_DATE_MILLIS))
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L, markPrevious = true))
+
+        settle(presenter).option(WatchDateOption.ReleaseDate) shouldBe releaseDateOption(detail = null)
+    }
+
+    @Test
+    fun `should not offer the time of the episode before given its date is unknown`() = runTest {
+        setPreviousWatch(episodeNumber = 2L, watchedAt = WatchedDate.UNKNOWN_MILLIS)
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L))
+
+        settle(presenter).options.map { it.option } shouldBe OPTIONS_WITHOUT_SAME_TIME
+    }
+
+    @Test
+    fun `should not offer the time of the episode before given it has no watch`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 2L))
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.SameAsPrevious))
+        val state = settle(presenter)
+
+        state.options.map { it.option } shouldBe OPTIONS_WITHOUT_SAME_TIME
+        state.selected shouldBe WatchDateOption.JustNow
+    }
+
+    @Test
+    fun `should name the show and the episode given one episode`() = runTest {
+        setShow(name = "Slow Horses")
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(seasonNumber = 6L, episodeNumber = 1L))
+        val state = settle(presenter)
+
+        state.subtitle shouldBe "Slow Horses · S06E01"
+        state.posterUrl shouldBe POSTER_URL
+        state.confirmLabel shouldBe localizer.getString(StringResourceKey.LabelEpisodeActionMarkWatched)
+    }
+
+    @Test
+    fun `should take the show name from the episode given the show is unknown`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        val state = settle(presenter)
+
+        state.subtitle shouldBe "Breaking Bad · S01E01"
+        state.posterUrl.shouldBeNull()
+    }
+
+    @Test
+    fun `should save without a title or poster given nothing is known about the show`() = runTest {
+        val presenter = createPresenter()
+        val state = settle(presenter)
+
+        state.subtitle shouldBe "S01E01"
+        state.posterUrl.shouldBeNull()
+
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should show the season title with its count given a season`() = runTest {
+        setShow(name = "The Terminal List")
+        setEpisodesToMark(target = WatchedDateTarget.SEASON, seasonNumber = 1L, count = 4)
+
+        val presenter = createPresenter(param = seasonParam())
+        val state = settle(presenter)
+
+        state.title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
+        state.subtitle shouldBe "The Terminal List · ${localizer.getPlural(PluralsResourceKey.EpisodeCount, 4, 4)}"
+        state.posterUrl shouldBe POSTER_URL
+        state.confirmLabel shouldBe localizer.getPlural(PluralsResourceKey.BtnMarkEpisodesWatched, 4, 4)
+    }
+
+    @Test
+    fun `should count every episode left given a show`() = runTest {
+        setShow(name = "The Terminal List")
+        setEpisodesToMark(target = WatchedDateTarget.SHOW, count = 8)
+
+        val presenter = createPresenter(param = showParam())
+        val state = settle(presenter)
+
+        state.subtitle shouldBe "The Terminal List · ${localizer.getPlural(PluralsResourceKey.EpisodeCount, 8, 8)}"
+        state.confirmLabel shouldBe localizer.getPlural(PluralsResourceKey.BtnMarkEpisodesWatched, 8, 8)
+    }
+
+    @Test
+    fun `should count the episodes before given the episodes up to here`() = runTest {
+        setShow(name = "The Terminal List")
+        episodeRepository.setEpisodeById(testEpisode())
+        setEpisodesToMark(
+            target = WatchedDateTarget.EPISODE,
+            seasonNumber = 1L,
+            episodeNumber = 4L,
+            markPrevious = true,
+            count = 4,
+        )
+
+        val presenter = createPresenter(param = episodeParam(episodeNumber = 4L, markPrevious = true))
+        val state = settle(presenter)
+
+        state.subtitle shouldBe "The Terminal List · ${localizer.getPlural(PluralsResourceKey.EpisodeCount, 4, 4)}"
+        state.confirmLabel shouldBe localizer.getPlural(PluralsResourceKey.BtnMarkEpisodesWatched, 4, 4)
+    }
+
+    @Test
+    fun `should say mark watched given the count is not loaded yet`() = runTest {
+        setEpisodesToMark(target = WatchedDateTarget.SEASON, seasonNumber = 1L, count = 4)
+
+        val presenter = createPresenter(param = seasonParam())
+
+        presenter.stateValue.value.confirmLabel shouldBe
+            localizer.getString(StringResourceKey.LabelEpisodeActionMarkWatched)
+        presenter.stateValue.value.subtitle shouldBe ""
+    }
+
+    @Test
+    fun `should say mark watched given no episode is left to mark`() = runTest {
+        setEpisodesToMark(target = WatchedDateTarget.SEASON, seasonNumber = 1L, count = 0)
+
+        val presenter = createPresenter(param = seasonParam())
+
+        settle(presenter).confirmLabel shouldBe localizer.getString(StringResourceKey.LabelEpisodeActionMarkWatched)
+    }
+
+    @Test
+    fun `should save the season with the selected option given a season`() = runTest {
+        val presenter = createPresenter(param = seasonParam())
+        settle(presenter)
+
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+
+        episodeRepository.lastMarkSeasonWatchedCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
         navigator.overlayDismissCount shouldBe 1
     }
 
@@ -325,23 +826,134 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
-    private suspend fun settle(presenter: WatchDateSelectionPresenter) {
-        presenter.state.test {
-            awaitItem()
-            testDispatcher.scheduler.advanceUntilIdle()
-            cancelAndIgnoreRemainingEvents()
-        }
+    private fun settle(presenter: WatchDateSelectionPresenter): WatchDateSelectionState {
+        testDispatcher.scheduler.advanceUntilIdle()
+        return presenter.state.value
     }
+
+    private fun selectAndConfirm(presenter: WatchDateSelectionPresenter, option: WatchDateOption) {
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(option))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun pickAndConfirm(presenter: WatchDateSelectionPresenter, date: LocalDate, time: LocalTime) {
+        presenter.dispatch(WatchDateSelectionAction.DatePicked(date = date, time = time))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun WatchDateSelectionState.option(option: WatchDateOption): WatchDateOptionModel? =
+        options.firstOrNull { it.option == option }
+
+    private fun setPreviousWatch(
+        episodeNumber: Long,
+        seasonNumber: Long = 1L,
+        watchedAt: Long = PREVIOUS_WATCHED_AT_MILLIS,
+    ) {
+        episodeRepository.setPreviousEpisodeWatch(
+            showId = SHOW_ID,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            watch = PreviousEpisodeWatch(seasonNumber = 2L, episodeNumber = 1L, watchedAt = watchedAt),
+        )
+    }
+
+    private fun setShow(name: String) {
+        showDetailsRepository.setShowDetailsResult(
+            TvshowDetails(
+                trakt_id = SHOW_ID,
+                tmdb_id = Id(SHOW_ID),
+                name = name,
+                overview = "A team of misfits.",
+                language = "en",
+                year = "2022",
+                ratings = 8.0,
+                status = "Ended",
+                vote_count = 1L,
+                poster_path = POSTER_URL,
+                backdrop_path = null,
+                genres = emptyList(),
+                season_numbers = "1",
+                in_library = 0L,
+            ),
+        )
+    }
+
+    private fun setEpisodesToMark(
+        target: WatchedDateTarget,
+        count: Int,
+        seasonNumber: Long = 0L,
+        episodeNumber: Long = 0L,
+        markPrevious: Boolean = false,
+    ) {
+        episodeRepository.setEpisodesToMarkCount(
+            call = CountEpisodesToMarkCall(
+                target = target,
+                showId = SHOW_ID,
+                seasonNumber = seasonNumber,
+                episodeNumber = episodeNumber,
+                markPrevious = markPrevious,
+            ),
+            count = count,
+        )
+    }
+
+    private fun echo(epochMillis: Long): String = "$epochMillis in UTC"
+
+    private fun justNowOption(detail: String) = WatchDateOptionModel(
+        option = WatchDateOption.JustNow,
+        label = localizer.getString(StringResourceKey.LabelWatchedDateJustNow),
+        detail = detail,
+        isEnabled = true,
+    )
+
+    private fun releaseDateOption(detail: String?, isEnabled: Boolean = true) = WatchDateOptionModel(
+        option = WatchDateOption.ReleaseDate,
+        label = localizer.getString(StringResourceKey.LabelWatchedDateReleaseDate),
+        detail = detail,
+        isEnabled = isEnabled,
+    )
+
+    private fun unknownOption() = WatchDateOptionModel(
+        option = WatchDateOption.Unknown,
+        label = localizer.getString(StringResourceKey.LabelWatchedDateUnknown),
+        detail = localizer.getString(StringResourceKey.LabelWatchedDateUnknownDetail),
+        isEnabled = true,
+    )
+
+    private fun pickedOption(detail: String?) = WatchDateOptionModel(
+        option = WatchDateOption.Picked,
+        label = localizer.getString(StringResourceKey.LabelWatchedDateOther),
+        detail = detail,
+        isEnabled = true,
+    )
 
     private fun createPresenter(
         param: WatchDateSelectionParam = episodeParam(),
+        dateTimeProvider: DateTimeProvider = this.dateTimeProvider,
+        stateKeeper: StateKeeper = StateKeeperDispatcher(),
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
-        componentContext = DefaultComponentContext(lifecycle = lifecycle),
+        componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),
         observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
         observeEpisodeRewatchesInteractor = ObserveEpisodeRewatchesInteractor(rewatchRepository),
+        observableShowDetailsInteractor = ObservableShowDetailsInteractor(
+            showDetailsRepository = showDetailsRepository,
+            formatterUtil = FakeFormatterUtil(),
+            dispatchers = AppCoroutineDispatchers(
+                io = testDispatcher,
+                computation = testDispatcher,
+                databaseWrite = testDispatcher,
+                databaseRead = testDispatcher,
+                main = testDispatcher,
+            ),
+        ),
+        getMarkCountInteractor = GetMarkCountInteractor(episodeRepository),
+        episodeRepository = episodeRepository,
         markWatchedAtInteractor = MarkWatchedAtInteractor(
             episodeRepository = episodeRepository,
+            rewatchRepository = rewatchRepository,
             watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
             dateTimeProvider = dateTimeProvider,
         ),
@@ -355,16 +967,33 @@ internal class WatchDateSelectionPresenterTest {
         localizer = localizer,
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = logger,
-        appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope),
+        appScopeLauncher = appScopeLauncher,
     )
 
-    private fun episodeParam(isEdit: Boolean = false) = WatchDateSelectionParam(
+    private fun episodeParam(
+        isEdit: Boolean = false,
+        seasonNumber: Long = 1L,
+        episodeNumber: Long = 1L,
+        markPrevious: Boolean = false,
+    ) = WatchDateSelectionParam(
         target = WatchDateSelectionTarget.EPISODE,
         showId = SHOW_ID,
         episodeId = EPISODE_ID,
-        seasonNumber = 1L,
-        episodeNumber = 1L,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        markPrevious = markPrevious,
         isEdit = isEdit,
+    )
+
+    private fun seasonParam() = WatchDateSelectionParam(
+        target = WatchDateSelectionTarget.SEASON,
+        showId = SHOW_ID,
+        seasonNumber = 1L,
+    )
+
+    private fun showParam() = WatchDateSelectionParam(
+        target = WatchDateSelectionTarget.SHOW,
+        showId = SHOW_ID,
     )
 
     private fun testEpisode(
@@ -381,7 +1010,7 @@ internal class WatchDateSelectionPresenterTest {
         vote_count = 1000L,
         ratings = 9.5,
         image_url = "https://image.url/episode.jpg",
-        runtime = 45L,
+        runtime = RUNTIME_MINUTES,
         first_aired = firstAired,
         season_number = 1L,
         show_name = "Breaking Bad",
@@ -393,10 +1022,20 @@ internal class WatchDateSelectionPresenterTest {
         private const val SHOW_ID = 100L
         private const val EPISODE_ID = 1L
         private const val HOUR_MILLIS = 3_600_000L
+        private const val RUNTIME_MINUTES = 45L
+        private const val RUNTIME_MILLIS = RUNTIME_MINUTES * 60_000L
         private const val DAY_MILLIS = 86_400_000L
         private const val DAYS_JAN_TO_JUL = 181L
         private val NOW_MILLIS = Instant.parse("2026-08-15T10:00:00Z").toEpochMilliseconds()
         private val AIR_DATE_MILLIS = Instant.parse("2026-01-12T18:00:00Z").toEpochMilliseconds()
+        private const val POSTER_URL = "https://image.url/poster.jpg"
         private val BERLIN = TimeZone.of("Europe/Berlin")
+        private val PREVIOUS_WATCHED_AT_MILLIS = Instant.parse("2026-03-02T21:15:42.123Z").toEpochMilliseconds()
+        private val OPTIONS_WITHOUT_SAME_TIME = listOf(
+            WatchDateOption.JustNow,
+            WatchDateOption.ReleaseDate,
+            WatchDateOption.Unknown,
+            WatchDateOption.Picked,
+        )
     }
 }

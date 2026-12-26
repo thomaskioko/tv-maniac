@@ -605,9 +605,12 @@
     <string name="label_watched_date_edit_title">Modifier la date de visionnage</string>
     <string name="label_watched_date_just_now">À l\'instant</string>
     <string name="label_watched_date_release_date">Date de diffusion</string>
-    <string name="label_watched_date_other">Autre date…</string>
-    <string name="label_watched_date_unknown">Date inconnue</string>
+    <string name="label_watched_date_other">Choisir une date et une heure</string>
+    <string name="label_watched_date_unknown">Il y a très longtemps</string>
     <string name="label_watched_date_unknown_display">Il y a longtemps</string>
+    <string name="label_watched_date_same_as_previous">Même moment que %s</string>
+    <string name="label_watched_date_unknown_detail">Je ne m\'en souviens pas</string>
+    <string name="label_watched_date_not_selected">Non sélectionné</string>
     <string name="label_mark_show_watched">Marquer la série comme vue</string>
     <string name="label_mark_show_watched_confirm_title">Marquer la série comme vue ?</string>
 

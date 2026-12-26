@@ -4,9 +4,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
-import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionState
 import com.thomaskioko.tvmaniac.watchdateselection.ui.WatchDateSelectionContent
-import kotlinx.datetime.LocalDate
+import com.thomaskioko.tvmaniac.watchdateselection.ui.editState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.editUnknownDateState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.episodeState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.noAirDateState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.pickedDateState
+import com.thomaskioko.tvmaniac.watchdateselection.ui.seasonState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +32,7 @@ class WatchDateSelectionScreenshotTest {
     fun watchDateSelectionDefault() {
         composeTestRule.captureMultiDevice("WatchDateSelectionDefault") {
             TvManiacBackground {
-                WatchDateSelectionContent(state = state(), onAction = {})
+                WatchDateSelectionContent(state = episodeState, onAction = {})
             }
         }
     }
@@ -37,7 +41,16 @@ class WatchDateSelectionScreenshotTest {
     fun watchDateSelectionReleaseDateDisabled() {
         composeTestRule.captureMultiDevice("WatchDateSelectionReleaseDateDisabled") {
             TvManiacBackground {
-                WatchDateSelectionContent(state = state(isReleaseDateEnabled = false), onAction = {})
+                WatchDateSelectionContent(state = noAirDateState, onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun watchDateSelectionPickedDate() {
+        composeTestRule.captureMultiDevice("WatchDateSelectionPickedDate") {
+            TvManiacBackground {
+                WatchDateSelectionContent(state = pickedDateState, onAction = {})
             }
         }
     }
@@ -46,13 +59,7 @@ class WatchDateSelectionScreenshotTest {
     fun watchDateSelectionEditWithDate() {
         composeTestRule.captureMultiDevice("WatchDateSelectionEditWithDate") {
             TvManiacBackground {
-                WatchDateSelectionContent(
-                    state = state(
-                        title = "Change watched date",
-                        currentWatchedAtLabel = "12 Jan 2026 20:30",
-                    ),
-                    onAction = {},
-                )
+                WatchDateSelectionContent(state = editState, onAction = {})
             }
         }
     }
@@ -61,29 +68,17 @@ class WatchDateSelectionScreenshotTest {
     fun watchDateSelectionEditWithUnknownDate() {
         composeTestRule.captureMultiDevice("WatchDateSelectionEditWithUnknownDate") {
             TvManiacBackground {
-                WatchDateSelectionContent(
-                    state = state(
-                        title = "Change watched date",
-                        currentWatchedAtLabel = "A long time ago",
-                    ),
-                    onAction = {},
-                )
+                WatchDateSelectionContent(state = editUnknownDateState, onAction = {})
             }
         }
     }
 
-    private fun state(
-        title: String = "When did you watch this?",
-        isReleaseDateEnabled: Boolean = true,
-        currentWatchedAtLabel: String? = null,
-    ) = WatchDateSelectionState(
-        title = title,
-        justNowLabel = "Just now",
-        releaseDateLabel = "Release date",
-        otherDateLabel = "Other date…",
-        unknownDateLabel = "Unknown date",
-        isReleaseDateEnabled = isReleaseDateEnabled,
-        currentWatchedAtLabel = currentWatchedAtLabel,
-        maxSelectableDate = LocalDate(2026, 8, 16),
-    )
+    @Test
+    fun watchDateSelectionSeason() {
+        composeTestRule.captureMultiDevice("WatchDateSelectionSeason") {
+            TvManiacBackground {
+                WatchDateSelectionContent(state = seasonState, onAction = {})
+            }
+        }
+    }
 }

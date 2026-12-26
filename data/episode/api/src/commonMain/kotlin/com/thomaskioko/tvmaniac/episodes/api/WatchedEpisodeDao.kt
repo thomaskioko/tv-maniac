@@ -2,8 +2,8 @@ package com.thomaskioko.tvmaniac.episodes.api
 
 import com.thomaskioko.tvmaniac.db.GetEntriesByPendingAction
 import com.thomaskioko.tvmaniac.db.GetWatchedEpisodes
-import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatchParams
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
@@ -70,9 +70,9 @@ public interface WatchedEpisodeDao {
     public suspend fun markSeasonAsWatched(
         showId: Long,
         seasonNumber: Long,
-        episodes: List<EpisodeWatchParams>,
         includeSpecials: Boolean,
         watchedAt: Long? = null,
+        useReleaseDate: Boolean = false,
     )
 
     public suspend fun markSeasonAsUnwatched(
@@ -99,12 +99,23 @@ public interface WatchedEpisodeDao {
         useReleaseDate: Boolean = false,
     )
 
-    public suspend fun getEpisodesForSeason(
+    public suspend fun getUnwatchedEpisodeCountInSeason(
         showId: Long,
         seasonNumber: Long,
-        watchedAt: Long? = null,
-        useReleaseDate: Boolean = false,
-    ): List<EpisodeWatchParams>
+    ): Long
+
+    public suspend fun getUnwatchedEpisodeCountUpToEpisode(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        includeSpecials: Boolean,
+    ): Long
+
+    public suspend fun getPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+    ): PreviousEpisodeWatch?
 
     public suspend fun getUnwatchedEpisodeCountInPreviousSeasons(
         showId: Long,

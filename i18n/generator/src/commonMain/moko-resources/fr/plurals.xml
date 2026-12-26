@@ -97,4 +97,9 @@
         <item quantity="many">%d de votes</item>
         <item quantity="other">%d votes</item>
     </plurals>
+    <plurals name="btn_mark_episodes_watched">
+        <item quantity="one">Marquer %d épisode comme vu</item>
+        <item quantity="many">Marquer %d d'épisodes comme vus</item>
+        <item quantity="other">Marquer %d épisodes comme vus</item>
+    </plurals>
 </resources>

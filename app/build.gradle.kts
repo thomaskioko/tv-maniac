@@ -112,6 +112,7 @@ dependencies {
     implementation(projects.data.search.implementation)
     implementation(projects.data.seasondetails.implementation)
     implementation(projects.data.seasons.implementation)
+    implementation(projects.data.showdetails.api)
     implementation(projects.data.showdetails.implementation)
     implementation(projects.data.shows.implementation)
     implementation(projects.data.similar.implementation)

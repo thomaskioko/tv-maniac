@@ -4,9 +4,11 @@ import XCTest
 extension XCUIApplication {
     static func launchTvManiac(
         scenario: String = StubScenario.unauthenticated,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        arguments: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += arguments
         app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] = scenario
         app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory(
             sourceFile: "\(#filePath)",

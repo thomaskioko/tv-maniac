@@ -17,8 +17,10 @@ dependencies {
     implementation(projects.i18n.generator)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.kotlinx.collections)
     implementation(libs.kotlinx.datetime)
 
+    testImplementation(projects.core.theme.api)
     testImplementation(libs.kotlinx.datetime)
 
     implementation(libs.androidx.compose.material.icons)
@@ -27,4 +29,5 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.moko.resources)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.kotest.assertions)
 }
