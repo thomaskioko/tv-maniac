@@ -75,6 +75,7 @@ class FetchWatchProvidersInteractorTest {
 
     @Test
     fun `should not load the watch providers given a missing show fails to load`() = runTest(testDispatcher) {
+        showDetailsRepository.setShowStored(false)
         showDetailsRepository.setFetchError(IllegalStateException("offline"))
 
         shouldThrow<IllegalStateException> {

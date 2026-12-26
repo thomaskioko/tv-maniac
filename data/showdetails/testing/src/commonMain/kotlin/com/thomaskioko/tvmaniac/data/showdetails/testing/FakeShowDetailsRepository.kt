@@ -39,6 +39,7 @@ public class FakeShowDetailsRepository : ShowDetailsRepository {
     }
 
     override suspend fun fetchShowDetailsIfMissing(id: Long) {
+        if (isShowStored.value) return
         fetchError?.let { throw it }
         isShowStored.first { it }
     }

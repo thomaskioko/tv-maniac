@@ -30,7 +30,7 @@ public class DefaultShowDetailsRepository(
 
     override suspend fun fetchShowDetailsIfMissing(id: Long) {
         val storedShow = withContext(dispatchers.databaseRead) { dao.getTvShowOrNull(id) }
-        if (storedShow == null) showStore.get(id)
+        if (storedShow == null) showStore.fresh(id)
     }
 
     override fun observeShowDetails(id: Long): Flow<TvshowDetails> =
