@@ -39,10 +39,12 @@ public struct NotificationRationaleSheet: View {
     }
 
     public var body: some View {
-        ViewThatFits(in: .vertical) {
-            content
-
-            ScrollView {
+        Group {
+            if dynamicTypeSize > .large {
+                ScrollView {
+                    content
+                }
+            } else {
                 content
             }
         }
