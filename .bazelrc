@@ -15,6 +15,8 @@ common:ci --lockfile_mode=error
 common:ci --color=no
 # Most Kotlin changes in CI reach many modules, and then the caches cost more time than they save in the link.
 common:ci --@rules_kmp//config:native_caches=false
+# The runner has 7 GB of memory, and with the default heap of 10 GB the link of the framework swapped.
+common:ci --@rules_kmp//config:native_link_heap=4g
 
 # Record mode: SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record <target>.
 # The test reads both variables at run time: swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD, and
