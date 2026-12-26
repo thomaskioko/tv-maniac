@@ -11,7 +11,6 @@ struct DiscoverFeaturedSection: View {
     @StateObject private var store = SettingsAppStorage.shared
     @State private var currentIndex: Int
     @State private var selectedShow: SwiftShow?
-    @State private var isDraggingCarousel: Bool = false
 
     init(presenter: DiscoverFeaturedPresenter) {
         self.presenter = presenter
@@ -24,7 +23,6 @@ struct DiscoverFeaturedSection: View {
             shows: state.featuredShowsSwift,
             currentIndex: $currentIndex,
             selectedShow: $selectedShow,
-            isDraggingCarousel: $isDraggingCarousel,
             pagerTag: DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG,
             onShowClicked: { id in
                 presenter.dispatch(action: FeaturedShowClicked(showId: id))

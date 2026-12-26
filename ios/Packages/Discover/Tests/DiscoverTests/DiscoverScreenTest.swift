@@ -195,7 +195,6 @@ class DiscoverScreenTest: SnapshotTestCase {
             shows: [],
             currentIndex: .constant(0),
             selectedShow: .constant(nil),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
@@ -208,7 +207,6 @@ class DiscoverScreenTest: SnapshotTestCase {
             shows: sampleShows,
             currentIndex: .constant(0),
             selectedShow: .constant(sampleShows.first),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
