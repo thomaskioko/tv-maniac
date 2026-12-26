@@ -1,6 +1,6 @@
 [versions]
 android-compile = "37"
-android-min = "30"
+android-min = "29"
 android-target = "37"
 
 benchmarkMacro = "1.5.0"
@@ -29,6 +29,7 @@ androidx-palette = "1.0.0"
 androidx-paging = "3.5.3"
 androidx-savedstate = "1.5.0"
 androidx-security-crypto = "1.1.0"
+androidx-sqlite = "2.6.2"
 androidx-lifecycle = "2.11.1"
 androidx-work = "2.11.2"
 androidx-glance = "1.2.0"
@@ -74,6 +75,7 @@ roborazziCore = "1.74.0"
 runner = "1.7.0"
 serialization = "1.11.0"
 sqldelight = "2.3.2"
+sqlite-android = "3.49.0"
 spotless = "8.10.4"
 store5 = "5.1.0-beta01"
 turbine = "1.2.1"
@@ -103,6 +105,7 @@ androidx-compose-ui-test-common = { group = "androidx.compose.ui", name = "ui-te
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest", version.ref = "androidx-compose-ui-test" }
 androidx-collections = { group = "androidx.collection", name = "collection", version.ref = "androidx-collections" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidx-annotation" }
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
 androidx-activity-base = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
@@ -219,6 +222,7 @@ sqldelight-driver-native = { module = "app.cash.sqldelight:native-driver", versi
 sqldelight-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 sqldelight-primitive-adapters = { module = "app.cash.sqldelight:primitive-adapters", version.ref = "sqldelight" }
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
+sqlite-android = { module = "com.github.requery:sqlite-android", version.ref = "sqlite-android" }
 store5 = { module = "org.mobilenativefoundation.store:store5", version.ref = "store5" }
 
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
