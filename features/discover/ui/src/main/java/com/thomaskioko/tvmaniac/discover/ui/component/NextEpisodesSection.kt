@@ -18,10 +18,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.BoxTextItems
+import com.thomaskioko.tvmaniac.compose.components.KeepRowAtStart
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.str_more
@@ -35,6 +37,7 @@ internal fun NextEpisodesSection(
     modifier: Modifier = Modifier,
     nextEpisodes: ImmutableList<NextEpisodeUiModel>,
     onEpisodeClick: (NextEpisodeUiModel) -> Unit,
+    onMenuItemClick: (NextEpisodeUiModel, EpisodeMenuItem) -> Unit,
     onSeeAllClick: () -> Unit = {},
 ) {
     Box(modifier = modifier) {
@@ -68,9 +71,9 @@ internal fun NextEpisodesSection(
                         contentType = { "NextEpisode" },
                     ) { episode ->
                         NextEpisodeCard(
-                            modifier = Modifier.testTag(DiscoverTestTags.upNextCard(episode.showId)),
                             episode = episode,
                             onClick = { onEpisodeClick(episode) },
+                            onMenuItemClick = { onMenuItemClick(episode, it) },
                         )
                     }
                 }
@@ -133,5 +136,6 @@ private fun NextEpisodesSectionPreview() {
             ),
         ),
         onEpisodeClick = {},
+        onMenuItemClick = { _, _ -> },
     )
 }

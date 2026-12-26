@@ -30,7 +30,7 @@ The [`Navigator`](glossary.md#navigator) is one contributed interface that hides
 
 | Method | Purpose |
 |---|---|
-| `navigateTo(route)` | Push a `NavRoute` onto the active tab. Routes implementing `OverlayRoute` go to the overlay slot. |
+| `navigateTo(route)` | Push a `NavRoute` onto the active tab, or move an equal one to the top. Routes implementing `OverlayRoute` go to the overlay slot. |
 | `navigateBack()` | Pop the top of the active tab. |
 | `navigateBackTo<T>(inclusive)` | Pop until a `T` is on top. |
 | `bringToFront(route)` | Class-based dedupe; move to top or push. |

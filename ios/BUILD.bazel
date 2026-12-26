@@ -2,6 +2,7 @@ load("@rules_apple//apple:apple.bzl", "apple_static_framework_import")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_extension", "ios_ui_test")
 load("@rules_apple//apple/testing/default_runner:ios_xctestrun_runner.bzl", "ios_xctestrun_runner")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_swift//swift:swift_library.bzl", "swift_library")
 load("//bazel/rules/swift:defs.bzl", "MINIMUM_OS_VERSION", "SWIFT_COPTS")
 
@@ -170,13 +171,26 @@ swift_library(
     deps = [":TvManiacTestTags"],
 )
 
+sh_binary(
+    name = "keep_failed_ui_test",
+    srcs = ["//:scripts/ci/keep-failed-ui-test.sh"],
+)
+
+ios_xctestrun_runner(
+    name = "ui_test_runner",
+    attachment_lifetime = "deleteOnSuccess",
+    create_xcresult_bundle = True,
+    device_type = "iPhone 18 Pro",
+    post_action = ":keep_failed_ui_test",
+)
+
 ios_ui_test(
     name = "tvmaniacUITests",
     size = "large",
     timeout = "eternal",
     data = ["//core/integration/stubs/src/commonMain/resources:fixtures"],
     minimum_os_version = MINIMUM_OS_VERSION,
-    runner = ":test_runner",
+    runner = ":ui_test_runner",
     test_host = ":tv-maniac",
     visibility = ["//visibility:public"],
     deps = [":tvmaniacUITests_lib"],

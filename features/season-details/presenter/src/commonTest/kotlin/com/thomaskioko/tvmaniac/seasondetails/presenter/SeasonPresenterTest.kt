@@ -3,22 +3,24 @@ package com.thomaskioko.tvmaniac.seasondetails.presenter
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.SeasonCast
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.FetchPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.MarkSeasonUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.MarkSeasonWatchedInteractor
@@ -30,7 +32,14 @@ import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeWatchedCall
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -44,14 +53,18 @@ import com.thomaskioko.tvmaniac.seasondetails.presenter.data.buildSeasonDetailsW
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.EpisodeDetailsModel
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -81,11 +94,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     private val ratingsRepository = FakeRatingsRepository()
     private val navigator = FakeNavigator()
     private val datastoreRepository = FakeDatastoreRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
+    private val followedShowsRepository = FakeFollowedShowsRepository()
     private val coroutineDispatcher = AppCoroutineDispatchers(
         main = testDispatcher,
         io = testDispatcher,
@@ -110,6 +119,8 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         daysUntilAir = null,
         hasAired = true,
     )
+
+    private val twoUnwatchedEpisodes = listOf(unwatchedEpisode, unwatchedEpisode.copy(id = 12346, episodeNumber = 2))
 
     private lateinit var presenter: SeasonDetailsPresenter
 
@@ -199,6 +210,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                     daysUntilAir = null,
                     hasAired = true,
                     hasPreviousUnwatched = false,
+                    menuItems = unwatchedMenu("S00E01"),
                 ),
             ),
         )
@@ -280,6 +292,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                         daysUntilAir = null,
                         hasAired = true,
                         hasPreviousUnwatched = false,
+                        menuItems = unwatchedMenu("S01E01"),
                     ),
                 ),
                 seasonCast = persistentListOf(),
@@ -567,26 +580,15 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should mark episode as watched when MarkEpisodeWatched is dispatched with no prior unwatched`() = runTest {
-        val initialDetails = buildSeasonDetailsWithEpisodes()
-        seasonDetailsRepository.setSeasonsResult(initialDetails)
+    fun `should mark the episode given a tap with no earlier unwatched episode`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
         castRepository.setSeasonCast(emptyList())
 
         presenter.state.test {
             awaitItem() shouldBe SeasonDetailsModel.Empty
-
-            presenter.dispatch(
-                MarkEpisodeWatched(
-                    episodeId = 12345,
-                    seasonNumber = 1,
-                    episodeNumber = 1,
-                    hasPreviousUnwatched = false,
-                ),
-            )
-
             testDispatcher.scheduler.advanceUntilIdle()
-
-            cancelAndIgnoreRemainingEvents()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
+            testDispatcher.scheduler.advanceUntilIdle()
 
             episodeRepository.lastMarkEpisodeWatchedCall shouldBe MarkEpisodeWatchedCall(
                 showId = 1,
@@ -594,6 +596,111 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                 seasonNumber = 1,
                 episodeNumber = 1,
             )
+            navigator.activatedOverlays.shouldBeEmpty()
+            expectMostRecentItem().updatingEpisodeIds.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+            route.param.episodeId shouldBe 12345
+            route.param.episodeNumber shouldBe 1
+            route.param.markPrevious shouldBe false
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+            expectMostRecentItem().updatingEpisodeIds.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should ask about earlier episodes before the date sheet given custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = twoUnwatchedEpisodes))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12346))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.MarkPreviousEpisodesConfirmation>()
+            navigator.activatedOverlays.shouldBeEmpty()
+
+            presenter.dispatch(SecondaryDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
+            navigator.activatedOverlays.shouldContainExactly(
+                WatchDateSelectionRoute(
+                    WatchDateSelectionParam(
+                        target = WatchDateSelectionTarget.EPISODE,
+                        showId = 1,
+                        episodeId = 12346,
+                        seasonNumber = 1,
+                        episodeNumber = 2,
+                        markPrevious = false,
+                    ),
+                ),
+            )
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should mark only the current episode given the earlier ones are skipped while custom watch date is off`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = twoUnwatchedEpisodes))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12346))
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(SecondaryDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeRepository.lastMarkEpisodeWatchedCall shouldBe MarkEpisodeWatchedCall(
+                showId = 1,
+                episodeId = 12346,
+                seasonNumber = 1,
+                episodeNumber = 2,
+            )
+            navigator.activatedOverlays.shouldBeEmpty()
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
+        }
+    }
+
+    @Test
+    fun `should show the episode as updating given the mark runs`() = runTest {
+        val upload = CompletableDeferred<Unit>()
+        episodeRepository.setMarkEpisodeWatchedBehavior { upload.await() }
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = listOf(unwatchedEpisode)))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12345))
+            testDispatcher.scheduler.runCurrent()
+
+            val marking = expectMostRecentItem()
+            marking.updatingEpisodeIds shouldContainExactly setOf(12345L)
+            marking.isEpisodeUpdating shouldBe true
+            marking.episodeDetailsList.single().isEpisodeUpdating shouldBe true
+
+            upload.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+
+            val marked = expectMostRecentItem()
+            marked.updatingEpisodeIds.shouldBeEmpty()
+            marked.isEpisodeUpdating shouldBe false
         }
     }
 
@@ -630,7 +737,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should mark only current episode when SecondaryDialogAction is dispatched from mark previous episodes dialog`() = runTest {
+    fun `should open the date sheet for the current episode given the earlier ones are skipped from the dialog`() = runTest {
         datastoreRepository.saveCustomWatchDateEnabled(true)
         val initialDetails = buildSeasonDetailsWithEpisodes()
         seasonDetailsRepository.setSeasonsResult(initialDetails)
@@ -1372,6 +1479,37 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should show that the season is unaired given it has no episodes and the load succeeds`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(seasonOverview = "", isUnaired = true))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showUnaired shouldBe true
+            state.showError shouldBe false
+            state.showEpisodesError shouldBe false
+            state.message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the load error given the load of an unaired season fails`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(isUnaired = true))
+        castRepository.setSeasonCast(emptyList())
+        seasonDetailsRepository.setFetchError(IllegalStateException("load failed"))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showUnaired shouldBe false
+            state.showEpisodesError shouldBe true
+        }
+    }
+
+    @Test
     fun `should show the full screen error given the load fails and the season has no overview`() = runTest {
         seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(seasonOverview = ""))
         castRepository.setSeasonCast(emptyList())
@@ -1597,6 +1735,95 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should give each row its menu items given a followed show`() = runTest {
+        followedShowsRepository.setTrackedShowIds(setOf(1L))
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeDetailsList.single().menuItems.map { it.item }.shouldContainExactly(
+                EpisodeMenuItem.MarkWatched,
+                EpisodeMenuItem.MarkUpToHere,
+                EpisodeMenuItem.MarkSeason,
+                EpisodeMenuItem.OpenShow,
+                EpisodeMenuItem.Rate,
+                EpisodeMenuItem.StopTracking,
+            )
+        }
+    }
+
+    @Test
+    fun `should not offer to stop tracking given the show is not followed`() = runTest {
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeDetailsList.single().menuItems.map { it.item }.shouldContainExactly(
+                EpisodeMenuItem.MarkWatched,
+                EpisodeMenuItem.MarkUpToHere,
+                EpisodeMenuItem.MarkSeason,
+                EpisodeMenuItem.OpenShow,
+                EpisodeMenuItem.Rate,
+            )
+        }
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark season watched is chosen`() = runTest {
+        setEpisodes(listOf(unwatchedEpisode))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(SeasonDetailsAction.EpisodeMenuItemClicked(episodeId = 12345, item = EpisodeMenuItem.MarkSeason))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.activatedOverlays.shouldContainExactly(
+                MarkConfirmationRoute(
+                    MarkConfirmationParam(
+                        kind = MarkConfirmationKind.SEASON,
+                        showId = 1,
+                        episodeId = 12345,
+                        seasonNumber = 1,
+                        episodeNumber = 1,
+                    ),
+                ),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should ask about earlier episodes given mark watched is chosen after an unwatched episode`() = runTest {
+        setEpisodes(twoUnwatchedEpisodes)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(SeasonDetailsAction.EpisodeMenuItemClicked(episodeId = 12346, item = EpisodeMenuItem.MarkWatched))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.MarkPreviousEpisodesConfirmation>()
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        }
+    }
+
+    private suspend fun setEpisodes(episodes: List<EpisodeDetails>) {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = episodes))
+        castRepository.setSeasonCast(emptyList())
+    }
+
+    private fun unwatchedMenu(code: String) = persistentListOf(
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkWatched, "Mark $code watched", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkUpToHere, "Mark up to here", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.MarkSeason, "Mark season watched", isDestructive = false, startsGroup = false),
+        EpisodeMenuItemModel(EpisodeMenuItem.OpenShow, "Open show", isDestructive = false, startsGroup = true),
+        EpisodeMenuItemModel(EpisodeMenuItem.Rate, "Rate episode", isDestructive = false, startsGroup = true),
+    )
+
     private fun seasonCastMember(id: Long, episodeCount: Long?): SeasonCast =
         SeasonCast(
             cast_id = Id(id),
@@ -1629,6 +1856,7 @@ class SeasonPresenterTest : BaseLocalizerTest() {
             ),
             markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
                 episodeRepository = episodeRepository,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
                 episodeRepository = episodeRepository,
@@ -1651,11 +1879,24 @@ class SeasonPresenterTest : BaseLocalizerTest() {
                 episodeRepository = episodeRepository,
             ),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
+            followedShowsRepository = followedShowsRepository,
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                localizer = localizer,
+                errorToStringMapper = errorToStringMapper,
+                logger = logger,
+            ),
         )
     }
 }

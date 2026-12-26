@@ -18,9 +18,12 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.ratings)
                 api(projects.domain.rewatch)
+                api(projects.domain.showdetails)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
                 api(projects.i18n.api)
+
+                api(libs.kotlinx.collections)
 
                 implementation(projects.i18n.generator)
             }
@@ -34,6 +37,7 @@ kotlin {
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.ratings.testing)
                 implementation(projects.data.rewatch.testing)
+                implementation(projects.data.showdetails.testing)
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.subscription.testing)
                 implementation(projects.i18n.testing)

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">Sie haben %d nicht gespeicherte Änderung, die verworfen wird.</item>
+        <item quantity="other">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</item>
+    </plurals>
     <plurals name="season_count">
         <item quantity="one">%d Staffel</item>
         <item quantity="other">%d Staffeln</item>
@@ -87,5 +91,13 @@
     <plurals name="rating_votes_count">
         <item quantity="one">%d Stimme</item>
         <item quantity="other">%d Stimmen</item>
+    </plurals>
+    <plurals name="btn_mark_episodes_watched">
+        <item quantity="one">%d Folge als gesehen markieren</item>
+        <item quantity="other">%d Folgen als gesehen markieren</item>
+    </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">%d Episode als gesehen markieren?</item>
+        <item quantity="other">%d Episoden als gesehen markieren?</item>
     </plurals>
 </resources>

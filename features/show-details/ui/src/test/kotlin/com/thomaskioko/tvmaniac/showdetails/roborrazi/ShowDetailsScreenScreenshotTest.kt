@@ -5,13 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
+import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingSection
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastListState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCrewState
@@ -35,6 +41,7 @@ import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsProvidersSecti
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -251,4 +258,58 @@ class ShowDetailsScreenScreenshotTest {
             }
         }
     }
+
+    @Test
+    fun showDetailsContinueTrackingWatchedRow() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRow") {
+            TvManiacBackground {
+                WatchedRowSection()
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsContinueTrackingWatchedRowLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRowLargeText") {
+            LargeText {
+                TvManiacBackground {
+                    WatchedRowSection()
+                }
+            }
+        }
+    }
 }
+
+@Composable
+private fun LargeText(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f), content = content)
+}
+
+@Composable
+private fun WatchedRowSection() {
+    Column {
+        ContinueTrackingSection(
+            episodes = persistentListOf(
+                continueTrackingEpisode(number = 1).copy(watchedLabel = "Watched S01E01 · Glorious Purpose"),
+                continueTrackingEpisode(number = 2),
+            ),
+            scrollIndex = 0,
+            onMarkWatched = {},
+            onMenuItemClick = { _, _ -> },
+        )
+    }
+}
+
+private fun continueTrackingEpisode(number: Long) = ContinueTrackingEpisodeModel(
+    episodeId = number,
+    seasonId = 1L,
+    showId = 1L,
+    episodeNumber = number,
+    seasonNumber = 1,
+    episodeNumberFormatted = "S01 | E0$number",
+    episodeTitle = "Glorious Purpose",
+    imageUrl = null,
+    isWatched = false,
+    daysUntilAir = null,
+    hasAired = true,
+)

@@ -31,6 +31,7 @@
     <string name="btn_search_clear_recent">Clear</string>
 
     <string name="label_season_overview">Season Overview</string>
+    <string name="label_season_unaired">This season hasn\'t aired yet. Episodes will appear here once they\'re announced.</string>
 
     <string name="label_watchlist_title">Add to …</string>
     <string name="label_watchlist_lists">Lists</string>
@@ -403,6 +404,7 @@
     <string name="label_library_status_canceled">Canceled</string>
 
     <string name="title_calendar">Calendar</string>
+    <string name="label_calendar_air_time_on_network">%1$s on %2$s</string>
     <string name="label_calendar_no_data">Nothing to see here</string>
     <string name="label_calendar_empty">No episodes on these dates</string>
     <string name="label_calendar_login_required">Sign in to see your calendar</string>
@@ -552,7 +554,6 @@
 
     <string name="label_account_switch_action">Switch to %s</string>
     <string name="label_account_switch_dialog_title">Switch to %s?</string>
-    <string name="label_account_switch_dialog_message">You have %d unsaved changes that will be discarded.</string>
     <string name="label_account_switch_dialog_confirm">Discard &amp; switch</string>
     <string name="label_account_switching">Switching…</string>
     <string name="label_rating_sheet_header">You\'re rating</string>
@@ -622,13 +623,16 @@
 
     <string name="label_rewatch_simkl_free_tier">Simkl does not store rewatches without a paid plan, so this count stays on this device.</string>
 
-    <string name="label_watched_date_title">When did you watch this?</string>
+    <string name="label_watched_date_title">When did you watch?</string>
     <string name="label_watched_date_edit_title">Change watched date</string>
     <string name="label_watched_date_just_now">Just now</string>
-    <string name="label_watched_date_release_date">Release date</string>
-    <string name="label_watched_date_other">Other date…</string>
-    <string name="label_watched_date_unknown">Unknown date</string>
+    <string name="label_watched_date_release_date">Air date</string>
+    <string name="label_watched_date_other">Pick a date &amp; time</string>
+    <string name="label_watched_date_unknown">Very long time ago</string>
     <string name="label_watched_date_unknown_display">A long time ago</string>
+    <string name="label_watched_date_same_as_previous">Same time as %s</string>
+    <string name="label_watched_date_unknown_detail">I don\'t remember</string>
+    <string name="label_watched_date_not_selected">Not selected</string>
     <string name="label_mark_show_watched">Mark show as watched</string>
     <string name="label_mark_show_watched_confirm_title">Mark show as watched?</string>
 
@@ -679,4 +683,14 @@
     <string name="widget_next_episode_description">See the poster for the next episode on your watchlist.</string>
     <string name="widget_empty_watchlist">Nothing to watch next. Mark an episode as watched to see the next one here.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">Mark %1$s watched</string>
+    <string name="label_episode_menu_mark_unwatched">Mark %1$s unwatched</string>
+    <string name="label_episode_menu_mark_up_to_here">Mark up to here</string>
+    <string name="label_episode_menu_mark_season">Mark season watched</string>
+    <string name="dialog_title_mark_season_watched">Mark this season watched?</string>
+    <string name="dialog_title_mark_up_to_episode">Mark up to %1$s watched?</string>
+    <string name="dialog_message_no_episodes_to_mark">You have watched every episode that has aired.</string>
+    <string name="btn_mark_episode_count">Mark %1$d</string>
+    <string name="label_episode_watched">Watched %1$s · %2$s</string>
+    <string name="label_episode_watched_without_name">Watched %1$s</string>
 </resources>

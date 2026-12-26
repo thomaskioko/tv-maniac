@@ -15,7 +15,7 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 | Browse a genre | In Discover, open Search and choose a genre to see its shows. Under Category, choose Popular, Trending, Top Rated or Most Watched to change the list, then tap a poster to open details. |
 | Find cast, streaming providers and similar shows | Open a show poster to see its synopsis, cast, genres and Where To Watch providers. In Cast & crew, tap Crew to see the crew by department. On the Cast tab, tap the list button to show the cast as cards or as a list. Select a similar show to open its details. Providers vary by title and region. |
 | Watch trailers | In Show Details, select a trailer. On Android the Trailers screen opens with the player and More Trailers. On iOS the trailer plays in Show Details; tap the Trailers title to open the Trailers screen. |
-| Explore a season | Tap a season in Show Details to see its episodes and artwork. Tap the season image to open the gallery. |
+| Explore a season | Tap a season in Show Details to see its episodes and artwork. Tap the season image to open the gallery. A season with no announced episodes shows a message in place of the episodes. |
 
 ## Tracking and progress
 
@@ -25,12 +25,13 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 | Stop tracking a show | In Show Details, tap Stop Tracking. The show leaves Continue Watching and existing episode watch history is kept. |
 | Organize My Shows | Switch between Continue Watching and Start Watching. On Continue Watching, search, sort or change the layout to change which cards appear and how they are arranged. Pull to refresh. |
 | Start a planned show | Open My Shows → Start Watching. Tap a planned title to open its show details. |
-| Advance an episode | Open Progress → Up Next and mark an episode watched. The progress count advances and the next episode appears when available. Tap the episode row to open its season. |
+| Advance an episode | Open Progress → Up Next and mark an episode watched. The row turns green with Watched and the episode, then the progress count advances and the next episode appears when available. Continue Watching (list layout) and the continue tracking cards turn green in the same way. A green row takes no tap and no hold. Tap the episode row to open its season. |
 | Sort Up Next | In Progress → Up Next, open the sort control and choose Last Watched or Air Date. The episode order changes. |
-| Open episode actions | Tap an Up Next card in Discover, press and hold an episode in Progress → Up Next, or tap an episode in Season Details. The sheet offers watched state, rating, unfollowing, and links to the show and season. |
+| Open episode actions | Tap an Up Next card in Discover, a Calendar row, or an episode in Season Details. The sheet offers watched state, rating, unfollowing, and links to the show and season. |
+| Open the episode menu | Press and hold an episode in Progress → Up Next, Continue Watching (list layout), Season Details, a continue tracking card, Up Next in Discover or Calendar. The menu offers Mark watched or unwatched, Mark up to here, Mark season watched, Open show, Open season, Rate episode and Stop Tracking, as they apply to the episode. Mark up to here and Mark season watched ask for confirmation with the number of episodes. |
 | Mark earlier episodes watched | Mark a later episode or season watched in Season Details. In Mark Previous Episodes? or Mark Previous Seasons?, choose Mark All or Just This One. |
 | Unmark an episode or season | Tap the watched control of a watched episode, or the season watch action, and confirm Mark Episode as Unwatched? or Mark as unwatched. The watched totals go down. |
-| Record a watch date | Press and hold the watched control beside an episode in Season Details for a tracked show, or in Progress → Up Next. In the date picker, choose Just now, Release date, Other date… or Unknown date. The episode is marked watched with that choice. |
+| Record a watch date | Press and hold the watched control beside an episode in Season Details for a tracked show, or in Progress → Up Next. In the date sheet, choose Just now, Air date, Same time as the episode before, Very long time ago or Pick a date & time, then tap Mark watched. The episode is marked watched with that choice. Closing the sheet saves nothing. With Custom watch date on, a tap on the watched control of an unwatched episode in Season Details, Up Next, Continue Watching or a continue tracking card opens the same sheet. |
 | Mark a season or an entire show watched | Use the watch action in Season Details, or Show Details → More → Mark show as watched. Confirm the scope and watch date when prompted. The watched totals update. |
 | Rewatch a show | With multiple plays enabled, open More on an eligible followed show and choose Watch again to start the rewatch confirmation. |
 | Rate a show, season or episode | Open the rating sheet from the show, season or episode. Choose a score to save it. Reopen the sheet to change or clear the rating. |

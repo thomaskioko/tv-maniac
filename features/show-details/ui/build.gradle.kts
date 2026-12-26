@@ -15,6 +15,7 @@ dependencies {
     api(projects.navigation.api)
     api(projects.navigation.ui)
 
+    implementation(projects.features.episodeTracking.nav)
     implementation(projects.features.showDetails.nav)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)

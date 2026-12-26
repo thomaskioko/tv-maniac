@@ -105,6 +105,8 @@ internal fun CollapsableContent(
                         )
                     },
                     onEpisodeClicked = { onEpisodeLongPress(episode) },
+                    episodeMenuItems = episode.menuItems,
+                    onMenuItemClick = { onAction(SeasonDetailsAction.EpisodeMenuItemClicked(episode.id, it)) },
                 )
 
                 Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))

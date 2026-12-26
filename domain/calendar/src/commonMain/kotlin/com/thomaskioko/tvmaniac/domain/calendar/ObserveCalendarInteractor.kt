@@ -64,6 +64,9 @@ public class ObserveCalendarInteractor(
                 GroupedEpisodeEntry(
                     showId = firstEntry.showId,
                     episodeId = firstEntry.episodeId,
+                    seasonId = firstEntry.seasonId,
+                    seasonNumber = firstEntry.seasonNumber,
+                    episodeNumber = firstEntry.episodeNumber,
                     showTitle = firstEntry.showTitle,
                     posterUrl = firstEntry.showPosterPath,
                     episodeInfo = calendarEpisodeFormatter.formatEpisodeInfo(
@@ -79,6 +82,9 @@ public class ObserveCalendarInteractor(
                     votes = firstEntry.votes,
                     runtime = firstEntry.runtime,
                     formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate, timeZone),
+                    isWatched = firstEntry.isWatched,
+                    hasAired = firstEntry.hasAired,
+                    isShowFollowed = firstEntry.isShowFollowed,
                 )
             }
     }

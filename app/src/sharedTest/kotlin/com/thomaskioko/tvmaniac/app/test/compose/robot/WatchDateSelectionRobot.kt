@@ -38,6 +38,14 @@ internal class WatchDateSelectionRobot(composeUi: ComposeUiTest) : BaseRobot<Wat
         click(WatchDateSelectionTestTags.UNKNOWN_DATE)
     }
 
+    fun clickConfirm() = apply {
+        click(WatchDateSelectionTestTags.CONFIRM)
+    }
+
+    fun clickClose() = apply {
+        click(WatchDateSelectionTestTags.CLOSE)
+    }
+
     fun assertDatePickerDisplayed() = apply {
         awaitTagOnce(WatchDateSelectionTestTags.DATE_PICKER)
         assertDisplayed(WatchDateSelectionTestTags.DATE_PICKER)

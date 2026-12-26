@@ -38,6 +38,7 @@ public struct ShowDetailsView: View {
             showMoreLabel: String(.label_library_filter_show_more),
             showLessLabel: String(.label_library_filter_show_less),
             backButtonTag: ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG,
+            refreshButtonTag: ShowDetailsTestTags.shared.REFRESH_BUTTON_TEST_TAG,
             onBack: { presenter.dispatch(action: ShowDetailsBackClicked()) },
             onRefresh: { presenter.dispatch(action: ShowDetailsReload()) }
         ) {

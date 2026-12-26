@@ -287,6 +287,10 @@ internal class Scenarios(
 
     inner class Discover {
         fun stubBrowseGraph(): Unit = http.stubBrowseGraph()
+
+        fun stubUnairedSecondSeason(): Unit = http.stubUnairedSecondSeason()
+
+        fun stubRemovedSecondSeason(): Unit = http.stubRemovedSecondSeason()
     }
 
     inner class Search {

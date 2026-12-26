@@ -13,6 +13,8 @@ public struct ContinueTrackingCard: View {
     private let onMarkWatched: () -> Void
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
+    private let menuItems: [EpisodeRowMenuItem]
+    private let watchedRowTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
@@ -20,7 +22,9 @@ public struct ContinueTrackingCard: View {
         tbdLabel: String,
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
-        isUpdating: Bool = false
+        isUpdating: Bool = false,
+        menuItems: [EpisodeRowMenuItem] = [],
+        watchedRowTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
@@ -28,10 +32,33 @@ public struct ContinueTrackingCard: View {
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
+        self.menuItems = menuItems
+        self.watchedRowTag = watchedRowTag
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
+        card(
+            menuArea
+                .contentShape(Rectangle())
+                .episodeRowMenu(menuItems) { card(menuArea) }
+        )
+        .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
+    }
+
+    private func card(_ menuArea: some View) -> some View {
+        HStack(spacing: theme.spacing.xSmall) {
+            menuArea
+            trailingContent
+                .padding(.trailing, theme.spacing.small)
+        }
+        .frame(width: DimensionConstants.cardWidth, height: DimensionConstants.cardHeight)
+        .background(.appSurfaceVariant)
+        .cornerRadius(theme.shapes.medium)
+        .appShadow(theme.shadows.medium)
+    }
+
+    private var menuArea: some View {
+        HStack(spacing: theme.spacing.small) {
             PosterItemView(
                 title: nil,
                 posterUrl: episode.imageUrl,
@@ -41,75 +68,70 @@ public struct ContinueTrackingCard: View {
             .frame(width: DimensionConstants.imageWidth, height: DimensionConstants.cardHeight)
             .clipped()
 
-            HStack {
-                VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-                    Text(episode.episodeNumberFormatted)
-                        .textStyle(theme.typography.titleMedium)
-                        .foregroundStyle(.appOnSurface)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
+                Text(episode.episodeNumberFormatted)
+                    .textStyle(theme.typography.titleMedium)
+                    .foregroundStyle(.appOnSurface)
+                    .lineLimit(1)
 
-                    Text(episode.episodeTitle)
-                        .textStyle(theme.typography.bodyMedium)
-                        .foregroundStyle(.appOnSurfaceVariant)
-                        .lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if episode.hasAired {
-                    Button(action: onMarkWatched) {
-                        ZStack {
-                            Circle()
-                                .fill(episode.isWatched ? .appSuccess : .appGrey)
-                                .frame(
-                                    width: DimensionConstants.checkmarkSize,
-                                    height: DimensionConstants.checkmarkSize
-                                )
-                            if isUpdating {
-                                ProgressView()
-                                    .progressViewStyle(.circular)
-                                    .tint(theme.colors.onPrimary)
-                            } else {
-                                Image(systemName: "checkmark")
-                                    .textStyle(theme.typography.titleSmall)
-                                    .foregroundStyle(.white)
-                            }
-                        }
-                        .frame(width: DimensionConstants.tapTargetSize, height: DimensionConstants.cardHeight)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isUpdating)
-                    .highPriorityGesture(
-                        LongPressGesture().onEnded { _ in
-                            guard let onMarkWatchedLongPress else { return }
-                            Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
-                            onMarkWatchedLongPress()
-                        }
-                    )
-                } else if let daysUntilAir = episode.daysUntilAir, daysUntilAir > 0 {
-                    VStack(spacing: 0) {
-                        Text("\(daysUntilAir)")
-                            .textStyle(theme.typography.titleLarge)
-                            .foregroundStyle(.appOnSurfaceVariant)
-                        Text(dayLabelFormat(Int(daysUntilAir)))
-                            .textStyle(theme.typography.labelSmall)
-                            .foregroundStyle(.appOnSurfaceVariant)
-                    }
-                    .padding(.trailing, theme.spacing.small)
-                } else {
-                    Text(tbdLabel)
-                        .textStyle(theme.typography.titleMedium)
-                        .foregroundStyle(.appOnSurfaceVariant)
-                        .padding(.trailing, theme.spacing.small)
-                }
+                Text(episode.episodeTitle)
+                    .textStyle(theme.typography.bodyMedium)
+                    .foregroundStyle(.appOnSurfaceVariant)
+                    .lineLimit(2)
             }
-            .padding(.horizontal, theme.spacing.small)
-            .padding(.vertical, theme.spacing.medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: DimensionConstants.cardWidth, height: DimensionConstants.cardHeight)
-        .background(.appSurfaceVariant)
-        .cornerRadius(theme.shapes.medium)
-        .appShadow(theme.shadows.medium)
+    }
+
+    @ViewBuilder
+    private var trailingContent: some View {
+        if episode.hasAired {
+            Button(action: onMarkWatched) {
+                ZStack {
+                    Circle()
+                        .fill(episode.isWatched ? .appSuccess : .appGrey)
+                        .frame(
+                            width: DimensionConstants.checkmarkSize,
+                            height: DimensionConstants.checkmarkSize
+                        )
+                    if isUpdating {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(theme.colors.onPrimary)
+                    } else {
+                        Image(systemName: "checkmark")
+                            .textStyle(theme.typography.titleSmall)
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: DimensionConstants.tapTargetSize, height: DimensionConstants.cardHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isUpdating)
+            .highPriorityGesture(
+                LongPressGesture().onEnded { _ in
+                    guard let onMarkWatchedLongPress else { return }
+                    Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
+                    onMarkWatchedLongPress()
+                }
+            )
+        } else if let daysUntilAir = episode.daysUntilAir, daysUntilAir > 0 {
+            VStack(spacing: 0) {
+                Text("\(daysUntilAir)")
+                    .textStyle(theme.typography.titleLarge)
+                    .foregroundStyle(.appOnSurfaceVariant)
+                Text(dayLabelFormat(Int(daysUntilAir)))
+                    .textStyle(theme.typography.labelSmall)
+                    .foregroundStyle(.appOnSurfaceVariant)
+            }
+            .padding(.trailing, theme.spacing.small)
+        } else {
+            Text(tbdLabel)
+                .textStyle(theme.typography.titleMedium)
+                .foregroundStyle(.appOnSurfaceVariant)
+                .padding(.trailing, theme.spacing.small)
+        }
     }
 }
 

@@ -11,6 +11,7 @@ public object Scenarios {
     public const val AUTHENTICATED_TRAKT: String = "authenticatedTrakt"
 
     public const val SEARCH: String = "search"
+    public const val UNAIRED_SEASON: String = "unairedSeason"
 
     public const val SEARCH_QUERY: String = "Breaking Bad"
 
@@ -23,6 +24,12 @@ public object Scenarios {
             stubBrowseGraph()
             stubTraktUsersMeUnauthorized()
             stubSearch(SEARCH_QUERY)
+        },
+        Scenario(name = UNAIRED_SEASON) {
+            stubBrowseGraph()
+            stubTraktUsersMeUnauthorized()
+            stubSearch(SEARCH_QUERY)
+            stubUnairedSecondSeason()
         },
         Scenario(name = AUTHENTICATED_TRAKT) {
             stubBrowseGraph()

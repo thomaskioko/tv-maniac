@@ -62,6 +62,16 @@ internal val seasonDetailsEpisodesError = seasonDetailsLoaded.copy(
     loadError = "Couldn't load the season. You're offline.",
 )
 
+internal val seasonDetailsUnaired = seasonDetailsLoaded.copy(
+    seasonName = "Season 04",
+    seasonOverview = "",
+    watchProgress = 0f,
+    episodeCount = 0,
+    isUnaired = true,
+    seasonImages = persistentListOf(),
+    episodeDetailsList = persistentListOf(),
+)
+
 internal val seasonDetailsWithCast = seasonDetailsLoaded.copy(
     expandEpisodeItems = true,
     seasonCast = persistentListOf(
@@ -92,6 +102,7 @@ internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonD
                 seasonDetailsLoaded,
                 seasonDetailsRated,
                 seasonDetailsEpisodesError,
+                seasonDetailsUnaired,
                 seasonDetailsWithCast,
                 seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
             )

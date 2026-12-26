@@ -3,6 +3,9 @@ package com.thomaskioko.tvmaniac.app.test.graph
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.debug.nav.DebugRoute
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -43,6 +46,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             MoreShowsRoute(categoryId = 1L),
             GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR)),
             EpisodeSheetRoute(EpisodeSheetParam(episodeId = 1L, source = ScreenSource.DISCOVER)),
+            MarkConfirmationRoute(MarkConfirmationParam(kind = MarkConfirmationKind.SEASON, showId = 1L, seasonNumber = 1L)),
         )
 
         val destinations = activityGraph.navDestinations
@@ -86,6 +90,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             MoreShowsRoute::class,
             GenreShowsRoute::class,
             EpisodeSheetRoute::class,
+            MarkConfirmationRoute::class,
         )
 
         val bindings = activityGraph.navRouteBindings
