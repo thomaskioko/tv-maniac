@@ -69,7 +69,6 @@ class CalendarRowMenuTest {
             posterUrl = null,
             episodeInfo = "S01E02 • Episode",
             airTime = null,
-            network = null,
             additionalEpisodesCount = 0,
             overview = null,
             rating = null,
