@@ -102,6 +102,7 @@ public struct DiscoverScreen<Content: View>: View {
                 endPoint: .bottom
             )
             .frame(height: 150)
+            .ignoresSafeArea(.container, edges: .horizontal)
             .allowsHitTesting(false)
 
             if pullOffset > 0 {

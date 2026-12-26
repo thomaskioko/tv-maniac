@@ -9,7 +9,7 @@ public struct DiscoverFeaturedContent: View {
     private let shows: [SwiftShow]
     @Binding private var currentIndex: Int
     @Binding private var selectedShow: SwiftShow?
-    @Binding private var isDraggingCarousel: Bool
+    @State private var motion = CarouselMotion()
     private let pagerTag: String?
     private let onShowClicked: (Int64) -> Void
     private let onIndexChanged: (Int) -> Void
@@ -18,7 +18,6 @@ public struct DiscoverFeaturedContent: View {
         shows: [SwiftShow],
         currentIndex: Binding<Int>,
         selectedShow: Binding<SwiftShow?>,
-        isDraggingCarousel: Binding<Bool>,
         pagerTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
         onIndexChanged: @escaping (Int) -> Void
@@ -26,7 +25,6 @@ public struct DiscoverFeaturedContent: View {
         self.shows = shows
         _currentIndex = currentIndex
         _selectedShow = selectedShow
-        _isDraggingCarousel = isDraggingCarousel
         self.pagerTag = pagerTag
         self.onShowClicked = onShowClicked
         self.onIndexChanged = onIndexChanged
@@ -44,7 +42,7 @@ public struct DiscoverFeaturedContent: View {
                         selectedShow: selectedShow,
                         shows: shows,
                         currentIndex: currentIndex,
-                        isDraggingCarousel: isDraggingCarousel
+                        motion: motion
                     )
                 }
                 .preference(key: DiscoverScrollOffsetKey.self, value: scrollY)
@@ -63,12 +61,10 @@ public struct DiscoverFeaturedContent: View {
             CarouselView(
                 items: shows,
                 currentIndex: $currentIndex,
+                motion: motion,
                 onItemScrolled: { item in
                     selectedShow = item
                     onIndexChanged(currentIndex)
-                },
-                onDraggingChanged: { isDragging in
-                    isDraggingCarousel = isDragging
                 }
             ) { index in
                 carouselItemView(item: shows[index])
@@ -114,7 +110,7 @@ struct FeaturedInfoOverlay: View {
     let selectedShow: SwiftShow?
     let shows: [SwiftShow]
     let currentIndex: Int
-    let isDraggingCarousel: Bool
+    let motion: CarouselMotion
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -123,6 +119,7 @@ struct FeaturedInfoOverlay: View {
                 .foregroundStyle(.appOnSurface)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .opacity(motion.titleOpacity)
 
             if let overview = selectedShow?.overview {
                 Text(overview)
@@ -154,6 +151,7 @@ struct FeaturedInfoOverlay: View {
                 endPoint: .top
             )
             .padding(.top, -120)
+            .ignoresSafeArea(.container, edges: .horizontal)
             .allowsHitTesting(false)
         )
     }
@@ -166,7 +164,7 @@ struct FeaturedInfoOverlay: View {
             CircularIndicator(
                 totalItems: shows.count,
                 currentIndex: currentIndex,
-                isDragging: isDraggingCarousel
+                isDragging: false
             )
             .allowsHitTesting(false)
             .transaction { transaction in
@@ -182,7 +180,6 @@ struct FeaturedInfoOverlay: View {
             shows: [],
             currentIndex: .constant(0),
             selectedShow: .constant(nil),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
@@ -214,7 +211,6 @@ struct FeaturedInfoOverlay: View {
             shows: sampleShows,
             currentIndex: .constant(0),
             selectedShow: .constant(sampleShows.first),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
