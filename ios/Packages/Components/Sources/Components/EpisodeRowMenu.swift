@@ -27,10 +27,30 @@ public extension View {
     func episodeRowMenu(_ items: [EpisodeRowMenuItem], @ViewBuilder preview: () -> some View) -> some View {
         modifier(EpisodeRowMenu(items: items, preview: preview()))
     }
+
+    func episodeRowMenuWidth() -> some View {
+        modifier(EpisodeRowMenuWidth())
+    }
+}
+
+private extension EnvironmentValues {
+    @Entry var episodeRowMenuWidth: CGFloat?
+}
+
+private struct EpisodeRowMenuWidth: ViewModifier {
+    @State private var width: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+            .environment(\.episodeRowMenuWidth, width)
+    }
 }
 
 private struct EpisodeRowMenu<Preview: View>: ViewModifier {
     @Environment(\.appTheme) private var theme
+    @Environment(\.blurImage) private var blurImage
+    @Environment(\.episodeRowMenuWidth) private var width
 
     let items: [EpisodeRowMenuItem]
     let preview: Preview
@@ -48,9 +68,23 @@ private struct EpisodeRowMenu<Preview: View>: ViewModifier {
                     }
                 }
             } preview: {
-                preview.environment(\.appTheme, theme)
+                EpisodeRowMenuPreview(theme: theme, blurImage: blurImage, width: width, content: preview)
             }
         }
+    }
+}
+
+struct EpisodeRowMenuPreview<Content: View>: View {
+    let theme: TvManiacTheme
+    let blurImage: Bool
+    let width: CGFloat?
+    let content: Content
+
+    var body: some View {
+        content
+            .frame(width: width)
+            .environment(\.appTheme, theme)
+            .blurImage(blurImage)
     }
 }
 

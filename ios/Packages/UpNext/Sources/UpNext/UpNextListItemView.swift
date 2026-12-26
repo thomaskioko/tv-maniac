@@ -59,6 +59,7 @@ public struct UpNextListItemView: View {
                 .contentShape(Rectangle())
                 .episodeRowMenu(menuItems) { row(menuArea) }
         )
+        .episodeRowMenuWidth()
         .contentShape(Rectangle())
         .onTapGesture {
             onItemClicked(episode.showId, episode.episodeId)

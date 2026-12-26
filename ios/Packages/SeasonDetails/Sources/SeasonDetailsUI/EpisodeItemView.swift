@@ -77,6 +77,7 @@ public struct EpisodeItemView: View {
                 .contentShape(Rectangle())
                 .episodeRowMenu(menuItems) { row(menuArea) }
         )
+        .episodeRowMenuWidth()
         .padding(.horizontal, theme.spacing.medium)
     }
 

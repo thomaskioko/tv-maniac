@@ -21,6 +21,7 @@ struct CalendarEpisodeItemView: View {
         }
         .buttonStyle(.plain)
         .episodeRowMenu(menuItems) { card }
+        .episodeRowMenuWidth()
     }
 
     private var card: some View {

@@ -47,6 +47,7 @@ public struct WatchListItemView: View {
             .buttonStyle(.plain)
             .episodeRowMenu(menuItems) { row(menuArea) }
         )
+        .episodeRowMenuWidth()
         .contentShape(Rectangle())
         .onTapGesture(perform: openEpisode)
         .padding(.horizontal, theme.spacing.medium)
