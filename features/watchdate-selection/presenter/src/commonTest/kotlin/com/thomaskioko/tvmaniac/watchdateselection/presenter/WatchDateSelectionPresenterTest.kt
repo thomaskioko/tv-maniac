@@ -648,6 +648,75 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should keep the synced date given a sync stores a viewing after the first mark is confirmed`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter()
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the synced date given a sync stores a viewing after a held unwatched episode is confirmed`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+
+        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should keep the synced date given the sheet is created again after a first watch fails and a sync stores a viewing`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the synced date given a held unwatched episode fails to save before the sheet is created again`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(param = episodeParam(isEdit = true), stateKeeper = stateKeeper)
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        val restoredPresenter = createPresenter(
+            param = episodeParam(isEdit = true),
+            stateKeeper = StateKeeperDispatcher(stateKeeper.save()),
+        )
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+    }
+
+    @Test
     fun `should save on a second confirm given the account is signed out before the save starts`() = runTest {
         var saveCount = 0
         episodeRepository.setEpisodeById(testEpisode())
