@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
+import com.thomaskioko.tvmaniac.data.cast.testing.FakeEpisodeCreditDao
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
@@ -50,6 +51,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
             store = SeasonDetailsStore(
                 tmdbRemoteDataSource = tmdbSource,
                 castDao = castDao,
+                episodeCreditDao = FakeEpisodeCreditDao(),
                 episodesDao = episodesDao,
                 seasonsDao = FakeSeasonsDao(),
                 seasonDetailsDao = seasonDetailsDao,

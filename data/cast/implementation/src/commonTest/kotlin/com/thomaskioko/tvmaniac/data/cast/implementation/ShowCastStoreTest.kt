@@ -517,7 +517,12 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         tmdbSource.setCredits(tmdbCrew(crewMember(id = 1L, department = "Writing", profilePath = "/crew.jpg")))
         store.fresh(SHOW_TMDB_ID)
 
-        val member = DefaultCastRepository(dao = castDao, crewDao = crewDao, showCastStore = store)
+        val member = DefaultCastRepository(
+            dao = castDao,
+            crewDao = crewDao,
+            episodeCreditDao = DefaultEpisodeCreditDao(database = database, dispatcher = dispatchers),
+            showCastStore = store,
+        )
             .observeShowCrew(SHOW_TMDB_ID)
             .first()
             .single()

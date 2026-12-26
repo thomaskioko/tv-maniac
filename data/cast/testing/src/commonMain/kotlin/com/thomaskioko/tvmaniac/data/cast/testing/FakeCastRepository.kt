@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.data.cast.testing
 
 import com.thomaskioko.tvmaniac.data.cast.api.CastRepository
+import com.thomaskioko.tvmaniac.data.cast.api.model.EpisodeCredit
 import com.thomaskioko.tvmaniac.db.SeasonCast
 import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowCrew
@@ -16,6 +17,7 @@ public class FakeCastRepository : CastRepository {
     private val seasonCastEntityList = MutableSharedFlow<List<SeasonCast>>(replay = Int.MAX_VALUE)
     private val showCastEntityList = MutableStateFlow<List<ShowCast>>(emptyList())
     private val showCrewEntityList = MutableStateFlow<List<ShowCrew>>(emptyList())
+    private val episodeCredits = MutableStateFlow<Map<Long, List<EpisodeCredit>>>(emptyMap())
 
     public suspend fun setSeasonCast(result: List<SeasonCast>) {
         seasonCastEntityList.emit(result)
@@ -29,6 +31,10 @@ public class FakeCastRepository : CastRepository {
         showCrewEntityList.value = result
     }
 
+    public fun setEpisodeCredits(episodeId: Long, credits: List<EpisodeCredit>) {
+        episodeCredits.value += episodeId to credits
+    }
+
     override suspend fun fetchShowCast(showId: Long, forceRefresh: Boolean) {
     }
 
@@ -40,4 +46,7 @@ public class FakeCastRepository : CastRepository {
 
     override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> =
         showCrewEntityList.asStateFlow()
+
+    override fun observeEpisodeCredits(episodeId: Long): Flow<List<EpisodeCredit>> =
+        episodeCredits.map { credits -> credits[episodeId].orEmpty() }
 }
