@@ -144,7 +144,7 @@ public class DefaultWatchedEpisodeSyncRepository(
         val removedIds = source.removeEpisodeEntries(entries).map { it.id }.toSet()
         val sentIds = source.addEpisodeEntries(entries).map { it.id }.filter { it in removedIds }
 
-        dao.updatePendingActions(sentIds, WatchedEpisodeSyncOperation.NOTHING)
+        dao.markAsSynced(sentIds)
 
         logger.debug(TAG, "Successfully updated ${sentIds.size} of ${pending.size} episodes")
         return sentIds.size
@@ -158,7 +158,7 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         val sent = source.addEpisodeEntries(pending.map(::toEntry))
 
-        dao.updatePendingActions(sent.map { it.id }, WatchedEpisodeSyncOperation.NOTHING)
+        dao.markAsSynced(sent.map { it.id })
 
         logger.debug(TAG, "Successfully uploaded ${sent.size} of ${pending.size} episodes")
     }

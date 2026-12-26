@@ -73,7 +73,13 @@ INSERT INTO watched_episodes(
 ON CONFLICT(show_id, season_number, episode_number) DO UPDATE SET
     episode_id = excluded.episode_id,
     watched_at = excluded.watched_at,
-    pending_action = excluded.pending_action;
+    pending_action = CASE
+        WHEN watched_episodes.pending_action = 'UPLOAD'
+            AND watched_episodes.trakt_id IS NULL
+            AND watched_episodes.synced_at IS NULL
+        THEN 'UPLOAD'
+        ELSE excluded.pending_action
+    END;
 
 deleteAllForShow:
 DELETE FROM watched_episodes
@@ -276,6 +282,24 @@ UPDATE watched_episodes
 SET pending_action = ?
 WHERE id = ?;
 
+markAsSynced:
+UPDATE watched_episodes
+SET pending_action = 'NOTHING', synced_at = :syncedAt
+WHERE id = :id
+  AND pending_action IN ('UPLOAD', 'UPDATE');
+
+queueRemoval:
+UPDATE watched_episodes
+SET pending_action = 'DELETE'
+WHERE id = :id;
+
+deleteNeverSent:
+DELETE FROM watched_episodes
+WHERE id = :id
+  AND pending_action = 'UPLOAD'
+  AND trakt_id IS NULL
+  AND synced_at IS NULL;
+
 deleteById:
 DELETE FROM watched_episodes WHERE id = ?;
 
@@ -293,8 +317,7 @@ WHERE show_id = :showId
 
 getWatchesOfEpisode:
 SELECT
-    watched_episodes.id AS watched_id,
-    watched_episodes.trakt_id
+    watched_episodes.id AS watched_id
 FROM watched_episodes
 WHERE watched_episodes.show_id = :showId
   AND (

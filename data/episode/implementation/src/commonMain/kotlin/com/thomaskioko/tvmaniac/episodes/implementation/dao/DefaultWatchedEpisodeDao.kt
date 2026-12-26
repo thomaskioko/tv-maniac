@@ -232,7 +232,7 @@ public class DefaultWatchedEpisodeDao(
                 database.watchedEpisodesQueries
                     .getWatchesOfEpisode(showId = internalShowId, episodeId = Id(episodeId))
                     .executeAsList()
-                    .forEach { watch -> removeWatch(watchedId = watch.watched_id, traktId = watch.trakt_id) }
+                    .forEach { watchedId -> removeWatch(watchedId) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
@@ -354,22 +354,16 @@ public class DefaultWatchedEpisodeDao(
                     .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
                     .executeAsList()
 
-                seasonRows.forEach { row -> removeWatch(watchedId = row.watched_id, traktId = row.trakt_id) }
+                seasonRows.forEach { row -> removeWatch(row.watched_id) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
         }
     }
 
-    private fun removeWatch(watchedId: Long, traktId: Long?) {
-        if (traktId != null) {
-            val _ = database.watchedEpisodesQueries.updatePendingAction(
-                pending_action = WatchedEpisodeSyncOperation.DELETE.value,
-                id = watchedId,
-            )
-        } else {
-            val _ = database.watchedEpisodesQueries.deleteById(watchedId)
-        }
+    private fun removeWatch(watchedId: Long) {
+        val _ = database.watchedEpisodesQueries.deleteNeverSent(watchedId)
+        val _ = database.watchedEpisodesQueries.queueRemoval(watchedId)
     }
 
     override suspend fun markSeasonAndPreviousAsWatched(
@@ -639,12 +633,13 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun updatePendingActions(ids: List<Long>, action: WatchedEpisodeSyncOperation) {
+    override suspend fun markAsSynced(ids: List<Long>) {
         if (ids.isEmpty()) return
+        val syncedAt = dateTimeProvider.nowMillis()
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.updatePendingAction(action.value, id)
+                    val _ = database.watchedEpisodesQueries.markAsSynced(syncedAt = syncedAt, id = id)
                 }
             }
         }

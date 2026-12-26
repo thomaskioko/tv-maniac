@@ -133,7 +133,7 @@ public interface WatchedEpisodeDao {
 
     public suspend fun updatePendingAction(id: Long, action: WatchedEpisodeSyncOperation)
 
-    public suspend fun updatePendingActions(ids: List<Long>, action: WatchedEpisodeSyncOperation)
+    public suspend fun markAsSynced(ids: List<Long>)
 
     public fun deleteAll()
 

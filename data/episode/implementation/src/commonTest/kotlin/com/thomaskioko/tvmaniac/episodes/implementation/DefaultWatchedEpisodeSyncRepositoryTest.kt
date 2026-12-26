@@ -138,6 +138,39 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should send the removal of a watch given the app sent it before`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.removed shouldContainExactly listOf(1L to 1L)
+        readRow(seasonNumber = 1L, episodeNumber = 1L).shouldBeNull()
+    }
+
+    @Test
+    fun `should send the removal of a sent watch given it is marked again before the second unmark`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        dao.markAsWatched(
+            showId = SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.removed shouldContainExactly listOf(1L to 1L)
+    }
+
+    @Test
     fun `should send a removal then an add and settle the row given a pending update`() = runTest {
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
 
