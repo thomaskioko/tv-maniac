@@ -287,6 +287,11 @@ final class ShowDetailsTests: XCTestCase {
             loadError.waitForExistence(timeout: UITestTimeouts.refresh),
             "Show details shows an error for a season that has not aired."
         )
+        XCTAssertTrue(
+            refreshButton.wait(for: \.isEnabled, toEqual: true, timeout: UITestTimeouts.refresh),
+            "The refresh button never became ready again after the refresh."
+        )
+        XCTAssertEqual(refreshButton.label, "Refresh")
 
         let seasonChip = app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 2))
         XCTAssertTrue(

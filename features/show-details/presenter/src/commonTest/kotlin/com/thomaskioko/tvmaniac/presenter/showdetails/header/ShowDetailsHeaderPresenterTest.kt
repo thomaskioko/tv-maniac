@@ -66,6 +66,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -626,6 +627,46 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             state.userRating shouldBe 9
             state.communityRating shouldBe 8.4
             state.communityVotes shouldBe 500L
+        }
+    }
+
+    @Test
+    fun `should keep refreshing until the community rating loads given the show details load first`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isRefreshing shouldBe false
+
+            ratingsRepository.setCommunityRatingGate(gate)
+            presenter.refresh()
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            gate.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should stop refreshing given the community rating fails to load`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isRefreshing shouldBe false
+
+            ratingsRepository.setCommunityRatingGate(gate)
+            presenter.refresh()
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            gate.completeExceptionally(IllegalStateException("No connection"))
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe false
         }
     }
 
