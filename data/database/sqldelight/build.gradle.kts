@@ -12,7 +12,14 @@ kotlin {
     sourceSets {
         androidMain { dependencies { implementation(libs.sqldelight.driver.android) } }
 
-        commonMain { dependencies { api(projects.core.logger.api) } }
+        commonMain {
+            dependencies {
+                api(libs.coroutines.core)
+                api(projects.core.logger.api)
+
+                implementation(libs.sqldelight.extensions)
+            }
+        }
 
         commonTest {
             dependencies {
