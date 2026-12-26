@@ -116,12 +116,18 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
     fun `should show the rating given the show is saved after it is observed`() = runTest {
         val repository = buildRepository(FakeSyncObserver())
         val secondShowId = addSecondShow()
+        ratingsDao.upsertShowUserRating(
+            showId = secondShowId,
+            userRating = 7L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.NOTHING,
+        )
 
         repository.observeShowRating(SECOND_TMDB_ID).test {
             awaitItem().userRating shouldBe null
 
             tvShowsDao.setLocalShowIdForTmdbId(tmdbId = SECOND_TMDB_ID, showId = secondShowId)
-            awaitItem().userRating shouldBe null
+            awaitItem().userRating shouldBe 7
 
             repository.rateShow(showId = SECOND_TMDB_ID, rating = 9)
             awaitItem().userRating shouldBe 9
