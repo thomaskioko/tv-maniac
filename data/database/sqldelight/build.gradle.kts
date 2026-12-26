@@ -10,7 +10,13 @@ scaffold {
 
 kotlin {
     sourceSets {
-        androidMain { dependencies { implementation(libs.sqldelight.driver.android) } }
+        androidMain {
+            dependencies {
+                implementation(libs.androidx.sqlite.framework)
+                implementation(libs.sqldelight.driver.android)
+                implementation(libs.sqlite.android)
+            }
+        }
 
         commonMain { dependencies { api(projects.core.logger.api) } }
 

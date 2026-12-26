@@ -39,6 +39,9 @@ dependencyResolutionManagement {
             allowInsecureContinueWhenDisabled = true
         }
         mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.requery", "sqlite-android") }
+        }
     }
 }
 
