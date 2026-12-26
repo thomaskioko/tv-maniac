@@ -61,6 +61,7 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
         val secondSessionId = dao.openSession(showId = showId, startedAt = REWATCHED_AT)
 
         secondSessionId shouldBe firstSessionId
+        dao.openSessionForShow(showId)?.id shouldBe firstSessionId
         dao.observeSessionsForShow(showId).first().map { it.startedAt } shouldBe listOf(STARTED_AT)
     }
 
