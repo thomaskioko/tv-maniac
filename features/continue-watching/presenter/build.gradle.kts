@@ -16,6 +16,7 @@ kotlin {
                 api(projects.data.accountManager.api)
                 api(projects.data.subscription.api)
                 api(projects.data.watchlistPrefs.api)
+                api(projects.domain.episode)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
                 api(projects.features.episodeTracking.nav)

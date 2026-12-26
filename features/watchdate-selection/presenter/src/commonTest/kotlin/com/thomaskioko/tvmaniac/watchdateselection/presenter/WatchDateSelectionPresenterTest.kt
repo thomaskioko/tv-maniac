@@ -19,6 +19,7 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TvshowDetails
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.GetMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
@@ -1380,6 +1381,7 @@ internal class WatchDateSelectionPresenterTest {
             rewatchRepository = rewatchRepository,
             watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
             dateTimeProvider = dateTimeProvider,
+            episodeMarkEvents = DefaultEpisodeMarkEvents(),
         ),
         shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
             datastoreRepository = datastoreRepository,

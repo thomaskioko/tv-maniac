@@ -1142,6 +1142,7 @@ graph TB
   :features:continue-watching:presenter --> :data:subscription:api
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
+  :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
   :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
@@ -1475,11 +1476,13 @@ graph TB
   :features:upnext:presenter --> :data:account-manager:api
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
+  :features:upnext:presenter --> :domain:episode
   :features:upnext:presenter --> :domain:followedshows
   :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav
   :features:upnext:presenter -.-> :features:show-details:nav
+  :features:upnext:presenter --> :i18n:api
   :features:upnext:presenter --> :navigation:api
   :features:watchdate-selection:nav --> :navigation:api
   :features:watchdate-selection:presenter --> :core:base

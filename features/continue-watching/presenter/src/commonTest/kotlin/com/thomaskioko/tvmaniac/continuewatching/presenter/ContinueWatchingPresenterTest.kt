@@ -400,13 +400,12 @@ class ContinueWatchingPresenterTest {
             awaitItem() shouldBe ContinueWatchingState()
 
             factory.upNextRepository.setNextEpisodesForWatchlist(nextEpisodes)
-            awaitItem()
+            testDispatcher.scheduler.advanceUntilIdle()
 
             presenter.onQueryChanged("Loki")
+            testDispatcher.scheduler.advanceUntilIdle()
 
-            skipItems(1)
-
-            val filteredState = awaitItem()
+            val filteredState = expectMostRecentItem()
             filteredState.query shouldBe "Loki"
             filteredState.watchNextEpisodes.size shouldBe 1
             filteredState.watchNextEpisodes[0].showName shouldBe "Loki"
@@ -528,6 +527,108 @@ class ContinueWatchingPresenterTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `should keep the marked row with a watched label given an episode is marked`() = runTest {
+        val presenter = showOnScreen(FakeNavigator())
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { showNextEpisode() }
+
+        tapCheck(presenter)
+
+        val marked = presenter.state.value.rows().single()
+        marked.episodeId shouldBe 2L
+        marked.watchedLabel shouldBe "Watched S01E02 · Episode Title"
+        marked.menuItems.shouldBeEmpty()
+        presenter.state.value.updatingEpisodeIds.shouldBeEmpty()
+
+        testDispatcher.scheduler.advanceTimeBy(2_400)
+        testDispatcher.scheduler.runCurrent()
+
+        val next = presenter.state.value.rows().single()
+        next.episodeId shouldBe 3L
+        next.watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should mark one episode given the check button is tapped twice in a row`() = runTest {
+        var saves = 0
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior {
+            saves++
+            showNextEpisode()
+        }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(150)
+        tapCheck(presenter)
+        presenter.dispatch(
+            MarkUpNextEpisodeWatchedLongPressed(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 2L),
+        )
+        presenter.dispatch(ContinueWatchingAction.EpisodeMenuItemClicked(episodeId = 2L, item = EpisodeMenuItem.MarkSeason))
+        testDispatcher.scheduler.runCurrent()
+
+        saves shouldBe 1
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show the search result at once given a row is waiting`() = runTest {
+        val presenter = showOnScreen(FakeNavigator())
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { showNextEpisode() }
+        tapCheck(presenter)
+
+        presenter.onQueryChanged("Loki")
+        testDispatcher.scheduler.runCurrent()
+
+        val row = presenter.state.value.rows().single()
+        row.episodeId shouldBe 3L
+        row.watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should sort the waiting rows at once given the sort order changes`() = runTest {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(
+                createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 2L),
+                createNextEpisodeWithShow(showId = 2L, showName = "Andor", episodeId = 20L),
+            ),
+        )
+        factory.repository.setSortOption(WatchlistSortOption.TITLE_DESC)
+        val presenter = factory.create(componentContext = DefaultComponentContext(lifecycle = lifecycle))
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 2L),
+        )
+        testDispatcher.scheduler.runCurrent()
+
+        factory.repository.setSortOption(WatchlistSortOption.TITLE_ASC)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.rows().map { it.episodeId to (it.watchedLabel != null) }
+            .shouldContainExactly(20L to false, 2L to true)
+    }
+
+    private fun ContinueWatchingState.rows() = watchNextEpisodes + staleEpisodes
+
+    private fun showNextEpisode() {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 3L, episodeNumber = 3L)),
+        )
+    }
+
+    private fun tapCheck(presenter: ContinueWatchingPresenter) {
+        val row = presenter.state.value.rows().single()
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(
+                showId = row.showId,
+                episodeId = row.episodeId,
+                seasonNumber = row.seasonNumber,
+                episodeNumber = row.episodeNumber,
+            ),
+        )
+        testDispatcher.scheduler.runCurrent()
     }
 
     private fun showOnScreen(navigator: FakeNavigator, lastWatchedAt: Long? = null): ContinueWatchingPresenter {

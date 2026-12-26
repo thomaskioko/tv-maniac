@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.GetMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
@@ -635,6 +636,7 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             rewatchRepository = rewatchRepository,
             watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
             dateTimeProvider = dateTimeProvider,
+            episodeMarkEvents = DefaultEpisodeMarkEvents(),
         ),
         markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
             episodeRepository = episodeRepository,

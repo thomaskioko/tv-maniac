@@ -15,10 +15,12 @@ kotlin {
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
                 api(projects.data.upnext.api)
+                api(projects.domain.episode)
                 api(projects.domain.followedshows)
                 api(projects.domain.continueWatching)
                 api(projects.features.episodeTracking.nav)
                 api(projects.features.progress.nav)
+                api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)
 

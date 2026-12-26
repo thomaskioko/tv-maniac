@@ -283,6 +283,7 @@ graph TB
   :features:continue-watching:presenter --> :data:subscription:api
   :features:continue-watching:presenter --> :data:watchlist-prefs:api
   :features:continue-watching:presenter --> :domain:continue-watching
+  :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
   :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav

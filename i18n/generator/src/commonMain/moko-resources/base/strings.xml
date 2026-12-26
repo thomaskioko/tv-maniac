@@ -685,4 +685,6 @@
     <string name="dialog_title_mark_up_to_episode">Mark up to %1$s watched?</string>
     <string name="dialog_message_no_episodes_to_mark">You have watched every episode that has aired.</string>
     <string name="btn_mark_episode_count">Mark %1$d</string>
+    <string name="label_episode_watched">Watched %1$s · %2$s</string>
+    <string name="label_episode_watched_without_name">Watched %1$s</string>
 </resources>

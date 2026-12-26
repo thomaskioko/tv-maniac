@@ -17,6 +17,7 @@ public class MarkWatchedAtInteractor(
     private val rewatchRepository: RewatchRepository,
     private val watchAgainInteractor: WatchAgainInteractor,
     private val dateTimeProvider: DateTimeProvider,
+    private val episodeMarkEvents: EpisodeMarkEvents,
 ) : Interactor<MarkWatchedAtParams>() {
 
     override suspend fun doWork(params: MarkWatchedAtParams) {
@@ -69,26 +70,30 @@ public class MarkWatchedAtInteractor(
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
             )
-        } else if (isWatched) {
-            watchAgainInteractor.executeSync(
-                WatchAgainInteractor.Param(
-                    showId = params.showId,
-                    episodeId = params.episodeId,
-                    seasonNumber = params.seasonNumber,
-                    episodeNumber = params.episodeNumber,
-                    watchedAt = rewatchedAt(episode, params),
-                    onStored = params.onStored,
-                ),
-            )
         } else {
-            episodeRepository.markEpisodeAsWatched(
-                showId = params.showId,
-                episodeId = params.episodeId,
-                seasonNumber = params.seasonNumber,
-                episodeNumber = params.episodeNumber,
-                watchedAt = params.watchedAt,
-                useReleaseDate = params.useReleaseDate,
-            )
+            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) {
+                if (isWatched) {
+                    watchAgainInteractor.executeSync(
+                        WatchAgainInteractor.Param(
+                            showId = params.showId,
+                            episodeId = params.episodeId,
+                            seasonNumber = params.seasonNumber,
+                            episodeNumber = params.episodeNumber,
+                            watchedAt = rewatchedAt(episode, params),
+                            onStored = params.onStored,
+                        ),
+                    )
+                } else {
+                    episodeRepository.markEpisodeAsWatched(
+                        showId = params.showId,
+                        episodeId = params.episodeId,
+                        seasonNumber = params.seasonNumber,
+                        episodeNumber = params.episodeNumber,
+                        watchedAt = params.watchedAt,
+                        useReleaseDate = params.useReleaseDate,
+                    )
+                }
+            }
         }
     }
 

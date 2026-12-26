@@ -16,6 +16,8 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
@@ -52,6 +54,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -84,6 +87,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     private val followedShowsRepository = FakeFollowedShowsRepository()
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
+    private val episodeMarkEvents = DefaultEpisodeMarkEvents()
     private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
     @BeforeTest
@@ -497,6 +501,95 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
         }
     }
 
+    @Test
+    fun `should keep the marked episode with a watched label given an episode is marked`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.runCurrent()
+
+            val marked = expectMostRecentItem()
+            val row = marked.continueTrackingEpisodes.first()
+            row.watchedLabel shouldBe "Watched S01E01 · ${row.episodeTitle}"
+            row.isWatched shouldBe false
+            row.menuItems.shouldBeEmpty()
+            marked.continueTrackingScrollIndex shouldBe 0
+            marked.watchedEpisodesCount shouldBe testShowWatchProgress.watchedCount
+
+            testDispatcher.scheduler.advanceTimeBy(2_400)
+            testDispatcher.scheduler.runCurrent()
+
+            val after = expectMostRecentItem()
+            after.continueTrackingEpisodes.first().isWatched shouldBe true
+            after.continueTrackingEpisodes.first().watchedLabel.shouldBeNull()
+            after.continueTrackingScrollIndex shouldBe 1
+        }
+    }
+
+    @Test
+    fun `should mark one episode given the check button is tapped twice in a row`() = runTest {
+        var saves = 0
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { saves++ }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(150)
+            presenter.dispatch(markFirstEpisode)
+            presenter.dispatch(
+                ShowDetailsEpisodeWatchedLongPressed(showId = SHOW_ID, episodeId = 1001L, seasonNumber = 1L, episodeNumber = 1L),
+            )
+            presenter.dispatch(
+                ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(episodeId = 1001L, item = EpisodeMenuItem.MarkSeason),
+            )
+            testDispatcher.scheduler.runCurrent()
+
+            saves shouldBe 1
+            navigator.activatedOverlays.shouldBeEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should not unmark a watched episode given its row is waiting`() = runTest {
+        showFirstEpisodeWatched()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            episodeMarkEvents.emit(EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = 1001L))
+            testDispatcher.scheduler.runCurrent()
+
+            presenter.dispatch(ShowDetailsMarkEpisodeUnwatched(showId = SHOW_ID, episodeId = 1001L))
+            testDispatcher.scheduler.runCurrent()
+
+            expectMostRecentItem().continueTrackingEpisodes.first().watchedLabel.shouldNotBeNull()
+            episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val markFirstEpisode =
+        ShowDetailsMarkEpisodeWatched(showId = SHOW_ID, episodeId = 1001L, seasonNumber = 1L, episodeNumber = 1L)
+
+    private fun showFirstEpisodeWatched() {
+        val episodes = testContinueTrackingResult.episodes
+        seasonDetailsRepository.setContinueTrackingResult(
+            testContinueTrackingResult.copy(
+                episodes = (listOf(episodes.first().copy(isWatched = true)) + episodes.drop(1)).toImmutableList(),
+            ),
+        )
+        episodeRepository.setShowWatchProgress(testShowWatchProgress)
+    }
+
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
@@ -547,7 +640,10 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
                 localizer = FakeLocalizer(),
                 errorToStringMapper = errorToStringMapper,
                 logger = FakeLogger(),
+                episodeMarkEvents = episodeMarkEvents,
             ),
+            localizer = FakeLocalizer(),
+            episodeMarkEvents = episodeMarkEvents,
         )
 
     private companion object {

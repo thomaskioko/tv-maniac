@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
@@ -563,6 +564,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
                 rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             datastoreRepository = datastoreRepository,

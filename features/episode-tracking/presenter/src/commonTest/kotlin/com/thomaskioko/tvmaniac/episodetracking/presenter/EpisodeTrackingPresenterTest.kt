@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
@@ -597,7 +598,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         uiMessageManager = uiMessageManager,
         navigator = navigator,
-        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository),
+        markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(episodeRepository, DefaultEpisodeMarkEvents()),
         shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
         shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
             datastoreRepository = datastoreRepository,

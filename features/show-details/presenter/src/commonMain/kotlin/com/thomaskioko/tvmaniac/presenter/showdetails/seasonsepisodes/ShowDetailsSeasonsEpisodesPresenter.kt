@@ -17,15 +17,21 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.core.view.launchUpdating
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
+import com.thomaskioko.tvmaniac.domain.episode.episodeCode
+import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
@@ -69,6 +75,8 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     datastoreRepository: DatastoreRepository,
+    private val localizer: Localizer,
+    episodeMarkEvents: EpisodeMarkEvents,
     episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext {
 
@@ -91,7 +99,11 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     public val state: StateFlow<ShowDetailsSeasonsEpisodesState> = combine(
         observeSeasonsInteractor.flow,
         observeShowWatchProgressInteractor.flow,
-        observeContinueTrackingInteractor.flow,
+        observeContinueTrackingInteractor.flow.holdWhileMarked(
+            events = episodeMarkEvents.events,
+            duration = MARKED_ROW_DURATION,
+            episodeIds = { episodes -> episodes.map { it.id } },
+        ),
         uiMessageManager.message,
         _state,
         loadingState.observable,
@@ -99,7 +111,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         episodeActionLoadingState.observable,
         datastoreRepository.observeSeasonSortOrder(),
         episodeTracking.updatingEpisodeIds,
-    ) { seasons, progress, continueEpisodes, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds ->
+    ) { seasons, progress, continueTracking, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds ->
         val seasonModels = seasons.toSeasonModels().let {
             if (sortOrder == SeasonSortOrder.NEWEST_FIRST) it.reversed().toImmutableList() else it
         }
@@ -109,10 +121,10 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             watchedEpisodesCount = progress.watchedCount,
             totalEpisodesCount = progress.totalCount,
             watchProgress = progress.progressPercentage,
-            continueTrackingEpisodes = continueEpisodes.toContinueTrackingModels(showId)
-                .map { it.copy(menuItems = episodeTracking.menuItems(it.trackingTarget())) }
+            continueTrackingEpisodes = continueTracking.list.toContinueTrackingModels(showId)
+                .map { it.withRowState(continueTracking.markedEpisodeIds) }
                 .toImmutableList(),
-            continueTrackingScrollIndex = continueEpisodes.toScrollIndex(),
+            continueTrackingScrollIndex = continueTracking.list.toScrollIndex(),
             isRefreshing = isRefreshing,
             updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
             isUpdating = isUnwatching || markingIds.isNotEmpty(),
@@ -152,21 +164,24 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             is ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked ->
                 rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
 
-            is ShowDetailsMarkEpisodeUnwatched -> coroutineScope.launchUpdating(
-                id = action.episodeId,
-                updatingIds = updatingEpisodeIdsState,
-                counter = episodeActionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkUnwatched,
-            ) {
-                markEpisodeUnwatchedInteractor(
-                    MarkEpisodeUnwatchedParams(
-                        showId = action.showId,
-                        episodeId = action.episodeId,
-                    ),
-                )
+            is ShowDetailsMarkEpisodeUnwatched -> {
+                if (state.value.continueTrackingEpisodes.any { it.episodeId == action.episodeId && it.watchedLabel != null }) return
+                coroutineScope.launchUpdating(
+                    id = action.episodeId,
+                    updatingIds = updatingEpisodeIdsState,
+                    counter = episodeActionLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkUnwatched,
+                ) {
+                    markEpisodeUnwatchedInteractor(
+                        MarkEpisodeUnwatchedParams(
+                            showId = action.showId,
+                            episodeId = action.episodeId,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -183,7 +198,23 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         rowTarget(episodeId)?.copy(showId = showId, seasonNumber = seasonNumber, episodeNumber = episodeNumber)
 
     private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? =
-        state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+        state.value.continueTrackingEpisodes.firstOrNull { it.episodeId == episodeId && it.watchedLabel == null }?.trackingTarget()
+
+    private fun ContinueTrackingEpisodeModel.withRowState(markedEpisodeIds: Set<Long>): ContinueTrackingEpisodeModel =
+        if (episodeId in markedEpisodeIds) {
+            copy(watchedLabel = watchedLabel(this))
+        } else {
+            copy(menuItems = episodeTracking.menuItems(trackingTarget()))
+        }
+
+    private fun watchedLabel(row: ContinueTrackingEpisodeModel): String {
+        val code = episodeCode(row.seasonNumber, row.episodeNumber)
+        return if (row.episodeTitle.isBlank()) {
+            localizer.getString(StringResourceKey.LabelEpisodeWatchedWithoutName, code)
+        } else {
+            localizer.getString(StringResourceKey.LabelEpisodeWatched, code, row.episodeTitle)
+        }
+    }
 
     private fun ContinueTrackingEpisodeModel.trackingTarget(): EpisodeTrackingTarget = EpisodeTrackingTarget(
         showId = showId,

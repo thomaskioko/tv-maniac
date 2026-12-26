@@ -13,11 +13,13 @@ kmp_module(
         "//data/account-manager/api",
         "//data/upnext/api",
         "//domain/continue-watching",
+        "//domain/episode",
         "//domain/followedshows",
         "//features/episode-tracking/nav",
         "//features/progress/nav",
         "//features/season-details/nav",
         "//features/show-details/nav",
+        "//i18n/api",
         "//navigation/api",
     ],
     maven_deps = [

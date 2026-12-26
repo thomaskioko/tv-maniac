@@ -688,4 +688,6 @@
     <string name="dialog_title_mark_up_to_episode">Bis %1$s als gesehen markieren?</string>
     <string name="dialog_message_no_episodes_to_mark">Sie haben alle ausgestrahlten Episoden gesehen.</string>
     <string name="btn_mark_episode_count">%1$d markieren</string>
+    <string name="label_episode_watched">Gesehen: %1$s · %2$s</string>
+    <string name="label_episode_watched_without_name">Gesehen: %1$s</string>
 </resources>

@@ -3,9 +3,11 @@ package com.thomaskioko.tvmaniac.continuewatching.presenter
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedEpisodes
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.SectionedItems
+import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextEpisodeInfo
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSections
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.WatchlistSections
+import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
@@ -36,6 +38,15 @@ internal class ContinueWatchingMapper(
             ""
         },
     )
+
+    internal fun watchedLabel(row: UpNextEpisodeItem): String {
+        val code = episodeCode(row.seasonNumber, row.episodeNumber)
+        return if (row.episodeTitle.isBlank()) {
+            localizer.getString(StringResourceKey.LabelEpisodeWatchedWithoutName, code)
+        } else {
+            localizer.getString(StringResourceKey.LabelEpisodeWatched, code, row.episodeTitle)
+        }
+    }
 
     internal fun toSectionedItems(
         sections: WatchlistSections,

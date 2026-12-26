@@ -19,11 +19,11 @@ kotlin {
                 api(projects.data.library.api)
                 api(projects.data.ratings.api)
                 api(projects.data.subscription.api)
+                api(projects.domain.episode)
                 api(projects.features.episodeTracking.nav)
                 api(projects.i18n.api)
                 api(projects.navigation.api)
 
-                implementation(projects.domain.episode)
                 implementation(projects.domain.followedshows)
                 implementation(projects.domain.ratings)
                 implementation(projects.features.episodeTracking.presenter)
