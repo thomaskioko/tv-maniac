@@ -1663,6 +1663,23 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should give one first watch given the episode is also watched under another number`() = runTest {
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, episodeId = 101L, action = WatchedEpisodeSyncOperation.UPLOAD)
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, action = WatchedEpisodeSyncOperation.UPLOAD)
+
+        watchedEpisodeDao.observeEpisodeWatches(101L).test {
+            val watches = awaitItem()
+            watches.map { it.watchedAt } shouldBe listOf(NOW)
+            watches.map { it.isRewatch } shouldBe listOf(false)
+
+            watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+            awaitItem().shouldBeEmpty()
+        }
+        database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().shouldBeEmpty()
+    }
+
     private fun openRewatchSession(): Long {
         database.rewatchQueries.openSession(showId = testShowId, startedAt = NOW)
         return database.rewatchQueries.lastInsertRowId().executeAsOne()

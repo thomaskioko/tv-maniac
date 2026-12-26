@@ -443,6 +443,8 @@ WITH first_watch AS (
             )
         )
     WHERE episode.id = :episodeId
+    ORDER BY watched_episodes.episode_id IS NULL, watched_episodes.watched_at DESC, watched_episodes.id DESC
+    LIMIT 1
 )
 SELECT first_watch.id AS row_id, first_watch.watched_at AS watched_at, 0 AS is_rewatch
 FROM first_watch
