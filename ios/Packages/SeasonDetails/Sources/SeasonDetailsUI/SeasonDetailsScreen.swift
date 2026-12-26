@@ -139,6 +139,7 @@ public struct SeasonDetailsScreen: View {
     }
 
     @SwiftUI.State private var showGlass: Double = 0
+    @SwiftUI.State private var toolbarInset: CGFloat = 0
     @SwiftUI.State private var progressViewOffset: CGFloat = 0
 
     public var body: some View {
@@ -175,16 +176,11 @@ public struct SeasonDetailsScreen: View {
         .scrollEdgeEffectHidden(showGlass == 0, for: .top)
         .scrollEdgeEffectHidden(for: .bottom)
         .ignoresSafeArea(edges: .top)
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { toolbarInset = $0 })
         .sheet(isPresented: $showGallery) {
             ImageGalleryContentView(items: state.seasonImages)
         }
         .toastView(toast: $toast)
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return 44 + safeAreaTop
     }
 
     private var loadErrorView: some View {

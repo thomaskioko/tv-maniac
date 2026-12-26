@@ -127,6 +127,7 @@ public enum StringKey: String {
     case label_auth_continue_with
     case label_backup_locked_message
     case label_backup_locked_title
+    case label_calendar_air_time_on_network
     case label_calendar_empty
     case label_calendar_locked_message
     case label_calendar_locked_title

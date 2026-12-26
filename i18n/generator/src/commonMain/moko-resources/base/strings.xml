@@ -399,6 +399,7 @@
     <string name="label_library_status_canceled">Canceled</string>
 
     <string name="title_calendar">Calendar</string>
+    <string name="label_calendar_air_time_on_network">%1$s on %2$s</string>
     <string name="label_calendar_no_data">Nothing to see here</string>
     <string name="label_calendar_empty">No episodes on these dates</string>
     <string name="label_calendar_login_required">Sign in to see your calendar</string>
