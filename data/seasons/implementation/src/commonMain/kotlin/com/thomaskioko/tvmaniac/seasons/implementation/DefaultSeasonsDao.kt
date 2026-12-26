@@ -18,7 +18,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
@@ -50,21 +49,17 @@ public class DefaultSeasonsDao(
         entityList.forEach { upsert(it) }
     }
 
-    override fun observeSeasonsByShowId(showId: Long, includeSpecials: Boolean): Flow<List<ShowSeasons>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return seasonQueries.showSeasons(
-            showId = internalShowId,
+    override fun observeSeasonsByShowId(showId: Long, includeSpecials: Boolean): Flow<List<ShowSeasons>> =
+        seasonQueries.showSeasons(
+            tmdbId = Id(showId),
             includeSpecials = if (includeSpecials) 1L else 0L,
         ).asFlow().mapToList(dispatcher.io)
-    }
 
-    override fun fetchShowSeasons(showId: Long, includeSpecials: Boolean): List<ShowSeasons> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return emptyList()
-        return seasonQueries.showSeasons(
-            showId = internalShowId,
+    override fun fetchShowSeasons(showId: Long, includeSpecials: Boolean): List<ShowSeasons> =
+        seasonQueries.showSeasons(
+            tmdbId = Id(showId),
             includeSpecials = if (includeSpecials) 1L else 0L,
         ).executeAsList()
-    }
 
     override suspend fun getSeasonByShowAndNumber(showId: Long, seasonNumber: Long): GetSeasonByShowAndNumber? =
         withContext(dispatcher.databaseRead) {

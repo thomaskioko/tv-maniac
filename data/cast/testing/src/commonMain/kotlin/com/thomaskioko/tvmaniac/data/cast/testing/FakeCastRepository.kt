@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 public class FakeCastRepository : CastRepository {
+    private val fetchInvocations = mutableListOf<FetchInvocation>()
 
     private val seasonCastEntityList = MutableSharedFlow<List<SeasonCast>>(replay = Int.MAX_VALUE)
     private val showCastEntityList = MutableStateFlow<List<ShowCast>>(emptyList())
@@ -29,7 +30,10 @@ public class FakeCastRepository : CastRepository {
         showCrewEntityList.value = result
     }
 
+    public fun fetchInvocations(): List<FetchInvocation> = fetchInvocations.toList()
+
     override suspend fun fetchShowCast(showId: Long, forceRefresh: Boolean) {
+        fetchInvocations.add(FetchInvocation(showId, forceRefresh))
     }
 
     override fun observeSeasonCast(seasonId: Long): Flow<List<SeasonCast>> =
@@ -40,4 +44,6 @@ public class FakeCastRepository : CastRepository {
 
     override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> =
         showCrewEntityList.asStateFlow()
+
+    public data class FetchInvocation(val showId: Long, val forceRefresh: Boolean)
 }

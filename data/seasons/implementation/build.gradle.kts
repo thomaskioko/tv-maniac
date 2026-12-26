@@ -13,5 +13,11 @@ kotlin {
                 implementation(libs.sqldelight.extensions)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(projects.data.database.testing)
+            }
+        }
     }
 }

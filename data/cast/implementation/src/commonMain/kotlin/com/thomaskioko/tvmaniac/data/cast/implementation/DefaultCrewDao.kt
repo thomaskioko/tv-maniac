@@ -8,19 +8,16 @@ import com.thomaskioko.tvmaniac.db.Crew
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowCrew
 import com.thomaskioko.tvmaniac.db.ShowId
-import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class DefaultCrewDao(
     private val database: TvManiacDatabase,
-    private val showIdResolver: ShowIdResolver,
     private val dispatcher: AppCoroutineDispatchers,
 ) : CrewDao {
     override fun upsert(entity: Crew) {
@@ -40,8 +37,6 @@ public class DefaultCrewDao(
         database.crewQueries.deleteShowCrew(showId)
     }
 
-    override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return database.crewQueries.showCrew(internalShowId).asFlow().mapToList(dispatcher.io)
-    }
+    override fun observeShowCrew(showId: Long): Flow<List<ShowCrew>> =
+        database.crewQueries.showCrew(Id(showId)).asFlow().mapToList(dispatcher.io)
 }
