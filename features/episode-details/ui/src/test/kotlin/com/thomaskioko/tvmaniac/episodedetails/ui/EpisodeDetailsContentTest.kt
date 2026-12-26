@@ -277,6 +277,21 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
+    fun `should keep the watch menu closed given the first episode returns while its text fades`() {
+        val first = singleWatchState()
+        show(first)
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+
+        changeToAnEpisodeWithNoSections()
+        changeWithoutFinishingAnimations { first }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription("More").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
     fun `should open the watch menu given the text of the next episode is on screen`() {
         show(singleWatchState())
 

@@ -84,7 +84,7 @@ private fun WatchRow(
     labels: EpisodeDetailsLabels,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
-    var isMenuOpen by remember { mutableStateOf(false) }
+    var isMenuOpen by remember(isActive) { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
@@ -120,7 +120,7 @@ private fun WatchRow(
             }
 
             DropdownMenu(
-                expanded = isMenuOpen && isActive,
+                expanded = isMenuOpen,
                 onDismissRequest = { isMenuOpen = false },
                 modifier = Modifier.semantics { testTagsAsResourceId = true },
             ) {
