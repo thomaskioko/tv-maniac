@@ -132,6 +132,9 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
 
             tvShowsDao.setLocalShowIdForTmdbId(tmdbId = UNKNOWN_TMDB_ID, showId = localShowId)
             awaitItem().single().id shouldBe sessionId
+
+            rewatchSessionDao.closeSession(sessionId = sessionId, closedAt = CLOSED_AT)
+            awaitItem().single().closedAt shouldBe CLOSED_AT
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -146,6 +149,9 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
 
             tvShowsDao.setLocalShowIdForTmdbId(tmdbId = UNKNOWN_TMDB_ID, showId = localShowId)
             awaitItem().openSession?.id shouldBe sessionId
+
+            rewatchSessionDao.closeSession(sessionId = sessionId, closedAt = CLOSED_AT)
+            awaitItem().openSession.shouldBeNull()
             cancelAndConsumeRemainingEvents()
         }
     }
