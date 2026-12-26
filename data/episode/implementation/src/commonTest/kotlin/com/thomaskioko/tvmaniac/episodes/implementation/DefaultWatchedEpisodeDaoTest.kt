@@ -1680,6 +1680,18 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().shouldBeEmpty()
     }
 
+    @Test
+    fun `should list an episode of a season once given it is also watched under another number`() = runTest {
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, episodeId = 101L)
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+
+        val episodes = database.episodesQueries.episodesBySeasonId(Id(SEASON_1_ID)).executeAsList()
+
+        episodes.map { it.episode_id.id } shouldBe episodes.map { it.episode_id.id }.distinct()
+        episodes.map { it.episode_number } shouldBe episodes.map { it.episode_number }.sorted()
+        episodes.filter { it.is_watched == 1L }.map { it.episode_id.id } shouldBe listOf(101L)
+    }
+
     private fun openRewatchSession(): Long {
         database.rewatchQueries.openSession(showId = testShowId, startedAt = NOW)
         return database.rewatchQueries.lastInsertRowId().executeAsOne()
