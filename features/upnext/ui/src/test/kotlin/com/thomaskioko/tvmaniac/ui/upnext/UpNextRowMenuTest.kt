@@ -1,10 +1,17 @@
 package com.thomaskioko.tvmaniac.ui.upnext
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,11 +21,13 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presentation.upnext.MarkWatchedLongPressed
+import com.thomaskioko.tvmaniac.presentation.upnext.OpenShow
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
@@ -39,6 +48,7 @@ class UpNextRowMenuTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<UpNextAction>()
+    private var episodeId by mutableLongStateOf(EPISODE_ID)
 
     @Test
     fun `should send the chosen item given the row is held and a menu item is tapped`() {
@@ -69,6 +79,43 @@ class UpNextRowMenuTest {
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
     }
 
+    @Test
+    fun `should open the menu and not the show given the show title is held`() {
+        showScreen()
+
+        title().performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the show given the show title is tapped`() {
+        showScreen()
+
+        title().performClick()
+
+        actions.shouldContainExactly(OpenShow(SHOW_ID))
+    }
+
+    @Test
+    fun `should close the menu given the row moves to the next episode`() {
+        showScreen()
+        row().performTouchInput { longClick() }
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
+
+        episodeId = NEXT_EPISODE_ID
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+        row().performTouchInput { longClick() }
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
+        actions.shouldContainExactly(UpNextAction.EpisodeMenuItemClicked(NEXT_EPISODE_ID, EpisodeMenuItem.OpenShow))
+    }
+
+    private fun title() = composeTestRule.onNode(hasText("Show") and hasClickAction() and isNotPoster)
+
+    private val isNotPoster = SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+
     private fun row() = composeTestRule.onNodeWithTag(UpNextTestTags.episodeRow(SHOW_ID))
 
     private fun showScreen() {
@@ -97,7 +144,10 @@ class UpNextRowMenuTest {
         )
         composeTestRule.setContent {
             TvManiacTheme {
-                UpNextScreen(state = UpNextState(isLoading = false, episodes = persistentListOf(episode)), onAction = { actions.add(it) })
+                UpNextScreen(
+                    state = UpNextState(isLoading = false, episodes = persistentListOf(episode.copy(episodeId = episodeId))),
+                    onAction = { actions.add(it) },
+                )
             }
         }
     }
@@ -105,5 +155,6 @@ class UpNextRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val NEXT_EPISODE_ID = 4L
     }
 }

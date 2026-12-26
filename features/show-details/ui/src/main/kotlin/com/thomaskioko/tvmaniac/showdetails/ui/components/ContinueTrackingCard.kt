@@ -41,16 +41,16 @@ import kotlinx.collections.immutable.toImmutableList
 internal fun ContinueTrackingCard(
     episode: ContinueTrackingEpisodeModel,
     onMarkWatched: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: (() -> Unit)? = null,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit = {},
     isUpdating: Boolean = false,
 ) {
     val menuItems = episode.menuItems.map { model ->
         EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
     }.toImmutableList()
 
-    EpisodeRowMenu(items = menuItems) { gestures, openMenu ->
+    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems) { gestures, openMenu ->
         Card(
             modifier = modifier
                 .width(300.dp)
@@ -164,6 +164,7 @@ private fun ContinueTrackingCardPreview() {
             hasAired = true,
         ),
         onMarkWatched = {},
+        onMenuItemClick = {},
     )
 }
 
@@ -186,6 +187,7 @@ private fun ContinueTrackingCardWatchedPreview() {
             hasAired = true,
         ),
         onMarkWatched = {},
+        onMenuItemClick = {},
     )
 }
 
@@ -208,6 +210,7 @@ private fun ContinueTrackingCardFuturePreview() {
             hasAired = false,
         ),
         onMarkWatched = {},
+        onMenuItemClick = {},
     )
 }
 
@@ -230,5 +233,6 @@ private fun ContinueTrackingCardUnknownAirDatePreview() {
             hasAired = false,
         ),
         onMarkWatched = {},
+        onMenuItemClick = {},
     )
 }

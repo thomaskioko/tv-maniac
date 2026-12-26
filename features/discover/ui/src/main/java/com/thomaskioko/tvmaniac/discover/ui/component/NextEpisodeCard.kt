@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -36,32 +37,37 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 internal fun NextEpisodeCard(
     episode: NextEpisodeUiModel,
     onClick: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit = {},
 ) {
     val menuItems = episode.menuItems.map { model ->
         EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
     }.toImmutableList()
 
-    EpisodeRowMenu(items = menuItems, onClick = onClick) { gestures, _ ->
+    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems, onClick = onClick) { gestures, _ ->
         Card(
             modifier = modifier
                 .width(300.dp * LocalLandscapeWidthScale.current)
-                .height(160.dp * LocalLandscapeWidthScale.current)
-                .then(gestures),
+                .height(160.dp * LocalLandscapeWidthScale.current),
             shape = MaterialTheme.shapes.small,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface,
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.medium),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(gestures)
+                    .testTag(DiscoverTestTags.upNextCard(episode.showId)),
+            ) {
                 AsyncImageComposable(
                     model = episode.imageUrl,
                     contentDescription = null,
@@ -155,5 +161,6 @@ private fun NextEpisodeCardPreview() {
             isNew = true,
         ),
         onClick = {},
+        onMenuItemClick = {},
     )
 }

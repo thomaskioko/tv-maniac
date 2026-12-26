@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.episodetracking.ui.MarkConfirmationContent
+import com.thomaskioko.tvmaniac.episodetracking.ui.countFailedState
 import com.thomaskioko.tvmaniac.episodetracking.ui.countState
 import com.thomaskioko.tvmaniac.episodetracking.ui.errorState
 import com.thomaskioko.tvmaniac.episodetracking.ui.loadingState
@@ -58,6 +59,15 @@ class MarkConfirmationScreenshotTest {
         composeTestRule.captureMultiDevice("MarkConfirmationError") {
             TvManiacBackground {
                 MarkConfirmationContent(state = errorState, onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun markConfirmationCountFailed() {
+        composeTestRule.captureMultiDevice("MarkConfirmationCountFailed") {
+            TvManiacBackground {
+                MarkConfirmationContent(state = countFailedState, onAction = {})
             }
         }
     }

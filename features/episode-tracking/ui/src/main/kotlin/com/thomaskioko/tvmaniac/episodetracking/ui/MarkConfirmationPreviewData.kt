@@ -27,11 +27,14 @@ internal val zeroCountState = countState.copy(
 
 internal val errorState = countState.copy(error = UiMessage(message = "Couldn't mark as watched. Try again.", id = 1L))
 
+internal val countFailedState = errorState.copy(message = "", confirmLabel = "Mark watched")
+
 internal class MarkConfirmationPreviewProvider : PreviewParameterProvider<MarkConfirmationState> {
     override val values: Sequence<MarkConfirmationState> = sequenceOf(
         countState,
         loadingState,
         zeroCountState,
         errorState,
+        countFailedState,
     )
 }

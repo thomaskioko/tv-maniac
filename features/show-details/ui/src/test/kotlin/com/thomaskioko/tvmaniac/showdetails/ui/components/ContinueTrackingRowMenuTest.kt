@@ -14,6 +14,9 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesAction
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesState
+import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 import io.kotest.matchers.collections.shouldContainExactly
@@ -35,7 +38,7 @@ class ContinueTrackingRowMenuTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val actions = mutableListOf<Pair<Long, EpisodeMenuItem>>()
+    private val actions = mutableListOf<ShowDetailsSeasonsEpisodesAction>()
 
     @Test
     fun `should send the chosen item given the card is held and a menu item is tapped`() {
@@ -43,7 +46,7 @@ class ContinueTrackingRowMenuTest {
         row().performTouchInput { longClick() }
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
 
-        actions.shouldContainExactly(EPISODE_ID to EpisodeMenuItem.OpenShow)
+        actions.shouldContainExactly(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(EPISODE_ID, EpisodeMenuItem.OpenShow))
     }
 
     @Test
@@ -75,11 +78,10 @@ class ContinueTrackingRowMenuTest {
         )
         composeTestRule.setContent {
             TvManiacTheme {
-                ContinueTrackingSection(
-                    episodes = persistentListOf(episode),
-                    scrollIndex = 0,
-                    onMarkWatched = {},
-                    onMenuItemClick = { held, item -> actions.add(held.episodeId to item) },
+                ShowDetailsSeasonEpisodesSection(
+                    state = ShowDetailsSeasonsEpisodesState(continueTrackingEpisodes = persistentListOf(episode)),
+                    status = null,
+                    onAction = actions::add,
                 )
             }
         }

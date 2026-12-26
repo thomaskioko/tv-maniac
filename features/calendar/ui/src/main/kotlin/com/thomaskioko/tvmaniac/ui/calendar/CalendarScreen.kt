@@ -381,7 +381,7 @@ private fun CalendarEpisodeCard(
         EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
     }.toImmutableList()
 
-    EpisodeRowMenu(items = menuItems, onClick = onClick) { gestures, openMenu ->
+    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems, onClick = onClick) { gestures, openMenu ->
         Card(
             modifier = modifier
                 .fillMaxWidth()

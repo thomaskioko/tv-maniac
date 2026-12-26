@@ -47,8 +47,8 @@ internal fun ContinueWatchingUpNextListItem(
     onItemClicked: (Long, Long) -> Unit,
     onShowTitleClicked: (Long) -> Unit,
     onMarkWatched: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit = {},
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
 ) {
@@ -57,6 +57,7 @@ internal fun ContinueWatchingUpNextListItem(
     }.toImmutableList()
 
     EpisodeRowMenu(
+        episodeId = item.episodeId,
         items = menuItems,
         modifier = modifier,
         onClick = { onItemClicked(item.showId, item.episodeId) },
@@ -93,6 +94,7 @@ internal fun ContinueWatchingUpNextListItem(
                     TextTitlePill(
                         showName = item.showName,
                         onClick = { onShowTitleClicked(item.showId) },
+                        onLongClick = openMenu,
                     )
 
                     Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
@@ -179,5 +181,6 @@ private fun ContinueWatchingUpNextListItemPreview() {
         onItemClicked = { _, _ -> },
         onShowTitleClicked = {},
         onMarkWatched = {},
+        onMenuItemClick = {},
     )
 }

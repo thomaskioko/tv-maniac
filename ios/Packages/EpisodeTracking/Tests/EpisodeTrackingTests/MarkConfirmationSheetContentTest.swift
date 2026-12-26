@@ -26,6 +26,15 @@ class MarkConfirmationSheetContentTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "MarkConfirmationSheetContent_Error")
     }
 
+    func test_MarkConfirmationSheetContent_CountFailed() {
+        let view = makeSheet(
+            message: "",
+            confirmLabel: "Mark watched",
+            toast: Toast(type: .error, title: "Error", message: "Something went wrong. Please try again.")
+        )
+        view.assertSnapshot(layout: .defaultDevice, testName: "MarkConfirmationSheetContent_CountFailed")
+    }
+
     private func makeSheet(
         message: String = "Mark 4 episodes as watched?",
         confirmLabel: String = "Mark 4",

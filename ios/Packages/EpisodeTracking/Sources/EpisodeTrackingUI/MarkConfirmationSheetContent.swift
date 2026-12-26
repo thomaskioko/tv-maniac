@@ -100,7 +100,7 @@ public struct MarkConfirmationSheetContent: View {
         .sheetToastView(toast: $toast)
         .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(16)
+        .presentationCornerRadius(theme.shapes.large)
     }
 
     private var grabber: some View {

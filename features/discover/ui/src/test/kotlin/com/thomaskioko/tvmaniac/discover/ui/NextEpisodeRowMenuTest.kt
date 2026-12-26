@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.discover.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -57,6 +58,15 @@ class NextEpisodeRowMenuTest {
                 node.config.getOrNull(SemanticsActions.OnLongClick)?.label == "More"
             },
         )
+    }
+
+    @Test
+    fun `should ignore a hold on the rounded corner given the card clips its gestures`() {
+        showSection()
+
+        row().performTouchInput { longClick(Offset(0.5f, 0.5f)) }
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
     }
 
     private fun row() = composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(SHOW_ID))

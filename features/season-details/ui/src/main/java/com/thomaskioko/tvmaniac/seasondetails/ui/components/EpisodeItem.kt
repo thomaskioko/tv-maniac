@@ -47,6 +47,7 @@ internal fun EpisodeItem(
     isProcessing: Boolean,
     hasAired: Boolean,
     onWatchedToggle: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     episodeId: Long? = null,
     daysUntilAir: Int? = null,
@@ -54,13 +55,12 @@ internal fun EpisodeItem(
     onEpisodeClicked: () -> Unit = {},
     onWatchedLongPress: (() -> Unit)? = null,
     episodeMenuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
-    onMenuItemClick: (EpisodeMenuItem) -> Unit = {},
 ) {
     val menuItems = episodeMenuItems.map { model ->
         EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
     }.toImmutableList()
 
-    EpisodeRowMenu(items = menuItems, onClick = onEpisodeClicked) { gestures, openMenu ->
+    EpisodeRowMenu(episodeId = episodeId, items = menuItems, onClick = onEpisodeClicked) { gestures, openMenu ->
         Card(
             shape = shape,
             modifier = modifier
@@ -168,6 +168,7 @@ private fun WatchlistRowItemPreview() {
         isProcessing = false,
         hasAired = true,
         onWatchedToggle = {},
+        onMenuItemClick = {},
         onEpisodeClicked = {},
     )
 }
@@ -184,6 +185,7 @@ private fun WatchlistRowItemWatchedPreview() {
         isProcessing = false,
         hasAired = true,
         onWatchedToggle = {},
+        onMenuItemClick = {},
         onEpisodeClicked = {},
     )
 }
@@ -201,6 +203,7 @@ private fun EpisodeItemFuturePreview() {
         hasAired = false,
         daysUntilAir = 7,
         onWatchedToggle = {},
+        onMenuItemClick = {},
         onEpisodeClicked = {},
     )
 }
@@ -217,6 +220,7 @@ private fun EpisodeItemUnknownAirDatePreview() {
         isProcessing = false,
         hasAired = false,
         onWatchedToggle = {},
+        onMenuItemClick = {},
         onEpisodeClicked = {},
     )
 }

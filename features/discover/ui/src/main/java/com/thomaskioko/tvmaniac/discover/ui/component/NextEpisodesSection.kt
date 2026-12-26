@@ -36,7 +36,7 @@ internal fun NextEpisodesSection(
     modifier: Modifier = Modifier,
     nextEpisodes: ImmutableList<NextEpisodeUiModel>,
     onEpisodeClick: (NextEpisodeUiModel) -> Unit,
-    onMenuItemClick: (NextEpisodeUiModel, EpisodeMenuItem) -> Unit = { _, _ -> },
+    onMenuItemClick: (NextEpisodeUiModel, EpisodeMenuItem) -> Unit,
     onSeeAllClick: () -> Unit = {},
 ) {
     Box(modifier = modifier) {
@@ -70,7 +70,6 @@ internal fun NextEpisodesSection(
                         contentType = { "NextEpisode" },
                     ) { episode ->
                         NextEpisodeCard(
-                            modifier = Modifier.testTag(DiscoverTestTags.upNextCard(episode.showId)),
                             episode = episode,
                             onClick = { onEpisodeClick(episode) },
                             onMenuItemClick = { onMenuItemClick(episode, it) },
@@ -136,5 +135,6 @@ private fun NextEpisodesSectionPreview() {
             ),
         ),
         onEpisodeClick = {},
+        onMenuItemClick = { _, _ -> },
     )
 }

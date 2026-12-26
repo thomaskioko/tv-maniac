@@ -2,9 +2,13 @@ package com.thomaskioko.tvmaniac.continuewatching.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,11 +18,13 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingAction
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingState
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
@@ -58,6 +64,29 @@ class ContinueWatchingRowMenuTest {
             },
         )
     }
+
+    @Test
+    fun `should open the menu and not the show given the show title is held`() {
+        showScreen()
+
+        title().performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the show given the show title is tapped`() {
+        showScreen()
+
+        title().performClick()
+
+        actions.shouldContainExactly(ShowTitleClicked(SHOW_ID))
+    }
+
+    private fun title() = composeTestRule.onNode(hasText("Show") and hasClickAction() and hasNoTestTag)
+
+    private val hasNoTestTag = SemanticsMatcher.keyNotDefined(SemanticsProperties.TestTag)
 
     private fun row() = composeTestRule.onNodeWithTag(MyShowsTestTags.showCard(SHOW_ID))
 

@@ -9,6 +9,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -61,6 +64,7 @@ internal class EpisodeRowMenuTest {
     private val clicks = mutableListOf<String>()
     private val pulses = mutableListOf<HapticFeedbackType>()
     private var errorColors: ColorScheme? = null
+    private var episodeId by mutableLongStateOf(1L)
 
     @Test
     fun `should open the menu with its items given the row is held`() {
@@ -244,6 +248,18 @@ internal class EpisodeRowMenuTest {
         rowWidth() shouldBeLessThan restingWidth * 1.015f
     }
 
+    @Test
+    fun `should close the menu given the row changes to another episode`() {
+        showRow()
+        holdRow()
+
+        episodeId = 2L
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+        holdRow()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
+    }
+
     private fun row() = composeTestRule.onNodeWithTag(ROW)
 
     private fun openMenuForThreeFrames() {
@@ -279,6 +295,7 @@ internal class EpisodeRowMenuTest {
     ) {
         setRowContent(isHapticEnabled) {
             EpisodeRowMenu(
+                episodeId = episodeId,
                 items = items,
                 onClick = if (isTappable) ({ clicks.add("row") }) else null,
             ) { gestures, _ ->
@@ -296,7 +313,7 @@ internal class EpisodeRowMenuTest {
 
     private fun showPosterRow(isHapticEnabled: Boolean = true) {
         setRowContent(isHapticEnabled) {
-            EpisodeRowMenu(items = menuItems()) { _, openMenu ->
+            EpisodeRowMenu(episodeId = episodeId, items = menuItems()) { _, openMenu ->
                 PosterCard(imageUrl = null, title = "Poster", onLongClick = openMenu)
             }
         }

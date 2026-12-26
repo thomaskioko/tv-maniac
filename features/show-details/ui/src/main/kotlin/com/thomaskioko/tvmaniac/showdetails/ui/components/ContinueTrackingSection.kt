@@ -46,9 +46,9 @@ internal fun ContinueTrackingSection(
     episodes: ImmutableList<ContinueTrackingEpisodeModel>,
     scrollIndex: Int,
     onMarkWatched: (ContinueTrackingEpisodeModel) -> Unit,
+    onMenuItemClick: (ContinueTrackingEpisodeModel, EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: ((ContinueTrackingEpisodeModel) -> Unit)? = null,
-    onMenuItemClick: (ContinueTrackingEpisodeModel, EpisodeMenuItem) -> Unit = { _, _ -> },
     updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
 ) {
     Box(
@@ -164,6 +164,7 @@ private fun ContinueTrackingSectionPreview() {
         ),
         scrollIndex = 1,
         onMarkWatched = {},
+        onMenuItemClick = { _, _ -> },
     )
 }
 

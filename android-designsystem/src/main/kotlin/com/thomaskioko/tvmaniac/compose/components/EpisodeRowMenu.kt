@@ -43,12 +43,13 @@ public data class EpisodeRowMenuItem(
 
 @Composable
 public fun EpisodeRowMenu(
+    episodeId: Long?,
     items: ImmutableList<EpisodeRowMenuItem>,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     content: @Composable (gestures: Modifier, openMenu: (() -> Unit)?) -> Unit,
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by remember(episodeId) { mutableStateOf(false) }
     val isOpen = isExpanded && items.isNotEmpty()
     val openMenu: (() -> Unit)? = if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isOpen) OPEN_ROW_SCALE else 1f
