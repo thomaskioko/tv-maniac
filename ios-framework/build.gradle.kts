@@ -202,6 +202,8 @@ kotlin {
                 implementation(projects.core.connectivity.implementation)
                 implementation(projects.data.cast.api)
                 implementation(projects.data.cast.implementation)
+                implementation(projects.data.people.api)
+                implementation(projects.data.people.implementation)
                 implementation(projects.data.genre.api)
                 implementation(projects.data.genre.implementation)
                 implementation(projects.data.episode.api)

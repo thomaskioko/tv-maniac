@@ -157,6 +157,11 @@ graph TB
     :data:oauth:api[api]:::multiplatform
     :data:oauth:implementation[implementation]:::multiplatform
   end
+  subgraph :data:people
+    direction TB
+    :data:people:api[api]:::multiplatform
+    :data:people:implementation[implementation]:::multiplatform
+  end
   subgraph :data:ratings
     direction TB
     :data:ratings:api[api]:::multiplatform
@@ -422,6 +427,7 @@ graph TB
   :core:integration:infra --> :data:lists:implementation
   :core:integration:infra --> :data:logout:implementation
   :core:integration:infra --> :data:oauth:implementation
+  :core:integration:infra --> :data:people:implementation
   :core:integration:infra --> :data:ratings:implementation
   :core:integration:infra --> :data:request-manager:implementation
   :core:integration:infra --> :data:rewatch:implementation
@@ -607,6 +613,15 @@ graph TB
   :data:oauth:implementation --> :data:datastore:api
   :data:oauth:implementation --> :data:oauth:api
   :data:oauth:implementation --> :data:request-manager:api
+  :data:people:api --> :data:database:sqldelight
+  :data:people:implementation --> :api:tmdb:api
+  :data:people:implementation --> :core:base
+  :data:people:implementation -.-> :core:network-util:api
+  :data:people:implementation --> :core:util:api
+  :data:people:implementation --> :data:database:sqldelight
+  :data:people:implementation --> :data:people:api
+  :data:people:implementation --> :data:request-manager:api
+  :data:people:implementation --> :data:shows:api
   :data:ratings:api --> :core:network-util:api
   :data:ratings:api --> :data:account-manager:api
   :data:ratings:api --> :data:database:sqldelight

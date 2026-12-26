@@ -38,4 +38,5 @@ public enum class RequestTypeConfig(public val requestId: Long, public val durat
     FAVORITES_SYNC(37, 6.hours),
     RATINGS_SYNC(38, 1.days),
     SEARCH_RESULTS(39, 1.hours),
+    PERSON_DETAILS(40, 6.days),
 }

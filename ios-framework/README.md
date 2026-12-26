@@ -175,6 +175,11 @@ graph TB
     :data:oauth:api[api]:::multiplatform
     :data:oauth:implementation[implementation]:::multiplatform
   end
+  subgraph :data:people
+    direction TB
+    :data:people:api[api]:::multiplatform
+    :data:people:implementation[implementation]:::multiplatform
+  end
   subgraph :data:popularshows
     direction TB
     :data:popularshows:api[api]:::multiplatform
@@ -720,6 +725,15 @@ graph TB
   :data:oauth:implementation --> :data:datastore:api
   :data:oauth:implementation --> :data:oauth:api
   :data:oauth:implementation --> :data:request-manager:api
+  :data:people:api --> :data:database:sqldelight
+  :data:people:implementation --> :api:tmdb:api
+  :data:people:implementation --> :core:base
+  :data:people:implementation -.-> :core:network-util:api
+  :data:people:implementation --> :core:util:api
+  :data:people:implementation --> :data:database:sqldelight
+  :data:people:implementation --> :data:people:api
+  :data:people:implementation --> :data:request-manager:api
+  :data:people:implementation --> :data:shows:api
   :data:popularshows:api --> :core:base
   :data:popularshows:api --> :data:database:sqldelight
   :data:popularshows:api --> :data:shows:api
@@ -1578,6 +1592,8 @@ graph TB
   :ios-framework -.-> :data:logout:implementation
   :ios-framework -.-> :data:oauth:api
   :ios-framework -.-> :data:oauth:implementation
+  :ios-framework -.-> :data:people:api
+  :ios-framework -.-> :data:people:implementation
   :ios-framework -.-> :data:popularshows:api
   :ios-framework -.-> :data:popularshows:implementation
   :ios-framework --> :data:ratings:api

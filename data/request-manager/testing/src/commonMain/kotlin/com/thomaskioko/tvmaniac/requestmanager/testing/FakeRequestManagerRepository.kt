@@ -12,23 +12,32 @@ public class FakeRequestManagerRepository(
     public var requestValid: Boolean = initialRequestValid
     public var requestExpired: Boolean = !initialRequestValid
     public var upsertCalled: Boolean = false
-    private val recordedRequests = mutableSetOf<Pair<Long, String>>()
+    private val recordedRequests = mutableMapOf<Pair<Long, String>, Duration>()
+
+    public fun setRequestAge(entityId: Long, requestType: String, age: Duration) {
+        recordedRequests[entityId to requestType] = age
+    }
 
     override fun upsert(entityId: Long, requestType: String) {
         upsertCalled = true
-        recordedRequests += entityId to requestType
+        recordedRequests[entityId to requestType] = Duration.ZERO
     }
 
     override fun upsert(entityId: Long, requestType: String, timestamp: Instant) {
         upsertCalled = true
-        recordedRequests += entityId to requestType
+        recordedRequests[entityId to requestType] = Duration.ZERO
     }
 
     override fun isRequestExpired(
         entityId: Long,
         requestType: String,
         threshold: Duration,
-    ): Boolean = if (isRecordingRequests) entityId to requestType !in recordedRequests else requestExpired
+    ): Boolean =
+        if (isRecordingRequests) {
+            recordedRequests[entityId to requestType]?.let { age -> age > threshold } ?: true
+        } else {
+            requestExpired
+        }
 
     override fun isRequestValid(requestType: String, threshold: Duration): Boolean =
         if (isRecordingRequests) {
@@ -38,11 +47,11 @@ public class FakeRequestManagerRepository(
         }
 
     override fun delete(entityId: Long, requestType: String) {
-        recordedRequests -= entityId to requestType
+        recordedRequests.remove(entityId to requestType)
     }
 
     override fun deleteByType(requestType: String) {
-        recordedRequests.removeAll { (_, type) -> type == requestType }
+        recordedRequests.keys.removeAll { (_, type) -> type == requestType }
     }
 
     override fun deleteAll() {
