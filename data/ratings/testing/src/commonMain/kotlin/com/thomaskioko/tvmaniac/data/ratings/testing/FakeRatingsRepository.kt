@@ -18,6 +18,7 @@ public class FakeRatingsRepository : RatingsRepository {
     private var communityRatingGate: CompletableDeferred<Unit>? = null
     public var syncUserRatingsCount: Int = 0
         private set
+    private val refreshedCommunityRatings = mutableListOf<Long>()
     private var pendingRatingsSent: Boolean = false
     private val showRatingFlow = MutableStateFlow(
         ShowRating(userRating = null, communityRating = null, communityVotes = null, pendingAction = PendingAction.NOTHING),
@@ -93,7 +94,10 @@ public class FakeRatingsRepository : RatingsRepository {
         syncUserRatingsCount++
     }
 
+    public fun refreshedCommunityRatings(): List<Long> = refreshedCommunityRatings.toList()
+
     override suspend fun refreshCommunityRating(showId: Long, forceRefresh: Boolean) {
+        refreshedCommunityRatings += showId
         communityRatingGate?.await()
     }
 

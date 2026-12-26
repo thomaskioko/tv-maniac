@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.shows.implementation
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.Provider
@@ -12,6 +14,9 @@ import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
@@ -121,6 +126,13 @@ public class DefaultTvShowsDao(
     override fun getLocalShowIdByTmdbId(tmdbId: Long): Long? {
         return tvShowQueries.getShowIdByTmdbId(Id(tmdbId)).executeAsOneOrNull()?.id
     }
+
+    override fun observeLocalShowIdByTmdbId(tmdbId: Long): Flow<Long?> =
+        tvShowQueries.getShowIdByTmdbId(Id(tmdbId))
+            .asFlow()
+            .mapToOneOrNull(dispatchers.databaseRead)
+            .map { it?.id }
+            .distinctUntilChanged()
 
     override fun getTraktIdByTmdbId(tmdbId: Long): Long? =
         tvShowQueries.getTraktIdByTmdbId(Id(tmdbId)).executeAsOneOrNull()

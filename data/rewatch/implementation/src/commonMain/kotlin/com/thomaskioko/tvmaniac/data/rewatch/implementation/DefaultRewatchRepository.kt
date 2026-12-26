@@ -24,9 +24,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -103,23 +104,17 @@ public class DefaultRewatchRepository(
         }
     }
 
-    override fun observeSessionsForShow(showId: Long): Flow<List<RewatchSession>> = flow {
-        val localShowId = tvShowsDao.getLocalShowIdByTmdbId(showId)
-        if (localShowId == null) {
-            emit(emptyList())
-        } else {
-            emitAll(rewatchSessionDao.observeSessionsForShow(localShowId))
-        }
-    }.flowOn(dispatchers.databaseRead)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeSessionsForShow(showId: Long): Flow<List<RewatchSession>> =
+        tvShowsDao.observeLocalShowIdByTmdbId(showId).flatMapLatest { localShowId ->
+            if (localShowId == null) flowOf(emptyList()) else rewatchSessionDao.observeSessionsForShow(localShowId)
+        }.flowOn(dispatchers.databaseRead)
 
-    override fun observeRewatchStatus(showId: Long): Flow<RewatchStatus> = flow {
-        val localShowId = tvShowsDao.getLocalShowIdByTmdbId(showId)
-        if (localShowId == null) {
-            emit(RewatchStatus())
-        } else {
-            emitAll(rewatchSessionDao.observeRewatchStatus(localShowId))
-        }
-    }.flowOn(dispatchers.databaseRead)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeRewatchStatus(showId: Long): Flow<RewatchStatus> =
+        tvShowsDao.observeLocalShowIdByTmdbId(showId).flatMapLatest { localShowId ->
+            if (localShowId == null) flowOf(RewatchStatus()) else rewatchSessionDao.observeRewatchStatus(localShowId)
+        }.flowOn(dispatchers.databaseRead)
 
     override suspend fun openSessionForShow(showId: Long): RewatchSession? {
         val localShowId = tvShowsDao.getLocalShowIdByTmdbId(showId) ?: return null

@@ -123,6 +123,38 @@ internal class DefaultRewatchRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should emit the started session given the show is saved after its sessions are observed`() = runTest {
+        val repository = buildRepository()
+
+        repository.observeSessionsForShow(UNKNOWN_TMDB_ID).test {
+            awaitItem().shouldBeEmpty()
+
+            tvShowsDao.setLocalShowIdForTmdbId(tmdbId = UNKNOWN_TMDB_ID, showId = localShowId)
+            awaitItem().shouldBeEmpty()
+
+            val sessionId = repository.startSession(showId = UNKNOWN_TMDB_ID, startedAt = STARTED_AT)
+            awaitItem().single().id shouldBe sessionId
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit the open session given the show is saved after its rewatch state is observed`() = runTest {
+        val repository = buildRepository()
+
+        repository.observeRewatchStatus(UNKNOWN_TMDB_ID).test {
+            awaitItem().openSession.shouldBeNull()
+
+            tvShowsDao.setLocalShowIdForTmdbId(tmdbId = UNKNOWN_TMDB_ID, showId = localShowId)
+            awaitItem().openSession.shouldBeNull()
+
+            val sessionId = repository.startSession(showId = UNKNOWN_TMDB_ID, startedAt = STARTED_AT)
+            awaitItem().openSession?.id shouldBe sessionId
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should set the closed timestamp given the session is closed`() = runTest {
         val repository = buildRepository()
         val sessionId = checkNotNull(repository.startSession(showId = TMDB_ID, startedAt = STARTED_AT))
