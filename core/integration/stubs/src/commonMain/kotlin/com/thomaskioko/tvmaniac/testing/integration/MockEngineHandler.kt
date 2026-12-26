@@ -20,6 +20,11 @@ public class MockEngineHandler {
     @Volatile
     private var stubs: List<Stub> = emptyList()
 
+    /** Requests that arrived while no stub was registered. */
+    @Volatile
+    public var requestsBeforeStubs: List<String> = emptyList()
+        private set
+
     public val jsonHeaders: Headers = headersOf("Content-Type", ContentType.Application.Json.toString())
 
     public fun stub(
@@ -125,6 +130,7 @@ public class MockEngineHandler {
 
     public fun reset() {
         stubs = emptyList()
+        requestsBeforeStubs = emptyList()
     }
 
     public suspend fun handle(
@@ -135,6 +141,7 @@ public class MockEngineHandler {
         val requestPath = request.url.encodedPath
         val requestHost = request.url.host
         val registeredStubs = stubs
+        if (registeredStubs.isEmpty()) requestsBeforeStubs += "${request.method.value} ${request.url}"
 
         registeredStubs.asReversed().forEach { stub ->
             if (stub.method != request.method || !stub.matchesPath(requestPath) || !stub.matchesHost(requestHost)) {
