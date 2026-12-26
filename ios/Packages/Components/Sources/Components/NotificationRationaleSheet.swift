@@ -66,7 +66,7 @@ public struct NotificationRationaleSheet: View {
                 .textStyle(theme.typography.headlineSmall)
                 .foregroundStyle(.appOnSurface)
                 .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
-                .padding(.horizontal, theme.spacing.medium)
+                .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? theme.spacing.medium : 0)
 
             Text(message)
                 .textStyle(theme.typography.bodyMedium)
