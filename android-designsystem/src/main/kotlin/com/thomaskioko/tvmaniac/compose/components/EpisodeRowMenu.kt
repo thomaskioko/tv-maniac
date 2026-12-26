@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,28 +66,30 @@ public fun EpisodeRowMenu(
     ) {
         content(rowGestures(onClick, openMenu), openMenu)
 
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isExpanded = false },
-            modifier = Modifier
-                .semantics { testTagsAsResourceId = true }
-                .testTag(EpisodeActionsTestTags.MENU),
-        ) {
-            items.forEach { item ->
-                if (item.startsGroup) HorizontalDivider()
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = item.label,
-                            color = if (item.isDestructive) MaterialTheme.colorScheme.error else Color.Unspecified,
-                        )
-                    },
-                    onClick = {
-                        isExpanded = false
-                        item.onClick()
-                    },
-                    modifier = Modifier.testTag(EpisodeActionsTestTags.menuItem(item.key)),
-                )
+        key(episodeId) {
+            DropdownMenu(
+                expanded = isOpen,
+                onDismissRequest = { isExpanded = false },
+                modifier = Modifier
+                    .semantics { testTagsAsResourceId = true }
+                    .testTag(EpisodeActionsTestTags.MENU),
+            ) {
+                items.forEach { item ->
+                    if (item.startsGroup) HorizontalDivider()
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = item.label,
+                                color = if (item.isDestructive) MaterialTheme.colorScheme.error else Color.Unspecified,
+                            )
+                        },
+                        onClick = {
+                            isExpanded = false
+                            item.onClick()
+                        },
+                        modifier = Modifier.testTag(EpisodeActionsTestTags.menuItem(item.key)),
+                    )
+                }
             }
         }
     }

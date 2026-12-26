@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -65,6 +66,7 @@ internal class EpisodeRowMenuTest {
     private val pulses = mutableListOf<HapticFeedbackType>()
     private var errorColors: ColorScheme? = null
     private var episodeId by mutableLongStateOf(1L)
+    private var rowItems by mutableStateOf(menuItems())
 
     @Test
     fun `should open the menu with its items given the row is held`() {
@@ -260,6 +262,29 @@ internal class EpisodeRowMenuTest {
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
     }
 
+    @Test
+    fun `should remove the menu after one frame given the row changes to another episode`() {
+        showRow()
+        holdRow()
+        composeTestRule.mainClock.autoAdvance = false
+
+        episodeId = 2L
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem("MarkWatched")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the menu open given the items change and the episode does not`() {
+        showPosterRow()
+        composeTestRule.onNodeWithText("Poster").performTouchInput { longClick() }
+
+        rowItems = persistentListOf(item("MarkUnwatched", "Mark unwatched"))
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem("MarkUnwatched")).assertIsDisplayed()
+    }
+
     private fun row() = composeTestRule.onNodeWithTag(ROW)
 
     private fun openMenuForThreeFrames() {
@@ -313,7 +338,7 @@ internal class EpisodeRowMenuTest {
 
     private fun showPosterRow(isHapticEnabled: Boolean = true) {
         setRowContent(isHapticEnabled) {
-            EpisodeRowMenu(episodeId = episodeId, items = menuItems()) { _, openMenu ->
+            EpisodeRowMenu(episodeId = episodeId, items = rowItems) { _, openMenu ->
                 PosterCard(imageUrl = null, title = "Poster", onLongClick = openMenu)
             }
         }
