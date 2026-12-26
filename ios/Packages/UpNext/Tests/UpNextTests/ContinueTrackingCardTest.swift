@@ -6,14 +6,14 @@ import XCTest
 
 @MainActor
 final class ContinueTrackingCardTest: XCTestCase {
-    func test_blursTheImageOfAnUnwatchedEpisode() throws {
+    func test_changesTheImageOfAnUnwatchedEpisodeWhenSpoilersAreHidden() throws {
         let shown = try render(isWatched: false, hidesSpoilers: false)
 
         XCTAssertEqual(shown, try render(isWatched: false, hidesSpoilers: false))
         XCTAssertNotEqual(shown, try render(isWatched: false, hidesSpoilers: true))
     }
 
-    func test_showsTheImageOfAWatchedEpisode() throws {
+    func test_keepsTheImageOfAWatchedEpisodeWhenSpoilersAreHidden() throws {
         XCTAssertEqual(
             try render(isWatched: true, hidesSpoilers: false),
             try render(isWatched: true, hidesSpoilers: true)
