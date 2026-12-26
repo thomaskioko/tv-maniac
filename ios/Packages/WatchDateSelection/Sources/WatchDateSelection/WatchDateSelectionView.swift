@@ -10,6 +10,7 @@ public struct WatchDateSelectionView: View {
     @StateValue private var state: WatchDateSelectionState
     @ObservedObject private var store = SettingsAppStorage.shared
     @State private var sheetHeight: CGFloat = 480
+    @State private var toast: Toast?
 
     public init(presenter: WatchDateSelectionPresenter) {
         self.presenter = presenter
@@ -36,6 +37,7 @@ public struct WatchDateSelectionView: View {
             notSelectedLabel: String(.label_watched_date_not_selected),
             pickerConfirmLabel: String(.label_ok),
             pickerCancelLabel: String(.label_cancel),
+            toast: $toast,
             onOptionSelected: { kind in
                 guard let model = Array(state.options).first(where: { $0.option.rowKind == kind }) else { return }
                 presenter.dispatch(action: WatchDateSelectionActionOptionSelected(option: model.option))
@@ -50,6 +52,9 @@ public struct WatchDateSelectionView: View {
                 presenter.dispatch(action: WatchDateSelectionActionDismissed())
             }
         )
+        .showToast($toast, for: state.error) { id in
+            presenter.dispatch(action: WatchDateSelectionActionMessageShown(id: id))
+        }
         .screenTag(WatchDateSelectionTestTags.shared.SHEET_TEST_TAG)
         .environment(\.watchDateSelectionTags, .kotlin)
         .onPreferenceChange(WatchDateSheetHeightKey.self) { sheetHeight = $0 }

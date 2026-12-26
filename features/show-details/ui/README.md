@@ -314,6 +314,7 @@ graph TB
   :features:show-details:ui --> :core:base
   :features:show-details:ui -.-> :core:test-tags
   :features:show-details:ui -.-> :core:view
+  :features:show-details:ui -.-> :features:episode-tracking:nav
   :features:show-details:ui -.-> :features:show-details:nav
   :features:show-details:ui --> :features:show-details:presenter
   :features:show-details:ui -.-> :i18n:generator

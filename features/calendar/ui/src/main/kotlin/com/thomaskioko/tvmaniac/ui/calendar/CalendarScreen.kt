@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.ui.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
+import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenu
+import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
 import com.thomaskioko.tvmaniac.compose.components.PosterCard
 import com.thomaskioko.tvmaniac.compose.components.PremiumOverlay
@@ -56,6 +58,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_next_week
 import com.thomaskioko.tvmaniac.i18n.cd_previous_week
@@ -74,6 +77,7 @@ import com.thomaskioko.tvmaniac.testtags.calendar.CalendarTestTags
 import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @TabUi(presenter = CalendarPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -222,6 +226,7 @@ private fun CalendarPageBody(
                 contentPadding = contentPadding,
                 scrollBehavior = scrollBehavior,
                 onEpisodeClicked = { episodeId -> onAction(EpisodeCardClicked(episodeId)) },
+                onMenuItemClicked = { episodeId, item -> onAction(CalendarAction.EpisodeMenuItemClicked(episodeId, item)) },
             )
         }
     }
@@ -308,6 +313,7 @@ private fun CalendarContent(
     contentPadding: PaddingValues,
     scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
     onEpisodeClicked: (Long) -> Unit,
+    onMenuItemClicked: (Long, EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = remember(weekOffset) { LazyListState() }
@@ -336,6 +342,7 @@ private fun CalendarContent(
                     episode = episode,
                     moreEpisodesFormat = moreEpisodesFormat,
                     onClick = { episode.episodeId?.let(onEpisodeClicked) },
+                    onMenuItemClick = { item -> episode.episodeId?.let { onMenuItemClicked(it, item) } },
                 )
             }
         }
@@ -367,82 +374,91 @@ private fun CalendarEpisodeCard(
     episode: CalendarEpisodeItem,
     moreEpisodesFormat: String,
     onClick: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = TvManiacSpacing.medium)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PosterCard(
-                    imageUrl = episode.posterUrl,
-                    onClick = onClick,
-                    imageWidth = Layout.posterWidthFixed,
-                    modifier = Modifier.fillMaxHeight(),
-                )
+    val menuItems = episode.menuItems.map { model ->
+        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
+    }.toImmutableList()
 
-                Spacer(modifier = Modifier.width(TvManiacSpacing.small))
-
-                Column(
+    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems, onClick = onClick) { gestures, openMenu ->
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = TvManiacSpacing.medium)
+                .clip(MaterialTheme.shapes.medium)
+                .then(gestures),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Column {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = TvManiacSpacing.small)
-                        .padding(end = TvManiacSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = episode.showTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    PosterCard(
+                        imageUrl = episode.posterUrl,
+                        onClick = onClick,
+                        onLongClick = openMenu,
+                        imageWidth = Layout.posterWidthFixed,
+                        modifier = Modifier.fillMaxHeight(),
                     )
 
-                    Text(
-                        text = episode.episodeInfo,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Spacer(modifier = Modifier.width(TvManiacSpacing.small))
 
-                    episode.airTime?.let { airTime ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = TvManiacSpacing.small)
+                            .padding(end = TvManiacSpacing.small),
+                        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                    ) {
                         Text(
-                            text = airTime,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            text = episode.showTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+
+                        Text(
+                            text = episode.episodeInfo,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+
+                        episode.airTime?.let { airTime ->
+                            Text(
+                                text = airTime,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            )
+                        }
                     }
                 }
-            }
 
-            if (episode.additionalEpisodesCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .testTag(CalendarTestTags.additionalEpisodesCount(episode.showId))
-                        .semantics(mergeDescendants = true) {}
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = moreEpisodesFormat.format(episode.additionalEpisodesCount),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (episode.additionalEpisodesCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .testTag(CalendarTestTags.additionalEpisodesCount(episode.showId))
+                            .semantics(mergeDescendants = true) {}
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = moreEpisodesFormat.format(episode.additionalEpisodesCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

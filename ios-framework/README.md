@@ -1476,7 +1476,6 @@ graph TB
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav

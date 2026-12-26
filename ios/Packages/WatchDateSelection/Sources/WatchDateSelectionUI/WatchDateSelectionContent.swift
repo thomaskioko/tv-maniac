@@ -17,6 +17,7 @@ public struct WatchDateSelectionContent: View {
     private let notSelectedLabel: String
     private let pickerConfirmLabel: String
     private let pickerCancelLabel: String
+    @Binding private var toast: Toast?
     private let onOptionSelected: (WatchDateOptionRowModel.Kind) -> Void
     private let onDatePicked: (Date) -> Void
     private let onConfirm: () -> Void
@@ -38,6 +39,7 @@ public struct WatchDateSelectionContent: View {
         notSelectedLabel: String,
         pickerConfirmLabel: String,
         pickerCancelLabel: String,
+        toast: Binding<Toast?> = .constant(nil),
         onOptionSelected: @escaping (WatchDateOptionRowModel.Kind) -> Void,
         onDatePicked: @escaping (Date) -> Void,
         onConfirm: @escaping () -> Void,
@@ -54,6 +56,7 @@ public struct WatchDateSelectionContent: View {
         self.notSelectedLabel = notSelectedLabel
         self.pickerConfirmLabel = pickerConfirmLabel
         self.pickerCancelLabel = pickerCancelLabel
+        _toast = toast
         self.onOptionSelected = onOptionSelected
         self.onDatePicked = onDatePicked
         self.onConfirm = onConfirm
@@ -88,6 +91,7 @@ public struct WatchDateSelectionContent: View {
                 .measuresSheetHeight()
         }
         .frame(maxWidth: .infinity)
+        .sheetToastView(toast: $toast)
     }
 
     private var grabber: some View {

@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.watchdateselection.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOption
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOptionModel
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionState
@@ -47,6 +48,8 @@ internal val seasonState = episodeState.copy(
     confirmLabel = "Mark 4 episodes watched",
 )
 
+internal val errorState = episodeState.copy(error = UiMessage(message = "Couldn't mark as watched. Try again.", id = 1L))
+
 internal class WatchDateSelectionPreviewProvider : PreviewParameterProvider<WatchDateSelectionState> {
     override val values: Sequence<WatchDateSelectionState> = sequenceOf(
         episodeState,
@@ -55,5 +58,6 @@ internal class WatchDateSelectionPreviewProvider : PreviewParameterProvider<Watc
         editState,
         editUnknownDateState,
         seasonState,
+        errorState,
     )
 }

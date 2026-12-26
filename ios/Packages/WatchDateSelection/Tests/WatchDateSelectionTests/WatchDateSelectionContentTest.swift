@@ -1,3 +1,4 @@
+import Components
 import DesignSystem
 import SnapshotTestingLib
 import SwiftUI
@@ -46,6 +47,11 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "WatchDateSelectionContent_DatePicker")
     }
 
+    func test_WatchDateSelectionContent_Error() {
+        let view = makeSheet(toast: Toast(type: .error, title: "Error", message: "Something went wrong. Please try again."))
+        view.assertSnapshot(layout: .defaultDevice, testName: "WatchDateSelectionContent_Error")
+    }
+
     private func makeSheet(
         title: String = "When did you watch?",
         subtitle: String = "Slow Horses · S02E02",
@@ -53,7 +59,8 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
         options: [WatchDateOptionRowModel]? = nil,
         selected: WatchDateOptionRowModel.Kind = .justNow,
         confirmLabel: String = "Mark watched",
-        pickerDate: Date? = nil
+        pickerDate: Date? = nil,
+        toast: Toast? = nil
     ) -> some View {
         let content = WatchDateSelectionContent(
             title: title,
@@ -66,6 +73,7 @@ class WatchDateSelectionContentTest: SnapshotTestCase {
             notSelectedLabel: "Not selected",
             pickerConfirmLabel: "OK",
             pickerCancelLabel: "Cancel",
+            toast: .constant(toast),
             onOptionSelected: { _ in },
             onDatePicked: { _ in },
             onConfirm: {},

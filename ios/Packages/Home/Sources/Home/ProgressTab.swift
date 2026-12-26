@@ -98,8 +98,18 @@ private struct ProgressTabContent: View {
             },
             onEpisodeCardClicked: { episodeId in
                 calendarPresenter.dispatch(action: EpisodeCardClicked(episodeId: episodeId))
-            }
+            },
+            episodeMenuItems: calendarMenuItems
         )
+    }
+
+    private func calendarMenuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(calendarState.dateGroups)
+            .flatMap { Array($0.episodes) }
+            .first { $0.episodeId?.int64Value == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            calendarPresenter.dispatch(action: CalendarActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
+        }
     }
 }
 

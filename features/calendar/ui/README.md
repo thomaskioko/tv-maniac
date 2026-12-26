@@ -118,6 +118,7 @@ graph TB
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:episode-tracking:nav
   :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
   :features:calendar:ui --> :navigation:api

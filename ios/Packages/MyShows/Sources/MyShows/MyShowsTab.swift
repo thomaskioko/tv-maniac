@@ -269,6 +269,17 @@ private struct MyShowsTabContent: View {
         return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG
     }
 
+    private func continueWatchingMenuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episodes = Array(continueWatchingState.watchNextEpisodes) + Array(continueWatchingState.staleEpisodes)
+        let episode = episodes.first { $0.episodeId == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            continueWatchingPresenter.dispatch(action: ContinueWatchingActionEpisodeMenuItemClicked(
+                episodeId: episodeId,
+                item: item
+            ))
+        }
+    }
+
     private var continueWatchingPage: some View {
         MyShowsScreen(
             state: continueWatchingState.toState(
@@ -304,7 +315,8 @@ private struct MyShowsTabContent: View {
                     episodeNumber: episode.episodeNumberValue
                 ))
             },
-            onRefresh: { try? await continueWatchingPresenter.refresh() }
+            onRefresh: { try? await continueWatchingPresenter.refresh() },
+            episodeMenuItems: continueWatchingMenuItems
         )
     }
 

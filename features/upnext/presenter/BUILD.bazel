@@ -14,7 +14,6 @@ kmp_module(
         "//data/upnext/api",
         "//domain/continue-watching",
         "//domain/followedshows",
-        "//features/episode-sheet/nav",
         "//features/episode-tracking/nav",
         "//features/progress/nav",
         "//features/season-details/nav",

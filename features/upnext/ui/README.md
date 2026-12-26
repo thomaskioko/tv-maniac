@@ -137,10 +137,6 @@ graph TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
   end
-  subgraph :features:episode-sheet
-    direction TB
-    :features:episode-sheet:nav[nav]:::multiplatform
-  end
   subgraph :features:episode-tracking
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
@@ -269,7 +265,6 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
-  :features:episode-sheet:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
@@ -284,7 +279,6 @@ graph TB
   :features:upnext:presenter --> :data:upnext:api
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:followedshows
-  :features:upnext:presenter -.-> :features:episode-sheet:nav
   :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav
@@ -294,6 +288,7 @@ graph TB
   :features:upnext:ui --> :core:base
   :features:upnext:ui -.-> :core:test-tags
   :features:upnext:ui -.-> :core:view
+  :features:upnext:ui -.-> :features:episode-tracking:nav
   :features:upnext:ui -.-> :features:home:nav
   :features:upnext:ui --> :features:upnext:presenter
   :features:upnext:ui -.-> :i18n:generator

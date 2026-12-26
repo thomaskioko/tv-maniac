@@ -10,19 +10,22 @@ public struct DiscoverUpNextContent: View {
     private let moreTag: String?
     private let onEpisodeClicked: (SwiftNextEpisode) -> Void
     private let onMoreClicked: () -> Void
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         title: String,
         episodes: [SwiftNextEpisode],
         moreTag: String? = nil,
         onEpisodeClicked: @escaping (SwiftNextEpisode) -> Void,
-        onMoreClicked: @escaping () -> Void
+        onMoreClicked: @escaping () -> Void,
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.title = title
         self.episodes = episodes
         self.moreTag = moreTag
         self.onEpisodeClicked = onEpisodeClicked
         self.onMoreClicked = onMoreClicked
+        self.episodeMenuItems = episodeMenuItems
     }
 
     public var body: some View {
@@ -32,7 +35,8 @@ public struct DiscoverUpNextContent: View {
             chevronStyle: .chevronOnly,
             onEpisodeClick: onEpisodeClicked,
             onSeeAllClick: onMoreClicked,
-            moreTag: moreTag
+            moreTag: moreTag,
+            episodeMenuItems: episodeMenuItems
         )
     }
 }

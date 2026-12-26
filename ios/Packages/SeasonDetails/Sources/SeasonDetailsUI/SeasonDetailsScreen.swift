@@ -96,6 +96,7 @@ public struct SeasonDetailsScreen: View {
     private let onEpisodeWatchToggle: (SwiftEpisode) -> Void
     private let onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)?
     private let onEpisodeTapped: (SwiftEpisode) -> Void
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         state: State,
@@ -111,7 +112,8 @@ public struct SeasonDetailsScreen: View {
         onRateClicked: @escaping () -> Void = {},
         onEpisodeWatchToggle: @escaping (SwiftEpisode) -> Void,
         onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)? = nil,
-        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in }
+        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in },
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.state = state
         self.seasonImagesCountFormat = seasonImagesCountFormat
@@ -127,6 +129,7 @@ public struct SeasonDetailsScreen: View {
         self.onEpisodeWatchToggle = onEpisodeWatchToggle
         self.onEpisodeWatchLongPress = onEpisodeWatchLongPress
         self.onEpisodeTapped = onEpisodeTapped
+        self.episodeMenuItems = episodeMenuItems
     }
 
     @SwiftUI.State private var showGlass: Double = 0
@@ -232,7 +235,8 @@ public struct SeasonDetailsScreen: View {
                         onWatchedStateClicked: onWatchedStateClicked,
                         onEpisodeWatchToggle: onEpisodeWatchToggle,
                         onEpisodeWatchLongPress: onEpisodeWatchLongPress,
-                        onEpisodeTapped: onEpisodeTapped
+                        onEpisodeTapped: onEpisodeTapped,
+                        episodeMenuItems: episodeMenuItems
                     )
                 }
 

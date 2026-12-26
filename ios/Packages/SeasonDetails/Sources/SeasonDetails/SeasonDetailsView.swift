@@ -49,7 +49,8 @@ public struct SeasonDetailsView: View {
             },
             onEpisodeTapped: { episode in
                 presenter.dispatch(action: EpisodeClicked(id: Int64(episode.episodeId)))
-            }
+            },
+            episodeMenuItems: menuItems
         )
         .showToast($toast, for: uiState.message) { id in
             presenter.dispatch(action: SeasonDetailsMessageShown(id: id))
@@ -114,6 +115,13 @@ public struct SeasonDetailsView: View {
             }
         } message: {
             Text(String(.dialog_message_mark_previous_seasons))
+        }
+    }
+
+    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(uiState.episodeDetailsList).first { $0.id == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            presenter.dispatch(action: SeasonDetailsActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
         }
     }
 }

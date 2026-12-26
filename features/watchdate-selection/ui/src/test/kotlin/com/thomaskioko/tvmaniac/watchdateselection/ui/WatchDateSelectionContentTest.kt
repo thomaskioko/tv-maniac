@@ -19,6 +19,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.testtags.component.DesignComponentTestTags
 import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateOption
 import com.thomaskioko.tvmaniac.watchdateselection.presenter.WatchDateSelectionAction
@@ -145,6 +148,32 @@ class WatchDateSelectionContentTest {
 
         composeTestRule.waitForIdle()
         actions.map { (it as? WatchDateSelectionAction.DatePicked)?.date }.shouldContainExactly(today)
+    }
+
+    @Test
+    fun `should show the error in the sheet given the save failed`() {
+        composeTestRule.mainClock.autoAdvance = false
+        state.value = errorState
+        showSheet()
+
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+
+        row(DesignComponentTestTags.SNACKBAR_TEST_TAG)
+            .assertIsDisplayed()
+            .assert(hasAnyDescendant(hasText(errorState.error!!.message)))
+        row(WatchDateSelectionTestTags.SHEET_TEST_TAG).assertIsDisplayed()
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should report the message id given the error closes`() {
+        composeTestRule.mainClock.autoAdvance = false
+        state.value = errorState
+        showSheet()
+
+        composeTestRule.mainClock.advanceTimeBy(10_500)
+
+        actions.shouldContainExactly(WatchDateSelectionAction.MessageShown(errorState.error!!.id))
     }
 
     @Test
