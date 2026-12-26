@@ -586,7 +586,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         presenter.onCheckHeld(target(isWatched = isWatched))
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = true))
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = isWatched))
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
