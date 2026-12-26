@@ -25,7 +25,7 @@ import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRep
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
-import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
@@ -407,9 +407,10 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should offer marking the show given it is followed and episodes are unwatched`() = runTest {
+    fun `should offer marking only the aired episodes given the show has more that have not aired`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
         episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(3L)
 
         val presenter = buildPresenter()
 
@@ -418,7 +419,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
             val state = expectMostRecentItem()
             state.canMarkShowWatched shouldBe true
-            state.unwatchedEpisodeCount shouldBe 8
+            state.unwatchedEpisodeCount shouldBe 3
         }
     }
 
@@ -437,9 +438,43 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should hide marking the show given each unwatched episode has not aired`() = runTest {
+        showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
+        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(0L)
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().canMarkShowWatched shouldBe false
+        }
+    }
+
+    @Test
+    fun `should update the number of episodes to mark given an episode is watched while the page is open`() = runTest {
+        showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(3L)
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().unwatchedEpisodeCount shouldBe 3
+
+            episodeRepository.setUnwatchedCountInPreviousSeasons(2L)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().unwatchedEpisodeCount shouldBe 2
+        }
+    }
+
+    @Test
     fun `should hide marking the show given a rewatch is already under way`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
         episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(8L)
         rewatchRepository.setRewatchStatusForShow(
             SHOW_ID,
             RewatchStatus(
@@ -557,7 +592,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             observeCommunityRatingInteractor = ObserveCommunityRatingInteractor(ratingsRepository),
             observeListsForShowInteractor = ObserveListsForShowInteractor(listRepository),
             observeRewatchStatusInteractor = ObserveRewatchStatusInteractor(rewatchRepository),
-            observeShowWatchProgressInteractor = ObserveShowWatchProgressInteractor(episodeRepository),
+            observeEpisodesToMarkCountInteractor = ObserveEpisodesToMarkCountInteractor(episodeRepository),
             startRewatchSessionInteractor = StartRewatchSessionInteractor(rewatchRepository, dateTimeProvider),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,
