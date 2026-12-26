@@ -96,8 +96,10 @@ public class DefaultWatchedEpisodeSyncRepository(
             return
         }
 
-        syncShowWatches(showId)
-        lastRequestStore.updateShowLastRequest(showId)
+        syncMutex.withLock {
+            syncShowWatches(showId)
+            lastRequestStore.updateShowLastRequest(showId)
+        }
     }
 
     override suspend fun hasWatchedEpisodes(showId: Long): Boolean = dao.hasWatchedEpisodes(showId)
@@ -129,9 +131,9 @@ public class DefaultWatchedEpisodeSyncRepository(
         val entries = pending.map(::toEntry)
 
         val removedIds = source.removeEpisodeEntries(entries).map { it.id }.toSet()
-        val sent = source.addEpisodeEntries(entries).filter { it.id in removedIds }
+        val sent = source.addEpisodeEntries(entries.filter { it.id in removedIds })
 
-        dao.markAsSynced(sent)
+        dao.markAsSynced(sent, WatchedEpisodeSyncOperation.UPDATE)
 
         logger.debug(TAG, "Successfully updated ${sent.size} of ${pending.size} episodes")
         return sent.size
@@ -145,7 +147,7 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         val sent = source.addEpisodeEntries(pending.map(::toEntry))
 
-        dao.markAsSynced(sent)
+        dao.markAsSynced(sent, WatchedEpisodeSyncOperation.UPLOAD)
         val sentIds = sent.map { it.id }.toSet()
         dao.clearSending(
             pending

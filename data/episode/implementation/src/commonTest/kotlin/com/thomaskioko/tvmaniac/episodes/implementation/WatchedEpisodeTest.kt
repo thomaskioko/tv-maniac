@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeEntry
+import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncOperation
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -173,7 +174,7 @@ internal class WatchedEpisodeTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should flip DELETE to UPLOAD when re-marked watched`() = runTest {
+    fun `should queue an update given a removed watch is marked again`() = runTest {
         addSyncedRow(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
         dao.markAsUnwatched(
             showId = SHOW_ID,
@@ -192,7 +193,7 @@ internal class WatchedEpisodeTest : BaseDatabaseTest() {
 
         val row = readRow(seasonNumber = 1L, episodeNumber = 1L)
         row.shouldNotBeNull()
-        row.pending_action shouldBe PendingAction.UPLOAD.value
+        row.pending_action shouldBe WatchedEpisodeSyncOperation.UPDATE.value
     }
 
     @Test
