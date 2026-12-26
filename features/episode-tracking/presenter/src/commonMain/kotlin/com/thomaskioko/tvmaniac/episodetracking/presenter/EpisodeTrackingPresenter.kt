@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -101,7 +102,7 @@ public class EpisodeTrackingPresenter internal constructor(
         ) {
             flow {
                 if (shouldShowDatePickerInteractor()) {
-                    openDateSheet(target, isEdit = false)
+                    openDateSheet(target, watchedIntent = WatchDateSelectionIntent.WATCH_AGAIN)
                 } else {
                     emitAll(markWatched(target))
                 }
@@ -112,7 +113,7 @@ public class EpisodeTrackingPresenter internal constructor(
     }
 
     override fun onCheckHeld(target: EpisodeTrackingTarget) {
-        openDateSheet(target, isEdit = target.isWatched)
+        openDateSheet(target, watchedIntent = WatchDateSelectionIntent.EDIT)
     }
 
     override fun menuItems(target: EpisodeTrackingTarget): ImmutableList<EpisodeMenuItemModel> {
@@ -214,7 +215,7 @@ public class EpisodeTrackingPresenter internal constructor(
             ),
         )
 
-    private fun openDateSheet(target: EpisodeTrackingTarget, isEdit: Boolean) {
+    private fun openDateSheet(target: EpisodeTrackingTarget, watchedIntent: WatchDateSelectionIntent) {
         navigator.navigateTo(
             WatchDateSelectionRoute(
                 WatchDateSelectionParam(
@@ -223,7 +224,7 @@ public class EpisodeTrackingPresenter internal constructor(
                     episodeId = target.episodeId,
                     seasonNumber = target.seasonNumber,
                     episodeNumber = target.episodeNumber,
-                    isEdit = isEdit,
+                    intent = if (target.isWatched) watchedIntent else WatchDateSelectionIntent.MARK,
                 ),
             ),
         )

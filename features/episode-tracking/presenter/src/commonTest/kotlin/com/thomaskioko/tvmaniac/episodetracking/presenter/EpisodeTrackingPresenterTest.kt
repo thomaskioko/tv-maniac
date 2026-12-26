@@ -42,6 +42,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -112,7 +113,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         presenter.onCheckClicked(target())
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = false))
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(WatchDateSelectionIntent.MARK))
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
@@ -171,7 +172,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         presenter.onCheckClicked(target())
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = false))
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(WatchDateSelectionIntent.MARK))
     }
 
     @Test
@@ -294,7 +295,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         setting.complete(true)
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = false))
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(WatchDateSelectionIntent.MARK))
     }
 
     @Test
@@ -482,7 +483,7 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         presenter.onMenuItemClicked(target(), EpisodeMenuItem.MarkWatched)
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = false))
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(WatchDateSelectionIntent.MARK))
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
@@ -579,6 +580,17 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
+    @Test
+    fun `should open the date sheet for another viewing given a tap on a watched episode`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        val presenter = createPresenter()
+
+        presenter.onCheckClicked(target(isWatched = true))
+        advanceUntilIdle()
+
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(WatchDateSelectionIntent.WATCH_AGAIN))
+    }
+
     private suspend fun TestScope.assertHoldOpensDateSheet(isWatched: Boolean, customWatchDate: Boolean) {
         datastoreRepository.saveCustomWatchDateEnabled(customWatchDate)
         val presenter = createPresenter()
@@ -586,7 +598,8 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         presenter.onCheckHeld(target(isWatched = isWatched))
         advanceUntilIdle()
 
-        navigator.activatedOverlays.shouldContainExactly(dateSheet(isEdit = isWatched))
+        val intent = if (isWatched) WatchDateSelectionIntent.EDIT else WatchDateSelectionIntent.MARK
+        navigator.activatedOverlays.shouldContainExactly(dateSheet(intent))
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
     }
 
@@ -634,14 +647,14 @@ internal class EpisodeTrackingPresenterTest : BaseLocalizerTest() {
         canOpenShow = canOpenShow,
     )
 
-    private fun dateSheet(isEdit: Boolean) = WatchDateSelectionRoute(
+    private fun dateSheet(intent: WatchDateSelectionIntent) = WatchDateSelectionRoute(
         WatchDateSelectionParam(
             target = WatchDateSelectionTarget.EPISODE,
             showId = SHOW_ID,
             episodeId = EPISODE_ID,
             seasonNumber = SEASON_NUMBER,
             episodeNumber = EPISODE_NUMBER,
-            isEdit = isEdit,
+            intent = intent,
         ),
     )
 

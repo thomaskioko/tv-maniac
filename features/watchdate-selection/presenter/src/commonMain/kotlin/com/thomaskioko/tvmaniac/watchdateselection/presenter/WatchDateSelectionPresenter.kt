@@ -37,6 +37,7 @@ import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -100,6 +101,8 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private val isSingleEpisode = target == WatchedDateTarget.EPISODE && !param.markPrevious
+
+    private val isEdit = param.intent == WatchDateSelectionIntent.EDIT
 
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
@@ -314,9 +317,9 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun isEditing(episode: EpisodeById?, rewatchCount: Long, data: SheetData): Boolean = when (target) {
         WatchedDateTarget.EPISODE ->
-            param.isEdit && episode != null && episode.is_watched != 0L && rewatchCount == 0L &&
-                (data.attemptedDates.isEmpty() || episode.watched_at in data.attemptedDates)
-        WatchedDateTarget.SEASON, WatchedDateTarget.SHOW -> param.isEdit
+            episode != null && episode.is_watched != 0L && rewatchCount == 0L &&
+                (if (data.attemptedDates.isEmpty()) isEdit else episode.watched_at in data.attemptedDates)
+        WatchedDateTarget.SEASON, WatchedDateTarget.SHOW -> isEdit
     }
 
     private fun currentWatchedAtLabel(episode: EpisodeById?, rewatchCount: Long, data: SheetData): String? {
@@ -403,7 +406,7 @@ public class WatchDateSelectionPresenter internal constructor(
 
     private fun rememberAttempt(episode: EpisodeById?, watchedAt: Long?, useReleaseDate: Boolean) {
         val isSheetViewing = when {
-            episode == null -> !param.isEdit || sheetData.value.attemptedDates.isNotEmpty()
+            episode == null -> param.intent == WatchDateSelectionIntent.MARK || sheetData.value.attemptedDates.isNotEmpty()
             episode.is_watched == 0L -> true
             else -> episode.watched_at in sheetData.value.attemptedDates
         }
@@ -424,7 +427,7 @@ public class WatchDateSelectionPresenter internal constructor(
         seasonNumber = param.seasonNumber,
         episodeNumber = param.episodeNumber,
         markPrevious = param.markPrevious,
-        isEdit = param.isEdit && sheetData.value.attemptedDates.isEmpty(),
+        isEdit = isEdit && sheetData.value.attemptedDates.isEmpty(),
         attemptedDates = earlierDates,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
