@@ -1,0 +1,147 @@
+package com.thomaskioko.tvmaniac.episodedetails.presenter
+
+import com.thomaskioko.tvmaniac.data.cast.api.model.EpisodeCredit
+import com.thomaskioko.tvmaniac.db.EpisodeCreditKind
+import com.thomaskioko.tvmaniac.domain.episode.episodeCode
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
+import dev.zacsweers.metro.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
+import kotlin.time.Instant
+
+@Inject
+internal class EpisodeDetailsStateMapper(
+    private val localizer: Localizer,
+    private val dateTimeProvider: DateTimeProvider,
+) {
+    fun map(snapshot: EpisodeDetailsSnapshot): EpisodeDetailsState {
+        val (selectedEpisodeId, data, adjacent, status) = snapshot
+        val current = data?.takeIf { it.episode.episode_id.id == selectedEpisodeId }
+        val pages = data?.season?.episodes
+            ?.takeIf { episodes -> episodes.any { it.id == selectedEpisodeId } }
+            .orEmpty()
+            .map { EpisodePageModel(id = it.id, imageUrl = it.stillPath) }
+            .toImmutableList()
+
+        return EpisodeDetailsState(
+            isLoading = pages.isEmpty() && status.flags.loadError == null && (current == null || status.isLoading),
+            message = status.message,
+            loadError = status.flags.loadError.takeIf { pages.isEmpty() },
+            showName = data?.episode?.show_name.orEmpty(),
+            selectedEpisodeId = selectedEpisodeId,
+            episodes = pages,
+            episode = current?.let { episodeInfo(it, isUpdating = selectedEpisodeId in status.updatingEpisodeIds) },
+            watchHistory = current?.let(::watchHistory) ?: persistentListOf(),
+            canWatchAgain = current?.isWatched == true && status.isMultiplePlaysEnabled,
+            cast = current?.let(::cast) ?: persistentListOf(),
+            crew = current?.let(::crew) ?: persistentListOf(),
+            seasonLink = data?.takeIf { pages.isNotEmpty() }?.let { seasonLink(it.episode.season_number) }.orEmpty(),
+            adjacentSeason = adjacent
+                ?.takeIf { it.season == current?.adjacentSeason() }
+                ?.let { AdjacentSeasonModel(label = adjacentLabel(it.season), episodeId = it.episodeId) },
+            removeWatchConfirmation = current?.takeIf { status.flags.isRemoveRequested }?.let(::removeWatchConfirmation),
+            labels = labels(current),
+        )
+    }
+
+    private fun episodeInfo(data: EpisodeData, isUpdating: Boolean) = EpisodeInfoModel(
+        code = episodeCode(data.episode.season_number, data.episode.episode_number),
+        title = data.episode.title,
+        rating = data.episode.ratings.takeIf { it > 0 }?.let { (it * 10).roundToInt() / 10.0 },
+        voteCount = data.episode.vote_count,
+        airDate = data.episode.first_aired?.let(::airDate),
+        runtime = data.episode.runtime
+            ?.takeIf { it > 0 }
+            ?.let { localizer.getPlural(PluralsResourceKey.MinuteCount, it.toInt(), it.toInt()) },
+        overview = data.episode.overview.ifBlank { null },
+        isWatched = data.isWatched,
+        userRating = data.userRating,
+        isUpdating = isUpdating,
+    )
+
+    private fun removeWatchConfirmation(data: EpisodeData) = RemoveWatchConfirmation(
+        title = localizer.getString(StringResourceKey.LabelRemoveWatchConfirmTitle),
+        message = localizer.getString(
+            if (data.history.size > 1) {
+                StringResourceKey.DialogMessageRemoveEveryWatch
+            } else {
+                StringResourceKey.LabelRemoveWatchConfirmMessage
+            },
+            data.episode.title,
+        ),
+        confirmLabel = localizer.getString(StringResourceKey.DialogButtonYes),
+        dismissLabel = localizer.getString(StringResourceKey.DialogButtonNo),
+    )
+
+    private fun airDate(millis: Long): String =
+        dateTimeProvider.formatDisplayDate(Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date)
+
+    private fun watchHistory(data: EpisodeData): ImmutableList<WatchModel> = data.history
+        .map { watch ->
+            WatchModel(
+                label = localizer.getString(if (watch.isRewatch) StringResourceKey.LabelWatchedAgain else StringResourceKey.LabelFirstWatch),
+                date = watch.watchedAt
+                    ?.let { dateTimeProvider.epochToDisplayDateTime(it, dateTimeProvider.getTimeZone()) }
+                    ?: localizer.getString(StringResourceKey.LabelWatchedDateUnknownDisplay),
+                canChangeDate = data.history.size == 1,
+            )
+        }
+        .toImmutableList()
+
+    private fun cast(data: EpisodeData): ImmutableList<EpisodeCreditModel> {
+        val guestStars = data.credits.filter { it.kind == EpisodeCreditKind.GuestStar }.map(::creditModel)
+        val seasonCast = data.season.cast.map {
+            EpisodeCreditModel(id = it.id, name = it.name, role = it.characterName, profileUrl = it.profilePath)
+        }
+        return (guestStars + seasonCast).distinctBy { it.id }.toImmutableList()
+    }
+
+    private fun crew(data: EpisodeData): ImmutableList<EpisodeCreditModel> =
+        data.credits.filter { it.kind == EpisodeCreditKind.Crew }.map(::creditModel).toImmutableList()
+
+    private fun creditModel(credit: EpisodeCredit) =
+        EpisodeCreditModel(id = credit.personId, name = credit.name, role = credit.role, profileUrl = credit.profilePath)
+
+    private fun labels(current: EpisodeData?) = EpisodeDetailsLabels(
+        back = localizer.getString(StringResourceKey.CdBack),
+        toggleWatched = localizer.getString(
+            if (current?.isWatched == true) {
+                StringResourceKey.LabelEpisodeActionMarkUnwatched
+            } else {
+                StringResourceKey.LabelEpisodeActionMarkWatched
+            },
+        ),
+        rate = localizer.getString(StringResourceKey.LabelActionRate),
+        votes = current?.episode?.vote_count
+            ?.takeIf { it > 0 }
+            ?.let { localizer.getPlural(PluralsResourceKey.RatingVotesCount, it.toInt(), it.toInt()) },
+        watchHistory = localizer.getString(StringResourceKey.LabelWatchHistory),
+        watchAgain = localizer.getString(StringResourceKey.LabelActionWatchAgain),
+        changeDate = localizer.getString(StringResourceKey.BtnChangeDate),
+        removeFromHistory = localizer.getString(StringResourceKey.BtnRemoveFromHistory),
+        more = localizer.getString(StringResourceKey.LabelActionMore),
+        about = localizer.getString(StringResourceKey.TitleAboutEpisode),
+        cast = localizer.getString(StringResourceKey.TitleCasts),
+        crew = localizer.getString(StringResourceKey.LabelCrew),
+        retry = localizer.getString(StringResourceKey.GenericRetry),
+        previousEpisode = localizer.getString(StringResourceKey.CdPreviousEpisode),
+        nextEpisode = localizer.getString(StringResourceKey.CdNextEpisode),
+    )
+
+    private fun seasonLink(seasonNumber: Long): String = if (seasonNumber == 0L) {
+        localizer.getString(StringResourceKey.TitleAllEpisodes)
+    } else {
+        localizer.getString(StringResourceKey.LabelSeasonEpisodes, seasonNumber.toInt())
+    }
+
+    private fun adjacentLabel(season: AdjacentSeason): String = localizer.getString(
+        if (season.isNext) StringResourceKey.LabelNextSeason else StringResourceKey.LabelPreviousSeason,
+    )
+}

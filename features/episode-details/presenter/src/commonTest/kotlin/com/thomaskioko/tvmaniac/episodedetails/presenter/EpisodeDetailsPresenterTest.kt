@@ -1,0 +1,1268 @@
+package com.thomaskioko.tvmaniac.episodedetails.presenter
+
+import app.cash.turbine.Event
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
+import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.cast.api.model.EpisodeCredit
+import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
+import com.thomaskioko.tvmaniac.data.ratings.api.EpisodeRating
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
+import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
+import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.db.EpisodeCreditKind
+import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.SeasonCast
+import com.thomaskioko.tvmaniac.db.ShowSeasons
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
+import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeCreditsInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeHistoryInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
+import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
+import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
+import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
+import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeWatchedCall
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
+import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
+import com.thomaskioko.tvmaniac.seasondetails.api.model.SeasonDetailsWithEpisodes
+import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
+import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
+import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
+import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsRepository
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+internal class EpisodeDetailsPresenterTest {
+
+    private val lifecycle = LifecycleRegistry()
+    private val testDispatcher = StandardTestDispatcher()
+    private val appCoroutineScope = CoroutineScope(testDispatcher + SupervisorJob())
+    private val episodeRepository = FakeEpisodeRepository()
+    private val seasonDetailsRepository = FakeSeasonDetailsRepository()
+    private val seasonsRepository = FakeSeasonsRepository()
+    private val castRepository = FakeCastRepository()
+    private val ratingsRepository = FakeRatingsRepository()
+    private val datastoreRepository = FakeDatastoreRepository()
+    private val rewatchRepository = FakeRewatchRepository()
+    private val dateTimeProvider = FakeDateTimeProvider()
+    private val localizer = FakeLocalizer()
+    private val logger = FakeLogger()
+    private val navigator = FakeNavigator()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        lifecycle.resume()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `should show the episode of the route given it is saved`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            val state = settled()
+
+            state.isLoading shouldBe false
+            state.selectedEpisodeId shouldBe 12L
+            state.showName shouldBe "Breaking Bad"
+            state.episode.shouldNotBeNull().title shouldBe "Episode 12"
+            state.episode?.code shouldBe "S01E02"
+        }
+    }
+
+    @Test
+    fun `should show the new episode given another episode is selected`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            val state = settled()
+
+            state.selectedEpisodeId shouldBe 12L
+            state.episode?.title shouldBe "Episode 12"
+            state.episode?.code shouldBe "S01E02"
+        }
+    }
+
+    @Test
+    fun `should give every field of the new episode given another episode is selected`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(12L)
+        givenWatches(12L, count = 1)
+        ratingsRepository.setEpisodeRating(11L, EpisodeRating(userRating = 3, pendingAction = PendingAction.NOTHING))
+        ratingsRepository.setEpisodeRating(12L, EpisodeRating(userRating = 9, pendingAction = PendingAction.NOTHING))
+        castRepository.setEpisodeCredits(11L, listOf(credit(personId = 1L, role = "Gale", kind = EpisodeCreditKind.GuestStar)))
+        castRepository.setEpisodeCredits(
+            12L,
+            listOf(
+                credit(personId = 2L, role = "Gus", kind = EpisodeCreditKind.GuestStar),
+                credit(personId = 3L, role = "Writer", kind = EpisodeCreditKind.Crew),
+            ),
+        )
+        dateTimeProvider.setFormatDisplayDateResult("Jan 10, 2008")
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            val first = settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+
+            settled() shouldBe EpisodeDetailsState(
+                isLoading = false,
+                showName = "Breaking Bad",
+                selectedEpisodeId = 12L,
+                episodes = first.episodes,
+                episode = EpisodeInfoModel(
+                    code = "S01E02",
+                    title = "Episode 12",
+                    rating = 8.4,
+                    voteCount = 10L,
+                    airDate = "Jan 10, 2008",
+                    runtime = "45 minutes",
+                    overview = "Overview 12",
+                    isWatched = true,
+                    userRating = 9,
+                    isUpdating = false,
+                ),
+                watchHistory = persistentListOf(WatchModel(label = "First watch", date = "A long time ago", canChangeDate = true)),
+                canWatchAgain = true,
+                cast = persistentListOf(
+                    EpisodeCreditModel(id = 2L, name = "Person 2", role = "Gus", profileUrl = "https://image/person2.jpg"),
+                ),
+                crew = persistentListOf(
+                    EpisodeCreditModel(id = 3L, name = "Person 3", role = "Writer", profileUrl = "https://image/person3.jpg"),
+                ),
+                seasonLink = "Season 1 episodes",
+                labels = first.labels.copy(toggleWatched = "Mark unwatched"),
+            )
+        }
+    }
+
+    @Test
+    fun `should change nothing given the selected episode is selected again`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().episode?.title shouldBe "Episode 11"
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(11L))
+            advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should not show a late value given it belongs to the old episode`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            settled().episode?.title shouldBe "Episode 12"
+            episodeRepository.setEpisodeById(11L, episode(season = 1, number = 1).copy(title = "Late title"))
+            advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should never show the old episode under the new id given the new one is still loading`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(99L))
+            advanceUntilIdle()
+            val states = cancelAndConsumeRemainingEvents().filterIsInstance<Event.Item<EpisodeDetailsState>>().map { it.value }
+
+            states.map { it.selectedEpisodeId to it.episode?.title }.distinct() shouldContainExactly listOf(99L to null)
+            states.last().showName shouldBe "Breaking Bad"
+            states.last().episodes shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `should hold the episodes of the season in order given the selected episode`() = runTest {
+        givenSeasons(1L to 2, 2L to 3)
+        val presenter = createPresenter(episodeId = 22L)
+
+        presenter.state.test {
+            val state = settled()
+
+            state.episodes shouldContainExactly listOf(
+                EpisodePageModel(id = 21L, imageUrl = "https://image/21.jpg"),
+                EpisodePageModel(id = 22L, imageUrl = "https://image/22.jpg"),
+                EpisodePageModel(id = 23L, imageUrl = "https://image/23.jpg"),
+            )
+            state.adjacentSeason.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should offer the previous season given the first episode`() = runTest {
+        givenSeasons(1L to 3, 2L to 3, 3L to 2)
+        val presenter = createPresenter(episodeId = 21L)
+
+        presenter.state.test {
+            settled().adjacentSeason shouldBe AdjacentSeasonModel(label = "Previous season", episodeId = 13L)
+        }
+    }
+
+    @Test
+    fun `should offer the next season given the last episode`() = runTest {
+        givenSeasons(1L to 3, 2L to 3, 3L to 2)
+        val presenter = createPresenter(episodeId = 23L)
+
+        presenter.state.test {
+            settled().adjacentSeason shouldBe AdjacentSeasonModel(label = "Next season", episodeId = 31L)
+        }
+    }
+
+    @Test
+    fun `should offer no season given there is no other season`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().adjacentSeason.shouldBeNull()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(13L))
+            settled().adjacentSeason.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should offer the next season given the season has one episode`() = runTest {
+        givenSeasons(1L to 2, 2L to 1, 3L to 2)
+        val presenter = createPresenter(episodeId = 21L)
+
+        presenter.state.test {
+            settled().adjacentSeason shouldBe AdjacentSeasonModel(label = "Next season", episodeId = 31L)
+        }
+    }
+
+    @Test
+    fun `should offer the specials as the previous season given the specials are listed`() = runTest {
+        givenSeasons(0L to 2, 1L to 3)
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            val state = settled()
+
+            state.adjacentSeason shouldBe AdjacentSeasonModel(label = "Previous season", episodeId = 2L)
+            state.seasonLink shouldBe "Season 1 episodes"
+        }
+    }
+
+    @Test
+    fun `should load the next season given none of its episodes are saved`() = runTest {
+        givenSeasons(1L to 3)
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1), showSeason(2)))
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled().adjacentSeason.shouldBeNull()
+            seasonDetailsRepository.setResultAfterFetch(season(number = 2, episodeCount = 2))
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(13L))
+
+            settled().adjacentSeason shouldBe AdjacentSeasonModel(label = "Next season", episodeId = 21L)
+            seasonDetailsRepository.getFetchedSeasons().map { it.seasonNumber } shouldContainExactly listOf(1L, 2L)
+        }
+    }
+
+    @Test
+    fun `should offer no season card given the next season has no episodes`() = runTest {
+        givenSeasons(1L to 3)
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1), showSeason(2)))
+        val presenter = createPresenter(episodeId = 13L)
+
+        presenter.state.test {
+            val state = settled()
+
+            state.episode?.title shouldBe "Episode 13"
+            state.adjacentSeason.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should select the first episode of the next season given its card is clicked`() = runTest {
+        givenSeasons(1L to 3, 2L to 3)
+        val presenter = createPresenter(episodeId = 13L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.AdjacentSeasonClicked)
+            val state = settled()
+
+            state.selectedEpisodeId shouldBe 21L
+            state.episode?.title shouldBe "Episode 21"
+            state.episodes.map { it.id } shouldContainExactly listOf(21L, 22L, 23L)
+        }
+    }
+
+    @Test
+    fun `should show the facts of the episode given it is saved`() = runTest {
+        givenSeasons(1L to 3)
+        ratingsRepository.setEpisodeRating(11L, EpisodeRating(userRating = 7, pendingAction = PendingAction.NOTHING))
+        dateTimeProvider.setFormatDisplayDateResult("Jan 10, 2008")
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().episode shouldBe EpisodeInfoModel(
+                code = "S01E01",
+                title = "Episode 11",
+                rating = 8.4,
+                voteCount = 10L,
+                airDate = "Jan 10, 2008",
+                runtime = "45 minutes",
+                overview = "Overview 11",
+                isWatched = false,
+                userRating = 7,
+                isUpdating = false,
+            )
+        }
+    }
+
+    @Test
+    fun `should round the score up to one decimal given it is halfway`() = runTest {
+        givenSeasons(1L to 3)
+        episodeRepository.setEpisodeById(11L, episode(season = 1, number = 1).copy(ratings = 8.05))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().episode?.rating shouldBe 8.1
+        }
+    }
+
+    @Test
+    fun `should show no air date and no overview given the episode has none`() = runTest {
+        givenSeasons(1L to 3)
+        episodeRepository.setEpisodeById(11L, episode(season = 1, number = 1).copy(first_aired = null, runtime = null, overview = ""))
+        dateTimeProvider.setFormatDisplayDateResult("Jan 10, 2008")
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val info = settled().episode.shouldNotBeNull()
+
+            info.title shouldBe "Episode 11"
+            info.airDate.shouldBeNull()
+            info.runtime.shouldBeNull()
+            info.overview.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show no score and no votes given the score is zero`() = runTest {
+        givenSeasons(1L to 3)
+        episodeRepository.setEpisodeById(11L, episode(season = 1, number = 1).copy(ratings = 0.0, vote_count = 0L))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.episode.shouldNotBeNull().rating.shouldBeNull()
+            state.labels.votes.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should give the texts of the screen given an episode that is not watched`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().labels shouldBe EpisodeDetailsLabels(
+                back = "Back",
+                toggleWatched = "Mark watched",
+                rate = "Rate",
+                votes = "10 votes",
+                watchHistory = "Watch history",
+                watchAgain = "Watch again",
+                changeDate = "Change date",
+                removeFromHistory = "Remove from history",
+                more = "More",
+                about = "About this episode",
+                cast = "Cast",
+                crew = "Crew",
+                retry = "Retry",
+                previousEpisode = "Previous episode",
+                nextEpisode = "Next episode",
+            )
+        }
+    }
+
+    @Test
+    fun `should list every watch with its label and date given the episode was watched twice`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        episodeRepository.setEpisodeWatches(
+            11L,
+            listOf(
+                EpisodeWatch(id = "rewatch", watchedAt = 2_000L, isRewatch = true),
+                EpisodeWatch(id = "watch", watchedAt = null, isRewatch = false),
+            ),
+        )
+        dateTimeProvider.setEpochToDisplayDateTimeResult("Jan 1, 2026 at 8:00 PM")
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.watchHistory shouldContainExactly listOf(
+                WatchModel(label = "Watched again", date = "Jan 1, 2026 at 8:00 PM", canChangeDate = false),
+                WatchModel(label = "First watch", date = "A long time ago", canChangeDate = false),
+            )
+            state.episode?.isWatched shouldBe true
+            state.labels.toggleWatched shouldBe "Mark unwatched"
+        }
+    }
+
+    @Test
+    fun `should allow changing the date given the episode has one watch`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        episodeRepository.setEpisodeWatches(11L, listOf(EpisodeWatch(id = "watch", watchedAt = 1_000L, isRewatch = false)))
+        dateTimeProvider.setEpochToDisplayDateTimeResult("Jan 1, 2026 at 8:00 PM")
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().watchHistory shouldContainExactly listOf(
+                WatchModel(label = "First watch", date = "Jan 1, 2026 at 8:00 PM", canChangeDate = true),
+            )
+        }
+    }
+
+    @Test
+    fun `should offer watching again given the episode is watched and several plays are on`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().canWatchAgain shouldBe true
+            datastoreRepository.saveMultiplePlaysEnabled(false)
+            settled().canWatchAgain shouldBe false
+        }
+    }
+
+    @Test
+    fun `should not offer watching again given the episode is not watched`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.episode?.title shouldBe "Episode 11"
+            state.canWatchAgain shouldBe false
+            datastoreRepository.saveMultiplePlaysEnabled(false)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should list the guest stars before the season cast and each person once`() = runTest {
+        givenSeasons(1L to 3)
+        castRepository.setSeasonCast(listOf(seasonCast(id = 2L), seasonCast(id = 4L)))
+        castRepository.setEpisodeCredits(
+            episodeId = 11L,
+            credits = listOf(
+                credit(personId = 1L, role = "Gale", kind = EpisodeCreditKind.GuestStar),
+                credit(personId = 2L, role = "Gus", kind = EpisodeCreditKind.GuestStar),
+                credit(personId = 3L, role = "Director", kind = EpisodeCreditKind.Crew),
+                credit(personId = 3L, role = "Writer", kind = EpisodeCreditKind.Crew),
+            ),
+        )
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.cast shouldContainExactly listOf(
+                EpisodeCreditModel(id = 1L, name = "Person 1", role = "Gale", profileUrl = "https://image/person1.jpg"),
+                EpisodeCreditModel(id = 2L, name = "Person 2", role = "Gus", profileUrl = "https://image/person2.jpg"),
+                EpisodeCreditModel(id = 4L, name = "Person 4", role = "Role 4", profileUrl = "https://image/person4.jpg"),
+            )
+            state.crew shouldContainExactly listOf(
+                EpisodeCreditModel(id = 3L, name = "Person 3", role = "Director", profileUrl = "https://image/person3.jpg"),
+                EpisodeCreditModel(id = 3L, name = "Person 3", role = "Writer", profileUrl = "https://image/person3.jpg"),
+            )
+        }
+    }
+
+    @Test
+    fun `should show the season cast alone given the episode has no credits`() = runTest {
+        givenSeasons(1L to 3)
+        castRepository.setSeasonCast(listOf(seasonCast(id = 4L)))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.cast.map { it.id } shouldContainExactly listOf(4L)
+            state.crew shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `should show loading until the season is loaded given no season is saved`() = runTest {
+        givenNoSavedSeason()
+        seasonDetailsRepository.setResultAfterFetch(season(number = 1, episodeCount = 3))
+        val loadDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+        val presenter = createPresenter(loadDispatcher = loadDispatcher)
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            expectMostRecentItem().isLoading shouldBe true
+            loadDispatcher.scheduler.advanceUntilIdle()
+            val state = settled()
+
+            state.isLoading shouldBe false
+            state.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+        }
+    }
+
+    @Test
+    fun `should load the season again given retry is clicked after a failed load`() = runTest {
+        givenNoSavedSeason()
+        seasonDetailsRepository.setFetchError(IllegalStateException("No connection"))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val failed = settled()
+
+            failed.loadError shouldBe "No connection"
+            failed.isLoading shouldBe false
+            failed.message.shouldBeNull()
+
+            seasonDetailsRepository.setFetchError(null)
+            seasonDetailsRepository.setResultAfterFetch(season(number = 1, episodeCount = 3))
+            presenter.dispatch(EpisodeDetailsAction.RetryClicked)
+            val loaded = settled()
+
+            loaded.loadError.shouldBeNull()
+            loaded.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+        }
+    }
+
+    @Test
+    fun `should keep the saved season and show a message given the load fails`() = runTest {
+        givenSeasons(1L to 3)
+        seasonDetailsRepository.setFetchError(IllegalStateException("No connection"))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            val state = settled()
+
+            state.loadError.shouldBeNull()
+            state.episode?.title shouldBe "Episode 11"
+            state.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+            val message = state.message.shouldNotBeNull()
+            message.message shouldBe "No connection"
+
+            presenter.dispatch(EpisodeDetailsAction.MessageShown(message.id))
+            settled().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show a message given the other season cannot be loaded`() = runTest {
+        givenSeasons(1L to 3)
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1), showSeason(2)))
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled().message.shouldBeNull()
+            seasonDetailsRepository.setFetchError(IllegalStateException("No connection"))
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(13L))
+            val state = settled()
+
+            state.message?.message shouldBe "No connection"
+            state.loadError.shouldBeNull()
+            state.adjacentSeason.shouldBeNull()
+            state.episode?.title shouldBe "Episode 13"
+        }
+    }
+
+    @Test
+    fun `should show the selected episode again given the screen is restored`() = runTest {
+        givenSeasons(1L to 3)
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(episodeId = 11L, stateKeeper = stateKeeper)
+        presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(13L))
+
+        val restored = createPresenter(episodeId = 11L, stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+
+        restored.state.test {
+            val state = settled()
+
+            state.selectedEpisodeId shouldBe 13L
+            state.episode?.title shouldBe "Episode 13"
+        }
+    }
+
+    @Test
+    fun `should mark the episode and show the save given the check button is tapped`() = runTest {
+        givenSeasons(1L to 3)
+        val mark = CompletableDeferred<Unit>()
+        episodeRepository.setMarkEpisodeWatchedBehavior { mark.await() }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.CheckClicked)
+            testScheduler.runCurrent()
+            expectMostRecentItem().episode?.isUpdating shouldBe true
+            mark.complete(Unit)
+
+            settled().episode?.isUpdating shouldBe false
+            episodeRepository.lastMarkEpisodeWatchedCall shouldBe MarkEpisodeWatchedCall(
+                showId = 100L,
+                episodeId = 12L,
+                seasonNumber = 1L,
+                episodeNumber = 2L,
+            )
+        }
+    }
+
+    @Test
+    fun `should show the message once given the mark fails`() = runTest {
+        givenSeasons(1L to 3)
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("No connection") }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.CheckClicked)
+            val message = settled().message.shouldNotBeNull()
+
+            message.message shouldBe "No connection"
+            presenter.dispatch(EpisodeDetailsAction.MessageShown(message.id))
+            settled().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should ask before removing the watch given the check button is tapped on a watched episode`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.CheckClicked)
+            advanceUntilIdle()
+
+            navigator.lastActivatedOverlay shouldBe MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = MarkConfirmationKind.UNWATCH,
+                    showId = 100L,
+                    episodeId = 11L,
+                    seasonNumber = 1L,
+                    episodeNumber = 1L,
+                ),
+            )
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should open the date sheet for a new watch given the check button is held`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.CheckHeld)
+            advanceUntilIdle()
+
+            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = false)
+        }
+    }
+
+    @Test
+    fun `should open the date sheet for editing given the check button of a watched episode is held`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.CheckHeld)
+            advanceUntilIdle()
+
+            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = true)
+        }
+    }
+
+    @Test
+    fun `should open the rating sheet given rate is clicked`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RatingClicked)
+
+            navigator.lastActivatedOverlay shouldBe RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = 11L))
+        }
+    }
+
+    @Test
+    fun `should change the date of the only watch given change date is clicked`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 1)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.ChangeDateClicked)
+
+            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = true)
+        }
+    }
+
+    @Test
+    fun `should not change the date given the episode has two watches`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 2)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().watchHistory.size shouldBe 2
+            presenter.dispatch(EpisodeDetailsAction.ChangeDateClicked)
+
+            navigator.activatedOverlays.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should remove the watch after confirmation given remove from history is clicked`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 1)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+
+            settled().removeWatchConfirmation shouldBe RemoveWatchConfirmation(
+                title = "Remove from watched?",
+                message = "\"Episode 11\" will no longer count as watched.",
+                confirmLabel = "Yes",
+                dismissLabel = "No",
+            )
+            episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchConfirmed)
+
+            settled().removeWatchConfirmation.shouldBeNull()
+            episodeRepository.lastMarkEpisodeUnwatchedCall shouldBe MarkEpisodeUnwatchedCall(showId = 100L, episodeId = 11L)
+        }
+    }
+
+    @Test
+    fun `should name every watch in the confirmation given the episode has two watches`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 2)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+
+            settled().removeWatchConfirmation?.message shouldBe "This removes every watch of \"Episode 11\" from your history."
+        }
+    }
+
+    @Test
+    fun `should keep the watch given the confirmation is dismissed`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 1)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+            settled().removeWatchConfirmation.shouldNotBeNull()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchDismissed)
+
+            settled().removeWatchConfirmation.shouldBeNull()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchConfirmed)
+            advanceUntilIdle()
+            episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should drop the confirmation given another episode is selected`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatched(12L)
+        givenWatches(11L, count = 1)
+        givenWatches(12L, count = 1)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+            settled().removeWatchConfirmation.shouldNotBeNull()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            val state = settled()
+
+            state.episode?.title shouldBe "Episode 12"
+            state.removeWatchConfirmation.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should remove the watch once given the removal is confirmed twice and the screen is closed`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 1)
+        val appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope)
+        val presenter = createPresenter(appScopeLauncher = appScopeLauncher)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchConfirmed)
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchConfirmed)
+            lifecycle.destroy()
+            advanceUntilIdle()
+
+            appScopeLauncher.launches.size shouldBe 1
+            episodeRepository.lastMarkEpisodeUnwatchedCall shouldBe MarkEpisodeUnwatchedCall(showId = 100L, episodeId = 11L)
+        }
+    }
+
+    @Test
+    fun `should open the date sheet for a new watch given watch again is clicked and custom watch date is on`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        val appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope)
+        val presenter = createPresenter(appScopeLauncher = appScopeLauncher)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            advanceUntilIdle()
+
+            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = false)
+            appScopeLauncher.launches.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should add one play given watch again is tapped twice quickly`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        dateTimeProvider.setCurrentTimeMillis(5_000L)
+        val upload = CompletableDeferred<Unit>()
+        var plays = 0
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            plays++
+            upload.await()
+        }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            testScheduler.runCurrent()
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            testScheduler.runCurrent()
+            upload.complete(Unit)
+            advanceUntilIdle()
+
+            plays shouldBe 1
+            rewatchRepository.lastAddEpisodeWatchedAt shouldBe 5_000L
+            navigator.activatedOverlays.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should open the show and the season given their links are clicked`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.ShowClicked)
+            presenter.dispatch(EpisodeDetailsAction.SeasonClicked)
+
+            navigator.navigatedRoutes shouldContainExactly listOf(
+                ShowDetailsRoute(ShowDetailsParam(showId = 100L)),
+                SeasonDetailsRoute(SeasonDetailsUiParam(showId = 100L, seasonId = 101L, seasonNumber = 1L)),
+            )
+        }
+    }
+
+    @Test
+    fun `should open the person sheet and go back given they are clicked`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PersonClicked(4L))
+            presenter.dispatch(EpisodeDetailsAction.BackClicked)
+
+            navigator.lastActivatedOverlay shouldBe PersonSheetRoute(personId = 4L, showId = 100L)
+            navigator.navigateBackCount shouldBe 1
+        }
+    }
+
+    @Test
+    fun `should drop the load error given the season is saved later`() = runTest {
+        givenNoSavedSeason()
+        seasonDetailsRepository.setFetchError(IllegalStateException("No connection"))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled().loadError shouldBe "No connection"
+            seasonDetailsRepository.setSeasonsResult(season(number = 1, episodeCount = 3))
+            val state = settled()
+
+            state.episodes.size shouldBe 3
+            state.loadError.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should mark no episode given the check button is tapped while the new episode loads`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(99L))
+            presenter.dispatch(EpisodeDetailsAction.CheckClicked)
+            advanceUntilIdle()
+
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+            expectMostRecentItem().episode.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should add no play given several plays are turned off`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        datastoreRepository.saveMultiplePlaysEnabled(false)
+        val appScopeLauncher = FakeAppScopeLauncher(appCoroutineScope)
+        val presenter = createPresenter(appScopeLauncher = appScopeLauncher)
+
+        presenter.state.test {
+            settled().episode?.isWatched shouldBe true
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            advanceUntilIdle()
+
+            appScopeLauncher.launches.shouldBeEmpty()
+            navigator.activatedOverlays.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should stop loading given the season changes while it loads`() = runTest {
+        givenNoSavedSeason()
+        episodeRepository.setEpisodeById(21L, episode(season = 2, number = 1))
+        val loadDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+        val presenter = createPresenter(loadDispatcher = loadDispatcher)
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(21L))
+            testScheduler.runCurrent()
+            loadDispatcher.scheduler.advanceUntilIdle()
+            val state = settled()
+
+            state.episode?.title shouldBe "Episode 21"
+            state.isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `should stop loading given the episode changes while the next season loads`() = runTest {
+        givenSeasons(1L to 3)
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1), showSeason(2), showSeason(3)))
+        episodeRepository.setEpisodeById(31L, episode(season = 3, number = 1))
+        val loadDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+        val presenter = createPresenter(episodeId = 12L, loadDispatcher = loadDispatcher)
+
+        presenter.state.test {
+            testScheduler.runCurrent()
+            loadDispatcher.scheduler.advanceUntilIdle()
+            testScheduler.runCurrent()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(13L))
+            testScheduler.runCurrent()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(31L))
+            testScheduler.runCurrent()
+            loadDispatcher.scheduler.advanceUntilIdle()
+            val state = settled()
+
+            state.episode?.title shouldBe "Episode 31"
+            state.isLoading shouldBe false
+        }
+    }
+
+    private suspend fun ReceiveTurbine<EpisodeDetailsState>.settled(): EpisodeDetailsState {
+        testDispatcher.scheduler.advanceUntilIdle()
+        return expectMostRecentItem()
+    }
+
+    private suspend fun givenSeasons(vararg seasons: Pair<Long, Int>) {
+        castRepository.setSeasonCast(emptyList())
+        seasonsRepository.setSeasonsResult(seasons.map { (number, _) -> showSeason(number) })
+        seasons.forEach { (number, episodeCount) ->
+            seasonDetailsRepository.setSeasonsResult(number, season(number = number, episodeCount = episodeCount))
+            (1..episodeCount).forEach { episodeNumber ->
+                val episode = episode(season = number, number = episodeNumber.toLong())
+                episodeRepository.setEpisodeById(episode.episode_id.id, episode)
+            }
+        }
+    }
+
+    private suspend fun givenNoSavedSeason() {
+        castRepository.setSeasonCast(emptyList())
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1)))
+        episodeRepository.setEpisodeById(11L, episode(season = 1, number = 1))
+    }
+
+    private fun givenWatched(episodeId: Long) {
+        episodeRepository.setEpisodeById(
+            episodeId,
+            episode(season = episodeId / 10, number = episodeId % 10).copy(is_watched = 1L),
+        )
+    }
+
+    private fun givenWatches(episodeId: Long, count: Int) {
+        episodeRepository.setEpisodeWatches(
+            episodeId,
+            (1..count).map { EpisodeWatch(id = "$it", watchedAt = null, isRewatch = it < count) },
+        )
+    }
+
+    private fun dateSheet(isEdit: Boolean) = WatchDateSelectionRoute(
+        WatchDateSelectionParam(
+            target = WatchDateSelectionTarget.EPISODE,
+            showId = 100L,
+            episodeId = 11L,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            isEdit = isEdit,
+        ),
+    )
+
+    private fun credit(personId: Long, role: String, kind: EpisodeCreditKind) = EpisodeCredit(
+        personId = personId,
+        name = "Person $personId",
+        role = role,
+        kind = kind,
+        profilePath = "https://image/person$personId.jpg",
+    )
+
+    private fun seasonCast(id: Long) = SeasonCast(
+        cast_id = Id(id),
+        trakt_id = null,
+        name = "Person $id",
+        profile_path = "https://image/person$id.jpg",
+        character_name = "Role $id",
+        episode_count = 1L,
+    )
+
+    private fun showSeason(number: Long) = ShowSeasons(
+        show_id = Id(100),
+        season_id = Id(100 + number),
+        season_title = "Season $number",
+        season_number = number,
+    )
+
+    private fun season(number: Long, episodeCount: Int) = SeasonDetailsWithEpisodes(
+        seasonId = 100 + number,
+        showId = 100,
+        name = "Season $number",
+        showTitle = "Breaking Bad",
+        seasonOverview = "",
+        imageUrl = null,
+        seasonNumber = number,
+        episodeCount = episodeCount.toLong(),
+        episodes = (1..episodeCount).map { episodeNumber ->
+            val id = number * 10 + episodeNumber
+            EpisodeDetails(
+                id = id,
+                seasonId = 100 + number,
+                name = "Episode $id",
+                seasonNumber = number,
+                episodeNumber = episodeNumber.toLong(),
+                runtime = 45,
+                overview = "",
+                voteAverage = 8.0,
+                voteCount = 10,
+                stillPath = "https://image/$id.jpg",
+                firstAired = AIRED_MILLIS,
+                isWatched = false,
+                daysUntilAir = null,
+                hasAired = true,
+            )
+        },
+    )
+
+    private fun episode(season: Long, number: Long): EpisodeById {
+        val id = season * 10 + number
+        return EpisodeById(
+            episode_id = Id(id),
+            season_id = Id(100 + season),
+            show_id = Id(100),
+            episode_number = number,
+            title = "Episode $id",
+            overview = "Overview $id",
+            vote_count = 10L,
+            ratings = 8.4,
+            image_url = "https://image/$id.jpg",
+            runtime = 45L,
+            first_aired = AIRED_MILLIS,
+            season_number = season,
+            show_name = "Breaking Bad",
+            is_watched = 0L,
+            watched_at = null,
+        )
+    }
+
+    private fun createPresenter(
+        episodeId: Long = 11L,
+        stateKeeper: StateKeeperDispatcher? = null,
+        appScopeLauncher: FakeAppScopeLauncher = FakeAppScopeLauncher(appCoroutineScope),
+        loadDispatcher: CoroutineDispatcher = testDispatcher,
+    ): EpisodeDetailsPresenter {
+        val dispatchers = AppCoroutineDispatchers(
+            main = testDispatcher,
+            io = loadDispatcher,
+            computation = testDispatcher,
+            databaseWrite = testDispatcher,
+            databaseRead = testDispatcher,
+        )
+        val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
+
+        return EpisodeDetailsPresenter(
+            param = EpisodeDetailsParam(episodeId = episodeId),
+            componentContext = DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper),
+            observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
+            observeEpisodeHistoryInteractor = ObserveEpisodeHistoryInteractor(episodeRepository),
+            observeEpisodeCreditsInteractor = ObserveEpisodeCreditsInteractor(castRepository),
+            observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
+            observableSeasonDetailsInteractor = ObservableSeasonDetailsInteractor(seasonDetailsRepository, castRepository),
+            seasonDetailsInteractor = SeasonDetailsInteractor(seasonDetailsRepository, dispatchers),
+            observableAdjacentSeasonInteractor = ObservableSeasonDetailsInteractor(seasonDetailsRepository, castRepository),
+            seasonsRepository = seasonsRepository,
+            datastoreRepository = datastoreRepository,
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = FakeFollowedShowsRepository(),
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = appScopeLauncher,
+                localizer = localizer,
+                errorToStringMapper = errorToStringMapper,
+                logger = logger,
+            ),
+            markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(episodeRepository, rewatchRepository),
+            markWatchedAtInteractor = MarkWatchedAtInteractor(
+                episodeRepository = episodeRepository,
+                rewatchRepository = rewatchRepository,
+                watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
+                dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
+            ),
+            shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
+            dateTimeProvider = dateTimeProvider,
+            navigator = navigator,
+            mapper = EpisodeDetailsStateMapper(localizer, dateTimeProvider),
+            errorToStringMapper = errorToStringMapper,
+            logger = logger,
+            appScopeLauncher = appScopeLauncher,
+        )
+    }
+
+    private companion object {
+        const val AIRED_MILLIS = 1_200_000_000_000L
+    }
+}

@@ -361,6 +361,11 @@ graph TB
     :features:discover:nav[nav]:::multiplatform
     :features:discover:presenter[presenter]:::multiplatform
   end
+  subgraph :features:episode-details
+    direction TB
+    :features:episode-details:nav[nav]:::multiplatform
+    :features:episode-details:presenter[presenter]:::multiplatform
+  end
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
@@ -1227,6 +1232,29 @@ graph TB
   :features:discover:presenter -.-> :features:show-details:nav
   :features:discover:presenter --> :i18n:api
   :features:discover:presenter --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
+  :features:episode-details:presenter --> :core:base
+  :features:episode-details:presenter --> :core:logger:api
+  :features:episode-details:presenter --> :core:util:api
+  :features:episode-details:presenter --> :core:view
+  :features:episode-details:presenter --> :data:cast:api
+  :features:episode-details:presenter --> :data:datastore:api
+  :features:episode-details:presenter --> :data:episode:api
+  :features:episode-details:presenter --> :data:seasondetails:api
+  :features:episode-details:presenter --> :data:seasons:api
+  :features:episode-details:presenter --> :domain:episode
+  :features:episode-details:presenter --> :domain:ratings
+  :features:episode-details:presenter --> :domain:seasondetails
+  :features:episode-details:presenter --> :features:episode-details:nav
+  :features:episode-details:presenter --> :features:episode-tracking:nav
+  :features:episode-details:presenter -.-> :features:person-sheet:nav
+  :features:episode-details:presenter -.-> :features:rating-sheet:nav
+  :features:episode-details:presenter -.-> :features:season-details:nav
+  :features:episode-details:presenter -.-> :features:show-details:nav
+  :features:episode-details:presenter -.-> :features:watchdate-selection:nav
+  :features:episode-details:presenter --> :i18n:api
+  :features:episode-details:presenter -.-> :i18n:generator
+  :features:episode-details:presenter --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
   :features:episode-sheet:presenter --> :core:base
   :features:episode-sheet:presenter --> :core:logger:api
@@ -1689,6 +1717,8 @@ graph TB
   :ios-framework --> :features:debug:presenter
   :ios-framework --> :features:discover:nav
   :ios-framework --> :features:discover:presenter
+  :ios-framework -.-> :features:episode-details:nav
+  :ios-framework --> :features:episode-details:presenter
   :ios-framework --> :features:episode-sheet:presenter
   :ios-framework --> :features:episode-tracking:nav
   :ios-framework --> :features:episode-tracking:presenter

@@ -1,0 +1,84 @@
+package com.thomaskioko.tvmaniac.episodedetails.presenter
+
+import com.thomaskioko.tvmaniac.core.view.UiMessage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+public data class EpisodeDetailsState(
+    val isLoading: Boolean = true,
+    val message: UiMessage? = null,
+    val loadError: String? = null,
+    val showName: String = "",
+    val selectedEpisodeId: Long = 0,
+    val episodes: ImmutableList<EpisodePageModel> = persistentListOf(),
+    val episode: EpisodeInfoModel? = null,
+    val watchHistory: ImmutableList<WatchModel> = persistentListOf(),
+    val canWatchAgain: Boolean = false,
+    val cast: ImmutableList<EpisodeCreditModel> = persistentListOf(),
+    val crew: ImmutableList<EpisodeCreditModel> = persistentListOf(),
+    val seasonLink: String = "",
+    val adjacentSeason: AdjacentSeasonModel? = null,
+    val removeWatchConfirmation: RemoveWatchConfirmation? = null,
+    val labels: EpisodeDetailsLabels = EpisodeDetailsLabels(),
+)
+
+public data class EpisodePageModel(
+    val id: Long,
+    val imageUrl: String?,
+)
+
+public data class EpisodeInfoModel(
+    val code: String,
+    val title: String,
+    val rating: Double?,
+    val voteCount: Long,
+    val airDate: String?,
+    val runtime: String?,
+    val overview: String?,
+    val isWatched: Boolean,
+    val userRating: Int?,
+    val isUpdating: Boolean,
+)
+
+public data class WatchModel(
+    val label: String,
+    val date: String,
+    val canChangeDate: Boolean,
+)
+
+public data class EpisodeCreditModel(
+    val id: Long,
+    val name: String,
+    val role: String,
+    val profileUrl: String?,
+)
+
+public data class AdjacentSeasonModel(
+    val label: String,
+    val episodeId: Long,
+)
+
+public data class RemoveWatchConfirmation(
+    val title: String,
+    val message: String,
+    val confirmLabel: String,
+    val dismissLabel: String,
+)
+
+public data class EpisodeDetailsLabels(
+    val back: String = "",
+    val toggleWatched: String = "",
+    val rate: String = "",
+    val votes: String? = null,
+    val watchHistory: String = "",
+    val watchAgain: String = "",
+    val changeDate: String = "",
+    val removeFromHistory: String = "",
+    val more: String = "",
+    val about: String = "",
+    val cast: String = "",
+    val crew: String = "",
+    val retry: String = "",
+    val previousEpisode: String = "",
+    val nextEpisode: String = "",
+)
