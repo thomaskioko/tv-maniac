@@ -11,11 +11,12 @@ public struct UpNextListItemView: View {
     let onItemClicked: (Int64, Int64) -> Void
     let onShowTitleClicked: (Int64) -> Void
     let onMarkWatched: () -> Void
-    let onLongPress: () -> Void
     let onMarkWatchedLongPress: (() -> Void)?
     let isUpdating: Bool
+    let menuItems: [EpisodeRowMenuItem]
     let rowTag: String?
     let watchedButtonTag: String?
+    let watchedRowTag: String?
 
     private let posterImageUrl: String?
     private let episodeInfoText: String
@@ -25,21 +26,23 @@ public struct UpNextListItemView: View {
         onItemClicked: @escaping (Int64, Int64) -> Void,
         onShowTitleClicked: @escaping (Int64) -> Void,
         onMarkWatched: @escaping () -> Void,
-        onLongPress: @escaping () -> Void = {},
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
+        menuItems: [EpisodeRowMenuItem] = [],
         rowTag: String? = nil,
-        watchedButtonTag: String? = nil
+        watchedButtonTag: String? = nil,
+        watchedRowTag: String? = nil
     ) {
         self.episode = episode
         self.onItemClicked = onItemClicked
         self.onShowTitleClicked = onShowTitleClicked
         self.onMarkWatched = onMarkWatched
-        self.onLongPress = onLongPress
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
+        self.menuItems = menuItems
         self.rowTag = rowTag
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
 
         posterImageUrl = episode.imageUrl
 
@@ -54,25 +57,41 @@ public struct UpNextListItemView: View {
     }
 
     public var body: some View {
+        row(
+            menuArea
+                .contentShape(Rectangle())
+                .episodeRowMenu(menuItems) { row(menuArea) }
+        )
+        .episodeRowMenuWidth()
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onItemClicked(episode.showId, episode.episodeId)
+        }
+        .screenTag(rowTag)
+        .watchedRowOverlay(
+            episode.watchedLabel,
+            cornerRadius: UpNextListItemViewConstants.cornerRadius,
+            testTag: watchedRowTag
+        )
+        .padding(.horizontal, theme.spacing.xSmall)
+    }
+
+    private func row(_ menuArea: some View) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            posterView
-            episodeDetails
+            menuArea
             watchedButton
         }
         .frame(height: UpNextListItemViewConstants.height)
         .frame(maxWidth: .infinity)
         .background(.appSurface)
         .cornerRadius(UpNextListItemViewConstants.cornerRadius)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onItemClicked(episode.showId, episode.episodeId)
+    }
+
+    private var menuArea: some View {
+        HStack(alignment: .top, spacing: 0) {
+            posterView
+            episodeDetails
         }
-        .onLongPressGesture {
-            Haptics.impact(isEnabled: hapticFeedbackEnabled)
-            onLongPress()
-        }
-        .screenTag(rowTag)
-        .padding(.horizontal, theme.spacing.xSmall)
     }
 
     private var posterView: some View {

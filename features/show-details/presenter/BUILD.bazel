@@ -25,6 +25,7 @@ kmp_module(
         "//domain/showdetails",
         "//domain/similarshows",
         "//features/cast-list/nav",
+        "//features/episode-tracking/nav",
         "//features/rating-sheet/nav",
         "//features/root/nav",
         "//features/season-details/nav",

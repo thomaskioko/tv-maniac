@@ -1,8 +1,7 @@
 package com.thomaskioko.tvmaniac.episodes.api.model
 
-public data class EpisodeWatchParams(
-    val episodeId: Long,
+public data class PreviousEpisodeWatch(
     val seasonNumber: Long,
     val episodeNumber: Long,
-    val watchedAt: Long? = null,
+    val watchedAt: Long,
 )

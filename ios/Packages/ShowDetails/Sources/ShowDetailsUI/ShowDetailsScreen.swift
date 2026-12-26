@@ -51,6 +51,7 @@ public struct ShowDetailsScreen<Content: View>: View {
     private let showMoreLabel: String
     private let showLessLabel: String
     private let backButtonTag: String?
+    private let refreshButtonTag: String?
     private let onBack: () -> Void
     private let onRefresh: () -> Void
 
@@ -64,6 +65,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         showMoreLabel: String,
         showLessLabel: String,
         backButtonTag: String? = nil,
+        refreshButtonTag: String? = nil,
         onBack: @escaping () -> Void,
         onRefresh: @escaping () -> Void,
         @ViewBuilder content: () -> Content
@@ -75,6 +77,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
         self.backButtonTag = backButtonTag
+        self.refreshButtonTag = refreshButtonTag
         self.onBack = onBack
         self.onRefresh = onRefresh
         self.content = content()
@@ -134,6 +137,7 @@ public struct ShowDetailsScreen<Content: View>: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .tint(appTheme.colors.onSurface)
+                .testTag(refreshButtonTag)
             }
         }
         .scrollEdgeEffectHidden(showGlass == 0, for: .top)

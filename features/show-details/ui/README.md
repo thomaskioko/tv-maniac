@@ -135,6 +135,10 @@ graph TB
     direction TB
     :features:cast-list:nav[nav]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
@@ -277,6 +281,8 @@ graph TB
   :domain:similarshows --> :core:base
   :domain:similarshows --> :data:similar:api
   :features:cast-list:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:season-details:nav --> :navigation:api
@@ -300,6 +306,7 @@ graph TB
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
   :features:show-details:presenter -.-> :features:cast-list:nav
+  :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
   :features:show-details:presenter -.-> :features:season-details:nav
@@ -313,6 +320,7 @@ graph TB
   :features:show-details:ui --> :core:base
   :features:show-details:ui -.-> :core:test-tags
   :features:show-details:ui -.-> :core:view
+  :features:show-details:ui -.-> :features:episode-tracking:nav
   :features:show-details:ui -.-> :features:show-details:nav
   :features:show-details:ui --> :features:show-details:presenter
   :features:show-details:ui -.-> :i18n:generator

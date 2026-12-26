@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,7 @@ internal class CalendarEpisodeIdTest : BaseDatabaseTest() {
         DefaultCalendarDao(
             database = database,
             showIdResolver = showIdResolver,
+            dateTimeProvider = FakeDateTimeProvider(),
             dispatchers = AppCoroutineDispatchers(
                 main = testDispatcher,
                 io = testDispatcher,

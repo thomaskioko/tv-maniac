@@ -202,19 +202,25 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
     }
 }
 
-private object ImmediateTransactionRunner : DatabaseTransactionRunner {
+internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
     override fun <T> invoke(block: () -> T): T = block()
 }
 
-private class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
+internal class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
     private var cast: List<TmdbAggregateCastResponse> = emptyList()
+    private val answers = mutableMapOf<Long, suspend () -> ApiResponse<TmdbSeasonDetailsResponse>>()
 
     fun setCast(vararg members: TmdbAggregateCastResponse) {
         cast = members.toList()
     }
 
-    override suspend fun getSeasonDetails(id: Long, seasonNumber: Long): ApiResponse<TmdbSeasonDetailsResponse> =
-        ApiResponse.Success(
+    fun setAnswer(seasonNumber: Long, answer: suspend () -> ApiResponse<TmdbSeasonDetailsResponse>) {
+        answers[seasonNumber] = answer
+    }
+
+    override suspend fun getSeasonDetails(id: Long, seasonNumber: Long): ApiResponse<TmdbSeasonDetailsResponse> {
+        answers[seasonNumber]?.let { answer -> return answer() }
+        return ApiResponse.Success(
             TmdbSeasonDetailsResponse(
                 episodes = arrayListOf(),
                 name = "Season $seasonNumber",
@@ -227,9 +233,10 @@ private class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
                 aggregateCredits = TmdbAggregateCreditsResponse(cast = cast),
             ),
         )
+    }
 }
 
-private class DatabaseCastDao(private val database: TvManiacDatabase) : CastDao {
+internal class DatabaseCastDao(private val database: TvManiacDatabase) : CastDao {
     override fun upsert(entity: Casts) {
         database.castQueries.upsert(
             id = entity.id,
@@ -281,7 +288,7 @@ private class EmptySeasonDetailsDao : SeasonDetailsDao {
     override fun observeSeasonImages(id: Long): Flow<List<SeasonImages>> = error("not configured")
 }
 
-private class IgnoringEpisodesDao : EpisodesDao {
+internal class IgnoringEpisodesDao : EpisodesDao {
     override fun insert(entity: EpisodeCache) {
         error("not configured")
     }

@@ -106,4 +106,8 @@ public extension View {
     func toastView(toast: Binding<Toast?>, tag: String? = nil) -> some View {
         modifier(ToastModifier(toast: toast, tag: tag))
     }
+
+    func sheetToastView(toast: Binding<Toast?>) -> some View {
+        overlay { Color.clear.allowsHitTesting(false).toastView(toast: toast) }
+    }
 }

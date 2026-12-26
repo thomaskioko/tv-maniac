@@ -251,6 +251,39 @@ internal class ObserveCalendarInteractorTest {
     }
 
     @Test
+    fun `should give a grouped row the state of its first episode`() = runTest {
+        val airDate = todayEpochMillis()
+        calendarRepository.setCalendarEntries(
+            listOf(
+                createTestEntry(episodeId = 11, seasonId = 8, seasonNumber = 2, episodeNumber = 4, airDate = airDate),
+                createTestEntry(
+                    episodeId = 10,
+                    seasonId = 7,
+                    seasonNumber = 1,
+                    episodeNumber = 3,
+                    isWatched = true,
+                    hasAired = false,
+                    isShowFollowed = false,
+                    airDate = airDate,
+                ),
+            ),
+        )
+        val interactor = createInteractor()
+
+        interactor(ObserveCalendarInteractor.Params(startDate = 0L, endDate = Long.MAX_VALUE))
+
+        interactor.flow.test {
+            val episode = awaitItem()[0].episodes[0]
+            episode.seasonId shouldBe 7L
+            episode.seasonNumber shouldBe 1
+            episode.episodeNumber shouldBe 3
+            episode.isWatched shouldBe true
+            episode.hasAired shouldBe false
+            episode.isShowFollowed shouldBe false
+        }
+    }
+
+    @Test
     fun `should show the local air time given a device outside UTC`() = runTest {
         dateTimeProvider.setTimeZone(TimeZone.of("America/New_York"))
         calendarRepository.setCalendarEntries(listOf(createTestEntry(airDate = epochOf("2026-04-19T03:00:00Z"))))
@@ -325,6 +358,7 @@ internal class ObserveCalendarInteractorTest {
     private fun createTestEntry(
         showId: Long = 1,
         episodeId: Long = 10,
+        seasonId: Long? = 100,
         seasonNumber: Int = 1,
         episodeNumber: Int = 1,
         episodeTitle: String? = "Test Episode",
@@ -336,9 +370,13 @@ internal class ObserveCalendarInteractorTest {
         overview: String? = "Test overview",
         rating: Double? = 8.0,
         votes: Int? = 100,
+        isWatched: Boolean = false,
+        hasAired: Boolean = true,
+        isShowFollowed: Boolean = true,
     ): CalendarEntry = CalendarEntry(
         showId = showId,
         episodeId = episodeId,
+        seasonId = seasonId,
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
         episodeTitle = episodeTitle,
@@ -350,5 +388,8 @@ internal class ObserveCalendarInteractorTest {
         overview = overview,
         rating = rating,
         votes = votes,
+        isWatched = isWatched,
+        hasAired = hasAired,
+        isShowFollowed = isShowFollowed,
     )
 }

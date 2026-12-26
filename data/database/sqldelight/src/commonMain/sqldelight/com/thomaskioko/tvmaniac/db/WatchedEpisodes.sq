@@ -75,10 +75,6 @@ ON CONFLICT(show_id, season_number, episode_number) DO UPDATE SET
     watched_at = excluded.watched_at,
     pending_action = excluded.pending_action;
 
-markAsUnwatched:
-DELETE FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
-
 deleteAllForShow:
 DELETE FROM watched_episodes
 WHERE show_id = ?;
@@ -104,7 +100,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
   AND (
@@ -115,7 +113,7 @@ WHERE e.show_id = :showId
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY s.season_number, e.episode_number;
 
-getEpisodesForSeason:
+getUnwatchedEpisodesForSeason:
 SELECT
     e.id AS episode_id,
     s.season_number,
@@ -125,9 +123,56 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId AND s.season_number = :seasonNumber
+  AND we.id IS NULL
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY e.episode_number;
+
+isEpisodeUnwatched:
+SELECT EXISTS (
+    SELECT 1
+    FROM episode e
+    INNER JOIN season s ON e.season_id = s.id
+    LEFT JOIN watched_episodes we ON we.show_id = :showId
+      AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+      AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+    WHERE e.show_id = :showId AND s.season_number = :seasonNumber AND e.episode_number = :episodeNumber
+      AND we.id IS NULL
+      AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
+);
+
+previousEpisodeWatch:
+SELECT
+    previous.season_number,
+    previous.episode_number,
+    watched_episodes.watched_at
+FROM (
+    SELECT e.id AS episode_id, s.season_number, e.episode_number
+    FROM episode e
+    INNER JOIN season s ON e.season_id = s.id
+    WHERE e.show_id = :showId
+      AND (
+        (s.season_number = :season_number AND e.episode_number < :episode_number)
+        OR (s.season_number > 0 AND s.season_number < :season_number)
+      )
+    ORDER BY s.season_number DESC, e.episode_number DESC
+    LIMIT 1
+) AS previous
+INNER JOIN watched_episodes ON watched_episodes.show_id = :showId
+  AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (
+    watched_episodes.episode_id = previous.episode_id
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND watched_episodes.season_number = previous.season_number
+      AND watched_episodes.episode_number = previous.episode_number
+    )
+  )
+ORDER BY watched_episodes.episode_id IS NULL
+LIMIT 1;
 
 getTotalEpisodesForShow:
 SELECT COALESCE(SUM(episode_count), 0) AS total
@@ -156,7 +201,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -167,7 +214,9 @@ ORDER BY s.season_number, e.episode_number;
 getUnwatchedEpisodeCountInPreviousSeasons:
 SELECT COUNT(*) FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -227,11 +276,6 @@ UPDATE watched_episodes
 SET pending_action = ?
 WHERE id = ?;
 
-updatePendingActionByShowAndEpisode:
-UPDATE watched_episodes
-SET pending_action = ?
-WHERE show_id = ? AND episode_id = ?;
-
 deleteById:
 DELETE FROM watched_episodes WHERE id = ?;
 
@@ -247,19 +291,26 @@ WHERE show_id = :showId
   AND pending_action = 'NOTHING'
   AND (synced_at IS NULL OR synced_at < :syncedAt);
 
-getEntryByShowAndEpisode:
+getWatchesOfEpisode:
 SELECT
     watched_episodes.id AS watched_id,
-    watched_episodes.show_id,
-    watched_episodes.episode_id,
-    watched_episodes.season_number,
-    watched_episodes.episode_number,
-    watched_episodes.watched_at,
-    watched_episodes.trakt_id,
-    watched_episodes.synced_at,
-    watched_episodes.pending_action
+    watched_episodes.trakt_id
 FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
+WHERE watched_episodes.show_id = :showId
+  AND (
+    watched_episodes.episode_id = :episodeId
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM episode e
+        INNER JOIN season s ON e.season_id = s.id
+        WHERE e.id = :episodeId
+          AND e.show_id = :showId
+          AND s.season_number = watched_episodes.season_number
+          AND e.episode_number = watched_episodes.episode_number
+      )
+    )
+  );
 
 -- Most-recent watched_at across live (non-DELETE/SYNCED_DELETE) rows for a show.
 -- Returns null when the show has no remaining live watch rows.

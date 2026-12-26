@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">Vous avez %d modification non enregistrée qui sera ignorée.</item>
+        <item quantity="other">Vous avez %d modifications non enregistrées qui seront ignorées.</item>
+    </plurals>
     <plurals name="season_count">
         <item quantity="one">%d Saison</item>
         <item quantity="many">%d de Saisons</item>
@@ -92,5 +96,14 @@
         <item quantity="one">%d vote</item>
         <item quantity="many">%d de votes</item>
         <item quantity="other">%d votes</item>
+    </plurals>
+    <plurals name="btn_mark_episodes_watched">
+        <item quantity="one">Marquer %d épisode comme vu</item>
+        <item quantity="many">Marquer %d d'épisodes comme vus</item>
+        <item quantity="other">Marquer %d épisodes comme vus</item>
+    </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">Marquer %d épisode comme vu ?</item>
+        <item quantity="other">Marquer %d épisodes comme vus ?</item>
     </plurals>
 </resources>

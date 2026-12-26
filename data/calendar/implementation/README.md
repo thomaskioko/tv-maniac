@@ -26,6 +26,10 @@ graph TB
     direction TB
     :core:syncstate:api[api]:::multiplatform
   end
+  subgraph :core:util
+    direction TB
+    :core:util:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -67,6 +71,7 @@ graph TB
   :data:calendar:implementation --> :core:base
   :data:calendar:implementation -.-> :core:network-util:api
   :data:calendar:implementation --> :core:syncstate:api
+  :data:calendar:implementation --> :core:util:api
   :data:calendar:implementation --> :data:account-manager:api
   :data:calendar:implementation --> :data:calendar:api
   :data:calendar:implementation --> :data:database:sqldelight

@@ -14,6 +14,7 @@ kmp_module(
         "//data/subscription/api",
         "//domain/calendar",
         "//features/episode-sheet/nav",
+        "//features/episode-tracking/nav",
         "//features/progress/nav",
         "//i18n/api",
         "//i18n/generator",

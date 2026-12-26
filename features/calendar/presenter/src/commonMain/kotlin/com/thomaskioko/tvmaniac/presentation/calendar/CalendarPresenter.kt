@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.presentation.calendar
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -15,6 +16,8 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.calendar.CalendarWeekCalculator
 import com.thomaskioko.tvmaniac.domain.calendar.FetchCalendarInteractor
 import com.thomaskioko.tvmaniac.domain.calendar.ObserveCalendarInteractor
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
@@ -28,6 +31,8 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelCalendarNoData
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelPremiumBadge
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey.LabelUpgradeToPremium
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarDateGroup
+import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarEpisodeItem
 import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
@@ -35,6 +40,9 @@ import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,6 +67,7 @@ public class CalendarPresenter internal constructor(
     private val calendarStateMapper: CalendarStateMapper,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
+    episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext, ProgressPage {
 
     private val coroutineScope = coroutineScope()
@@ -66,6 +75,7 @@ public class CalendarPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val _state = MutableStateFlow(CalendarState())
+    private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
         observeAuthState()
@@ -93,7 +103,7 @@ public class CalendarPresenter internal constructor(
             weekLabel = calendarWeekCalculator.formatWeekLabel(currentState.weekOffset),
             canNavigatePrevious = currentState.weekOffset > 0,
             canNavigateNext = isLoggedIn,
-            dateGroups = calendarStateMapper.toCalendarDateGroups(entries),
+            dateGroups = calendarStateMapper.toCalendarDateGroups(entries).withMenuItems(),
             emptyTitle = calendarStateMapper.getString(LabelCalendarNoData),
             emptyMessage = calendarStateMapper.getString(LabelCalendarEmpty),
             loginTitle = calendarStateMapper.getString(LabelCalendarNoData),
@@ -123,7 +133,35 @@ public class CalendarPresenter internal constructor(
                 EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.episodeId, source = ScreenSource.CALENDAR)),
             )
             is MessageShown -> clearMessage(action.id)
+            is CalendarAction.EpisodeMenuItemClicked ->
+                state.value.dateGroups.flatMap { it.episodes }
+                    .firstOrNull { it.episodeId == action.episodeId }
+                    ?.trackingTarget()
+                    ?.let { episodeTracking.onMenuItemClicked(it, action.item) }
         }
+    }
+
+    private fun ImmutableList<CalendarDateGroup>.withMenuItems(): ImmutableList<CalendarDateGroup> = map { group ->
+        group.copy(
+            episodes = group.episodes
+                .map { it.copy(menuItems = it.trackingTarget()?.let(episodeTracking::menuItems) ?: persistentListOf()) }
+                .toImmutableList(),
+        )
+    }.toImmutableList()
+
+    private fun CalendarEpisodeItem.trackingTarget(): EpisodeTrackingTarget? {
+        return EpisodeTrackingTarget(
+            showId = showId,
+            seasonId = seasonId ?: return null,
+            episodeId = episodeId ?: return null,
+            seasonNumber = seasonNumber.toLong(),
+            episodeNumber = episodeNumber.toLong(),
+            isWatched = isWatched,
+            hasAired = hasAired,
+            isShowFollowed = isShowFollowed,
+            canOpenSeason = true,
+            canOpenShow = true,
+        )
     }
 
     private fun observeAuthState() {

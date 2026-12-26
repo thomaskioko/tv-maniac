@@ -9,17 +9,27 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
+import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.domain.episode.GetMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveEpisodeRewatchesInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.model.ShowDetails
+import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDate
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
@@ -35,16 +45,29 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 
 @NavDestination(
     route = WatchDateSelectionRoute::class,
@@ -57,11 +80,14 @@ public class WatchDateSelectionPresenter internal constructor(
     componentContext: ComponentContext,
     observeEpisodeByIdInteractor: ObserveEpisodeByIdInteractor,
     observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
+    observableShowDetailsInteractor: ObservableShowDetailsInteractor,
+    private val getMarkCountInteractor: GetMarkCountInteractor,
+    private val episodeRepository: EpisodeRepository,
     private val markWatchedAtInteractor: MarkWatchedAtInteractor,
     private val shouldPromptForRatingInteractor: ShouldPromptForRatingInteractor,
     private val dateTimeProvider: DateTimeProvider,
     private val navigator: Navigator,
-    localizer: Localizer,
+    private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
     private val appScopeLauncher: AppScopeLauncher,
@@ -73,15 +99,25 @@ public class WatchDateSelectionPresenter internal constructor(
         WatchDateSelectionTarget.SHOW -> WatchedDateTarget.SHOW
     }
 
+    private val isSingleEpisode = target == WatchedDateTarget.EPISODE && !param.markPrevious
+
     private val coroutineScope = componentContext.coroutineScope()
     private val markLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
+    private val savedSelection = componentContext.stateKeeper.consume(SELECTION_KEY, SavedSelection.serializer())
+    private val sheetData = MutableStateFlow(
+        savedSelection?.let { SheetData(selected = it.selected, pickedAt = it.pickedAt) } ?: SheetData(),
+    )
+    private var isFirstWatch = savedSelection?.isFirstWatch == true
 
     private val episode: StateFlow<EpisodeById?> = observeEpisodeByIdInteractor.flow
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
 
     private val rewatchCount: StateFlow<Long> = observeEpisodeRewatchesInteractor.flow
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = 0L)
+
+    private val show: StateFlow<ShowDetails?> = observableShowDetailsInteractor.flow
+        .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
 
     private val sheetTitle = localizer.getString(StringResourceKey.LabelWatchedDateTitle)
     private val editTitle = localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
@@ -90,41 +126,182 @@ public class WatchDateSelectionPresenter internal constructor(
     private val otherDateLabel = localizer.getString(StringResourceKey.LabelWatchedDateOther)
     private val unknownDateLabel = localizer.getString(StringResourceKey.LabelWatchedDateUnknown)
     private val unknownDateDisplayLabel = localizer.getString(StringResourceKey.LabelWatchedDateUnknownDisplay)
+    private val unknownDateDetail = localizer.getString(StringResourceKey.LabelWatchedDateUnknownDetail)
+    private val markWatchedLabel = localizer.getString(StringResourceKey.LabelEpisodeActionMarkWatched)
 
-    public val state: StateFlow<WatchDateSelectionState> = combine(episode, rewatchCount, ::buildState)
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildState(episode = null, rewatchCount = 0L),
-        )
+    public val state: StateFlow<WatchDateSelectionState> =
+        combine(episode, rewatchCount, show, sheetData, uiMessageManager.message, ::buildState)
+            .stateIn(
+                scope = coroutineScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = buildState(episode = null, rewatchCount = 0L, show = null, data = sheetData.value, error = null),
+            )
 
     public val stateValue: Value<WatchDateSelectionState> = state.asValue(coroutineScope)
 
     init {
+        componentContext.stateKeeper.register(SELECTION_KEY, SavedSelection.serializer()) {
+            SavedSelection(selected = sheetData.value.selected, pickedAt = sheetData.value.pickedAt, isFirstWatch = isFirstWatch)
+        }
         observeEpisodeByIdInteractor(param.episodeId)
         observeEpisodeRewatchesInteractor(param.episodeId)
+        observableShowDetailsInteractor(param.showId)
+        coroutineScope.launch { if (isSingleEpisode) loadPreviousWatch() else loadMarkCount() }
     }
 
     public fun dispatch(action: WatchDateSelectionAction) {
         when (action) {
-            WatchDateSelectionAction.JustNowSelected -> markWatched(watchedAt = dateTimeProvider.nowMillis())
-            WatchDateSelectionAction.ReleaseDateSelected -> markWatched(useReleaseDate = true)
-            is WatchDateSelectionAction.OtherDateSelected -> markWatched(watchedAt = pickedDateTime(action.date, action.time))
-            WatchDateSelectionAction.UnknownDateSelected -> markWatched(watchedAt = WatchedDate.UNKNOWN_MILLIS)
+            is WatchDateSelectionAction.OptionSelected -> select(action.option)
+            is WatchDateSelectionAction.DatePicked -> pick(action.date, action.time)
+            WatchDateSelectionAction.Confirmed -> confirm()
             WatchDateSelectionAction.Dismissed -> navigator.dismissOverlay()
+            is WatchDateSelectionAction.MessageShown -> coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
         }
     }
 
-    private fun buildState(episode: EpisodeById?, rewatchCount: Long): WatchDateSelectionState = WatchDateSelectionState(
+    private suspend fun loadPreviousWatch() {
+        val previousWatch = episodeRepository.getPreviousEpisodeWatch(param.showId, param.seasonNumber, param.episodeNumber)
+            ?.takeUnless { WatchedDate.isUnknown(it.watchedAt) }
+        sheetData.update { it.copy(previousWatch = previousWatch) }
+    }
+
+    private suspend fun loadMarkCount() {
+        flow {
+            emit(InvokeStarted)
+            val markCount = getMarkCountInteractor(
+                GetMarkCountInteractor.Param(
+                    target = target,
+                    showId = param.showId,
+                    seasonNumber = param.seasonNumber,
+                    episodeNumber = param.episodeNumber,
+                    markPrevious = param.markPrevious,
+                ),
+            )
+            sheetData.update { it.copy(markCount = markCount) }
+            emit(InvokeSuccess)
+        }
+            .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+            .collectStatus(
+                counter = markLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkWatched,
+            )
+    }
+
+    private fun select(option: WatchDateOption) {
+        if (!isSelectable(option)) return
+        sheetData.update { it.copy(selected = option) }
+    }
+
+    private fun pick(date: LocalDate, time: LocalTime) {
+        sheetData.update { it.copy(selected = WatchDateOption.Picked, pickedAt = pickedDateTime(date, time)) }
+    }
+
+    private fun isSelectable(option: WatchDateOption): Boolean = when (option) {
+        WatchDateOption.JustNow, WatchDateOption.Unknown -> true
+        WatchDateOption.ReleaseDate -> isReleaseDateEnabled(episode.value)
+        WatchDateOption.SameAsPrevious -> sheetData.value.previousWatch != null
+        WatchDateOption.Picked -> sheetData.value.pickedAt != null
+    }
+
+    private fun confirm() {
+        val data = sheetData.value
+        if (data.stateAtConfirm != null || !isSelectable(data.selected)) return
+        val stateAtConfirm = buildState(episode.value, rewatchCount.value, show.value, data, error = null)
+        sheetData.update { it.copy(stateAtConfirm = stateAtConfirm) }
+        if (isSingleEpisode && episode.value?.is_watched == 0L) isFirstWatch = true
+        when (data.selected) {
+            WatchDateOption.JustNow -> markWatched(watchedAt = dateTimeProvider.nowMillis())
+            WatchDateOption.ReleaseDate -> markWatched(useReleaseDate = true)
+            WatchDateOption.SameAsPrevious -> markWatched(watchedAt = data.previousWatch?.watchedAt)
+            WatchDateOption.Unknown -> markWatched(watchedAt = WatchedDate.UNKNOWN_MILLIS)
+            WatchDateOption.Picked -> markWatched(watchedAt = data.pickedAt)
+        }
+    }
+
+    private fun buildState(
+        episode: EpisodeById?,
+        rewatchCount: Long,
+        show: ShowDetails?,
+        data: SheetData,
+        error: UiMessage?,
+    ): WatchDateSelectionState = data.stateAtConfirm?.copy(error = error) ?: WatchDateSelectionState(
         title = if (isEditing(episode, rewatchCount)) editTitle else sheetTitle,
-        justNowLabel = justNowLabel,
-        releaseDateLabel = releaseDateLabel,
-        otherDateLabel = otherDateLabel,
-        unknownDateLabel = unknownDateLabel,
-        isReleaseDateEnabled = isReleaseDateEnabled(episode),
+        subtitle = subtitle(episode, show, data.markCount),
+        posterUrl = show?.posterImageUrl,
+        confirmLabel = confirmLabel(data.markCount),
+        options = options(episode, data),
+        selected = data.selected,
         currentWatchedAtLabel = currentWatchedAtLabel(episode, rewatchCount),
         maxSelectableDate = today(),
+        error = error,
     )
+
+    private fun subtitle(episode: EpisodeById?, show: ShowDetails?, markCount: Int?): String {
+        val markedEpisodes = if (isSingleEpisode) {
+            episodeCode(param.seasonNumber, param.episodeNumber)
+        } else {
+            markCount?.let { localizer.getPlural(PluralsResourceKey.EpisodeCount, it, it) }
+        }
+        return listOfNotNull(show?.title ?: episode?.show_name, markedEpisodes).joinToString(" · ")
+    }
+
+    private fun confirmLabel(markCount: Int?): String = if (markCount == null || markCount == 0) {
+        markWatchedLabel
+    } else {
+        localizer.getPlural(PluralsResourceKey.BtnMarkEpisodesWatched, markCount, markCount)
+    }
+
+    private fun options(episode: EpisodeById?, data: SheetData): ImmutableList<WatchDateOptionModel> = listOfNotNull(
+        WatchDateOptionModel(
+            option = WatchDateOption.JustNow,
+            label = justNowLabel,
+            detail = displayDateTime(dateTimeProvider.nowMillis()),
+            isEnabled = true,
+        ),
+        WatchDateOptionModel(
+            option = WatchDateOption.ReleaseDate,
+            label = releaseDateLabel,
+            detail = releaseDateDetail(episode),
+            isEnabled = isReleaseDateEnabled(episode),
+        ),
+        data.previousWatch?.let(::sameAsPreviousOption),
+        WatchDateOptionModel(
+            option = WatchDateOption.Unknown,
+            label = unknownDateLabel,
+            detail = unknownDateDetail,
+            isEnabled = true,
+        ),
+        WatchDateOptionModel(
+            option = WatchDateOption.Picked,
+            label = otherDateLabel,
+            detail = data.pickedAt?.let(::displayDateTime),
+            isEnabled = true,
+        ),
+    ).toImmutableList()
+
+    private fun sameAsPreviousOption(previousWatch: PreviousEpisodeWatch) = WatchDateOptionModel(
+        option = WatchDateOption.SameAsPrevious,
+        label = localizer.getString(
+            StringResourceKey.LabelWatchedDateSameAsPrevious,
+            episodeCode(previousWatch.seasonNumber, previousWatch.episodeNumber),
+        ),
+        detail = displayDateTime(previousWatch.watchedAt),
+        isEnabled = true,
+    )
+
+    private fun episodeCode(seasonNumber: Long, episodeNumber: Long): String =
+        "S${seasonNumber.toString().padStart(2, '0')}E${episodeNumber.toString().padStart(2, '0')}"
+
+    private fun releaseDateDetail(episode: EpisodeById?): String? {
+        if (!isSingleEpisode) return null
+        return WatchedDate.releaseDateMillis(episode?.first_aired, episode?.runtime)?.let(::displayDateTime)
+    }
+
+    private fun displayDateTime(epochMillis: Long): String =
+        dateTimeProvider.epochToDisplayDateTime(epochMillis, dateTimeProvider.getTimeZone())
 
     private fun isReleaseDateEnabled(episode: EpisodeById?): Boolean = when (target) {
         WatchedDateTarget.EPISODE -> episode?.first_aired != null
@@ -142,7 +319,7 @@ public class WatchDateSelectionPresenter internal constructor(
         return if (WatchedDate.isUnknown(watchedAt)) {
             unknownDateDisplayLabel
         } else {
-            dateTimeProvider.epochToDisplayDateTime(watchedAt)
+            displayDateTime(watchedAt)
         }
     }
 
@@ -157,45 +334,85 @@ public class WatchDateSelectionPresenter internal constructor(
     }
 
     private fun markWatched(watchedAt: Long? = null, useReleaseDate: Boolean = false) {
-        val wasWatched = episode.value?.let { it.is_watched != 0L } ?: false
+        var isStored = false
         appScopeLauncher.launch(TAG) {
-            markWatchedAtInteractor(markParams(watchedAt, useReleaseDate))
+            var wasWatched = false
+            var isFailed = false
+            val closeOnStored = {
+                isStored = true
+                coroutineScope.launch { navigator.dismissOverlay() }
+                Unit
+            }
+            flow {
+                emit(InvokeStarted)
+                wasWatched = episodeRepository.observeEpisodeById(param.episodeId).first()?.let { it.is_watched != 0L } ?: false
+                if (isSingleEpisode && !wasWatched) isFirstWatch = true
+                emitAll(
+                    markWatchedAtInteractor(markParams(watchedAt, useReleaseDate, closeOnStored))
+                        .filter { it != InvokeStarted },
+                )
+            }
+                .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                .map { status ->
+                    if (status !is InvokeError || !isStored) return@map status
+                    logger.error(TAG, "Failed after the viewing was stored", status.throwable)
+                    InvokeSuccess
+                }
+                .onEach { if (it is InvokeError) isFailed = true }
                 .collectStatus(
-                    counter = markLoadingState,
+                    counter = ObservableLoadingCounter(),
                     logger = logger,
                     uiMessageManager = uiMessageManager,
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.MarkWatched,
                 )
-        }
-        coroutineScope.launch {
-            val ratingRoute = ratingRouteOrNull(wasWatched)
-            navigator.dismissOverlay()
-            if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+            if (isStored) return@launch
+            coroutineScope.launch {
+                if (isFailed) {
+                    allowConfirm()
+                    return@launch
+                }
+                val ratingRoute = if (wasWatched) null else ratingRouteOrNull()
+                navigator.dismissOverlay()
+                if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+            }
+        }.invokeOnCompletion { cause ->
+            if (cause is CancellationException && !isStored) coroutineScope.launch { allowConfirm() }
         }
     }
 
-    private fun markParams(watchedAt: Long?, useReleaseDate: Boolean) = MarkWatchedAtParams(
+    private fun allowConfirm() {
+        sheetData.update { it.copy(stateAtConfirm = null) }
+    }
+
+    private fun markParams(watchedAt: Long?, useReleaseDate: Boolean, onStored: () -> Unit) = MarkWatchedAtParams(
         target = target,
         showId = param.showId,
         episodeId = param.episodeId,
         seasonNumber = param.seasonNumber,
         episodeNumber = param.episodeNumber,
         markPrevious = param.markPrevious,
-        isEdit = isEditing(episode.value, rewatchCount.value),
+        isEdit = param.isEdit || isFirstWatch,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
+        onStored = onStored,
     )
 
-    private suspend fun ratingRouteOrNull(wasWatched: Boolean): RatingSheetRoute? {
-        if (target != WatchedDateTarget.EPISODE) return null
-        if (param.isEdit || wasWatched) return null
-        val shouldRate = shouldPromptForRatingInteractor(
-            ShouldPromptForRatingInteractor.Param(
-                showId = param.showId,
-                episodeId = param.episodeId,
-            ),
-        )
+    private suspend fun ratingRouteOrNull(): RatingSheetRoute? {
+        if (!isSingleEpisode) return null
+        val shouldRate = try {
+            shouldPromptForRatingInteractor(
+                ShouldPromptForRatingInteractor.Param(
+                    showId = param.showId,
+                    episodeId = param.episodeId,
+                ),
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            logger.error(TAG, "Failed to check the rating prompt", failure)
+            false
+        }
         if (!shouldRate) return null
         return RatingSheetRoute(
             RatingSheetParam(
@@ -205,12 +422,28 @@ public class WatchDateSelectionPresenter internal constructor(
         )
     }
 
+    private data class SheetData(
+        val selected: WatchDateOption = WatchDateOption.JustNow,
+        val pickedAt: Long? = null,
+        val previousWatch: PreviousEpisodeWatch? = null,
+        val markCount: Int? = null,
+        val stateAtConfirm: WatchDateSelectionState? = null,
+    )
+
+    @Serializable
+    private data class SavedSelection(
+        val selected: WatchDateOption,
+        val pickedAt: Long?,
+        val isFirstWatch: Boolean = false,
+    )
+
     @AssistedFactory
     public fun interface Factory {
         public fun create(param: WatchDateSelectionParam): WatchDateSelectionPresenter
     }
 
     private companion object {
+        private const val SELECTION_KEY = "WatchDateSelection"
         private const val TAG = "WatchDateSelectionPresenter"
     }
 }

@@ -12,6 +12,11 @@ internal class SeasonDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<SeasonDe
         assertDisplayed(SeasonDetailsTestTags.SCREEN_TEST_TAG)
     }
 
+    fun assertUnairedMessageDisplayed() = apply {
+        scrollToListTag(SeasonDetailsTestTags.SEASON_DETAILS_LIST_TEST_TAG, SeasonDetailsTestTags.UNAIRED_MESSAGE_TEST_TAG)
+        assertDisplayed(SeasonDetailsTestTags.UNAIRED_MESSAGE_TEST_TAG)
+    }
+
     fun assertEpisodeRowDisplayed(episodeId: Long) = apply {
         assertExists(SeasonDetailsTestTags.episodeRow(episodeId))
     }

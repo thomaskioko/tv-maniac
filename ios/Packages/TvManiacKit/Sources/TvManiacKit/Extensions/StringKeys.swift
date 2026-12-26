@@ -9,6 +9,7 @@ public enum StringKey: String {
     case badge_premiere
     case btn_add_to_list
     case btn_in_list
+    case btn_mark_episode_count
     case btn_search_clear_recent
     case btn_see_all
     case button_error_retry
@@ -44,11 +45,14 @@ public enum StringKey: String {
     case dialog_message_episode_unwatched
     case dialog_message_mark_previous
     case dialog_message_mark_previous_seasons
+    case dialog_message_no_episodes_to_mark
     case dialog_message_unwatched
     case dialog_message_watched
     case dialog_title_episode_unwatched
     case dialog_title_mark_previous
     case dialog_title_mark_previous_seasons
+    case dialog_title_mark_season_watched
+    case dialog_title_mark_up_to_episode
     case dialog_title_unwatched
     case dialog_title_watched
     case error_action_change_notifications
@@ -118,7 +122,6 @@ public enum StringKey: String {
     case genre_desc_thriller
     case label_account_switch_action
     case label_account_switch_dialog_confirm
-    case label_account_switch_dialog_message
     case label_account_switch_dialog_title
     case label_account_switching
     case label_action_more
@@ -129,6 +132,7 @@ public enum StringKey: String {
     case label_auth_continue_with
     case label_backup_locked_message
     case label_backup_locked_title
+    case label_calendar_air_time_on_network
     case label_calendar_empty
     case label_calendar_locked_message
     case label_calendar_locked_title
@@ -189,6 +193,12 @@ public enum StringKey: String {
     case label_episode_action_open_show
     case label_episode_action_unfollow_show
     case label_episode_action_watch_again
+    case label_episode_menu_mark_season
+    case label_episode_menu_mark_unwatched
+    case label_episode_menu_mark_up_to_here
+    case label_episode_menu_mark_watched
+    case label_episode_watched
+    case label_episode_watched_without_name
     case label_error
     case label_feature_flag_reset
     case label_feature_flag_source_firebase
@@ -248,6 +258,7 @@ public enum StringKey: String {
     case label_search_recent
     case label_search_title
     case label_season_overview
+    case label_season_unaired
     case label_settings_about
     case label_settings_account_description
     case label_settings_account_sync_description
@@ -381,10 +392,13 @@ public enum StringKey: String {
     case label_watch_status_watchlist
     case label_watched_date_edit_title
     case label_watched_date_just_now
+    case label_watched_date_not_selected
     case label_watched_date_other
     case label_watched_date_release_date
+    case label_watched_date_same_as_previous
     case label_watched_date_title
     case label_watched_date_unknown
+    case label_watched_date_unknown_detail
     case label_watched_date_unknown_display
     case label_watchlist_create
     case label_watchlist_create_custom_list
@@ -627,12 +641,15 @@ public enum StringKey: String {
 }
 
 public enum PluralKey: String {
+    case account_switch_dialog_message
     case aired_count
     case backup_episodes_restored
     case backup_shows_restored
     case backup_shows_skipped
+    case btn_mark_episodes_watched
     case day_count
     case day_label
+    case dialog_message_mark_episode_count
     case dialog_message_mark_show_watched
     case episode_count
     case episodes_left

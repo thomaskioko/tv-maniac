@@ -45,6 +45,8 @@ SELECT
     ce.id AS entry_id,
     tvshow.tmdb_id AS show_id,
     episode.id AS episode_id,
+    episode.season_id,
+    episode.first_aired,
     ce.season_number,
     ce.episode_number,
     ce.episode_title,
@@ -55,9 +57,20 @@ SELECT
     ce.runtime,
     ce.overview,
     ce.rating,
-    ce.votes
+    ce.votes,
+    EXISTS (
+      SELECT 1 FROM watched_episodes
+      WHERE watched_episodes.show_id = ce.show_id
+        AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+        AND (
+          watched_episodes.episode_id = episode.id
+          OR (watched_episodes.season_number = ce.season_number AND watched_episodes.episode_number = ce.episode_number)
+        )
+    ) AS is_watched,
+    show_tracked.in_library AS is_show_followed
 FROM calendar_entry ce
 INNER JOIN tvshow ON tvshow.id = ce.show_id
+INNER JOIN show_tracked ON show_tracked.show_id = ce.show_id
 LEFT JOIN episode ON episode.id = (
     SELECT stored_episode.id
     FROM season

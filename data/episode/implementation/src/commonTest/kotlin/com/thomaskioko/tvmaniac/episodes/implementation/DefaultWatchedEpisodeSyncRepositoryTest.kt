@@ -126,6 +126,18 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should send the removal of a watch with no episode link given its episode is marked unwatched`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addSyncedWatch(seasonNumber = 1L, episodeNumber = 1L, traktId = 999L)
+
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.removed shouldContainExactly listOf(1L to 1L)
+        readRow(seasonNumber = 1L, episodeNumber = 1L).shouldBeNull()
+    }
+
+    @Test
     fun `should send a removal then an add and settle the row given a pending update`() = runTest {
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
 

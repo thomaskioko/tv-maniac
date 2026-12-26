@@ -30,6 +30,7 @@ public object ShowDetailsTestTags {
     public const val MARK_SHOW_WATCHED_CONFIRM_TEST_TAG: String = "show_details_mark_show_watched_confirm"
     public const val CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX: String = "show_details_continue_tracking_mark_watched_"
     public fun seasonChip(seasonNumber: Long): String = "show_details_season_chip_$seasonNumber"
+    public fun continueTrackingCard(episodeId: Long): String = "show_details_continue_tracking_card_$episodeId"
     public fun continueTrackingMarkWatchedButton(episodeId: Long): String =
         "$CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX$episodeId"
 }
