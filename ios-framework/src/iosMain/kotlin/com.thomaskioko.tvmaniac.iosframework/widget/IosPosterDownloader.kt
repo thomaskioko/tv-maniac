@@ -51,3 +51,5 @@ internal class IosPosterDownloader(
         private const val JPEG_QUALITY = 0.8
     }
 }
+
+private const val LINK_MEMORY_TRIAL = 1

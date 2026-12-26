@@ -866,7 +866,22 @@ jobs:
             # names the framework files that the header copy reads.
             # The profile has the time of each action, which the build events lack.
             -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
-                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
+                run: |
+                    mkdir -p "$RUNNER_TEMP/bazel-build-events"
+                    sysctl hw.memsize hw.ncpu > "$RUNNER_TEMP/bazel-build-events/memory.log"
+                    while true; do
+                        {
+                            date -u +%H:%M:%S
+                            sysctl -n vm.swapusage
+                            memory_pressure | tail -1
+                            vm_stat | grep -E "Pages (free|active|inactive|wired down|occupied by compressor)|Compressions|Decompressions|Swapins|Swapouts"
+                            ps -axo rss=,pcpu=,comm= | sort -rn | head -6
+                        } >> "$RUNNER_TEMP/bazel-build-events/memory.log" 2>&1
+                        sleep 5
+                    done &
+                    sampler=$!
+                    scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
+                    kill "$sampler"
 
             -   name: 📸 Copy the snapshot test bundle
                 run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
