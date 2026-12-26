@@ -3,11 +3,13 @@ package com.thomaskioko.tvmaniac.episodes.implementation
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
+import com.thomaskioko.tvmaniac.db.Episode
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultEpisodesDao
+import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -333,6 +335,101 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
         result.shouldBeNull()
     }
 
+    @Test
+    fun `should move the watch to the new number given its episode is renumbered`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+
+        episodesDao.insert(episode(id = 200L, seasonId = 10L, number = 1L))
+
+        watchedNumbers() shouldBe mapOf(200L to (1L to 1L))
+    }
+
+    @Test
+    fun `should keep the first watch given the episode with the old number is marked`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+        episodesDao.insert(listOf(episode(id = 200L, seasonId = 10L, number = 1L), episode(id = 201L, seasonId = 20L, number = 1L)))
+
+        DefaultWatchedEpisodeDao(database, showIdResolver, dispatchers, dateTimeProvider).markAsWatched(
+            showId = 1L,
+            episodeId = 201L,
+            seasonNumber = 2L,
+            episodeNumber = 1L,
+            includeSpecials = false,
+            watchedAt = 5000L,
+            useReleaseDate = false,
+        )
+
+        watches().associate { it.episode_id?.id to it.watched_at } shouldBe mapOf(200L to 1000L, 201L to 5000L)
+    }
+
+    @Test
+    fun `should keep each watch with its episode given two episodes swap numbers`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 1L, episodeId = 201L, seasonNumber = 2L, episodeNumber = 2L)
+
+        episodesDao.insert(listOf(episode(id = 200L, seasonId = 20L, number = 2L), episode(id = 201L, seasonId = 20L, number = 1L)))
+
+        watchedNumbers() shouldBe mapOf(200L to (2L to 2L), 201L to (2L to 1L))
+    }
+
+    @Test
+    fun `should keep each watch with its episode given a new first episode shifts the season`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 1L, episodeId = 201L, seasonNumber = 2L, episodeNumber = 2L)
+
+        episodesDao.insert(
+            listOf(
+                episode(id = 202L, seasonId = 20L, number = 1L),
+                episode(id = 200L, seasonId = 20L, number = 2L),
+                episode(id = 201L, seasonId = 20L, number = 3L),
+            ),
+        )
+
+        watchedNumbers() shouldBe mapOf(200L to (2L to 2L), 201L to (2L to 3L))
+    }
+
+    @Test
+    fun `should leave the watches in place given another watch holds the new number`() = runTest {
+        insertShowWithTwoSeasons()
+        markEpisodeWatched(showId = 1L, episodeId = 200L, seasonNumber = 2L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 1L, episodeId = 201L, seasonNumber = 2L, episodeNumber = 2L)
+        markEpisodeWatched(showId = 1L, episodeId = null, seasonNumber = 1L, episodeNumber = 1L)
+
+        episodesDao.insert(listOf(episode(id = 200L, seasonId = 10L, number = 1L), episode(id = 201L, seasonId = 20L, number = 1L)))
+
+        watchedNumbers() shouldBe mapOf(200L to (2L to 1L), 201L to (2L to 2L), null to (1L to 1L))
+    }
+
+    private fun insertShowWithTwoSeasons() {
+        insertShow(id = 1L, name = "Severance")
+        insertSeason(seasonId = 10L, showId = 1L, seasonNumber = 1L)
+        insertSeason(seasonId = 20L, showId = 1L, seasonNumber = 2L)
+        insertEpisode(episodeId = 200L, seasonId = 20L, showId = 1L, episodeNumber = 1L, title = "Hello, Ms. Cobel")
+        insertEpisode(episodeId = 201L, seasonId = 20L, showId = 1L, episodeNumber = 2L, title = "Goodbye, Mrs. Selvig")
+    }
+
+    private fun episode(id: Long, seasonId: Long, number: Long) = Episode(
+        id = Id(id),
+        season_id = Id(seasonId),
+        show_id = showIdByTraktId.getValue(1L),
+        episode_number = number,
+        title = "Episode $number",
+        overview = "",
+        runtime = 45L,
+        vote_count = 100L,
+        ratings = 8.0,
+        image_url = null,
+        first_aired = null,
+    )
+
+    private fun watches() = database.watchedEpisodesQueries.getWatchedEpisodes(showIdByTraktId.getValue(1L)).executeAsList()
+
+    private fun watchedNumbers() = watches().associate { it.episode_id?.id to (it.season_number to it.episode_number) }
+
     private fun insertShow(id: Long, name: String) {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(id),
@@ -403,13 +500,13 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
 
     private fun markEpisodeWatched(
         showId: Long,
-        episodeId: Long,
+        episodeId: Long?,
         seasonNumber: Long,
         episodeNumber: Long,
     ) {
         database.watchedEpisodesQueries.upsert(
             show_id = showIdByTraktId.getValue(showId),
-            episode_id = Id(episodeId),
+            episode_id = episodeId?.let { Id(it) },
             season_number = seasonNumber,
             episode_number = episodeNumber,
             watched_at = 1000L,

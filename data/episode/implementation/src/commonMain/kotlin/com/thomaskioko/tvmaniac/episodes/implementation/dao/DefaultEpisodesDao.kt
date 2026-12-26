@@ -11,9 +11,11 @@ import com.thomaskioko.tvmaniac.db.GetShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.LatestSeasonForShow
 import com.thomaskioko.tvmaniac.db.NextEpisodeForShow
+import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.db.UpcomingEpisodesFromFollowedShows
+import com.thomaskioko.tvmaniac.db.WatchNumbersForShow
 import com.thomaskioko.tvmaniac.db.observeForShow
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
@@ -40,26 +42,61 @@ public class DefaultEpisodesDao(
         get() = database.episodesQueries
 
     override fun insert(entity: EpisodeCache) {
+        insert(listOf(entity))
+    }
+
+    override fun insert(list: List<EpisodeCache>) {
         database.transaction {
-            episodeQueries.upsert(
-                id = entity.id,
-                season_id = entity.season_id,
-                title = entity.title,
-                overview = entity.overview,
-                runtime = entity.runtime,
-                episode_number = entity.episode_number,
-                image_url = entity.image_url,
-                show_id = entity.show_id,
-                vote_count = entity.vote_count,
-                ratings = entity.ratings,
-                first_aired = entity.first_aired,
+            list.forEach { entity ->
+                episodeQueries.upsert(
+                    id = entity.id,
+                    season_id = entity.season_id,
+                    title = entity.title,
+                    overview = entity.overview,
+                    runtime = entity.runtime,
+                    episode_number = entity.episode_number,
+                    image_url = entity.image_url,
+                    show_id = entity.show_id,
+                    vote_count = entity.vote_count,
+                    ratings = entity.ratings,
+                    first_aired = entity.first_aired,
+                )
+            }
+            list.map { it.show_id }.distinct().forEach(::moveWatchesToCurrentNumbers)
+        }
+    }
+
+    private fun moveWatchesToCurrentNumbers(showId: Id<ShowId>) {
+        val watchQueries = database.watchedEpisodesQueries
+        val watches = watchQueries.watchNumbersForShow(showId).executeAsList()
+        val moves = movableWatches(watches)
+
+        moves.forEach { watch ->
+            val _ = watchQueries.updateNumbers(seasonNumber = watch.season_number, episodeNumber = -watch.id, id = watch.id)
+        }
+        moves.forEach { watch ->
+            val _ = watchQueries.updateNumbers(
+                seasonNumber = watch.current_season_number,
+                episodeNumber = watch.current_episode_number,
+                id = watch.id,
             )
         }
     }
 
-    override fun insert(list: List<EpisodeCache>) {
-        list.forEach { insert(it) }
+    private tailrec fun movableWatches(
+        watches: List<WatchNumbersForShow>,
+        moves: List<WatchNumbersForShow> = watches.filter { it.storedNumber != it.currentNumber },
+    ): List<WatchNumbersForShow> {
+        val takenNumbers = (watches - moves.toSet()).map { it.storedNumber }.toSet()
+        val free = moves.filter { it.currentNumber !in takenNumbers }.distinctBy { it.currentNumber }
+        return if (free.size == moves.size) moves else movableWatches(watches, free)
     }
+
+    private val WatchNumbersForShow.storedNumber: Pair<Long, Long>
+        get() = season_number to episode_number
+
+    private val WatchNumbersForShow.currentNumber: Pair<Long, Long>
+        get() = current_season_number to current_episode_number
 
     override fun delete(id: Long) {
         episodeQueries.delete(Id(id))
