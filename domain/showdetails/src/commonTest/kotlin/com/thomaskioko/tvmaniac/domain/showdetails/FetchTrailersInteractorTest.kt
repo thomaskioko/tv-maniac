@@ -1,7 +1,11 @@
 package com.thomaskioko.tvmaniac.domain.showdetails
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.trailers.testing.FakeTrailerRepository
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -21,6 +25,7 @@ class FetchTrailersInteractorTest {
         databaseRead = testDispatcher,
         main = testDispatcher,
     )
+    private val showDetailsRepository = FakeShowDetailsRepository()
     private val trailerRepository = FakeTrailerRepository()
     private lateinit var interactor: FetchTrailersInteractor
 
@@ -28,6 +33,7 @@ class FetchTrailersInteractorTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         interactor = FetchTrailersInteractor(
+            showDetailsRepository = showDetailsRepository,
             trailerRepository = trailerRepository,
             dispatchers = dispatchers,
         )
@@ -46,5 +52,31 @@ class FetchTrailersInteractorTest {
     @Test
     fun `should complete given force refresh`() = runTest {
         interactor.executeSync(FetchTrailersInteractor.Param(id = 84958L, forceRefresh = true))
+    }
+
+    @Test
+    fun `should load the show before its trailers`() = runTest {
+        interactor.executeSync(FetchTrailersInteractor.Param(id = 84958L))
+
+        showDetailsRepository.fetchInvocations().single().id shouldBe 84958L
+        trailerRepository.getFetchedShowIds() shouldBe listOf(84958L)
+    }
+
+    @Test
+    fun `should not load the trailers given the show fails to load`() = runTest {
+        showDetailsRepository.setFetchError(IllegalStateException("offline"))
+
+        shouldThrow<IllegalStateException> {
+            interactor.executeSync(FetchTrailersInteractor.Param(id = 84958L))
+        }
+
+        trailerRepository.getFetchedShowIds().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not force the show to reload given force refresh`() = runTest {
+        interactor.executeSync(FetchTrailersInteractor.Param(id = 84958L, forceRefresh = true))
+
+        showDetailsRepository.fetchInvocations().single().forceRefresh shouldBe false
     }
 }

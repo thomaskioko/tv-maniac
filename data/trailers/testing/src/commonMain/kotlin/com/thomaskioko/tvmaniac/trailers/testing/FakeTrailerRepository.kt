@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 public class FakeTrailerRepository : TrailerRepository {
+    private val fetchedShowIds = mutableListOf<Long>()
     private val youtubePlayerInstalled = Channel<Boolean>(Channel.UNLIMITED)
     private var response = MutableStateFlow<List<SelectByShowId>>(emptyList())
     private var fetchTrailersError: Throwable? = null
@@ -25,11 +26,14 @@ public class FakeTrailerRepository : TrailerRepository {
         fetchTrailersError = error
     }
 
+    public fun getFetchedShowIds(): List<Long> = fetchedShowIds.toList()
+
     override fun observeTrailers(showId: Long): Flow<List<SelectByShowId>> = response.asStateFlow()
 
     override fun isYoutubePlayerInstalled(): Flow<Boolean> = youtubePlayerInstalled.receiveAsFlow()
 
     override suspend fun fetchTrailers(showId: Long, forceRefresh: Boolean) {
+        fetchedShowIds.add(showId)
         fetchTrailersError?.let { throw it }
     }
 }

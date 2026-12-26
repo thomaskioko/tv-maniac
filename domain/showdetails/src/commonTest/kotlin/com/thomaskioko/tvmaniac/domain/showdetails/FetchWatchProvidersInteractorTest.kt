@@ -1,7 +1,10 @@
 package com.thomaskioko.tvmaniac.domain.showdetails
 
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -22,6 +25,7 @@ class FetchWatchProvidersInteractorTest {
         databaseRead = testDispatcher,
         main = testDispatcher,
     )
+    private val showDetailsRepository = FakeShowDetailsRepository()
     private val watchProviderRepository = FakeWatchProviderRepository()
     private lateinit var interactor: FetchWatchProvidersInteractor
 
@@ -29,6 +33,7 @@ class FetchWatchProvidersInteractorTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         interactor = FetchWatchProvidersInteractor(
+            showDetailsRepository = showDetailsRepository,
             watchProviderRepository = watchProviderRepository,
             dispatchers = dispatchers,
         )
@@ -49,5 +54,31 @@ class FetchWatchProvidersInteractorTest {
     fun `should propagate force refresh to repository`() = runTest {
         interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L, forceRefresh = true))
         watchProviderRepository.fetchInvocations().single().forceRefresh shouldBe true
+    }
+
+    @Test
+    fun `should load the show before its watch providers`() = runTest {
+        interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L))
+
+        showDetailsRepository.fetchInvocations().single().id shouldBe 84958L
+        watchProviderRepository.fetchInvocations().map { it.showId } shouldBe listOf(84958L)
+    }
+
+    @Test
+    fun `should not load the watch providers given the show fails to load`() = runTest {
+        showDetailsRepository.setFetchError(IllegalStateException("offline"))
+
+        shouldThrow<IllegalStateException> {
+            interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L))
+        }
+
+        watchProviderRepository.fetchInvocations().map { it.showId }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not force the show to reload given force refresh`() = runTest {
+        interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L, forceRefresh = true))
+
+        showDetailsRepository.fetchInvocations().single().forceRefresh shouldBe false
     }
 }

@@ -240,7 +240,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
         presenter.dispatch(ShowDetailsReload)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        showDetailsRepository.fetchInvocations().last().forceRefresh shouldBe true
+        showDetailsRepository.fetchInvocations().count { it.forceRefresh } shouldBe 2
         watchProvidersRepository.fetchInvocations().last().forceRefresh shouldBe true
     }
 
@@ -481,6 +481,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchCastInteractor = FetchCastInteractor(
+                showDetailsRepository = showDetailsRepository,
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
@@ -506,6 +507,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchWatchProvidersInteractor = FetchWatchProvidersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 watchProviderRepository = watchProvidersRepository,
                 dispatchers = dispatchers,
             ),
@@ -528,6 +530,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchTrailersInteractor = FetchTrailersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 trailerRepository = trailerRepository,
                 dispatchers = dispatchers,
             ),

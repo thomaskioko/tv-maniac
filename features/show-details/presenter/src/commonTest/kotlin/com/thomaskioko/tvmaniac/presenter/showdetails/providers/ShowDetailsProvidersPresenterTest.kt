@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchWatchProvidersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveWatchProvidersInteractor
@@ -106,6 +107,7 @@ internal class ShowDetailsProvidersPresenterTest {
                 dispatchers = dispatchers,
             ),
             fetchWatchProvidersInteractor = FetchWatchProvidersInteractor(
+                showDetailsRepository = FakeShowDetailsRepository(),
                 watchProviderRepository = watchProvidersRepository,
                 dispatchers = dispatchers,
             ),
