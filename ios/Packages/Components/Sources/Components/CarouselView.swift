@@ -53,8 +53,8 @@ public struct CarouselView<T, Content: View>: View {
                     pageWidth: scroll.containerSize.width,
                     contentWidth: scroll.contentSize.width
                 )
-            } action: { _, offset in
-                follow(offset)
+            } action: { previous, offset in
+                follow(offset, after: previous)
             }
             .onScrollPhaseChange { _, phase in
                 handleScrollPhaseChange(phase)
@@ -64,19 +64,31 @@ public struct CarouselView<T, Content: View>: View {
         .onChange(of: scenePhase) { _, phase in
             handleScenePhaseChange(phase)
         }
+        .onChange(of: items.count) {
+            startOnCurrentPage()
+        }
         .onAppear {
-            setupAutoScroll()
-            notifyActiveItem()
+            startOnCurrentPage()
         }
         .onDisappear {
             stopAutoScroll()
         }
     }
 
-    private func follow(_ offset: CarouselOffset) {
+    private func startOnCurrentPage() {
+        guard !items.isEmpty else { return }
+        currentIndex = min(max(currentIndex, 0), items.count - 1)
+        notifyActiveItem()
+        restOnCurrentPage()
+        setupAutoScroll()
+    }
+
+    private func follow(_ offset: CarouselOffset, after previous: CarouselOffset) {
         motion.offset = offset
         guard motion.isMoving else {
-            restOnCurrentPage()
+            if offset.hasNewLayout(since: previous) {
+                restOnCurrentPage()
+            }
             return
         }
         let page = offset.nearestPage(of: items.count)
@@ -118,8 +130,8 @@ public struct CarouselView<T, Content: View>: View {
     }
 
     private func setupAutoScroll() {
-        guard items.count > 1, !holdsStillForUITests else { return }
         stopAutoScroll()
+        guard items.count > 1, !holdsStillForUITests else { return }
         let itemCount = items.count
         timerCancellable = Timer.publish(every: 5, on: .main, in: .common)
             .autoconnect()

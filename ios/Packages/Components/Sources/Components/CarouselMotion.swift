@@ -34,6 +34,10 @@ struct CarouselOffset: Equatable {
         return min(max(Int((x / pageWidth).rounded()), 0), pageCount - 1)
     }
 
+    func hasNewLayout(since previous: CarouselOffset) -> Bool {
+        pageWidth != previous.pageWidth || contentWidth != previous.contentWidth
+    }
+
     func rests(on page: Int) -> Bool {
         abs(x - pageWidth * CGFloat(page)) < 0.5
     }
