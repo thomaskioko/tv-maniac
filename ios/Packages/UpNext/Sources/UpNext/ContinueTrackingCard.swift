@@ -66,6 +66,7 @@ public struct ContinueTrackingCard: View {
                 posterHeight: DimensionConstants.cardHeight
             )
             .frame(width: DimensionConstants.imageWidth, height: DimensionConstants.cardHeight)
+            .blurEffect(isWatched: episode.isWatched)
             .clipped()
 
             VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
