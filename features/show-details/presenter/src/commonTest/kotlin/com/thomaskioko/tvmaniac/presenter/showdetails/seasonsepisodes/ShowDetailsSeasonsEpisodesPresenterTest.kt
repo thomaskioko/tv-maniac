@@ -442,6 +442,32 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     }
 
     @Test
+    fun `should show that it refreshes until the seasons load given the saved login is read late`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var hasSeasonLoadStarted = false
+        seasonDetailsRepository.setSyncBehavior {
+            hasSeasonLoadStarted = true
+            gate.await()
+        }
+        accountManager.setStoredLoginsRead(false)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            accountManager.setStoredLoginsRead(true)
+            testDispatcher.scheduler.runCurrent()
+            hasSeasonLoadStarted shouldBe true
+            presenter.state.value.isRefreshing shouldBe true
+
+            gate.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe false
+        }
+    }
+
+    @Test
     fun `should not load the watch history given the show is not tracked and the saved login is read late`() = runTest {
         followedShowsRepository.setTrackedShowIds(emptySet())
         accountManager.setStoredLoginsRead(false)

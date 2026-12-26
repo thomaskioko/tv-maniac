@@ -99,7 +99,6 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private val coroutineScope = coroutineScope()
     private val loadingState = ObservableLoadingCounter()
     private val followLoadingState = ObservableLoadingCounter()
-    private val communityRatingLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val _state = MutableStateFlow(ShowDetailsHeaderState())
 
@@ -241,7 +240,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
             refreshCommunityRatingInteractor(
                 RefreshCommunityRatingInteractor.Param(showId = showId, forceRefresh = forceRefresh),
             ).collectStatus(
-                counter = communityRatingLoadingState,
+                counter = loadingState,
                 logger = logger,
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.LoadShowDetails,

@@ -184,6 +184,8 @@
     <string name="cd_search">Search</string>
     <string name="cd_toggle_list_style">Toggle list style</string>
     <string name="cd_filter">Filter</string>
+    <string name="cd_refresh">Refresh</string>
+    <string name="cd_refreshing">Refreshing</string>
     <string name="cd_previous_week">Previous week</string>
     <string name="cd_next_week">Next week</string>
     <string name="cd_expand_collapse">Expand or collapse</string>

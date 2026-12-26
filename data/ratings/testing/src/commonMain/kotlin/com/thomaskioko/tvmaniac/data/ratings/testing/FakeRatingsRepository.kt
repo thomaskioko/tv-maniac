@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
 import com.thomaskioko.tvmaniac.data.ratings.api.ShowRating
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 public class FakeRatingsRepository : RatingsRepository {
 
     private var syncPendingRatingsError: Throwable? = null
+    private var communityRatingGate: CompletableDeferred<Unit>? = null
     public var syncUserRatingsCount: Int = 0
         private set
     private var pendingRatingsSent: Boolean = false
@@ -46,6 +48,10 @@ public class FakeRatingsRepository : RatingsRepository {
 
     public fun setSyncPendingRatingsError(error: Throwable?) {
         syncPendingRatingsError = error
+    }
+
+    public fun setCommunityRatingGate(gate: CompletableDeferred<Unit>?) {
+        communityRatingGate = gate
     }
 
     public fun hasSentPendingRatings(): Boolean = pendingRatingsSent
@@ -88,6 +94,7 @@ public class FakeRatingsRepository : RatingsRepository {
     }
 
     override suspend fun refreshCommunityRating(showId: Long, forceRefresh: Boolean) {
+        communityRatingGate?.await()
     }
 
     override fun observeShowRating(showId: Long): Flow<ShowRating> = showRatingFlow.asStateFlow()

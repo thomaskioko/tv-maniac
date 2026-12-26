@@ -243,16 +243,21 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
     private fun fetchSeasonsEpisodes(forceRefresh: Boolean = false) {
         coroutineScope.launch {
-            accountManager.awaitStoredLogins()
-            fetchSeasonsEpisodesInteractor(FetchSeasonsEpisodesInteractor.Param(showId, forceRefresh))
-                .collectStatus(
-                    counter = loadingState,
-                    logger = logger,
-                    uiMessageManager = uiMessageManager,
-                    sourceId = "Seasons & Episodes",
-                    errorToStringMapper = errorToStringMapper,
-                    errorAction = ErrorAction.LoadShowDetails,
-                )
+            loadingState.addLoader()
+            try {
+                accountManager.awaitStoredLogins()
+                fetchSeasonsEpisodesInteractor(FetchSeasonsEpisodesInteractor.Param(showId, forceRefresh))
+                    .collectStatus(
+                        counter = loadingState,
+                        logger = logger,
+                        uiMessageManager = uiMessageManager,
+                        sourceId = "Seasons & Episodes",
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.LoadShowDetails,
+                    )
+            } finally {
+                loadingState.removeLoader()
+            }
         }
     }
 

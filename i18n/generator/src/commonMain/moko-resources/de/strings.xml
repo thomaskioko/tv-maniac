@@ -160,6 +160,8 @@
     <string name="cd_search">Suche</string>
     <string name="cd_toggle_list_style">Listenstil umschalten</string>
     <string name="cd_filter">Filtern</string>
+    <string name="cd_refresh">Aktualisieren</string>
+    <string name="cd_refreshing">Wird aktualisiert</string>
     <string name="cd_previous_week">Vorherige Woche</string>
     <string name="cd_next_week">Nächste Woche</string>
     <string name="cd_expand_collapse">Auf- oder zuklappen</string>

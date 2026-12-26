@@ -30,6 +30,8 @@ public enum StringKey: String {
     case cd_previous_episode
     case cd_previous_week
     case cd_profile_pic
+    case cd_refresh
+    case cd_refreshing
     case cd_search
     case cd_settings
     case cd_show_images

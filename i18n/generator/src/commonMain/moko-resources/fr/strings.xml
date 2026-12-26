@@ -161,6 +161,8 @@
     <string name="cd_search">Rechercher</string>
     <string name="cd_toggle_list_style">Changer le style de liste</string>
     <string name="cd_filter">Filtrer</string>
+    <string name="cd_refresh">Actualiser</string>
+    <string name="cd_refreshing">Actualisation en cours</string>
     <string name="cd_previous_week">Semaine précédente</string>
     <string name="cd_next_week">Semaine suivante</string>
     <string name="cd_expand_collapse">Agrandir ou réduire</string>
