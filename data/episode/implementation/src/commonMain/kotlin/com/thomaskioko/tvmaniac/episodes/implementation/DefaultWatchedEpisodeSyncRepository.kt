@@ -142,12 +142,12 @@ public class DefaultWatchedEpisodeSyncRepository(
         val entries = pending.map(::toEntry)
 
         val removedIds = source.removeEpisodeEntries(entries).map { it.id }.toSet()
-        val sentIds = source.addEpisodeEntries(entries).map { it.id }.filter { it in removedIds }
+        val sent = source.addEpisodeEntries(entries).filter { it.id in removedIds }
 
-        dao.markAsSynced(sentIds)
+        dao.markAsSynced(sent)
 
-        logger.debug(TAG, "Successfully updated ${sentIds.size} of ${pending.size} episodes")
-        return sentIds.size
+        logger.debug(TAG, "Successfully updated ${sent.size} of ${pending.size} episodes")
+        return sent.size
     }
 
     private suspend fun uploadPending(
@@ -156,9 +156,12 @@ public class DefaultWatchedEpisodeSyncRepository(
         val source = activeSource() ?: return
         logger.debug(TAG, "Processing ${pending.size} pending uploads")
 
+        val ids = pending.map { it.watched_id }
+        val startedAt = dao.markAsSending(ids)
         val sent = source.addEpisodeEntries(pending.map(::toEntry))
 
-        dao.markAsSynced(sent.map { it.id })
+        dao.markAsSynced(sent)
+        dao.clearSending(ids = ids - sent.map { it.id }.toSet(), startedAt = startedAt)
 
         logger.debug(TAG, "Successfully uploaded ${sent.size} of ${pending.size} episodes")
     }
@@ -171,7 +174,7 @@ public class DefaultWatchedEpisodeSyncRepository(
 
         val sent = source.removeEpisodeEntries(pending.map(::toEntry))
 
-        dao.deleteByIds(sent.map { it.id })
+        dao.deleteRemoved(sent.map { it.id })
 
         logger.debug(TAG, "Successfully deleted ${sent.size} of ${pending.size} episodes")
         return sent.size

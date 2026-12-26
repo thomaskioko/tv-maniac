@@ -363,7 +363,7 @@ public class DefaultWatchedEpisodeDao(
 
     private fun removeWatch(watchedId: Long) {
         val _ = database.watchedEpisodesQueries.deleteNeverSent(watchedId)
-        val _ = database.watchedEpisodesQueries.queueRemoval(watchedId)
+        val _ = database.watchedEpisodesQueries.queueRemoval(queuedAt = dateTimeProvider.nowMillis(), id = watchedId)
     }
 
     override suspend fun markSeasonAndPreviousAsWatched(
@@ -633,13 +633,39 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun markAsSynced(ids: List<Long>) {
-        if (ids.isEmpty()) return
-        val syncedAt = dateTimeProvider.nowMillis()
+    override suspend fun markAsSending(ids: List<Long>): Long {
+        val startedAt = dateTimeProvider.nowMillis()
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.markAsSynced(syncedAt = syncedAt, id = id)
+                    val _ = database.watchedEpisodesQueries.markAsSending(startedAt = startedAt, id = id)
+                }
+            }
+        }
+        return startedAt
+    }
+
+    override suspend fun clearSending(ids: List<Long>, startedAt: Long) {
+        withContext(dispatchers.databaseWrite) {
+            database.transaction {
+                ids.forEach { id ->
+                    val _ = database.watchedEpisodesQueries.clearSending(id = id, startedAt = startedAt)
+                }
+            }
+        }
+    }
+
+    override suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>) {
+        if (entries.isEmpty()) return
+        val syncedAt = dateTimeProvider.nowMillis()
+        withContext(dispatchers.databaseWrite) {
+            database.transaction {
+                entries.forEach { entry ->
+                    val _ = database.watchedEpisodesQueries.markAsSynced(
+                        syncedAt = syncedAt,
+                        id = entry.id,
+                        watchedAt = entry.watchedAt.toEpochMilliseconds(),
+                    )
                 }
             }
         }
@@ -661,12 +687,12 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun deleteByIds(ids: List<Long>) {
+    override suspend fun deleteRemoved(ids: List<Long>) {
         if (ids.isEmpty()) return
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.deleteById(id)
+                    val _ = database.watchedEpisodesQueries.deleteRemoved(id)
                 }
             }
         }

@@ -1445,12 +1445,12 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the queued removal given the episode is unmarked while its watch is sent`() = runTest {
-        addSyncedWatch(episodeNumber = 1L, watchedAt = CHOSEN_TIME, syncedAt = CHOSEN_TIME)
-        val watchedId = readWatchedRow(episodeNumber = 1L).watched_id
+    fun `should queue the second removal given an earlier version sent the watch without recording it`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, episodeId = 101L)
 
         watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
-        watchedEpisodeDao.markAsSynced(listOf(watchedId))
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
 
         readWatchedRow(episodeNumber = 1L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
     }

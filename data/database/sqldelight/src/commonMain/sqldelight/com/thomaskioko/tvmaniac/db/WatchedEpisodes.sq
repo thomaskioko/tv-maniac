@@ -282,16 +282,35 @@ UPDATE watched_episodes
 SET pending_action = ?
 WHERE id = ?;
 
+markAsSending:
+UPDATE watched_episodes
+SET synced_at = :startedAt
+WHERE id = :id
+  AND synced_at IS NULL;
+
+clearSending:
+UPDATE watched_episodes
+SET synced_at = NULL
+WHERE id = :id
+  AND synced_at = :startedAt
+  AND pending_action = 'UPLOAD';
+
 markAsSynced:
 UPDATE watched_episodes
 SET pending_action = 'NOTHING', synced_at = :syncedAt
 WHERE id = :id
+  AND watched_at = :watchedAt
   AND pending_action IN ('UPLOAD', 'UPDATE');
 
 queueRemoval:
 UPDATE watched_episodes
-SET pending_action = 'DELETE'
+SET pending_action = 'DELETE', synced_at = COALESCE(synced_at, :queuedAt)
 WHERE id = :id;
+
+deleteRemoved:
+DELETE FROM watched_episodes
+WHERE id = :id
+  AND pending_action = 'DELETE';
 
 deleteNeverSent:
 DELETE FROM watched_episodes

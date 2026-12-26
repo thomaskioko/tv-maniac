@@ -171,6 +171,91 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should send the removal of a watch given it is unmarked while its first upload runs`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        recordingDataSource.duringAdd = {
+            dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        }
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.removed shouldContainExactly listOf(1L to 1L)
+        readRow(seasonNumber = 1L, episodeNumber = 1L).shouldBeNull()
+    }
+
+    @Test
+    fun `should send the new date given the date is changed while the first upload runs`() = runTest {
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        recordingDataSource.duringAdd = {
+            recordingDataSource.duringAdd = {}
+            dao.updateWatchedDate(
+                showId = SHOW_ID,
+                seasonNumber = 1L,
+                episodeNumber = 1L,
+                includeSpecials = false,
+                watchedAt = PAST_MILLIS,
+            )
+        }
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.uploaded.last().single().watchedAt shouldBe Instant.fromEpochMilliseconds(PAST_MILLIS)
+        readRow(seasonNumber = 1L, episodeNumber = 1L)
+            .shouldNotBeNull()
+            .pending_action shouldBe WatchedEpisodeSyncOperation.NOTHING.value
+    }
+
+    @Test
+    fun `should upload the new watch given the episode is marked again while its removal runs`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingDelete(seasonNumber = 1L, episodeNumber = 1L, traktId = null)
+        recordingDataSource.duringRemove = {
+            dao.markAsWatched(
+                showId = SHOW_ID,
+                episodeId = 101L,
+                seasonNumber = 1L,
+                episodeNumber = 1L,
+                includeSpecials = false,
+            )
+        }
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.uploaded.size shouldBe 1
+        readRow(seasonNumber = 1L, episodeNumber = 1L)
+            .shouldNotBeNull()
+            .pending_action shouldBe WatchedEpisodeSyncOperation.NOTHING.value
+    }
+
+    @Test
+    fun `should queue no removal given the provider skipped the upload`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 1L)
+        recordingDataSource.skippedAddShowIds = setOf(SHOW_ID)
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        readRow(seasonNumber = 1L, episodeNumber = 1L).shouldBeNull()
+    }
+
+    @Test
+    fun `should record the send time given a pending update is sent`() = runTest {
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = null)
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        database.watchedEpisodesQueries.getWatchedEpisodes(showId)
+            .executeAsList()
+            .single()
+            .synced_at shouldBe fakeDateTimeProvider.nowMillis()
+    }
+
+    @Test
     fun `should send a removal then an add and settle the row given a pending update`() = runTest {
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
 
@@ -1212,6 +1297,8 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
     val getAllWatchedShowsCalls: List<Int> get() = _getAllWatchedShowsCalls.toList()
 
     var addError: Throwable? = null
+    var duringAdd: suspend () -> Unit = {}
+    var duringRemove: suspend () -> Unit = {}
     var showWatchesError: Throwable? = null
     var skippedRemoveShowIds: Set<Long> = emptySet()
     var skippedAddShowIds: Set<Long> = emptySet()
@@ -1255,6 +1342,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
     override suspend fun addEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> {
         yield()
         _operations += "add"
+        duringAdd()
         addError?.let { throw it }
         _uploaded += entries
         return entries.filterNot { it.showId in skippedAddShowIds }
@@ -1262,6 +1350,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
 
     override suspend fun removeEpisodeEntries(entries: List<WatchedEpisodeEntry>): List<WatchedEpisodeEntry> {
         _operations += "remove"
+        duringRemove()
         _removed += entries.map { it.seasonNumber to it.episodeNumber }
         return entries.filterNot { it.showId in skippedRemoveShowIds }
     }
