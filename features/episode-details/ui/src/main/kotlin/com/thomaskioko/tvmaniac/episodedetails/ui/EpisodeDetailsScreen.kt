@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -26,12 +27,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +44,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
 import com.thomaskioko.tvmaniac.compose.components.InlineSectionError
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
@@ -126,7 +131,12 @@ private fun EpisodeTopBar(
     state: EpisodeDetailsState,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
+    val titleStyle = MaterialTheme.typography.titleMedium
+    val smallestTitleSize = MaterialTheme.typography.labelSmall.fontSize
+    val wrappedTitleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() * 2 }
+
     TvManiacTopBar(
+        expandedHeight = max(TopAppBarDefaults.TopAppBarExpandedHeight, wrappedTitleHeight),
         navigationIcon = {
             IconButton(
                 onClick = { onAction(EpisodeDetailsAction.BackClicked) },
@@ -150,9 +160,10 @@ private fun EpisodeTopBar(
                     Text(
                         text = state.showName,
                         modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = titleStyle.copy(lineHeight = TextUnit.Unspecified),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = smallestTitleSize, maxFontSize = titleStyle.fontSize),
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
@@ -185,7 +196,7 @@ private fun EpisodeList(
                     episodes = state.episodes,
                     selectedEpisodeId = state.selectedEpisodeId,
                     isSelectedWatched = state.episode?.isWatched == true,
-                    description = state.episode?.let { "${it.code}, ${it.title}" },
+                    description = state.episode?.let { "${it.code}, ${it.title}" } ?: state.seasonLink,
                     previousLabel = state.labels.previousEpisode,
                     nextLabel = state.labels.nextEpisode,
                     onEpisodeSelected = { onAction(EpisodeDetailsAction.EpisodeSelected(it)) },
@@ -226,7 +237,9 @@ private fun EpisodeText(
 ) {
     val isReduceMotion = rememberReduceMotionEnabled()
     var textHeight by remember { mutableIntStateOf(0) }
-    val keptHeight = with(LocalDensity.current) { if (state.episode == null) textHeight.toDp() else 0.dp }
+    val isLoadingText = state.episode == null && state.loadError == null
+    val keptHeight = with(LocalDensity.current) { if (isLoadingText) textHeight.toDp() else 0.dp }
+    val shownEpisodeId by rememberUpdatedState(state.selectedEpisodeId)
 
     AnimatedContent(
         targetState = state,
@@ -245,23 +258,27 @@ private fun EpisodeText(
         },
         label = "EpisodeText",
     ) { target ->
+        val onShownAction: (EpisodeDetailsAction) -> Unit = { action ->
+            if (target.selectedEpisodeId == shownEpisodeId) onAction(action)
+        }
+
         target.episode?.let { episode ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
             ) {
-                EpisodeSummarySection(episode = episode, labels = target.labels, onAction = onAction)
+                EpisodeSummarySection(episode = episode, labels = target.labels, onAction = onShownAction)
 
                 WatchHistorySection(
                     watchHistory = target.watchHistory,
                     canWatchAgain = target.canWatchAgain,
                     labels = target.labels,
-                    onAction = onAction,
+                    onAction = onShownAction,
                 )
 
                 episode.overview?.let { EpisodeAbout(title = target.labels.about, overview = it) }
 
-                EpisodeCreditsSection(cast = target.cast, crew = target.crew, labels = target.labels, onAction = onAction)
+                EpisodeCreditsSection(cast = target.cast, crew = target.crew, labels = target.labels, onAction = onShownAction)
             }
         }
     }

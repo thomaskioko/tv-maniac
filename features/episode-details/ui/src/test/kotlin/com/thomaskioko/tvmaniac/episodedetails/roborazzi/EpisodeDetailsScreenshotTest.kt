@@ -2,17 +2,31 @@ package com.thomaskioko.tvmaniac.episodedetails.roborazzi
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziOptions.CompareOptions
+import com.github.takahirom.roborazzi.RoborazziOptions.RecordOptions
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
 import com.thomaskioko.tvmaniac.episodedetails.ui.EpisodeDetailsContent
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorWithoutEpisodeState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorWithoutPagesState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewInlineErrorState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLastEpisodeState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewNoCreditsState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewWatchedState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
@@ -24,11 +38,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 
-private const val WHOLE_SCREEN_SCALE = 0.65f
-private const val LARGE_TEXT_SCREEN_SCALE = 0.45f
+private const val TALL_PHONE = "w412dp-h1500dp-420dpi"
+private const val LARGE_TEXT_TALL_PHONE = "w412dp-h2000dp-420dpi"
+private const val SETTLE_MILLIS = 600L
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = TALL_PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class EpisodeDetailsScreenshotTest {
@@ -38,67 +53,110 @@ class EpisodeDetailsScreenshotTest {
 
     @Test
     fun episodeDetailsLoading() {
-        capture("EpisodeDetailsLoading", previewLoadingState, densityScale = 1f)
+        captureOnDevice("EpisodeDetailsLoading", previewLoadingState)
     }
 
     @Test
     fun episodeDetailsError() {
-        capture("EpisodeDetailsError", previewErrorState, densityScale = 1f)
+        captureOnDevice("EpisodeDetailsError", previewErrorState)
     }
 
     @Test
     fun episodeDetailsErrorOverSavedData() {
-        capture("EpisodeDetailsErrorOverSavedData", previewInlineErrorState)
+        captureWholeScreen("EpisodeDetailsErrorOverSavedData", previewInlineErrorState)
+    }
+
+    @Test
+    fun episodeDetailsErrorWithoutEpisode() {
+        captureWholeScreen("EpisodeDetailsErrorWithoutEpisode", previewErrorWithoutEpisodeState)
+    }
+
+    @Test
+    fun episodeDetailsErrorWithoutImages() {
+        captureWholeScreen("EpisodeDetailsErrorWithoutImages", previewErrorWithoutPagesState)
+    }
+
+    @Test
+    fun episodeDetailsSaving() {
+        composeTestRule.mainClock.autoAdvance = false
+
+        captureWholeScreen("EpisodeDetailsSaving", previewSavingState)
     }
 
     @Test
     fun episodeDetailsUnwatched() {
-        capture("EpisodeDetailsUnwatched", previewState)
+        captureWholeScreen("EpisodeDetailsUnwatched", previewState)
     }
 
     @Test
     fun episodeDetailsWatchedTwice() {
-        capture("EpisodeDetailsWatchedTwice", previewWatchedState)
+        captureWholeScreen("EpisodeDetailsWatchedTwice", previewWatchedState)
     }
 
     @Test
     fun episodeDetailsNoCreditsNoImage() {
-        capture("EpisodeDetailsNoCreditsNoImage", previewNoCreditsState)
+        captureWholeScreen("EpisodeDetailsNoCreditsNoImage", previewNoCreditsState)
     }
 
     @Test
     fun episodeDetailsLastEpisode() {
-        capture("EpisodeDetailsLastEpisode", previewLastEpisodeState)
+        captureWholeScreen("EpisodeDetailsLastEpisode", previewLastEpisodeState)
     }
 
     @Test
     fun episodeDetailsNextEpisodeLoading() {
-        capture("EpisodeDetailsNextEpisodeLoading", previewState.copy(selectedEpisodeId = 3, episode = null))
+        captureWholeScreen("EpisodeDetailsNextEpisodeLoading", previewState.copy(selectedEpisodeId = 3, episode = null))
     }
 
+    @Config(qualifiers = LARGE_TEXT_TALL_PHONE)
     @Test
     fun episodeDetailsLargeText() {
-        capture(
+        captureWholeScreen(
             name = "EpisodeDetailsLargeText",
-            state = previewWatchedState.copy(adjacentSeason = previewLastEpisodeState.adjacentSeason),
-            densityScale = LARGE_TEXT_SCREEN_SCALE,
+            state = previewWatchedState.copy(
+                showName = "The Lord of the Rings: The Rings of Power",
+                adjacentSeason = previewLastEpisodeState.adjacentSeason,
+            ),
             fontScale = 2f,
         )
     }
 
-    private fun capture(
+    private fun captureOnDevice(name: String, state: EpisodeDetailsState) {
+        composeTestRule.captureMultiDevice(name) {
+            TvManiacBackground {
+                EpisodeDetailsContent(state = state, onAction = {})
+            }
+        }
+    }
+
+    private fun captureWholeScreen(
         name: String,
         state: EpisodeDetailsState,
-        densityScale: Float = WHOLE_SCREEN_SCALE,
         fontScale: Float = 1f,
     ) {
-        composeTestRule.captureMultiDevice(name) {
-            val density = LocalDensity.current.density * densityScale
-            CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = fontScale)) {
-                TvManiacBackground {
-                    EpisodeDetailsContent(state = state, onAction = {})
+        var appTheme by mutableStateOf(Theme.DARK_THEME)
+        composeTestRule.setContent {
+            val density = Density(LocalDensity.current.density, fontScale)
+            CompositionLocalProvider(LocalInspectionMode provides true, LocalDensity provides density) {
+                TvManiacTheme(appTheme = appTheme) {
+                    TvManiacBackground {
+                        EpisodeDetailsContent(state = state, onAction = {})
+                    }
                 }
             }
+        }
+
+        listOf(Theme.DARK_THEME to "dark", Theme.LIGHT_THEME to "light").forEach { (theme, suffix) ->
+            appTheme = theme
+            composeTestRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            composeTestRule.waitForIdle()
+            composeTestRule.onRoot().captureRoboImage(
+                "src/test/screenshots/${name}_$suffix.png",
+                roborazziOptions = RoborazziOptions(
+                    compareOptions = CompareOptions(changeThreshold = 0.01f),
+                    recordOptions = RecordOptions(resizeScale = 0.5),
+                ),
+            )
         }
     }
 }

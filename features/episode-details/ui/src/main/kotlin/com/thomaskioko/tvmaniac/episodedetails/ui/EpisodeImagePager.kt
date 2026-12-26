@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,13 +39,12 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlin.math.absoluteValue
 
-private const val RESTING_OFFSET = 0.001f
+private const val RESTING_OFFSET = 0.01f
 
 internal fun isPageBlurred(
     hideSpoilers: Boolean,
@@ -55,7 +58,7 @@ internal fun EpisodeImagePager(
     episodes: ImmutableList<EpisodePageModel>,
     selectedEpisodeId: Long,
     isSelectedWatched: Boolean,
-    description: String?,
+    description: String,
     previousLabel: String,
     nextLabel: String,
     onEpisodeSelected: (Long) -> Unit,
@@ -66,21 +69,25 @@ internal fun EpisodeImagePager(
     key(episodeIds) {
         val selectedPage = episodeIds.indexOf(selectedEpisodeId)
         val pagerState = rememberPagerState(initialPage = selectedPage.coerceAtLeast(0)) { episodes.size }
-        val currentSelectedId by rememberUpdatedState(selectedEpisodeId)
         val currentOnEpisodeSelected by rememberUpdatedState(onEpisodeSelected)
+        var restedPage by remember(pagerState) { mutableIntStateOf(pagerState.currentPage) }
 
         LaunchedEffect(pagerState, selectedPage) {
-            if (selectedPage >= 0 && selectedPage != pagerState.settledPage) pagerState.scrollToPage(selectedPage)
-        }
+            if (selectedPage < 0) return@LaunchedEffect
 
-        LaunchedEffect(pagerState) {
+            val isDraggedAway = pagerState.isScrollInProgress && restedPage == selectedPage
+            if (!isDraggedAway) {
+                pagerState.scroll(MutatePriority.PreventUserInput) {
+                    with(pagerState) { updateCurrentPage(selectedPage) }
+                }
+            }
+
             snapshotFlow { pagerState.restingPage() }
                 .filterNotNull()
                 .distinctUntilChanged()
-                .drop(1)
-                .map { episodeIds[it] }
-                .filter { it != currentSelectedId }
-                .collect { currentOnEpisodeSelected(it) }
+                .onEach { restedPage = it }
+                .filter { it != selectedPage }
+                .collect { currentOnEpisodeSelected(episodeIds[it]) }
         }
 
         val screenReaderActions = listOfNotNull(
@@ -99,10 +106,10 @@ internal fun EpisodeImagePager(
                 .fillMaxWidth()
                 .testTag(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG)
                 .semantics(mergeDescendants = true) {
-                    description?.let { contentDescription = it }
+                    contentDescription = description
                     customActions = screenReaderActions
                 },
-            contentPadding = PaddingValues(horizontal = TvManiacSpacing.xLarge),
+            contentPadding = PaddingValues(horizontal = TvManiacSpacing.xLarge + TvManiacSpacing.xSmall),
             pageSpacing = TvManiacSpacing.xSmall,
         ) { page ->
             val episode = episodes[page]
@@ -157,7 +164,7 @@ private fun EpisodeImagePagerPreview() {
         episodes = previewPages,
         selectedEpisodeId = 2,
         isSelectedWatched = false,
-        description = null,
+        description = previewState.seasonLink,
         previousLabel = previewLabels.previousEpisode,
         nextLabel = previewLabels.nextEpisode,
         onEpisodeSelected = {},

@@ -109,6 +109,19 @@ internal val previewErrorState = EpisodeDetailsState(
 
 internal val previewInlineErrorState = previewState.copy(loadError = "Something went wrong. Please try again.")
 
+internal val previewErrorWithoutEpisodeState = previewInlineErrorState.copy(
+    episode = null,
+    cast = persistentListOf(),
+    crew = persistentListOf(),
+)
+
+internal val previewErrorWithoutPagesState = previewInlineErrorState.copy(
+    episodes = persistentListOf(),
+    seasonLink = "",
+)
+
+internal val previewSavingState = previewState.copy(episode = previewEpisode.copy(isUpdating = true))
+
 internal class EpisodeDetailsPreviewParameterProvider : PreviewParameterProvider<EpisodeDetailsState> {
     override val values: Sequence<EpisodeDetailsState>
         get() = sequenceOf(
@@ -119,5 +132,8 @@ internal class EpisodeDetailsPreviewParameterProvider : PreviewParameterProvider
             previewLoadingState,
             previewErrorState,
             previewInlineErrorState,
+            previewErrorWithoutEpisodeState,
+            previewErrorWithoutPagesState,
+            previewSavingState,
         )
 }

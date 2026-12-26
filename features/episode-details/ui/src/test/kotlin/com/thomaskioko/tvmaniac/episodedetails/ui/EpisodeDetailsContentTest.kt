@@ -1,33 +1,53 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import coil.Coil
+import coil.EventListener
+import coil.ImageLoader
+import coil.request.ImageRequest
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
@@ -35,9 +55,14 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
 import com.thomaskioko.tvmaniac.episodedetails.presenter.RemoveWatchConfirmation
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
@@ -201,6 +226,237 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
+    fun `should send nothing given the old rate button is tapped while the text fades`() {
+        show(previewWatchedState)
+
+        changeWithoutFinishingAnimations {
+            it.copy(
+                selectedEpisodeId = 3,
+                episode = previewEpisode.copy(title = "A title that is long enough to take a second and a third line on a phone screen"),
+            )
+        }
+        composeTestRule.onNodeWithText("Rate · 8").performClick()
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should center the page and send the next swipe given the screen is restored during a drag`() {
+        val restorationTester = StateRestorationTester(composeTestRule)
+        state = previewState
+        restorationTester.setContent { Screen(followSelection = true) }
+
+        dragToTheNextPage(fraction = 0.2f)
+        restorationTester.emulateSavedInstanceStateRestore()
+        pager().performTouchInput { cancel() }
+        composeTestRule.waitForIdle()
+        assertCentered(2)
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        assertCentered(3)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
+    }
+
+    @Test
+    fun `should move to the episode and send nothing given the selection changes outside during a drag`() {
+        show(previewState)
+
+        dragToTheNextPage(fraction = 0.4f)
+        state = state.copy(selectedEpisodeId = 1)
+        composeTestRule.waitForIdle()
+        pager().performTouchInput {
+            moveBy(Offset(-width * 0.3f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertCentered(1)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the drag given the selection catches up with the page it leaves`() {
+        show(previewState.copy(selectedEpisodeId = 1))
+        pager().performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f) }
+        composeTestRule.waitForIdle()
+
+        dragToTheNextPage(fraction = 0.6f)
+        state = state.copy(selectedEpisodeId = 2)
+        composeTestRule.waitForIdle()
+        pager().performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertCentered(3)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2), EpisodeDetailsAction.EpisodeSelected(3))
+    }
+
+    @Test
+    fun `should move to the episode without an animation given the selection changes outside`() {
+        show(previewState)
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 1) }
+
+        assertCentered(1)
+    }
+
+    @Test
+    fun `should show the selected page in the first frame given it is not the first`() {
+        val requested = mutableListOf<Any>()
+        Coil.setImageLoader(
+            ImageLoader.Builder(composeTestRule.activity)
+                .eventListener(
+                    object : EventListener {
+                        override fun onStart(request: ImageRequest) {
+                            requested.add(request.data)
+                        }
+                    },
+                )
+                .build(),
+        )
+
+        show(previewState.copy(selectedEpisodeId = 3))
+        composeTestRule.waitForIdle()
+        Coil.reset()
+
+        requested shouldContain "/third.jpg"
+        requested shouldNotContain "/first.jpg"
+    }
+
+    @Test
+    fun `should show 32dp of the image on each side of the selected one`() {
+        show(previewState)
+
+        val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
+
+        page(1).getUnclippedBoundsInRoot().right.value shouldBe (32f plusOrMinus 0.5f)
+        (screenWidth - page(3).getUnclippedBoundsInRoot().left).value shouldBe (32f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should name the image row by its season given the episode is not read yet`() {
+        show(previewState.copy(selectedEpisodeId = 3, episode = null))
+
+        pager().assertContentDescriptionEquals("Season 2 episodes")
+    }
+
+    @Test
+    fun `should show the whole show name on two lines given large text`() {
+        val showName = "The Lord of the Rings: The Rings of Power"
+
+        show(previewState.copy(showName = showName), fontScale = 2f)
+
+        val title = composeTestRule.onNodeWithText(showName, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val node = title.fetchSemanticsNode()
+
+        layout.lineCount shouldBeLessThanOrEqual 2
+        layout.isLineEllipsized(layout.lineCount - 1) shouldBe false
+        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) shouldBe showName.length
+        node.boundsInRoot.height shouldBe node.size.height.toFloat()
+    }
+
+    @Test
+    fun `should keep no empty area given the next episode fails to load`() {
+        show(previewState)
+        val top = seasonLinkTop()
+
+        state = state.copy(
+            selectedEpisodeId = 3,
+            episode = null,
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+            loadError = "Offline",
+        )
+        composeTestRule.waitForIdle()
+
+        seasonLinkTop() shouldBeLessThan top
+    }
+
+    @Test
+    fun `should keep the image row and offer a retry given a load fails before the episode is read`() {
+        show(previewErrorWithoutEpisodeState)
+
+        pager().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Something went wrong. Please try again.").assertIsDisplayed()
+        titles().assertCountEquals(0)
+        tap(EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should keep the episode and offer a retry given a load fails with no image row`() {
+        show(previewErrorWithoutPagesState)
+
+        pager().assertDoesNotExist()
+        composeTestRule.onNodeWithText("Something went wrong. Please try again.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Watch It All Burn").assertIsDisplayed()
+        tap(EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should offer no other watch given the episode cannot be watched again`() {
+        show(previewWatchedState.copy(canWatchAgain = false))
+
+        composeTestRule.onNodeWithText("Watch history").assertIsDisplayed()
+        composeTestRule.onNodeWithText("First watch").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the watch given a tap outside the dialog`() {
+        show(previewWatchedState.copy(removeWatchConfirmation = confirmation))
+
+        composeTestRule.runOnUiThread {
+            val dialog = ShadowDialog.getLatestDialog()
+            val time = SystemClock.uptimeMillis()
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+                val event = MotionEvent.obtain(time, time, action, 1f, 1f, 0)
+                dialog.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchDismissed)
+    }
+
+    @Test
+    fun `should return to the first episode given next and then previous on a screen reader`() {
+        show(previewState, followSelection = true)
+
+        runCustomAction("Next episode")
+        composeTestRule.waitForIdle()
+        assertCentered(3)
+        runCustomAction("Previous episode")
+        composeTestRule.waitForIdle()
+
+        assertCentered(2)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3), EpisodeDetailsAction.EpisodeSelected(2))
+    }
+
+    @Config(sdk = [29])
+    @Test
+    fun `should hide the images of unwatched episodes given Hide Spoilers is on`() {
+        var hideSpoilers by mutableStateOf(false)
+        state = previewState
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalBlurUnwatchedEnabled provides hideSpoilers) { Screen() }
+        }
+        val shown = pageColor(2)
+
+        hideSpoilers = true
+        composeTestRule.waitForIdle()
+
+        pageColor(2) shouldNotBe shown
+    }
+
+    @Test
     fun `should mark the section titles as headings`() {
         show(previewWatchedState)
 
@@ -213,7 +469,7 @@ class EpisodeDetailsContentTest {
     fun `should give each control a touch target of 48dp`() {
         show(previewWatchedState.copy(adjacentSeason = previewLastEpisodeState.adjacentSeason, loadError = "Offline"))
 
-        listOf(
+        val tooSmall = listOf(
             EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG,
             EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG,
             EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG,
@@ -221,14 +477,18 @@ class EpisodeDetailsContentTest {
             EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG,
             EpisodeDetailsTestTags.watchMenuButton("first"),
             EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.castCard(10),
+            EpisodeDetailsTestTags.castCard(11),
             EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG,
             EpisodeDetailsTestTags.ADJACENT_SEASON_TEST_TAG,
-        ).forEach { tag ->
-            val node = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode()
-            val minimum = with(node.layoutInfo.density) { 47.5.dp.toPx() }
+        ).filter { tag ->
+            val layout = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().layoutInfo
+            val minimum = with(layout.density) { 47.5.dp.toPx() }
 
-            node.touchBoundsInRoot.height shouldBeGreaterThanOrEqual minimum
+            layout.width < minimum || layout.height < minimum
         }
+
+        tooSmall.shouldBeEmpty()
     }
 
     @Test
@@ -523,9 +783,16 @@ class EpisodeDetailsContentTest {
         dismissLabel = "No",
     )
 
-    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false) {
+    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false, fontScale: Float = 1f) {
         state = initial
-        composeTestRule.setContent {
+        composeTestRule.setContent { Screen(followSelection = followSelection, fontScale = fontScale) }
+    }
+
+    @Composable
+    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f) {
+        val density = Density(LocalDensity.current.density, fontScale)
+
+        CompositionLocalProvider(LocalDensity provides density) {
             TvManiacTheme {
                 EpisodeDetailsContent(
                     state = state,
@@ -540,6 +807,19 @@ class EpisodeDetailsContentTest {
         }
     }
 
+    private fun dragToTheNextPage(fraction: Float) {
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-width * fraction, 0f))
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun page(episodeId: Long) =
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.episodePage(episodeId), useUnmergedTree = true)
+
+    private fun pageColor(episodeId: Long) = page(episodeId).captureToImage().toPixelMap().let { it[it.width / 4, it.height / 4] }
+
     private fun singleWatchState() = previewWatchedState.copy(
         watchHistory = persistentListOf(previewWatchedState.watchHistory.last().copy(canChangeDate = true)),
     )
@@ -551,8 +831,7 @@ class EpisodeDetailsContentTest {
     private fun tap(tag: String) = composeTestRule.onNodeWithTag(tag).performClick()
 
     private fun assertCentered(episodeId: Long) {
-        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.episodePage(episodeId), useUnmergedTree = true)
-            .assertLeftPositionInRootIsEqualTo(32.dp)
+        page(episodeId).assertLeftPositionInRootIsEqualTo(40.dp)
     }
 
     private fun customActions(): List<String> = pager().fetchSemanticsNode().config
