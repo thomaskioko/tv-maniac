@@ -19,8 +19,8 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
@@ -32,7 +32,6 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInte
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveCommunityRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.RefreshCommunityRatingInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchStatusInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.StartRewatchSessionInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
@@ -54,6 +53,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.similarshows.SimilarShowsInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -114,11 +114,6 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     private val rewatchRepository = FakeRewatchRepository()
     private val episodeRepository = FakeEpisodeRepository()
     private val datastoreRepository = FakeDatastoreRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
     private val notificationManager = FakeNotificationManager()
     private val seasonsRepository = FakeSeasonsRepository()
     private val castRepository = FakeCastRepository()
@@ -378,8 +373,10 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             startRewatchSessionInteractor = StartRewatchSessionInteractor(rewatchRepository, dateTimeProvider),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,
+                rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             datastoreRepository = datastoreRepository,
@@ -440,19 +437,30 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
                 dispatchers = dispatchers,
             ),
-            markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-                episodeRepository = episodeRepository,
-            ),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
                 episodeRepository = episodeRepository,
                 rewatchRepository = rewatchRepository,
             ),
             datastoreRepository = datastoreRepository,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+            localizer = localizer,
+            episodeMarkEvents = DefaultEpisodeMarkEvents(),
             navigator = navigator,
             accountManager = accountManager,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+                localizer = localizer,
+                errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+                logger = FakeLogger(),
+            ),
         )
 
     private fun buildCast(

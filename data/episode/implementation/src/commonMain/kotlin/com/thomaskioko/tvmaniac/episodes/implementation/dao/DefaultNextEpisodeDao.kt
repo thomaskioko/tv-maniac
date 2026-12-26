@@ -35,7 +35,7 @@ public class DefaultNextEpisodeDao(
             )
             .asFlow()
             .mapToList(dispatchers.databaseRead)
-            .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null } }
+            .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null }.distinctBy { it.showId } }
             .catch { throwable ->
                 logger.error(tag = LOG_TAG, message = "Failed to observe the next episodes for the watchlist", throwable = throwable)
                 emit(emptyList())

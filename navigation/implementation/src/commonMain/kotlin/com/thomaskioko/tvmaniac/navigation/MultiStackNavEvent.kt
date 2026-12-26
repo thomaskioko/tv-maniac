@@ -14,8 +14,8 @@ import kotlin.reflect.KClass
 internal sealed interface MultiStackNavEvent {
     /**
      * Pushes [route] onto the active tab's stack. Ignored when [route] already equals the stack's
-     * top entry so a rapid double-tap cannot enqueue a duplicate configuration, which Decompose
-     * rejects.
+     * top entry, and moves an equal entry below it to the top, so that the stack never holds a
+     * duplicate configuration, which Decompose rejects.
      */
     data class Push(val route: NavRoute) : MultiStackNavEvent
 

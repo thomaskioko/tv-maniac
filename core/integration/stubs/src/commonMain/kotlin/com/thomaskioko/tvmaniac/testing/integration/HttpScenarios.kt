@@ -69,6 +69,19 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         )
     }
 
+    public fun stubUnairedSecondSeason() {
+        mockHandler.stubTmdbShowDetailsPattern(unairedSeasonNumber = 2)
+        mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS2, HttpStatusCode.NotFound)
+        mockHandler.stubPatternFixture(
+            pathRegex = Endpoints.PublicCatalog.ShowSeasonEpisodesS2.pathRegex,
+            fixturePath = EMPTY_ARRAY_FIXTURE,
+        )
+    }
+
+    public fun stubRemovedSecondSeason() {
+        mockHandler.stubTmdbShowDetailsPattern(removedSeasonNumber = 2)
+    }
+
     public fun stubSearch(query: String) {
         mockHandler.stubSearchByQuery(query)
     }

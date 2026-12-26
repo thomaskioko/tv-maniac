@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.domain.episode
 
+import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.db.Id
@@ -7,8 +8,10 @@ import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -17,11 +20,14 @@ class MarkWatchedAtInteractorTest {
     private val episodeRepository = FakeEpisodeRepository()
     private val rewatchRepository = FakeRewatchRepository()
     private val dateTimeProvider = FakeDateTimeProvider().apply { setCurrentTimeMillis(NOW_MILLIS) }
+    private val episodeMarkEvents = DefaultEpisodeMarkEvents()
 
     private val interactor = MarkWatchedAtInteractor(
         episodeRepository = episodeRepository,
+        rewatchRepository = rewatchRepository,
         watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
         dateTimeProvider = dateTimeProvider,
+        episodeMarkEvents = episodeMarkEvents,
     )
 
     @Test
@@ -95,6 +101,16 @@ class MarkWatchedAtInteractorTest {
     }
 
     @Test
+    fun `should mark the earlier episodes and record no viewing given the chosen episode is already watched`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, markPrevious = true))
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.markPreviousEpisodes shouldBe true
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
     fun `should record a viewing given the episode is already watched`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
@@ -113,6 +129,27 @@ class MarkWatchedAtInteractorTest {
         episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe PICKED_MILLIS
         episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
+    fun `should record a viewing given the sheet is editing an episode with a rewatch`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true))
+
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe PICKED_MILLIS
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should mark the episode given the sheet is editing an episode that is no longer watched`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true))
+
+        episodeRepository.lastMarkEpisodeWatchedCall?.watchedAt shouldBe PICKED_MILLIS
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
     }
 
     @Test
@@ -141,6 +178,99 @@ class MarkWatchedAtInteractorTest {
         interactor.executeSync(episodeParams(useReleaseDate = true))
 
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should send marked given an episode is marked`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
+
+            awaitItem() shouldBe marked
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send marked given an episode is watched again`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
+
+            awaitItem() shouldBe marked
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send nothing given the watched date is edited`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, isEdit = true))
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send nothing given the earlier episodes are marked too`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, markPrevious = true))
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send nothing given a season is marked`() = runTest {
+        episodeMarkEvents.events.test {
+            interactor.executeSync(MarkWatchedAtParams(target = WatchedDateTarget.SEASON, showId = SHOW_ID, seasonNumber = 1L))
+            interactor.executeSync(
+                MarkWatchedAtParams(target = WatchedDateTarget.SEASON, showId = SHOW_ID, seasonNumber = 2L, markPrevious = true),
+            )
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send nothing given a show is marked`() = runTest {
+        episodeMarkEvents.events.test {
+            interactor.executeSync(MarkWatchedAtParams(target = WatchedDateTarget.SHOW, showId = SHOW_ID))
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send failed and throw the error given the save fails`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("save failed") }
+
+        episodeMarkEvents.events.test {
+            shouldThrow<IllegalStateException> { interactor.executeSync(episodeParams()) }
+
+            awaitItem() shouldBe marked
+            awaitItem() shouldBe failed
+        }
+    }
+
+    @Test
+    fun `should send failed and throw the error given the save of a rewatch is cancelled`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setAddEpisodeToSessionBehavior { throw CancellationException("left the screen") }
+
+        episodeMarkEvents.events.test {
+            shouldThrow<CancellationException> { interactor.executeSync(episodeParams()) }
+
+            awaitItem() shouldBe marked
+            awaitItem() shouldBe failed
+        }
     }
 
     private fun episodeParams(
@@ -180,6 +310,9 @@ class MarkWatchedAtInteractorTest {
         is_watched = if (isWatched) 1L else 0L,
         watched_at = null,
     )
+
+    private val marked = EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = EPISODE_ID)
+    private val failed = EpisodeMarkEvent.Failed(showId = SHOW_ID, episodeId = EPISODE_ID)
 
     private companion object {
         private const val SHOW_ID = 100L

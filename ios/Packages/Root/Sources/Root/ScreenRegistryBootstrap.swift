@@ -11,6 +11,7 @@ import CastList
 import Debug
 import DesignSystem
 import EpisodeDetail
+import EpisodeTracking
 import FeatureFlags
 import GenreShows
 import Home
@@ -79,6 +80,11 @@ public enum ScreenRegistryBootstrap {
             for: RatingSheetPresenter.self,
             builder: { RatingSheetView(presenter: $0) },
             dismiss: { $0.dispatch(action: RatingSheetActionDismissed()) }
+        )
+        registry.registerSheet(
+            for: MarkConfirmationPresenter.self,
+            builder: { MarkConfirmationSheetView(presenter: $0) },
+            dismiss: { $0.dispatch(action: MarkConfirmationActionDismissed()) }
         )
         registry.registerSheet(
             for: WatchDateSelectionPresenter.self,

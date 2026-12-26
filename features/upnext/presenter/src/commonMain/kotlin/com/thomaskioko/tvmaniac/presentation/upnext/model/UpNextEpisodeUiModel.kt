@@ -1,5 +1,9 @@
 package com.thomaskioko.tvmaniac.presentation.upnext.model
 
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
 public data class UpNextEpisodeUiModel(
     val showId: Long,
     val showName: String,
@@ -23,4 +27,6 @@ public data class UpNextEpisodeUiModel(
     val formattedRuntime: String?,
     val rating: Double? = null,
     val voteCount: Long? = null,
+    val menuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
+    val watchedLabel: String? = null,
 )

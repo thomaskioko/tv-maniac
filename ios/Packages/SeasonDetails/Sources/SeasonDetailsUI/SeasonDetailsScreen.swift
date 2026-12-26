@@ -14,6 +14,7 @@ public struct SeasonDetailsScreen: View {
         public let isSeasonWatched: Bool
         public let showError: Bool
         public let showEpisodesError: Bool
+        public let showUnaired: Bool
         public let seasonImages: [ShowPosterImage]
         public let episodes: [SwiftEpisode]
         public let casts: [SwiftCast]
@@ -28,6 +29,8 @@ public struct SeasonDetailsScreen: View {
         public let tbdLabel: String
         public let rateLabel: String
         public let rateButtonTestTag: String
+        public let unairedMessage: String
+        public let unairedMessageTestTag: String
 
         public init(
             seasonName: String,
@@ -39,6 +42,7 @@ public struct SeasonDetailsScreen: View {
             isSeasonWatched: Bool,
             showError: Bool,
             showEpisodesError: Bool = false,
+            showUnaired: Bool = false,
             seasonImages: [ShowPosterImage],
             episodes: [SwiftEpisode],
             casts: [SwiftCast],
@@ -52,7 +56,9 @@ public struct SeasonDetailsScreen: View {
             castTitle: String,
             tbdLabel: String,
             rateLabel: String = "Rate",
-            rateButtonTestTag: String = "season_details_rate_button"
+            rateButtonTestTag: String = "season_details_rate_button",
+            unairedMessage: String = "",
+            unairedMessageTestTag: String = "season_details_unaired_message"
         ) {
             self.seasonName = seasonName
             self.imageUrl = imageUrl
@@ -63,6 +69,7 @@ public struct SeasonDetailsScreen: View {
             self.isSeasonWatched = isSeasonWatched
             self.showError = showError
             self.showEpisodesError = showEpisodesError
+            self.showUnaired = showUnaired
             self.seasonImages = seasonImages
             self.episodes = episodes
             self.casts = casts
@@ -77,6 +84,8 @@ public struct SeasonDetailsScreen: View {
             self.tbdLabel = tbdLabel
             self.rateLabel = rateLabel
             self.rateButtonTestTag = rateButtonTestTag
+            self.unairedMessage = unairedMessage
+            self.unairedMessageTestTag = unairedMessageTestTag
         }
     }
 
@@ -97,6 +106,7 @@ public struct SeasonDetailsScreen: View {
     private let onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)?
     private let onEpisodeTapped: (SwiftEpisode) -> Void
     private let onCastClicked: (Int64) -> Void
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         state: State,
@@ -113,7 +123,8 @@ public struct SeasonDetailsScreen: View {
         onEpisodeWatchToggle: @escaping (SwiftEpisode) -> Void,
         onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)? = nil,
         onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in },
-        onCastClicked: @escaping (Int64) -> Void = { _ in }
+        onCastClicked: @escaping (Int64) -> Void = { _ in },
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.state = state
         self.seasonImagesCountFormat = seasonImagesCountFormat
@@ -130,9 +141,11 @@ public struct SeasonDetailsScreen: View {
         self.onEpisodeWatchLongPress = onEpisodeWatchLongPress
         self.onEpisodeTapped = onEpisodeTapped
         self.onCastClicked = onCastClicked
+        self.episodeMenuItems = episodeMenuItems
     }
 
     @SwiftUI.State private var showGlass: Double = 0
+    @SwiftUI.State private var toolbarInset: CGFloat = 0
     @SwiftUI.State private var progressViewOffset: CGFloat = 0
 
     public var body: some View {
@@ -169,16 +182,11 @@ public struct SeasonDetailsScreen: View {
         .scrollEdgeEffectHidden(showGlass == 0, for: .top)
         .scrollEdgeEffectHidden(for: .bottom)
         .ignoresSafeArea(edges: .top)
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { toolbarInset = $0 })
         .sheet(isPresented: $showGallery) {
             ImageGalleryContentView(items: state.seasonImages)
         }
         .toastView(toast: $toast)
-    }
-
-    private var toolbarInset: CGFloat {
-        let safeAreaTop = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 0
-        return 44 + safeAreaTop
     }
 
     private var loadErrorView: some View {
@@ -225,6 +233,15 @@ public struct SeasonDetailsScreen: View {
                 if state.showEpisodesError {
                     loadErrorView
                         .padding(.vertical, appTheme.spacing.large)
+                } else if state.showUnaired {
+                    Text(state.unairedMessage)
+                        .textStyle(appTheme.typography.bodyMedium)
+                        .foregroundStyle(.appOnSurfaceVariant)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, appTheme.spacing.medium)
+                        .padding(.vertical, appTheme.spacing.large)
+                        .accessibilityIdentifier(state.unairedMessageTestTag)
                 } else if !state.episodes.isEmpty {
                     EpisodeListView(
                         title: state.episodesTitle,
@@ -239,7 +256,8 @@ public struct SeasonDetailsScreen: View {
                         onWatchedStateClicked: onWatchedStateClicked,
                         onEpisodeWatchToggle: onEpisodeWatchToggle,
                         onEpisodeWatchLongPress: onEpisodeWatchLongPress,
-                        onEpisodeTapped: onEpisodeTapped
+                        onEpisodeTapped: onEpisodeTapped,
+                        episodeMenuItems: episodeMenuItems
                     )
                 }
 

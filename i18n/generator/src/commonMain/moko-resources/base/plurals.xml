@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">You have %d unsaved change that will be discarded.</item>
+        <item quantity="other">You have %d unsaved changes that will be discarded.</item>
+    </plurals>
     <plurals name="season_count">
         <item quantity="one">%d Season</item>
         <item quantity="other">%d Seasons</item>
@@ -87,5 +91,13 @@
     <plurals name="rating_votes_count">
         <item quantity="one">%d vote</item>
         <item quantity="other">%d votes</item>
+    </plurals>
+    <plurals name="btn_mark_episodes_watched">
+        <item quantity="one">Mark %d episode watched</item>
+        <item quantity="other">Mark %d episodes watched</item>
+    </plurals>
+    <plurals name="dialog_message_mark_episode_count">
+        <item quantity="one">Mark %d episode as watched?</item>
+        <item quantity="other">Mark %d episodes as watched?</item>
     </plurals>
 </resources>

@@ -501,6 +501,7 @@ graph TB
   :data:calendar:implementation --> :core:base
   :data:calendar:implementation -.-> :core:network-util:api
   :data:calendar:implementation --> :core:syncstate:api
+  :data:calendar:implementation --> :core:util:api
   :data:calendar:implementation --> :data:account-manager:api
   :data:calendar:implementation --> :data:calendar:api
   :data:calendar:implementation --> :data:database:sqldelight

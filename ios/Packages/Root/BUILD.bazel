@@ -23,6 +23,7 @@ swift_package_library(
         "//ios/Packages/PersonSheet",
         "//ios/Packages/EpisodeDetail",
         "//ios/Packages/RatingSheet",
+        "//ios/Packages/EpisodeTracking",
         "//ios/Packages/WatchDateSelection",
         "//ios/Packages/Trailers",
         "//ios/Packages/Statistics",

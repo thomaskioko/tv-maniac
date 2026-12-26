@@ -116,6 +116,16 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should return a show one time given two episodes have the same number`() = runTest {
+        followShow(showId = 1L, followedAt = watchDate)
+        insertEpisode(episodeId = 901L, seasonId = 11L, showId = 1L, episodeNumber = 1L, title = "Episode 1")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
     fun `should return first episode given show with no watched episodes`() = runTest {
         followShow(showId = 1L, followedAt = watchDate)
 

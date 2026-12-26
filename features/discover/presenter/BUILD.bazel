@@ -20,6 +20,7 @@ kmp_module(
         "//domain/start-watching",
         "//features/discover/nav",
         "//features/episode-sheet/nav",
+        "//features/episode-tracking/nav",
         "//features/home/nav",
         "//features/more-shows/nav",
         "//features/progress/nav",

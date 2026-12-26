@@ -1,6 +1,10 @@
 package com.thomaskioko.tvmaniac.seasondetails.presenter
 
-public sealed interface SeasonDetailsAction
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+
+public sealed interface SeasonDetailsAction {
+    public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : SeasonDetailsAction
+}
 
 public data object SeasonDetailsBackClicked : SeasonDetailsAction
 

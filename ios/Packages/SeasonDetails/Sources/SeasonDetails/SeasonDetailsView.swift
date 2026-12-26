@@ -50,7 +50,8 @@ public struct SeasonDetailsView: View {
             onEpisodeTapped: { episode in
                 presenter.dispatch(action: EpisodeClicked(id: Int64(episode.episodeId)))
             },
-            onCastClicked: { presenter.dispatch(action: SeasonDetailsCastClicked(personId: $0)) }
+            onCastClicked: { presenter.dispatch(action: SeasonDetailsCastClicked(personId: $0)) },
+            episodeMenuItems: menuItems
         )
         .showToast($toast, for: uiState.message) { id in
             presenter.dispatch(action: SeasonDetailsMessageShown(id: id))
@@ -117,6 +118,13 @@ public struct SeasonDetailsView: View {
             Text(String(.dialog_message_mark_previous_seasons))
         }
     }
+
+    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(uiState.episodeDetailsList).first { $0.id == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            presenter.dispatch(action: SeasonDetailsActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
+        }
+    }
 }
 
 private extension SeasonDetailsModel {
@@ -131,6 +139,7 @@ private extension SeasonDetailsModel {
             isSeasonWatched: isSeasonWatched,
             showError: showError,
             showEpisodesError: showEpisodesError,
+            showUnaired: showUnaired,
             seasonImages: seasonImages.map { $0.toSwift() },
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
@@ -152,7 +161,9 @@ private extension SeasonDetailsModel {
             castTitle: String(.title_casts),
             tbdLabel: String(.label_tbd),
             rateLabel: String(.label_action_rate),
-            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG
+            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG,
+            unairedMessage: String(.label_season_unaired),
+            unairedMessageTestTag: SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG
         )
     }
 }

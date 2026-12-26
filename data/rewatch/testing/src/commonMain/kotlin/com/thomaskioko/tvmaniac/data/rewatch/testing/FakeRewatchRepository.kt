@@ -22,6 +22,8 @@ public class FakeRewatchRepository : RewatchRepository {
     private var syncException: Throwable? = null
     private var pendingRewatchesSent: Boolean = false
     private var pendingRewatchesCount: Long = 0L
+    private var addEpisodeToSessionBehavior: suspend () -> Unit = {}
+    private var addEpisodeToSessionUploadBehavior: suspend () -> Unit = {}
 
     public var lastAddEpisodeSessionId: Long? = null
     public var lastAddEpisodeWatchedAt: Long? = null
@@ -60,6 +62,14 @@ public class FakeRewatchRepository : RewatchRepository {
         pendingRewatchesCount = count
     }
 
+    public fun setAddEpisodeToSessionBehavior(behavior: suspend () -> Unit) {
+        addEpisodeToSessionBehavior = behavior
+    }
+
+    public fun setAddEpisodeToSessionUploadBehavior(behavior: suspend () -> Unit) {
+        addEpisodeToSessionUploadBehavior = behavior
+    }
+
     public fun hasSentPendingRewatches(): Boolean = pendingRewatchesSent
 
     override suspend fun startSession(showId: Long, startedAt: Long): Long {
@@ -76,9 +86,13 @@ public class FakeRewatchRepository : RewatchRepository {
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long,
+        onStored: () -> Unit,
     ) {
         lastAddEpisodeSessionId = sessionId
         lastAddEpisodeWatchedAt = watchedAt
+        addEpisodeToSessionBehavior()
+        onStored()
+        addEpisodeToSessionUploadBehavior()
     }
 
     override suspend fun closeSession(sessionId: Long, closedAt: Long) {

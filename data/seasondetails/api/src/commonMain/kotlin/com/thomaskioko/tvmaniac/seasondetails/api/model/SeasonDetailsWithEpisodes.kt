@@ -10,4 +10,5 @@ public data class SeasonDetailsWithEpisodes(
     val seasonNumber: Long,
     val episodeCount: Long,
     val episodes: List<EpisodeDetails>,
+    val isUnaired: Boolean = false,
 )

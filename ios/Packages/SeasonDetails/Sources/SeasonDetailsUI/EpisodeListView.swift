@@ -19,6 +19,7 @@ public struct EpisodeListView: View {
     private let onEpisodeWatchToggle: (SwiftEpisode) -> Void
     private let onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)?
     private let onEpisodeTapped: (SwiftEpisode) -> Void
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         title: String,
@@ -33,7 +34,8 @@ public struct EpisodeListView: View {
         onWatchedStateClicked: @escaping () -> Void,
         onEpisodeWatchToggle: @escaping (SwiftEpisode) -> Void = { _ in },
         onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)? = nil,
-        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in }
+        onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in },
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.title = title
         self.episodeCount = episodeCount
@@ -48,6 +50,7 @@ public struct EpisodeListView: View {
         self.onEpisodeWatchToggle = onEpisodeWatchToggle
         self.onEpisodeWatchLongPress = onEpisodeWatchLongPress
         self.onEpisodeTapped = onEpisodeTapped
+        self.episodeMenuItems = episodeMenuItems
     }
 
     public var body: some View {
@@ -85,7 +88,8 @@ public struct EpisodeListView: View {
                             onWatchedToggle: { onEpisodeWatchToggle(item) },
                             onWatchedLongPress: onEpisodeWatchLongPress.map { longPress in
                                 { longPress(item) }
-                            }
+                            },
+                            menuItems: episodeMenuItems(item.episodeId)
                         )
                         .contentShape(Rectangle())
                         .onTapGesture { onEpisodeTapped(item) }

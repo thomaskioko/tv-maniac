@@ -11,6 +11,7 @@ public object Scenarios {
     public const val AUTHENTICATED_TRAKT: String = "authenticatedTrakt"
 
     public const val SEARCH: String = "search"
+    public const val UNAIRED_SEASON: String = "unairedSeason"
 
     public const val SEARCH_QUERY: String = "Breaking Bad"
 
@@ -26,6 +27,12 @@ public object Scenarios {
             stubPersonName(personId = 84497L, name = "Aaron Paul")
             stubPersonName(personId = 1177777L, name = "Alex Graves")
             stubShowDetailsTitle(tmdbId = 1104L, title = "Mad Men")
+        },
+        Scenario(name = UNAIRED_SEASON) {
+            stubBrowseGraph()
+            stubTraktUsersMeUnauthorized()
+            stubSearch(SEARCH_QUERY)
+            stubUnairedSecondSeason()
         },
         Scenario(name = AUTHENTICATED_TRAKT) {
             stubBrowseGraph()

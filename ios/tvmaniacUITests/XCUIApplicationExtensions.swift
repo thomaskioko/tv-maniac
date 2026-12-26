@@ -163,6 +163,20 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
+    func text(containing text: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func pollForExistence(timeout: TimeInterval) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        repeat {
+            if exists {
+                return true
+            }
+        } while Date() < deadline
+        return false
+    }
+
     func waitUntilHittable(timeout: TimeInterval) -> Bool {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
         return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
@@ -172,11 +186,13 @@ extension XCUIElement {
 enum StubScenario {
     static let unauthenticated = "unauthenticated"
     static let search = "search"
+    static let unairedSeason = "unairedSeason"
     static let authenticatedTrakt = "authenticatedTrakt"
 }
 
 enum UITestTimeouts {
     static let launch: TimeInterval = 90
     static let screen: TimeInterval = 30
+    static let refresh: TimeInterval = 5
     static let shortProbe: TimeInterval = 1
 }
