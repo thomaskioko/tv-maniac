@@ -60,7 +60,7 @@ SELECT
     casts.episode_count
 FROM casts
 INNER JOIN tvshow ON tvshow.id = casts.show_id
-WHERE casts.show_id = :showId AND casts.season_id IS NULL
+WHERE tvshow.tmdb_id = :tmdbId AND casts.season_id IS NULL
 ORDER BY casts.display_order;
 
 seasonCast:

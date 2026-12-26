@@ -232,7 +232,7 @@ public class DefaultWatchedEpisodeDao(
                 database.watchedEpisodesQueries
                     .getWatchesOfEpisode(showId = internalShowId, episodeId = Id(episodeId))
                     .executeAsList()
-                    .forEach { watch -> removeWatch(watchedId = watch.watched_id, traktId = watch.trakt_id) }
+                    .forEach { watchedId -> removeWatch(watchedId) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
@@ -354,22 +354,16 @@ public class DefaultWatchedEpisodeDao(
                     .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
                     .executeAsList()
 
-                seasonRows.forEach { row -> removeWatch(watchedId = row.watched_id, traktId = row.trakt_id) }
+                seasonRows.forEach { row -> removeWatch(row.watched_id) }
                 recalculateLastWatched(internalShowId, includeSpecials)
                 recalculateContinueWatchingLastWatchedAt(internalShowId)
             }
         }
     }
 
-    private fun removeWatch(watchedId: Long, traktId: Long?) {
-        if (traktId != null) {
-            val _ = database.watchedEpisodesQueries.updatePendingAction(
-                pending_action = WatchedEpisodeSyncOperation.DELETE.value,
-                id = watchedId,
-            )
-        } else {
-            val _ = database.watchedEpisodesQueries.deleteById(watchedId)
-        }
+    private fun removeWatch(watchedId: Long) {
+        val _ = database.watchedEpisodesQueries.deleteNeverSent(watchedId)
+        val _ = database.watchedEpisodesQueries.queueRemoval(queuedAt = dateTimeProvider.nowMillis(), id = watchedId)
     }
 
     override suspend fun markSeasonAndPreviousAsWatched(
@@ -639,12 +633,42 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun updatePendingActions(ids: List<Long>, action: WatchedEpisodeSyncOperation) {
-        if (ids.isEmpty()) return
+    override suspend fun startUploads(): List<GetEntriesByPendingAction> =
+        withContext(dispatchers.databaseWrite) {
+            database.transactionWithResult {
+                val startedAt = dateTimeProvider.nowMillis()
+                val pending = database.watchedEpisodesQueries
+                    .getEntriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD.value)
+                    .executeAsList()
+                pending.filter { it.synced_at == null }.forEach { row ->
+                    val _ = database.watchedEpisodesQueries.markAsSending(startedAt = startedAt, id = row.watched_id)
+                }
+                pending
+            }
+        }
+
+    override suspend fun clearSending(ids: List<Long>) {
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.updatePendingAction(action.value, id)
+                    val _ = database.watchedEpisodesQueries.clearSending(id)
+                    val _ = database.watchedEpisodesQueries.deleteRemoved(id)
+                }
+            }
+        }
+    }
+
+    override suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>) {
+        if (entries.isEmpty()) return
+        val syncedAt = dateTimeProvider.nowMillis()
+        withContext(dispatchers.databaseWrite) {
+            database.transaction {
+                entries.forEach { entry ->
+                    val _ = database.watchedEpisodesQueries.markAsSynced(
+                        syncedAt = syncedAt,
+                        id = entry.id,
+                        watchedAt = entry.watchedAt.toEpochMilliseconds(),
+                    )
                 }
             }
         }
@@ -666,12 +690,12 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun deleteByIds(ids: List<Long>) {
+    override suspend fun deleteRemoved(ids: List<Long>) {
         if (ids.isEmpty()) return
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.deleteById(id)
+                    val _ = database.watchedEpisodesQueries.deleteRemoved(id)
                 }
             }
         }

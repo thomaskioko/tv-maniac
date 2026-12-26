@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Casts
+import com.thomaskioko.tvmaniac.db.Crew
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
@@ -80,12 +81,10 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
         tvShowsDao = FakeTvShowsDao()
         castDao = DefaultCastDao(
             database = database,
-            showIdResolver = showIdResolver,
             dispatcher = dispatchers,
         )
         crewDao = DefaultCrewDao(
             database = database,
-            showIdResolver = showIdResolver,
             dispatcher = dispatchers,
         )
         requestManager = FakeRequestManagerRepository(initialRequestValid = false)
@@ -98,6 +97,43 @@ internal class ShowCastStoreTest : BaseDatabaseTest() {
     fun tearDown() {
         Dispatchers.resetMain()
         closeDb()
+    }
+
+    @Test
+    fun `should show the cast given the show is saved after the screen opens`() = runTest(testDispatcher) {
+        castDao.observeShowCast(SHOW_TMDB_ID).test {
+            awaitItem().shouldBeEmpty()
+
+            addShow(tmdbId = SHOW_TMDB_ID)
+            insertCast(showTmdbId = SHOW_TMDB_ID, personId = CAST_TMDB_ID, displayOrder = 0, seasonId = null)
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().map { it.cast_id.id } shouldBe listOf(CAST_TMDB_ID)
+        }
+    }
+
+    @Test
+    fun `should show the crew given the show is saved after the screen opens`() = runTest(testDispatcher) {
+        crewDao.observeShowCrew(SHOW_TMDB_ID).test {
+            awaitItem().shouldBeEmpty()
+
+            addShow(tmdbId = SHOW_TMDB_ID)
+            crewDao.upsert(
+                Crew(
+                    person_id = Id(CAST_TMDB_ID),
+                    show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
+                    department = "Writing",
+                    name = "Writer",
+                    job = "Writer",
+                    profile_path = null,
+                    episode_count = null,
+                    display_order = 0,
+                ),
+            )
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().map { it.person_id.id } shouldBe listOf(CAST_TMDB_ID)
+        }
     }
 
     @Test

@@ -133,7 +133,11 @@ public interface WatchedEpisodeDao {
 
     public suspend fun updatePendingAction(id: Long, action: WatchedEpisodeSyncOperation)
 
-    public suspend fun updatePendingActions(ids: List<Long>, action: WatchedEpisodeSyncOperation)
+    public suspend fun startUploads(): List<GetEntriesByPendingAction>
+
+    public suspend fun clearSending(ids: List<Long>)
+
+    public suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>)
 
     public fun deleteAll()
 
@@ -141,7 +145,7 @@ public interface WatchedEpisodeDao {
 
     public suspend fun deleteById(id: Long)
 
-    public suspend fun deleteByIds(ids: List<Long>)
+    public suspend fun deleteRemoved(ids: List<Long>)
 
     public suspend fun upsertBatchFromTrakt(
         showId: Long,

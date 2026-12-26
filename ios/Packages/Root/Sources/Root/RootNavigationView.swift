@@ -17,6 +17,7 @@ public struct RootNavigationView: View {
     @StateValue private var connectivityBannerState: ConnectivityBannerState
     @StateObject private var store = SettingsAppStorage.shared
     @EnvironmentObject private var appDelegate: AppDelegate
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var rationaleActionTaken = false
 
     public init(rootPresenter: RootPresenter, navigator: Navigator, registry: ScreenRegistry) {
@@ -104,7 +105,7 @@ public struct RootNavigationView: View {
                 enableButtonTestTag: NotificationRationaleTestTags.shared.ENABLE_BUTTON,
                 dismissButtonTestTag: NotificationRationaleTestTags.shared.DISMISS_BUTTON
             )
-            .presentationDetents([.medium])
+            .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.medium, .large] : [.medium])
             .presentationDragIndicator(.visible)
             .appTheme()
         }

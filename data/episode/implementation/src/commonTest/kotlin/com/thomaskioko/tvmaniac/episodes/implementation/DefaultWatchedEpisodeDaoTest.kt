@@ -1382,7 +1382,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should remove a watch with no episode link given its episode is marked unwatched`() = runTest {
-        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, action = WatchedEpisodeSyncOperation.UPLOAD)
 
         watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
 
@@ -1408,9 +1408,57 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should queue the removal of an episode given its synced watch has no provider id`() = runTest {
+        addSyncedWatch(episodeNumber = 1L, watchedAt = CHOSEN_TIME, syncedAt = CHOSEN_TIME, traktId = null)
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        readWatchedRow(episodeNumber = 1L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
+    }
+
+    @Test
+    fun `should queue the removal of a season given its synced watches have no provider id`() = runTest {
+        addSyncedWatch(episodeNumber = 1L, watchedAt = CHOSEN_TIME, syncedAt = CHOSEN_TIME, traktId = null)
+        addSyncedWatch(episodeNumber = 2L, watchedAt = CHOSEN_TIME, syncedAt = CHOSEN_TIME, traktId = null)
+
+        watchedEpisodeDao.markSeasonAsUnwatched(TEST_SHOW_ID, SEASON_1_NUMBER, includeSpecials = false)
+
+        readWatchedRow(episodeNumber = 1L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
+        readWatchedRow(episodeNumber = 2L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
+    }
+
+    @Test
+    fun `should queue no removal given the date of a watch that was never sent is changed`() = runTest {
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+        watchedEpisodeDao.updateWatchedDate(
+            showId = TEST_SHOW_ID,
+            seasonNumber = SEASON_1_NUMBER,
+            episodeNumber = 1L,
+            includeSpecials = false,
+            watchedAt = CHOSEN_TIME,
+        )
+        watchedAtFor(episodeNumber = 1L) shouldBe CHOSEN_TIME
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        database.watchedEpisodesQueries.getWatchedEpisodes(testShowId).executeAsList().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should queue the second removal given an earlier version sent the watch without recording it`() = runTest {
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, episodeId = 101L)
+
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+        watch(episodeId = 101L, seasonNumber = SEASON_1_NUMBER, episodeNumber = 1L, watchedAt = NOW)
+        watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
+
+        readWatchedRow(episodeNumber = 1L).pending_action shouldBe WatchedEpisodeSyncOperation.DELETE.value
+    }
+
+    @Test
     fun `should remove both watches given its episode is also watched under another number`() = runTest {
-        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, episodeId = 101L)
-        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME)
+        markWatchedRow(episodeNumber = 2L, watchedAt = NOW, episodeId = 101L, action = WatchedEpisodeSyncOperation.UPLOAD)
+        markWatchedRow(episodeNumber = 1L, watchedAt = CHOSEN_TIME, action = WatchedEpisodeSyncOperation.UPLOAD)
 
         watchedEpisodeDao.markAsUnwatched(TEST_SHOW_ID, episodeId = 101L, includeSpecials = false)
 
@@ -1506,6 +1554,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         watchedAt: Long,
         episodeId: Long? = null,
         showId: Id<ShowId> = testShowId,
+        action: WatchedEpisodeSyncOperation = WatchedEpisodeSyncOperation.NOTHING,
     ) {
         database.watchedEpisodesQueries.upsert(
             show_id = showId,
@@ -1513,18 +1562,18 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
             season_number = SEASON_1_NUMBER,
             episode_number = episodeNumber,
             watched_at = watchedAt,
-            pending_action = "NOTHING",
+            pending_action = action.value,
         )
     }
 
-    private fun addSyncedWatch(episodeNumber: Long, watchedAt: Long, syncedAt: Long) {
+    private fun addSyncedWatch(episodeNumber: Long, watchedAt: Long, syncedAt: Long, traktId: Long? = 9000L + episodeNumber) {
         database.watchedEpisodesQueries.upsertFromTrakt(
             show_id = testShowId,
             episode_id = Id(100L + episodeNumber),
             season_number = SEASON_1_NUMBER,
             episode_number = episodeNumber,
             watched_at = watchedAt,
-            trakt_id = 9000L + episodeNumber,
+            trakt_id = traktId,
             synced_at = syncedAt,
             pending_action = WatchedEpisodeSyncOperation.NOTHING.value,
         )

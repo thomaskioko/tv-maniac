@@ -481,6 +481,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchCastInteractor = FetchCastInteractor(
+                showDetailsRepository = showDetailsRepository,
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
@@ -506,6 +507,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchWatchProvidersInteractor = FetchWatchProvidersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 watchProviderRepository = watchProvidersRepository,
                 dispatchers = dispatchers,
             ),
@@ -528,6 +530,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchTrailersInteractor = FetchTrailersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 trailerRepository = trailerRepository,
                 dispatchers = dispatchers,
             ),

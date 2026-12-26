@@ -36,12 +36,13 @@ WHERE show_id = :showId;
 
 showCrew:
 SELECT
-    person_id,
-    department,
-    name,
-    job,
-    profile_path,
-    episode_count
+    crew.person_id,
+    crew.department,
+    crew.name,
+    crew.job,
+    crew.profile_path,
+    crew.episode_count
 FROM crew
-WHERE show_id = :showId
-ORDER BY department, display_order;
+INNER JOIN tvshow ON tvshow.id = crew.show_id
+WHERE tvshow.tmdb_id = :tmdbId
+ORDER BY crew.department, crew.display_order;

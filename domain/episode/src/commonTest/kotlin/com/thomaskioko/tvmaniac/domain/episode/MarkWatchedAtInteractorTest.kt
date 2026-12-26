@@ -132,6 +132,26 @@ class MarkWatchedAtInteractorTest {
     }
 
     @Test
+    fun `should update the existing mark given it has a date that the sheet tried to save`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, attemptedDates = setOf(AIR_DATE_MILLIS, PICKED_MILLIS)))
+
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe PICKED_MILLIS
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+    }
+
+    @Test
+    fun `should record a viewing given the existing mark has a date that the sheet did not try to save`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+
+        interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS, attemptedDates = setOf(PICKED_MILLIS)))
+
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe PICKED_MILLIS
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+    }
+
+    @Test
     fun `should record a viewing given the sheet is editing an episode with a rewatch`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
@@ -278,6 +298,7 @@ class MarkWatchedAtInteractorTest {
         useReleaseDate: Boolean = false,
         markPrevious: Boolean = false,
         isEdit: Boolean = false,
+        attemptedDates: Set<Long> = emptySet(),
     ) = MarkWatchedAtParams(
         target = WatchedDateTarget.EPISODE,
         showId = SHOW_ID,
@@ -286,6 +307,7 @@ class MarkWatchedAtInteractorTest {
         episodeNumber = 1L,
         markPrevious = markPrevious,
         isEdit = isEdit,
+        attemptedDates = attemptedDates,
         watchedAt = watchedAt,
         useReleaseDate = useReleaseDate,
     )
@@ -293,6 +315,7 @@ class MarkWatchedAtInteractorTest {
     private fun testEpisode(
         isWatched: Boolean,
         firstAired: Long? = AIR_DATE_MILLIS,
+        watchedAt: Long? = null,
     ) = EpisodeById(
         episode_id = Id(EPISODE_ID),
         season_id = Id(10L),
@@ -308,7 +331,7 @@ class MarkWatchedAtInteractorTest {
         season_number = 1L,
         show_name = "Breaking Bad",
         is_watched = if (isWatched) 1L else 0L,
-        watched_at = null,
+        watched_at = watchedAt,
     )
 
     private val marked = EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = EPISODE_ID)

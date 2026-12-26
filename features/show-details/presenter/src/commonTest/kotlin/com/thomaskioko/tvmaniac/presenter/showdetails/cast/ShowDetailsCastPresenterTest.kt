@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.cast.api.CastRepository
 import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.Id
@@ -488,6 +489,7 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchCastInteractor = FetchCastInteractor(
+                showDetailsRepository = FakeShowDetailsRepository(),
                 castRepository = repository,
                 dispatchers = dispatchers,
             ),

@@ -14,7 +14,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 @SingleIn(AppScope::class)
@@ -46,13 +45,11 @@ public class DefaultWatchProviderDao(
             .mapToList(dispatcher.io)
             .map { rows -> rows.dedupedByBrand { it.name } }
 
-    override fun observeWatchProvidersByShowId(showId: Long): Flow<List<WatchProvidersByShowId>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return database.watchProvidersQueries.watchProvidersByShowId(internalShowId)
+    override fun observeWatchProvidersByShowId(showId: Long): Flow<List<WatchProvidersByShowId>> =
+        database.watchProvidersQueries.watchProvidersByShowId(Id(showId))
             .asFlow()
             .mapToList(dispatcher.io)
             .map { rows -> rows.dedupedByBrand { it.name } }
-    }
 
     override fun deleteByShowId(showId: Long) {
         val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return

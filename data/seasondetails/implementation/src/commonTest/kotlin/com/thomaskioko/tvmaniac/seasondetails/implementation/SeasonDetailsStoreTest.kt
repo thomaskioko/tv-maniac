@@ -459,10 +459,8 @@ internal class DatabaseCastDao(private val database: TvManiacDatabase) : CastDao
         database.castQueries.deleteSeasonCast(seasonId)
     }
 
-    override suspend fun getShowCast(showId: Long): List<ShowCast> {
-        val internalShowId = checkNotNull(database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(showId)).executeAsOneOrNull())
-        return database.castQueries.showCast(internalShowId).executeAsList()
-    }
+    override suspend fun getShowCast(showId: Long): List<ShowCast> =
+        database.castQueries.showCast(Id(showId)).executeAsList()
 
     override fun observeShowCast(showId: Long): Flow<List<ShowCast>> = error("not configured")
 
