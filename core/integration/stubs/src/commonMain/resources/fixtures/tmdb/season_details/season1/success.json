@@ -12,7 +12,46 @@
             "show_id": 1396,
             "still_path": "/season1/episode1.jpg",
             "vote_average": 8.5,
-            "vote_count": 100
+            "vote_count": 100,
+            "guest_stars": [
+                {
+                    "id": 61535,
+                    "name": "Steven Michael Quezada",
+                    "character": "Steven Gomez",
+                    "order": 0,
+                    "profile_path": null
+                },
+                {
+                    "id": 115688,
+                    "name": "Carmen Serano",
+                    "character": "Carmen Molina",
+                    "order": 1,
+                    "profile_path": null
+                },
+                {
+                    "id": 1046460,
+                    "name": "Max Arciniega",
+                    "character": "Krazy-8",
+                    "order": 2,
+                    "profile_path": null
+                }
+            ],
+            "crew": [
+                {
+                    "id": 66633,
+                    "name": "Vince Gilligan",
+                    "job": "Director",
+                    "department": "Directing",
+                    "profile_path": null
+                },
+                {
+                    "id": 66633,
+                    "name": "Vince Gilligan",
+                    "job": "Writer",
+                    "department": "Writing",
+                    "profile_path": null
+                }
+            ]
         },
         {
             "air_date": "2008-01-28",
@@ -25,7 +64,32 @@
             "show_id": 1396,
             "still_path": "/season1/episode2.jpg",
             "vote_average": 8.2,
-            "vote_count": 90
+            "vote_count": 90,
+            "guest_stars": [
+                {
+                    "id": 1046460,
+                    "name": "Max Arciniega",
+                    "character": "Krazy-8",
+                    "order": 0,
+                    "profile_path": null
+                }
+            ],
+            "crew": [
+                {
+                    "id": 111338,
+                    "name": "Adam Bernstein",
+                    "job": "Director",
+                    "department": "Directing",
+                    "profile_path": null
+                },
+                {
+                    "id": 66633,
+                    "name": "Vince Gilligan",
+                    "job": "Writer",
+                    "department": "Writing",
+                    "profile_path": null
+                }
+            ]
         },
         {
             "air_date": "2008-02-11",
