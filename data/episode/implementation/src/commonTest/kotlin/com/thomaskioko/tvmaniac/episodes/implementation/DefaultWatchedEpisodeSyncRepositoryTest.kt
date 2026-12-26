@@ -331,6 +331,31 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should send no removal given the episode is marked again before the uploads of a full sync start`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingDelete(seasonNumber = 1L, episodeNumber = 1L, traktId = null)
+        val repository = createRepository(
+            dao = object : WatchedEpisodeDao by dao {
+                override suspend fun startUploads(): List<GetEntriesByPendingAction> {
+                    dao.markAsWatched(
+                        showId = SHOW_ID,
+                        episodeId = 101L,
+                        seasonNumber = 1L,
+                        episodeNumber = 1L,
+                        includeSpecials = false,
+                    )
+                    return dao.startUploads()
+                }
+            },
+        )
+
+        repository.syncAllWatchedEpisodes(forceRefresh = true)
+
+        recordingDataSource.uploaded.size shouldBe 1
+        recordingDataSource.removed.shouldBeEmpty()
+    }
+
+    @Test
     fun `should record the send time given a pending update is sent`() = runTest {
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = null)
 

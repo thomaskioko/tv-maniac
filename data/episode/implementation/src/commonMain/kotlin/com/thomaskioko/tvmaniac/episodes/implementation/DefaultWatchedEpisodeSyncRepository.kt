@@ -59,11 +59,8 @@ public class DefaultWatchedEpisodeSyncRepository(
         if (accountManager.getActiveProvider() == null) return
 
         syncMutex.withLock {
-            val pendingUpdates = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
-            val pendingDeletes = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.DELETE)
             uploadPending()
-            val removals = (if (pendingUpdates.isNotEmpty()) updatePending(pendingUpdates) else 0) +
-                (if (pendingDeletes.isNotEmpty()) deletePending(pendingDeletes) else 0)
+            val removals = processPendingEpisodeUpdates() + processPendingEpisodesDeletes()
 
             if (removals > 0) {
                 logger.debug(TAG, "Deferring bulk pull this cycle after pushing $removals removal(s)")
@@ -109,18 +106,18 @@ public class DefaultWatchedEpisodeSyncRepository(
 
     override suspend fun getWatchedShowsMissingGenres(): List<Long> = dao.getWatchedShowsMissingGenres()
 
-    private suspend fun processPendingEpisodeUpdates() {
+    private suspend fun processPendingEpisodeUpdates(): Int {
         val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
-        if (pending.isEmpty()) return
+        if (pending.isEmpty()) return 0
 
-        updatePending(pending)
+        return updatePending(pending)
     }
 
-    private suspend fun processPendingEpisodesDeletes() {
+    private suspend fun processPendingEpisodesDeletes(): Int {
         val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.DELETE)
-        if (pending.isEmpty()) return
+        if (pending.isEmpty()) return 0
 
-        deletePending(pending)
+        return deletePending(pending)
     }
 
     private suspend fun updatePending(
