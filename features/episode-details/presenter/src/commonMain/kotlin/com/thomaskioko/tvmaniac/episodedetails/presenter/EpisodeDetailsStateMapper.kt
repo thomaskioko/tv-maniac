@@ -11,6 +11,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
@@ -21,7 +22,7 @@ internal class EpisodeDetailsStateMapper(
     private val localizer: Localizer,
     private val dateTimeProvider: DateTimeProvider,
 ) {
-    fun map(snapshot: EpisodeDetailsSnapshot): EpisodeDetailsState {
+    public fun map(snapshot: EpisodeDetailsSnapshot): EpisodeDetailsState {
         val (selectedEpisodeId, data, adjacent, status) = snapshot
         val current = data?.takeIf { it.episode.episode_id.id == selectedEpisodeId }
         val pages = data?.season?.episodes
@@ -29,11 +30,16 @@ internal class EpisodeDetailsStateMapper(
             .orEmpty()
             .map { EpisodePageModel(id = it.id, imageUrl = it.stillPath) }
             .toImmutableList()
+        val loadError = if (status.flags.failedEpisodeId == selectedEpisodeId) {
+            localizer.getString(StringResourceKey.ErrorGeneric)
+        } else {
+            status.flags.seasonError?.takeIf { pages.isEmpty() && it.season == current?.season?.param }?.message
+        }
 
         return EpisodeDetailsState(
-            isLoading = pages.isEmpty() && status.flags.loadError == null && (current == null || status.isLoading),
+            isLoading = pages.isEmpty() && loadError == null && (current == null || status.isLoading),
             message = status.message,
-            loadError = status.flags.loadError.takeIf { pages.isEmpty() },
+            loadError = loadError,
             showName = data?.episode?.show_name.orEmpty(),
             selectedEpisodeId = selectedEpisodeId,
             episodes = pages,
@@ -80,12 +86,17 @@ internal class EpisodeDetailsStateMapper(
         dismissLabel = localizer.getString(StringResourceKey.DialogButtonNo),
     )
 
-    private fun airDate(millis: Long): String =
-        dateTimeProvider.formatDisplayDate(Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date)
+    private fun airDate(millis: Long): String {
+        val instant = Instant.fromEpochMilliseconds(millis)
+        val utc = instant.toLocalDateTime(TimeZone.UTC)
+        val aired = if (utc.time == LocalTime(0, 0)) utc else instant.toLocalDateTime(dateTimeProvider.getTimeZone())
+        return dateTimeProvider.formatDisplayDate(aired.date)
+    }
 
     private fun watchHistory(data: EpisodeData): ImmutableList<WatchModel> = data.history
         .map { watch ->
             WatchModel(
+                id = watch.id,
                 label = localizer.getString(if (watch.isRewatch) StringResourceKey.LabelWatchedAgain else StringResourceKey.LabelFirstWatch),
                 date = watch.watchedAt
                     ?.let { dateTimeProvider.epochToDisplayDateTime(it, dateTimeProvider.getTimeZone()) }

@@ -16,9 +16,9 @@ internal data class EpisodeData(
     val userRating: Int?,
     val season: SeasonData,
 ) {
-    val isWatched: Boolean get() = episode.is_watched == 1L
+    public val isWatched: Boolean get() = episode.is_watched == 1L
 
-    fun adjacentSeason(): AdjacentSeason? {
+    public fun adjacentSeason(): AdjacentSeason? {
         val index = season.episodes.indexOfFirst { it.id == episode.episode_id.id }
         if (index == -1) return null
 
@@ -52,8 +52,14 @@ internal data class AdjacentEpisode(
     val episodeId: Long,
 )
 
+internal data class SeasonError(
+    val season: SeasonDetailsParam,
+    val message: String,
+)
+
 internal data class EpisodeDetailsFlags(
-    val loadError: String? = null,
+    val failedEpisodeId: Long? = null,
+    val seasonError: SeasonError? = null,
     val isRemoveRequested: Boolean = false,
 )
 

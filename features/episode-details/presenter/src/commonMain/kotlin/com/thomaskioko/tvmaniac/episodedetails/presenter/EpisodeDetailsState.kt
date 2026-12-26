@@ -41,6 +41,7 @@ public data class EpisodeInfoModel(
 )
 
 public data class WatchModel(
+    val id: String,
     val label: String,
     val date: String,
     val canChangeDate: Boolean,

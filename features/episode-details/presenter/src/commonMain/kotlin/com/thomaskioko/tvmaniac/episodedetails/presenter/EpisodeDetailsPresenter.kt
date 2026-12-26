@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStatus
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -59,6 +60,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -68,12 +70,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.serializer
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val SELECTED_EPISODE_KEY = "SelectedEpisode"
 private const val LOG_TAG = "EpisodeDetailsPresenter"
@@ -112,13 +118,14 @@ public class EpisodeDetailsPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
-    private val isAddingPlay = MutableStateFlow(false)
+    private val addingPlayIds = MutableStateFlow(emptySet<Long>())
     private val selectedEpisodeId = MutableStateFlow(
         stateKeeper.consume(SELECTED_EPISODE_KEY, Long.serializer()) ?: param.episodeId,
     )
+    private val lookups = MutableStateFlow(0)
     private val flags = MutableStateFlow(EpisodeDetailsFlags())
 
-    private val episodeData: StateFlow<EpisodeData?> = selectedEpisodeId
+    private val episodeData: StateFlow<EpisodeData?> = combine(selectedEpisodeId, lookups) { episodeId, _ -> episodeId }
         .flatMapLatest(::observeEpisode)
         .stateIn(scope = coroutineScope, started = SharingStarted.Eagerly, initialValue = null)
 
@@ -189,7 +196,7 @@ public class EpisodeDetailsPresenter internal constructor(
                 navigator.navigateTo(PersonSheetRoute(personId = action.id, showId = it.episode.show_id.id))
             }
             EpisodeDetailsAction.BackClicked -> navigator.navigateBack()
-            EpisodeDetailsAction.RetryClicked -> episodeData.value?.let { coroutineScope.launch { loadSeason(it.season.param) } }
+            EpisodeDetailsAction.RetryClicked -> retry()
             is EpisodeDetailsAction.MessageShown -> coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
         }
     }
@@ -201,6 +208,15 @@ public class EpisodeDetailsPresenter internal constructor(
     }
 
     private fun currentData(): EpisodeData? = episodeData.value?.takeIf { it.episode.episode_id.id == selectedEpisodeId.value }
+
+    private fun retry() {
+        val data = currentData()
+        if (data == null || flags.value.failedEpisodeId == selectedEpisodeId.value) {
+            lookups.update { it + 1 }
+        } else {
+            coroutineScope.launch { loadSeason(data.season.param) }
+        }
+    }
 
     private fun onCheckClicked() {
         val data = currentData() ?: return
@@ -268,39 +284,39 @@ public class EpisodeDetailsPresenter internal constructor(
 
     private fun watchAgain() {
         val data = currentData()?.takeIf { state.value.canWatchAgain } ?: return
-        if (!isAddingPlay.compareAndSet(expect = false, update = true)) return
+        val episodeId = data.episode.episode_id.id
+        if (episodeId in addingPlayIds.getAndUpdate { it + episodeId }) return
 
-        coroutineScope.launch {
-            if (shouldShowDatePickerInteractor()) {
-                openDateSheet(data, isEdit = false)
-                isAddingPlay.value = false
-            } else {
-                addPlay(data)
-            }
-        }
-    }
-
-    private fun addPlay(data: EpisodeData) {
         appScopeLauncher.launch(LOG_TAG) {
-            markWatchedAtInteractor(
-                MarkWatchedAtParams(
-                    target = WatchedDateTarget.EPISODE,
-                    showId = data.episode.show_id.id,
-                    episodeId = data.episode.episode_id.id,
-                    seasonNumber = data.episode.season_number,
-                    episodeNumber = data.episode.episode_number,
-                    watchedAt = dateTimeProvider.nowMillis(),
-                ),
-            ).collectStatus(
-                counter = loadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkWatched,
-            )
-            isAddingPlay.value = false
+            flow {
+                if (shouldShowDatePickerInteractor()) {
+                    coroutineScope.launch { openDateSheet(data, isEdit = false) }
+                } else {
+                    emitAll(addPlay(data))
+                }
+            }
+                .catch { if (it is CancellationException) throw it else emit(InvokeError(it)) }
+                .onCompletion { addingPlayIds.update { ids -> ids - episodeId } }
+                .collectStatus(
+                    counter = ObservableLoadingCounter(),
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkWatched,
+                )
         }
     }
+
+    private fun addPlay(data: EpisodeData): Flow<InvokeStatus> = markWatchedAtInteractor(
+        MarkWatchedAtParams(
+            target = WatchedDateTarget.EPISODE,
+            showId = data.episode.show_id.id,
+            episodeId = data.episode.episode_id.id,
+            seasonNumber = data.episode.season_number,
+            episodeNumber = data.episode.episode_number,
+            watchedAt = dateTimeProvider.nowMillis(),
+        ),
+    )
 
     private fun observeEpisode(episodeId: Long): Flow<EpisodeData> {
         observeEpisodeByIdInteractor(episodeId)
@@ -308,7 +324,9 @@ public class EpisodeDetailsPresenter internal constructor(
         observeEpisodeCreditsInteractor(episodeId)
         observeRatingInteractor(ObserveRatingInteractor.Param(type = RatingEntityType.EPISODE, id = episodeId))
 
-        val episode = observeEpisodeByIdInteractor.flow.filterNotNull()
+        val episode = observeEpisodeByIdInteractor.flow
+            .onEach { row -> flags.update { it.copy(failedEpisodeId = episodeId.takeIf { row == null }) } }
+            .filterNotNull()
         val season = episode
             .map { SeasonDetailsParam(showId = it.show_id.id, seasonId = it.season_id.id, seasonNumber = it.season_number) }
             .distinctUntilChanged()
@@ -321,7 +339,10 @@ public class EpisodeDetailsPresenter internal constructor(
             observeRatingInteractor.flow,
             season,
             ::EpisodeData,
-        )
+        ).catch { error ->
+            logger.error(LOG_TAG, "Failed to observe episode $episodeId", error)
+            flags.update { it.copy(failedEpisodeId = episodeId) }
+        }
     }
 
     private fun observeSeason(season: SeasonDetailsParam): Flow<SeasonData> {
@@ -348,17 +369,21 @@ public class EpisodeDetailsPresenter internal constructor(
                 episode?.let { AdjacentEpisode(season = adjacent, episodeId = it.id) }
             },
         )
+    }.catch { error ->
+        logger.error(LOG_TAG, "Failed to observe season ${adjacent.param.seasonNumber}", error)
+        emit(null)
     }
 
     private suspend fun loadSeason(season: SeasonDetailsParam) {
-        flags.update { it.copy(loadError = null) }
+        flags.update { it.copy(seasonError = null) }
         seasonDetailsInteractor(SeasonDetailsInteractor.Param(season))
             .onEachStatus(loadingState, logger)
             .filterIsInstance<InvokeError>()
             .collect { error ->
+                val data = currentData()?.takeIf { it.season.param == season } ?: return@collect
                 val message = errorToStringMapper.mapError(error.throwable, ErrorAction.LoadSeason)
-                if (episodeData.value?.season?.episodes.isNullOrEmpty()) {
-                    flags.update { it.copy(loadError = message) }
+                if (data.season.episodes.isEmpty()) {
+                    flags.update { it.copy(seasonError = SeasonError(season = season, message = message)) }
                 } else {
                     uiMessageManager.emitMessageIfAbsent(UiMessage(message))
                 }
@@ -367,13 +392,12 @@ public class EpisodeDetailsPresenter internal constructor(
 
     private suspend fun loadAdjacentSeason(season: SeasonDetailsParam) {
         seasonDetailsInteractor(SeasonDetailsInteractor.Param(season))
-            .collectStatus(
-                counter = loadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.LoadSeason,
-            )
+            .onEachStatus(loadingState, logger)
+            .filterIsInstance<InvokeError>()
+            .collect { error ->
+                if (currentData()?.adjacentSeason()?.param != season) return@collect
+                uiMessageManager.emitMessageIfAbsent(UiMessage(errorToStringMapper.mapError(error.throwable, ErrorAction.LoadSeason)))
+            }
     }
 
     @AssistedFactory
