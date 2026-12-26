@@ -28,12 +28,7 @@ public object AndroidAppConfigBindingContainer {
 
         return AppMetadata(
             versionName = packageInfo.versionName ?: "Unknown",
-            versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                packageInfo.longVersionCode.toInt()
-            } else {
-                @Suppress("DEPRECATION")
-                packageInfo.versionCode
-            },
+            versionCode = packageInfo.longVersionCode.toInt(),
             packageName = context.packageName,
             platform = Platform.ANDROID,
         )

@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.imageloading.implementation
 
 import android.content.Context
-import android.os.Build
 import androidx.compose.animation.core.AnimationConstants
 import coil.ImageLoader
 import coil.decode.ImageDecoderDecoder
@@ -29,10 +28,7 @@ public class CoilImageLoaderFactory(
             .callFactory { request -> okHttpClient.value.newCall(request) }
             .components {
                 add(tmdbInterceptor)
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    add(ImageDecoderDecoder.Factory())
-                }
+                add(ImageDecoderDecoder.Factory())
             }
             .memoryCache {
                 MemoryCache.Builder(context)

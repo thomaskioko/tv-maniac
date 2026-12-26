@@ -1,6 +1,6 @@
 [versions]
 android-compile = "37"
-android-min = "24"
+android-min = "30"
 android-target = "37"
 
 benchmarkMacro = "1.5.0"
