@@ -48,6 +48,7 @@ import com.thomaskioko.tvmaniac.seasons.api.SeasonsRepository
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -172,7 +173,9 @@ public class EpisodeDetailsPresenter internal constructor(
             EpisodeDetailsAction.CheckClicked -> onCheckClicked()
             EpisodeDetailsAction.CheckHeld -> currentData()?.let { episodeTracking.onCheckHeld(trackingTarget(it)) }
             EpisodeDetailsAction.RatingClicked -> openRatingSheet()
-            EpisodeDetailsAction.ChangeDateClicked -> currentData()?.takeIf { it.history.size == 1 }?.let { openDateSheet(it, isEdit = true) }
+            EpisodeDetailsAction.ChangeDateClicked -> currentData()?.takeIf { it.history.size == 1 }?.let {
+                openDateSheet(it, WatchDateSelectionIntent.EDIT)
+            }
             EpisodeDetailsAction.RemoveWatchClicked -> flags.update { it.copy(isRemoveRequested = true) }
             EpisodeDetailsAction.RemoveWatchConfirmed -> removeWatch()
             EpisodeDetailsAction.RemoveWatchDismissed -> flags.update { it.copy(isRemoveRequested = false) }
@@ -249,7 +252,7 @@ public class EpisodeDetailsPresenter internal constructor(
         )
     }
 
-    private fun openDateSheet(data: EpisodeData, isEdit: Boolean) {
+    private fun openDateSheet(data: EpisodeData, intent: WatchDateSelectionIntent) {
         navigator.navigateTo(
             WatchDateSelectionRoute(
                 WatchDateSelectionParam(
@@ -258,7 +261,7 @@ public class EpisodeDetailsPresenter internal constructor(
                     episodeId = data.episode.episode_id.id,
                     seasonNumber = data.episode.season_number,
                     episodeNumber = data.episode.episode_number,
-                    isEdit = isEdit,
+                    intent = intent,
                 ),
             ),
         )
@@ -290,7 +293,7 @@ public class EpisodeDetailsPresenter internal constructor(
         appScopeLauncher.launch(LOG_TAG) {
             flow {
                 if (shouldShowDatePickerInteractor()) {
-                    coroutineScope.launch { openDateSheet(data, isEdit = false) }
+                    coroutineScope.launch { openDateSheet(data, WatchDateSelectionIntent.WATCH_AGAIN) }
                 } else {
                     emitAll(addPlay(data))
                 }

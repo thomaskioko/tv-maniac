@@ -66,6 +66,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -802,7 +803,7 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.CheckHeld)
             advanceUntilIdle()
 
-            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = false)
+            navigator.lastActivatedOverlay shouldBe dateSheet(WatchDateSelectionIntent.MARK)
         }
     }
 
@@ -817,7 +818,7 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.CheckHeld)
             advanceUntilIdle()
 
-            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = true)
+            navigator.lastActivatedOverlay shouldBe dateSheet(WatchDateSelectionIntent.EDIT)
         }
     }
 
@@ -845,7 +846,7 @@ internal class EpisodeDetailsPresenterTest {
             settled()
             presenter.dispatch(EpisodeDetailsAction.ChangeDateClicked)
 
-            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = true)
+            navigator.lastActivatedOverlay shouldBe dateSheet(WatchDateSelectionIntent.EDIT)
         }
     }
 
@@ -981,7 +982,7 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
             advanceUntilIdle()
 
-            navigator.lastActivatedOverlay shouldBe dateSheet(isEdit = false)
+            navigator.lastActivatedOverlay shouldBe dateSheet(WatchDateSelectionIntent.WATCH_AGAIN)
             appScopeLauncher.launches.size shouldBe 1
             episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
             rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
@@ -1611,7 +1612,10 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
             advanceUntilIdle()
 
-            navigator.activatedOverlays shouldContainExactly listOf(dateSheet(isEdit = false), dateSheet(isEdit = false))
+            navigator.activatedOverlays shouldContainExactly listOf(
+                dateSheet(WatchDateSelectionIntent.WATCH_AGAIN),
+                dateSheet(WatchDateSelectionIntent.WATCH_AGAIN),
+            )
         }
     }
 
@@ -1747,14 +1751,14 @@ internal class EpisodeDetailsPresenterTest {
         )
     }
 
-    private fun dateSheet(isEdit: Boolean) = WatchDateSelectionRoute(
+    private fun dateSheet(intent: WatchDateSelectionIntent) = WatchDateSelectionRoute(
         WatchDateSelectionParam(
             target = WatchDateSelectionTarget.EPISODE,
             showId = 100L,
             episodeId = 11L,
             seasonNumber = 1L,
             episodeNumber = 1L,
-            isEdit = isEdit,
+            intent = intent,
         ),
     )
 
