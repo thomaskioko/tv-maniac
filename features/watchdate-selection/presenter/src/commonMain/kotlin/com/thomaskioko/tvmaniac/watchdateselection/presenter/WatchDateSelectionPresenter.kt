@@ -211,6 +211,7 @@ public class WatchDateSelectionPresenter internal constructor(
         if (data.stateAtConfirm != null || !isSelectable(data.selected)) return
         val stateAtConfirm = buildState(episode.value, rewatchCount.value, show.value, data, error = null)
         sheetData.update { it.copy(stateAtConfirm = stateAtConfirm) }
+        if (isSingleEpisode && episode.value?.is_watched == 0L) isFirstWatch = true
         when (data.selected) {
             WatchDateOption.JustNow -> markWatched(watchedAt = dateTimeProvider.nowMillis())
             WatchDateOption.ReleaseDate -> markWatched(useReleaseDate = true)

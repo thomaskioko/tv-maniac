@@ -619,6 +619,34 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should save one viewing given the sheet is created again before a first watch starts to save`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            saveCount++
+            episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
+        }
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(stateKeeper = stateKeeper)
+        settle(presenter)
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        val savedState = stateKeeper.save()
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val restoredPresenter = createPresenter(
+            stateKeeper = StateKeeperDispatcher(savedState),
+            lifecycle = LifecycleRegistry().apply { resume() },
+        )
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
+
+        saveCount shouldBe 1
+        rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
+        episodeRepository.lastUpdateWatchedDateCall?.watchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+    }
+
+    @Test
     fun `should save on a second confirm given the account is signed out before the save starts`() = runTest {
         var saveCount = 0
         episodeRepository.setEpisodeById(testEpisode())
