@@ -332,6 +332,12 @@ graph TB
     :features:calendar:presenter[presenter]:::multiplatform
     :features:calendar:ui[ui]:::android-library
   end
+  subgraph :features:cast-list
+    direction TB
+    :features:cast-list:nav[nav]:::multiplatform
+    :features:cast-list:presenter[presenter]:::multiplatform
+    :features:cast-list:ui[ui]:::android-library
+  end
   subgraph :features:continue-watching
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
@@ -576,6 +582,7 @@ graph TB
   :app -.-> :data:backup:implementation
   :app -.-> :data:calendar:api
   :app -.-> :data:calendar:implementation
+  :app -.-> :data:cast:api
   :app -.-> :data:cast:implementation
   :app -.-> :data:continue-watching:implementation
   :app -.-> :data:database:sqldelight
@@ -667,6 +674,9 @@ graph TB
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
   :app -.-> :features:calendar:ui
+  :app -.-> :features:cast-list:nav
+  :app -.-> :features:cast-list:presenter
+  :app -.-> :features:cast-list:ui
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
@@ -1366,6 +1376,19 @@ graph TB
   :features:calendar:ui -.-> :i18n:generator
   :features:calendar:ui --> :navigation:api
   :features:calendar:ui --> :navigation:ui
+  :features:cast-list:nav --> :navigation:api
+  :features:cast-list:presenter --> :core:base
+  :features:cast-list:presenter --> :domain:showdetails
+  :features:cast-list:presenter --> :features:cast-list:nav
+  :features:cast-list:presenter --> :i18n:api
+  :features:cast-list:presenter -.-> :i18n:generator
+  :features:cast-list:presenter --> :navigation:api
+  :features:cast-list:ui -.-> :android-designsystem
+  :features:cast-list:ui --> :core:base
+  :features:cast-list:ui -.-> :core:test-tags
+  :features:cast-list:ui --> :features:cast-list:presenter
+  :features:cast-list:ui --> :navigation:api
+  :features:cast-list:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1795,6 +1818,7 @@ graph TB
   :features:show-details:presenter --> :domain:rewatch
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
+  :features:show-details:presenter -.-> :features:cast-list:nav
   :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav

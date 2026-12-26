@@ -484,6 +484,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
+            navigator = navigator,
             datastoreRepository = datastoreRepository,
             accountManager = accountManager,
             localizer = localizer,

@@ -12,6 +12,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val favoritesListId = 1L
     private val ratedScoreValue = 8
     private val directorName = "Alex Graves"
+    private val actorName = "Aaron Paul"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
@@ -59,6 +60,26 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .clickCrewChip()
             .assertCrewMemberDisplayed(directorName)
             .assertCastListStyleButtonDoesNotExist()
+    }
+
+    @Test
+    fun givenShowDetails_whenSeeAllClicked_thenCastListIsSearchable() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastSeeAllButton()
+
+        castListRobot
+            .assertSheetDisplayed()
+            .typeQuery(actorName)
+            .assertOnlyRow(actorName)
+            .clearQuery()
+            .assertSeveralRows()
     }
 
     @Test

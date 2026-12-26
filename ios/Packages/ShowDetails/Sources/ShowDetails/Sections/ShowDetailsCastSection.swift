@@ -20,12 +20,14 @@ struct ShowDetailsCastSection: View {
             castLabel: state.castLabel,
             crewLabel: state.crewLabel,
             listStyleLabel: state.listStyleLabel,
+            seeAllLabel: state.seeAllLabel,
             casts: Array(state.castsList).map { $0.toSwift() },
             crew: Array(state.crew).map { $0.toSwift() },
             selectedTab: state.selectedTab.toSwift(),
             isListStyle: state.isListStyle,
             sectionTag: ShowDetailsTestTags.shared.CAST_LIST_TEST_TAG,
             listStyleButtonTag: ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG,
+            seeAllButtonTag: ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG,
             tabTag: {
                 switch $0 {
                 case .cast: ShowDetailsTestTags.shared.CAST_TAB_CHIP_TEST_TAG
@@ -33,7 +35,8 @@ struct ShowDetailsCastSection: View {
                 }
             },
             onTabSelected: { presenter.dispatch(action: ShowDetailsCastTabSelected(tab: $0.toKotlin())) },
-            onListStyleToggled: { presenter.dispatch(action: ShowDetailsCastListStyleToggled()) }
+            onListStyleToggled: { presenter.dispatch(action: ShowDetailsCastListStyleToggled()) },
+            onSeeAllClicked: { presenter.dispatch(action: ShowDetailsCastSeeAllClicked()) }
         )
     }
 }

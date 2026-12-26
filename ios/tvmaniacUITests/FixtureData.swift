@@ -6,6 +6,9 @@ enum FixtureData {
     static let unstartedShowId: Int64 = 555_555
     static let searchQuery = "Breaking Bad"
     static let directorName = "Alex Graves"
+    static let castName = "Aaron Paul"
+    static let otherCastName = "Bryan Cranston"
+    static let firstCrewId: Int64 = 34396
     static let mostWatchedShowTitle = "The Wire"
 }
 

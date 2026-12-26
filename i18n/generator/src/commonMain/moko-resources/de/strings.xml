@@ -203,6 +203,9 @@
     <string name="label_department_directing">Regie</string>
     <string name="label_department_writing">Drehbuch</string>
     <string name="label_department_production">Produktion</string>
+    <string name="btn_see_all">Alle anzeigen</string>
+    <string name="label_cast_search_hint">Schauspieler oder Rolle</string>
+    <string name="label_cast_search_empty">Keine Ergebnisse gefunden. Versuchen Sie eine andere Suche.</string>
 
     <string name="msg_search_show_hint">Serien suchen…</string>
     <string name="generic_empty_content">Keine Inhalte</string>

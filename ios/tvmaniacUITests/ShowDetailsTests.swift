@@ -52,6 +52,103 @@ final class ShowDetailsTests: XCTestCase {
         )
     }
 
+    func test_ShowDetails_SearchesTheCastListFromSeeAll() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let sheet = app.openCastList()
+        let actor = sheet.element(labelContaining: FixtureData.castName)
+        let otherActor = sheet.element(labelContaining: FixtureData.otherCastName)
+        XCTAssertTrue(
+            actor.waitForExistence(timeout: UITestTimeouts.screen),
+            "The cast list never listed \(FixtureData.castName)."
+        )
+        XCTAssertTrue(otherActor.exists, "The cast list never listed \(FixtureData.otherCastName).")
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        field.tap()
+        field.typeText(FixtureData.castName)
+
+        XCTAssertTrue(
+            otherActor.waitForNonExistence(timeout: UITestTimeouts.screen),
+            "Searching for \(FixtureData.castName) kept \(FixtureData.otherCastName)."
+        )
+        XCTAssertTrue(actor.exists, "Searching for \(FixtureData.castName) removed the row.")
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+
+        app.buttons["Clear Text"].tap()
+        XCTAssertTrue(
+            otherActor.waitForExistence(timeout: UITestTimeouts.screen),
+            "Clearing the search did not bring \(FixtureData.otherCastName) back."
+        )
+
+        field.typeText("\n")
+        let list = app.element(CastListTestTags.shared.LIST_TEST_TAG)
+        list.swipeUp()
+        list.swipeUp()
+        XCTAssertFalse(otherActor.exists && otherActor.isHittable, "The cast list did not scroll.")
+
+        app.element(CastListTestTags.shared.CREW_TAB_CHIP_TEST_TAG).tap()
+        let firstCrewRow = app.element(CastListTestTags.shared.row(personId: FixtureData.firstCrewId))
+        XCTAssertTrue(
+            firstCrewRow.waitForExistence(timeout: UITestTimeouts.screen) && firstCrewRow.isHittable,
+            "The Crew tab did not start at its first row."
+        )
+        XCTAssertTrue(
+            sheet.element(labelContaining: FixtureData.directorName).exists,
+            "The Crew tab never listed \(FixtureData.directorName)."
+        )
+
+        app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The sheet stayed open.")
+        XCTAssertTrue(
+            app.element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG).isHittable,
+            "Show details is not back on screen."
+        )
+    }
+
+    func test_ShowDetails_ScrollsTheCastListControlsAwayAtAnAccessibilityTextSize() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.search,
+            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        )
+        let sheet = app.openCastList()
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        let close = app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG)
+        field.tap()
+        field.typeText(String(FixtureData.castName.prefix(1)))
+        XCTAssertTrue(
+            close.waitForNonExistence(timeout: UITestTimeouts.shortProbe) || !close.isHittable,
+            "The search field did not move to the top while typing."
+        )
+        field.typeText(String(FixtureData.castName.dropFirst()))
+
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+        XCTAssertTrue(field.isHittable, "The search field left the screen while typing.")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The search field lost its focus while typing.")
+
+        app.buttons["Clear Text"].tap()
+        field.typeText("\n")
+        sheet.swipeUp()
+        sheet.swipeUp()
+
+        XCTAssertFalse(close.exists && close.isHittable, "The header did not scroll with the rows.")
+    }
+
+    func test_ShowDetails_KeepsTheCursorWhenTheCastQueryIsEditedInTheMiddle() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        app.openCastList()
+
+        let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
+        field.tap()
+        field.typeText("Paul")
+        for _ in "Paul" {
+            field.typeKey(.leftArrow, modifierFlags: [])
+        }
+        field.typeText("Aaron ")
+
+        XCTAssertEqual(field.value as? String, FixtureData.castName)
+    }
+
     func test_SeasonDetails_ShowsTheUnairedMessage() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.unairedSeason)
         app.openShowDetailsFromSearch()
@@ -113,5 +210,36 @@ final class ShowDetailsTests: XCTestCase {
             "The image gallery stayed open."
         )
         XCTAssertTrue(rateButton.isHittable, "Season details is not back on screen.")
+    }
+}
+
+private extension XCUIApplication {
+    @discardableResult
+    func openCastList(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        openShowDetailsFromSearch(file: file, line: line)
+        awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG, file: file, line: line)
+
+        let seeAll = element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
+        XCTAssertTrue(
+            seeAll.waitForExistence(timeout: UITestTimeouts.screen),
+            "Show details never showed the See all button.",
+            file: file,
+            line: line
+        )
+        for _ in 0 ..< 10 where !seeAll.isHittable {
+            swipeUp()
+        }
+        seeAll.tap()
+
+        return awaitScreen(CastListTestTags.shared.SHEET_TEST_TAG, file: file, line: line)
+    }
+}
+
+private extension XCUIElement {
+    func element(labelContaining text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }

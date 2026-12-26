@@ -19,6 +19,7 @@ swift_package_library(
         "//ios/Packages/MoreShows",
         "//ios/Packages/GenreShows",
         "//ios/Packages/ShowList",
+        "//ios/Packages/CastList",
         "//ios/Packages/EpisodeDetail",
         "//ios/Packages/RatingSheet",
         "//ios/Packages/EpisodeTracking",

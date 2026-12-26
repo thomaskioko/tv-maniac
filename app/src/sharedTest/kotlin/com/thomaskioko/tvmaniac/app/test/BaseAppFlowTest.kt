@@ -13,6 +13,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.app.di.ActivityGraph
 import com.thomaskioko.tvmaniac.app.test.compose.TvManiacTestActivity
 import com.thomaskioko.tvmaniac.app.test.compose.robot.CalendarRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.CastListRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.DebugRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.DiscoverRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.EpisodeActionsRobot
@@ -105,6 +106,7 @@ internal class AppFlowScope(
     val discoverRobot: DiscoverRobot by lazy { DiscoverRobot(composeUi) }
     val showDetailsRobot: ShowDetailsRobot by lazy { ShowDetailsRobot(composeUi) }
     val showListRobot: ShowListRobot by lazy { ShowListRobot(composeUi) }
+    val castListRobot: CastListRobot by lazy { CastListRobot(composeUi) }
     val seasonDetailsRobot: SeasonDetailsRobot by lazy { SeasonDetailsRobot(composeUi) }
     val progressRobot: ProgressRobot by lazy { ProgressRobot(composeUi) }
     val profileRobot: ProfileRobot by lazy { ProfileRobot(composeUi) }

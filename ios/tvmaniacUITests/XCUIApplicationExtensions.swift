@@ -152,8 +152,12 @@ extension XCUIApplication {
 
     func dismissNotificationRationaleIfPresent() {
         let dismissButton = element(NotificationRationaleTestTags.shared.DISMISS_BUTTON)
-        if dismissButton.waitForExistence(timeout: 5) {
+        guard dismissButton.waitForExistence(timeout: 5) else { return }
+
+        if dismissButton.waitUntilHittable(timeout: UITestTimeouts.shortProbe) {
             dismissButton.tap()
+        } else {
+            element(NotificationRationaleTestTags.shared.BOTTOM_SHEET).swipeDown(velocity: .fast)
         }
     }
 }

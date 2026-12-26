@@ -5,6 +5,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
+import com.thomaskioko.tvmaniac.castlist.nav.CastListRoute
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
@@ -22,6 +23,7 @@ import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
+import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
@@ -61,6 +63,7 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
     private val castRepository = FakeCastRepository()
     private val datastoreRepository = FakeDatastoreRepository()
     private val accountManager = FakeAccountManager()
+    private val navigator = FakeNavigator()
 
     @BeforeTest
     fun setUp() {
@@ -207,7 +210,17 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
             state.castLabel shouldBe localizer.getString(StringResourceKey.TitleCasts)
             state.crewLabel shouldBe localizer.getString(StringResourceKey.LabelCrew)
             state.listStyleLabel shouldBe localizer.getString(StringResourceKey.CdToggleListStyle)
+            state.seeAllLabel shouldBe localizer.getString(StringResourceKey.BtnSeeAll)
         }
+    }
+
+    @Test
+    fun `should open the cast list sheet given see all is tapped`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.dispatch(ShowDetailsCastSeeAllClicked)
+
+        navigator.lastActivatedOverlay shouldBe CastListRoute(showId = SHOW_ID)
     }
 
     @Test
@@ -468,6 +481,7 @@ internal class ShowDetailsCastPresenterTest : BaseLocalizerTest() {
                 castRepository = repository,
                 dispatchers = dispatchers,
             ),
+            navigator = navigator,
             datastoreRepository = datastoreRepository,
             accountManager = accountManager,
             localizer = localizer,

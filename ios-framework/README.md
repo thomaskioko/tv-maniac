@@ -336,6 +336,11 @@ graph TB
     direction TB
     :features:calendar:presenter[presenter]:::multiplatform
   end
+  subgraph :features:cast-list
+    direction TB
+    :features:cast-list:nav[nav]:::multiplatform
+    :features:cast-list:presenter[presenter]:::multiplatform
+  end
   subgraph :features:continue-watching
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
@@ -1134,6 +1139,13 @@ graph TB
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
+  :features:cast-list:nav --> :navigation:api
+  :features:cast-list:presenter --> :core:base
+  :features:cast-list:presenter --> :domain:showdetails
+  :features:cast-list:presenter --> :features:cast-list:nav
+  :features:cast-list:presenter --> :i18n:api
+  :features:cast-list:presenter -.-> :i18n:generator
+  :features:cast-list:presenter --> :navigation:api
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1413,6 +1425,7 @@ graph TB
   :features:show-details:presenter --> :domain:rewatch
   :features:show-details:presenter --> :domain:showdetails
   :features:show-details:presenter --> :domain:similarshows
+  :features:show-details:presenter -.-> :features:cast-list:nav
   :features:show-details:presenter --> :features:episode-tracking:nav
   :features:show-details:presenter --> :features:rating-sheet:nav
   :features:show-details:presenter --> :features:root:nav
@@ -1630,6 +1643,8 @@ graph TB
   :ios-framework -.-> :domain:user
   :ios-framework --> :domain:widget
   :ios-framework --> :features:calendar:presenter
+  :ios-framework -.-> :features:cast-list:nav
+  :ios-framework --> :features:cast-list:presenter
   :ios-framework --> :features:continue-watching:presenter
   :ios-framework --> :features:debug:presenter
   :ios-framework --> :features:discover:nav

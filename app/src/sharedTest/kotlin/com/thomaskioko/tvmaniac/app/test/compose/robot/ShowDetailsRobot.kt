@@ -213,6 +213,15 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         assertDoesNotExist(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG)
     }
 
+    fun clickCastSeeAllButton() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG,
+        )
+        click(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG)
+        waitForIdle()
+    }
+
     fun assertCrewMemberDisplayed(name: String) = apply {
         assertTextDisplayed(name, substring = false)
     }

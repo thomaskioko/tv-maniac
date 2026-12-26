@@ -6,6 +6,7 @@ test_suite(
     tests = [
         "//ios/Packages/Calendar:CalendarMappingTests",
         "//ios/Packages/Calendar:CalendarTests",
+        "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",
         "//ios/Packages/CoreKit:CoreKitTests",
         "//ios/Packages/Debug:DebugTests",
@@ -39,6 +40,7 @@ swift_package_test_bundle(
     tests = [
         "//ios/Packages/Calendar:CalendarMappingTests",
         "//ios/Packages/Calendar:CalendarTests",
+        "//ios/Packages/CastList:CastListTests",
         "//ios/Packages/Components:ComponentsTests",
         "//ios/Packages/CoreKit:CoreKitTests",
         "//ios/Packages/Debug:DebugTests",
