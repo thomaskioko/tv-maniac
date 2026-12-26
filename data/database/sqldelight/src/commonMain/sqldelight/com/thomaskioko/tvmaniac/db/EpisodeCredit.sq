@@ -1,0 +1,43 @@
+import com.thomaskioko.tvmaniac.db.CastId;
+import com.thomaskioko.tvmaniac.db.EpisodeCreditKind;
+import com.thomaskioko.tvmaniac.db.EpisodeId;
+import com.thomaskioko.tvmaniac.db.Id;
+
+CREATE TABLE IF NOT EXISTS episode_credit (
+    episode_id INTEGER AS Id<EpisodeId> NOT NULL,
+    person_id INTEGER AS Id<CastId> NOT NULL,
+    kind TEXT AS EpisodeCreditKind NOT NULL,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    profile_path TEXT,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (episode_id, person_id, kind, role),
+    FOREIGN KEY(episode_id) REFERENCES episode(id) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO episode_credit(
+    episode_id,
+    person_id,
+    kind,
+    name,
+    role,
+    profile_path,
+    display_order
+)
+VALUES(?, ?, ?, ?, ?, ?, ?);
+
+deleteEpisodeCredits:
+DELETE FROM episode_credit
+WHERE episode_id = :episodeId;
+
+episodeCredits:
+SELECT
+    person_id,
+    kind,
+    name,
+    role,
+    profile_path
+FROM episode_credit
+WHERE episode_id = :episodeId
+ORDER BY kind, display_order;

@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnection
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
+import com.thomaskioko.tvmaniac.tmdb.api.model.EpisodesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
@@ -24,6 +25,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 
 internal class TmdbResponseDecodingTest {
@@ -39,6 +42,62 @@ internal class TmdbResponseDecodingTest {
         season.images.posters.size shouldBe 0
         season.aggregateCredits.cast.size shouldBe 0
         season.aggregateCredits.crew.size shouldBe 0
+    }
+
+    @Test
+    fun `should decode the episode credits given season details with guest stars and crew`() = runTest {
+        val episode = decodeEpisode(SEASON_WITH_EPISODE_CREDITS)
+
+        val guest = episode.guestStars.orEmpty().single()
+        guest.id shouldBe 115688L
+        guest.name shouldBe "Carmen Serano"
+        guest.character shouldBe "Carmen Molina"
+        guest.order shouldBe 2
+        guest.profilePath shouldBe "/carmen.jpg"
+        val member = episode.crew.orEmpty().single()
+        member.id shouldBe 66633L
+        member.name shouldBe "Vince Gilligan"
+        member.job shouldBe "Director"
+        member.department shouldBe "Directing"
+        member.profilePath shouldBe "/vince.jpg"
+    }
+
+    @Test
+    fun `should decode no episode credits given season details without guest stars and crew`() = runTest {
+        val episode = decodeEpisode(SEASON_WITHOUT_IMAGES_OR_CREDITS)
+
+        episode.guestStars shouldBe emptyList()
+        episode.crew shouldBe emptyList()
+    }
+
+    @Test
+    fun `should decode season details given every value of the episode credits is null`() = runTest {
+        val reply = Json.parseToJsonElement(SEASON_WITH_EPISODE_CREDITS).withNullCredits()
+
+        val episode = decodeEpisode(reply.toString())
+
+        val guest = episode.guestStars.orEmpty().single()
+        guest.id shouldBe null
+        guest.name shouldBe null
+        guest.character shouldBe null
+        guest.order shouldBe null
+        guest.profilePath shouldBe null
+        val member = episode.crew.orEmpty().single()
+        member.id shouldBe null
+        member.name shouldBe null
+        member.job shouldBe null
+        member.department shouldBe null
+        member.profilePath shouldBe null
+    }
+
+    @Test
+    fun `should decode season details given the lists of the episode credits are null`() = runTest {
+        val reply = Json.parseToJsonElement(SEASON_WITH_EPISODE_CREDITS).withNullCreditLists()
+
+        val episode = decodeEpisode(reply.toString())
+
+        episode.guestStars shouldBe null
+        episode.crew shouldBe null
     }
 
     @Test
@@ -193,6 +252,29 @@ internal class TmdbResponseDecodingTest {
             .shouldBeInstanceOf<ApiResponse.Success<TmdbPersonResponse>>()
             .body
 
+    private suspend fun decodeEpisode(reply: String): EpisodesResponse =
+        DefaultTmdbSeasonDetailsNetworkDataSource(httpClient = clientAnswering(reply))
+            .getSeasonDetails(id = 1396, seasonNumber = 1)
+            .shouldBeInstanceOf<ApiResponse.Success<TmdbSeasonDetailsResponse>>()
+            .body
+            .episodes
+            .single()
+
+    private fun JsonElement.withNullCredits(): JsonElement =
+        mapEpisodeCredits { list -> JsonArray(list.map { it.withNullValues() }) }
+
+    private fun JsonElement.withNullCreditLists(): JsonElement = mapEpisodeCredits { JsonNull }
+
+    private fun JsonElement.mapEpisodeCredits(transform: (JsonArray) -> JsonElement): JsonElement {
+        val season = jsonObject
+        val episodes = season.getValue("episodes").jsonArray.map { element ->
+            val episode = element.jsonObject
+            val credits = listOf("guest_stars", "crew").associateWith { transform(episode.getValue(it).jsonArray) }
+            JsonObject(episode + credits)
+        }
+        return JsonObject(season + ("episodes" to JsonArray(episodes)))
+    }
+
     private fun JsonElement.withNullValues(): JsonElement = when (this) {
         is JsonObject -> JsonObject(mapValues { it.value.withNullValues() })
         is JsonArray -> JsonArray(map { it.withNullValues() })
@@ -242,6 +324,47 @@ internal class TmdbResponseDecodingTest {
                   "show_id": 1399,
                   "vote_average": 8.0,
                   "vote_count": 10
+                }
+              ]
+            }
+        """
+
+        const val SEASON_WITH_EPISODE_CREDITS = """
+            {
+              "id": 3572,
+              "name": "Season 1",
+              "overview": "",
+              "season_number": 1,
+              "vote_average": 8.3,
+              "videos": { "results": [] },
+              "episodes": [
+                {
+                  "id": 62085,
+                  "episode_number": 1,
+                  "name": "Pilot",
+                  "overview": "",
+                  "season_number": 1,
+                  "show_id": 1396,
+                  "vote_average": 8.0,
+                  "vote_count": 10,
+                  "guest_stars": [
+                    {
+                      "id": 115688,
+                      "name": "Carmen Serano",
+                      "character": "Carmen Molina",
+                      "order": 2,
+                      "profile_path": "/carmen.jpg"
+                    }
+                  ],
+                  "crew": [
+                    {
+                      "id": 66633,
+                      "name": "Vince Gilligan",
+                      "job": "Director",
+                      "department": "Directing",
+                      "profile_path": "/vince.jpg"
+                    }
+                  ]
                 }
               ]
             }

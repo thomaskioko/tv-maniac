@@ -4,10 +4,15 @@ import app.cash.sqldelight.db.QueryResult
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.data.cast.api.CastDao
+import com.thomaskioko.tvmaniac.data.cast.api.EpisodeCreditDao
+import com.thomaskioko.tvmaniac.data.cast.api.model.EpisodeCredit
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.db.EpisodeCreditKind
+import com.thomaskioko.tvmaniac.db.EpisodeId
+import com.thomaskioko.tvmaniac.db.Episode_credit
 import com.thomaskioko.tvmaniac.db.EpisodesBySeasonId
 import com.thomaskioko.tvmaniac.db.GetEpisodeByShowSeasonEpisodeNumber
 import com.thomaskioko.tvmaniac.db.GetSeasonWithShowInfo
@@ -30,9 +35,12 @@ import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsDao
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbSeasonDetailsNetworkDataSource
+import com.thomaskioko.tvmaniac.tmdb.api.model.EpisodesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.ImagesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCastResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbEpisodeCrewResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbGuestStarResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbRoleResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.VideosResponse
@@ -50,6 +58,8 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import com.thomaskioko.tvmaniac.db.Episode as EpisodeCache
 
+private const val SEASON_ID = 50L
+
 internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
 
     private val testDispatcher = StandardTestDispatcher()
@@ -62,16 +72,19 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
     )
     private val tmdbSource = FakeTmdbSeasonSource()
     private val castDao by lazy { DatabaseCastDao(database) }
+    private val episodeCreditDao by lazy { DatabaseEpisodeCreditDao(database) }
+    private val formatterUtil = FakeFormatterUtil()
     private val store by lazy {
         SeasonDetailsStore(
             tmdbRemoteDataSource = tmdbSource,
             castDao = castDao,
-            episodesDao = IgnoringEpisodesDao(),
+            episodeCreditDao = episodeCreditDao,
+            episodesDao = DatabaseEpisodesDao(database),
             seasonsDao = FakeSeasonsDao(),
             seasonDetailsDao = EmptySeasonDetailsDao(),
             showIdResolver = showIdResolver,
-            tmdbSeasonMapper = TmdbSeasonMapper(FakeFormatterUtil(), FakeDateTimeProvider()),
-            formatterUtil = FakeFormatterUtil(),
+            tmdbSeasonMapper = TmdbSeasonMapper(formatterUtil, FakeDateTimeProvider()),
+            formatterUtil = formatterUtil,
             requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false),
             databaseTransactionRunner = ImmediateTransactionRunner,
             dispatchers = dispatchers,
@@ -122,6 +135,186 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
 
         seasonCast(SEASON_ID).single().character_name shouldBe "Hero"
     }
+
+    @Test
+    fun `should save guest stars in the TMDB order given the season reply lists three`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                guestStars = listOf(guest(FIRST_PERSON_ID, order = 2), guest(SECOND_PERSON_ID, order = 0), guest(3, order = 1)),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId } shouldBe listOf(SECOND_PERSON_ID, 3L, FIRST_PERSON_ID)
+    }
+
+    @Test
+    fun `should save a guest star last with an empty role given the reply has no order and no character`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                guestStars = listOf(guest(FIRST_PERSON_ID).copy(order = null, character = null), guest(SECOND_PERSON_ID, order = 0)),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId to it.role } shouldBe
+            listOf(SECOND_PERSON_ID to "Character 2", FIRST_PERSON_ID to "")
+    }
+
+    @Test
+    fun `should save only the director and the writers of the crew given the season reply lists other jobs`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        val jobs = listOf("Director", "Producer", "Writer", "Teleplay", "Editor", "Screenplay", "Story")
+        tmdbSource.setEpisodes(
+            episode(FIRST_EPISODE_ID, crew = jobs.mapIndexed { index, job -> crewMember(id = (jobs.size - index).toLong(), job = job) }),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.role } shouldBe listOf("Director", "Writer", "Teleplay", "Screenplay", "Story")
+    }
+
+    @Test
+    fun `should save both jobs given one person directs and writes an episode`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                crew = listOf(crewMember(FIRST_PERSON_ID, job = "Director"), crewMember(FIRST_PERSON_ID, job = "Writer")),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId to it.role } shouldBe
+            listOf(FIRST_PERSON_ID to "Director", FIRST_PERSON_ID to "Writer")
+    }
+
+    @Test
+    fun `should save the name role kind and formatted photo given a guest star and a director`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        formatterUtil.setFormattedPosterPath("formatted")
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                guestStars = listOf(guest(FIRST_PERSON_ID, profilePath = "/guest.jpg")),
+                crew = listOf(crewMember(SECOND_PERSON_ID, job = "Director")),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID) shouldBe listOf(
+            EpisodeCredit(
+                personId = SECOND_PERSON_ID,
+                name = "Person 2",
+                role = "Director",
+                kind = EpisodeCreditKind.Crew,
+                profilePath = null,
+            ),
+            EpisodeCredit(
+                personId = FIRST_PERSON_ID,
+                name = "Person 1",
+                role = "Character 1",
+                kind = EpisodeCreditKind.GuestStar,
+                profilePath = "formatted",
+            ),
+        )
+    }
+
+    @Test
+    fun `should remove a guest star given the next reply leaves them out`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(FIRST_EPISODE_ID, guestStars = listOf(guest(FIRST_PERSON_ID), guest(SECOND_PERSON_ID))),
+            episode(SECOND_EPISODE_ID, guestStars = listOf(guest(FIRST_PERSON_ID))),
+        )
+        store.fresh(SEASON_PARAM)
+
+        tmdbSource.setEpisodes(
+            episode(FIRST_EPISODE_ID, guestStars = listOf(guest(SECOND_PERSON_ID))),
+            episode(SECOND_EPISODE_ID),
+        )
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId } shouldBe listOf(SECOND_PERSON_ID)
+        credits(SECOND_EPISODE_ID) shouldBe emptyList()
+    }
+
+    @Test
+    fun `should save the first credit given the reply lists a guest star twice with one role`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(FIRST_EPISODE_ID, guestStars = listOf(guest(FIRST_PERSON_ID), guest(FIRST_PERSON_ID).copy(name = "Second entry"))),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.name } shouldBe listOf("Person 1")
+    }
+
+    @Test
+    fun `should save the other credits given a credit has no id or no name`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                guestStars = listOf(guest(FIRST_PERSON_ID).copy(id = null), guest(SECOND_PERSON_ID)),
+                crew = listOf(crewMember(3, job = "Director").copy(name = null)),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId } shouldBe listOf(SECOND_PERSON_ID)
+    }
+
+    @Test
+    fun `should save every guest star given a season of 24 episodes with 30 guest stars each`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        val episodeIds = (1L..24L).map { FIRST_EPISODE_ID + it }
+        val guestStars = (1L..30L).map { guest(it, order = it.toInt()) }
+        tmdbSource.setEpisodes(*episodeIds.map { episode(it, guestStars = guestStars) }.toTypedArray())
+
+        store.fresh(SEASON_PARAM)
+
+        episodeIds.map { credits(it).size } shouldBe List(24) { 30 }
+    }
+
+    private suspend fun credits(episodeId: Long): List<EpisodeCredit> = episodeCreditDao.observeEpisodeCredits(episodeId).first()
+
+    private fun episode(
+        id: Long,
+        guestStars: List<TmdbGuestStarResponse> = emptyList(),
+        crew: List<TmdbEpisodeCrewResponse> = emptyList(),
+    ) = EpisodesResponse(
+        id = id.toInt(),
+        episodeNumber = 1,
+        seasonNumber = 1,
+        showId = SHOW_TMDB_ID.toInt(),
+        name = "Episode $id",
+        overview = "",
+        voteAverage = 0.0,
+        voteCount = 0,
+        guestStars = guestStars,
+        crew = crew,
+    )
+
+    private fun guest(id: Long, order: Int = 0, profilePath: String? = null) = TmdbGuestStarResponse(
+        id = id,
+        name = "Person $id",
+        character = "Character $id",
+        order = order,
+        profilePath = profilePath,
+    )
+
+    private fun crewMember(id: Long, job: String) = TmdbEpisodeCrewResponse(id = id, name = "Person $id", job = job)
 
     private suspend fun seasonCast(seasonId: Long): List<SeasonCast> = castDao.observeSeasonCast(seasonId).first()
 
@@ -192,12 +385,13 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
 
     private companion object {
         private const val SHOW_TMDB_ID = 4000L
-        private const val SEASON_ID = 50L
         private const val OTHER_SEASON_ID = 51L
         private const val FIRST_PERSON_ID = 1L
         private const val SECOND_PERSON_ID = 2L
         private const val SHOW_LEVEL_PERSON_ID = 3L
         private const val OTHER_SEASON_PERSON_ID = 4L
+        private const val FIRST_EPISODE_ID = 100L
+        private const val SECOND_EPISODE_ID = 101L
         private val SEASON_PARAM = SeasonDetailsParam(showId = SHOW_TMDB_ID, seasonId = SEASON_ID, seasonNumber = 1)
     }
 }
@@ -208,10 +402,15 @@ internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
 
 internal class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
     private var cast: List<TmdbAggregateCastResponse> = emptyList()
+    private var episodes: List<EpisodesResponse> = emptyList()
     private val answers = mutableMapOf<Long, suspend () -> ApiResponse<TmdbSeasonDetailsResponse>>()
 
     fun setCast(vararg members: TmdbAggregateCastResponse) {
         cast = members.toList()
+    }
+
+    fun setEpisodes(vararg seasonEpisodes: EpisodesResponse) {
+        episodes = seasonEpisodes.toList()
     }
 
     fun setAnswer(seasonNumber: Long, answer: suspend () -> ApiResponse<TmdbSeasonDetailsResponse>) {
@@ -222,10 +421,10 @@ internal class FakeTmdbSeasonSource : TmdbSeasonDetailsNetworkDataSource {
         answers[seasonNumber]?.let { answer -> return answer() }
         return ApiResponse.Success(
             TmdbSeasonDetailsResponse(
-                episodes = arrayListOf(),
+                episodes = ArrayList(episodes),
                 name = "Season $seasonNumber",
                 overview = "",
-                id = 1,
+                id = SEASON_ID.toInt(),
                 seasonNumber = seasonNumber.toInt(),
                 voteAverage = 0.0,
                 videos = VideosResponse(arrayListOf()),
@@ -267,6 +466,50 @@ internal class DatabaseCastDao(private val database: TvManiacDatabase) : CastDao
 
     override fun observeSeasonCast(seasonId: Long): Flow<List<SeasonCast>> =
         flowOf(database.castQueries.seasonCast(Id(seasonId)).executeAsList())
+}
+
+internal class DatabaseEpisodeCreditDao(private val database: TvManiacDatabase) : EpisodeCreditDao {
+    override fun insert(entity: Episode_credit) {
+        database.episodeCreditQueries.insert(
+            episode_id = entity.episode_id,
+            person_id = entity.person_id,
+            kind = entity.kind,
+            name = entity.name,
+            role = entity.role,
+            profile_path = entity.profile_path,
+            display_order = entity.display_order,
+        )
+    }
+
+    override fun deleteEpisodeCredits(episodeId: Id<EpisodeId>) {
+        database.episodeCreditQueries.deleteEpisodeCredits(episodeId)
+    }
+
+    override fun observeEpisodeCredits(episodeId: Long): Flow<List<EpisodeCredit>> = flowOf(
+        database.episodeCreditQueries.episodeCredits(Id(episodeId)) { personId, kind, name, role, profilePath ->
+            EpisodeCredit(personId = personId.id, name = name, role = role, kind = kind, profilePath = profilePath)
+        }.executeAsList(),
+    )
+}
+
+internal class DatabaseEpisodesDao(private val database: TvManiacDatabase) : EpisodesDao by IgnoringEpisodesDao() {
+    override fun insert(list: List<EpisodeCache>) {
+        list.forEach { entity ->
+            database.episodesQueries.upsert(
+                id = entity.id,
+                season_id = entity.season_id,
+                show_id = entity.show_id,
+                title = entity.title,
+                overview = entity.overview,
+                runtime = entity.runtime,
+                vote_count = entity.vote_count,
+                ratings = entity.ratings,
+                episode_number = entity.episode_number,
+                image_url = entity.image_url,
+                first_aired = entity.first_aired,
+            )
+        }
+    }
 }
 
 private class EmptySeasonDetailsDao : SeasonDetailsDao {

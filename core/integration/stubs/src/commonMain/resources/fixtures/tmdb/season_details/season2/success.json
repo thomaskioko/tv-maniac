@@ -12,7 +12,25 @@
             "show_id": 1396,
             "still_path": "/season2/episode1.jpg",
             "vote_average": 8.2,
-            "vote_count": 70
+            "vote_count": 70,
+            "guest_stars": [
+                {
+                    "id": 58650,
+                    "name": "Raymond Cruz",
+                    "character": "Tuco Salamanca",
+                    "order": 0,
+                    "profile_path": null
+                }
+            ],
+            "crew": [
+                {
+                    "id": 17419,
+                    "name": "Bryan Cranston",
+                    "job": "Director",
+                    "department": "Directing",
+                    "profile_path": null
+                }
+            ]
         },
         {
             "air_date": "2009-03-16",
@@ -25,7 +43,25 @@
             "show_id": 1396,
             "still_path": "/season2/episode2.jpg",
             "vote_average": 8.7,
-            "vote_count": 75
+            "vote_count": 75,
+            "guest_stars": [
+                {
+                    "id": 58650,
+                    "name": "Raymond Cruz",
+                    "character": "Tuco Salamanca",
+                    "order": 0,
+                    "profile_path": null
+                }
+            ],
+            "crew": [
+                {
+                    "id": 1223193,
+                    "name": "George Mastras",
+                    "job": "Writer",
+                    "department": "Writing",
+                    "profile_path": null
+                }
+            ]
         }
     ],
     "name": "Season 2",

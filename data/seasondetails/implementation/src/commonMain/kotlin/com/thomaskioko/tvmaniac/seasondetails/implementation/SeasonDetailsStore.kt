@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.cast.api.CastDao
+import com.thomaskioko.tvmaniac.data.cast.api.EpisodeCreditDao
 import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
@@ -30,6 +31,7 @@ import org.mobilenativefoundation.store.store5.Validator
 public class SeasonDetailsStore(
     private val tmdbRemoteDataSource: TmdbSeasonDetailsNetworkDataSource,
     private val castDao: CastDao,
+    private val episodeCreditDao: EpisodeCreditDao,
     private val episodesDao: EpisodesDao,
     private val seasonsDao: SeasonsDao,
     private val seasonDetailsDao: SeasonDetailsDao,
@@ -56,6 +58,11 @@ public class SeasonDetailsStore(
                     ?: return@databaseTransactionRunner
 
                 episodesDao.insert(tmdbSeasonMapper.mapToEpisodes(response, showId))
+
+                response.episodes.forEach { episode ->
+                    episodeCreditDao.deleteEpisodeCredits(Id(episode.id.toLong()))
+                    tmdbSeasonMapper.mapToEpisodeCredits(episode).forEach(episodeCreditDao::insert)
+                }
 
                 response.images.posters.firstOrNull()?.let { firstPoster ->
                     seasonsDao.updateImageUrl(
