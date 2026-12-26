@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
+import com.thomaskioko.tvmaniac.testing.integration.HttpScenarios
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
 import com.thomaskioko.tvmaniac.testing.integration.ui.isRobolectricRuntime
 import kotlinx.coroutines.Dispatchers
@@ -53,13 +54,15 @@ import org.robolectric.annotation.Config
 internal abstract class BaseAppFlowTest {
 
     protected fun runAppFlowTest(block: AppFlowScope.() -> Unit) {
-        MockEngineHandler.handler.reset()
+        val mockHandler = MockEngineHandler.handler
         val application = InstrumentationRegistry.getInstrumentation()
             .targetContext
             .applicationContext as TvManiacTestApplication
 
         application.resetAppComponent()
         application.clearPersistentTestState()
+        mockHandler.reset()
+        HttpScenarios(mockHandler).stubBrowseGraph()
 
         val testDispatcher = StandardTestDispatcher()
         if (isRobolectricRuntime) Dispatchers.setMain(testDispatcher)
@@ -70,6 +73,9 @@ internal abstract class BaseAppFlowTest {
                 val scope = AppFlowScope(this, graph)
                 try {
                     scope.block()
+                    check(mockHandler.requestsBeforeStubs.isEmpty()) {
+                        "The app sent requests before the stubs were registered: ${mockHandler.requestsBeforeStubs}"
+                    }
                 } finally {
                     scope.tearDown()
                 }
