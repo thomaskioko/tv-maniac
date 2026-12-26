@@ -152,11 +152,27 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should save a guest star last with an empty role given the reply has no order and no character`() = runTest(testDispatcher) {
+        addShowWithSeasons()
+        tmdbSource.setEpisodes(
+            episode(
+                FIRST_EPISODE_ID,
+                guestStars = listOf(guest(FIRST_PERSON_ID).copy(order = null, character = null), guest(SECOND_PERSON_ID, order = 0)),
+            ),
+        )
+
+        store.fresh(SEASON_PARAM)
+
+        credits(FIRST_EPISODE_ID).map { it.personId to it.role } shouldBe
+            listOf(SECOND_PERSON_ID to "Character 2", FIRST_PERSON_ID to "")
+    }
+
+    @Test
     fun `should save only the director and the writers of the crew given the season reply lists other jobs`() = runTest(testDispatcher) {
         addShowWithSeasons()
         val jobs = listOf("Director", "Producer", "Writer", "Teleplay", "Editor", "Screenplay", "Story")
         tmdbSource.setEpisodes(
-            episode(FIRST_EPISODE_ID, crew = jobs.mapIndexed { index, job -> crewMember(id = index.toLong(), job = job) }),
+            episode(FIRST_EPISODE_ID, crew = jobs.mapIndexed { index, job -> crewMember(id = (jobs.size - index).toLong(), job = job) }),
         )
 
         store.fresh(SEASON_PARAM)
@@ -232,15 +248,15 @@ internal class SeasonDetailsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save one credit given the reply lists a guest star twice with one role`() = runTest(testDispatcher) {
+    fun `should save the first credit given the reply lists a guest star twice with one role`() = runTest(testDispatcher) {
         addShowWithSeasons()
         tmdbSource.setEpisodes(
-            episode(FIRST_EPISODE_ID, guestStars = listOf(guest(FIRST_PERSON_ID), guest(FIRST_PERSON_ID))),
+            episode(FIRST_EPISODE_ID, guestStars = listOf(guest(FIRST_PERSON_ID), guest(FIRST_PERSON_ID).copy(name = "Second entry"))),
         )
 
         store.fresh(SEASON_PARAM)
 
-        credits(FIRST_EPISODE_ID).map { it.personId } shouldBe listOf(FIRST_PERSON_ID)
+        credits(FIRST_EPISODE_ID).map { it.name } shouldBe listOf("Person 1")
     }
 
     @Test
