@@ -1143,6 +1143,36 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count an episode that airs later given a watch is saved after it airs`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(LocalDate(2023, 2, 19).toEpochMillis())
+
+        observeEpisodesToMark(TEST_SHOW_ID).test {
+            awaitItem() shouldBe SEASON_1_EPISODE_COUNT.toLong()
+
+            fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+            markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+
+            awaitItem() shouldBe SEASON_1_EPISODE_COUNT + SEASON_2_EPISODE_COUNT - 1L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should count the episodes given the show is stored after the count is observed`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+
+        observeEpisodesToMark(NEW_SHOW_TMDB_ID).test {
+            awaitItem() shouldBe 0L
+
+            addShow(NEW_SHOW_TMDB_ID, year = "2023-01-01", genres = null)
+            addAiredEpisode(showTmdbId = NEW_SHOW_TMDB_ID)
+
+            expectMostRecentItem() shouldBe 1L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should keep the original date given an already watched episode is inside a whole show mark`() = runTest {
         watchedEpisodeDao.markAsWatched(
             showId = TEST_SHOW_ID,
@@ -1680,6 +1710,38 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         )
     }
 
+    private fun observeEpisodesToMark(showTmdbId: Long) = watchedEpisodeDao.observeUnwatchedCountInPreviousSeasons(
+        showId = showTmdbId,
+        seasonNumber = EpisodeRepository.ALL_SEASONS,
+        includeSpecials = false,
+    )
+
+    private fun addAiredEpisode(showTmdbId: Long) {
+        val showId = database.tvShowQueries.getShowIdByTmdbId(Id(showTmdbId)).executeAsOne()
+        database.seasonsQueries.upsert(
+            id = Id(NEW_SEASON_ID),
+            show_id = showId,
+            season_number = 1L,
+            title = "Season 1",
+            overview = "First season",
+            episode_count = 1L,
+            image_url = null,
+        )
+        database.episodesQueries.upsert(
+            id = Id(NEW_EPISODE_ID),
+            season_id = Id(NEW_SEASON_ID),
+            show_id = showId,
+            title = "Episode 1",
+            overview = "Episode 1 overview",
+            episode_number = 1L,
+            runtime = 45L,
+            image_url = null,
+            ratings = 8.0,
+            vote_count = 10L,
+            first_aired = LocalDate(2023, 1, 1).toEpochMillis(),
+        )
+    }
+
     private fun clearGenres() {
         database.tvShowQueries.updateWatchedShowGenres(
             genres = null,
@@ -1775,6 +1837,9 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         private const val NOW = 1_700_000_000_000L
         private const val LATER_FOLLOW = 1_800_000_000_000L
         private const val CHOSEN_TIME = 1_900_000_000_000L
+        private const val NEW_SHOW_TMDB_ID = 9_001L
+        private const val NEW_SEASON_ID = 9_002L
+        private const val NEW_EPISODE_ID = 9_003L
         private const val EPISODE_RUNTIME_MILLIS = 45L * 60_000L
     }
 }
