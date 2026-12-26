@@ -633,23 +633,26 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
-    override suspend fun markAsSending(ids: List<Long>): Long {
-        val startedAt = dateTimeProvider.nowMillis()
+    override suspend fun startUploads(): List<GetEntriesByPendingAction> =
         withContext(dispatchers.databaseWrite) {
-            database.transaction {
-                ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.markAsSending(startedAt = startedAt, id = id)
+            database.transactionWithResult {
+                val startedAt = dateTimeProvider.nowMillis()
+                val pending = database.watchedEpisodesQueries
+                    .getEntriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD.value)
+                    .executeAsList()
+                pending.filter { it.synced_at == null }.forEach { row ->
+                    val _ = database.watchedEpisodesQueries.markAsSending(startedAt = startedAt, id = row.watched_id)
                 }
+                pending
             }
         }
-        return startedAt
-    }
 
-    override suspend fun clearSending(ids: List<Long>, startedAt: Long) {
+    override suspend fun clearSending(ids: List<Long>) {
         withContext(dispatchers.databaseWrite) {
             database.transaction {
                 ids.forEach { id ->
-                    val _ = database.watchedEpisodesQueries.clearSending(id = id, startedAt = startedAt)
+                    val _ = database.watchedEpisodesQueries.clearSending(id)
+                    val _ = database.watchedEpisodesQueries.deleteRemoved(id)
                 }
             }
         }

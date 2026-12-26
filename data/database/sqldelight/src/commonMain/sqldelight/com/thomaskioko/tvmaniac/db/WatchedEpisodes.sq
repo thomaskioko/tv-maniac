@@ -285,15 +285,13 @@ WHERE id = ?;
 markAsSending:
 UPDATE watched_episodes
 SET synced_at = :startedAt
-WHERE id = :id
-  AND synced_at IS NULL;
+WHERE id = :id;
 
 clearSending:
 UPDATE watched_episodes
-SET synced_at = NULL
+SET synced_at = NULL, pending_action = 'UPLOAD'
 WHERE id = :id
-  AND synced_at = :startedAt
-  AND pending_action = 'UPLOAD';
+  AND pending_action IN ('UPLOAD', 'UPDATE');
 
 markAsSynced:
 UPDATE watched_episodes

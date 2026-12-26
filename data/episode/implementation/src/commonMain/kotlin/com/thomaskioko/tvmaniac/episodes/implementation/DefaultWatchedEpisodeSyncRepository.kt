@@ -49,7 +49,7 @@ public class DefaultWatchedEpisodeSyncRepository(
         if (accountManager.getActiveProvider() == null) return
 
         syncMutex.withLock {
-            processPendingEpisodesToUploads()
+            uploadPending()
             processPendingEpisodeUpdates()
             processPendingEpisodesDeletes()
         }
@@ -59,12 +59,9 @@ public class DefaultWatchedEpisodeSyncRepository(
         if (accountManager.getActiveProvider() == null) return
 
         syncMutex.withLock {
-            val pendingUploads = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD)
             val pendingUpdates = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
             val pendingDeletes = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.DELETE)
-            if (pendingUploads.isNotEmpty()) {
-                uploadPending(pendingUploads)
-            }
+            uploadPending()
             val removals = (if (pendingUpdates.isNotEmpty()) updatePending(pendingUpdates) else 0) +
                 (if (pendingDeletes.isNotEmpty()) deletePending(pendingDeletes) else 0)
 
@@ -112,13 +109,6 @@ public class DefaultWatchedEpisodeSyncRepository(
 
     override suspend fun getWatchedShowsMissingGenres(): List<Long> = dao.getWatchedShowsMissingGenres()
 
-    private suspend fun processPendingEpisodesToUploads() {
-        val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPLOAD)
-        if (pending.isEmpty()) return
-
-        uploadPending(pending)
-    }
-
     private suspend fun processPendingEpisodeUpdates() {
         val pending = dao.entriesByPendingAction(WatchedEpisodeSyncOperation.UPDATE)
         if (pending.isEmpty()) return
@@ -150,18 +140,21 @@ public class DefaultWatchedEpisodeSyncRepository(
         return sent.size
     }
 
-    private suspend fun uploadPending(
-        pending: List<com.thomaskioko.tvmaniac.db.GetEntriesByPendingAction>,
-    ) {
+    private suspend fun uploadPending() {
         val source = activeSource() ?: return
+        val pending = dao.startUploads()
+        if (pending.isEmpty()) return
         logger.debug(TAG, "Processing ${pending.size} pending uploads")
 
-        val ids = pending.map { it.watched_id }
-        val startedAt = dao.markAsSending(ids)
         val sent = source.addEpisodeEntries(pending.map(::toEntry))
 
         dao.markAsSynced(sent)
-        dao.clearSending(ids = ids - sent.map { it.id }.toSet(), startedAt = startedAt)
+        val sentIds = sent.map { it.id }.toSet()
+        dao.clearSending(
+            pending
+                .filter { it.synced_at == null && it.trakt_id == null && it.watched_id !in sentIds }
+                .map { it.watched_id },
+        )
 
         logger.debug(TAG, "Successfully uploaded ${sent.size} of ${pending.size} episodes")
     }

@@ -133,9 +133,9 @@ public interface WatchedEpisodeDao {
 
     public suspend fun updatePendingAction(id: Long, action: WatchedEpisodeSyncOperation)
 
-    public suspend fun markAsSending(ids: List<Long>): Long
+    public suspend fun startUploads(): List<GetEntriesByPendingAction>
 
-    public suspend fun clearSending(ids: List<Long>, startedAt: Long)
+    public suspend fun clearSending(ids: List<Long>)
 
     public suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>)
 
