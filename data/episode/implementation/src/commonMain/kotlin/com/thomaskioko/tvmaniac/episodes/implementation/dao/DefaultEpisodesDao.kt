@@ -131,7 +131,11 @@ public class DefaultEpisodesDao(
         showId: Long,
         includeSpecials: Boolean,
     ): Flow<NextEpisodeForShow?> {
-        return database.observeForShow(showId, dispatchers.databaseRead, valueWhenMissing = null) { internalShowId ->
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = null,
+        ) { internalShowId ->
             database.showsNextToWatchQueries.nextEpisodeForShow(
                 showId = internalShowId,
                 includeSpecials = if (includeSpecials) 1L else 0L,
@@ -154,7 +158,11 @@ public class DefaultEpisodesDao(
         showId: Long,
         includeSpecials: Boolean,
     ): Flow<LatestSeasonForShow?> {
-        return database.observeForShow(showId, dispatchers.databaseRead, valueWhenMissing = null) { internalShowId ->
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = null,
+        ) { internalShowId ->
             database.showsNextToWatchQueries.latestSeasonForShow(
                 showId = internalShowId,
                 includeSpecials = if (includeSpecials) 1L else 0L,

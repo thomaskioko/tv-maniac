@@ -106,7 +106,7 @@ internal class DefaultEpisodeRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should return empty progress for non-existent show`() = runTest {
+    fun `should show empty season progress given the show is not saved`() = runTest {
         watchedEpisodeDao.observeAllSeasonsWatchProgress(999L).test {
             val progress = awaitItem()
             progress.shouldBeEmpty()

@@ -31,8 +31,22 @@ internal class MissingShowTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
     private val dateTimeProvider = FakeDateTimeProvider().apply { setCurrentTimeMillis(NOW) }
-    private val episodesDao by lazy { DefaultEpisodesDao(database, showIdResolver, dispatchers, dateTimeProvider) }
-    private val watchedEpisodeDao by lazy { DefaultWatchedEpisodeDao(database, showIdResolver, dispatchers, dateTimeProvider) }
+    private val episodesDao by lazy {
+        DefaultEpisodesDao(
+            database = database,
+            showIdResolver = showIdResolver,
+            dispatchers = dispatchers,
+            dateTimeProvider = dateTimeProvider,
+        )
+    }
+    private val watchedEpisodeDao by lazy {
+        DefaultWatchedEpisodeDao(
+            database = database,
+            showIdResolver = showIdResolver,
+            dispatchers = dispatchers,
+            dateTimeProvider = dateTimeProvider,
+        )
+    }
 
     @AfterTest
     fun tearDown() {
@@ -83,7 +97,7 @@ internal class MissingShowTest : BaseDatabaseTest() {
 
     @Test
     fun `should count the unwatched episodes of earlier seasons given the show is saved after the screen opens`() = shouldUpdate(
-        flow = { watchedEpisodeDao.observeUnwatchedCountInPreviousSeasons(SHOW_ID, seasonNumber = 2L, includeSpecials = false) },
+        flow = { watchedEpisodeDao.observeUnwatchedCountInPreviousSeasons(showId = SHOW_ID, seasonNumber = 2L, includeSpecials = false) },
         before = 0L,
         after = 1L,
     )

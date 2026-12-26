@@ -43,7 +43,11 @@ public class DefaultWatchedEpisodeDao(
 ) : WatchedEpisodeDao {
 
     override fun observeWatchedEpisodes(showId: Long): Flow<List<GetWatchedEpisodes>> {
-        return database.observeForShow(showId, dispatchers.databaseRead, valueWhenMissing = emptyList()) { internalShowId ->
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = emptyList(),
+        ) { internalShowId ->
             database.watchedEpisodesQueries
                 .getWatchedEpisodes(internalShowId)
                 .asFlow()
@@ -297,7 +301,11 @@ public class DefaultWatchedEpisodeDao(
     }
 
     override fun observeAllSeasonsWatchProgress(showId: Long): Flow<List<SeasonWatchProgress>> {
-        return database.observeForShow(showId, dispatchers.databaseRead, valueWhenMissing = emptyList()) { internalShowId ->
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = emptyList(),
+        ) { internalShowId ->
             database.watchedEpisodesQueries
                 .getAllSeasonsWatchProgress(internalShowId)
                 .asFlow()
@@ -616,7 +624,11 @@ public class DefaultWatchedEpisodeDao(
         seasonNumber: Long,
         includeSpecials: Boolean,
     ): Flow<Long> {
-        return database.observeForShow(showId, dispatchers.databaseRead, valueWhenMissing = 0L) { internalShowId ->
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = 0L,
+        ) { internalShowId ->
             database.watchedEpisodesQueries
                 .getUnwatchedEpisodeCountInPreviousSeasons(
                     showId = internalShowId,

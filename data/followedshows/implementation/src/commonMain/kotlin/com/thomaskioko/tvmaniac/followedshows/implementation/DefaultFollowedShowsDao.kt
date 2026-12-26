@@ -71,7 +71,11 @@ public class DefaultFollowedShowsDao(
             .map { ids -> ids.map { it.id }.toSet() }
 
     override fun observeIsTracked(tmdbId: Long): Flow<Boolean> {
-        return database.observeForShow(tmdbId, dispatchers.io, valueWhenMissing = false) { showId ->
+        return database.observeForShow(
+            tmdbId = tmdbId,
+            context = dispatchers.io,
+            valueWhenMissing = false,
+        ) { showId ->
             queries.isTracked(showId)
                 .asFlow()
                 .mapToOne(dispatchers.io)
