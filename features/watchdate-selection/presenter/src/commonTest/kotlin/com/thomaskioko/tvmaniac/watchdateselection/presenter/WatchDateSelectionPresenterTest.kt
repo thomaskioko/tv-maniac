@@ -6,6 +6,7 @@ import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
@@ -61,6 +62,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -771,7 +773,7 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should correct the date given the first confirm and a rotation come before the episode loads`() = runTest {
+    fun `should correct the date given the first confirm comes before the episode loads and the sheet is created again`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior {
             episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
@@ -1598,7 +1600,114 @@ internal class WatchDateSelectionPresenterTest {
         navigator.overlayDismissCount shouldBe 1
     }
 
-    private fun rotateWhileSaveRuns(param: WatchDateSelectionParam): WatchDateSelectionPresenter {
+    @Test
+    fun `should save on a second confirm given the screen rotates and the account is signed out`() = runTest {
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            saveCount++
+            if (saveCount == 1) awaitCancellation()
+        }
+        val rotatedPresenter = rotateWhileSaveRuns(episodeParam())
+
+        appCoroutineScope.coroutineContext.cancelChildren()
+        settle(rotatedPresenter)
+        selectAndConfirm(rotatedPresenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 2
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should close once given another viewing is saved before the rotated sheet exists`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior { save.await() }
+
+        rotateWhileSaveRuns(episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN)) {
+            save.complete(Unit)
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+        }
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should close when the app is open again given a viewing is saved in the background`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior { save.await() }
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        lifecycle.stop()
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        navigator.overlayDismissCount shouldBe 0
+
+        lifecycle.resume()
+        testDispatcher.scheduler.advanceUntilIdle()
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should ask for the rating of the next episode given the sheet is dismissed before a first watch is saved`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+        val shouldPromptForRating = shouldPromptForRatingInteractor()
+        val presenter = createPresenter(shouldPromptForRatingInteractor = shouldPromptForRating)
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+        lifecycle.destroy()
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val nextPresenter = createPresenter(
+            param = episodeParam().copy(episodeId = NEXT_EPISODE_ID),
+            lifecycle = LifecycleRegistry().apply { resume() },
+            shouldPromptForRatingInteractor = shouldPromptForRating,
+        )
+        settle(nextPresenter)
+        selectAndConfirm(nextPresenter, WatchDateOption.JustNow)
+
+        navigator.activatedOverlays shouldBe listOf(
+            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = NEXT_EPISODE_ID)),
+        )
+    }
+
+    @Test
+    fun `should close once given the account is signed out while the rating is read`() = runTest {
+        val rating = CompletableDeferred<EpisodeRating>()
+        var saveCount = 0
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { saveCount++ }
+        val presenter = createPresenter(
+            ratingsRepository = object : RatingsRepository by ratingsRepository {
+                override fun observeEpisodeRating(episodeId: Long): Flow<EpisodeRating> = flow { emit(rating.await()) }
+            },
+        )
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        appCoroutineScope.coroutineContext.cancelChildren()
+        testDispatcher.scheduler.runCurrent()
+        confirmWhileSaveWaits(presenter)
+        rating.complete(ratingsRepository.observeEpisodeRating(EPISODE_ID).first())
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    private fun rotateWhileSaveRuns(
+        param: WatchDateSelectionParam,
+        beforeNewSheet: () -> Unit = {},
+    ): WatchDateSelectionPresenter {
         val instanceKeeper = InstanceKeeperDispatcher()
         val stateKeeper = StateKeeperDispatcher()
         val presenter = createPresenter(param = param, stateKeeper = stateKeeper, instanceKeeper = instanceKeeper)
@@ -1606,6 +1715,7 @@ internal class WatchDateSelectionPresenterTest {
         confirmWhileSaveWaits(presenter)
         val savedState = stateKeeper.save()
         lifecycle.destroy()
+        beforeNewSheet()
 
         val rotatedPresenter = createPresenter(
             param = param,
@@ -1733,6 +1843,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository: EpisodeRepository = this.episodeRepository,
         ratingsRepository: RatingsRepository = this.ratingsRepository,
         lifecycle: LifecycleRegistry = this.lifecycle,
+        shouldPromptForRatingInteractor: ShouldPromptForRatingInteractor = shouldPromptForRatingInteractor(ratingsRepository),
     ): WatchDateSelectionPresenter = WatchDateSelectionPresenter(
         param = param,
         componentContext = DefaultComponentContext(
@@ -1762,17 +1873,21 @@ internal class WatchDateSelectionPresenterTest {
             dateTimeProvider = dateTimeProvider,
             episodeMarkEvents = DefaultEpisodeMarkEvents(),
         ),
-        shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-            datastoreRepository = datastoreRepository,
-            subscriptionManager = FakeSubscriptionManager(),
-            ratingsRepository = ratingsRepository,
-        ),
+        shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
         dateTimeProvider = dateTimeProvider,
         navigator = navigator,
         localizer = localizer,
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = logger,
         appScopeLauncher = appScopeLauncher,
+    )
+
+    private fun shouldPromptForRatingInteractor(
+        ratingsRepository: RatingsRepository = this.ratingsRepository,
+    ) = ShouldPromptForRatingInteractor(
+        datastoreRepository = datastoreRepository,
+        subscriptionManager = FakeSubscriptionManager(),
+        ratingsRepository = ratingsRepository,
     )
 
     private fun episodeParam(
@@ -1824,6 +1939,7 @@ internal class WatchDateSelectionPresenterTest {
     )
 
     private companion object {
+        private const val NEXT_EPISODE_ID = 9_999L
         private const val SHOW_ID = 100L
         private const val EPISODE_ID = 1L
         private const val HOUR_MILLIS = 3_600_000L

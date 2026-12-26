@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.watchdateselection.presenter
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreateSimple
+import com.arkivanov.essenty.lifecycle.doOnStart
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -162,7 +163,10 @@ public class WatchDateSelectionPresenter internal constructor(
         observeEpisodeRewatchesInteractor(param.episodeId)
         observableShowDetailsInteractor(param.showId)
         coroutineScope.launch { if (isSingleEpisode) loadPreviousWatch() else loadMarkCount() }
-        coroutineScope.launch { close(finishedSave.filterNotNull().first()) }
+        coroutineScope.launch {
+            val save = finishedSave.filterNotNull().first()
+            componentContext.lifecycle.doOnStart(isOneTime = true) { coroutineScope.launch { close(save) } }
+        }
     }
 
     public fun dispatch(action: WatchDateSelectionAction) {
@@ -359,7 +363,7 @@ public class WatchDateSelectionPresenter internal constructor(
             var isFailed = false
             val closeOnStored = {
                 isStored = true
-                finishedSave.value = FinishedSave(ratingRoute = null)
+                finishedSave.value = FinishedSave(asksForRating = false)
             }
             flow {
                 emit(InvokeStarted)
@@ -397,15 +401,16 @@ public class WatchDateSelectionPresenter internal constructor(
                 allowConfirm()
                 return@launch
             }
-            finishedSave.value = FinishedSave(ratingRoute = if (wasWatched) null else ratingRouteOrNull())
+            finishedSave.value = FinishedSave(asksForRating = !wasWatched)
         }.invokeOnCompletion { cause ->
             if (cause is CancellationException && !isStored) allowConfirm()
         }
     }
 
-    private fun close(finishedSave: FinishedSave) {
+    private suspend fun close(finishedSave: FinishedSave) {
+        val ratingRoute = if (finishedSave.asksForRating) ratingRouteOrNull() else null
         navigator.dismissOverlay()
-        finishedSave.ratingRoute?.let(navigator::navigateTo)
+        if (ratingRoute != null) navigator.navigateTo(ratingRoute)
     }
 
     private fun allowConfirm() {
@@ -475,7 +480,7 @@ public class WatchDateSelectionPresenter internal constructor(
         val stateAtConfirm: WatchDateSelectionState? = null,
     )
 
-    private data class FinishedSave(val ratingRoute: RatingSheetRoute?)
+    private data class FinishedSave(val asksForRating: Boolean)
 
     @Serializable
     private data class SavedSelection(
