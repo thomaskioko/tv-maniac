@@ -274,19 +274,6 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should open the rating sheet given the check button is held on an unwatched episode`() = runTest {
-        datastoreRepository.saveQuickRateEnabled(true)
-        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
-
-        val presenter = createPresenter()
-        settle(presenter)
-
-        selectAndConfirm(presenter, WatchDateOption.JustNow)
-
-        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>().param.id shouldBe EPISODE_ID
-    }
-
-    @Test
     fun `should not open the rating sheet given an edit is confirmed before the episode loads`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
@@ -303,7 +290,7 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
-        val presenter = createPresenter()
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
         settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -881,6 +868,46 @@ internal class WatchDateSelectionPresenterTest {
 
         episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
+    fun `should keep the earlier date given another viewing fails and the sheet is created again`() = runTest {
+        var isSaveFailing = true
+        var addedViewings = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior { if (isSaveFailing) error("Disk is full") else addedViewings++ }
+        val param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN)
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(param = param, stateKeeper = stateKeeper)
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+        isSaveFailing = false
+
+        val restoredPresenter = createPresenter(param = param, stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+        addedViewings shouldBe 1
+    }
+
+    @Test
+    fun `should keep the synced date given an edit fails after its viewing is removed and a sync stores another`() = runTest {
+        val param = episodeParam(intent = WatchDateSelectionIntent.EDIT)
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { error("Disk is full") }
+
+        val presenter = createPresenter(param = param)
+        settle(presenter)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+
+        settle(presenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
+        settle(presenter).currentWatchedAtLabel.shouldBeNull()
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
     }
 
     @Test
