@@ -25,6 +25,7 @@
     <string name="btn_search_clear_recent">Löschen</string>
 
     <string name="label_season_overview">Staffelübersicht</string>
+    <string name="label_season_unaired">Diese Staffel wurde noch nicht ausgestrahlt. Episoden erscheinen hier, sobald sie angekündigt werden.</string>
 
     <string name="label_tab_my_shows">Meine Serien</string>
     <string name="label_watchlist_title">Hinzufügen zu …</string>

@@ -138,6 +138,7 @@ private extension SeasonDetailsModel {
             isSeasonWatched: isSeasonWatched,
             showError: showError,
             showEpisodesError: showEpisodesError,
+            showUnaired: showUnaired,
             seasonImages: seasonImages.map { $0.toSwift() },
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
@@ -159,7 +160,9 @@ private extension SeasonDetailsModel {
             castTitle: String(.title_casts),
             tbdLabel: String(.label_tbd),
             rateLabel: String(.label_action_rate),
-            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG
+            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG,
+            unairedMessage: String(.label_season_unaired),
+            unairedMessageTestTag: SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG
         )
     }
 }

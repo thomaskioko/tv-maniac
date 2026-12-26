@@ -21,7 +21,9 @@ internal class RootRobot(composeUi: ComposeUiTest) : BaseRobot<RootRobot>(compos
      * delayed snackbar (e.g. from an async sync) has time to appear before passing.
      */
     fun assertNoSnackbarDisplayed(timeoutMillis: Long = 2_000) = apply {
-        assertDoesNotExist(tag = DesignComponentTestTags.SNACKBAR_TEST_TAG, timeoutMillis = timeoutMillis)
+        check(!awaitTag(tag = DesignComponentTestTags.SNACKBAR_TEST_TAG, timeoutMillis = timeoutMillis)) {
+            "A snackbar appeared within $timeoutMillis ms."
+        }
     }
 
     /**

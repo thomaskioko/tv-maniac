@@ -1479,6 +1479,37 @@ class SeasonPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should show that the season is unaired given it has no episodes and the load succeeds`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(seasonOverview = "", isUnaired = true))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showUnaired shouldBe true
+            state.showError shouldBe false
+            state.showEpisodesError shouldBe false
+            state.message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the load error given the load of an unaired season fails`() = runTest {
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(isUnaired = true))
+        castRepository.setSeasonCast(emptyList())
+        seasonDetailsRepository.setFetchError(IllegalStateException("load failed"))
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.showUnaired shouldBe false
+            state.showEpisodesError shouldBe true
+        }
+    }
+
+    @Test
     fun `should show the full screen error given the load fails and the season has no overview`() = runTest {
         seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(seasonOverview = ""))
         castRepository.setSeasonCast(emptyList())

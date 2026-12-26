@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.seasondetails.ui.SeasonDetailsScreen
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsEpisodesError
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsLoaded
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsRated
+import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsUnaired
 import com.thomaskioko.tvmaniac.seasondetails.ui.seasonDetailsWithCast
 import org.junit.Rule
 import org.junit.Test
@@ -81,6 +82,42 @@ class SeasonScreenshotTest {
             TvManiacBackground {
                 SeasonDetailsScreen(
                     state = seasonDetailsEpisodesError.copy(seasonOverview = ""),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenUnairedState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsUnairedState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsUnaired,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenUnairedWithOverviewState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsUnairedWithOverviewState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsUnaired.copy(seasonOverview = "Loki returns to the Time Variance Authority."),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun seasonDetailsScreenNoOverviewState() {
+        composeTestRule.captureMultiDevice("SeasonDetailsNoOverviewState") {
+            TvManiacBackground {
+                SeasonDetailsScreen(
+                    state = seasonDetailsLoaded.copy(seasonOverview = ""),
                     onAction = {},
                 )
             }

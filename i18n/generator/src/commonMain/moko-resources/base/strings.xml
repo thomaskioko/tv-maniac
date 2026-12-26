@@ -31,6 +31,7 @@
     <string name="btn_search_clear_recent">Clear</string>
 
     <string name="label_season_overview">Season Overview</string>
+    <string name="label_season_unaired">This season hasn\'t aired yet. Episodes will appear here once they\'re announced.</string>
 
     <string name="label_watchlist_title">Add to …</string>
     <string name="label_watchlist_lists">Lists</string>
