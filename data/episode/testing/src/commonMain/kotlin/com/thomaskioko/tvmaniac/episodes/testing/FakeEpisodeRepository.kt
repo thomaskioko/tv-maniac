@@ -55,6 +55,11 @@ public data class MarkEpisodeUnwatchedCall(
     val episodeId: Long,
 )
 
+public data class ObserveUnwatchedCountCall(
+    val showId: Long,
+    val seasonNumber: Long,
+)
+
 public data class CountEpisodesToMarkCall(
     val target: WatchedDateTarget,
     val showId: Long,
@@ -100,6 +105,9 @@ public class FakeEpisodeRepository : EpisodeRepository {
     private val episodesToMarkCounts = mutableMapOf<CountEpisodesToMarkCall, Int>()
 
     public var lastMarkEpisodeWatchedCall: MarkEpisodeWatchedCall? = null
+        private set
+
+    public var lastObserveUnwatchedCountCall: ObserveUnwatchedCountCall? = null
         private set
 
     public var lastUpdateWatchedDateCall: UpdateWatchedDateCall? = null
@@ -313,7 +321,10 @@ public class FakeEpisodeRepository : EpisodeRepository {
     override fun observeUnwatchedCountInPreviousSeasons(
         showId: Long,
         seasonNumber: Long,
-    ): Flow<Long> = unwatchedCountInPreviousSeasonsFlow.asStateFlow()
+    ): Flow<Long> {
+        lastObserveUnwatchedCountCall = ObserveUnwatchedCountCall(showId = showId, seasonNumber = seasonNumber)
+        return unwatchedCountInPreviousSeasonsFlow.asStateFlow()
+    }
 
     override suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisode> {
         lastUpcomingEpisodesLimit = limit

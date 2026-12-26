@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -619,27 +620,26 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeUnwatchedCountInPreviousSeasons(
         showId: Long,
         seasonNumber: Long,
         includeSpecials: Boolean,
     ): Flow<Long> {
+        fun countQuery(internalShowId: Id<ShowId>) = database.watchedEpisodesQueries
+            .getUnwatchedEpisodeCountInPreviousSeasons(
+                showId = internalShowId,
+                season_number = seasonNumber,
+                include_specials = if (includeSpecials) 1L else 0L,
+                nowMillis = dateTimeProvider.nowMillis(),
+            )
         return database.observeForShow(
             tmdbId = showId,
             context = dispatchers.databaseRead,
             valueWhenMissing = 0L,
         ) { internalShowId ->
-            database.watchedEpisodesQueries
-                .getUnwatchedEpisodeCountInPreviousSeasons(
-                    showId = internalShowId,
-                    season_number = seasonNumber,
-                    include_specials = if (includeSpecials) 1L else 0L,
-                    nowMillis = dateTimeProvider.nowMillis(),
-                )
-                .asFlow()
-                .map { it.executeAsOne() }
-                .catch { emit(0L) }
-        }
+            countQuery(internalShowId).asFlow().map { countQuery(internalShowId).executeAsOne() }
+        }.catch { emit(0L) }
     }
 
     override suspend fun entriesByPendingAction(action: WatchedEpisodeSyncOperation): List<GetEntriesByPendingAction> {

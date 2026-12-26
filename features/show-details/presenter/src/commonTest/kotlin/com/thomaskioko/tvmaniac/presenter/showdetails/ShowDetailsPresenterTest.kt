@@ -22,6 +22,7 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
@@ -369,7 +370,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             observeCommunityRatingInteractor = ObserveCommunityRatingInteractor(ratingsRepository),
             observeListsForShowInteractor = ObserveListsForShowInteractor(listRepository),
             observeRewatchStatusInteractor = ObserveRewatchStatusInteractor(rewatchRepository),
-            observeShowWatchProgressInteractor = ObserveShowWatchProgressInteractor(episodeRepository),
+            observeEpisodesToMarkCountInteractor = ObserveEpisodesToMarkCountInteractor(episodeRepository),
             startRewatchSessionInteractor = StartRewatchSessionInteractor(rewatchRepository, dateTimeProvider),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,

@@ -4,7 +4,6 @@ plugins {
 
 scaffold {
     benchmark {
-        minSdkVersion(28)
         useManagedDevices()
     }
 }
