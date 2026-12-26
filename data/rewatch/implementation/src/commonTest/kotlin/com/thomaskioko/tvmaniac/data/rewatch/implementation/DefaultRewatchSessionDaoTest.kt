@@ -56,12 +56,27 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should return distinct ids given two sessions are opened`() = runTest {
+    fun `should return the open session given a session is started a second time`() = runTest {
         val firstSessionId = dao.openSession(showId = showId, startedAt = STARTED_AT)
-        val secondSessionId = dao.openSession(showId = showId, startedAt = STARTED_AT)
+        val secondSessionId = dao.openSession(showId = showId, startedAt = REWATCHED_AT)
 
-        firstSessionId shouldBe 1L
-        secondSessionId shouldBe 2L
+        secondSessionId shouldBe firstSessionId
+        dao.observeSessionsForShow(showId).first().map { it.startedAt } shouldBe listOf(STARTED_AT)
+    }
+
+    @Test
+    fun `should open a new session given the last one is closed`() = runTest {
+        val firstSessionId = dao.openSession(showId = showId, startedAt = STARTED_AT)
+        dao.closeSession(sessionId = firstSessionId, closedAt = CLOSED_AT)
+
+        dao.openSession(showId = showId, startedAt = REWATCHED_AT) shouldBe 2L
+    }
+
+    @Test
+    fun `should open a session given only another show has one open`() = runTest {
+        dao.openSession(showId = addShow(tmdbId = OTHER_TMDB_ID), startedAt = STARTED_AT)
+
+        dao.openSession(showId = showId, startedAt = STARTED_AT) shouldBe 2L
     }
 
     @Test
@@ -157,6 +172,7 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
     fun `should count every session row given an episode was watched again more than once`() = runTest {
         val firstSessionId = dao.openSession(showId = showId, startedAt = STARTED_AT)
         dao.addEpisodeToSession(sessionId = firstSessionId, episodeId = EPISODE_ID, watchedAt = REWATCHED_AT)
+        dao.closeSession(sessionId = firstSessionId, closedAt = REWATCHED_AT)
         val secondSessionId = dao.openSession(showId = showId, startedAt = REWATCHED_AT)
         dao.addEpisodeToSession(sessionId = secondSessionId, episodeId = EPISODE_ID, watchedAt = SECOND_REWATCHED_AT)
 
@@ -241,8 +257,9 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should return the most recently started open session given multiple are open`() = runTest {
-        dao.openSession(showId = showId, startedAt = STARTED_AT)
-        val secondSessionId = dao.openSession(showId = showId, startedAt = REWATCHED_AT)
+        database.rewatchQueries.openSession(showId = Id(showId), startedAt = STARTED_AT)
+        database.rewatchQueries.openSession(showId = Id(showId), startedAt = REWATCHED_AT)
+        val secondSessionId = database.rewatchQueries.lastInsertRowId().executeAsOne()
 
         dao.openSessionForShow(showId)?.id shouldBe secondSessionId
     }
