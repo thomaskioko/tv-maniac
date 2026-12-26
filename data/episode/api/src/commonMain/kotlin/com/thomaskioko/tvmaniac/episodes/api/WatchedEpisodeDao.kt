@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.episodes.api
 
 import com.thomaskioko.tvmaniac.db.GetEntriesByPendingAction
 import com.thomaskioko.tvmaniac.db.GetWatchedEpisodes
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
 import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 public interface WatchedEpisodeDao {
 
     public fun observeWatchedEpisodes(showId: Long): Flow<List<GetWatchedEpisodes>>
+
+    public fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>>
 
     public fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>>
 
