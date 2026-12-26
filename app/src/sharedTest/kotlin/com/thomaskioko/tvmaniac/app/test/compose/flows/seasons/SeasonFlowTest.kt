@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.app.test.compose.flows.seasons
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
@@ -279,6 +280,8 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .pressBackOnDialog()
             .assertMarkPreviousEpisodesDialogDoesNotExist()
             .assertMarkWatchedDisplayed(secondEpisodeTraktId)
+            .scrollToMarkWatchedButton(pilotEpisodeTraktId)
+            .assertMarkWatchedDisplayed(pilotEpisodeTraktId)
     }
 
     @Test
@@ -301,6 +304,36 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .assertMarkPreviousSeasonsDialogDoesNotExist()
             .scrollToMarkWatchedButton(seasonTwoFirstEpisodeTraktId)
             .assertMarkWatchedDisplayed(seasonTwoFirstEpisodeTraktId)
+            .clickBackButton()
+
+        assertFirstSeasonIsUnwatched()
+    }
+
+    @Test
+    fun givenUnwatchedPreviousSeason_whenJustThisSeasonSelected_thenOnlyThatSeasonIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .clickSeasonWatchedToggle()
+            .assertMarkPreviousSeasonsDialogDisplayed()
+            .clickMarkPreviousSeasonsDismiss()
+            .assertMarkPreviousSeasonsDialogDoesNotExist()
+
+        seasonDetailsRobot
+            .scrollToMarkUnwatchedButton(seasonTwoFirstEpisodeTraktId)
+            .assertMarkUnwatchedDisplayed(seasonTwoFirstEpisodeTraktId)
+            .clickBackButton()
+
+        assertFirstSeasonIsUnwatched()
     }
 
     @Test
@@ -327,5 +360,18 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .assertClearRatingButtonDisplayed()
             .clickClearRatingButton()
             .assertClearRatingButtonDoesNotExist()
+    }
+
+    private fun AppFlowScope.assertFirstSeasonIsUnwatched() {
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        listOf(pilotEpisodeTraktId, secondEpisodeTraktId, thirdEpisodeTraktId).forEach { episodeId ->
+            seasonDetailsRobot
+                .scrollToMarkWatchedButton(episodeId)
+                .assertMarkWatchedDisplayed(episodeId)
+        }
     }
 }

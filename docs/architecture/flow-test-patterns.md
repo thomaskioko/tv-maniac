@@ -38,7 +38,9 @@ Call `dismissSystemDialog` immediately after `rootRobot.acceptNotificationRation
 
 `pressBack()` is a method on `BaseRobot` (`core/integration/ui/.../BaseRobot.kt`). It dispatches through `activity.onBackPressedDispatcher.onBackPressed()`. Material 3 `Dialog` and `ModalBottomSheet` windows are not registered with the activity dispatcher, so a back press bypasses the dialog and pops the underlying navigation stack. To dismiss a dialog or modal sheet, click its confirm or dismiss button, or trigger an action that closes it (for example `episodeSheetRobot.clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)` for the episode sheet).
 
-The helper falls back from `Stage.RESUMED` to `Stage.PAUSED` because real Android briefly transitions through `PAUSED` while a modal is dismissing. Robolectric stays at `RESUMED`, so the fallback is a no-op there.
+To press Back in an open dialog, call `pressBackOnDialog()`. It uses the dispatcher of the dialog, so it does what the dialog does for Back. That can differ from the dismiss button.
+
+`pressBack()` falls back from `Stage.RESUMED` to `Stage.PAUSED` because real Android briefly transitions through `PAUSED` while a modal is dismissing. Robolectric stays at `RESUMED`, so the fallback is a no-op there.
 
 ## Writing a Flow Test
 
