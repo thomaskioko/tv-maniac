@@ -15,7 +15,6 @@ final class CalendarMapperTest: XCTestCase {
                     posterUrl: nil,
                     episodeInfo: "S02E01",
                     airTime: "03:00",
-                    network: nil,
                     additionalEpisodesCount: 0,
                     overview: nil,
                     rating: nil,

@@ -21,7 +21,6 @@ public extension TvManiac.CalendarEpisodeItem {
             posterUrl: posterUrl,
             episodeInfo: episodeInfo,
             airTime: airTime,
-            network: network,
             additionalEpisodesCount: additionalEpisodesCount,
             overview: overview,
             rating: rating?.doubleValue,

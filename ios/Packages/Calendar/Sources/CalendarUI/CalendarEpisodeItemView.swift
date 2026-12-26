@@ -47,8 +47,7 @@ struct CalendarEpisodeItemView: View {
                         .lineLimit(1)
 
                     if let airTime = episode.airTime {
-                        let airTimeText = episode.network.map { "\(airTime) on \($0)" } ?? airTime
-                        Text(airTimeText)
+                        Text(airTime)
                             .textStyle(theme.typography.bodySmall)
                             .foregroundStyle(.appOnSurfaceVariant.opacity(0.7))
                     }
