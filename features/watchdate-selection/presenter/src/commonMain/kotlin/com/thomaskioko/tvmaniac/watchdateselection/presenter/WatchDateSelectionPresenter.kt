@@ -81,7 +81,7 @@ import kotlinx.serialization.Serializable
 @AssistedInject
 public class WatchDateSelectionPresenter internal constructor(
     @Assisted private val param: WatchDateSelectionParam,
-    componentContext: ComponentContext,
+    private val componentContext: ComponentContext,
     observeEpisodeByIdInteractor: ObserveEpisodeByIdInteractor,
     observeEpisodeRewatchesInteractor: ObserveEpisodeRewatchesInteractor,
     observableShowDetailsInteractor: ObservableShowDetailsInteractor,
@@ -165,7 +165,7 @@ public class WatchDateSelectionPresenter internal constructor(
         coroutineScope.launch { if (isSingleEpisode) loadPreviousWatch() else loadMarkCount() }
         coroutineScope.launch {
             val save = finishedSave.filterNotNull().first()
-            componentContext.lifecycle.doOnStart(isOneTime = true) { coroutineScope.launch { close(save) } }
+            onceStarted { coroutineScope.launch { close(save) } }
         }
     }
 
@@ -407,10 +407,17 @@ public class WatchDateSelectionPresenter internal constructor(
         }
     }
 
-    private suspend fun close(finishedSave: FinishedSave) {
-        val ratingRoute = if (finishedSave.asksForRating) ratingRouteOrNull() else null
-        navigator.dismissOverlay()
-        if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+    private suspend fun close(save: FinishedSave) {
+        val ratingRoute = if (save.asksForRating) ratingRouteOrNull() else save.ratingRoute
+        finishedSave.value = FinishedSave(asksForRating = false, ratingRoute = ratingRoute)
+        onceStarted {
+            navigator.dismissOverlay()
+            if (ratingRoute != null) navigator.navigateTo(ratingRoute)
+        }
+    }
+
+    private fun onceStarted(block: () -> Unit) {
+        componentContext.lifecycle.doOnStart(isOneTime = true, block = block)
     }
 
     private fun allowConfirm() {
@@ -480,7 +487,7 @@ public class WatchDateSelectionPresenter internal constructor(
         val stateAtConfirm: WatchDateSelectionState? = null,
     )
 
-    private data class FinishedSave(val asksForRating: Boolean)
+    private data class FinishedSave(val asksForRating: Boolean, val ratingRoute: RatingSheetRoute? = null)
 
     @Serializable
     private data class SavedSelection(

@@ -1621,8 +1621,12 @@ internal class WatchDateSelectionPresenterTest {
     @Test
     fun `should close once given another viewing is saved before the rotated sheet exists`() = runTest {
         val save = CompletableDeferred<Unit>()
+        var saveCount = 0
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
-        rewatchRepository.setAddEpisodeToSessionBehavior { save.await() }
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            save.await()
+            saveCount++
+        }
 
         rotateWhileSaveRuns(episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN)) {
             save.complete(Unit)
@@ -1630,6 +1634,7 @@ internal class WatchDateSelectionPresenterTest {
             navigator.overlayDismissCount shouldBe 0
         }
 
+        saveCount shouldBe 1
         navigator.overlayDismissCount shouldBe 1
     }
 
@@ -1672,8 +1677,10 @@ internal class WatchDateSelectionPresenterTest {
             shouldPromptForRatingInteractor = shouldPromptForRating,
         )
         settle(nextPresenter)
+        navigator.overlayDismissCount shouldBe 0
         selectAndConfirm(nextPresenter, WatchDateOption.JustNow)
 
+        navigator.overlayDismissCount shouldBe 1
         navigator.activatedOverlays shouldBe listOf(
             RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = NEXT_EPISODE_ID)),
         )
@@ -1702,6 +1709,89 @@ internal class WatchDateSelectionPresenterTest {
 
         saveCount shouldBe 1
         navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should open the rating sheet given a first watch is saved before the rotated sheet exists`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+
+        rotateWhileSaveRuns(episodeParam()) {
+            save.complete(Unit)
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays shouldBe listOf(
+            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = EPISODE_ID)),
+        )
+    }
+
+    @Test
+    fun `should show the error and save on a second confirm given a save fails before the rotated sheet exists`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        var isSaveFailing = true
+        var saveCount = 0
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior {
+            save.await()
+            if (isSaveFailing) error("Disk is full") else saveCount++
+        }
+        val rotatedPresenter = rotateWhileSaveRuns(episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN)) {
+            save.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+        }
+        rotatedPresenter.state.value.error?.message shouldBe "Disk is full"
+        navigator.overlayDismissCount shouldBe 0
+
+        isSaveFailing = false
+        selectAndConfirm(rotatedPresenter, WatchDateOption.JustNow)
+
+        saveCount shouldBe 1
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should open the rating sheet after a rotation given the app is in the background while the rating is read`() = runTest {
+        val rating = CompletableDeferred<EpisodeRating>()
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode())
+        val shouldPromptForRating = shouldPromptForRatingInteractor(
+            object : RatingsRepository by ratingsRepository {
+                override fun observeEpisodeRating(episodeId: Long): Flow<EpisodeRating> = flow { emit(rating.await()) }
+            },
+        )
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(
+            stateKeeper = stateKeeper,
+            instanceKeeper = instanceKeeper,
+            shouldPromptForRatingInteractor = shouldPromptForRating,
+        )
+        settle(presenter)
+        confirmWhileSaveWaits(presenter)
+
+        lifecycle.stop()
+        val savedState = stateKeeper.save()
+        rating.complete(ratingsRepository.observeEpisodeRating(EPISODE_ID).first())
+        testDispatcher.scheduler.advanceUntilIdle()
+        navigator.overlayDismissCount shouldBe 0
+        lifecycle.destroy()
+
+        val rotatedPresenter = createPresenter(
+            stateKeeper = StateKeeperDispatcher(savedState),
+            instanceKeeper = instanceKeeper,
+            lifecycle = LifecycleRegistry().apply { resume() },
+            shouldPromptForRatingInteractor = shouldPromptForRating,
+        )
+        settle(rotatedPresenter)
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.activatedOverlays shouldBe listOf(
+            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = EPISODE_ID)),
+        )
     }
 
     private fun rotateWhileSaveRuns(
