@@ -64,7 +64,7 @@ public fun EpisodeRowMenu(
             scaleY = scale
         },
     ) {
-        content(rowGestures(onClick, openMenu), openMenu)
+        content(Modifier.rowGestures(onClick, openMenu), openMenu)
 
         key(episodeId) {
             DropdownMenu(
@@ -96,34 +96,33 @@ public fun EpisodeRowMenu(
 }
 
 @Composable
-private fun rowGestures(onClick: (() -> Unit)?, openMenu: (() -> Unit)?): Modifier {
+private fun Modifier.rowGestures(onClick: (() -> Unit)?, openMenu: (() -> Unit)?): Modifier {
     val label = MR.strings.label_action_more.resolve(LocalContext.current)
     val currentOpenMenu by rememberUpdatedState(openMenu)
     val pulse by rememberUpdatedState(rememberHapticFeedback())
     return when {
-        onClick != null -> Modifier.combinedClickable(
+        onClick != null -> combinedClickable(
             onClick = onClick,
             onLongClickLabel = openMenu?.let { label },
             onLongClick = openMenu,
             hapticFeedbackEnabled = LocalHapticFeedbackEnabled.current,
         )
         openMenu != null ->
-            Modifier
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onLongPress = {
-                            pulse()
-                            currentOpenMenu?.invoke()
-                        },
-                    )
-                }
+            pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = {
+                        pulse()
+                        currentOpenMenu?.invoke()
+                    },
+                )
+            }
                 .semantics(mergeDescendants = true) {
                     onLongClick(label) {
                         openMenu()
                         true
                     }
                 }
-        else -> Modifier
+        else -> this
     }
 }
 
