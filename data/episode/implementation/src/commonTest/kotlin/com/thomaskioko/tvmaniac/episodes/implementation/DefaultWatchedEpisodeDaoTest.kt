@@ -46,6 +46,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 
 private fun LocalDate.toEpochMillis(): Long =
     atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
@@ -1158,6 +1159,44 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should not show the season as watched given an episode airs before the last aired one is marked`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(FIRST_EPISODE_AIRED)
+
+        watchedEpisodeDao.observeSeasonWatchProgress(TEST_SHOW_ID, SEASON_1_NUMBER).test {
+            awaitItem().totalCount shouldBe 1
+
+            fakeDateTimeProvider.setCurrentTimeMillis(SECOND_EPISODE_AIRED)
+            markWatchedRow(episodeNumber = 1L, watchedAt = SECOND_EPISODE_AIRED)
+
+            val progress = awaitItem()
+            progress.watchedCount shouldBe 1
+            progress.totalCount shouldBe 2
+            progress.isSeasonWatched shouldBe false
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should add an episode to the season progress given an episode is saved after it airs`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(FIRST_EPISODE_AIRED)
+
+        watchedEpisodeDao.observeSeasonWatchProgress(TEST_SHOW_ID, SEASON_1_NUMBER).test {
+            awaitItem().totalCount shouldBe 1
+
+            fakeDateTimeProvider.setCurrentTimeMillis(SECOND_EPISODE_AIRED)
+            database.episodesQueries.updateFirstAired(
+                firstAired = LocalDate(2023, 1, 2).toEpochMillis(),
+                showId = testShowId,
+                seasonNumber = SEASON_1_NUMBER,
+                episodeNumber = 2L,
+            )
+
+            awaitItem().totalCount shouldBe 2
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should count the episodes given the show is stored after the count is observed`() = runTest {
         fakeDateTimeProvider.setCurrentTimeMillis(NOW)
 
@@ -1833,6 +1872,8 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     private companion object {
+        private val FIRST_EPISODE_AIRED = LocalDate(2023, 1, 1).toEpochMillis() + 1.hours.inWholeMilliseconds
+        private val SECOND_EPISODE_AIRED = LocalDate(2023, 1, 2).toEpochMillis() + 1.hours.inWholeMilliseconds
         private const val EARLIER_FOLLOW = 1_500_000_000_000L
         private const val NOW = 1_700_000_000_000L
         private const val LATER_FOLLOW = 1_800_000_000_000L

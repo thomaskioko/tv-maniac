@@ -31,6 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -249,6 +250,8 @@ public class DefaultWatchedEpisodeDao(
         showId: Long,
         seasonNumber: Long,
     ): Flow<SeasonWatchProgress> {
+        fun totalQuery(internalShowId: Id<ShowId>) = database.watchedEpisodesQueries
+            .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
         return database.observeForShow(
             tmdbId = showId,
             context = dispatchers.databaseRead,
@@ -259,20 +262,17 @@ public class DefaultWatchedEpisodeDao(
                     .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
                     .asFlow()
                     .mapToList(dispatchers.databaseRead),
-                database.watchedEpisodesQueries
-                    .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
-                    .asFlow()
-                    .map { it.executeAsOne() },
-            ) { watchedEpisodes, totalCount ->
+                totalQuery(internalShowId).asFlow(),
+            ) { watchedEpisodes, _ ->
                 SeasonWatchProgress(
                     showId = showId,
                     seasonNumber = seasonNumber,
                     watchedCount = watchedEpisodes.size,
-                    totalCount = totalCount.toInt(),
+                    totalCount = totalQuery(internalShowId).executeAsOne().toInt(),
                 )
             }.catch {
                 emit(SeasonWatchProgress(showId, seasonNumber, 0, 0))
-            }
+            }.flowOn(dispatchers.databaseRead)
         }
     }
 
