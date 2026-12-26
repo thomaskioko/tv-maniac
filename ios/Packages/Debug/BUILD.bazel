@@ -2,6 +2,18 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "DebugUI",
+    package = "Debug",
+    srcs = glob(["Sources/DebugUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+        "//ios/Packages/Models",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "Debug",
     package = "Debug",
     srcs = glob(["Sources/Debug/**/*.swift"]),
@@ -10,6 +22,7 @@ swift_package_library(
         "//ios/Packages/Components",
         "//ios/Packages/Models",
         "//ios/Packages/TvManiacKit",
+        ":DebugUI",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
@@ -22,7 +35,7 @@ swift_package_test(
     data = glob(["Tests/DebugTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":Debug",
+        ":DebugUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",

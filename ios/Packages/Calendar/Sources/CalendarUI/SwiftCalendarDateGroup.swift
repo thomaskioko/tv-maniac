@@ -25,7 +25,6 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
     public let posterUrl: String?
     public let episodeInfo: String
     public let airTime: String?
-    public let network: String?
     public let additionalEpisodesCount: Int32
     public let overview: String?
     public let rating: Double?
@@ -40,7 +39,6 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
         posterUrl: String?,
         episodeInfo: String,
         airTime: String?,
-        network: String?,
         additionalEpisodesCount: Int32,
         overview: String? = nil,
         rating: Double? = nil,
@@ -55,7 +53,6 @@ public struct SwiftCalendarEpisodeItem: Identifiable, Equatable {
         self.posterUrl = posterUrl
         self.episodeInfo = episodeInfo
         self.airTime = airTime
-        self.network = network
         self.additionalEpisodesCount = additionalEpisodesCount
         self.overview = overview
         self.rating = rating

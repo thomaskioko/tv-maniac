@@ -121,7 +121,6 @@ public enum StringKey: String {
     case genre_desc_thriller
     case label_account_switch_action
     case label_account_switch_dialog_confirm
-    case label_account_switch_dialog_message
     case label_account_switch_dialog_title
     case label_account_switching
     case label_action_more
@@ -132,6 +131,7 @@ public enum StringKey: String {
     case label_auth_continue_with
     case label_backup_locked_message
     case label_backup_locked_title
+    case label_calendar_air_time_on_network
     case label_calendar_empty
     case label_calendar_locked_message
     case label_calendar_locked_title
@@ -630,6 +630,7 @@ public enum StringKey: String {
 }
 
 public enum PluralKey: String {
+    case account_switch_dialog_message
     case aired_count
     case backup_episodes_restored
     case backup_shows_restored
