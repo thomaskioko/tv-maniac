@@ -6,21 +6,29 @@ import XCTest
 
 @MainActor
 final class ContinueTrackingCardTest: XCTestCase {
-    func test_changesTheImageOfAnUnwatchedEpisodeWhenSpoilersAreHidden() throws {
+    func test_changesOnlyTheImageOfAnUnwatchedEpisodeWhenSpoilersAreHidden() throws {
         let shown = try render(isWatched: false, hidesSpoilers: false)
+        let hidden = try render(isWatched: false, hidesSpoilers: true)
 
-        XCTAssertEqual(shown, try render(isWatched: false, hidesSpoilers: false))
-        XCTAssertNotEqual(shown, try render(isWatched: false, hidesSpoilers: true))
+        XCTAssertNotEqual(try pixels(of: shown, in: episodeImage), try pixels(of: hidden, in: episodeImage))
+        XCTAssertEqual(try pixels(of: shown, in: episodeText), try pixels(of: hidden, in: episodeText))
     }
 
     func test_keepsTheImageOfAWatchedEpisodeWhenSpoilersAreHidden() throws {
-        XCTAssertEqual(
-            try render(isWatched: true, hidesSpoilers: false),
-            try render(isWatched: true, hidesSpoilers: true)
-        )
+        let shown = try render(isWatched: true, hidesSpoilers: false)
+        let hidden = try render(isWatched: true, hidesSpoilers: true)
+
+        XCTAssertEqual(shown.pngData(), hidden.pngData())
     }
 
-    private func render(isWatched: Bool, hidesSpoilers: Bool) throws -> Data {
+    private let episodeImage = CGRect(x: 0, y: 0, width: 100, height: 120)
+    private let episodeText = CGRect(x: 110, y: 0, width: 190, height: 120)
+
+    private func pixels(of image: UIImage, in area: CGRect) throws -> Data {
+        try XCTUnwrap(UIImage(cgImage: XCTUnwrap(image.cgImage?.cropping(to: area))).pngData())
+    }
+
+    private func render(isWatched: Bool, hidesSpoilers: Bool) throws -> UIImage {
         let card = ContinueTrackingCard(
             episode: SwiftContinueTrackingEpisode(
                 episodeId: 1,
@@ -44,6 +52,6 @@ final class ContinueTrackingCardTest: XCTestCase {
         attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)"
         attachment.lifetime = .keepAlways
         add(attachment)
-        return try XCTUnwrap(image.pngData())
+        return image
     }
 }
