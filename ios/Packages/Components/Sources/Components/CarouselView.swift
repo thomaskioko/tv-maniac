@@ -79,6 +79,7 @@ public struct CarouselView<T, Content: View>: View {
         guard !items.isEmpty else { return }
         currentIndex = min(max(currentIndex, 0), items.count - 1)
         notifyActiveItem()
+        guard !motion.isMoving else { return }
         restOnCurrentPage()
         setupAutoScroll()
     }

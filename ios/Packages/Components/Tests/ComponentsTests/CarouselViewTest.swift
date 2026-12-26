@@ -37,6 +37,54 @@ final class CarouselViewTest: XCTestCase {
         window.isHidden = true
     }
 
+    func test_shouldStopTheAutoscrollGivenOneItemRemains() {
+        let holder = CarouselHolder(items: ["Severance", "Silo"], currentIndex: 0)
+        let window = show(holder)
+        waitUntil { holder.activeItem == "Severance" }
+
+        holder.items = ["Severance"]
+        let moved = expectation(for: NSPredicate { _, _ in holder.motion.isMoving }, evaluatedWith: nil)
+        moved.isInverted = true
+        wait(for: [moved], timeout: 7)
+
+        window.isHidden = true
+    }
+
+    func test_shouldLeaveTheFirstStepOfADragAloneGivenNoScrollPhaseYet() throws {
+        let holder = CarouselHolder(items: ["Severance", "Silo"], currentIndex: 0)
+        let window = show(holder)
+        waitUntil { holder.motion.offset.contentWidth == 800 }
+        let scrollView = try XCTUnwrap(window.firstScrollView)
+
+        scrollView.contentOffset.x = 10
+        waitUntil { holder.motion.offset.x == 10 }
+        letTheViewSettle()
+
+        XCTAssertEqual(scrollView.contentOffset.x, 10)
+        window.isHidden = true
+    }
+
+    func test_shouldNotSnapBackGivenAnItemArrivesDuringADrag() throws {
+        let holder = CarouselHolder(items: ["Severance", "Silo"], currentIndex: 0)
+        let window = show(holder)
+        waitUntil { holder.motion.offset.contentWidth == 800 }
+        let scrollView = try XCTUnwrap(window.firstScrollView)
+        holder.motion.isMoving = true
+        scrollView.contentOffset.x = 100
+        waitUntil { holder.motion.offset.x == 100 }
+
+        holder.items = ["Severance", "Silo", "Fallout"]
+        waitUntil { holder.motion.offset.contentWidth == 1200 }
+        letTheViewSettle()
+
+        XCTAssertEqual(scrollView.contentOffset.x, 100)
+        window.isHidden = true
+    }
+
+    private func letTheViewSettle() {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    }
+
     private func show(_ holder: CarouselHolder) -> UIWindow {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         window.rootViewController = UIHostingController(rootView: CarouselHost(holder: holder))
@@ -47,6 +95,12 @@ final class CarouselViewTest: XCTestCase {
     private func waitUntil(timeout: TimeInterval = 3, _ condition: @escaping () -> Bool) {
         let reached = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
         wait(for: [reached], timeout: timeout)
+    }
+}
+
+private extension UIView {
+    var firstScrollView: UIScrollView? {
+        self as? UIScrollView ?? subviews.lazy.compactMap(\.firstScrollView).first
     }
 }
 
