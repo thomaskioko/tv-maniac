@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct NotificationRationaleSheet: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let title: String
     private let message: String
@@ -38,6 +39,20 @@ public struct NotificationRationaleSheet: View {
     }
 
     public var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+
+            ScrollView {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.appSurface)
+        .tint(theme.colors.buttonBackground)
+        .screenTag(sheetTestTag)
+    }
+
+    private var content: some View {
         VStack(spacing: theme.spacing.medium) {
             Spacer()
                 .frame(height: theme.spacing.medium)
@@ -50,6 +65,8 @@ public struct NotificationRationaleSheet: View {
             Text(title)
                 .textStyle(theme.typography.headlineSmall)
                 .foregroundStyle(.appOnSurface)
+                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
+                .padding(.horizontal, theme.spacing.medium)
 
             Text(message)
                 .textStyle(theme.typography.bodyMedium)
@@ -87,10 +104,6 @@ public struct NotificationRationaleSheet: View {
             Spacer()
                 .frame(height: theme.spacing.medium)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.appSurface)
-        .tint(theme.colors.buttonBackground)
-        .screenTag(sheetTestTag)
     }
 
     private var episodeDateSection: some View {
@@ -128,6 +141,7 @@ public struct NotificationRationaleSheet: View {
             gradientDivider
         }
         .padding(.vertical, theme.spacing.xSmall)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private var gradientDivider: some View {
