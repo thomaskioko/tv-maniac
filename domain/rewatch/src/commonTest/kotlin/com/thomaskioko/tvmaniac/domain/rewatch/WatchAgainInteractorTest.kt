@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -69,7 +70,8 @@ internal class WatchAgainInteractorTest {
             launch { interactor.executeSync(episodeWatch(watchedAt = SECOND_WATCH)) },
         ).joinAll()
 
-        rewatchRepository.sessionIdsOfAddedEpisodes() shouldBe listOf(1L, 1L)
+        val session = rewatchRepository.observeSessionsForShow(SHOW_ID).first().single()
+        rewatchRepository.sessionIdsOfAddedEpisodes() shouldBe listOf(session.id, session.id)
     }
 
     private fun episodeWatch(watchedAt: Long): WatchAgainInteractor.Param =

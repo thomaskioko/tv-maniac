@@ -98,9 +98,9 @@ public class FakeRewatchRepository : RewatchRepository {
         onStored: () -> Unit,
     ) {
         lastAddEpisodeSessionId = sessionId
-        sessionIdsOfAddedEpisodes += sessionId
         lastAddEpisodeWatchedAt = watchedAt
         addEpisodeToSessionBehavior()
+        sessionIdsOfAddedEpisodes += sessionId
         onStored()
         addEpisodeToSessionUploadBehavior()
     }
@@ -131,7 +131,7 @@ public class FakeRewatchRepository : RewatchRepository {
     }
 
     private fun findOpenSession(showId: Long): RewatchSession? =
-        sessionsByShow.value[showId].orEmpty().firstOrNull { it.closedAt == null }
+        sessionsByShow.value[showId].orEmpty().filter { it.closedAt == null }.maxByOrNull { it.startedAt }
 
     override fun observeEpisodeRewatches(episodeId: Long): Flow<Long> =
         rewatchesByEpisode.asStateFlow().map { it[episodeId] ?: 0L }
