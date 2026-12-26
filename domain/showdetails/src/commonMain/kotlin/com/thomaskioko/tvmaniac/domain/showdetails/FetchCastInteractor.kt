@@ -17,7 +17,7 @@ public class FetchCastInteractor(
 
     override suspend fun doWork(params: Param) {
         withContext(dispatchers.io) {
-            showDetailsRepository.fetchShowDetails(id = params.id)
+            showDetailsRepository.fetchShowDetailsIfMissing(id = params.id)
             castRepository.fetchShowCast(showId = params.id, forceRefresh = params.forceRefresh)
         }
     }

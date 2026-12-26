@@ -17,7 +17,7 @@ public class FetchTrailersInteractor(
 
     override suspend fun doWork(params: Param) {
         withContext(dispatchers.io) {
-            showDetailsRepository.fetchShowDetails(id = params.id)
+            showDetailsRepository.fetchShowDetailsIfMissing(id = params.id)
             trailerRepository.fetchTrailers(showId = params.id, forceRefresh = params.forceRefresh)
         }
     }

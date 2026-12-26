@@ -240,7 +240,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
         presenter.dispatch(ShowDetailsReload)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        showDetailsRepository.fetchInvocations().count { it.forceRefresh } shouldBe 2
+        showDetailsRepository.fetchInvocations().last().forceRefresh shouldBe true
         watchProvidersRepository.fetchInvocations().last().forceRefresh shouldBe true
     }
 

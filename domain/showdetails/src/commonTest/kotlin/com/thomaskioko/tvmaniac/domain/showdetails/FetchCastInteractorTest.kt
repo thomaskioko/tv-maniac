@@ -7,6 +7,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -55,28 +56,29 @@ class FetchCastInteractorTest {
     }
 
     @Test
-    fun `should load the show before its cast`() = runTest {
-        interactor.executeSync(FetchCastInteractor.Param(id = 84958L))
+    fun `should load the cast after the show is saved given the show is missing`() = runTest(testDispatcher) {
+        showDetailsRepository.setShowStored(false)
 
-        showDetailsRepository.fetchInvocations().single().id shouldBe 84958L
-        castRepository.getFetchedShowIds() shouldBe listOf(84958L)
+        val fetch = launch { interactor.executeSync(FetchCastInteractor.Param(id = 84958L, forceRefresh = true)) }
+        testScheduler.advanceUntilIdle()
+        castRepository.fetchInvocations().shouldBeEmpty()
+
+        showDetailsRepository.setShowStored(true)
+        fetch.join()
+
+        val invocation = castRepository.fetchInvocations().single()
+        invocation.showId shouldBe 84958L
+        invocation.forceRefresh shouldBe true
     }
 
     @Test
-    fun `should not load the cast given the show fails to load`() = runTest {
+    fun `should not load the cast given a missing show fails to load`() = runTest(testDispatcher) {
         showDetailsRepository.setFetchError(IllegalStateException("offline"))
 
         shouldThrow<IllegalStateException> {
             interactor.executeSync(FetchCastInteractor.Param(id = 84958L))
         }
 
-        castRepository.getFetchedShowIds().shouldBeEmpty()
-    }
-
-    @Test
-    fun `should not force the show to reload given force refresh`() = runTest {
-        interactor.executeSync(FetchCastInteractor.Param(id = 84958L, forceRefresh = true))
-
-        showDetailsRepository.fetchInvocations().single().forceRefresh shouldBe false
+        castRepository.fetchInvocations().shouldBeEmpty()
     }
 }

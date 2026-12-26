@@ -7,6 +7,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -57,28 +58,29 @@ class FetchWatchProvidersInteractorTest {
     }
 
     @Test
-    fun `should load the show before its watch providers`() = runTest {
-        interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L))
+    fun `should load the watch providers after the show is saved given the show is missing`() = runTest(testDispatcher) {
+        showDetailsRepository.setShowStored(false)
 
-        showDetailsRepository.fetchInvocations().single().id shouldBe 84958L
-        watchProviderRepository.fetchInvocations().map { it.showId } shouldBe listOf(84958L)
+        val fetch = launch { interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L, forceRefresh = true)) }
+        testScheduler.advanceUntilIdle()
+        watchProviderRepository.fetchInvocations().shouldBeEmpty()
+
+        showDetailsRepository.setShowStored(true)
+        fetch.join()
+
+        val invocation = watchProviderRepository.fetchInvocations().single()
+        invocation.showId shouldBe 84958L
+        invocation.forceRefresh shouldBe true
     }
 
     @Test
-    fun `should not load the watch providers given the show fails to load`() = runTest {
+    fun `should not load the watch providers given a missing show fails to load`() = runTest(testDispatcher) {
         showDetailsRepository.setFetchError(IllegalStateException("offline"))
 
         shouldThrow<IllegalStateException> {
             interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L))
         }
 
-        watchProviderRepository.fetchInvocations().map { it.showId }.shouldBeEmpty()
-    }
-
-    @Test
-    fun `should not force the show to reload given force refresh`() = runTest {
-        interactor.executeSync(FetchWatchProvidersInteractor.Param(id = 84958L, forceRefresh = true))
-
-        showDetailsRepository.fetchInvocations().single().forceRefresh shouldBe false
+        watchProviderRepository.fetchInvocations().shouldBeEmpty()
     }
 }

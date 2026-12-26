@@ -17,7 +17,7 @@ public class FetchWatchProvidersInteractor(
 
     override suspend fun doWork(params: Param) {
         withContext(dispatchers.io) {
-            showDetailsRepository.fetchShowDetails(id = params.id)
+            showDetailsRepository.fetchShowDetailsIfMissing(id = params.id)
             watchProviderRepository.fetchWatchProviders(showId = params.id, forceRefresh = params.forceRefresh)
         }
     }
