@@ -37,6 +37,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldContainExactly
@@ -139,8 +140,28 @@ internal class EpisodeSheetPresenterTest {
             route.param.episodeId shouldBe 1L
             route.param.seasonNumber shouldBe 1L
             route.param.episodeNumber shouldBe 1L
+            route.param.intent shouldBe WatchDateSelectionIntent.MARK
             episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
             navigator.overlayDismissCount shouldBe 0
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should open the watched date sheet for another viewing given the episode is watched`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+            route.param.intent shouldBe WatchDateSelectionIntent.WATCH_AGAIN
             cancelAndIgnoreRemainingEvents()
         }
     }

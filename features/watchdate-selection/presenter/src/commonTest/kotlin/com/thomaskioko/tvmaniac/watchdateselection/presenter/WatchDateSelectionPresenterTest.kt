@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -213,7 +214,7 @@ internal class WatchDateSelectionPresenterTest {
         dateTimeProvider.setEpochToDisplayDateTimeResult("12 Jan 2026 20:30")
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         presenter.state.value.currentWatchedAtLabel shouldBe "12 Jan 2026 20:30"
@@ -226,7 +227,7 @@ internal class WatchDateSelectionPresenterTest {
             testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS),
         )
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         presenter.state.value.currentWatchedAtLabel shouldBe
@@ -277,7 +278,7 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = false))
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter()
         settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -290,7 +291,7 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         presenter.dispatch(WatchDateSelectionAction.Confirmed)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -316,7 +317,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 0L)
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         presenter.state.value.title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
@@ -335,7 +336,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         presenter.state.value.title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
@@ -355,7 +356,7 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
         rewatchRepository.setAddEpisodeToSessionUploadBehavior { providerAnswer.await() }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         presenter.dispatch(WatchDateSelectionAction.Confirmed)
@@ -378,7 +379,7 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
         rewatchRepository.setAddEpisodeToSessionBehavior { save.await() }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
         confirmWhileSaveWaits(presenter)
 
@@ -401,7 +402,7 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.setAddEpisodeToSessionBehavior { saveCount++ }
         rewatchRepository.setAddEpisodeToSessionUploadBehavior { throw IllegalStateException("Disk is full") }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
         selectAndConfirm(presenter, WatchDateOption.JustNow)
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -448,7 +449,7 @@ internal class WatchDateSelectionPresenterTest {
             saveCount++
         }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
         confirmWhileSaveWaits(presenter)
 
@@ -518,7 +519,7 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.setAddEpisodeToSessionBehavior { saveCount++ }
         rewatchRepository.setAddEpisodeToSessionUploadBehavior { awaitCancellation() }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
         confirmWhileSaveWaits(presenter)
 
@@ -592,6 +593,7 @@ internal class WatchDateSelectionPresenterTest {
 
     @Test
     fun `should correct the date given the sheet is created again while a first watch is saved`() = runTest {
+        dateTimeProvider.setEpochToDisplayDateTimeResult("12 Jan 2026 20:30")
         val save = CompletableDeferred<Unit>()
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior {
@@ -611,7 +613,8 @@ internal class WatchDateSelectionPresenterTest {
             stateKeeper = StateKeeperDispatcher(savedState),
             lifecycle = LifecycleRegistry().apply { resume() },
         )
-        settle(restoredPresenter)
+        settle(restoredPresenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateEditTitle)
+        settle(restoredPresenter).currentWatchedAtLabel shouldBe "12 Jan 2026 20:30"
         selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
 
         rewatchRepository.lastAddEpisodeWatchedAt.shouldBeNull()
@@ -666,20 +669,6 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should keep the synced date given a sync stores a viewing after a held unwatched episode is confirmed`() = runTest {
-        episodeRepository.setEpisodeById(testEpisode())
-
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
-        settle(presenter)
-        presenter.dispatch(WatchDateSelectionAction.Confirmed)
-        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
-        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
-    }
-
-    @Test
     fun `should keep the synced date given the sheet is created again after a first watch fails and a sync stores a viewing`() = runTest {
         var addedViewings = 0
         rewatchRepository.setAddEpisodeToSessionBehavior { addedViewings++ }
@@ -692,36 +681,14 @@ internal class WatchDateSelectionPresenterTest {
 
         val restoredPresenter = createPresenter(stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
-        settle(restoredPresenter)
-        selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
-
-        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
-        rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
-        navigator.overlayDismissCount shouldBe 1
-        addedViewings shouldBe 1
-    }
-
-    @Test
-    fun `should keep the synced date given a held episode fails to save and a sync stores a viewing after a rotation`() = runTest {
-        episodeRepository.setEpisodeById(testEpisode())
-        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
-        val stateKeeper = StateKeeperDispatcher()
-        val presenter = createPresenter(param = episodeParam(isEdit = true), stateKeeper = stateKeeper)
-        settle(presenter)
-        selectAndConfirm(presenter, WatchDateOption.JustNow)
-
-        val restoredPresenter = createPresenter(
-            param = episodeParam(isEdit = true),
-            stateKeeper = StateKeeperDispatcher(stateKeeper.save()),
-        )
-        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
-
         settle(restoredPresenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
         settle(restoredPresenter).currentWatchedAtLabel.shouldBeNull()
         selectAndConfirm(restoredPresenter, WatchDateOption.Unknown)
 
         episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
         rewatchRepository.lastAddEpisodeWatchedAt shouldBe WatchedDate.UNKNOWN_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+        addedViewings shouldBe 1
     }
 
     @Test
@@ -839,21 +806,20 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
-    fun `should correct the date given a held episode is confirmed again before it loads and the sheet is created again`() = runTest {
+    fun `should correct the date given an unwatched episode is confirmed again before it loads and the sheet is created again`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
         episodeRepository.setMarkEpisodeWatchedBehavior {
             episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
             throw IllegalStateException("Disk is full")
         }
         val stateKeeper = StateKeeperDispatcher()
-        val presenter = createPresenter(param = episodeParam(isEdit = true), stateKeeper = stateKeeper)
+        val presenter = createPresenter(stateKeeper = stateKeeper)
         settle(presenter)
         selectAndConfirm(presenter, WatchDateOption.JustNow)
 
         val secondLifecycle = LifecycleRegistry().apply { resume() }
         val secondStateKeeper = StateKeeperDispatcher(stateKeeper.save())
         val secondPresenter = createPresenter(
-            param = episodeParam(isEdit = true),
             stateKeeper = secondStateKeeper,
             lifecycle = secondLifecycle,
         )
@@ -865,7 +831,6 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
 
         val thirdPresenter = createPresenter(
-            param = episodeParam(isEdit = true),
             stateKeeper = StateKeeperDispatcher(savedState),
             lifecycle = LifecycleRegistry().apply { resume() },
         )
@@ -877,10 +842,52 @@ internal class WatchDateSelectionPresenterTest {
     }
 
     @Test
+    fun `should keep the earlier date given another viewing with that date fails before the episode loads`() = runTest {
+        var isSaveFailing = true
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
+        rewatchRepository.setAddEpisodeToSessionBehavior { if (isSaveFailing) error("Disk is full") }
+
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
+        selectAndConfirm(presenter, WatchDateOption.Unknown)
+        isSaveFailing = false
+
+        settle(presenter).title shouldBe localizer.getString(StringResourceKey.LabelWatchedDateTitle)
+        selectAndConfirm(presenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the earlier date given the sheet is created again before another viewing with that date is saved`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
+        val param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN)
+        val stateKeeper = StateKeeperDispatcher()
+        val presenter = createPresenter(param = param, stateKeeper = stateKeeper)
+        presenter.dispatch(WatchDateSelectionAction.OptionSelected(WatchDateOption.Unknown))
+        presenter.dispatch(WatchDateSelectionAction.Confirmed)
+        val savedState = stateKeeper.save()
+        lifecycle.destroy()
+        appCoroutineScope.coroutineContext.cancelChildren()
+
+        val restoredPresenter = createPresenter(
+            param = param,
+            stateKeeper = StateKeeperDispatcher(savedState),
+            lifecycle = LifecycleRegistry().apply { resume() },
+        )
+        settle(restoredPresenter)
+        selectAndConfirm(restoredPresenter, WatchDateOption.JustNow)
+
+        episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
+        rewatchRepository.lastAddEpisodeWatchedAt shouldBe NOW_MILLIS
+    }
+
+    @Test
     fun `should add a viewing given a watched episode with the same date is confirmed before it loads`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = WatchedDate.UNKNOWN_MILLIS))
 
-        val presenter = createPresenter()
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.WATCH_AGAIN))
         selectAndConfirm(presenter, WatchDateOption.Unknown)
 
         episodeRepository.lastUpdateWatchedDateCall.shouldBeNull()
@@ -948,7 +955,7 @@ internal class WatchDateSelectionPresenterTest {
             episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = NOW_MILLIS))
         }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter()
         val beforeConfirm = settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -965,7 +972,7 @@ internal class WatchDateSelectionPresenterTest {
             throw IllegalStateException("Disk is full")
         }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter()
         settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -978,7 +985,7 @@ internal class WatchDateSelectionPresenterTest {
     fun `should correct the date given mark watched is tapped before the episode loads`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true, watchedAt = AIR_DATE_MILLIS))
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         presenter.dispatch(WatchDateSelectionAction.Confirmed)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1011,7 +1018,7 @@ internal class WatchDateSelectionPresenterTest {
         rewatchRepository.setRewatchesForEpisode(EPISODE_ID, 1L)
         rewatchRepository.setAddEpisodeToSessionBehavior { throw IllegalStateException("Disk is full") }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter(param = episodeParam(intent = WatchDateSelectionIntent.EDIT))
         settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -1046,7 +1053,7 @@ internal class WatchDateSelectionPresenterTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = false))
         episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Disk is full") }
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter()
         settle(presenter)
 
         selectAndConfirm(presenter, WatchDateOption.JustNow)
@@ -1060,7 +1067,7 @@ internal class WatchDateSelectionPresenterTest {
         datastoreRepository.saveQuickRateEnabled(true)
         episodeRepository.setEpisodeById(testEpisode(isWatched = false))
 
-        val presenter = createPresenter(param = episodeParam(isEdit = true))
+        val presenter = createPresenter()
         presenter.dispatch(WatchDateSelectionAction.Confirmed)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1651,7 +1658,7 @@ internal class WatchDateSelectionPresenterTest {
     )
 
     private fun episodeParam(
-        isEdit: Boolean = false,
+        intent: WatchDateSelectionIntent = WatchDateSelectionIntent.MARK,
         seasonNumber: Long = 1L,
         episodeNumber: Long = 1L,
         markPrevious: Boolean = false,
@@ -1662,7 +1669,7 @@ internal class WatchDateSelectionPresenterTest {
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
         markPrevious = markPrevious,
-        isEdit = isEdit,
+        intent = intent,
     )
 
     private fun seasonParam() = WatchDateSelectionParam(
