@@ -8,8 +8,10 @@ public enum StringKey: String {
     case badge_new
     case badge_premiere
     case btn_add_to_list
+    case btn_change_date
     case btn_in_list
     case btn_mark_episode_count
+    case btn_remove_from_history
     case btn_search_clear_recent
     case btn_see_all
     case button_error_retry
@@ -23,7 +25,9 @@ public enum StringKey: String {
     case cd_list_options
     case cd_locked
     case cd_navigate_back
+    case cd_next_episode
     case cd_next_week
+    case cd_previous_episode
     case cd_previous_week
     case cd_profile_pic
     case cd_search
@@ -46,6 +50,7 @@ public enum StringKey: String {
     case dialog_message_mark_previous
     case dialog_message_mark_previous_seasons
     case dialog_message_no_episodes_to_mark
+    case dialog_message_remove_every_watch
     case dialog_message_unwatched
     case dialog_message_watched
     case dialog_title_episode_unwatched
@@ -215,6 +220,7 @@ public enum StringKey: String {
     case label_feature_flags_search_hint
     case label_feature_flags_sort_ascending
     case label_feature_flags_sort_descending
+    case label_first_watch
     case label_followed_shows
     case label_genre_category_most_watched
     case label_genre_category_popular
@@ -245,11 +251,13 @@ public enum StringKey: String {
     case label_library_status_returning
     case label_mark_show_watched
     case label_mark_show_watched_confirm_title
+    case label_next_season
     case label_ok
     case label_person_born
     case label_person_born_in
     case label_person_other_shows
     case label_premium_badge
+    case label_previous_season
     case label_rating_sheet_header
     case label_rating_sheet_title
     case label_remove_watch_confirm_message
@@ -260,6 +268,7 @@ public enum StringKey: String {
     case label_search_placeholder
     case label_search_recent
     case label_search_title
+    case label_season_episodes
     case label_season_overview
     case label_season_unaired
     case label_settings_about
@@ -388,11 +397,13 @@ public enum StringKey: String {
     case label_upnext_sort_last_watched
     case label_watch_again_confirm_message
     case label_watch_again_confirm_title
+    case label_watch_history
     case label_watch_status_completed
     case label_watch_status_dropped
     case label_watch_status_on_hold
     case label_watch_status_watching
     case label_watch_status_watchlist
+    case label_watched_again
     case label_watched_date_edit_title
     case label_watched_date_just_now
     case label_watched_date_not_selected
@@ -598,6 +609,7 @@ public enum StringKey: String {
     case str_more
     case str_more_trailers
     case syncing_library
+    case title_about_episode
     case title_all_episodes
     case title_all_seasons
     case title_browse_by_genre

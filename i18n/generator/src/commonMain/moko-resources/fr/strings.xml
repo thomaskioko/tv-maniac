@@ -700,4 +700,16 @@
     <string name="btn_mark_episode_count">Marquer %1$d</string>
     <string name="label_episode_watched">Vu : %1$s · %2$s</string>
     <string name="label_episode_watched_without_name">Vu : %1$s</string>
+    <string name="label_watch_history">Historique de visionnage</string>
+    <string name="title_about_episode">À propos de cet épisode</string>
+    <string name="label_season_episodes">Épisodes de la saison %1$d</string>
+    <string name="label_previous_season">Saison précédente</string>
+    <string name="label_next_season">Saison suivante</string>
+    <string name="label_first_watch">Premier visionnage</string>
+    <string name="label_watched_again">Revu</string>
+    <string name="btn_change_date">Modifier la date</string>
+    <string name="btn_remove_from_history">Retirer de l\'historique</string>
+    <string name="dialog_message_remove_every_watch">Tous les visionnages de \"%1$s\" seront retirés de votre historique.</string>
+    <string name="cd_next_episode">Épisode suivant</string>
+    <string name="cd_previous_episode">Épisode précédent</string>
 </resources>

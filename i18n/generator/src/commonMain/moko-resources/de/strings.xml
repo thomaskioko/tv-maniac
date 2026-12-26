@@ -702,4 +702,16 @@
     <string name="btn_mark_episode_count">%1$d markieren</string>
     <string name="label_episode_watched">Gesehen: %1$s · %2$s</string>
     <string name="label_episode_watched_without_name">Gesehen: %1$s</string>
+    <string name="label_watch_history">Sehverlauf</string>
+    <string name="title_about_episode">Über diese Episode</string>
+    <string name="label_season_episodes">Episoden der Staffel %1$d</string>
+    <string name="label_previous_season">Vorherige Staffel</string>
+    <string name="label_next_season">Nächste Staffel</string>
+    <string name="label_first_watch">Zum ersten Mal gesehen</string>
+    <string name="label_watched_again">Erneut gesehen</string>
+    <string name="btn_change_date">Datum ändern</string>
+    <string name="btn_remove_from_history">Aus dem Verlauf entfernen</string>
+    <string name="dialog_message_remove_every_watch">Damit wird jeder Eintrag zu \"%1$s\" aus deinem Verlauf entfernt.</string>
+    <string name="cd_next_episode">Nächste Episode</string>
+    <string name="cd_previous_episode">Vorherige Episode</string>
 </resources>
