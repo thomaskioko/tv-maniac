@@ -96,8 +96,10 @@ public class DefaultWatchedEpisodeSyncRepository(
             return
         }
 
-        syncShowWatches(showId)
-        lastRequestStore.updateShowLastRequest(showId)
+        syncMutex.withLock {
+            syncShowWatches(showId)
+            lastRequestStore.updateShowLastRequest(showId)
+        }
     }
 
     override suspend fun hasWatchedEpisodes(showId: Long): Boolean = dao.hasWatchedEpisodes(showId)

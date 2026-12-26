@@ -41,10 +41,12 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -939,6 +941,73 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
         readRow(seasonNumber = 1L, episodeNumber = 2L).shouldBeNull()
     }
 
+    @Test
+    fun `should keep an episode unwatched given its removal is sent while the show downloads`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addSyncedWatch(seasonNumber = 1L, episodeNumber = 1L, traktId = 999L)
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        recordingDataSource.showWatchesToReturn = listOf(remoteWatch(episodeNumber = 1L))
+
+        syncPendingDuringShowDownload()
+
+        recordingDataSource.removed shouldContainExactly listOf(1L to 1L)
+        readRow(seasonNumber = 1L, episodeNumber = 1L).shouldBeNull()
+    }
+
+    @Test
+    fun `should keep a new watch given it is uploaded while the show downloads`() = runTest {
+        addPendingUpload(seasonNumber = 1L, episodeNumber = 2L)
+        recordingDataSource.showWatchesToReturn = listOf(remoteWatch(episodeNumber = 1L))
+
+        syncPendingDuringShowDownload()
+
+        recordingDataSource.uploaded.size shouldBe 1
+        readRow(seasonNumber = 1L, episodeNumber = 2L).shouldNotBeNull()
+    }
+
+    @Test
+    fun `should replace the old play given the episode is marked again before its removal is sent`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addSyncedWatch(seasonNumber = 1L, episodeNumber = 1L, traktId = 999L)
+        dao.markAsUnwatched(showId = SHOW_ID, episodeId = 101L, includeSpecials = false)
+        dao.markAsWatched(
+            showId = SHOW_ID,
+            episodeId = 101L,
+            seasonNumber = 1L,
+            episodeNumber = 1L,
+            includeSpecials = false,
+        )
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        recordingDataSource.operations shouldContainExactly listOf("remove", "add")
+        recordingDataSource.uploaded.size shouldBe 1
+        readRow(seasonNumber = 1L, episodeNumber = 1L)
+            .shouldNotBeNull()
+            .pending_action shouldBe WatchedEpisodeSyncOperation.NOTHING.value
+    }
+
+    private fun TestScope.syncPendingDuringShowDownload() {
+        val download = CompletableDeferred<Unit>()
+        recordingDataSource.setDuringShowDownload { download.await() }
+        launch { defaultWatchedEpisodeSyncRepository.syncShowEpisodeWatches(showId = SHOW_ID, forceRefresh = true) }
+        advanceUntilIdle()
+        launch { defaultWatchedEpisodeSyncRepository.syncPendingEpisodes() }
+        advanceUntilIdle()
+        fakeDateTimeProvider.setCurrentTimeMillis(fakeDateTimeProvider.nowMillis() + 1)
+        download.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    private fun remoteWatch(episodeNumber: Long): WatchedEpisodeEntry = WatchedEpisodeEntry(
+        showId = SHOW_ID,
+        episodeId = null,
+        seasonNumber = 1L,
+        episodeNumber = episodeNumber,
+        watchedAt = Instant.fromEpochMilliseconds(PAST_MILLIS),
+        pendingAction = PendingAction.NOTHING,
+    )
+
     private fun createRepository(dao: WatchedEpisodeDao): DefaultWatchedEpisodeSyncRepository = DefaultWatchedEpisodeSyncRepository(
         dao = dao,
         episodesDao = DefaultEpisodesDao(database, showIdResolver, dispatchers, fakeDateTimeProvider),
@@ -1424,6 +1493,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
     var addError: Throwable? = null
     private var duringAdd: suspend () -> Unit = {}
     private var duringRemove: suspend () -> Unit = {}
+    private var duringShowDownload: suspend () -> Unit = {}
     var showWatchesError: Throwable? = null
     var skippedRemoveShowIds: Set<Long> = emptySet()
     var skippedAddShowIds: Set<Long> = emptySet()
@@ -1439,6 +1509,10 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
 
     fun setDuringRemove(block: suspend () -> Unit) {
         duringRemove = block
+    }
+
+    fun setDuringShowDownload(block: suspend () -> Unit) {
+        duringShowDownload = block
     }
 
     fun setWatchedShowsPage(page: Int, watchedShowsPage: WatchedShowsPage<WatchedShowBatch>) {
@@ -1461,6 +1535,7 @@ private class RecordingEpisodeWatchesDataSource : EpisodeWatchesDataSource {
 
     override suspend fun getShowEpisodeWatches(showId: Long): List<WatchedEpisodeEntry> {
         _getShowEpisodeWatchesCalls += showId
+        duringShowDownload()
         showWatchesError?.let { throw it }
         return showWatchesToReturn
     }
