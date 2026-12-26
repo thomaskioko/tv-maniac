@@ -51,6 +51,8 @@ public fun EpisodeRowMenu(
     content: @Composable (gestures: Modifier, openMenu: (() -> Unit)?) -> Unit,
 ) {
     var isExpanded by remember(episodeId, items.isEmpty()) { mutableStateOf(false) }
+    var menuItems by remember(episodeId) { mutableStateOf(items) }
+    if (items.isNotEmpty()) menuItems = items
     val openMenu: (() -> Unit)? = if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isExpanded) OPEN_ROW_SCALE else 1f
     val animatedScale = animateFloatAsState(targetValue = targetScale, animationSpec = tween(ROW_SCALE_MILLIS), label = "EpisodeRowScale")
@@ -73,7 +75,7 @@ public fun EpisodeRowMenu(
                     .semantics { testTagsAsResourceId = true }
                     .testTag(EpisodeActionsTestTags.MENU),
             ) {
-                items.forEach { item ->
+                menuItems.forEach { item ->
                     if (item.startsGroup) HorizontalDivider()
                     DropdownMenuItem(
                         text = {
