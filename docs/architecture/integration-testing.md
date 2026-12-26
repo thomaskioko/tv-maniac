@@ -27,7 +27,7 @@ For the patterns used to write new tests, see [`flow-test-patterns.md`](flow-tes
 
 When a test runs, `runAppFlowTest` calls `application.resetAppComponent()`, resets the shared `MockEngineHandler`, registers the shared catalog stubs (`stubBrowseGraph()`), creates one `StandardTestDispatcher`, installs it with `Dispatchers.setMain`, and passes it as the `effectContext` of v2 `runAndroidComposeUiTest<TvManiacTestActivity>` from `androidx.compose.ui.test.v2`. The lambda's `AppFlowScope` receiver hands the test `composeUi`, `graph`, `activityGraph`, a synthetic `componentContext`, lazy robots (`discoverRobot`, `showDetailsRobot`, and others), and a `scenarios` instance that shares the same handler, graph, and `composeUi`.
 
-The activity starts before the test block runs, so a request that comes before the test block gets its answer from the shared catalog stubs. A stub in the test block replaces a catalog stub with the same path from that moment on. The test fails when a request arrives while no stub is registered.
+The activity starts before the test block runs, so a request that comes before the test block is matched against the shared catalog stubs. A request with no match fails with the usual error. A stub in the test block replaces a catalog stub with the same path from that moment on. The test fails when a request arrives while no stub is registered.
 
 ### One scheduler for the whole test
 

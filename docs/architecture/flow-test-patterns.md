@@ -53,8 +53,6 @@ internal class DiscoverToShowDetailsFollowFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenShow_whenTrackIsClicked_thenPersistsInFollowedShows() = runAppFlowTest {
-        scenarios.discover.stubBrowseGraph()
-
         discoverRobot.clickShowCard(breakingBadTraktId)
         showDetailsRobot.assertTrackButtonDisplayed()
         showDetailsRobot.clickTrackButton()
