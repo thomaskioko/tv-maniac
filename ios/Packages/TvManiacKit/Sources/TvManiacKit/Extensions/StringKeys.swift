@@ -190,6 +190,8 @@ public enum StringKey: String {
     case label_episode_menu_mark_unwatched
     case label_episode_menu_mark_up_to_here
     case label_episode_menu_mark_watched
+    case label_episode_watched
+    case label_episode_watched_without_name
     case label_error
     case label_feature_flag_reset
     case label_feature_flag_source_firebase

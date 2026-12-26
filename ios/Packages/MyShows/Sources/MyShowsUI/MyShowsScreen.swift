@@ -66,6 +66,7 @@ public struct MyShowsScreen: View {
     private let onMarkWatchedLongPress: ((SwiftNextEpisode) -> Void)?
     private let onRefresh: () async -> Void
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
+    private let watchedRowTag: (Int64) -> String?
 
     @Namespace private var animation
 
@@ -78,7 +79,8 @@ public struct MyShowsScreen: View {
         onMarkWatched: @escaping (SwiftNextEpisode) -> Void,
         onMarkWatchedLongPress: ((SwiftNextEpisode) -> Void)? = nil,
         onRefresh: @escaping () async -> Void,
-        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] },
+        watchedRowTag: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.state = state
         self.emptyStateTag = emptyStateTag
@@ -89,6 +91,7 @@ public struct MyShowsScreen: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.onRefresh = onRefresh
         self.episodeMenuItems = episodeMenuItems
+        self.watchedRowTag = watchedRowTag
     }
 
     public var body: some View {
@@ -133,7 +136,7 @@ public struct MyShowsScreen: View {
             LazyVStack(spacing: episodeRowSpacing, pinnedViews: [.sectionHeaders]) {
                 if !state.watchNextEpisodes.isEmpty {
                     Section {
-                        ForEach(state.watchNextEpisodes, id: \.episodeId) { episode in
+                        ForEach(state.watchNextEpisodes, id: \.showId) { episode in
                             episodeRow(episode)
                                 .transition(
                                     .asymmetric(
@@ -149,7 +152,7 @@ public struct MyShowsScreen: View {
 
                 if !state.staleEpisodes.isEmpty {
                     Section {
-                        ForEach(state.staleEpisodes, id: \.episodeId) { episode in
+                        ForEach(state.staleEpisodes, id: \.showId) { episode in
                             episodeRow(episode)
                                 .transition(
                                     .asymmetric(
@@ -190,7 +193,8 @@ public struct MyShowsScreen: View {
                     { longPress(episode) }
                 },
                 isUpdating: state.updatingEpisodeIds.contains(episode.episodeId),
-                menuItems: episodeMenuItems(episode.episodeId)
+                menuItems: episodeMenuItems(episode.episodeId),
+                watchedRowTag: watchedRowTag(episode.episodeId)
             )
         }
     }

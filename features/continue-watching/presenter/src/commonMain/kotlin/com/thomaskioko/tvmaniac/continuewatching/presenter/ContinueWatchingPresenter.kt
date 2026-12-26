@@ -17,6 +17,9 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
+import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
@@ -67,6 +70,7 @@ public class ContinueWatchingPresenter internal constructor(
     private val mapper: ContinueWatchingMapper,
     private val logger: Logger,
     private val accountManager: AccountManager,
+    episodeMarkEvents: EpisodeMarkEvents,
     episodeTrackingFactory: EpisodeTrackingFactory,
 ) : ComponentContext by componentContext, MyShowsPage {
 
@@ -112,16 +116,23 @@ public class ContinueWatchingPresenter internal constructor(
         episodeTracking.updatingEpisodeIds,
         userRefreshState.observable,
         observeWatchlistSectionsInteractor.flow,
-        observeUpNextSectionsInteractor.flow,
+        kotlinx.coroutines.flow.combine(queryFlow, observeUpNextSectionsInteractor.flow, ::Pair)
+            .holdWhileMarked(
+                events = episodeMarkEvents.events,
+                duration = MARKED_ROW_DURATION,
+                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
+                episodeIds = { (_, sections) -> (sections.watchNext + sections.stale).map { it.episodeId } },
+                viewKey = { (query, _) -> query },
+            ),
         resolvedListStyle,
         repository.observeSortOption(),
         uiMessageManager.message,
         queryFlow,
         syncObserver.isSyncing,
         watchlistLoadingState.observable,
-    ) { updatingEpisodeIds, isUserRefreshing, watchlistSections, upNextSections, listStyle, sortOption, message, query, isSyncing, isLoading ->
+    ) { updatingEpisodeIds, isUserRefreshing, watchlistSections, upNext, listStyle, sortOption, message, query, isSyncing, isLoading ->
         val sectionedItems = mapper.toSectionedItems(watchlistSections, sortOption)
-        val sectionedEpisodes = mapper.toSectionedEpisodes(upNextSections, sortOption)
+        val sectionedEpisodes = mapper.toSectionedEpisodes(upNext.list.second, sortOption)
         ContinueWatchingState(
             query = query,
             listStyle = listStyle,
@@ -131,8 +142,8 @@ public class ContinueWatchingPresenter internal constructor(
             labels = mapper.resolveLabels(query),
             watchNextItems = sectionedItems.watchNext,
             staleItems = sectionedItems.stale,
-            watchNextEpisodes = sectionedEpisodes.watchNext.withMenuItems(),
-            staleEpisodes = sectionedEpisodes.stale.withMenuItems(),
+            watchNextEpisodes = sectionedEpisodes.watchNext.withRowState(upNext.markedEpisodeIds),
+            staleEpisodes = sectionedEpisodes.stale.withRowState(upNext.markedEpisodeIds),
             message = message,
             updatingEpisodeIds = updatingEpisodeIds,
             isUpdating = updatingEpisodeIds.isNotEmpty(),
@@ -181,11 +192,17 @@ public class ContinueWatchingPresenter internal constructor(
 
     private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? {
         val rows = state.value.watchNextEpisodes + state.value.staleEpisodes
-        return rows.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+        return rows.firstOrNull { it.episodeId == episodeId && it.watchedLabel == null }?.trackingTarget()
     }
 
-    private fun ImmutableList<UpNextEpisodeItem>.withMenuItems(): ImmutableList<UpNextEpisodeItem> =
-        map { it.copy(menuItems = episodeTracking.menuItems(it.trackingTarget())) }.toImmutableList()
+    private fun ImmutableList<UpNextEpisodeItem>.withRowState(markedEpisodeIds: Set<Long>): ImmutableList<UpNextEpisodeItem> =
+        map { row ->
+            if (row.episodeId in markedEpisodeIds) {
+                row.copy(watchedLabel = mapper.watchedLabel(row))
+            } else {
+                row.copy(menuItems = episodeTracking.menuItems(row.trackingTarget()))
+            }
+        }.toImmutableList()
 
     private fun UpNextEpisodeItem.trackingTarget(): EpisodeTrackingTarget = EpisodeTrackingTarget(
         showId = showId,

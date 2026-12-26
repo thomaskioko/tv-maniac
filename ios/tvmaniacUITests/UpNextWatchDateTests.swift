@@ -79,9 +79,3 @@ final class UpNextWatchDateTests: XCTestCase {
         XCTAssertTrue(otherDate.label.contains(" \(year)"), "The row shows \(otherDate.label), not the year \(year).")
     }
 }
-
-private extension XCUIElement {
-    func text(containing text: String) -> XCUIElement {
-        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-}

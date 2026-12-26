@@ -23,4 +23,5 @@ public data class UpNextEpisodeItem(
     val totalCount: Long = 0,
     val lastWatchedAt: Long? = null,
     val menuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
+    val watchedLabel: String? = null,
 )

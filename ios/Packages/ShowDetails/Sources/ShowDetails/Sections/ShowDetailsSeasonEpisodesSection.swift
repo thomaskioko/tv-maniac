@@ -49,7 +49,8 @@ struct ShowDetailsSeasonEpisodesSection: View {
                 ))
             },
             updatingEpisodeIds: Set(Array(state.updatingEpisodeIds).map(\.int64Value)),
-            episodeMenuItems: menuItems
+            episodeMenuItems: menuItems,
+            watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) }
         )
         SeasonProgressSection(
             title: String(.title_season_details),

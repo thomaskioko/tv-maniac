@@ -28,4 +28,5 @@ public data class UpNextEpisodeUiModel(
     val rating: Double? = null,
     val voteCount: Long? = null,
     val menuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
+    val watchedLabel: String? = null,
 )

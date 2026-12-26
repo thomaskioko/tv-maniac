@@ -17,6 +17,7 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInt
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.UpNextSectionsMapper
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
@@ -58,6 +59,7 @@ class FakeContinueWatchingPresenterBuilder {
     val subscriptionManager = FakeSubscriptionManager()
     val datastoreRepository = FakeDatastoreRepository()
     val ratingsRepository = FakeRatingsRepository()
+    val episodeMarkEvents = DefaultEpisodeMarkEvents()
 
     val testDispatcher = UnconfinedTestDispatcher()
 
@@ -142,7 +144,9 @@ class FakeContinueWatchingPresenterBuilder {
             localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = fakeLogger,
+            episodeMarkEvents = episodeMarkEvents,
         ),
+        episodeMarkEvents = episodeMarkEvents,
         syncContinueWatchingInteractor = syncContinueWatchingInteractor,
         nitroFlag = nitroFlag,
         syncObserver = syncObserver,

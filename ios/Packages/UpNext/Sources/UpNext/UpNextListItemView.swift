@@ -16,6 +16,7 @@ public struct UpNextListItemView: View {
     let menuItems: [EpisodeRowMenuItem]
     let rowTag: String?
     let watchedButtonTag: String?
+    let watchedRowTag: String?
 
     private let posterImageUrl: String?
     private let episodeInfoText: String
@@ -29,7 +30,8 @@ public struct UpNextListItemView: View {
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
         rowTag: String? = nil,
-        watchedButtonTag: String? = nil
+        watchedButtonTag: String? = nil,
+        watchedRowTag: String? = nil
     ) {
         self.episode = episode
         self.onItemClicked = onItemClicked
@@ -40,6 +42,7 @@ public struct UpNextListItemView: View {
         self.menuItems = menuItems
         self.rowTag = rowTag
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
 
         posterImageUrl = episode.imageUrl
 
@@ -65,6 +68,11 @@ public struct UpNextListItemView: View {
             onItemClicked(episode.showId, episode.episodeId)
         }
         .screenTag(rowTag)
+        .watchedRowOverlay(
+            episode.watchedLabel,
+            cornerRadius: UpNextListItemViewConstants.cornerRadius,
+            testTag: watchedRowTag
+        )
         .padding(.horizontal, theme.spacing.xSmall)
     }
 

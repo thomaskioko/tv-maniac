@@ -14,6 +14,7 @@ kmp_module(
         "//data/subscription/api",
         "//data/watchlist-prefs/api",
         "//domain/continue-watching",
+        "//domain/episode",
         "//domain/followedshows",
         "//features/episode-tracking/nav",
         "//features/my-shows/nav",

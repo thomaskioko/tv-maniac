@@ -31,11 +31,13 @@ import com.thomaskioko.tvmaniac.compose.components.PremiereBadge
 import com.thomaskioko.tvmaniac.compose.components.TextTitlePill
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.WatchedRowOverlay
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import kotlinx.collections.immutable.toImmutableList
 
@@ -62,95 +64,101 @@ internal fun ContinueWatchingUpNextListItem(
         modifier = modifier,
         onClick = { onItemClicked(item.showId, item.episodeId) },
     ) { gestures, openMenu ->
-        Card(
+        WatchedRowOverlay(
+            watchedLabel = item.watchedLabel,
             shape = MaterialTheme.shapes.small,
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .then(gestures)
-                .testTag(MyShowsTestTags.showCard(item.showId)),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
+            testTag = EpisodeActionsTestTags.watchedRow(item.episodeId),
         ) {
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.Top,
+            Card(
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .then(gestures)
+                    .testTag(MyShowsTestTags.showCard(item.showId)),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             ) {
-                PosterCard(
-                    imageUrl = item.stillImage ?: item.showPoster,
-                    blurContent = LocalBlurUnwatchedEnabled.current,
-                    onLongClick = openMenu,
-                    modifier = Modifier
-                        .width(100.dp)
-                        .aspectRatio(0.8f),
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(vertical = TvManiacSpacing.xSmall, horizontal = TvManiacSpacing.medium),
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    TextTitlePill(
-                        showName = item.showName,
-                        onClick = { onShowTitleClicked(item.showId) },
+                    PosterCard(
+                        imageUrl = item.stillImage ?: item.showPoster,
+                        blurContent = LocalBlurUnwatchedEnabled.current,
                         onLongClick = openMenu,
+                        modifier = Modifier
+                            .width(100.dp)
+                            .aspectRatio(0.8f),
                     )
 
-                    Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(vertical = TvManiacSpacing.xSmall, horizontal = TvManiacSpacing.medium),
                     ) {
-                        Text(
-                            text = item.episodeNumberFormatted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        TextTitlePill(
+                            showName = item.showName,
+                            onClick = { onShowTitleClicked(item.showId) },
+                            onLongClick = openMenu,
                         )
-                        if (item.remainingEpisodes > 0) {
+
+                        Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                        ) {
                             Text(
-                                text = "+${item.remainingEpisodes}",
+                                text = item.episodeNumberFormatted,
                                 maxLines = 1,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
+                            if (item.remainingEpisodes > 0) {
+                                Text(
+                                    text = "+${item.remainingEpisodes}",
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                )
+                            }
+                        }
+
+                        Text(
+                            modifier = Modifier.padding(top = TvManiacSpacing.xxSmall),
+                            text = item.episodeTitle,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        )
+
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                        ) {
+                            when (item.badge) {
+                                EpisodeBadge.PREMIERE -> PremiereBadge(text = premiereLabel)
+                                EpisodeBadge.NEW -> NewBadge(text = newLabel)
+                                null -> {}
+                            }
                         }
                     }
 
-                    Text(
-                        modifier = Modifier.padding(top = TvManiacSpacing.xxSmall),
-                        text = item.episodeTitle,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    MarkWatchedButton(
+                        isWatched = false,
+                        isUpdating = isUpdating,
+                        onToggle = onMarkWatched,
+                        onLongPress = onMarkWatchedLongPress,
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(TvManiacSpacing.small),
                     )
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
-                    ) {
-                        when (item.badge) {
-                            EpisodeBadge.PREMIERE -> PremiereBadge(text = premiereLabel)
-                            EpisodeBadge.NEW -> NewBadge(text = newLabel)
-                            null -> {}
-                        }
-                    }
                 }
-
-                MarkWatchedButton(
-                    isWatched = false,
-                    isUpdating = isUpdating,
-                    onToggle = onMarkWatched,
-                    onLongPress = onMarkWatchedLongPress,
-                    modifier = Modifier
-                        .align(Alignment.CenterVertically)
-                        .padding(TvManiacSpacing.small),
-                )
             }
         }
     }

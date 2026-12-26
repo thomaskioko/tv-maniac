@@ -546,7 +546,7 @@ private fun SectionedUpNextListContent(
             }
             items(
                 items = watchNextEpisodes,
-                key = { "watchnext_${it.showId}_${it.episodeId}" },
+                key = { "watchnext_${it.showId}" },
                 contentType = { "WatchnextEpisode" },
             ) { episode ->
                 ContinueWatchingUpNextListItem(
@@ -573,7 +573,7 @@ private fun SectionedUpNextListContent(
             }
             items(
                 items = staleEpisodes,
-                key = { "stale_${it.showId}_${it.episodeId}" },
+                key = { "stale_${it.showId}" },
                 contentType = { "StaleEpisode" },
             ) { episode ->
                 ContinueWatchingUpNextListItem(

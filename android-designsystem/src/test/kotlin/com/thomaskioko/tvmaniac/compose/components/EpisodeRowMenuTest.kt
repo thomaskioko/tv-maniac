@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.size
 import androidx.compose.ui.unit.width
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
@@ -283,6 +284,36 @@ internal class EpisodeRowMenuTest {
         rowItems = persistentListOf(item("MarkUnwatched", "Mark unwatched"))
 
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem("MarkUnwatched")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should keep the menu in its place while it closes given the row has no more items`() {
+        showPosterRow()
+        composeTestRule.onNodeWithText("Poster").performTouchInput { longClick() }
+        composeTestRule.waitForIdle()
+        val openBounds = composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).getBoundsInRoot()
+
+        composeTestRule.mainClock.autoAdvance = false
+        rowItems = persistentListOf()
+        repeat(2) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.waitForIdle()
+        }
+
+        val closingBounds = composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).getBoundsInRoot()
+        closingBounds.size shouldBe openBounds.size
+    }
+
+    @Test
+    fun `should keep the menu closed given the items go and come back`() {
+        showPosterRow()
+        composeTestRule.onNodeWithText("Poster").performTouchInput { longClick() }
+
+        rowItems = persistentListOf()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+        rowItems = menuItems()
+
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
     }
 
     private fun row() = composeTestRule.onNodeWithTag(ROW)

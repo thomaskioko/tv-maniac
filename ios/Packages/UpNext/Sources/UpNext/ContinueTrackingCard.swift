@@ -14,6 +14,7 @@ public struct ContinueTrackingCard: View {
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
+    private let watchedRowTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
@@ -22,7 +23,8 @@ public struct ContinueTrackingCard: View {
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
-        menuItems: [EpisodeRowMenuItem] = []
+        menuItems: [EpisodeRowMenuItem] = [],
+        watchedRowTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
@@ -31,6 +33,7 @@ public struct ContinueTrackingCard: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.menuItems = menuItems
+        self.watchedRowTag = watchedRowTag
     }
 
     public var body: some View {
@@ -39,6 +42,7 @@ public struct ContinueTrackingCard: View {
                 .contentShape(Rectangle())
                 .episodeRowMenu(menuItems) { card(menuArea) }
         )
+        .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
     }
 
     private func card(_ menuArea: some View) -> some View {

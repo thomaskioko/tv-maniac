@@ -7,6 +7,8 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.library.LibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRepository
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.presenter.EpisodeTrackingPresenter
@@ -32,6 +34,7 @@ public fun testEpisodeTrackingFactory(
     localizer: Localizer,
     errorToStringMapper: ErrorToStringMapper,
     logger: Logger,
+    episodeMarkEvents: EpisodeMarkEvents = DefaultEpisodeMarkEvents(),
 ): EpisodeTrackingFactory = EpisodeTrackingFactory { componentContext, uiMessageManager ->
     createGraphFactory<EpisodeTrackingTestGraph.Factory>()
         .create(
@@ -47,6 +50,7 @@ public fun testEpisodeTrackingFactory(
             localizer = localizer,
             errorToStringMapper = errorToStringMapper,
             logger = logger,
+            episodeMarkEvents = episodeMarkEvents,
         )
         .presenterFactory
         .create(uiMessageManager)
@@ -72,6 +76,7 @@ internal interface EpisodeTrackingTestGraph {
             @Provides localizer: Localizer,
             @Provides errorToStringMapper: ErrorToStringMapper,
             @Provides logger: Logger,
+            @Provides episodeMarkEvents: EpisodeMarkEvents,
         ): EpisodeTrackingTestGraph
     }
 }

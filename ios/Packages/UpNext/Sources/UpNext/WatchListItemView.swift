@@ -16,6 +16,7 @@ public struct WatchListItemView: View {
     let onMarkWatchedLongPress: (() -> Void)?
     let isUpdating: Bool
     let menuItems: [EpisodeRowMenuItem]
+    let watchedRowTag: String?
 
     public init(
         episode: SwiftNextEpisode,
@@ -26,7 +27,8 @@ public struct WatchListItemView: View {
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
-        menuItems: [EpisodeRowMenuItem] = []
+        menuItems: [EpisodeRowMenuItem] = [],
+        watchedRowTag: String? = nil
     ) {
         self.episode = episode
         self.premiereLabel = premiereLabel
@@ -37,6 +39,7 @@ public struct WatchListItemView: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.menuItems = menuItems
+        self.watchedRowTag = watchedRowTag
     }
 
     public var body: some View {
@@ -50,6 +53,11 @@ public struct WatchListItemView: View {
         .episodeRowMenuWidth()
         .contentShape(Rectangle())
         .onTapGesture(perform: openEpisode)
+        .watchedRowOverlay(
+            episode.watchedLabel,
+            cornerRadius: WatchListItemViewConstants.cornerRadius,
+            testTag: watchedRowTag
+        )
         .padding(.horizontal, theme.spacing.medium)
     }
 

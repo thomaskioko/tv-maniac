@@ -16,9 +16,14 @@ import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
+import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
@@ -68,6 +73,8 @@ public class UpNextPresenter internal constructor(
     private val accountManager: AccountManager,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
+    private val localizer: Localizer,
+    episodeMarkEvents: EpisodeMarkEvents,
     syncObserver: SyncObserver,
     observeUpNextInteractor: ObserveUpNextInteractor,
     episodeTrackingFactory: EpisodeTrackingFactory,
@@ -85,12 +92,22 @@ public class UpNextPresenter internal constructor(
     }
 
     public val state: StateFlow<UpNextState> = combine(
-        observeUpNextInteractor.flow.map { result ->
-            UpNextContent(
-                sortOrder = result.sortOption.toUpNextSortOrder(),
-                episodes = result.episodes.map { it.toUiModel().withMenuItems() }.toImmutableList(),
+        observeUpNextInteractor.flow
+            .holdWhileMarked(
+                events = episodeMarkEvents.events,
+                duration = MARKED_ROW_DURATION,
+                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
+                episodeIds = { result -> result.episodes.map { it.episodeId } },
+                viewKey = { it.sortOption },
             )
-        },
+            .map { (result, markedEpisodeIds) ->
+                UpNextContent(
+                    sortOrder = result.sortOption.toUpNextSortOrder(),
+                    episodes = result.episodes
+                        .map { it.toUiModel().withWatchedLabel(markedEpisodeIds).withMenuItems() }
+                        .toImmutableList(),
+                )
+            },
         uiMessageManager.message,
         refreshingState.observable,
         loadingState.observable,
@@ -178,10 +195,21 @@ public class UpNextPresenter internal constructor(
     private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? =
         state.value.episodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
 
+    private fun UpNextEpisodeUiModel.withWatchedLabel(markedEpisodeIds: Set<Long>): UpNextEpisodeUiModel =
+        if (episodeId in markedEpisodeIds) copy(watchedLabel = watchedLabel(formattedEpisodeNumber, episodeName)) else this
+
+    private fun watchedLabel(episodeCode: String, episodeName: String?): String =
+        if (episodeName.isNullOrBlank()) {
+            localizer.getString(StringResourceKey.LabelEpisodeWatchedWithoutName, episodeCode)
+        } else {
+            localizer.getString(StringResourceKey.LabelEpisodeWatched, episodeCode, episodeName)
+        }
+
     private fun UpNextEpisodeUiModel.withMenuItems(): UpNextEpisodeUiModel =
         copy(menuItems = trackingTarget()?.let(episodeTracking::menuItems) ?: persistentListOf())
 
     private fun UpNextEpisodeUiModel.trackingTarget(): EpisodeTrackingTarget? {
+        if (watchedLabel != null) return null
         return EpisodeTrackingTarget(
             showId = showId,
             seasonId = seasonId ?: return null,
