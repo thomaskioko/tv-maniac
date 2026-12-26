@@ -91,6 +91,10 @@ graph TB
     :features:cast-list:nav[nav]:::multiplatform
     :features:cast-list:presenter[presenter]:::multiplatform
   end
+  subgraph :features:person-sheet
+    direction TB
+    :features:person-sheet:nav[nav]:::multiplatform
+  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -140,9 +144,11 @@ graph TB
   :features:cast-list:presenter --> :core:base
   :features:cast-list:presenter --> :domain:showdetails
   :features:cast-list:presenter --> :features:cast-list:nav
+  :features:cast-list:presenter --> :features:person-sheet:nav
   :features:cast-list:presenter --> :i18n:api
   :features:cast-list:presenter -.-> :i18n:generator
   :features:cast-list:presenter --> :navigation:api
+  :features:person-sheet:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

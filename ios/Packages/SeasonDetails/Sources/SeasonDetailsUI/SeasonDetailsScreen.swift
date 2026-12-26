@@ -105,6 +105,7 @@ public struct SeasonDetailsScreen: View {
     private let onEpisodeWatchToggle: (SwiftEpisode) -> Void
     private let onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)?
     private let onEpisodeTapped: (SwiftEpisode) -> Void
+    private let onCastClicked: (Int64) -> Void
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
@@ -122,6 +123,7 @@ public struct SeasonDetailsScreen: View {
         onEpisodeWatchToggle: @escaping (SwiftEpisode) -> Void,
         onEpisodeWatchLongPress: ((SwiftEpisode) -> Void)? = nil,
         onEpisodeTapped: @escaping (SwiftEpisode) -> Void = { _ in },
+        onCastClicked: @escaping (Int64) -> Void = { _ in },
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.state = state
@@ -138,6 +140,7 @@ public struct SeasonDetailsScreen: View {
         self.onEpisodeWatchToggle = onEpisodeWatchToggle
         self.onEpisodeWatchLongPress = onEpisodeWatchLongPress
         self.onEpisodeTapped = onEpisodeTapped
+        self.onCastClicked = onCastClicked
         self.episodeMenuItems = episodeMenuItems
     }
 
@@ -260,7 +263,7 @@ public struct SeasonDetailsScreen: View {
 
                 Spacer().frame(height: appTheme.spacing.large)
 
-                CastListView(title: state.castTitle, casts: state.casts, itemPadding: \.xxSmall)
+                CastListView(title: state.castTitle, casts: state.casts, itemPadding: \.xxSmall, onCastClicked: onCastClicked)
             },
             onScroll: { offset in
                 showGlass = ParallaxConstants.glassOpacity(from: offset)

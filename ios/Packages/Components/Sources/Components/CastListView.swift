@@ -16,15 +16,18 @@ public struct CastListView: View {
     private let title: String?
     private let casts: [SwiftCast]
     private let itemPadding: KeyPath<TvManiacSpacingScheme, CGFloat>
+    private let onCastClicked: (Int64) -> Void
 
     public init(
         title: String? = nil,
         casts: [SwiftCast],
-        itemPadding: KeyPath<TvManiacSpacingScheme, CGFloat> = \.xSmall
+        itemPadding: KeyPath<TvManiacSpacingScheme, CGFloat> = \.xSmall,
+        onCastClicked: @escaping (Int64) -> Void = { _ in }
     ) {
         self.title = title
         self.casts = casts
         self.itemPadding = itemPadding
+        self.onCastClicked = onCastClicked
     }
 
     public var body: some View {
@@ -41,7 +44,8 @@ public struct CastListView: View {
                                 profileUrl: cast.profileUrl,
                                 name: cast.name,
                                 characterName: cast.characterName,
-                                episodeCount: cast.episodeCount
+                                episodeCount: cast.episodeCount,
+                                action: { onCastClicked(cast.castId) }
                             )
                             .padding([.leading, .trailing], theme.spacing[keyPath: itemPadding])
                             .padding(.leading, cast.id == casts.first?.id ? theme.spacing.medium - theme.spacing[keyPath: itemPadding] : 0)

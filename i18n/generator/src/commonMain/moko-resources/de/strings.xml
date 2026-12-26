@@ -206,6 +206,9 @@
     <string name="btn_see_all">Alle anzeigen</string>
     <string name="label_cast_search_hint">Schauspieler oder Rolle</string>
     <string name="label_cast_search_empty">Keine Ergebnisse gefunden. Versuchen Sie eine andere Suche.</string>
+    <string name="label_person_other_shows">Weitere Serien</string>
+    <string name="label_person_born">Geboren: %1$s</string>
+    <string name="label_person_born_in">Geboren: %1$s in %2$s</string>
 
     <string name="msg_search_show_hint">Serien suchen…</string>
     <string name="generic_empty_content">Keine Inhalte</string>

@@ -233,7 +233,7 @@ internal fun TvManiacSnackBar(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White,
-            maxLines = 3,
+            maxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 3,
         )
     }
 }

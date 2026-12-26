@@ -17,6 +17,7 @@ import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.NavRoot
 import com.thomaskioko.tvmaniac.navigation.NavRoute
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.profile.nav.ProfileRoot
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.search.nav.SearchRoute
@@ -48,6 +49,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR)),
             EpisodeSheetRoute(EpisodeSheetParam(episodeId = 1L, source = ScreenSource.DISCOVER)),
             CastListRoute(showId = 1L),
+            PersonSheetRoute(personId = 1L, showId = 1L),
             MarkConfirmationRoute(MarkConfirmationParam(kind = MarkConfirmationKind.SEASON, showId = 1L, seasonNumber = 1L)),
         )
 
@@ -93,6 +95,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             GenreShowsRoute::class,
             EpisodeSheetRoute::class,
             CastListRoute::class,
+            PersonSheetRoute::class,
             MarkConfirmationRoute::class,
         )
 

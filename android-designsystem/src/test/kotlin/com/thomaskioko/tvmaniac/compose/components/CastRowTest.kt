@@ -4,16 +4,20 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
@@ -77,6 +81,29 @@ internal class CastRowTest {
         composeTestRule.onNodeWithTag(ROW_TAG)
             .assertHeightIsEqualTo(56.dp)
             .assertHasNoClickAction()
+    }
+
+    @Test
+    fun `should be one button that takes the tap given the row has an action`() {
+        var taps = 0
+        composeTestRule.setContent {
+            TvManiacTheme {
+                CastRow(
+                    profileUrl = null,
+                    name = "Tom Hiddleston",
+                    details = persistentListOf("Loki"),
+                    onClick = { taps++ },
+                    modifier = Modifier.testTag(ROW_TAG),
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(ROW_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(hasText("Tom Hiddleston") and hasText("Loki"))
+            .performClick()
+
+        taps shouldBe 1
     }
 
     @Test

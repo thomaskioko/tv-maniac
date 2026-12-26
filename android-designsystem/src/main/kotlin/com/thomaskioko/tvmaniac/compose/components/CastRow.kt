@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.compose.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -21,7 +23,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 private val RowHeight = 56.dp
 private val PhotoSize = 40.dp
-private const val LARGE_FONT_SCALE = 1.5f
+internal const val LARGE_FONT_SCALE = 1.5f
 
 @Composable
 public fun CastRow(
@@ -29,6 +31,7 @@ public fun CastRow(
     name: String,
     modifier: Modifier = Modifier,
     details: ImmutableList<String> = persistentListOf(),
+    onClick: (() -> Unit)? = null,
 ) {
     val maxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 1
 
@@ -36,6 +39,7 @@ public fun CastRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = RowHeight)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),

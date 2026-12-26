@@ -8,14 +8,27 @@ public struct CastRowView: View {
     private let profileUrl: String?
     private let name: String
     private let details: [String]
+    private let action: (() -> Void)?
 
-    public init(profileUrl: String?, name: String, details: [String] = []) {
+    public init(profileUrl: String?, name: String, details: [String] = [], action: (() -> Void)? = nil) {
         self.profileUrl = profileUrl
         self.name = name
         self.details = details
+        self.action = action
     }
 
     public var body: some View {
+        if let action {
+            Button(action: action) {
+                row.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            row.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: theme.spacing.small) {
             AvatarView(avatarUrl: profileUrl, size: DimensionConstants.photoSize)
                 .accessibilityHidden(true)
@@ -35,7 +48,6 @@ public struct CastRowView: View {
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
         .frame(maxWidth: .infinity, minHeight: DimensionConstants.rowHeight, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 

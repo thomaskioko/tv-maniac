@@ -43,6 +43,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastListStyleToggled
+import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastPersonClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastSeeAllClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.cast.ShowDetailsCastState
@@ -98,10 +99,11 @@ internal fun ShowDetailsCastSection(
             )
         }
 
+        val onPersonClicked: (Long) -> Unit = { onAction(ShowDetailsCastPersonClicked(it)) }
         when {
-            shownTab == CastTab.CREW -> CrewList(departments = state.crew)
-            state.isListStyle -> CastList(castsList = state.castsList)
-            else -> CastCards(castsList = state.castsList)
+            shownTab == CastTab.CREW -> CrewList(departments = state.crew, onPersonClicked = onPersonClicked)
+            state.isListStyle -> CastList(castsList = state.castsList, onPersonClicked = onPersonClicked)
+            else -> CastCards(castsList = state.castsList, onPersonClicked = onPersonClicked)
         }
     }
 }
@@ -191,7 +193,10 @@ private fun CastTabs(
 }
 
 @Composable
-private fun CastCards(castsList: ImmutableList<CastModel>) {
+private fun CastCards(
+    castsList: ImmutableList<CastModel>,
+    onPersonClicked: (Long) -> Unit,
+) {
     val lazyListState = rememberLazyListState()
 
     LazyRow(
@@ -210,13 +215,17 @@ private fun CastCards(castsList: ImmutableList<CastModel>) {
                 name = cast.name,
                 characterName = cast.characterName,
                 episodeCount = cast.episodeCount,
+                onClick = { onPersonClicked(cast.id) },
             )
         }
     }
 }
 
 @Composable
-private fun CastList(castsList: ImmutableList<CastModel>) {
+private fun CastList(
+    castsList: ImmutableList<CastModel>,
+    onPersonClicked: (Long) -> Unit,
+) {
     Column(
         modifier = Modifier.padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall),
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
@@ -227,6 +236,7 @@ private fun CastList(castsList: ImmutableList<CastModel>) {
                     profileUrl = cast.profileUrl,
                     name = cast.name,
                     details = persistentListOf(cast.characterName, cast.episodeCount.orEmpty()),
+                    onClick = { onPersonClicked(cast.id) },
                 )
             }
         }
@@ -234,7 +244,10 @@ private fun CastList(castsList: ImmutableList<CastModel>) {
 }
 
 @Composable
-private fun CrewList(departments: ImmutableList<CrewDepartmentModel>) {
+private fun CrewList(
+    departments: ImmutableList<CrewDepartmentModel>,
+    onPersonClicked: (Long) -> Unit,
+) {
     Column(
         modifier = Modifier.padding(horizontal = TvManiacSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
@@ -256,6 +269,7 @@ private fun CrewList(departments: ImmutableList<CrewDepartmentModel>) {
                             profileUrl = member.profileUrl,
                             name = member.name,
                             details = persistentListOf(member.job),
+                            onClick = { onPersonClicked(member.id) },
                         )
                     }
                 }

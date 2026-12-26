@@ -5,11 +5,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +65,38 @@ internal class TvManiacSnackBarHostTest {
     }
 
     @Test
+    @Config(sdk = [33], qualifiers = "w411dp-h2000dp")
+    fun `should show a long message whole given large text`() {
+        showMessage(LONG_MESSAGE, fontSizePercent = 200)
+
+        val layout = textLayout(LONG_MESSAGE)
+        layout.lineCount shouldBeGreaterThan 3
+        layout.hasVisualOverflow shouldBe false
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w411dp-h2000dp")
+    fun `should keep a long message to three lines given normal text`() {
+        showMessage(LONG_MESSAGE, fontSizePercent = 130)
+
+        textLayout(LONG_MESSAGE).lineCount shouldBe 3
+    }
+
+    private fun showMessage(message: String, fontSizePercent: Int) {
+        composeTestRule.setContent {
+            TvManiacTheme(fontSizePercent = fontSizePercent) {
+                TvManiacSnackBarHost(message = message, persistent = true)
+            }
+        }
+    }
+
+    private fun textLayout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeTestRule.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
+    @Test
     fun `should show each of two equal messages and then the next given no empty frame between them`() {
         val queue = ArrayDeque(listOf("Couldn't save." to 1L, "Couldn't save." to 2L, "Couldn't load." to 3L))
         var message by mutableStateOf<String?>(queue.first().first)
@@ -87,5 +124,9 @@ internal class TvManiacSnackBarHostTest {
 
         dismissedIds shouldBe listOf(1L, 2L)
         composeTestRule.onNodeWithText("Couldn't load.").assertIsDisplayed()
+    }
+
+    private companion object {
+        val LONG_MESSAGE = "Something went wrong while syncing your data. Check your internet connection. ".repeat(3)
     }
 }

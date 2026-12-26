@@ -12,6 +12,7 @@ kotlin {
             dependencies {
                 api(projects.domain.showdetails)
                 api(projects.features.castList.nav)
+                api(projects.features.personSheet.nav)
                 api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)

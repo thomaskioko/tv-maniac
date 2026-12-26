@@ -21,6 +21,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCrewInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.toCastModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toCrewDepartmentModels
@@ -108,6 +109,7 @@ public class ShowDetailsCastPresenter internal constructor(
             is ShowDetailsCastTabSelected -> selectedTab.value = action.tab
             ShowDetailsCastListStyleToggled -> toggleListStyle()
             ShowDetailsCastSeeAllClicked -> navigator.navigateTo(CastListRoute(showId))
+            is ShowDetailsCastPersonClicked -> navigator.navigateTo(PersonSheetRoute(personId = action.personId, showId = showId))
         }
     }
 

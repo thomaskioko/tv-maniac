@@ -53,4 +53,22 @@ class ToastViewTest: SnapshotTestCase {
         .appPreview()
         .assertSnapshot(testName: "ToastView_Error")
     }
+
+    func test_ToastViewKeepsTheWholeMessageAtAccessibilitySizes() {
+        let message = "Something went wrong with TMDB. Try again later or update the app."
+
+        XCTAssertGreaterThan(
+            toastHeight(message: "\(message) \(message)", dynamicTypeSize: .accessibility5),
+            toastHeight(message: message, dynamicTypeSize: .accessibility5)
+        )
+    }
+
+    private func toastHeight(message: String, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let toast = ToastView(type: .error, title: "Error", message: message, onCancelTapped: {})
+            .environment(\.dynamicTypeSize, dynamicTypeSize)
+
+        return UIHostingController(rootView: toast)
+            .sizeThatFits(in: CGSize(width: 390, height: UIView.layoutFittingExpandedSize.height))
+            .height
+    }
 }

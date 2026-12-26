@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -427,13 +428,13 @@ internal class CastListPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should stay on the sheet given a person is tapped`() = runTest {
+    fun `should open the person sheet in place of the list given a person is tapped`() = runTest {
         val presenter = createPresenter()
 
         presenter.dispatch(CastListAction.PersonClicked(id = 1L))
 
         navigator.overlayDismissCount shouldBe 0
-        navigator.activatedOverlays shouldBe emptyList()
+        navigator.activatedOverlays shouldBe listOf(PersonSheetRoute(personId = 1L, showId = SHOW_ID))
         navigator.navigatedRoutes shouldBe emptyList()
     }
 

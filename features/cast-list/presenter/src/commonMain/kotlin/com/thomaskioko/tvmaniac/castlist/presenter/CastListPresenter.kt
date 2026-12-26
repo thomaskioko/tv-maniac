@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.model.groupByDepartment
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.personsheet.nav.PersonSheetRoute
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -107,7 +108,7 @@ public class CastListPresenter internal constructor(
         when (action) {
             is CastListAction.QueryChanged -> query.value = action.text
             is CastListAction.TabSelected -> selectedTab.value = action.tab
-            is CastListAction.PersonClicked -> Unit
+            is CastListAction.PersonClicked -> navigator.navigateTo(PersonSheetRoute(personId = action.id, showId = showId))
             CastListAction.Dismissed -> navigator.dismissOverlay()
         }
     }

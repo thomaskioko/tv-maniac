@@ -22,6 +22,7 @@ public struct CastAndCrewView: View {
     private let onTabSelected: (SwiftCastTab) -> Void
     private let onListStyleToggled: () -> Void
     private let onSeeAllClicked: () -> Void
+    private let onPersonClicked: (Int64) -> Void
 
     public init(
         title: String,
@@ -39,7 +40,8 @@ public struct CastAndCrewView: View {
         tabTag: @escaping (SwiftCastTab) -> String? = { _ in nil },
         onTabSelected: @escaping (SwiftCastTab) -> Void = { _ in },
         onListStyleToggled: @escaping () -> Void = {},
-        onSeeAllClicked: @escaping () -> Void = {}
+        onSeeAllClicked: @escaping () -> Void = {},
+        onPersonClicked: @escaping (Int64) -> Void = { _ in }
     ) {
         self.title = title
         self.castLabel = castLabel
@@ -57,6 +59,7 @@ public struct CastAndCrewView: View {
         self.onTabSelected = onTabSelected
         self.onListStyleToggled = onListStyleToggled
         self.onSeeAllClicked = onSeeAllClicked
+        self.onPersonClicked = onPersonClicked
     }
 
     private var shownTab: SwiftCastTab {
@@ -83,7 +86,7 @@ public struct CastAndCrewView: View {
                 } else if isListStyle {
                     castList
                 } else {
-                    CastListView(casts: casts)
+                    CastListView(casts: casts, onCastClicked: onPersonClicked)
                 }
             }
             .screenTag(sectionTag)
@@ -170,7 +173,8 @@ public struct CastAndCrewView: View {
                 CastRowView(
                     profileUrl: cast.profileUrl,
                     name: cast.name,
-                    details: [cast.characterName, cast.episodeCount ?? ""]
+                    details: [cast.characterName, cast.episodeCount ?? ""],
+                    action: { onPersonClicked(cast.castId) }
                 )
             }
         }
@@ -187,7 +191,9 @@ public struct CastAndCrewView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 ForEach(department.members) { member in
-                    CastRowView(profileUrl: member.profileUrl, name: member.name, details: [member.job])
+                    CastRowView(profileUrl: member.profileUrl, name: member.name, details: [member.job]) {
+                        onPersonClicked(member.id)
+                    }
                 }
             }
         }

@@ -288,6 +288,8 @@ internal class Scenarios(
     inner class Discover {
         fun stubBrowseGraph(): Unit = http.stubBrowseGraph()
 
+        fun stubShowDetailsTitle(tmdbId: Long, title: String): Unit = http.stubShowDetailsTitle(tmdbId, title)
+
         fun stubUnairedSecondSeason(): Unit = http.stubUnairedSecondSeason()
 
         fun stubRemovedSecondSeason(): Unit = http.stubRemovedSecondSeason()

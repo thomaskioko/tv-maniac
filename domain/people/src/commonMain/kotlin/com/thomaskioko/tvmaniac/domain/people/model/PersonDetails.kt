@@ -7,6 +7,8 @@ public data class PersonDetails(
     val birthday: String?,
     val placeOfBirth: String?,
     val profileUrl: String?,
+    val roleInShow: String?,
+    val episodesInShow: Long?,
     val shows: List<PersonShow>,
 )
 

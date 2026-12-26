@@ -68,7 +68,7 @@ public fun CastCard(
 }
 
 @Composable
-private fun CastPlaceholder(
+public fun CastPlaceholder(
     imageUrl: String?,
     modifier: Modifier = Modifier,
 ) {

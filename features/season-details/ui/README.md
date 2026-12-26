@@ -119,6 +119,10 @@ graph TB
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
   end
+  subgraph :features:person-sheet
+    direction TB
+    :features:person-sheet:nav[nav]:::multiplatform
+  end
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
@@ -214,6 +218,7 @@ graph TB
   :features:episode-sheet:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
+  :features:person-sheet:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:season-details:presenter --> :core:base
@@ -226,6 +231,7 @@ graph TB
   :features:season-details:presenter --> :domain:seasondetails
   :features:season-details:presenter -.-> :features:episode-sheet:nav
   :features:season-details:presenter --> :features:episode-tracking:nav
+  :features:season-details:presenter -.-> :features:person-sheet:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav

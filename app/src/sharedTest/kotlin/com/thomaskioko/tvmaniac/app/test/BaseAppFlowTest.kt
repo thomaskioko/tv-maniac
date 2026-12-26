@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.ListDetailRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ListsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MoreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MyShowsRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.PersonSheetRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProfileRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProgressRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.RatingSheetRobot
@@ -107,6 +108,7 @@ internal class AppFlowScope(
     val showDetailsRobot: ShowDetailsRobot by lazy { ShowDetailsRobot(composeUi) }
     val showListRobot: ShowListRobot by lazy { ShowListRobot(composeUi) }
     val castListRobot: CastListRobot by lazy { CastListRobot(composeUi) }
+    val personSheetRobot: PersonSheetRobot by lazy { PersonSheetRobot(composeUi) }
     val seasonDetailsRobot: SeasonDetailsRobot by lazy { SeasonDetailsRobot(composeUi) }
     val progressRobot: ProgressRobot by lazy { ProgressRobot(composeUi) }
     val profileRobot: ProfileRobot by lazy { ProfileRobot(composeUi) }

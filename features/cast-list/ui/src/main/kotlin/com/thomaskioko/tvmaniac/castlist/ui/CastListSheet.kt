@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +76,7 @@ internal fun CastListSheet(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveable(state.query, state.selectedTab, saver = LazyListState.Saver) { LazyListState() }
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = modifier
@@ -106,7 +108,14 @@ internal fun CastListSheet(
             textFieldModifier = Modifier.testTag(CastListTestTags.SEARCH_FIELD_TEST_TAG),
             clearLabel = state.clearLabel,
         ) {
-            CastListRows(state = state, listState = listState)
+            CastListRows(
+                state = state,
+                listState = listState,
+                onPersonClicked = {
+                    focusManager.clearFocus()
+                    onAction(CastListAction.PersonClicked(it))
+                },
+            )
         }
     }
 }
@@ -185,6 +194,7 @@ private fun CastListTabs(
 private fun CastListRows(
     state: CastListState,
     listState: LazyListState,
+    onPersonClicked: (Long) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -219,6 +229,7 @@ private fun CastListRows(
                     profileUrl = cast.profileUrl,
                     name = cast.name,
                     details = persistentListOf(cast.characterName, cast.episodeCount.orEmpty()),
+                    onClick = { onPersonClicked(cast.id) },
                     modifier = Modifier.testTag(CastListTestTags.row(cast.id)),
                 )
             }
@@ -243,6 +254,7 @@ private fun CastListRows(
                         profileUrl = member.profileUrl,
                         name = member.name,
                         details = persistentListOf(member.job),
+                        onClick = { onPersonClicked(member.id) },
                         modifier = Modifier.testTag(CastListTestTags.row(member.id)),
                     )
                 }

@@ -50,6 +50,7 @@ public struct SeasonDetailsView: View {
             onEpisodeTapped: { episode in
                 presenter.dispatch(action: EpisodeClicked(id: Int64(episode.episodeId)))
             },
+            onCastClicked: { presenter.dispatch(action: SeasonDetailsCastClicked(personId: $0)) },
             episodeMenuItems: menuItems
         )
         .showToast($toast, for: uiState.message) { id in

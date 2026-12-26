@@ -40,8 +40,8 @@ val seasons = listOf(
 )
 
 val tvShowDetails = TvshowDetails(
-    trakt_id = 849583L,
-    tmdb_id = Id(849583),
+    trakt_id = 84958L,
+    tmdb_id = Id(84958),
     name = "Loki",
     overview = "After stealing the Tesseract in Avengers: Endgame, Loki lands before the Time Variance Authority.",
     language = "en",
@@ -59,8 +59,8 @@ val tvShowDetails = TvshowDetails(
 val showCast = listOf(
     ShowCast(
         cast_id = Id(1),
-        trakt_id = Id(849583),
-        show_id = Id(849583),
+        trakt_id = Id(84958),
+        show_id = Id(84958),
         name = "Tom Hiddleston",
         profile_path = "/profile.jpg",
         character_name = "Loki",

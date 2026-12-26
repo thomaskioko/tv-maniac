@@ -13,6 +13,9 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val ratedScoreValue = 8
     private val directorName = "Alex Graves"
     private val actorName = "Aaron Paul"
+    private val personName = "Jared Harris"
+    private val otherShowTmdbId = 1104L
+    private val otherShowTitle = "Mad Men"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
@@ -80,6 +83,71 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertOnlyRow(actorName)
             .clearQuery()
             .assertSeveralRows()
+    }
+
+    @Test
+    fun givenShowDetails_whenCastMemberClicked_thenPersonSheetShowsThePerson() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .assertName(personName)
+            .assertOtherShow(otherShowTmdbId, otherShowTitle)
+    }
+
+    @Test
+    fun givenCastList_whenRowClicked_thenPersonSheetTakesItsPlace() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastSeeAllButton()
+
+        castListRobot
+            .assertSheetDisplayed()
+            .clickRow(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .assertName(personName)
+
+        castListRobot
+            .assertSheetDoesNotExist()
+    }
+
+    @Test
+    fun givenPersonSheet_whenOtherShowClicked_thenItsShowDetailsOpen() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+        scenarios.discover.stubShowDetailsTitle(tmdbId = otherShowTmdbId, title = otherShowTitle)
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .clickOtherShow(otherShowTmdbId)
+            .assertSheetDoesNotExist()
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertShowTitleDisplayed(otherShowTitle)
     }
 
     @Test
