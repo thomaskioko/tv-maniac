@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.db.ObserveEntriesBetweenDates
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
+import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -21,6 +22,7 @@ import kotlin.time.Instant
 public class DefaultCalendarDao(
     private val database: TvManiacDatabase,
     private val showIdResolver: ShowIdResolver,
+    private val dateTimeProvider: DateTimeProvider,
     private val dispatchers: AppCoroutineDispatchers,
 ) : CalendarDao {
 
@@ -29,7 +31,10 @@ public class DefaultCalendarDao(
             .observeEntriesBetweenDates(startDate, endDate)
             .asFlow()
             .mapToList(dispatchers.io)
-            .map { entries -> entries.map { it.toCalendarEntry() } }
+            .map { entries ->
+                val nowMillis = dateTimeProvider.nowMillis()
+                entries.map { it.toCalendarEntry(nowMillis) }
+            }
 
     override fun upsert(entry: CalendarEntry) {
         val internalShowId = showIdResolver.showIdForTraktId(entry.showId) ?: return
@@ -83,18 +88,25 @@ public class DefaultCalendarDao(
     }
 }
 
-private fun ObserveEntriesBetweenDates.toCalendarEntry(): CalendarEntry = CalendarEntry(
-    showId = show_id.id,
-    episodeId = episode_id?.id,
-    seasonNumber = season_number.toInt(),
-    episodeNumber = episode_number.toInt(),
-    episodeTitle = episode_title,
-    airDate = air_date,
-    showTitle = show_title,
-    showPosterPath = show_poster_path,
-    network = network,
-    runtime = runtime?.toInt(),
-    overview = overview,
-    rating = rating,
-    votes = votes?.toInt(),
-)
+private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long): CalendarEntry {
+    val firstAired = if (episode_id == null) air_date else first_aired
+    return CalendarEntry(
+        showId = show_id.id,
+        episodeId = episode_id?.id,
+        seasonId = season_id?.id,
+        seasonNumber = season_number.toInt(),
+        episodeNumber = episode_number.toInt(),
+        episodeTitle = episode_title,
+        airDate = air_date,
+        showTitle = show_title,
+        showPosterPath = show_poster_path,
+        network = network,
+        runtime = runtime?.toInt(),
+        overview = overview,
+        rating = rating,
+        votes = votes?.toInt(),
+        isWatched = is_watched,
+        hasAired = firstAired == null || firstAired <= nowMillis,
+        isShowFollowed = is_show_followed == 1L,
+    )
+}

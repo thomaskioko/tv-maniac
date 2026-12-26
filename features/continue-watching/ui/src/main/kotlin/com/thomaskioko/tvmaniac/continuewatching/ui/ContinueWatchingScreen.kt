@@ -72,6 +72,7 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
@@ -224,6 +225,9 @@ public fun ContinueWatchingScreen(
                                             episodeNumber = episode.episodeNumber,
                                         ),
                                     )
+                                },
+                                onMenuItemClick = { episode, item ->
+                                    onAction(ContinueWatchingAction.EpisodeMenuItemClicked(episode.episodeId, item))
                                 },
                                 onMarkWatchedLongPress = { episode ->
                                     onAction(
@@ -524,6 +528,7 @@ private fun SectionedUpNextListContent(
     onEpisodeClicked: (Long, Long) -> Unit,
     onShowTitleClicked: (Long) -> Unit,
     onMarkWatched: (UpNextEpisodeItem) -> Unit,
+    onMenuItemClick: (UpNextEpisodeItem, EpisodeMenuItem) -> Unit,
     onMarkWatchedLongPress: ((UpNextEpisodeItem) -> Unit)? = null,
 ) {
     LazyColumn(
@@ -541,7 +546,7 @@ private fun SectionedUpNextListContent(
             }
             items(
                 items = watchNextEpisodes,
-                key = { "watchnext_${it.showId}_${it.episodeId}" },
+                key = { "watchnext_${it.showId}" },
                 contentType = { "WatchnextEpisode" },
             ) { episode ->
                 ContinueWatchingUpNextListItem(
@@ -552,6 +557,7 @@ private fun SectionedUpNextListContent(
                     onShowTitleClicked = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
+                    onMenuItemClick = { onMenuItemClick(episode, it) },
                     modifier = Modifier.animateItem(),
                     isUpdating = episode.episodeId in updatingEpisodeIds,
                 )
@@ -567,7 +573,7 @@ private fun SectionedUpNextListContent(
             }
             items(
                 items = staleEpisodes,
-                key = { "stale_${it.showId}_${it.episodeId}" },
+                key = { "stale_${it.showId}" },
                 contentType = { "StaleEpisode" },
             ) { episode ->
                 ContinueWatchingUpNextListItem(
@@ -578,6 +584,7 @@ private fun SectionedUpNextListContent(
                     onShowTitleClicked = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
+                    onMenuItemClick = { onMenuItemClick(episode, it) },
                     modifier = Modifier.animateItem(),
                     isUpdating = episode.episodeId in updatingEpisodeIds,
                 )

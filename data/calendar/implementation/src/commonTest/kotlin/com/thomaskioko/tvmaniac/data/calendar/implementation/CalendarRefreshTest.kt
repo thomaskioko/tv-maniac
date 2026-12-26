@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsDao
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,7 @@ internal class CalendarRefreshTest : BaseDatabaseTest() {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        calendarDao = DefaultCalendarDao(database, showIdResolver, dispatchers)
+        calendarDao = DefaultCalendarDao(database, showIdResolver, FakeDateTimeProvider(), dispatchers)
         insertShow(FIRST_SHOW)
         insertShow(SECOND_SHOW)
     }

@@ -15,13 +15,19 @@ final class CalendarMapperTest: XCTestCase {
                     posterUrl: nil,
                     episodeInfo: "S02E01",
                     airTime: "03:00",
-                    network: nil,
                     additionalEpisodesCount: 0,
                     overview: nil,
                     rating: nil,
                     votes: nil,
                     runtime: nil,
-                    formattedAirDate: nil
+                    formattedAirDate: nil,
+                    seasonId: nil,
+                    seasonNumber: 2,
+                    episodeNumber: 1,
+                    isWatched: false,
+                    hasAired: true,
+                    isShowFollowed: true,
+                    menuItems: []
                 ),
             ]
         )

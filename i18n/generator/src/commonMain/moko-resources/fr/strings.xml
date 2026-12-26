@@ -25,6 +25,7 @@
     <string name="btn_search_clear_recent">Effacer</string>
 
     <string name="label_season_overview">Aperçu de la saison</string>
+    <string name="label_season_unaired">Cette saison n\'a pas encore été diffusée. Les épisodes apparaîtront ici dès leur annonce.</string>
 
     <string name="label_tab_my_shows">Mes séries</string>
     <string name="label_watchlist_title">Ajouter à …</string>
@@ -371,6 +372,7 @@
     <string name="notification_rationale_not_now">Pas maintenant</string>
 
     <string name="title_calendar">Calendrier</string>
+    <string name="label_calendar_air_time_on_network">%1$s sur %2$s</string>
     <string name="label_calendar_no_data">Rien à voir ici</string>
     <string name="label_calendar_empty">Aucun épisode sur cette période</string>
     <string name="label_calendar_login_required">Connectez-vous pour voir votre calendrier</string>
@@ -542,7 +544,6 @@
 
     <string name="label_account_switch_action">Passer à %s</string>
     <string name="label_account_switch_dialog_title">Passer à %s ?</string>
-    <string name="label_account_switch_dialog_message">Vous avez %d modifications non enregistrées qui seront ignorées.</string>
     <string name="label_account_switch_dialog_confirm">Ignorer et changer</string>
     <string name="label_account_switching">Changement…</string>
     <string name="label_rating_sheet_header">Vous notez</string>
@@ -613,9 +614,12 @@
     <string name="label_watched_date_edit_title">Modifier la date de visionnage</string>
     <string name="label_watched_date_just_now">À l\'instant</string>
     <string name="label_watched_date_release_date">Date de diffusion</string>
-    <string name="label_watched_date_other">Autre date…</string>
-    <string name="label_watched_date_unknown">Date inconnue</string>
+    <string name="label_watched_date_other">Choisir une date et une heure</string>
+    <string name="label_watched_date_unknown">Il y a très longtemps</string>
     <string name="label_watched_date_unknown_display">Il y a longtemps</string>
+    <string name="label_watched_date_same_as_previous">Même moment que %s</string>
+    <string name="label_watched_date_unknown_detail">Je ne m\'en souviens pas</string>
+    <string name="label_watched_date_not_selected">Non sélectionné</string>
     <string name="label_mark_show_watched">Marquer la série comme vue</string>
     <string name="label_mark_show_watched_confirm_title">Marquer la série comme vue ?</string>
 
@@ -683,4 +687,14 @@
     <string name="widget_next_episode_description">Affiche l'affiche du prochain épisode de votre liste.</string>
     <string name="widget_empty_watchlist">Rien à regarder. Marquez un épisode comme vu pour voir le suivant ici.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">Marquer %1$s comme vu</string>
+    <string name="label_episode_menu_mark_unwatched">Marquer %1$s comme non vu</string>
+    <string name="label_episode_menu_mark_up_to_here">Marquer jusqu\'ici comme vu</string>
+    <string name="label_episode_menu_mark_season">Marquer la saison comme vue</string>
+    <string name="dialog_title_mark_season_watched">Marquer cette saison comme vue ?</string>
+    <string name="dialog_title_mark_up_to_episode">Marquer jusqu\'à %1$s comme vu ?</string>
+    <string name="dialog_message_no_episodes_to_mark">Vous avez vu tous les épisodes diffusés.</string>
+    <string name="btn_mark_episode_count">Marquer %1$d</string>
+    <string name="label_episode_watched">Vu : %1$s · %2$s</string>
+    <string name="label_episode_watched_without_name">Vu : %1$s</string>
 </resources>

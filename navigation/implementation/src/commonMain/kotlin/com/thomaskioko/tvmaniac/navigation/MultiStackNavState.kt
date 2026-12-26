@@ -91,7 +91,7 @@ internal fun multiStackNavTransformer(
     event: MultiStackNavEvent,
 ): MultiStackNavState = when (event) {
     is MultiStackNavEvent.Push -> state.withActiveStack { stack ->
-        if (stack.lastOrNull() == event.route) stack else stack + (event.route as BaseRoute)
+        if (stack.lastOrNull() == event.route) stack else stack.filterNot { it == event.route } + (event.route as BaseRoute)
     }
 
     is MultiStackNavEvent.BringToFront -> state.withActiveStack { stack ->

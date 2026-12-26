@@ -45,6 +45,9 @@ internal fun ShowDetailsSeasonEpisodesSection(
         episodes = state.continueTrackingEpisodes,
         scrollIndex = state.continueTrackingScrollIndex,
         updatingEpisodeIds = state.updatingEpisodeIds,
+        onMenuItemClick = { episode, item ->
+            onAction(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(episode.episodeId, item))
+        },
         onMarkWatchedLongPress = { episode ->
             onAction(
                 ShowDetailsEpisodeWatchedLongPressed(

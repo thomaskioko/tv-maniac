@@ -43,6 +43,7 @@ dependencies {
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.robolectric.annotations)
 
     implementation(libs.androidx.compose.ui.ui)
     implementation(libs.moko.resources)

@@ -15,6 +15,7 @@ dependencies {
     api(projects.navigation.api)
     api(projects.navigation.ui)
 
+    implementation(projects.features.episodeTracking.nav)
     implementation(projects.features.home.nav)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)
@@ -26,5 +27,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.coroutines.core)
     implementation(libs.moko.resources)
+    testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.kotest.assertions)
 }

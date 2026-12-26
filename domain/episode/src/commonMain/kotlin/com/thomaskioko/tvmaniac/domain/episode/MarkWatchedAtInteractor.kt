@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.domain.episode
 
 import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
+import com.thomaskioko.tvmaniac.data.rewatch.api.RewatchRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
@@ -13,8 +14,10 @@ import kotlinx.coroutines.flow.first
 @Inject
 public class MarkWatchedAtInteractor(
     private val episodeRepository: EpisodeRepository,
+    private val rewatchRepository: RewatchRepository,
     private val watchAgainInteractor: WatchAgainInteractor,
     private val dateTimeProvider: DateTimeProvider,
+    private val episodeMarkEvents: EpisodeMarkEvents,
 ) : Interactor<MarkWatchedAtParams>() {
 
     override suspend fun doWork(params: MarkWatchedAtParams) {
@@ -49,23 +52,14 @@ public class MarkWatchedAtInteractor(
 
     private suspend fun markEpisode(params: MarkWatchedAtParams) {
         val episode = episodeRepository.observeEpisodeById(params.episodeId).first()
-        if (params.isEdit) {
+        val isWatched = episode != null && episode.is_watched != 0L
+        if (params.isEdit && isWatched && rewatchRepository.observeEpisodeRewatches(params.episodeId).first() == 0L) {
             episodeRepository.updateWatchedDate(
                 showId = params.showId,
                 seasonNumber = params.seasonNumber,
                 episodeNumber = params.episodeNumber,
                 watchedAt = params.watchedAt,
                 useReleaseDate = params.useReleaseDate,
-            )
-        } else if (episode != null && episode.is_watched != 0L) {
-            watchAgainInteractor.executeSync(
-                WatchAgainInteractor.Param(
-                    showId = params.showId,
-                    episodeId = params.episodeId,
-                    seasonNumber = params.seasonNumber,
-                    episodeNumber = params.episodeNumber,
-                    watchedAt = rewatchedAt(episode, params),
-                ),
             )
         } else if (params.markPrevious) {
             episodeRepository.markEpisodeAndPreviousEpisodesWatched(
@@ -77,14 +71,29 @@ public class MarkWatchedAtInteractor(
                 useReleaseDate = params.useReleaseDate,
             )
         } else {
-            episodeRepository.markEpisodeAsWatched(
-                showId = params.showId,
-                episodeId = params.episodeId,
-                seasonNumber = params.seasonNumber,
-                episodeNumber = params.episodeNumber,
-                watchedAt = params.watchedAt,
-                useReleaseDate = params.useReleaseDate,
-            )
+            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) {
+                if (isWatched) {
+                    watchAgainInteractor.executeSync(
+                        WatchAgainInteractor.Param(
+                            showId = params.showId,
+                            episodeId = params.episodeId,
+                            seasonNumber = params.seasonNumber,
+                            episodeNumber = params.episodeNumber,
+                            watchedAt = rewatchedAt(episode, params),
+                            onStored = params.onStored,
+                        ),
+                    )
+                } else {
+                    episodeRepository.markEpisodeAsWatched(
+                        showId = params.showId,
+                        episodeId = params.episodeId,
+                        seasonNumber = params.seasonNumber,
+                        episodeNumber = params.episodeNumber,
+                        watchedAt = params.watchedAt,
+                        useReleaseDate = params.useReleaseDate,
+                    )
+                }
+            }
         }
     }
 
@@ -108,4 +117,5 @@ public data class MarkWatchedAtParams(
     val isEdit: Boolean = false,
     val watchedAt: Long? = null,
     val useReleaseDate: Boolean = false,
+    val onStored: () -> Unit = {},
 )

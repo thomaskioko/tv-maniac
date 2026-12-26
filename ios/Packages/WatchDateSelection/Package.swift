@@ -43,6 +43,7 @@ let package = Package(
                 "SnapshotTestingLib",
                 "WatchDateSelectionUI",
                 "DesignSystem",
+                "Components",
             ],
             exclude: ["__Snapshots__"]
         ),

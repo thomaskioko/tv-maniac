@@ -115,6 +115,10 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
@@ -208,16 +212,20 @@ graph TB
   :domain:seasondetails --> :data:rewatch:api
   :domain:seasondetails --> :data:seasondetails:api
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
+  :features:season-details:presenter --> :data:followedshows:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
   :features:season-details:presenter -.-> :features:episode-sheet:nav
+  :features:season-details:presenter --> :features:episode-tracking:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
@@ -227,6 +235,7 @@ graph TB
   :features:season-details:ui --> :core:base
   :features:season-details:ui -.-> :core:test-tags
   :features:season-details:ui -.-> :core:view
+  :features:season-details:ui -.-> :features:episode-tracking:nav
   :features:season-details:ui --> :features:season-details:presenter
   :features:season-details:ui -.-> :i18n:generator
   :features:season-details:ui --> :navigation:api

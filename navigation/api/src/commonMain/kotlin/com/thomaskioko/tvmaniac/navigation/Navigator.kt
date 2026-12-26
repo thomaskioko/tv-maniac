@@ -32,8 +32,9 @@ public interface Navigator {
     public val activeRoot: Value<NavRoot>
 
     /**
-     * Pushes [route] on top of the active tab's back stack. If [route] implements [OverlayRoute],
-     * activates it in the overlay slot instead.
+     * Pushes [route] on top of the active tab's back stack, and removes an equal entry below it,
+     * because a stack holds each route one time. If [route] implements [OverlayRoute], activates it
+     * in the overlay slot instead.
      */
     public fun navigateTo(route: NavRoute)
 

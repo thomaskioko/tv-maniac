@@ -1,6 +1,10 @@
 package com.thomaskioko.tvmaniac.presentation.calendar
 
-public sealed interface CalendarAction
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+
+public sealed interface CalendarAction {
+    public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : CalendarAction
+}
 
 public data object RefreshCalendar : CalendarAction
 

@@ -175,8 +175,7 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun clickRefreshButton() = apply {
-        assertDisplayed(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
-        click(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
+        clickWithTouch(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG, useUnmergedTree = true)
     }
 
     fun assertCastListDisplayed() = apply {

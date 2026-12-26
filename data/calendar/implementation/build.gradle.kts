@@ -10,6 +10,7 @@ kotlin {
                 api(libs.store5)
                 api(projects.core.base)
                 api(projects.core.syncstate.api)
+                api(projects.core.util.api)
                 api(projects.data.accountManager.api)
                 api(projects.data.database.sqldelight)
                 api(projects.data.followedshows.api)
@@ -23,6 +24,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.core.syncstate.testing)
+                implementation(projects.core.util.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.calendar.testing)
                 implementation(projects.data.database.testing)

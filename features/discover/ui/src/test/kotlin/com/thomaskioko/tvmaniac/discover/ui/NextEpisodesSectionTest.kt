@@ -77,6 +77,7 @@ class NextEpisodesSectionTest {
                 title = "Up Next",
                 nextEpisodes = nextEpisodes,
                 onEpisodeClick = {},
+                onMenuItemClick = { _, _ -> },
             )
         }
         composeTestRule.waitForIdle()

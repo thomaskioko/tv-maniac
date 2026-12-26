@@ -89,6 +89,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         homeRobot.clickMyShowsTab()
         watchlistRobot.clickShowCard(breakingBadTmdbId)
@@ -117,6 +118,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
