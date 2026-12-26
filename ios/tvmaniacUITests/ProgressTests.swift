@@ -36,6 +36,66 @@ final class ProgressTests: XCTestCase {
         )
     }
 
+    func test_Progress_CoversAMarkedRowInGreenAndThenShowsTheNextEpisode() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.text(containing: "E02").exists, "Up Next did not start at episode 2.")
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+
+        let watchedButton = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(watchedButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The check button was not hittable.")
+        watchedButton.doubleTap()
+
+        let watchedRow = app.element(
+            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
+        )
+        XCTAssertTrue(watchedRow.pollForExistence(timeout: UITestTimeouts.screen), "The marked row never turned green.")
+        XCTAssertTrue(
+            row.text(containing: "E03").waitForExistence(timeout: UITestTimeouts.screen),
+            "Two taps on the check button did not end at episode 3."
+        )
+    }
+
+    func test_Progress_IgnoresATapAndAHoldOnAGreenRow() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+
+        let watchedButton = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(watchedButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The check button was not hittable.")
+        let rowCenter = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: row.frame.midX, dy: row.frame.midY))
+        watchedButton.tap()
+
+        let watchedRow = app.element(
+            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
+        )
+        XCTAssertTrue(watchedRow.pollForExistence(timeout: UITestTimeouts.screen), "The marked row never turned green.")
+        rowCenter.tap()
+        rowCenter.press(forDuration: 0.8)
+
+        XCTAssertFalse(
+            app.buttons["Mark season watched"].waitForExistence(timeout: UITestTimeouts.shortProbe),
+            "Holding the green row opened its menu."
+        )
+        XCTAssertTrue(
+            row.text(containing: "E03").waitUntilHittable(timeout: UITestTimeouts.screen),
+            "A tap on the green row left Up Next."
+        )
+    }
+
     func test_Progress_MarksTheSeasonFromTheRowMenuAfterAConfirmationWithTheCount() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.openTab(.progress)

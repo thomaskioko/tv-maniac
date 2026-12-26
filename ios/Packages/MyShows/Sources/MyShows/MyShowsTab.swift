@@ -309,7 +309,8 @@ private struct MyShowsTabContent: View {
                 ))
             },
             onRefresh: { try? await continueWatchingPresenter.refresh() },
-            episodeMenuItems: continueWatchingMenuItems
+            episodeMenuItems: continueWatchingMenuItems,
+            watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) }
         )
     }
 

@@ -159,6 +159,20 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
+    func text(containing text: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func pollForExistence(timeout: TimeInterval) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        repeat {
+            if exists {
+                return true
+            }
+        } while Date() < deadline
+        return false
+    }
+
     func waitUntilHittable(timeout: TimeInterval) -> Bool {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
         return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed

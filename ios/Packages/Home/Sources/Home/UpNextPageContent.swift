@@ -45,7 +45,7 @@ struct UpNextPageContent: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: theme.spacing.small, pinnedViews: [.sectionHeaders]) {
                     Section {
-                        ForEach(episodesSwift, id: \.episodeId) { episode in
+                        ForEach(episodesSwift, id: \.showId) { episode in
                             UpNextListItemView(
                                 episode: episode,
                                 onItemClicked: { showId, _ in
@@ -73,7 +73,8 @@ struct UpNextPageContent: View {
                                 isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId)),
                                 menuItems: menuItems(for: episode.episodeId),
                                 rowTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
-                                watchedButtonTag: UpNextTestTags.shared.watchedButton(showId: episode.showId)
+                                watchedButtonTag: UpNextTestTags.shared.watchedButton(showId: episode.showId),
+                                watchedRowTag: EpisodeActionsTestTags.shared.watchedRow(episodeId: episode.episodeId)
                             )
                         }
                     } header: {
@@ -85,14 +86,14 @@ struct UpNextPageContent: View {
             }
             .onChange(of: episodesSwift.first?.showId) { _, _ in
                 withAnimation {
-                    if let firstId = episodesSwift.first?.episodeId {
+                    if let firstId = episodesSwift.first?.showId {
                         proxy.scrollTo(firstId, anchor: .top)
                     }
                 }
             }
             .onChange(of: uiState.sortOption) { _, _ in
                 withAnimation {
-                    if let firstId = episodesSwift.first?.episodeId {
+                    if let firstId = episodesSwift.first?.showId {
                         proxy.scrollTo(firstId, anchor: .top)
                     }
                 }

@@ -272,7 +272,8 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
             imageUrl: imageUrl,
             isWatched: isWatched,
             daysUntilAir: daysUntilAir?.int64Value,
-            hasAired: hasAired
+            hasAired: hasAired,
+            watchedLabel: watchedLabel
         )
     }
 }
@@ -294,7 +295,8 @@ public extension TvManiac.UpNextEpisodeItem {
             badge: badge?.toSwift() ?? .none,
             remainingEpisodes: remainingEpisodes,
             watchedCount: watchedCount,
-            totalCount: totalCount
+            totalCount: totalCount,
+            watchedLabel: watchedLabel
         )
     }
 }
@@ -326,7 +328,8 @@ public extension TvManiac.UpNextEpisodeUiModel {
             watchedCount: watchedCount,
             totalCount: totalCount,
             rating: rating?.doubleValue,
-            voteCount: voteCount?.int64Value
+            voteCount: voteCount?.int64Value,
+            watchedLabel: watchedLabel
         )
     }
 }
