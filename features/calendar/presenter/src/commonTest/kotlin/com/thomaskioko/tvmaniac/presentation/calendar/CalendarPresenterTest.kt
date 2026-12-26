@@ -37,6 +37,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -399,7 +400,7 @@ internal class CalendarPresenterTest {
             episode.episodeId shouldBe 10L
             episode.showTitle shouldBe "Breaking Bad"
             episode.posterUrl shouldBe "/poster.jpg"
-            episode.network shouldBe "AMC"
+            episode.airTime shouldEndWith " on AMC"
             episode.overview shouldBe "A great episode"
             episode.rating shouldBe 9.5
             episode.votes shouldBe 1000

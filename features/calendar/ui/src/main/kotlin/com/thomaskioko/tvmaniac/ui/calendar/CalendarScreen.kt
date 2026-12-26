@@ -434,13 +434,8 @@ private fun CalendarEpisodeCard(
                         )
 
                         episode.airTime?.let { airTime ->
-                            val airTimeText = if (episode.network != null) {
-                                "$airTime on ${episode.network}"
-                            } else {
-                                airTime
-                            }
                             Text(
-                                text = airTimeText,
+                                text = airTime,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             )
@@ -551,8 +546,7 @@ private fun previewDateGroups(): ImmutableList<CalendarDateGroup> = persistentLi
                 showTitle = "Severance",
                 posterUrl = null,
                 episodeInfo = "S02E01 · Hello, Ms. Cobel",
-                airTime = "03:00",
-                network = "Apple TV+",
+                airTime = "03:00 on Apple TV+",
                 additionalEpisodesCount = 0,
                 overview = "Mark leads the team on a new mission.",
                 rating = 8.5,
@@ -572,7 +566,6 @@ private fun previewDateGroups(): ImmutableList<CalendarDateGroup> = persistentLi
                 posterUrl = null,
                 episodeInfo = "S02E04 · The Battle Begins",
                 airTime = "15:45",
-                network = null,
                 additionalEpisodesCount = 1,
                 overview = null,
                 rating = null,

@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -21,10 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -137,6 +142,8 @@ internal fun RootContent(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var bannersHeight by remember { mutableIntStateOf(0) }
+
     val sheetChild = episodeSheetSlot.child?.instance
     val sheetRenderer = sheetChild?.let { child -> sheetContents.firstOrNull { it.matches(child) } }
     if (sheetChild != null && sheetRenderer != null) {
@@ -167,7 +174,29 @@ internal fun RootContent(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
             ) {
-                content()
+                Column(modifier = Modifier.onSizeChanged { bannersHeight = it.height }) {
+                    AccountLimitBanner(
+                        onDismiss = onDismissAccountLimitBanner,
+                        visible = accountLimitBannerVisible,
+                    )
+
+                    OfflineBanner(
+                        state = connectivityBannerState,
+                        onDismiss = onDismissOfflineBanner,
+                        modifier = if (accountLimitBannerVisible) {
+                            Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                        } else {
+                            Modifier
+                        },
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1F)
+                        .consumeWindowInsets(WindowInsets(top = bannersHeight)),
+                    content = content,
+                )
             }
 
             Box(
@@ -177,18 +206,6 @@ internal fun RootContent(
             ) {
                 SyncProgressIndicator(
                     visible = syncIndicatorVisible,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                AccountLimitBanner(
-                    onDismiss = onDismissAccountLimitBanner,
-                    visible = accountLimitBannerVisible,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                OfflineBanner(
-                    state = connectivityBannerState,
-                    onDismiss = onDismissOfflineBanner,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }

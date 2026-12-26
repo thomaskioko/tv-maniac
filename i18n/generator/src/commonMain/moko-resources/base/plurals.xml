@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="account_switch_dialog_message">
+        <item quantity="one">You have %d unsaved change that will be discarded.</item>
+        <item quantity="other">You have %d unsaved changes that will be discarded.</item>
+    </plurals>
     <plurals name="season_count">
         <item quantity="one">%d Season</item>
         <item quantity="other">%d Seasons</item>

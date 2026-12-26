@@ -2,6 +2,18 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "FeatureFlagsUI",
+    package = "FeatureFlags",
+    srcs = glob(["Sources/FeatureFlagsUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+        "//ios/Packages/Models",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "FeatureFlags",
     package = "FeatureFlags",
     srcs = glob(["Sources/FeatureFlags/**/*.swift"]),
@@ -10,6 +22,7 @@ swift_package_library(
         "//ios/Packages/Components",
         "//ios/Packages/Models",
         "//ios/Packages/TvManiacKit",
+        ":FeatureFlagsUI",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
@@ -22,7 +35,7 @@ swift_package_test(
     data = glob(["Tests/FeatureFlagsTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":FeatureFlags",
+        ":FeatureFlagsUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
