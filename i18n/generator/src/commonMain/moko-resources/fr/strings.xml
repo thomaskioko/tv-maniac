@@ -25,6 +25,7 @@
     <string name="btn_search_clear_recent">Effacer</string>
 
     <string name="label_season_overview">Aperçu de la saison</string>
+    <string name="label_season_unaired">Cette saison n\'a pas encore été diffusée. Les épisodes apparaîtront ici dès leur annonce.</string>
 
     <string name="label_tab_my_shows">Mes séries</string>
     <string name="label_watchlist_title">Ajouter à …</string>

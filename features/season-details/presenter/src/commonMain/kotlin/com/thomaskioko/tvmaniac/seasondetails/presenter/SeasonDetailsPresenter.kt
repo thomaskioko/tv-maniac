@@ -127,6 +127,7 @@ public class SeasonDetailsPresenter internal constructor(
             seasonName = detailsResult.seasonDetails.name,
             seasonOverview = detailsResult.seasonDetails.seasonOverview ?: "",
             episodeCount = detailsResult.seasonDetails.episodeCount,
+            isUnaired = detailsResult.seasonDetails.isUnaired,
             imageUrl = detailsResult.seasonDetails.imageUrl,
             episodeDetailsList = detailsResult.seasonDetails.episodes.toEpisodes(
                 updatingEpisodesId = currentState.updatingEpisodeIds,

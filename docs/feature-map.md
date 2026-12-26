@@ -15,7 +15,7 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 | Browse a genre | In Discover, open Search and choose a genre to see its shows. Under Category, choose Popular, Trending, Top Rated or Most Watched to change the list, then tap a poster to open details. |
 | Find cast, streaming providers and similar shows | Open a show poster to see its synopsis, cast, genres and Where To Watch providers. Select a similar show to open its details. Providers vary by title and region. |
 | Watch trailers | In Show Details, select a trailer. On Android the Trailers screen opens with the player and More Trailers. On iOS the trailer plays in Show Details; tap the Trailers title to open the Trailers screen. |
-| Explore a season | Tap a season in Show Details to see its episodes and artwork. Tap the season image to open the gallery. |
+| Explore a season | Tap a season in Show Details to see its episodes and artwork. Tap the season image to open the gallery. A season with no announced episodes shows a message in place of the episodes. |
 
 ## Tracking and progress
 

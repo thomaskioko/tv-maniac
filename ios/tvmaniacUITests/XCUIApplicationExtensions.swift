@@ -166,11 +166,13 @@ extension XCUIElement {
 enum StubScenario {
     static let unauthenticated = "unauthenticated"
     static let search = "search"
+    static let unairedSeason = "unairedSeason"
     static let authenticatedTrakt = "authenticatedTrakt"
 }
 
 enum UITestTimeouts {
     static let launch: TimeInterval = 90
     static let screen: TimeInterval = 30
+    static let refresh: TimeInterval = 5
     static let shortProbe: TimeInterval = 1
 }

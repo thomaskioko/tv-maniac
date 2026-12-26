@@ -128,6 +128,28 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenUnairedSeason_whenTmdbAnswers404_thenShowLoadsAndSeasonShowsUnairedMessage() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+        scenarios.discover.stubUnairedSecondSeason()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot.clickRefreshButton()
+        rootRobot.assertNoSnackbarDisplayed()
+
+        showDetailsRobot
+            .assertContinueTrackingEpisodeDisplayed(pilotEpisodeTraktId)
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+            .assertUnairedMessageDisplayed()
+
+        rootRobot.assertNoSnackbarDisplayed()
+    }
+
+    @Test
     fun givenSeasonDetails_whenMarkWatchedLongPressed_thenWatchDateSheetOpens() = runAppFlowTest {
         scenarios.discover.stubBrowseGraph()
 

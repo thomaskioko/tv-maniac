@@ -166,8 +166,9 @@ private fun rewriteTraktShowIds(template: String, show: ShowFixture): String {
  * `watched_count > 0` query. The per-show ids here match what [stubShow] writes, so both paths
  * agree. The canonical show keeps the untouched body.
  */
-public fun MockEngineHandler.stubTmdbShowDetailsPattern() {
-    val template = FixtureLoader.load(Endpoints.Tmdb.ShowDetails.successFixture)
+public fun MockEngineHandler.stubTmdbShowDetailsPattern(unairedSeasonNumber: Int? = null) {
+    val fixture = FixtureLoader.load(Endpoints.Tmdb.ShowDetails.successFixture)
+    val template = unairedSeasonNumber?.let { withoutEpisodes(fixture, it) } ?: fixture
     stubPattern(
         pathRegex = Endpoints.Tmdb.ShowDetails.pathRegex,
         host = Endpoints.Tmdb.ShowDetails.host,
@@ -183,6 +184,19 @@ public fun MockEngineHandler.stubTmdbShowDetailsPattern() {
             headers = jsonHeaders,
         )
     }
+}
+
+private fun withoutEpisodes(template: String, seasonNumber: Int): String {
+    val obj = Json.parseToJsonElement(template).jsonObject
+    val seasons = obj.getValue("seasons").jsonArray.map { season ->
+        val seasonObj = season.jsonObject
+        if (seasonObj.getValue("season_number").jsonPrimitive.int == seasonNumber) {
+            JsonObject(seasonObj + mapOf("episode_count" to JsonPrimitive(0), "overview" to JsonPrimitive("")))
+        } else {
+            season
+        }
+    }
+    return Json.encodeToString(JsonObject.serializer(), JsonObject(obj + ("seasons" to JsonArray(seasons))))
 }
 
 private fun rewriteTmdbSeasonIdsFor(template: String, tmdbId: Long): String {

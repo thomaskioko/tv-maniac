@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -100,6 +101,7 @@ import com.thomaskioko.tvmaniac.i18n.dialog_title_watched
 import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_action_rate
+import com.thomaskioko.tvmaniac.i18n.label_season_unaired
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.season_images_count
 import com.thomaskioko.tvmaniac.i18n.title_casts
@@ -456,25 +458,27 @@ private fun BodyContent(
     Column(
         modifier = modifier.fillMaxSize(),
     ) {
-        Text(
-            text = MR.strings.title_season_overview.resolve(LocalContext.current),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(TvManiacSpacing.medium),
-            style = MaterialTheme.typography.titleLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-            ),
-        )
+        if (seasonDetailsModel.seasonOverview.isNotEmpty()) {
+            Text(
+                text = MR.strings.title_season_overview.resolve(LocalContext.current),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(TvManiacSpacing.medium),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                ),
+            )
 
-        ExpandingText(
-            text = seasonDetailsModel.seasonOverview,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Normal,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = TvManiacSpacing.medium),
-        )
+            ExpandingText(
+                text = seasonDetailsModel.seasonOverview,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Normal,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium),
+            )
+        }
 
         Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
@@ -483,6 +487,17 @@ private fun BodyContent(
                 message = seasonDetailsModel.loadError,
                 onAction = onAction,
                 modifier = Modifier.padding(vertical = TvManiacSpacing.large),
+            )
+        } else if (seasonDetailsModel.showUnaired) {
+            Text(
+                text = MR.strings.label_season_unaired.resolve(LocalContext.current),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.large)
+                    .testTag(SeasonDetailsTestTags.UNAIRED_MESSAGE_TEST_TAG),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         } else {
             CollapsableContent(

@@ -240,6 +240,7 @@ public enum StringKey: String {
     case label_search_recent
     case label_search_title
     case label_season_overview
+    case label_season_unaired
     case label_settings_about
     case label_settings_account_description
     case label_settings_account_sync_description

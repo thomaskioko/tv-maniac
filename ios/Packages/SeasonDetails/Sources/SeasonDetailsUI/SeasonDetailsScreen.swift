@@ -14,6 +14,7 @@ public struct SeasonDetailsScreen: View {
         public let isSeasonWatched: Bool
         public let showError: Bool
         public let showEpisodesError: Bool
+        public let showUnaired: Bool
         public let seasonImages: [ShowPosterImage]
         public let episodes: [SwiftEpisode]
         public let casts: [SwiftCast]
@@ -28,6 +29,8 @@ public struct SeasonDetailsScreen: View {
         public let tbdLabel: String
         public let rateLabel: String
         public let rateButtonTestTag: String
+        public let unairedMessage: String
+        public let unairedMessageTestTag: String
 
         public init(
             seasonName: String,
@@ -39,6 +42,7 @@ public struct SeasonDetailsScreen: View {
             isSeasonWatched: Bool,
             showError: Bool,
             showEpisodesError: Bool = false,
+            showUnaired: Bool = false,
             seasonImages: [ShowPosterImage],
             episodes: [SwiftEpisode],
             casts: [SwiftCast],
@@ -52,7 +56,9 @@ public struct SeasonDetailsScreen: View {
             castTitle: String,
             tbdLabel: String,
             rateLabel: String = "Rate",
-            rateButtonTestTag: String = "season_details_rate_button"
+            rateButtonTestTag: String = "season_details_rate_button",
+            unairedMessage: String = "",
+            unairedMessageTestTag: String = "season_details_unaired_message"
         ) {
             self.seasonName = seasonName
             self.imageUrl = imageUrl
@@ -63,6 +69,7 @@ public struct SeasonDetailsScreen: View {
             self.isSeasonWatched = isSeasonWatched
             self.showError = showError
             self.showEpisodesError = showEpisodesError
+            self.showUnaired = showUnaired
             self.seasonImages = seasonImages
             self.episodes = episodes
             self.casts = casts
@@ -77,6 +84,8 @@ public struct SeasonDetailsScreen: View {
             self.tbdLabel = tbdLabel
             self.rateLabel = rateLabel
             self.rateButtonTestTag = rateButtonTestTag
+            self.unairedMessage = unairedMessage
+            self.unairedMessageTestTag = unairedMessageTestTag
         }
     }
 
@@ -222,6 +231,15 @@ public struct SeasonDetailsScreen: View {
                 if state.showEpisodesError {
                     loadErrorView
                         .padding(.vertical, appTheme.spacing.large)
+                } else if state.showUnaired {
+                    Text(state.unairedMessage)
+                        .textStyle(appTheme.typography.bodyMedium)
+                        .foregroundStyle(.appOnSurfaceVariant)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, appTheme.spacing.medium)
+                        .padding(.vertical, appTheme.spacing.large)
+                        .accessibilityIdentifier(state.unairedMessageTestTag)
                 } else if !state.episodes.isEmpty {
                     EpisodeListView(
                         title: state.episodesTitle,

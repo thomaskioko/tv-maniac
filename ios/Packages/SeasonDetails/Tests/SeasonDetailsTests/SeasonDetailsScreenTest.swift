@@ -134,6 +134,48 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Error")
     }
 
+    func test_SeasonDetailsScreen_Unaired() {
+        let view = SeasonDetailsScreen(
+            state: SeasonDetailsScreen.State(
+                seasonName: "Season 4",
+                imageUrl: nil,
+                seasonOverview: "",
+                episodeCount: 0,
+                watchProgress: 0,
+                expandEpisodeItems: false,
+                isSeasonWatched: false,
+                showError: false,
+                showUnaired: true,
+                seasonImages: [],
+                episodes: [],
+                casts: [],
+                userRating: nil,
+                errorTitle: "Something went wrong",
+                errorRetryText: "Retry",
+                overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
+                episodesTitle: "Episodes",
+                castTitle: "Cast",
+                tbdLabel: "TBD",
+                rateLabel: "Rate",
+                unairedMessage: "This season hasn't aired yet. Episodes will appear here once they're announced."
+            ),
+            seasonImagesCountFormat: { "\($0) Images" },
+            dayLabelFormat: { "\($0) days" },
+            toast: .constant(nil),
+            showGallery: .constant(false),
+            onBack: {},
+            onRetry: {},
+            onGalleryTap: {},
+            onEpisodeHeaderClicked: {},
+            onWatchedStateClicked: {},
+            onEpisodeWatchToggle: { _ in }
+        )
+        .appPreview()
+        view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Unaired")
+    }
+
     func test_SeasonDetailsScreen_EpisodesError() {
         let view = SeasonDetailsScreen(
             state: SeasonDetailsScreen.State(

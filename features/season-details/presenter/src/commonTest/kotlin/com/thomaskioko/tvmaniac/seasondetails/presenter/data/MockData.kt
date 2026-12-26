@@ -36,6 +36,7 @@ internal fun buildSeasonDetailsWithEpisodes(
     episodes: List<EpisodeDetails> = emptyList(),
     seasonNumber: Long = 1,
     showTitle: String = "Loki",
+    isUnaired: Boolean = false,
 ): SeasonDetailsWithEpisodes {
     return SeasonDetailsWithEpisodes(
         seasonId = seasonId,
@@ -47,5 +48,6 @@ internal fun buildSeasonDetailsWithEpisodes(
         seasonNumber = seasonNumber,
         showTitle = showTitle,
         showId = showId,
+        isUnaired = isUnaired,
     )
 }
