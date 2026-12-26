@@ -28,6 +28,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             votesCountFormat: { "\($0) votes" },
             showMoreLabel: "Show more",
             showLessLabel: "Show less",
+            isRefreshing: false,
+            refreshLabel: "Refresh",
+            refreshingLabel: "Refreshing",
             onBack: {},
             onRefresh: {}
         ) {
@@ -45,6 +48,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             votesCountFormat: { "\($0) votes" },
             showMoreLabel: "Show more",
             showLessLabel: "Show less",
+            isRefreshing: false,
+            refreshLabel: "Refresh",
+            refreshingLabel: "Refreshing",
             onBack: {},
             onRefresh: {}
         ) {
@@ -67,6 +73,9 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             votesCountFormat: { "\($0) votes" },
             showMoreLabel: "Show more",
             showLessLabel: "Show less",
+            isRefreshing: false,
+            refreshLabel: "Refresh",
+            refreshingLabel: "Refreshing",
             onBack: {},
             onRefresh: {}
         ) {

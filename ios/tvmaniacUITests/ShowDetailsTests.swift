@@ -275,7 +275,13 @@ final class ShowDetailsTests: XCTestCase {
             "Show details never showed that the show is tracked."
         )
 
-        app.element(ShowDetailsTestTags.shared.REFRESH_BUTTON_TEST_TAG).tap()
+        let refreshButton = app.element(ShowDetailsTestTags.shared.REFRESH_BUTTON_TEST_TAG)
+        XCTAssertTrue(
+            refreshButton.wait(for: \.isEnabled, toEqual: true, timeout: UITestTimeouts.refresh),
+            "The refresh button never became ready after the first load."
+        )
+        XCTAssertEqual(refreshButton.label, "Refresh")
+        refreshButton.tap()
         let loadError = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Couldn't load")).firstMatch
         XCTAssertFalse(
             loadError.waitForExistence(timeout: UITestTimeouts.refresh),

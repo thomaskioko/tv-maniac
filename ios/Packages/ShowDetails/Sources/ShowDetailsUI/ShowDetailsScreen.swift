@@ -50,6 +50,9 @@ public struct ShowDetailsScreen<Content: View>: View {
     private let votesCountFormat: (Int) -> String
     private let showMoreLabel: String
     private let showLessLabel: String
+    private let isRefreshing: Bool
+    private let refreshLabel: String
+    private let refreshingLabel: String
     private let backButtonTag: String?
     private let refreshButtonTag: String?
     private let onBack: () -> Void
@@ -64,6 +67,9 @@ public struct ShowDetailsScreen<Content: View>: View {
         votesCountFormat: @escaping (Int) -> String,
         showMoreLabel: String,
         showLessLabel: String,
+        isRefreshing: Bool,
+        refreshLabel: String,
+        refreshingLabel: String,
         backButtonTag: String? = nil,
         refreshButtonTag: String? = nil,
         onBack: @escaping () -> Void,
@@ -76,6 +82,9 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.votesCountFormat = votesCountFormat
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
+        self.isRefreshing = isRefreshing
+        self.refreshLabel = refreshLabel
+        self.refreshingLabel = refreshingLabel
         self.backButtonTag = backButtonTag
         self.refreshButtonTag = refreshButtonTag
         self.onBack = onBack
@@ -133,10 +142,12 @@ public struct ShowDetailsScreen<Content: View>: View {
                 .testTag(backButtonTag)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: onRefresh) {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .tint(appTheme.colors.onSurface)
+                RefreshButton(
+                    isRefreshing: isRefreshing,
+                    refreshLabel: refreshLabel,
+                    refreshingLabel: refreshingLabel,
+                    onRefresh: onRefresh
+                )
                 .testTag(refreshButtonTag)
             }
         }
@@ -175,6 +186,9 @@ private enum DimensionConstants {
         votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
         showMoreLabel: "Show more",
         showLessLabel: "Show less",
+        isRefreshing: false,
+        refreshLabel: "Refresh",
+        refreshingLabel: "Refreshing",
         onBack: {},
         onRefresh: {}
     ) {
