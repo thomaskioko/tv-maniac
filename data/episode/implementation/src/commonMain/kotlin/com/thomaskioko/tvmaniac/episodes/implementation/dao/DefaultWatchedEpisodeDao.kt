@@ -249,6 +249,8 @@ public class DefaultWatchedEpisodeDao(
         showId: Long,
         seasonNumber: Long,
     ): Flow<SeasonWatchProgress> {
+        fun totalQuery(internalShowId: Id<ShowId>) = database.watchedEpisodesQueries
+            .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
         return database.observeForShow(
             tmdbId = showId,
             context = dispatchers.databaseRead,
@@ -259,16 +261,13 @@ public class DefaultWatchedEpisodeDao(
                     .getWatchedEpisodesForSeason(internalShowId, seasonNumber)
                     .asFlow()
                     .mapToList(dispatchers.databaseRead),
-                database.watchedEpisodesQueries
-                    .getTotalEpisodesForSeason(internalShowId, seasonNumber, nowMillis = dateTimeProvider.nowMillis())
-                    .asFlow()
-                    .map { it.executeAsOne() },
-            ) { watchedEpisodes, totalCount ->
+                totalQuery(internalShowId).asFlow(),
+            ) { watchedEpisodes, _ ->
                 SeasonWatchProgress(
                     showId = showId,
                     seasonNumber = seasonNumber,
                     watchedCount = watchedEpisodes.size,
-                    totalCount = totalCount.toInt(),
+                    totalCount = totalQuery(internalShowId).executeAsOne().toInt(),
                 )
             }.catch {
                 emit(SeasonWatchProgress(showId, seasonNumber, 0, 0))

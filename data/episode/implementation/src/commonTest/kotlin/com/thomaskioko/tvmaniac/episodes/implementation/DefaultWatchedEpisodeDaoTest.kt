@@ -1158,6 +1158,21 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should add an episode to the season progress given a watch is saved after it airs`() = runTest {
+        fakeDateTimeProvider.setCurrentTimeMillis(LocalDate(2023, 2, 19).toEpochMillis())
+
+        watchedEpisodeDao.observeSeasonWatchProgress(TEST_SHOW_ID, SEASON_2_NUMBER).test {
+            awaitItem().totalCount shouldBe 0
+
+            fakeDateTimeProvider.setCurrentTimeMillis(NOW)
+            markWatchedRow(episodeNumber = 1L, watchedAt = NOW)
+
+            awaitItem().totalCount shouldBe SEASON_2_EPISODE_COUNT
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should count the episodes given the show is stored after the count is observed`() = runTest {
         fakeDateTimeProvider.setCurrentTimeMillis(NOW)
 
