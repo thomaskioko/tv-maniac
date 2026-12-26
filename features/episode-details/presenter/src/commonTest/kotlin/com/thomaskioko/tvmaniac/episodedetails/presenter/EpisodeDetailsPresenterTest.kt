@@ -1259,6 +1259,32 @@ internal class EpisodeDetailsPresenterTest {
     }
 
     @Test
+    fun `should open no date sheet given the screen is closed while the date setting is read`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        val read = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            dateSettingRepository = dateSettingReading(
+                flow {
+                    read.await()
+                    emit(true)
+                },
+            ),
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.WatchAgainClicked)
+            testScheduler.runCurrent()
+            lifecycle.destroy()
+            read.complete(Unit)
+            advanceUntilIdle()
+
+            navigator.activatedOverlays.shouldBeEmpty()
+        }
+    }
+
+    @Test
     fun `should show an error given the episode of the route is not saved`() = runTest {
         givenSeasons(1L to 3)
         val presenter = createPresenter(episodeId = 99L)
@@ -1347,6 +1373,66 @@ internal class EpisodeDetailsPresenterTest {
 
             state.loadError.shouldBeNull()
             state.episode?.title shouldBe "Episode 11"
+        }
+    }
+
+    @Test
+    fun `should show the message given the season refresh fails while another episode of the season loads`() = runTest {
+        givenSeasons(1L to 3)
+        val fetch = CompletableDeferred<Unit>()
+        val history = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            seasonFetchRepository = seasonFetching(number = 1L) { fetch.await() },
+            historyRepository = object : EpisodeRepository by episodeRepository {
+                override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> = flow {
+                    if (episodeId == 12L) history.await()
+                    emitAll(episodeRepository.observeEpisodeWatches(episodeId))
+                }
+            },
+        )
+
+        presenter.state.test {
+            running().episode?.title shouldBe "Episode 11"
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            running().episode.shouldBeNull()
+            fetch.completeExceptionally(IllegalStateException("No connection"))
+            testScheduler.runCurrent()
+            history.complete(Unit)
+
+            val state = running()
+            state.episode?.title shouldBe "Episode 12"
+            state.message?.message shouldBe "No connection"
+        }
+    }
+
+    @Test
+    fun `should clear the error given retry is clicked after the history of a shown episode fails`() = runTest {
+        givenSeasons(1L to 3)
+        val failure = CompletableDeferred<Unit>()
+        var reads = 0
+        val presenter = createPresenter(
+            historyRepository = object : EpisodeRepository by episodeRepository {
+                override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> = flow {
+                    reads++
+                    if (reads > 1) emitAll(episodeRepository.observeEpisodeWatches(episodeId))
+                    emit(emptyList())
+                    failure.await()
+                    error("Read failed")
+                }
+            },
+        )
+
+        presenter.state.test {
+            settled().episode?.title shouldBe "Episode 11"
+            failure.complete(Unit)
+            settled().loadError shouldBe "Something went wrong. Try again."
+
+            presenter.dispatch(EpisodeDetailsAction.RetryClicked)
+
+            val state = settled()
+            state.loadError.shouldBeNull()
+            state.episode?.title shouldBe "Episode 11"
+            reads shouldBe 2
         }
     }
 

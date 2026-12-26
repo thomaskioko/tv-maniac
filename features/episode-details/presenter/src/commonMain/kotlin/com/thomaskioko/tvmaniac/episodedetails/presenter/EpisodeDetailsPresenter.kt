@@ -380,7 +380,9 @@ public class EpisodeDetailsPresenter internal constructor(
             .onEachStatus(loadingState, logger)
             .filterIsInstance<InvokeError>()
             .collect { error ->
-                val data = currentData()?.takeIf { it.season.param == season } ?: return@collect
+                val data = episodeData.value?.takeIf { it.season.param == season } ?: return@collect
+                val selectedId = selectedEpisodeId.value
+                if (data.episode.episode_id.id != selectedId && data.season.episodes.none { it.id == selectedId }) return@collect
                 val message = errorToStringMapper.mapError(error.throwable, ErrorAction.LoadSeason)
                 if (data.season.episodes.isEmpty()) {
                     flags.update { it.copy(seasonError = SeasonError(season = season, message = message)) }
