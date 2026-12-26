@@ -44,7 +44,7 @@ The helper falls back from `Stage.RESUMED` to `Stage.PAUSED` because real Androi
 
 1. Add a flow test class to `compose/flows/` that extends `BaseAppFlowTest`.
 2. Each `@Test` method is one expression that wraps its body in `runAppFlowTest { ... }`.
-3. At the top of the lambda, call `scenarios.X()` to register stubs before driving any robot.
+3. At the top of the lambda, call `scenarios.X()` to register the stubs of this test before driving any robot. `runAppFlowTest` has already registered the shared catalog, so add only the sign-in and the answers that differ.
 4. Use robots to drive and assert UI. One robot for each screen.
 5. Assert on UI state only. Do not call repositories or Data Access Objects from the test body. Do not add `@Before`.
 

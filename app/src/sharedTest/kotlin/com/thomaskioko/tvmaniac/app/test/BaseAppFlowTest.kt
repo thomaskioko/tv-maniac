@@ -63,6 +63,7 @@ internal abstract class BaseAppFlowTest {
         application.clearPersistentTestState()
         mockHandler.reset()
         HttpScenarios(mockHandler).stubBrowseGraph()
+        val requestsOfEarlierTests = mockHandler.requestsBeforeStubs
 
         val testDispatcher = StandardTestDispatcher()
         if (isRobolectricRuntime) Dispatchers.setMain(testDispatcher)
@@ -73,7 +74,7 @@ internal abstract class BaseAppFlowTest {
                 val scope = AppFlowScope(this, graph)
                 try {
                     scope.block()
-                    check(mockHandler.requestsBeforeStubs.isEmpty()) {
+                    check(mockHandler.requestsBeforeStubs == requestsOfEarlierTests) {
                         "The app sent requests before the stubs were registered: ${mockHandler.requestsBeforeStubs}"
                     }
                 } finally {

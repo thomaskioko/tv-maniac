@@ -59,7 +59,8 @@ the unauthenticated state.
 2. **Pre-flight setup inline, before the action that triggers it**. Configure the fake auth manager
    via `setOnLaunchWebView { ... }` immediately before the click that calls it. Seed permission state
    via `graph.datastoreRepository.setNotificationPermissionAskedNow(false)` when a phase exercises
-   the rationale path. There is no `@Before`; all setup is inside the lambda.
+   the rationale path. There is no `@Before`: `runAppFlowTest` registers the shared
+   catalog, and all other setup is inside the lambda.
 
 3. **Walk the narrative in commented phases**. One sequence of robot calls per phase, each
    ending in an assertion. Match the order a real user would take. Use only existing robots

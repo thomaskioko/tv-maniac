@@ -213,7 +213,7 @@ internal class MockEngineHandlerTest {
     }
 
     @Test
-    fun `should forget the early requests on reset`() = runTest {
+    fun `should forget the early requests given the handler is reset`() = runTest {
         val handler = MockEngineHandler()
         val client = mockClient(handler)
         shouldThrow<IllegalStateException> { client.get("/shows/trending") }

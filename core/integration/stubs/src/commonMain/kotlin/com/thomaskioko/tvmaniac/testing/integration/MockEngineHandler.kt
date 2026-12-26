@@ -20,7 +20,7 @@ public class MockEngineHandler {
     @Volatile
     private var stubs: List<Stub> = emptyList()
 
-    /** Requests that arrived while no stub was registered, which means that the app started before its stubs. */
+    /** Requests that arrived while no stub was registered. */
     @Volatile
     public var requestsBeforeStubs: List<String> = emptyList()
         private set
