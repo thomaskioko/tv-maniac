@@ -763,6 +763,23 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should list a show again given its next episode airs while the list is open`() = runTest {
+        insertShowWithAnEpisodeThatAirsTomorrow()
+        followShow(showId = 13L, followedAt = watchDate)
+        markEpisodeWatched(showId = 13L, episodeId = 1301L, seasonNumber = 1L, episodeNumber = 1L)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem() shouldBe emptyList()
+
+            fakeDateTimeProvider.setCurrentTimeMillis(now + 2 * DAY_MILLIS)
+            insertShow(id = 14L, name = "Another Show")
+
+            awaitItem().single().episodeId shouldBe 1302L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should take a finished show off the list given an episode airs while the list is open`() = runTest {
         insertShowWithAnEpisodeThatAirsTomorrow(status = "Ended")
         followShow(showId = 13L, followedAt = watchDate)
