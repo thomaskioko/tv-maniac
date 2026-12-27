@@ -126,14 +126,52 @@ class EpisodeDetailsContentTest {
         show(previewState.copy(selectedEpisodeId = 1), followSelection = true)
 
         composeTestRule.mainClock.autoAdvance = false
-        pager().performTouchInput { swipeLeft(durationMillis = 100) }
+        pager().performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f, durationMillis = 100) }
         composeTestRule.mainClock.advanceTimeBy(32)
-        pager().performTouchInput { swipeLeft(durationMillis = 100) }
+        pager().performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f, durationMillis = 100) }
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
 
         actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
         assertCentered(3)
+    }
+
+    @Test
+    fun `should select one episode ahead given a swipe over the whole width`() {
+        show(previewState.copy(selectedEpisodeId = 3, episodes = pages(1, 2, 3, 4, 5)))
+
+        listOf(100L, 300L, 1_500L).forEach { duration ->
+            actions.clear()
+            state = state.copy(selectedEpisodeId = 3)
+            composeTestRule.waitForIdle()
+
+            pager().performTouchInput { swipeLeft(startX = width - 1f, endX = 1f, durationMillis = duration) }
+            composeTestRule.waitForIdle()
+
+            actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(4))
+            state = state.copy(selectedEpisodeId = 4)
+            composeTestRule.waitForIdle()
+            assertCentered(4)
+        }
+    }
+
+    @Test
+    fun `should select one episode back given a swipe over the whole width`() {
+        show(previewState.copy(selectedEpisodeId = 3, episodes = pages(1, 2, 3, 4, 5)))
+
+        listOf(100L, 300L, 1_500L).forEach { duration ->
+            actions.clear()
+            state = state.copy(selectedEpisodeId = 3)
+            composeTestRule.waitForIdle()
+
+            pager().performTouchInput { swipeRight(startX = 1f, endX = width - 1f, durationMillis = duration) }
+            composeTestRule.waitForIdle()
+
+            actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2))
+            state = state.copy(selectedEpisodeId = 2)
+            composeTestRule.waitForIdle()
+            assertCentered(2)
+        }
     }
 
     @Test

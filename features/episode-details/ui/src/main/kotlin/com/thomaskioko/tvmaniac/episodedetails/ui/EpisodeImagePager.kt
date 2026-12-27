@@ -1,6 +1,8 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
 import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,6 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -104,6 +112,7 @@ internal fun EpisodeImagePager(
             state = pagerState,
             modifier = modifier
                 .fillMaxWidth()
+                .onePageForEachDrag(pagerState)
                 .testTag(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
@@ -124,6 +133,31 @@ internal fun EpisodeImagePager(
                 modifier = Modifier.testTag(EpisodeDetailsTestTags.episodePage(episode.id)),
             )
         }
+    }
+}
+
+@Composable
+private fun Modifier.onePageForEachDrag(pagerState: PagerState): Modifier {
+    val limit = remember(pagerState) { OnePageLimit(pagerState) }
+    return pointerInput(limit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            limit.startPage = pagerState.targetPage
+        }
+    }.nestedScroll(limit)
+}
+
+private class OnePageLimit(private val pagerState: PagerState) : NestedScrollConnection {
+    var startPage: Int = pagerState.currentPage
+
+    private val pageStep: Float
+        get() = with(pagerState.layoutInfo) { pageSize + pageSpacing }.toFloat()
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || pageStep == 0f) return Offset.Zero
+        val dragged = (pagerState.currentPage - startPage + pagerState.currentPageOffsetFraction) * pageStep
+        val allowed = dragged - (dragged - available.x).coerceIn(-pageStep, pageStep)
+        return Offset(x = available.x - allowed, y = 0f)
     }
 }
 
