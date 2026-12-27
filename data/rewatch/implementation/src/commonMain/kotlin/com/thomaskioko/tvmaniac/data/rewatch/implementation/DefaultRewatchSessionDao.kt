@@ -58,9 +58,11 @@ public class DefaultRewatchSessionDao(
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toRewatchSession() } }
 
-    override fun observeRewatchStatus(showId: Long): Flow<RewatchStatus> =
-        queries.rewatchStatusForShow(showId = Id(showId), nowMillis = dateTimeProvider.nowMillis())
+    override fun observeRewatchStatus(showId: Long): Flow<RewatchStatus> {
+        fun query() = queries.rewatchStatusForShow(showId = Id(showId), nowMillis = dateTimeProvider.nowMillis())
+        return query()
             .asFlow()
+            .map { query() }
             .mapToOneOrNull(dispatchers.databaseRead)
             .map { row ->
                 if (row == null) {
@@ -78,6 +80,7 @@ public class DefaultRewatchSessionDao(
                     )
                 }
             }
+    }
 
     override fun openSessionForShow(showId: Long): RewatchSession? =
         queries.openSessionForShow(Id(showId)).executeAsOneOrNull()?.toRewatchSession()

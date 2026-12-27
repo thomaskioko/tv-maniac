@@ -32,12 +32,13 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
+    private val dateTimeProvider = FakeDateTimeProvider()
     private lateinit var dao: RewatchSessionDao
     private var showId: Long = 0
 
     @BeforeTest
     fun setup() {
-        dao = DefaultRewatchSessionDao(database, coroutineDispatchers, FakeDateTimeProvider())
+        dao = DefaultRewatchSessionDao(database, coroutineDispatchers, dateTimeProvider)
         showId = addShow(tmdbId = TMDB_ID)
         addSeason(seasonId = SEASON_ID, showId = showId)
         addEpisode(episodeId = EPISODE_ID, seasonId = SEASON_ID, showId = showId)
@@ -372,7 +373,13 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
         )
     }
 
-    private fun addEpisode(episodeId: Long, seasonId: Long, showId: Long, episodeNumber: Long = 1L) {
+    private fun addEpisode(
+        episodeId: Long,
+        seasonId: Long,
+        showId: Long,
+        episodeNumber: Long = 1L,
+        firstAired: Long? = null,
+    ) {
         database.episodesQueries.upsert(
             id = Id(episodeId),
             season_id = Id(seasonId),
@@ -384,7 +391,7 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
             ratings = 8.0,
             episode_number = episodeNumber,
             image_url = null,
-            first_aired = null,
+            first_aired = firstAired,
         )
     }
 
@@ -409,6 +416,23 @@ internal class DefaultRewatchSessionDaoTest : BaseDatabaseTest() {
             status.openSession.shouldNotBeNull().id shouldBe sessionId
             status.openSession.shouldNotBeNull().watchedEpisodes shouldBe 1
             status.finishedCount shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should count an episode that airs while the status is open given the database changes`() = runTest {
+        dateTimeProvider.setCurrentTimeMillis(STARTED_AT)
+        addEpisode(episodeId = 777L, seasonId = SEASON_ID, showId = showId, episodeNumber = 7L, firstAired = REWATCHED_AT)
+        dao.openSession(showId = showId, startedAt = STARTED_AT)
+
+        dao.observeRewatchStatus(showId).test {
+            val airedBefore = awaitItem().openSession.shouldNotBeNull().airedEpisodes
+
+            dateTimeProvider.setCurrentTimeMillis(REWATCHED_AT)
+            addShow(tmdbId = OTHER_TMDB_ID)
+
+            awaitItem().openSession.shouldNotBeNull().airedEpisodes shouldBe airedBefore + 1
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

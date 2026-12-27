@@ -747,6 +747,39 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count an episode that airs while the list is open given the database changes`() = runTest {
+        insertShowWithAnEpisodeThatAirsTomorrow()
+        followShow(showId = 13L, followedAt = watchDate)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().single().totalCount shouldBe 1L
+
+            fakeDateTimeProvider.setCurrentTimeMillis(now + 2 * DAY_MILLIS)
+            insertShow(id = 14L, name = "Another Show")
+
+            awaitItem().single().totalCount shouldBe 2L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should take a finished show off the list given an episode airs while the list is open`() = runTest {
+        insertShowWithAnEpisodeThatAirsTomorrow(status = "Ended")
+        followShow(showId = 13L, followedAt = watchDate)
+        markEpisodeWatched(showId = 13L, episodeId = 1301L, seasonNumber = 1L, episodeNumber = 1L)
+
+        nextEpisodeDao.observeCompletedShows().test {
+            awaitItem().map { it.showId } shouldBe listOf(13L)
+
+            fakeDateTimeProvider.setCurrentTimeMillis(now + 2 * DAY_MILLIS)
+            insertShow(id = 14L, name = "Another Show")
+
+            awaitItem().map { it.showId } shouldBe emptyList()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should exclude null-aired and future-aired episodes from total count`() = runTest {
         val realNow = kotlin.time.Clock.System.now().toEpochMilliseconds()
         fakeDateTimeProvider.setCurrentTimeMillis(realNow)
@@ -1104,6 +1137,20 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         insertEpisode(episodeId = 303L, seasonId = 32L, showId = 3L, episodeNumber = 1L, title = "S2E1")
     }
 
+    private fun insertShowWithAnEpisodeThatAirsTomorrow(status: String = "Returning Series") {
+        insertShow(id = 13L, name = "Weekly Show", status = status)
+        insertSeason(seasonId = 1310L, showId = 13L, seasonNumber = 1L, episodeCount = 2L)
+        insertEpisode(episodeId = 1301L, seasonId = 1310L, showId = 13L, episodeNumber = 1L, title = "Aired")
+        insertEpisode(
+            episodeId = 1302L,
+            seasonId = 1310L,
+            showId = 13L,
+            episodeNumber = 2L,
+            title = "Tomorrow",
+            firstAired = now + DAY_MILLIS,
+        )
+    }
+
     private fun insertShowWithTenAiredEpisodes() {
         insertShow(id = 12L, name = "Severance", status = "Returning Series")
         insertSeason(seasonId = 1210L, showId = 12L, seasonNumber = 1L, episodeCount = 10L)
@@ -1148,6 +1195,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     private companion object {
+        private const val DAY_MILLIS = 86_400_000L
         private val RECENT_WATCH = LocalDate(2024, 5, 1).toEpochMillis()
         private val EARLIER_WATCH = LocalDate(2024, 4, 1).toEpochMillis()
         private val BACKDATED_WATCH = LocalDate(2019, 1, 1).toEpochMillis()

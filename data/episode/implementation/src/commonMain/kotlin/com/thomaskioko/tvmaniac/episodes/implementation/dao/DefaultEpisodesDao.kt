@@ -107,16 +107,13 @@ public class DefaultEpisodesDao(
         limit: Duration,
     ): Flow<List<UpcomingEpisodesFromFollowedShows>> {
         val limitMs = limit.inWholeMilliseconds
-        return episodeQueries.upcomingEpisodesFromFollowedShows(
-            dateTimeProvider.nowMillis(),
-            dateTimeProvider.nowMillis() + limitMs,
-        )
+        fun query() = dateTimeProvider.nowMillis().let { now ->
+            episodeQueries.upcomingEpisodesFromFollowedShows(now, now + limitMs)
+        }
+        return query()
             .asFlow()
+            .map { query() }
             .mapToList(dispatchers.databaseRead)
-            .map { episodes ->
-                val now = dateTimeProvider.nowMillis()
-                episodes.filter { it.first_aired in now..(now + limitMs) }
-            }
     }
 
     override suspend fun getUpcomingEpisodesFromFollowedShows(
