@@ -356,20 +356,22 @@ export const JOB_PAIRS = [
     title: 'Build iOS',
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
-    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device',
-    file: 'ci',
-    events: ['push'],
-    runs: 'push runs',
+    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device. A nightly build-ios compiles the changes of a day, and its bazel-build-ios those of one push. Each commit is on the day of its Gradle run',
+    files: ['ci', 'nightly'],
+    events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
+    runs: 'push, scheduled and manual runs',
   },
   {
     id: 'ios-snapshot-test',
     title: 'iOS snapshot tests',
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
-    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
-    file: 'ci',
-    events: ['push'],
-    runs: 'push runs',
+    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel. Each commit is on the day of its Gradle run',
+    files: ['ci', 'nightly'],
+    events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
+    runs: 'push, scheduled and manual runs',
   },
   {
     id: 'ios-framework-size',
@@ -377,7 +379,7 @@ export const JOB_PAIRS = [
     gradle: 'ios-framework-size',
     bazel: 'bazel-ios-framework-size',
     note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
-    file: 'nightly',
+    files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
   },
@@ -386,8 +388,8 @@ export const JOB_PAIRS = [
     title: 'iOS UI tests',
     gradle: 'ios-ui-test',
     bazel: 'bazel-ios-ui-test',
-    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
-    file: 'nightly',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache of the night before',
+    files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
   },
@@ -425,8 +427,8 @@ function pairAttempts(file, name, events, days, until) {
 const passedCommits = (attempts) => new Set(attempts.filter((a) => a.headSha && a.conclusion === 'success').map((a) => a.headSha));
 
 function pairedRuns(files, merged, pair, days, until) {
-  const gradle = pairAttempts(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until);
-  const bazel = pairAttempts(merged, pair.bazel, pair.events, days, until);
+  const gradle = pairAttempts(mergedJobs(pair.files.map((file) => files[file])), pair.gradle, pair.events, days, until);
+  const bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
   const bazelCommits = passedCommits(bazel);
   const commits = new Set([...passedCommits(gradle)].filter((commit) => bazelCommits.has(commit)));
   const paired = (attempts) => attempts.filter((a) => commits.has(a.headSha));
@@ -443,7 +445,12 @@ export function jobPairsModel(files, days) {
   return JOB_PAIRS.map((pair) => {
     const runs = pairedRuns(files, merged, pair, days, until);
     const gradle = passedDays(runs.gradle);
-    const bazelDays = passedDays(runs.bazel);
+    const gradleDays = new Map(runs.gradle.filter((a) => a.conclusion === 'success').map((a) => [`${a.date}|${a.headSha}`, a]));
+    const pushRuns = runs.bazel.filter((a) => a.event === 'push');
+    const bazelDays = passedDays([
+      ...runs.bazel.filter((a) => a.event !== 'push'),
+      ...[...gradleDays.values()].flatMap(({ date, headSha }) => pushRuns.filter((a) => a.headSha === headSha).map((a) => ({ ...a, date }))),
+    ]);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
     const chart = dates.map((date) => ({
       date,
