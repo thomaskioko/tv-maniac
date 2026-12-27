@@ -63,19 +63,26 @@ final class EpisodeDetailsTests: XCTestCase {
 
     func test_shouldKeepTheEpisodeAndSwipeOnGivenARotation() {
         openLinkedPilot()
-        dragImageRow(from: 0.8, to: 0.2, velocity: .default)
-        assertTitle(FixtureData.secondEpisodeTitle)
+        for title in [FixtureData.secondEpisodeTitle, FixtureData.thirdEpisodeTitle, FixtureData.fourthEpisodeTitle] {
+            dragImageRow(from: 0.8, to: 0.2, velocity: .default)
+            assertTitle(title)
+        }
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        assertTitleStays(FixtureData.secondEpisodeTitle)
+        assertTitleStays(FixtureData.fourthEpisodeTitle)
         attachScreenshot(named: "landscape")
 
         dragImageRow(from: 0.8, to: 0.2, velocity: .default)
-        assertTitle(FixtureData.thirdEpisodeTitle)
+        assertTitle(FixtureData.fifthEpisodeTitle)
+        assertTitleStays(FixtureData.fifthEpisodeTitle)
+        attachScreenshot(named: "landscape after a swipe")
 
         XCUIDevice.shared.orientation = .portrait
-        assertTitleStays(FixtureData.thirdEpisodeTitle)
+        assertTitleStays(FixtureData.fifthEpisodeTitle)
         attachScreenshot(named: "portrait again")
+
+        dragImageRow(from: 0.8, to: 0.2, velocity: .default)
+        assertTitle(FixtureData.sixthEpisodeTitle)
     }
 
     func test_shouldListTheWatchAndRemoveItGivenTheEpisodeIsMarked() {

@@ -75,15 +75,64 @@ final class EpisodeImageRowTest: AccessibilityHostTestCase {
         XCTAssertEqual(try centredPage(), 2)
     }
 
+    func test_shouldKeepTheFifthOfSevenEpisodesCentredGivenARotationAndBack() throws {
+        showList(season(selected: 5))
+
+        for width in [874, 402, 874, 402] as [CGFloat] {
+            resize(width: width)
+            try assertCentred(5)
+        }
+    }
+
+    func test_shouldKeepTheLastOfSevenEpisodesCentredGivenARotationAndBack() throws {
+        showList(season(selected: 7))
+
+        for width in [874, 402, 874, 402] as [CGFloat] {
+            resize(width: width)
+            try assertCentred(7)
+        }
+    }
+
+    func test_shouldMoveToTheLastEpisodeGivenItIsSelectedFromOutsideOnTheFirstOne() throws {
+        showList(season(selected: 1))
+
+        model.state = season(selected: 7)
+        settle()
+
+        try assertCentred(7)
+    }
+
+    private func season(selected: Int64) -> EpisodeDetailsScreen.State {
+        .preview(selectedEpisodeId: selected, episodes: (1 ... 7).map { EpisodePage(id: $0, imageUrl: nil) })
+    }
+
+    private func assertCentred(_ id: Int64, file: StaticString = #filePath, line: UInt = #line) throws {
+        let row = try imageRow()
+        let pages = model.state.episodes
+        let stride = row.bounds.width - row.adjustedContentInset.left - row.adjustedContentInset.right + 8
+        let index = try XCTUnwrap(pages.firstIndex { $0.id == id }, file: file, line: line)
+
+        XCTAssertEqual(
+            row.contentOffset.x + row.adjustedContentInset.left,
+            CGFloat(index) * stride,
+            accuracy: 1,
+            "Episode \(id) is not centred at width \(row.bounds.width).",
+            file: file,
+            line: line
+        )
+    }
+
+    private func imageRow() throws -> UIScrollView {
+        try XCTUnwrap(scrollViews().min { $0.convert($0.bounds, to: nil).minY < $1.convert($1.bounds, to: nil).minY })
+    }
+
     private func showList(_ state: EpisodeDetailsScreen.State, hidingSpoilers: Bool = false) {
         model.state = state
         host(ModelList(model: model, onAction: { _ in }).blurImage(hidingSpoilers))
     }
 
     private func centredPage() throws -> Int64 {
-        let row = try XCTUnwrap(
-            scrollViews().min { $0.convert($0.bounds, to: nil).minY < $1.convert($1.bounds, to: nil).minY }
-        )
+        let row = try imageRow()
         let pages = model.state.episodes
         let spacing: CGFloat = 8
         let stride = (row.contentSize.width + spacing) / CGFloat(pages.count)
