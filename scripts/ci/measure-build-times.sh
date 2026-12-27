@@ -35,7 +35,33 @@ gradle-profiler --benchmark \
   --iterations "$iterations" \
   --group "$group"
 
-if [[ " ${scenarios[*]} " == *" configuration_time "* ]]; then
+if [ "$group" = ios-scheduled ]; then
+  bazel_build=(bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64)
+  "${bazel_build[@]}"
+  for (( iteration=1; iteration<=iterations; iteration++ )); do
+    bazel clean
+    start=$(python3 -c 'import time; print(time.time_ns())')
+    "${bazel_build[@]}"
+    end=$(python3 -c 'import time; print(time.time_ns())')
+    echo "ios_clean_build_bazel,bazel,${bazel_build[*]:1},MEASURE,$iteration,total execution time,$(( (end - start) / 1000000 )),1" >> "$output/benchmark.csv"
+  done
+  gradle-profiler --benchmark --bazel \
+    --project-dir . \
+    --scenario-file gradle/profiler/build-times.scenarios \
+    --output-dir "$output/bazel" \
+    --csv-format long \
+    --warmups "$warmups" \
+    --iterations "$iterations" \
+    --group ios-bazel
+  sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv" >> "$output/benchmark.csv"
+  scenarios+=(ios_clean_build_bazel ios_data_api_abi_bazel ios_data_api_non_abi_bazel)
+fi
+
+configuration=""
+for scenario in "${scenarios[@]}"; do
+  if [[ "$scenario" == *configuration_time ]]; then configuration=$scenario; fi
+done
+if [ -n "$configuration" ]; then
   reference="$output/reference-checkout"
   git cat-file -e "$reference_commit^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$reference_commit"
   git worktree add --quiet --force --detach "$reference" "$reference_commit"
@@ -48,9 +74,9 @@ if [[ " ${scenarios[*]} " == *" configuration_time "* ]]; then
     --csv-format long \
     --warmups "$warmups" \
     --iterations "$iterations" \
-    configuration_time
-  sed -n 's/^configuration_time,/configuration_time_reference,/p' "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
-  scenarios+=(configuration_time_reference)
+    "$configuration"
+  sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
+  scenarios+=("${configuration}_reference")
 fi
 
 times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/benchmark.csv")
