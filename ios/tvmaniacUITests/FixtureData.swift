@@ -3,6 +3,9 @@ import TvManiacTestTags
 enum FixtureData {
     static let breakingBadId: Int64 = 1396
     static let breakingBadSecondEpisodeId: Int64 = 73641
+    static let pilotTitle = "Pilot"
+    static let secondEpisodeTitle = "Cat's in the Bag..."
+    static let thirdEpisodeTitle = "...And the Bag's in the River"
     static let unstartedShowId: Int64 = 555_555
     static let lastFeaturedTitle = "Stranger Things"
     static let searchQuery = "Breaking Bad"

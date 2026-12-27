@@ -1,0 +1,63 @@
+import SwiftUI
+
+enum EpisodeDetailsContent: Equatable {
+    case loading
+    case failed(String)
+    case loaded
+}
+
+struct EpisodeRowPosition: Equatable {
+    private(set) var restedId: Int64
+
+    mutating func rest(on id: Int64?, selected: Int64) -> Int64? {
+        guard let id, id != restedId else { return nil }
+        restedId = id
+        return id == selected ? nil : id
+    }
+
+    mutating func follow(_ selected: Int64) -> Bool {
+        guard selected != restedId else { return false }
+        restedId = selected
+        return true
+    }
+}
+
+extension [EpisodePage] {
+    func neighbor(of id: Int64, offset: Int) -> Int64? {
+        guard let index = firstIndex(where: { $0.id == id }), indices.contains(index + offset) else { return nil }
+        return self[index + offset].id
+    }
+}
+
+func episodeDetailsContent(hasPages: Bool, hasEpisode: Bool, isLoading: Bool, loadError: String?) -> EpisodeDetailsContent {
+    if !hasPages, !hasEpisode, let loadError {
+        return .failed(loadError)
+    }
+    if !hasPages, !hasEpisode || isLoading {
+        return .loading
+    }
+    return .loaded
+}
+
+func showsImage(pageId: Int64, selectedEpisodeId: Int64, isSelectedWatched: Bool) -> Bool {
+    pageId == selectedEpisodeId && isSelectedWatched
+}
+
+func crewLines(_ crew: [EpisodeCredit]) -> [String] {
+    var jobs: [String] = []
+    for person in crew where !jobs.contains(person.role) {
+        jobs.append(person.role)
+    }
+    return jobs.map { job in
+        "\(job): \(crew.filter { $0.role == job }.map(\.name).joined(separator: ", "))"
+    }
+}
+
+func scoreText(rating: Double, votes: String?, locale: Locale) -> String {
+    let score = rating.formatted(.number.precision(.fractionLength(1)).locale(locale))
+    return votes.map { "\(score) (\($0))" } ?? score
+}
+
+func episodeTextAnimation(reduceMotion: Bool) -> Animation? {
+    reduceMotion ? nil : .easeInOut(duration: 0.2)
+}
