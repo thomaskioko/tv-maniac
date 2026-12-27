@@ -4,7 +4,7 @@ set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git rev-parse --show-toplevel)
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 git -C "$repo" archive HEAD ios/Packages/Settings/Sources/Settings/SettingsView.swift \
     ios/Packages/Components/Sources/Components/BadgeChip.swift \
     ios/Packages/CoreKit/Sources/CoreKit/CoreLogger.swift \
@@ -22,4 +22,11 @@ for scenario in warm swift-settings swift-components swift-core kotlin-private k
     fi
     git diff --quiet
 done
-echo "Swift benchmark mutation checks passed"
+mkdir -p "$tmp/bin" "$tmp/run/bazel-benchmark-output/generated"
+printf '#!/bin/sh\n' > "$tmp/bin/bazel"
+touch "$tmp/run/bazel-benchmark-output/generated/file"
+chmod +x "$tmp/bin/bazel"
+chmod a-w "$tmp/run/bazel-benchmark-output/generated"
+PATH="$tmp/bin:$PATH" bash "$script_dir/bazel-ios-swift-benchmark.sh" cleanup "$tmp/run"
+[[ ! -e "$tmp/run/bazel-benchmark-output" ]]
+echo "Swift benchmark mutation and cleanup checks passed"
