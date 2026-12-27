@@ -26,6 +26,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check access to push the baseline profile
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          # Ignore the checkout token for this push. The pull request uses GH_COMMIT_PAT so its checks run.
+          if [ -z "$GH_TOKEN" ] || ! git -c "http.$GITHUB_SERVER_URL/.extraheader=" \
+              -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push --dry-run --force origin HEAD:refs/heads/baseline-profile-update; then
+            echo "::error::Check GH_COMMIT_PAT. It needs write access to Contents and Pull requests for $GITHUB_REPOSITORY."
+            exit 1
+          fi
+
       - name: Enable KVM
         run: ./scripts/ci/enable-kvm.sh
 
