@@ -990,7 +990,12 @@ class EpisodeDetailsContentTest {
         dismissLabel = "No",
     )
 
-    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false, fontScale: Float = 1f, layoutDirection: LayoutDirection = LayoutDirection.Ltr) {
+    private fun show(
+        initial: EpisodeDetailsState,
+        followSelection: Boolean = false,
+        fontScale: Float = 1f,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         state = initial
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
