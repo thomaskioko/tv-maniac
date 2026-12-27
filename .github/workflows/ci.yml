@@ -290,7 +290,9 @@ jobs:
                     fi
 
             -   name: 🧪 Test the change filter
-                run: bash scripts/ci/test-ci-changes.sh
+                run: |
+                    bash scripts/ci/test-ci-changes.sh
+                    bash scripts/ci/test-ci-push-changes.sh
 
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
@@ -302,12 +304,7 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "snapshot-test=true"; echo "bazel=true"; } >> "$GITHUB_OUTPUT"
-                      if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-                        git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" HEAD | scripts/ci/ci-changes.sh | grep '^bazel-rules=' >> "$GITHUB_OUTPUT"
-                      else
-                        echo "bazel-rules=true" >> "$GITHUB_OUTPUT"
-                      fi
+                      scripts/ci/ci-push-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
                     git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
