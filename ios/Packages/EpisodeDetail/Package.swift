@@ -41,13 +41,19 @@ let package = Package(
             name: "EpisodeDetailTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "EpisodeDetail",
                 "EpisodeDetailUI",
-                "TvManiacKit",
                 "DesignSystem",
                 "Components",
             ],
             exclude: ["__Snapshots__"]
+        ),
+        .testTarget(
+            name: "EpisodeDetailMappingTests",
+            dependencies: [
+                "EpisodeDetail",
+                "EpisodeDetailUI",
+                "TvManiacKit",
+            ]
         ),
     ],
     swiftLanguageModes: [.v5]

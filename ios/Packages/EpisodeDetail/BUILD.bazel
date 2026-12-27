@@ -33,11 +33,21 @@ swift_package_test(
     data = glob(["Tests/EpisodeDetailTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
+        ":EpisodeDetailUI",
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_test(
+    name = "EpisodeDetailMappingTests",
+    package = "EpisodeDetail",
+    srcs = glob(["Tests/EpisodeDetailMappingTests/**/*.swift"]),
+    deps = [
         ":EpisodeDetail",
         ":EpisodeDetailUI",
         "//ios/Packages/TvManiacKit",
-        "//ios/Packages/DesignSystem",
-        "//ios/Packages/Components",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
