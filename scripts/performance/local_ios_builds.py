@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import signal
 import statistics
 import subprocess
 import sys
@@ -12,7 +13,14 @@ from pathlib import Path
 
 SETTINGS_VIEW = "ios/Packages/Settings/Sources/Settings/SettingsView.swift"
 SETTINGS_ANCHOR = ".id(store.fontSizePercent)"
-AUTH_MANAGER = "data/account-manager/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/accountmanager/api/AuthManager.kt"
+ACCOUNT_API = "data/account-manager/api/src/commonMain/kotlin/com/thomaskioko/tvmaniac/accountmanager/api/"
+AUTH_STATE_ANCHOR = "REFRESH_THRESHOLD_PERCENT).toLong()"
+SOURCES = {
+    "swift": SETTINGS_VIEW,
+    "kotlin-private": ACCOUNT_API + "AuthState.kt",
+    "kotlin-public": ACCOUNT_API + "AuthManager.kt",
+}
+ANCHORS = {"swift": SETTINGS_ANCHOR, "kotlin-private": AUTH_STATE_ANCHOR}
 CASES = ("no-change", "swift", "kotlin-private", "kotlin-public")
 TOOLS = ("gradle", "bazel")
 WORK = {
@@ -20,14 +28,20 @@ WORK = {
     "bazel": re.compile(r"^(?:INFO: )?\d+ process(?:es)?:.*", re.M),
 }
 
+NEW_APP = {
+    "gradle": re.compile(r"^CodeSign ", re.M),
+    "bazel": re.compile(r"Processing and signing tv-maniac"),
+}
+
 
 def edited(case: str, text: str, number: int) -> str:
-    if case == "swift":
-        if text.count(SETTINGS_ANCHOR) != 1:
-            sys.exit(f"{SETTINGS_VIEW}: expected one {SETTINGS_ANCHOR}")
-        return text.replace(SETTINGS_ANCHOR, f".id(store.fontSizePercent + {number})")
-    visibility = case.removeprefix("kotlin-")
-    return f"{text}\n{visibility} fun buildTimeProbe{number}(): Int = {number}\n"
+    if case == "kotlin-public":
+        return f"{text}\npublic fun buildTimeProbe{number}(): Int = {number}\n"
+    anchor = ANCHORS[case]
+    if text.count(anchor) != 1:
+        sys.exit(f"{SOURCES[case]}: expected one {anchor}")
+    changed = f".id(store.fontSizePercent + {number})" if case == "swift" else f"{anchor} + {number}L"
+    return text.replace(anchor, changed)
 
 
 def commands(root: Path, device: str) -> dict[str, list[str]]:
@@ -55,14 +69,17 @@ def measure(tool: str, command: list[str], case: str, runs: int, logs: Path) -> 
     build(tool, command, logs / f"{tool}-{case}-warm.log")
     if case == "no-change":
         return [build(tool, command, logs / f"{tool}-{case}-{run}.log") for run in range(1, runs + 1)]
-    source = Path(SETTINGS_VIEW if case == "swift" else AUTH_MANAGER)
+    source = Path(SOURCES[case])
     original = source.read_text()
     first = int(time.time())
     try:
         results = []
         for run in range(1, runs + 1):
             source.write_text(edited(case, original, first + run))
-            results.append(build(tool, command, logs / f"{tool}-{case}-{run}.log"))
+            log = logs / f"{tool}-{case}-{run}.log"
+            results.append(build(tool, command, log))
+            if not NEW_APP[tool].search(log.read_text(errors="replace")):
+                sys.exit(f"The edit did not reach the app, see {log}")
         return results
     finally:
         source.write_text(original)
@@ -78,6 +95,7 @@ def main() -> None:
     args = parser.parse_args()
     if subprocess.run(["git", "diff", "--quiet", "HEAD"]).returncode:
         sys.exit("Use a checkout with no changes")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("Stopped"))
     root = args.root.resolve()
     logs = root / "logs"
     logs.mkdir(parents=True, exist_ok=True)

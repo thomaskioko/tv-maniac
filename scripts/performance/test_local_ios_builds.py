@@ -1,20 +1,50 @@
+import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from local_ios_builds import AUTH_MANAGER, SETTINGS_VIEW, WORK, edited
+import local_ios_builds
+from local_ios_builds import SOURCES, WORK, edited, measure
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 class LocalIosBuildsTest(unittest.TestCase):
     def test_should_change_the_source_differently_given_two_runs_of_a_case(self):
-        for case, path in (("swift", SETTINGS_VIEW), ("kotlin-private", AUTH_MANAGER), ("kotlin-public", AUTH_MANAGER)):
+        for case, path in SOURCES.items():
             text = (REPOSITORY / path).read_text()
             self.assertEqual(len({text, edited(case, text, 1), edited(case, text, 2)}), 3, case)
 
-    def test_should_use_the_visibility_of_the_case_given_a_kotlin_edit(self):
-        self.assertIn("private fun", edited("kotlin-private", "", 1))
-        self.assertIn("public fun", edited("kotlin-public", "", 1))
+    def measure_private_edit(self, logged):
+        source = Path(SOURCES["kotlin-private"])
+        original = (REPOSITORY / source).read_text()
+        built = []
+
+        def build(tool, command, log):
+            built.append(source.read_text())
+            log.write_text(logged)
+            return 1.0, ""
+
+        with tempfile.TemporaryDirectory() as folder:
+            self.addCleanup(os.chdir, os.getcwd())
+            os.chdir(folder)
+            source.parent.mkdir(parents=True)
+            source.write_text(original)
+            with mock.patch.object(local_ios_builds, "build", build):
+                try:
+                    return measure("bazel", [], "kotlin-private", 2, Path(folder))
+                finally:
+                    self.assertEqual(source.read_text(), original)
+                    self.assertNotEqual(built[1], original)
+                    os.chdir(REPOSITORY)
+
+    def test_should_restore_the_source_given_a_measured_case(self):
+        self.assertEqual(len(self.measure_private_edit("Processing and signing tv-maniac")), 2)
+
+    def test_should_stop_and_restore_the_source_given_an_edit_that_builds_no_new_app(self):
+        with self.assertRaises(SystemExit):
+            self.measure_private_edit("Target //ios:tv-maniac up-to-date")
 
     def test_should_find_the_work_line_given_the_output_of_each_tool(self):
         self.assertTrue(WORK["gradle"].search("x\n1200 actionable tasks: 14 executed, 1186 up-to-date\n"))
