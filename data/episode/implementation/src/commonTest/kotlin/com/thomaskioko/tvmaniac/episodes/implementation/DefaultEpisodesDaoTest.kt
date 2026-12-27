@@ -267,6 +267,27 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include an episode that comes within the limit while the list is open given the database changes`() = runTest {
+        val now = LocalDate(2025, 4, 1).toEpochMillis()
+        dateTimeProvider.setCurrentTimeMillis(now)
+        insertShow(id = 1L, name = "Show A")
+        insertSeason(seasonId = 10L, showId = 1L, seasonNumber = 1L)
+        val airTime = now + 30.hours.inWholeMilliseconds
+        insertEpisode(episodeId = 100L, seasonId = 10L, showId = 1L, episodeNumber = 1L, title = "Soon", firstAired = airTime)
+        followShow(showId = 1L)
+
+        episodesDao.observeUpcomingEpisodesFromFollowedShows(limit = 24.hours).test {
+            awaitItem().shouldBeEmpty()
+
+            dateTimeProvider.setCurrentTimeMillis(now + 10.hours.inWholeMilliseconds)
+            insertShow(id = 2L, name = "Show B")
+
+            awaitItem().single().title shouldBe "Soon"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should return episode given getEpisodeByShowSeasonEpisodeNumber`() = runTest {
         insertShow(id = 1L, name = "Show A")
         insertSeason(seasonId = 10L, showId = 1L, seasonNumber = 1L)
