@@ -31,16 +31,22 @@ internal data class EpisodeData(
             else -> null
         }
     }
-
-    private fun ShowSeasons.toParam() = SeasonDetailsParam(showId = show_id.id, seasonId = season_id.id, seasonNumber = season_number)
 }
 
 internal data class SeasonData(
     val param: SeasonDetailsParam,
+    val title: String,
     val episodes: List<EpisodeDetails>,
     val cast: List<SeasonCast>,
     val showSeasons: List<ShowSeasons>,
-)
+) {
+    public fun hasEpisodesOf(season: SeasonDetailsParam): Boolean = season.seasonNumber == param.seasonNumber && episodes.isNotEmpty()
+
+    public fun seasonParam(number: Long): SeasonDetailsParam? =
+        if (number == param.seasonNumber) param else showSeasons.firstOrNull { it.season_number == number }?.toParam()
+}
+
+private fun ShowSeasons.toParam() = SeasonDetailsParam(showId = show_id.id, seasonId = season_id.id, seasonNumber = season_number)
 
 internal data class AdjacentSeason(
     val param: SeasonDetailsParam,
@@ -63,6 +69,24 @@ internal data class EpisodeDetailsFlags(
     val isRemoveRequested: Boolean = false,
 )
 
+internal data class PickerSelection(
+    val season: SeasonDetailsParam? = null,
+    val isChoosingSeason: Boolean = false,
+    val style: EpisodePickerStyle = EpisodePickerStyle.NUMBERS,
+)
+
+internal data class PickerSeason(
+    val param: SeasonDetailsParam,
+    val episodes: List<EpisodeDetails>,
+    val isLoading: Boolean,
+    val error: String?,
+)
+
+internal data class PickerData(
+    val selection: PickerSelection,
+    val season: PickerSeason?,
+)
+
 internal data class EpisodeDetailsStatus(
     val message: UiMessage?,
     val flags: EpisodeDetailsFlags,
@@ -76,4 +100,5 @@ internal data class EpisodeDetailsSnapshot(
     val data: EpisodeData?,
     val adjacent: AdjacentEpisode?,
     val status: EpisodeDetailsStatus,
+    val picker: PickerData,
 )

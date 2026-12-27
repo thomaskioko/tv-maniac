@@ -11,7 +11,9 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeStatus
+import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -101,6 +103,7 @@ public class EpisodeDetailsPresenter internal constructor(
     private val observableSeasonDetailsInteractor: ObservableSeasonDetailsInteractor,
     private val seasonDetailsInteractor: SeasonDetailsInteractor,
     private val observableAdjacentSeasonInteractor: ObservableSeasonDetailsInteractor,
+    private val observablePickerSeasonInteractor: ObservableSeasonDetailsInteractor,
     private val seasonsRepository: SeasonsRepository,
     datastoreRepository: DatastoreRepository,
     episodeTrackingFactory: EpisodeTrackingFactory,
@@ -125,6 +128,8 @@ public class EpisodeDetailsPresenter internal constructor(
     )
     private val lookups = MutableStateFlow(0)
     private val flags = MutableStateFlow(EpisodeDetailsFlags())
+    private val picker = MutableStateFlow(PickerSelection())
+    private val pickerRetries = MutableStateFlow(0)
 
     private val episodeData: StateFlow<EpisodeData?> = combine(selectedEpisodeId, lookups) { episodeId, _ -> episodeId }
         .flatMapLatest(::observeEpisode)
@@ -134,6 +139,12 @@ public class EpisodeDetailsPresenter internal constructor(
         .map { it?.adjacentSeason() }
         .distinctUntilChanged()
         .flatMapLatest { adjacent -> adjacent?.let(::observeAdjacentEpisode) ?: flowOf(null) }
+
+    private val pickerSeason: Flow<PickerSeason?> = combine(picker, episodeData, pickerRetries) { selection, data, retries ->
+        selection.season?.takeUnless { data?.season?.hasEpisodesOf(it) == true } to retries
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { (season, _) -> season?.let(::observePickerSeason) ?: flowOf(null) }
 
     private val status: Flow<EpisodeDetailsStatus> = combine(
         uiMessageManager.message,
@@ -149,6 +160,7 @@ public class EpisodeDetailsPresenter internal constructor(
         episodeData,
         adjacentEpisode,
         status,
+        combine(picker, pickerSeason, ::PickerData),
         ::EpisodeDetailsSnapshot,
     )
         .map(mapper::map)
@@ -201,13 +213,39 @@ public class EpisodeDetailsPresenter internal constructor(
             EpisodeDetailsAction.BackClicked -> navigator.navigateBack()
             EpisodeDetailsAction.RetryClicked -> retry()
             is EpisodeDetailsAction.MessageShown -> coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
+            EpisodeDetailsAction.PickerOpened -> openPicker()
+            EpisodeDetailsAction.PickerDismissed -> closePicker()
+            is EpisodeDetailsAction.PickerSeasonSelected -> pickSeason(action.number)
+            EpisodeDetailsAction.SeasonListOpened -> showSeasonList(true)
+            EpisodeDetailsAction.SeasonListClosed -> showSeasonList(false)
+            is EpisodeDetailsAction.PickerStyleSelected -> picker.update { it.copy(style = action.style) }
+            EpisodeDetailsAction.PickerRetryClicked -> pickerRetries.update { it + 1 }
         }
     }
 
     private fun select(episodeId: Long) {
+        closePicker()
         if (episodeId == selectedEpisodeId.value) return
         flags.update { it.copy(isRemoveRequested = false) }
         selectedEpisodeId.value = episodeId
+    }
+
+    private fun openPicker() {
+        val season = currentData()?.season?.param ?: return
+        picker.update { it.copy(season = season, isChoosingSeason = false) }
+    }
+
+    private fun closePicker() {
+        picker.update { it.copy(season = null, isChoosingSeason = false) }
+    }
+
+    private fun pickSeason(number: Long) {
+        val season = currentData()?.season?.seasonParam(number) ?: return
+        picker.update { if (it.season == null) it else it.copy(season = season, isChoosingSeason = false) }
+    }
+
+    private fun showSeasonList(isChoosingSeason: Boolean) {
+        picker.update { if (it.season == null) it else it.copy(isChoosingSeason = isChoosingSeason) }
     }
 
     private fun currentData(): EpisodeData? = episodeData.value?.takeIf { it.episode.episode_id.id == selectedEpisodeId.value }
@@ -355,7 +393,13 @@ public class EpisodeDetailsPresenter internal constructor(
             observableSeasonDetailsInteractor.flow,
             seasonsRepository.observeSeasonsByShowId(season.showId),
         ) { result, showSeasons ->
-            SeasonData(param = season, episodes = result.seasonDetails.episodes, cast = result.cast, showSeasons = showSeasons)
+            SeasonData(
+                param = season,
+                title = result.seasonDetails.name,
+                episodes = result.seasonDetails.episodes,
+                cast = result.cast,
+                showSeasons = showSeasons,
+            )
         }
     }
 
@@ -376,6 +420,32 @@ public class EpisodeDetailsPresenter internal constructor(
         logger.error(LOG_TAG, "Failed to observe season ${adjacent.param.seasonNumber}", error)
         emit(null)
     }
+
+    private fun observePickerSeason(season: SeasonDetailsParam): Flow<PickerSeason> = flow {
+        observablePickerSeasonInteractor(season)
+        val episodes = observablePickerSeasonInteractor.flow.map { it.seasonDetails.episodes }
+        val load = if (episodes.first().isEmpty()) {
+            seasonDetailsInteractor(SeasonDetailsInteractor.Param(season)).onEachStatus(ObservableLoadingCounter(), logger)
+        } else {
+            flowOf(InvokeSuccess)
+        }
+
+        emitAll(
+            combine(episodes, load) { saved, status ->
+                PickerSeason(
+                    param = season,
+                    episodes = saved,
+                    isLoading = saved.isEmpty() && status == InvokeStarted,
+                    error = (status as? InvokeError)?.takeIf { saved.isEmpty() }?.let { loadSeasonMessage(it.throwable) },
+                )
+            },
+        )
+    }.catch { error ->
+        logger.error(LOG_TAG, "Failed to observe season ${season.seasonNumber}", error)
+        emit(PickerSeason(param = season, episodes = emptyList(), isLoading = false, error = loadSeasonMessage(error)))
+    }
+
+    private fun loadSeasonMessage(error: Throwable): String = errorToStringMapper.mapError(error, ErrorAction.LoadSeason)
 
     private suspend fun loadSeason(season: SeasonDetailsParam) {
         flags.update { it.copy(seasonError = null) }

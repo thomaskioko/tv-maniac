@@ -511,6 +511,12 @@ internal class EpisodeDetailsPresenterTest {
                 retry = "Retry",
                 previousEpisode = "Previous episode",
                 nextEpisode = "Next episode",
+                goToEpisode = "Go to episode",
+                chooseSeason = "Choose season",
+                numbers = "Numbers",
+                images = "Images",
+                close = "Dismiss",
+                seasonUnaired = "This season hasn't aired yet. Episodes will appear here once they're announced.",
             )
         }
     }
@@ -1682,6 +1688,463 @@ internal class EpisodeDetailsPresenterTest {
         }
     }
 
+    @Test
+    fun `should open the picker on the season of the selected episode given the pill is tapped`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled().picker.shouldBeNull()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+
+            settled().picker shouldBe EpisodePickerState(
+                seasons = persistentListOf(
+                    PickerSeasonModel(seasonNumber = 1L, title = "Season 1", episodeCount = "3 Episodes", isSelected = true),
+                    PickerSeasonModel(seasonNumber = 2L, title = "Season 2", episodeCount = "2 Episodes", isSelected = false),
+                ),
+                isChoosingSeason = false,
+                style = EpisodePickerStyle.NUMBERS,
+                episodes = persistentListOf(
+                    pickerEpisode(11L, isCurrent = false),
+                    pickerEpisode(12L, isCurrent = true),
+                    pickerEpisode(13L, isCurrent = false),
+                ),
+                isLoading = false,
+                error = null,
+            )
+        }
+    }
+
+    @Test
+    fun `should open the picker on the new episode given the viewer swiped before`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 13L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(21L))
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.seasons.single { it.isSelected }.seasonNumber shouldBe 2L
+            picker.episodes.map { it.id to it.isCurrent } shouldContainExactly listOf(21L to true, 22L to false)
+        }
+    }
+
+    @Test
+    fun `should open no picker given the episode is not read`() = runTest {
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+
+            givenSeasons(1L to 3)
+            episodeRepository.setEpisodeById(episode(season = 1, number = 1))
+
+            settled().picker.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should change neither the episodes nor the selected episode given only a season is picked`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            val state = settled()
+
+            state.selectedEpisodeId shouldBe 12L
+            state.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+            state.episode?.title shouldBe "Episode 12"
+            val picker = state.picker.shouldNotBeNull()
+            picker.seasons.single { it.isSelected }.seasonNumber shouldBe 2L
+            picker.episodes.map { it.id to it.isCurrent } shouldContainExactly listOf(21L to false, 22L to false)
+            picker.isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the chosen episode and close the picker given an episode of a saved season is chosen`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(22L))
+            val state = settled()
+
+            state.picker.shouldBeNull()
+            state.selectedEpisodeId shouldBe 22L
+            state.episode?.title shouldBe "Episode 22"
+            state.episodes.map { it.id } shouldContainExactly listOf(21L, 22L)
+        }
+    }
+
+    @Test
+    fun `should show the chosen episode given its season was loaded by the picker`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) { givenSavedEpisodes(season = 2L, episodeCount = 2) },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            settled().picker?.episodes?.map { it.id } shouldBe listOf(21L, 22L)
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(22L))
+            val state = settled()
+
+            state.picker.shouldBeNull()
+            state.selectedEpisodeId shouldBe 22L
+            state.episode?.title shouldBe "Episode 22"
+            state.episodes.map { it.id } shouldContainExactly listOf(21L, 22L)
+        }
+    }
+
+    @Test
+    fun `should close the picker given the selected episode is chosen again`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
+            val state = settled()
+
+            state.picker.shouldBeNull()
+            state.selectedEpisodeId shouldBe 12L
+        }
+    }
+
+    @Test
+    fun `should show loading and then the episodes given the picked season is not saved`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val loadDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+        val presenter = createPresenter(
+            episodeId = 12L,
+            loadDispatcher = loadDispatcher,
+            seasonFetchRepository = seasonFetching(2L) { givenSavedEpisodes(season = 2L, episodeCount = 2) },
+        )
+
+        presenter.state.test {
+            settled()
+            loadDispatcher.scheduler.advanceUntilIdle()
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            val loading = running().picker.shouldNotBeNull()
+
+            loading.isLoading shouldBe true
+            loading.episodes.shouldBeEmpty()
+            loading.error.shouldBeNull()
+
+            loadDispatcher.scheduler.advanceUntilIdle()
+            val loaded = settled().picker.shouldNotBeNull()
+
+            loaded.isLoading shouldBe false
+            loaded.episodes.map { it.id } shouldContainExactly listOf(21L, 22L)
+        }
+    }
+
+    @Test
+    fun `should load no season given the picked season is saved`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            seasonDetailsRepository.clearFetchedSeasons()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            settled()
+
+            seasonDetailsRepository.getFetchedSeasons().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `should show an error in the picker alone given the picked season cannot be loaded`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) { error("No connection") },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            val state = settled()
+
+            val picker = state.picker.shouldNotBeNull()
+            picker.error shouldBe "No connection"
+            picker.isLoading shouldBe false
+            picker.episodes.shouldBeEmpty()
+            state.message.shouldBeNull()
+            state.loadError.shouldBeNull()
+            state.isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `should load the picked season again given retry is clicked in the picker`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        var isConnected = false
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) {
+                check(isConnected) { "No connection" }
+                givenSavedEpisodes(season = 2L, episodeCount = 2)
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            settled().picker?.error shouldBe "No connection"
+            isConnected = true
+            presenter.dispatch(EpisodeDetailsAction.PickerRetryClicked)
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.error.shouldBeNull()
+            picker.episodes.map { it.id } shouldContainExactly listOf(21L, 22L)
+        }
+    }
+
+    @Test
+    fun `should change nothing given a season fails after another one is picked`() = runTest {
+        givenSeasons(1L to 3, 2L to 0, 3L to 2)
+        val load = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) {
+                load.await()
+                error("No connection")
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            running().picker?.isLoading shouldBe true
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(3L))
+            val picked = running()
+            load.complete(Unit)
+            testScheduler.advanceUntilIdle()
+
+            expectNoEvents()
+            picked.picker?.episodes?.map { it.id } shouldBe listOf(31L, 32L)
+            picked.picker?.error.shouldBeNull()
+            picked.message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should change nothing given a season loads after another one is picked`() = runTest {
+        givenSeasons(1L to 3, 2L to 0, 3L to 2)
+        val load = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) {
+                load.await()
+                givenSavedEpisodes(season = 2L, episodeCount = 2)
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            running().picker?.isLoading shouldBe true
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(3L))
+            running().picker?.episodes?.map { it.id } shouldBe listOf(31L, 32L)
+            load.complete(Unit)
+            testScheduler.advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should show an error and log it given the saved season cannot be read`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        var isReadable = false
+        val presenter = createPresenter(
+            episodeId = 12L,
+            pickerSeasonRepository = seasonReading(2L) { check(isReadable) { "Read failed" } },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            val failed = settled()
+
+            failed.picker?.error shouldBe "Read failed"
+            failed.picker?.isLoading shouldBe false
+            failed.message.shouldBeNull()
+            failed.loadError.shouldBeNull()
+            logger.recordedErrors.map { it.throwable.message } shouldContain "Read failed"
+
+            isReadable = true
+            presenter.dispatch(EpisodeDetailsAction.PickerRetryClicked)
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.error.shouldBeNull()
+            picker.episodes.map { it.id } shouldContainExactly listOf(21L, 22L)
+        }
+    }
+
+    @Test
+    fun `should show no spinner and no error given the picked season has no episodes`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.episodes.shouldBeEmpty()
+            picker.isLoading shouldBe false
+            picker.error.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should keep the style given the picker is closed and opened again`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerStyleSelected(EpisodePickerStyle.IMAGES))
+            settled().picker?.style shouldBe EpisodePickerStyle.IMAGES
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            presenter.dispatch(EpisodeDetailsAction.SeasonListOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerDismissed)
+            settled().picker.shouldBeNull()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.style shouldBe EpisodePickerStyle.IMAGES
+            picker.isChoosingSeason shouldBe false
+            picker.seasons.single { it.isSelected }.seasonNumber shouldBe 1L
+        }
+    }
+
+    @Test
+    fun `should keep the picked season given the season list is opened and closed`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.SeasonListOpened)
+            val choosing = settled().picker.shouldNotBeNull()
+
+            choosing.isChoosingSeason shouldBe true
+            choosing.seasons.single { it.isSelected }.seasonNumber shouldBe 2L
+
+            presenter.dispatch(EpisodeDetailsAction.SeasonListClosed)
+            val closed = settled().picker.shouldNotBeNull()
+
+            closed shouldBe choosing.copy(isChoosingSeason = false)
+        }
+    }
+
+    @Test
+    fun `should open no picker given an action of the sheet arrives after it closed`() = runTest {
+        givenSeasons(1L to 3, 2L to 2)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            presenter.dispatch(EpisodeDetailsAction.SeasonListOpened)
+            presenter.dispatch(EpisodeDetailsAction.SeasonListClosed)
+            testScheduler.advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should list the hidden specials first given the selected episode is a special`() = runTest {
+        givenSeasons(0L to 2, 1L to 3)
+        seasonsRepository.setSeasonsResult(listOf(showSeason(1, episodeCount = 3)))
+        val presenter = createPresenter(episodeId = 1L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+
+            settled().picker?.seasons shouldBe persistentListOf(
+                PickerSeasonModel(seasonNumber = 0L, title = "Season 0", episodeCount = "2 Episodes", isSelected = true),
+                PickerSeasonModel(seasonNumber = 1L, title = "Season 1", episodeCount = "3 Episodes", isSelected = false),
+            )
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(1L))
+            val other = settled().picker.shouldNotBeNull()
+
+            other.seasons.map { it.seasonNumber to it.isSelected } shouldContainExactly listOf(0L to false, 1L to true)
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(0L))
+
+            settled().picker?.episodes?.map { it.id } shouldBe listOf(1L, 2L)
+        }
+    }
+
+    private suspend fun givenSavedEpisodes(season: Long, episodeCount: Int) {
+        seasonDetailsRepository.setSeasonsResult(season, season(number = season, episodeCount = episodeCount))
+        (1..episodeCount).forEach { episodeNumber ->
+            val episode = episode(season = season, number = episodeNumber.toLong())
+            episodeRepository.setEpisodeById(episode.episode_id.id, episode)
+        }
+    }
+
+    private fun pickerEpisode(id: Long, isCurrent: Boolean) = PickerEpisodeModel(
+        id = id,
+        number = id % 10,
+        label = "Episode ${id % 10}",
+        title = "Episode $id",
+        imageUrl = "https://image/$id.jpg",
+        isCurrent = isCurrent,
+    )
+
     private fun dateSettingReading(read: Flow<Boolean>): DatastoreRepository =
         object : DatastoreRepository by datastoreRepository {
             override fun observeCustomWatchDateEnabled(): Flow<Boolean> = read
@@ -1702,6 +2165,14 @@ internal class EpisodeDetailsPresenterTest {
             }
         }
 
+    private fun seasonReading(number: Long, read: () -> Unit): SeasonDetailsRepository =
+        object : SeasonDetailsRepository by seasonDetailsRepository {
+            override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = flow {
+                if (param.seasonNumber == number) read()
+                emitAll(seasonDetailsRepository.observeSeasonDetails(param))
+            }
+        }
+
     private suspend fun ReceiveTurbine<EpisodeDetailsState>.settled(): EpisodeDetailsState {
         testDispatcher.scheduler.advanceUntilIdle()
         return expectMostRecentItem()
@@ -1714,14 +2185,8 @@ internal class EpisodeDetailsPresenterTest {
 
     private suspend fun givenSeasons(vararg seasons: Pair<Long, Int>) {
         castRepository.setSeasonCast(emptyList())
-        seasonsRepository.setSeasonsResult(seasons.map { (number, _) -> showSeason(number) })
-        seasons.forEach { (number, episodeCount) ->
-            seasonDetailsRepository.setSeasonsResult(number, season(number = number, episodeCount = episodeCount))
-            (1..episodeCount).forEach { episodeNumber ->
-                val episode = episode(season = number, number = episodeNumber.toLong())
-                episodeRepository.setEpisodeById(episode.episode_id.id, episode)
-            }
-        }
+        seasonsRepository.setSeasonsResult(seasons.map { (number, episodeCount) -> showSeason(number, episodeCount) })
+        seasons.forEach { (number, episodeCount) -> givenSavedEpisodes(season = number, episodeCount = episodeCount) }
     }
 
     private suspend fun givenNoSavedSeason() {
@@ -1779,11 +2244,12 @@ internal class EpisodeDetailsPresenterTest {
         episode_count = 1L,
     )
 
-    private fun showSeason(number: Long) = ShowSeasons(
+    private fun showSeason(number: Long, episodeCount: Int = 0) = ShowSeasons(
         show_id = Id(100),
         season_id = Id(100 + number),
         season_title = "Season $number",
         season_number = number,
+        episode_count = episodeCount.toLong(),
     )
 
     private fun season(number: Long, episodeCount: Int) = SeasonDetailsWithEpisodes(
@@ -1847,6 +2313,7 @@ internal class EpisodeDetailsPresenterTest {
         seasonFetchRepository: SeasonDetailsRepository = seasonDetailsRepository,
         removalRepository: EpisodeRepository = episodeRepository,
         adjacentSeasonRepository: SeasonDetailsRepository = seasonDetailsRepository,
+        pickerSeasonRepository: SeasonDetailsRepository = seasonDetailsRepository,
     ): EpisodeDetailsPresenter {
         val dispatchers = AppCoroutineDispatchers(
             main = testDispatcher,
@@ -1867,6 +2334,7 @@ internal class EpisodeDetailsPresenterTest {
             observableSeasonDetailsInteractor = ObservableSeasonDetailsInteractor(seasonDetailsRepository, castRepository),
             seasonDetailsInteractor = SeasonDetailsInteractor(seasonFetchRepository, dispatchers),
             observableAdjacentSeasonInteractor = ObservableSeasonDetailsInteractor(adjacentSeasonRepository, castRepository),
+            observablePickerSeasonInteractor = ObservableSeasonDetailsInteractor(pickerSeasonRepository, castRepository),
             seasonsRepository = seasonsRepository,
             datastoreRepository = datastoreRepository,
             episodeTrackingFactory = testEpisodeTrackingFactory(
