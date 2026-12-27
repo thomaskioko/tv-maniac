@@ -167,7 +167,6 @@ public class MarkConfirmationPresenter internal constructor(
                         errorAction = if (isUnwatch) ErrorAction.MarkUnwatched else ErrorAction.MarkWatched,
                     )
             } catch (cancellation: CancellationException) {
-                loadingState.removeLoader()
                 coroutineScope.launch { isConfirmed = false }
                 throw cancellation
             }

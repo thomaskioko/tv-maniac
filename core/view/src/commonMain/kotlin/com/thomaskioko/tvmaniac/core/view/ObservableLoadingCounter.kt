@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 
 public class ObservableLoadingCounter {
@@ -61,6 +64,14 @@ public fun Flow<InvokeStatus>.onEachStatus(
             counter.removeLoader()
         }
     }
+}.removeLoaderWhenCancelled(counter)
+
+private fun Flow<InvokeStatus>.removeLoaderWhenCancelled(counter: ObservableLoadingCounter): Flow<InvokeStatus> = flow {
+    var isLoading = false
+    emitAll(
+        onEach { status -> isLoading = status == InvokeStarted }
+            .onCompletion { if (isLoading) counter.removeLoader() },
+    )
 }
 
 public suspend inline fun Flow<InvokeStatus>.collectStatus(

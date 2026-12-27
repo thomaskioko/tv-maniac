@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -199,7 +200,9 @@ public class MoreShowsPresenter internal constructor(
         if (_state.value.isRefreshLoading) return
         _state.update { it.copy(isRefreshLoading = true) }
         coroutineScope.launch {
-            syncStartWatchingInteractor(SyncStartWatchingInteractor.Param(forceRefresh = true)).collect { status ->
+            syncStartWatchingInteractor(SyncStartWatchingInteractor.Param(forceRefresh = true)).onCompletion {
+                _state.update { it.copy(isRefreshLoading = false) }
+            }.collect { status ->
                 if (status is InvokeError) {
                     logger.error(LOG_TAG, "Start Watching refresh failed", status.throwable)
                 }

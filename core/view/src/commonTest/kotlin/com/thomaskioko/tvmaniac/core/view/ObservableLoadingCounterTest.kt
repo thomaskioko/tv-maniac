@@ -7,15 +7,57 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.NoInternetException
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ObservableLoadingCounterTest {
 
     private val logger = FakeLogger()
     private val counter = ObservableLoadingCounter()
+
+    @Test
+    fun `should stop loading given the call is cancelled`() = runTest {
+        val call = launch {
+            flow<InvokeStatus> {
+                emit(InvokeStarted)
+                awaitCancellation()
+            }.onEachStatus(counter).collect()
+        }
+        runCurrent()
+        counter.observable.first() shouldBe true
+
+        call.cancelAndJoin()
+
+        counter.observable.first() shouldBe false
+    }
+
+    @Test
+    fun `should keep loading given only one of two calls is cancelled`() = runTest {
+        counter.addLoader()
+
+        val call = launch {
+            flow<InvokeStatus> {
+                emit(InvokeStarted)
+                awaitCancellation()
+            }.onEachStatus(counter).collect()
+        }
+        runCurrent()
+        call.cancelAndJoin()
+        counter.observable.first() shouldBe true
+
+        flowOf<InvokeStatus>(InvokeStarted, InvokeSuccess).onEachStatus(counter).collect()
+        counter.observable.first() shouldBe true
+    }
 
     @Test
     fun `should leave the error message out of the logged text given a screen request fails`() = runTest {
