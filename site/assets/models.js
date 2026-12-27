@@ -356,9 +356,10 @@ export const JOB_PAIRS = [
     title: 'Build iOS',
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
-    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device. A nightly build-ios compiles the changes of a day, and its bazel-build-ios those of one push',
+    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device. A nightly build-ios compiles the changes of a day, and its bazel-build-ios those of one push. Each commit is on the day of its Gradle run',
     files: ['ci', 'nightly'],
     events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
     runs: 'push, scheduled and manual runs',
   },
   {
@@ -366,9 +367,10 @@ export const JOB_PAIRS = [
     title: 'iOS snapshot tests',
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
-    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
+    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel. Each commit is on the day of its Gradle run',
     files: ['ci', 'nightly'],
     events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
     runs: 'push, scheduled and manual runs',
   },
   {
@@ -426,7 +428,7 @@ const passedCommits = (attempts) => new Set(attempts.filter((a) => a.headSha && 
 
 function pairedRuns(files, merged, pair, days, until) {
   const gradle = pairAttempts(mergedJobs(pair.files.map((file) => files[file])), pair.gradle, pair.events, days, until);
-  const bazel = pairAttempts(merged, pair.bazel, pair.events, days, until);
+  const bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
   const bazelCommits = passedCommits(bazel);
   const commits = new Set([...passedCommits(gradle)].filter((commit) => bazelCommits.has(commit)));
   const paired = (attempts) => attempts.filter((a) => commits.has(a.headSha));
@@ -444,7 +446,11 @@ export function jobPairsModel(files, days) {
     const runs = pairedRuns(files, merged, pair, days, until);
     const gradle = passedDays(runs.gradle);
     const gradleDays = new Map(runs.gradle.filter((a) => a.conclusion === 'success').map((a) => [`${a.date}|${a.headSha}`, a]));
-    const bazelDays = passedDays([...gradleDays.values()].flatMap(({ date, headSha }) => runs.bazel.filter((a) => a.headSha === headSha).map((a) => ({ ...a, date }))));
+    const pushRuns = runs.bazel.filter((a) => a.event === 'push');
+    const bazelDays = passedDays([
+      ...runs.bazel.filter((a) => a.event !== 'push'),
+      ...[...gradleDays.values()].flatMap(({ date, headSha }) => pushRuns.filter((a) => a.headSha === headSha).map((a) => ({ ...a, date }))),
+    ]);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
     const chart = dates.map((date) => ({
       date,
