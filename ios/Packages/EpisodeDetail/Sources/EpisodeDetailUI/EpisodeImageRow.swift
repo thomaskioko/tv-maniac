@@ -44,7 +44,7 @@ struct EpisodeImageRow: View {
             .scrollTargetLayout()
         }
         .safeAreaPadding(.horizontal, theme.spacing.xLarge + theme.spacing.xSmall)
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
+        .scrollTargetBehavior(OnePageScrollBehavior(spacing: theme.spacing.xSmall, pageCount: pages.count))
         .scrollPosition(id: $scrolledId, anchor: .center)
         .scrollIndicators(.hidden)
         .onScrollPhaseChange { _, phase in
@@ -85,6 +85,23 @@ struct EpisodeImageRow: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
+    }
+}
+
+private struct OnePageScrollBehavior: ScrollTargetBehavior {
+    let spacing: CGFloat
+    let pageCount: Int
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let pageStep = context.containerSize.width + spacing
+        let page = pageAfterSwipe(
+            from: context.originalTarget.rect.minX,
+            to: target.rect.minX,
+            velocity: context.velocity.dx,
+            pageStep: pageStep,
+            pageCount: pageCount
+        )
+        target.rect.origin.x = CGFloat(page) * pageStep
     }
 }
 

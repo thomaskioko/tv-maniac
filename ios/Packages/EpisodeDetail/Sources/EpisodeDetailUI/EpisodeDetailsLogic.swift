@@ -39,6 +39,15 @@ func episodeDetailsContent(hasPages: Bool, hasEpisode: Bool, isLoading: Bool, lo
     return .loaded
 }
 
+func pageAfterSwipe(from start: CGFloat, to target: CGFloat, velocity: CGFloat, pageStep: CGFloat, pageCount: Int) -> Int {
+    let startPage = Int((start / pageStep).rounded())
+    let distance = target - start
+    let page = velocity * distance > 0
+        ? startPage + (distance > 0 ? 1 : -1)
+        : min(max(Int((target / pageStep).rounded()), startPage - 1), startPage + 1)
+    return min(max(page, 0), pageCount - 1)
+}
+
 func showsImage(pageId: Int64, selectedEpisodeId: Int64, isSelectedWatched: Bool) -> Bool {
     pageId == selectedEpisodeId && isSelectedWatched
 }

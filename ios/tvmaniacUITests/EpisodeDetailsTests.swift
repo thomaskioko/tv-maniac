@@ -28,6 +28,16 @@ final class EpisodeDetailsTests: XCTestCase {
         dragImageRow(from: 0.1, to: 0.98, velocity: .fast)
         assertTitle(FixtureData.secondEpisodeTitle)
         assertTitleStays(FixtureData.secondEpisodeTitle)
+
+        for velocity in [XCUIGestureVelocity(2000), XCUIGestureVelocity(5000)] {
+            dragImageRow(from: 0.995, to: 0.005, velocity: velocity)
+            assertTitle(FixtureData.thirdEpisodeTitle)
+            assertTitleStays(FixtureData.thirdEpisodeTitle)
+
+            dragImageRow(from: 0.1, to: 0.995, velocity: velocity)
+            assertTitle(FixtureData.secondEpisodeTitle)
+            assertTitleStays(FixtureData.secondEpisodeTitle)
+        }
     }
 
     func test_shouldGoBackAndKeepTheEpisodeGivenASwipeFromTheLeftEdge() {

@@ -53,6 +53,37 @@ final class EpisodeDetailsLogicTest: XCTestCase {
         XCTAssertNil(pages.neighbor(of: 9, offset: 1))
     }
 
+    func test_shouldMoveOnePageGivenAHardSwipeFarBeyondTheNeighbor() {
+        XCTAssertEqual(swipedPage(from: 330, to: 1650, velocity: 5), 2)
+        XCTAssertEqual(swipedPage(from: 990, to: -400, velocity: -5), 2)
+    }
+
+    func test_shouldMoveOnePageGivenAShortQuickSwipe() {
+        XCTAssertEqual(swipedPage(from: 330, to: 360, velocity: 0.5), 2)
+        XCTAssertEqual(swipedPage(from: 330, to: 300, velocity: -0.5), 0)
+    }
+
+    func test_shouldTakeTheNearestPageGivenASlowDragThatStops() {
+        XCTAssertEqual(swipedPage(from: 0, to: 376, velocity: 0), 1)
+        XCTAssertEqual(swipedPage(from: 330, to: 400, velocity: 0), 1)
+        XCTAssertEqual(swipedPage(from: 330, to: 100, velocity: 0), 0)
+        XCTAssertEqual(swipedPage(from: 330, to: 1300, velocity: 0), 2)
+    }
+
+    func test_shouldComeBackGivenADragThatIsThrownBack() {
+        XCTAssertEqual(swipedPage(from: 330, to: 400, velocity: -0.5), 1)
+    }
+
+    func test_shouldStayInTheSeasonGivenASwipePastTheFirstOrTheLastPage() {
+        XCTAssertEqual(swipedPage(from: 0, to: -400, velocity: -2), 0)
+        XCTAssertEqual(swipedPage(from: 1980, to: 2400, velocity: 2), 6)
+    }
+
+    func test_shouldCountFromTheNearestPageGivenASwipeBeforeTheRowRests() {
+        XCTAssertEqual(swipedPage(from: 450, to: 1400, velocity: 3), 2)
+        XCTAssertEqual(swipedPage(from: 550, to: 1400, velocity: 3), 3)
+    }
+
     func test_shouldShowTheFullErrorGivenNothingIsSavedAndTheLoadFailed() {
         let content = episodeDetailsContent(hasPages: false, hasEpisode: false, isLoading: false, loadError: "Failed")
 
@@ -100,5 +131,9 @@ final class EpisodeDetailsLogicTest: XCTestCase {
 
     func test_shouldNotFadeTheTextGivenReducedMotion() {
         XCTAssertNil(episodeTextAnimation(reduceMotion: true))
+    }
+
+    private func swipedPage(from start: CGFloat, to target: CGFloat, velocity: CGFloat) -> Int {
+        pageAfterSwipe(from: start, to: target, velocity: velocity, pageStep: 330, pageCount: 7)
     }
 }
