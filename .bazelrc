@@ -15,6 +15,8 @@ common:ci --lockfile_mode=error
 common:ci --color=no
 # Most Kotlin changes in CI reach many modules, and then the caches cost more time than they save in the link.
 common:ci --@rules_kmp//config:native_caches=false
+# A CI job links the framework once, so a link worker that stays alive only uses memory.
+build:ci --strategy=KotlinNativeLink=sandboxed
 
 # Record mode: SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record <target>.
 # The test reads both variables at run time: swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD, and
