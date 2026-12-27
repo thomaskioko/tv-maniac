@@ -70,24 +70,89 @@ final class EpisodeDetailsTests: XCTestCase {
 
     func test_shouldListTheWatchAndRemoveItGivenTheEpisodeIsMarked() {
         openLinkedPilot()
-        let watches = app.buttons.matching(
+        markPilot()
+
+        chooseRemoveFromHistory().buttons["No"].tap()
+
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen), "No left the confirmation open.")
+        XCTAssertFalse(
+            watches.firstMatch.waitForNonExistence(timeout: UITestTimeouts.refresh),
+            "No removed the watch from Watch history."
+        )
+
+        chooseRemoveFromHistory().buttons["Yes"].tap()
+
+        XCTAssertTrue(watches.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen), "The watch stayed in Watch history.")
+    }
+
+    func test_shouldOfferChangeDateOnlyGivenOneWatch() {
+        openLinkedPilot()
+        markPilot()
+
+        openFirstWatchMenu()
+        XCTAssertTrue(app.buttons["Change date"].waitForExistence(timeout: UITestTimeouts.screen), "One watch offered no Change date.")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+
+        app.buttons["Watch again"].tap()
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: watches)
+        XCTAssertEqual(XCTWaiter().wait(for: [second], timeout: UITestTimeouts.screen), .completed, "Watch again added no watch.")
+
+        openFirstWatchMenu()
+        XCTAssertTrue(app.buttons["Remove from history"].waitForExistence(timeout: UITestTimeouts.screen), "The menu did not open.")
+        XCTAssertFalse(app.buttons["Change date"].exists, "Two watches offered Change date.")
+    }
+
+    func test_shouldOpenTheDateSheetAndNotMarkGivenTheCheckButtonIsHeld() {
+        openLinkedPilot()
+
+        app.element(EpisodeDetailsTestTags.shared.CHECK_BUTTON_TEST_TAG).press(forDuration: 1.2)
+
+        let justNow = app.element(WatchDateSelectionTestTags.shared.JUST_NOW)
+        XCTAssertTrue(justNow.waitForExistence(timeout: UITestTimeouts.screen), "Holding the check button opened no date sheet.")
+        app.element(WatchDateSelectionTestTags.shared.CLOSE).tap()
+        XCTAssertTrue(justNow.waitForNonExistence(timeout: UITestTimeouts.screen), "The date sheet did not close.")
+        XCTAssertFalse(watches.firstMatch.waitForExistence(timeout: UITestTimeouts.refresh), "The hold marked the episode.")
+    }
+
+    func test_shouldOpenThePersonSheetGivenACastCardIsTapped() {
+        openLinkedPilot()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", FixtureData.pilotGuestStarName)).firstMatch
+
+        for _ in 0 ..< 5 where !(card.exists && card.isHittable) {
+            app.swipeUp()
+        }
+        card.tap()
+
+        app.awaitScreen(PersonSheetTestTags.shared.SHEET_TEST_TAG)
+    }
+
+    private var watches: XCUIElementQuery {
+        app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", EpisodeDetailsTestTags.shared.watchMenuButton(watchId: ""))
         )
+    }
+
+    private func markPilot() {
         XCTAssertFalse(watches.firstMatch.exists, "The episode had a watch before it was marked.")
 
         app.element(EpisodeDetailsTestTags.shared.CHECK_BUTTON_TEST_TAG).tap()
 
         XCTAssertTrue(watches.firstMatch.waitForExistence(timeout: UITestTimeouts.screen), "Watch history listed no watch.")
+    }
+
+    private func openFirstWatchMenu() {
         for _ in 0 ..< 5 where !watches.firstMatch.isHittable {
             app.swipeUp()
         }
         watches.firstMatch.tap()
-        app.buttons["Remove from history"].tap()
-        let confirm = app.alerts.buttons["Yes"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: UITestTimeouts.screen), "Removing a watch asked for no confirmation.")
-        confirm.tap()
+    }
 
-        XCTAssertTrue(watches.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen), "The watch stayed in Watch history.")
+    private func chooseRemoveFromHistory() -> XCUIElement {
+        openFirstWatchMenu()
+        app.buttons["Remove from history"].tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeouts.screen), "Removing a watch asked for no confirmation.")
+        return alert
     }
 
     private func openLinkedPilot() {
@@ -105,6 +170,10 @@ final class EpisodeDetailsTests: XCTestCase {
         XCTAssertTrue(
             app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
             "Season 1 never opened."
+        )
+        XCTAssertTrue(
+            app.text(containing: FixtureData.pilotTitle).waitForExistence(timeout: UITestTimeouts.screen),
+            "Season 1 never listed the pilot."
         )
 
         open("tvmaniac://episode/\(FixtureData.breakingBadId)/1/1")

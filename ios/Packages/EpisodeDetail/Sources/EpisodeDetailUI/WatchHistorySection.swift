@@ -81,12 +81,14 @@ struct WatchHistorySection: View {
     }
 }
 
-#Preview {
-    WatchHistorySection(
-        watchHistory: .preview,
-        canWatchAgain: true,
-        labels: .preview,
-        tags: EpisodeDetailsTags(),
-        onAction: { _ in }
-    )
-}
+#if DEBUG
+    #Preview {
+        WatchHistorySection(
+            watchHistory: .preview,
+            canWatchAgain: true,
+            labels: .preview,
+            tags: EpisodeDetailsTags(),
+            onAction: { _ in }
+        )
+    }
+#endif

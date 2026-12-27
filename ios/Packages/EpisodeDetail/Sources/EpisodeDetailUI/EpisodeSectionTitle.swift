@@ -15,6 +15,8 @@ struct EpisodeSectionTitle: View {
     }
 }
 
-#Preview {
-    EpisodeSectionTitle(title: EpisodeDetailsLabels.preview.watchHistory)
-}
+#if DEBUG
+    #Preview {
+        EpisodeSectionTitle(title: EpisodeDetailsLabels.preview.watchHistory)
+    }
+#endif

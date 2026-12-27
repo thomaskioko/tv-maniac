@@ -7,7 +7,11 @@ public struct CastCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var cardWidth: CGFloat {
-        ImageType.cast.width(widthSizeClass) * (wrapsText && dynamicTypeSize.isAccessibilitySize ? 1.5 : 1)
+        ImageType.cast.width(widthSizeClass) * (wraps ? 1.5 : 1)
+    }
+
+    private var wraps: Bool {
+        wrapsText && dynamicTypeSize.isAccessibilitySize
     }
 
     private var cardHeight: CGFloat {
@@ -73,8 +77,8 @@ public struct CastCardView: View {
             .textStyle(theme.typography.bodySmall)
             .foregroundStyle(theme.colors.onSurfaceVariant)
         }
-        .lineLimit(wrapsText ? nil : 1)
-        .fixedSize(horizontal: false, vertical: wrapsText)
+        .lineLimit(wraps ? nil : 1)
+        .fixedSize(horizontal: false, vertical: wraps)
         .padding(.top, theme.spacing.xSmall)
         .frame(width: cardWidth, alignment: .leading)
     }

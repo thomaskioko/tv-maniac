@@ -33,9 +33,12 @@ swift_package_test(
     data = glob(["Tests/EpisodeDetailTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
+        ":EpisodeDetail",
         ":EpisodeDetailUI",
+        "//ios/Packages/TvManiacKit",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
+        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )

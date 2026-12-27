@@ -109,11 +109,13 @@ public struct EpisodeDetailsView: View {
     }
 
     private func dispatch(_ action: EpisodeDetailsScreenAction) {
-        presenter.dispatch(action: kotlinAction(for: action))
+        presenter.dispatch(action: action.kotlinAction)
     }
+}
 
-    private func kotlinAction(for action: EpisodeDetailsScreenAction) -> EpisodeDetailsAction {
-        switch action {
+extension EpisodeDetailsScreenAction {
+    var kotlinAction: EpisodeDetailsAction {
+        switch self {
         case .back: EpisodeDetailsActionBackClicked()
         case .showTapped: EpisodeDetailsActionShowClicked()
         case let .episodeSelected(id): EpisodeDetailsActionEpisodeSelected(id: id)

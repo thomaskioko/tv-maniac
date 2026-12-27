@@ -41,7 +41,9 @@ let package = Package(
             name: "EpisodeDetailTests",
             dependencies: [
                 "SnapshotTestingLib",
+                "EpisodeDetail",
                 "EpisodeDetailUI",
+                "TvManiacKit",
                 "DesignSystem",
                 "Components",
             ],

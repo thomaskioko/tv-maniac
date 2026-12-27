@@ -88,13 +88,15 @@ struct EpisodeImageRow: View {
     }
 }
 
-#Preview {
-    EpisodeImageRow(
-        pages: EpisodeDetailsScreen.State.preview.episodes,
-        selectedEpisodeId: 2,
-        isSelectedWatched: false,
-        label: "S02E02, Watch It All Burn",
-        testTag: nil,
-        onSelected: { _ in }
-    )
-}
+#if DEBUG
+    #Preview {
+        EpisodeImageRow(
+            pages: EpisodeDetailsScreen.State.preview.episodes,
+            selectedEpisodeId: 2,
+            isSelectedWatched: false,
+            label: "S02E02, Watch It All Burn",
+            testTag: nil,
+            onSelected: { _ in }
+        )
+    }
+#endif

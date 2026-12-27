@@ -117,7 +117,7 @@ struct EpisodeSummarySection: View {
             .background(episode.isWatched ? theme.colors.surfaceVariant : theme.colors.secondary, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(UndimmedButtonStyle())
         .highPriorityGesture(
             LongPressGesture().onEnded { _ in
                 Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
@@ -149,11 +149,19 @@ struct EpisodeSummarySection: View {
     }
 }
 
-#Preview {
-    EpisodeSummarySection(
-        episode: .preview(isWatched: true, userRating: 8),
-        labels: .preview,
-        tags: EpisodeDetailsTags(),
-        onAction: { _ in }
-    )
+private struct UndimmedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
+    }
 }
+
+#if DEBUG
+    #Preview {
+        EpisodeSummarySection(
+            episode: .preview(isWatched: true, userRating: 8),
+            labels: .preview,
+            tags: EpisodeDetailsTags(),
+            onAction: { _ in }
+        )
+    }
+#endif

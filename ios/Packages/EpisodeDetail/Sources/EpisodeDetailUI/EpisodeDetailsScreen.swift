@@ -86,7 +86,7 @@ public struct EpisodeDetailsScreen: View {
                 .accessibilityLabel(state.labels.back)
                 .testTag(tags.backButton)
 
-            showTitle
+            ZStack { showTitle }
                 .frame(maxWidth: .infinity)
 
             Color.clear
@@ -147,6 +147,8 @@ public struct EpisodeDetailsScreen: View {
     }
 }
 
-#Preview {
-    EpisodeDetailsScreen(state: .preview, toast: .constant(nil), onAction: { _ in })
-}
+#if DEBUG
+    #Preview {
+        EpisodeDetailsScreen(state: .preview, toast: .constant(nil), onAction: { _ in })
+    }
+#endif

@@ -31,6 +31,40 @@ final class EpisodeDetailsScreenTest: AccessibilityHostTestCase {
         }
     }
 
+    func test_shouldKeepTheBackButtonAtTheLeadingEdgeGivenThereIsNoShowName() throws {
+        showScreen(.preview(loadError: "Failed", showName: "", episodes: [], episode: nil))
+
+        XCTAssertEqual(try node("Navigate back").accessibilityFrame.minX, 16, accuracy: 1)
+    }
+
+    func test_shouldFadeTheOldTextGivenTheEpisodeChanges() {
+        showList(.preview())
+
+        model.state = .preview(selectedEpisodeId: 3, episode: .preview(code: "S02E03", title: "Finally Got the Name Right"))
+        settle(0.05)
+
+        XCTAssertEqual(castRows(), 2)
+    }
+
+    func test_shouldDropTheOldTextAtOnceGivenReduceMotion() {
+        showList(.preview(), reduceMotion: true)
+
+        model.state = .preview(selectedEpisodeId: 3, episode: .preview(code: "S02E03", title: "Finally Got the Name Right"))
+        settle(0.05)
+
+        XCTAssertEqual(castRows(), 1)
+        XCTAssertFalse(nodes(labelled: "Finally Got the Name Right").isEmpty)
+    }
+
+    func test_shouldStartNoFadeGivenASaveStarts() {
+        showList(.preview())
+
+        model.state = .preview(episode: .preview(isUpdating: true))
+        settle(0.05)
+
+        XCTAssertEqual(castRows(), 1)
+    }
+
     func test_shouldSendTheActionOfEachControlGivenItIsActivated() throws {
         showList(.preview(canWatchAgain: true, adjacentSeason: "Next season"))
 
@@ -140,6 +174,10 @@ final class EpisodeDetailsScreenTest: AccessibilityHostTestCase {
         XCTAssertEqual(sent, [])
     }
 
+    private func castRows() -> Int {
+        scrollViews().count - 1
+    }
+
     private func seasonLinkTop() throws -> CGFloat {
         let link = try XCTUnwrap(nodes(labelled: "Season 2 episodes").first { $0.accessibilityTraits.contains(.button) })
         return link.accessibilityFrame.minY
@@ -159,9 +197,12 @@ final class EpisodeDetailsScreenTest: AccessibilityHostTestCase {
         host(EpisodeDetailsScreen(state: state, toast: .constant(nil), onAction: { [unowned self] in sent.append($0) }))
     }
 
-    private func showList(_ state: EpisodeDetailsScreen.State) {
+    private func showList(_ state: EpisodeDetailsScreen.State, reduceMotion: Bool = false) {
         model.state = state
-        host(ModelList(model: model) { [unowned self] in sent.append($0) })
+        host(
+            ModelList(model: model) { [unowned self] in sent.append($0) }
+                .environment(\._accessibilityReduceMotion, reduceMotion)
+        )
     }
 }
 
@@ -169,7 +210,7 @@ final class ScreenModel: ObservableObject {
     @Published var state = EpisodeDetailsScreen.State.preview
 }
 
-private struct ModelList: View {
+struct ModelList: View {
     @ObservedObject var model: ScreenModel
     let onAction: (EpisodeDetailsScreenAction) -> Void
 

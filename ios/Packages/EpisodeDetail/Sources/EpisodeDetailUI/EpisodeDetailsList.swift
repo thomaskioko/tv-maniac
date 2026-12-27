@@ -105,8 +105,10 @@ struct EpisodeDetailsList: View {
     }
 }
 
-#Preview {
-    ScrollView {
-        EpisodeDetailsList(state: .preview, tags: EpisodeDetailsTags(), onAction: { _ in })
+#if DEBUG
+    #Preview {
+        ScrollView {
+            EpisodeDetailsList(state: .preview, tags: EpisodeDetailsTags(), onAction: { _ in })
+        }
     }
-}
+#endif

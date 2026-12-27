@@ -42,6 +42,7 @@ struct EpisodeCreditsSection: View {
             }
             .contentMargins(.horizontal, theme.spacing.medium, for: .scrollContent)
             .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
     }
 
@@ -60,11 +61,13 @@ struct EpisodeCreditsSection: View {
     }
 }
 
-#Preview {
-    EpisodeCreditsSection(
-        cast: EpisodeDetailsScreen.State.preview.cast,
-        crew: EpisodeDetailsScreen.State.preview.crew,
-        labels: .preview,
-        onAction: { _ in }
-    )
-}
+#if DEBUG
+    #Preview {
+        EpisodeCreditsSection(
+            cast: EpisodeDetailsScreen.State.preview.cast,
+            crew: EpisodeDetailsScreen.State.preview.crew,
+            labels: .preview,
+            onAction: { _ in }
+        )
+    }
+#endif

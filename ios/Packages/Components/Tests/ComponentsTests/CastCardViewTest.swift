@@ -49,16 +49,28 @@ class CastCardViewTest: SnapshotTestCase {
 
     func test_shouldWrapALongNameGivenTheCardMayWrapItsText() {
         XCTAssertGreaterThan(longNameHeight(wrapsText: true), longNameHeight(wrapsText: false))
+        XCTAssertGreaterThan(longNameHeight(wrapsText: true), longNameHeight(name: "Vi", wrapsText: true))
     }
 
-    private func longNameHeight(wrapsText: Bool) -> CGFloat {
+    func test_shouldKeepALongNameOnOneLineGivenANormalTextSize() {
+        XCTAssertEqual(
+            longNameHeight(wrapsText: true, dynamicTypeSize: .xxxLarge),
+            longNameHeight(name: "Vi", wrapsText: true, dynamicTypeSize: .xxxLarge)
+        )
+    }
+
+    private func longNameHeight(
+        name: String = "Christopher Mintz-Plasse Steinfeld",
+        wrapsText: Bool,
+        dynamicTypeSize: DynamicTypeSize = .accessibility2
+    ) -> CGFloat {
         let card = CastCardView(
             profileUrl: nil,
-            name: "Christopher Mintz-Plasse Steinfeld",
+            name: name,
             characterName: "Vi",
             wrapsText: wrapsText
         )
-        .environment(\.dynamicTypeSize, .accessibility2)
+        .environment(\.dynamicTypeSize, dynamicTypeSize)
 
         return UIHostingController(rootView: card).sizeThatFits(in: UIView.layoutFittingExpandedSize).height
     }

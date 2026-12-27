@@ -17,15 +17,40 @@ class AccessibilityHostTestCase: XCTestCase {
         try setAccessibilityAutomation(false)
     }
 
-    func host(_ view: some View, height: CGFloat = 1400) {
+    func host(_ view: some View, height: CGFloat = 1400, settling seconds: TimeInterval = 0.5) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: height))
         window.rootViewController = UIHostingController(rootView: view.appTheme(DarkTheme()))
         window.makeKeyAndVisible()
         self.window = window
+        window.layoutIfNeeded()
+        settle(seconds)
+    }
+
+    func resize(width: CGFloat) {
+        window?.frame.size.width = width
         settle()
     }
 
+    func blurredImageCentres() -> [CGFloat] {
+        window.map { blurredCentres($0.layer, in: $0.layer) } ?? []
+    }
+
+    private func blurredCentres(_ layer: CALayer, in root: CALayer) -> [CGFloat] {
+        let isBlurred = layer.filters?.contains { "\($0)" == "gaussianBlur" } ?? false
+        let centre = isBlurred ? [layer.convert(layer.bounds, to: root).midX.rounded()] : []
+        return centre + (layer.sublayers ?? []).flatMap { blurredCentres($0, in: root) }
+    }
+
+    func scrollViews() -> [UIScrollView] {
+        window.map(scrollViews) ?? []
+    }
+
+    private func scrollViews(_ view: UIView) -> [UIScrollView] {
+        (view as? UIScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+    }
+
     func settle(_ seconds: TimeInterval = 0.5) {
+        guard seconds > 0 else { return }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
     }
 
