@@ -25,7 +25,7 @@ if [[ "$group" == ios* ]]; then
   export TARGET_BUILD_DIR="${TARGET_BUILD_DIR:-$BUILT_PRODUCTS_DIR}"
 fi
 
-set +e
+failed=0
 gradle-profiler --benchmark \
   --project-dir . \
   --gradle-user-home "$HOME/.gradle" \
@@ -34,8 +34,7 @@ gradle-profiler --benchmark \
   --csv-format long \
   --warmups "$warmups" \
   --iterations "$iterations" \
-  --group "$group"
-set -e
+  --group "$group" || failed=1
 mkdir -p "$output"
 if [ ! -f "$output/benchmark.csv" ]; then
   echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count" > "$output/benchmark.csv"
@@ -62,27 +61,30 @@ measure_bazel() (
     --warmups "$warmups" \
     --iterations "$iterations" \
     --group ios-bazel
-  sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv" >> "$output/benchmark.csv"
 )
 
 if [ "$group" = ios-scheduled ]; then
   scenarios+=(ios_clean_build_bazel ios_data_api_abi_bazel ios_data_api_non_abi_bazel)
   set +e
   measure_bazel
+  failed=$((failed | $?))
   set -e
+  if [ -f "$output/bazel/benchmark.csv" ]; then
+    sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv" >> "$output/benchmark.csv"
+  fi
 fi
 
 configuration=""
 for scenario in "${scenarios[@]}"; do
   if [[ "$scenario" == *configuration_time ]]; then configuration=$scenario; fi
 done
-if [ -n "$configuration" ]; then
+measure_reference() (
+  set -e
   reference="$output/reference-checkout"
   git cat-file -e "$reference_commit^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$reference_commit"
   git worktree add --quiet --force --detach "$reference" "$reference_commit"
   trap 'git worktree remove --force "$reference"' EXIT
-  scenarios+=("${configuration}_reference")
-  if gradle-profiler --benchmark \
+  gradle-profiler --benchmark \
     --project-dir "$reference" \
     --gradle-user-home "$HOME/.gradle" \
     --scenario-file gradle/profiler/build-times.scenarios \
@@ -90,23 +92,32 @@ if [ -n "$configuration" ]; then
     --csv-format long \
     --warmups "$warmups" \
     --iterations "$iterations" \
-    "$configuration"; then
+    "$configuration"
+)
+
+if [ -n "$configuration" ]; then
+  scenarios+=("${configuration}_reference")
+  set +e
+  measure_reference
+  failed=$((failed | $?))
+  set -e
+  if [ -f "$output/reference/benchmark.csv" ]; then
     sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
   fi
 fi
 
-missing=0
+head -1 "$output/benchmark.csv" > "$output/complete.csv"
 for scenario in "${scenarios[@]}"; do
   measured=$(grep -c "^$scenario,.*,MEASURE,.*,total execution time," "$output/benchmark.csv" || true)
-  if [ "$measured" -ne "$iterations" ]; then
+  if [ "$measured" -eq "$iterations" ]; then
+    grep "^$scenario," "$output/benchmark.csv" >> "$output/complete.csv"
+  else
     echo "$scenario has $measured of $iterations measured builds and is left out; see the profile.log files under $output" >&2
-    grep -v "^$scenario," "$output/benchmark.csv" > "$output/complete.csv"
-    mv "$output/complete.csv" "$output/benchmark.csv"
-    missing=1
+    failed=1
   fi
 done
 
-times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/benchmark.csv")
+times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/complete.csv")
 echo "$times"
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -118,4 +129,4 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 
-exit "$missing"
+exit "$failed"

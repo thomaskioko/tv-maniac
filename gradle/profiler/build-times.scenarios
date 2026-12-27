@@ -18,7 +18,7 @@ scenario-groups {
 base {
     tasks = [":app:assembleDebug"]
     gradle-args = [
-        # gradle-profiler's ABI change adds a function with no visibility modifier
+        # The ABI change of gradle-profiler before 0.26.0 adds a function with no visibility modifier
         "-Pkotlin.explicitApi=false",
     ]
 }

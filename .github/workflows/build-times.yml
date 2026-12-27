@@ -85,13 +85,14 @@ jobs:
                         ${{ runner.temp }}/build-times/benchmark.html
                         ${{ runner.temp }}/build-times/profile.log
                         ${{ runner.temp }}/build-times/bazel/profile.log
+                        ${{ runner.temp }}/build-times/reference/profile.log
 
             -   name: 📈 Record the build times on the metrics branch
                 id: record
                 if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.publish) }}
                 env:
                     EVENT: ${{ github.event_name }}
-                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/benchmark.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
+                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/complete.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
 
             -   name: 🌐 Start the metrics site build
                 if: ${{ !cancelled() && steps.record.outcome == 'success' }}
