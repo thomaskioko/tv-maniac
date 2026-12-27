@@ -722,13 +722,6 @@ jobs:
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
 
-            -   name: 📤 Upload the framework headers
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-ios-framework-headers
-                    path: bazel-ios-framework-headers
-                    retention-days: 1
-
             -   name: 📊 Summarize the build events and profile
                 env:
                     RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}

@@ -370,6 +370,7 @@ jobs:
     # Compares the Swift API of the Gradle and the Bazel frameworks: headers, module map and Info.plist.
     ios-framework-headers-check:
         needs: [ build-ios, bazel-ios-ui-test ]
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
