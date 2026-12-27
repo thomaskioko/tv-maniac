@@ -84,11 +84,9 @@ By default, KSP reads the full libraries of the modules that it depends on, so a
 - `header`: only the public API of the libraries. JVM modules and test modules that read internal code keep the full libraries.
 - `verify`: runs KSP with both, and fails when the generated code or resources differ.
 
-Before you measure `header`, check that KSP generates the same code. CI checks the test modules in `bazel-rules-test` with this script:
-
-```bash
-scripts/ci/check-bazel-ksp-headers.sh
-```
+Before measuring `header`, check that KSP generates the same code.
+[App Bazel Rules CI](https://github.com/thomaskioko/app-bazel-rules/actions/workflows/test.yml)
+checks both Apple targets on a KSP fixture.
 
 To check the whole app, build it with `verify`. This runs KSP two times, so don't use its build time:
 

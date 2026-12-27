@@ -1,0 +1,17 @@
+{
+  "root_projects": [
+    ":ios-framework",
+    ":core:test-tags"
+  ],
+  "swift": {
+    "packages": "ios/Packages",
+    "scheme": "ios/tv-maniac.xcodeproj/xcshareddata/xcschemes/Snapshots.xcscheme",
+    "stand_in_name": "TvManiacBazelDeps",
+    "frameworks": {
+      "TvManiac": "//ios:TvManiac",
+      "TvManiacTestTags": "//ios:TvManiacTestTags"
+    },
+    "snapshot_bundle": "SnapshotTests",
+    "sentry": true
+  }
+}

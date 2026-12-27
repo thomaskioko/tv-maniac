@@ -1,7 +1,0 @@
-CREATE TABLE note (
-  id INTEGER NOT NULL PRIMARY KEY,
-  title TEXT
-);
-
-titles:
-SELECT title FROM note ORDER BY title NULLS FIRST;

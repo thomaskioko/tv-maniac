@@ -28,12 +28,12 @@ expect() {
 git init -q
 commit README.md
 start=$(git rev-parse HEAD)
-commit bazel/rules/kmp/defs.bzl
+commit scripts/ci/write-bazel-xcode-config.sh
 rules=$(git rev-parse HEAD)
 commit data/shows/api/src/Foo.kt
 
 expect "keeps app checks without test suites for a source push" "" "$rules"
-expect "runs the rule tests for an earlier commit in the push" "bazel-rules" "$start"
+expect "checks the Xcode script from an earlier commit in the push" "bazel-rules" "$start"
 
 sources=$(git rev-parse HEAD)
 commit bazel/tools/generate_build_files.py
