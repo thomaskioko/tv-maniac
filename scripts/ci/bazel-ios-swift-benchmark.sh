@@ -4,7 +4,19 @@
 set -euo pipefail
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-mode=${1:?Usage: bazel-ios-swift-benchmark.sh run|mutate ...}
+mode=${1:?Usage: bazel-ios-swift-benchmark.sh run|mutate|cleanup ...}
+cleanup_build() {
+    local dir=$1
+    if [[ -d "$dir/bazel-benchmark-output" ]]; then
+        bazel "--output_base=$dir/bazel-benchmark-output" shutdown
+        chmod -R u+w "$dir/bazel-benchmark-output"
+        rm -rf "$dir/bazel-benchmark-output"
+    fi
+}
+if [[ "$mode" == cleanup ]]; then
+    cleanup_build "${2:?Specify the run directory}"
+    exit 0
+fi
 if [[ "$mode" == mutate ]]; then
     scenario=${2:?Specify scenario}
     case "$scenario" in
@@ -75,13 +87,6 @@ runner="$script_dir/bazel-ios-benchmark.sh"
 seed="$root/seed"
 restore() {
     if [[ -n "${mutation:-}" ]]; then git restore -- "$mutation"; fi
-}
-cleanup_build() {
-    local dir=$1
-    if [[ -d "$dir/bazel-benchmark-output" ]]; then
-        bazel "--output_base=$dir/bazel-benchmark-output" shutdown
-        rm -rf "$dir/bazel-benchmark-output"
-    fi
 }
 trap restore EXIT
 BAZEL_BENCHMARK_ROOT="$seed" bash "$runner" seed true
