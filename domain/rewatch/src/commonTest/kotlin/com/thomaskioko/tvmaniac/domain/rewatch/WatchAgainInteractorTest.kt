@@ -5,7 +5,11 @@ import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 
 internal class WatchAgainInteractorTest {
@@ -55,6 +59,19 @@ internal class WatchAgainInteractorTest {
             cancelAndConsumeRemainingEvents()
         }
         rewatchRepository.lastAddEpisodeSessionId shouldBe firstSessionId
+    }
+
+    @Test
+    fun `should save both plays in one session given two plays start before a session is open`() = runTest {
+        rewatchRepository.setOpenSessionForShowBehavior { yield() }
+
+        listOf(
+            launch { interactor.executeSync(episodeWatch(watchedAt = FIRST_WATCH)) },
+            launch { interactor.executeSync(episodeWatch(watchedAt = SECOND_WATCH)) },
+        ).joinAll()
+
+        val session = rewatchRepository.observeSessionsForShow(SHOW_ID).first().single()
+        rewatchRepository.sessionIdsOfAddedEpisodes() shouldBe listOf(session.id, session.id)
     }
 
     private fun episodeWatch(watchedAt: Long): WatchAgainInteractor.Param =
