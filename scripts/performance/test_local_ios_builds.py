@@ -16,7 +16,12 @@ class LocalIosBuildsTest(unittest.TestCase):
             text = (REPOSITORY / path).read_text()
             self.assertEqual(len({text, edited(case, text, 1), edited(case, text, 2)}), 3, case)
 
-    def measure_private_edit(self, logged):
+    def test_should_add_a_public_function_only_given_the_public_case(self):
+        public, private = (edited(case, (REPOSITORY / SOURCES[case]).read_text(), 1) for case in ("kotlin-public", "kotlin-private"))
+        self.assertIn("public fun buildTimeProbe1", public)
+        self.assertNotIn("buildTimeProbe", private)
+
+    def measure_private_edit(self, logged, fails=False):
         source = Path(SOURCES["kotlin-private"])
         original = (REPOSITORY / source).read_text()
         built = []
@@ -24,6 +29,8 @@ class LocalIosBuildsTest(unittest.TestCase):
         def build(tool, command, log):
             built.append(source.read_text())
             log.write_text(logged)
+            if fails and len(built) > 1:
+                raise SystemExit("The build failed")
             return 1.0, ""
 
         with tempfile.TemporaryDirectory() as folder:
@@ -45,6 +52,10 @@ class LocalIosBuildsTest(unittest.TestCase):
     def test_should_stop_and_restore_the_source_given_an_edit_that_builds_no_new_app(self):
         with self.assertRaises(SystemExit):
             self.measure_private_edit("Target //ios:tv-maniac up-to-date")
+
+    def test_should_restore_the_source_given_a_failed_build(self):
+        with self.assertRaises(SystemExit):
+            self.measure_private_edit("", fails=True)
 
     def test_should_find_the_work_line_given_the_output_of_each_tool(self):
         self.assertTrue(WORK["gradle"].search("x\n1200 actionable tasks: 14 executed, 1186 up-to-date\n"))

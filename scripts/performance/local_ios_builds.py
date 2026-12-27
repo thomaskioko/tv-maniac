@@ -51,7 +51,7 @@ def commands(root: Path, device: str) -> dict[str, list[str]]:
             "-destination", f"platform=iOS Simulator,name={device}", "-derivedDataPath", str(root / "derived_data"),
             "-skipPackagePluginValidation", "-skipMacroValidation",
         ],
-        "bazel": ["bazel", f"--output_base={root / 'bazel'}", "build", "--color=no", "--curses=no", "//ios:tv-maniac"],
+        "bazel": ["bazel", f"--output_base={root / 'bazel'}", "build", "--color=no", "--curses=no", "--show_progress", "//ios:tv-maniac"],
     }
 
 
