@@ -36,13 +36,13 @@ class GradleProfilerCsvTest(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines(), ["help/median,0.50", "help/p90,0.50"])
 
     def test_should_print_the_times_given_the_rows_of_a_bazel_scenario(self):
-        tasks = "build --config=ci //ios-framework:TvManiac_ios_simulator_arm64"
         lines = [
-            f"ios_data_api_abi_bazel,bazel,{tasks},WARM_UP,1,total execution time,13530.44,1\n",
-            f"ios_data_api_abi_bazel,bazel,{tasks},MEASURE,1,total execution time,3180.92,1\n",
+            "abi,bazel,build --color=no //:g,WARM_UP,1,total execution time,13530.44,1\n",
+            "abi,bazel,build --color=no //:g,MEASURE,1,total execution time,318.92,1\n",
+            "abi,bazel,build --color=no //:g,MEASURE,2,total execution time,109.98,1\n",
         ]
         result = self.run_script(HEADER + "".join(lines))
-        self.assertEqual(result.stdout.splitlines(), ["ios_data_api_abi_bazel/median,3.18", "ios_data_api_abi_bazel/p90,3.18"])
+        self.assertEqual(result.stdout.splitlines(), ["abi/median,0.21", "abi/p90,0.32"])
 
     def test_should_fail_given_a_wide_format_file(self):
         result = self.run_script("scenario,clean_build\nmeasured build #1,300000\n")
