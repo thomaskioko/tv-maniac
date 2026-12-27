@@ -49,6 +49,7 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.trailers.nav.TrailersRoute
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -335,7 +336,7 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should open the show and then the episode given a link to a saved episode`() = runTest(testDispatcher) {
+    fun `should open only the episode given a link to a saved episode`() = runTest(testDispatcher) {
         insertSeasonWithTwoEpisodes()
 
         presenter.activeTabStack.test {
@@ -346,12 +347,24 @@ abstract class DefaultRootPresenterTest {
 
             val stack = expectMostRecentItem()
             stack.active.configuration shouldBe episodeRoute(episodeId = 1)
-            stack.backStack.last().configuration shouldBe showRoute
+            stack.backStack.map { it.configuration } shouldNotContain showRoute
         }
     }
 
     @Test
-    fun `should open the second episode over the show given a link while an episode screen is open`() = runTest(testDispatcher) {
+    fun `should open the show given a link to an episode that is not saved`() = runTest(testDispatcher) {
+        presenter.activeTabStack.test {
+            awaitItem().active.instance.shouldBeInstanceOf<RootChild>()
+
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 1))
+            runCurrent()
+
+            expectMostRecentItem().active.configuration shouldBe showRoute
+        }
+    }
+
+    @Test
+    fun `should return to the first episode given a second link while its screen is open`() = runTest(testDispatcher) {
         insertSeasonWithTwoEpisodes()
 
         presenter.activeTabStack.test {
@@ -365,7 +378,7 @@ abstract class DefaultRootPresenterTest {
 
             val stack = expectMostRecentItem()
             stack.active.configuration shouldBe episodeRoute(episodeId = 2)
-            stack.backStack.last().configuration shouldBe showRoute
+            stack.backStack.last().configuration shouldBe episodeRoute(episodeId = 1)
         }
     }
 

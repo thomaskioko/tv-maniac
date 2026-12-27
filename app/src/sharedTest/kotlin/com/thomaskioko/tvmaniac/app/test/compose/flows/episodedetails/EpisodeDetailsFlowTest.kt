@@ -22,7 +22,9 @@ internal class EpisodeDetailsFlowTest : BaseAppFlowTest() {
             .assertTitleDisplayed(secondEpisodeTitle)
             .clickBackButton()
 
-        showDetailsRobot.assertShowDetailsDisplayed()
+        seasonDetailsRobot
+            .assertSeasonDetailsDisplayed()
+            .assertEpisodeRowDisplayed(pilotEpisodeId)
     }
 
     @Test

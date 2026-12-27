@@ -382,9 +382,6 @@ public class DefaultRootPresenter internal constructor(
 
     private fun openEpisode(destination: DeepLink.Episode) {
         navigator.dismissOverlay()
-        navigator.navigateTo(
-            ShowDetailsRoute(param = ShowDetailsParam(showId = destination.showId)),
-        )
         coroutineScope.launch {
             val episodeId = resolveEpisodeIdInteractor.executeSync(
                 ResolveEpisodeIdParams(
@@ -392,9 +389,10 @@ public class DefaultRootPresenter internal constructor(
                     seasonNumber = destination.seasonNumber,
                     episodeNumber = destination.episodeNumber,
                 ),
-            ) ?: return@launch
+            )
             navigator.navigateTo(
-                EpisodeDetailsRoute(param = EpisodeDetailsParam(episodeId = episodeId)),
+                episodeId?.let { EpisodeDetailsRoute(param = EpisodeDetailsParam(episodeId = it)) }
+                    ?: ShowDetailsRoute(param = ShowDetailsParam(showId = destination.showId)),
             )
         }
     }
