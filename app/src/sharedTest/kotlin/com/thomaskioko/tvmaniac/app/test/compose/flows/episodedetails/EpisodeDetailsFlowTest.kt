@@ -11,6 +11,9 @@ internal class EpisodeDetailsFlowTest : BaseAppFlowTest() {
     private val pilotEpisodeId = 73640L
     private val pilotTitle = "Pilot"
     private val secondEpisodeTitle = "Cat's in the Bag..."
+    private val secondSeasonNumber = 2L
+    private val secondSeasonEpisodeId = 73490L
+    private val secondSeasonEpisodeTitle = "Grilled"
     private val pilotGuestStarId = 61535L
 
     @Test
@@ -25,6 +28,17 @@ internal class EpisodeDetailsFlowTest : BaseAppFlowTest() {
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertEpisodeRowDisplayed(pilotEpisodeId)
+    }
+
+    @Test
+    fun shouldShowAnEpisodeOfAnotherSeasonGivenItIsChosenInThePicker() = runAppFlowTest {
+        openLinkedPilot()
+
+        episodeDetailsRobot
+            .openPicker()
+            .choosePickerSeason(secondSeasonNumber)
+            .choosePickerEpisode(secondSeasonEpisodeId)
+            .assertTitleDisplayed(secondSeasonEpisodeTitle)
     }
 
     @Test

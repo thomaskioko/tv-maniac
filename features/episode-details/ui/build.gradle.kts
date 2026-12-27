@@ -19,6 +19,8 @@ dependencies {
     implementation(projects.i18n.generator)
 
     api(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.activity)
+    implementation(libs.androidx.compose.material3.windowsize)
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.coroutines.core)

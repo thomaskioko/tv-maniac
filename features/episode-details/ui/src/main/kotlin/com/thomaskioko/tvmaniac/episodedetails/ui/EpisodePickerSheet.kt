@@ -1,0 +1,383 @@
+package com.thomaskioko.tvmaniac.episodedetails.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.components.InlineSectionError
+import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
+import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsLabels
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
+import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerSeasonModel
+import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.launch
+
+private val PLACEHOLDER_HEIGHT = 128.dp
+
+@Composable
+internal fun EpisodePickerSheet(
+    picker: EpisodePickerState,
+    labels: EpisodeDetailsLabels,
+    selectedEpisodeId: Long,
+    isSelectedWatched: Boolean,
+    onAction: (EpisodeDetailsAction) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    val halfWindowHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
+
+    ModalBottomSheet(
+        onDismissRequest = { onAction(EpisodeDetailsAction.PickerDismissed) },
+        sheetState = sheetState,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) {
+        BackHandler(enabled = picker.isChoosingSeason) { onAction(EpisodeDetailsAction.SeasonListClosed) }
+
+        EpisodePickerContent(
+            picker = picker,
+            labels = labels,
+            selectedEpisodeId = selectedEpisodeId,
+            isSelectedWatched = isSelectedWatched,
+            hiddenHeight = if (sheetState.hasPartiallyExpandedState && sheetState.targetValue != SheetValue.Expanded) {
+                halfWindowHeight
+            } else {
+                TvManiacSpacing.none
+            },
+            onAction = { action ->
+                if (action is EpisodeDetailsAction.EpisodeSelected || action == EpisodeDetailsAction.PickerDismissed) {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(action) }
+                } else {
+                    onAction(action)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun EpisodePickerContent(
+    picker: EpisodePickerState,
+    labels: EpisodeDetailsLabels,
+    selectedEpisodeId: Long,
+    isSelectedWatched: Boolean,
+    onAction: (EpisodeDetailsAction) -> Unit,
+    modifier: Modifier = Modifier,
+    hiddenHeight: Dp = TvManiacSpacing.none,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(EpisodeDetailsTestTags.PICKER_TEST_TAG),
+    ) {
+        PickerHeader(picker = picker, labels = labels, onAction = onAction)
+
+        if (picker.isChoosingSeason) {
+            SeasonList(seasons = picker.seasons, onAction = onAction)
+        } else {
+            picker.seasons.firstOrNull { it.isSelected }?.let { season ->
+                SeasonButton(
+                    season = season,
+                    chooseLabel = labels.chooseSeason,
+                    onClick = { onAction(EpisodeDetailsAction.SeasonListOpened) },
+                )
+            }
+
+            StyleSwitch(style = picker.style, labels = labels, onAction = onAction)
+
+            SeasonEpisodes(
+                picker = picker,
+                labels = labels,
+                selectedEpisodeId = selectedEpisodeId,
+                isSelectedWatched = isSelectedWatched,
+                hiddenHeight = hiddenHeight,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PickerHeader(
+    picker: EpisodePickerState,
+    labels: EpisodeDetailsLabels,
+    onAction: (EpisodeDetailsAction) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TvManiacSpacing.xxSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (picker.isChoosingSeason) {
+            IconButton(
+                onClick = { onAction(EpisodeDetailsAction.SeasonListClosed) },
+                modifier = Modifier.testTag(EpisodeDetailsTestTags.PICKER_BACK_BUTTON_TEST_TAG),
+            ) {
+                Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = labels.back)
+            }
+        } else {
+            Spacer(modifier = Modifier.size(TvManiacSpacing.small))
+        }
+
+        Text(
+            text = if (picker.isChoosingSeason) labels.chooseSeason else labels.goToEpisode,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        IconButton(
+            onClick = { onAction(EpisodeDetailsAction.PickerDismissed) },
+            modifier = Modifier.testTag(EpisodeDetailsTestTags.PICKER_CLOSE_BUTTON_TEST_TAG),
+        ) {
+            Icon(imageVector = Icons.Outlined.Close, contentDescription = labels.close)
+        }
+    }
+}
+
+@Composable
+private fun SeasonButton(
+    season: PickerSeasonModel,
+    chooseLabel: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClickLabel = chooseLabel, role = Role.Button, onClick = onClick)
+            .testTag(EpisodeDetailsTestTags.PICKER_SEASON_BUTTON_TEST_TAG)
+            .heightIn(min = TvManiacSpacing.xxLarge)
+            .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+    ) {
+        Icon(imageVector = Icons.Outlined.Layers, contentDescription = null, tint = TvManiacTheme.colorScheme.accent)
+        SeasonLabels(season = season, modifier = Modifier.weight(1f))
+        Icon(
+            imageVector = Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SeasonLabels(
+    season: PickerSeasonModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+    ) {
+        Text(
+            text = season.title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = season.episodeCount,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun StyleSwitch(
+    style: EpisodePickerStyle,
+    labels: EpisodeDetailsLabels,
+    onAction: (EpisodeDetailsAction) -> Unit,
+) {
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall),
+    ) {
+        EpisodePickerStyle.entries.forEach { entry ->
+            val (label, icon, tag) = entry.segment(labels)
+            SegmentedButton(
+                selected = entry == style,
+                onClick = { onAction(EpisodeDetailsAction.PickerStyleSelected(entry)) },
+                shape = SegmentedButtonDefaults.itemShape(index = entry.ordinal, count = EpisodePickerStyle.entries.size),
+                modifier = Modifier.testTag(tag),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.secondary,
+                    activeContentColor = MaterialTheme.colorScheme.onSecondary,
+                    inactiveContainerColor = Color.Transparent,
+                ),
+                icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) },
+                label = { Text(text = label) },
+            )
+        }
+    }
+}
+
+private fun EpisodePickerStyle.segment(labels: EpisodeDetailsLabels): Triple<String, ImageVector, String> = when (this) {
+    EpisodePickerStyle.NUMBERS -> Triple(labels.numbers, Icons.Outlined.GridView, EpisodeDetailsTestTags.PICKER_NUMBERS_TEST_TAG)
+    EpisodePickerStyle.IMAGES -> Triple(labels.images, Icons.Outlined.Image, EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG)
+}
+
+@Composable
+private fun SeasonEpisodes(
+    picker: EpisodePickerState,
+    labels: EpisodeDetailsLabels,
+    selectedEpisodeId: Long,
+    isSelectedWatched: Boolean,
+    hiddenHeight: Dp,
+    onAction: (EpisodeDetailsAction) -> Unit,
+) {
+    val error = picker.error
+    when {
+        error != null -> InlineSectionError(
+            message = error,
+            modifier = Modifier.padding(vertical = TvManiacSpacing.large),
+            retryLabel = labels.retry,
+            onRetry = { onAction(EpisodeDetailsAction.PickerRetryClicked) },
+            retryModifier = Modifier
+                .heightIn(min = TvManiacSpacing.xxLarge)
+                .testTag(EpisodeDetailsTestTags.PICKER_RETRY_BUTTON_TEST_TAG),
+            maxLines = Int.MAX_VALUE,
+        )
+
+        picker.isLoading -> LoadingIndicator(
+            modifier = Modifier
+                .height(PLACEHOLDER_HEIGHT)
+                .testTag(EpisodeDetailsTestTags.PICKER_LOADING_TEST_TAG),
+        )
+
+        picker.episodes.isEmpty() -> Text(
+            text = labels.seasonUnaired,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xLarge),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        else -> EpisodePickerGrid(
+            episodes = picker.episodes,
+            style = picker.style,
+            seasonNumber = picker.seasons.firstOrNull { it.isSelected }?.seasonNumber,
+            selectedEpisodeId = selectedEpisodeId,
+            isSelectedWatched = isSelectedWatched,
+            hiddenHeight = hiddenHeight,
+            onEpisodeSelected = { onAction(EpisodeDetailsAction.EpisodeSelected(it)) },
+        )
+    }
+}
+
+@Composable
+private fun SeasonList(
+    seasons: ImmutableList<PickerSeasonModel>,
+    onAction: (EpisodeDetailsAction) -> Unit,
+) {
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        items(items = seasons, key = { it.seasonNumber }) { season ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxxSmall)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(
+                        if (season.isSelected) {
+                            TvManiacTheme.colorScheme.accent.copy(alpha = 0.16f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    )
+                    .selectable(
+                        selected = season.isSelected,
+                        role = Role.RadioButton,
+                        onClick = { onAction(EpisodeDetailsAction.PickerSeasonSelected(season.seasonNumber)) },
+                    )
+                    .testTag(EpisodeDetailsTestTags.pickerSeason(season.seasonNumber))
+                    .heightIn(min = TvManiacSpacing.xxLarge)
+                    .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+            ) {
+                SeasonLabels(season = season, modifier = Modifier.weight(1f))
+                if (season.isSelected) {
+                    Icon(imageVector = Icons.Filled.Check, contentDescription = null, tint = TvManiacTheme.colorScheme.accent)
+                }
+            }
+        }
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun EpisodePickerContentPreview(
+    @PreviewParameter(EpisodePickerPreviewParameterProvider::class) picker: EpisodePickerState,
+) {
+    EpisodePickerContent(
+        picker = picker,
+        labels = previewLabels,
+        selectedEpisodeId = 2,
+        isSelectedWatched = false,
+        onAction = {},
+    )
+}

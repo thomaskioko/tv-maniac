@@ -115,6 +115,16 @@ internal fun EpisodeDetailsContent(
 
         RemoveWatchDialog(state = state, onAction = onAction)
 
+        state.picker?.let { picker ->
+            EpisodePickerSheet(
+                picker = picker,
+                labels = state.labels,
+                selectedEpisodeId = state.selectedEpisodeId,
+                isSelectedWatched = state.episode?.isWatched == true,
+                onAction = onAction,
+            )
+        }
+
         TvManiacSnackBarHost(
             message = state.message?.message,
             messageId = state.message?.id,

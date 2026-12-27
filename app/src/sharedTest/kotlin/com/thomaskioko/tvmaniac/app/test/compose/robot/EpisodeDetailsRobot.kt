@@ -39,6 +39,20 @@ internal class EpisodeDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<Episode
         assertTextEquals(EpisodeDetailsTestTags.TITLE_TEST_TAG, title)
     }
 
+    fun openPicker() = apply {
+        scrollToContent(EpisodeDetailsTestTags.PILL_TEST_TAG)
+        click(EpisodeDetailsTestTags.PILL_TEST_TAG)
+    }
+
+    fun choosePickerSeason(seasonNumber: Long) = apply {
+        click(EpisodeDetailsTestTags.PICKER_SEASON_BUTTON_TEST_TAG)
+        click(EpisodeDetailsTestTags.pickerSeason(seasonNumber))
+    }
+
+    fun choosePickerEpisode(episodeId: Long) = apply {
+        click(EpisodeDetailsTestTags.pickerEpisode(episodeId))
+    }
+
     fun swipeToNextEpisode() = apply {
         scrollToContent(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG)
         composeUi.onNode(hasTestTag(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG))
