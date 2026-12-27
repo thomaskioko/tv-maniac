@@ -356,7 +356,7 @@ export const JOB_PAIRS = [
     title: 'Build iOS',
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
-    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device',
+    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device. A nightly build-ios compiles the changes of a day, and its bazel-build-ios those of one push',
     files: ['ci', 'nightly'],
     events: ['push', 'schedule', 'workflow_dispatch'],
     runs: 'push, scheduled and manual runs',
@@ -386,7 +386,7 @@ export const JOB_PAIRS = [
     title: 'iOS UI tests',
     gradle: 'ios-ui-test',
     bazel: 'bazel-ios-ui-test',
-    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache of the night before',
     files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
@@ -443,8 +443,8 @@ export function jobPairsModel(files, days) {
   return JOB_PAIRS.map((pair) => {
     const runs = pairedRuns(files, merged, pair, days, until);
     const gradle = passedDays(runs.gradle);
-    const gradleDates = new Map(runs.gradle.filter((a) => a.conclusion === 'success').map((a) => [a.headSha, a.date]));
-    const bazelDays = passedDays(runs.bazel.map((a) => ({ ...a, date: gradleDates.get(a.headSha) })));
+    const gradleDays = new Map(runs.gradle.filter((a) => a.conclusion === 'success').map((a) => [`${a.date}|${a.headSha}`, a]));
+    const bazelDays = passedDays([...gradleDays.values()].flatMap(({ date, headSha }) => runs.bazel.filter((a) => a.headSha === headSha).map((a) => ({ ...a, date }))));
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
     const chart = dates.map((date) => ({
       date,

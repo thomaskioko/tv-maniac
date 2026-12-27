@@ -783,22 +783,23 @@ test('should chart the UI test pair from scheduled and manual runs on main given
   ]);
 });
 
-test('should pair the nightly Gradle build with the Bazel push run of its commit given both workflows', () => {
+test('should pair each nightly Gradle build with the Bazel push run of its commit given two nights of one commit', () => {
   const ci = {
-    generated: '2026-12-29T10:00:00Z',
+    generated: '2026-12-30T10:00:00Z',
     jobs: [
       { name: 'CI / build-ios', attempts: [pushRun('2026-12-26', 1, 900)] },
       { name: 'CI / bazel-build-ios', attempts: [pushRun('2026-12-26', 1, 300), pushRun('2026-12-28', 2, 320), pushRun('2026-12-28', 3, 999)] },
     ],
   };
   const nightly = {
-    generated: '2026-12-29T09:00:00Z',
-    jobs: [{ name: 'Nightly / build-ios', attempts: [pushRun('2026-12-29', 4, 800, { event: 'schedule', headSha: 'sha2' })] }],
+    generated: '2026-12-30T09:00:00Z',
+    jobs: [{ name: 'Nightly / build-ios', attempts: [pushRun('2026-12-29', 4, 800, { event: 'schedule', headSha: 'sha2' }), pushRun('2026-12-30', 5, 700, { event: 'schedule', headSha: 'sha2' })] }],
   };
   const pair = jobPairsModel({ ci, nightly }, 30).find((p) => p.id === 'build-ios');
   assert.deepEqual(pair.chart, [
     { date: '2026-12-26', gradle: 900, bazel: 300, lowSample: true },
     { date: '2026-12-29', gradle: 800, bazel: 320, lowSample: true },
+    { date: '2026-12-30', gradle: 700, bazel: 320, lowSample: true },
   ]);
 });
 
