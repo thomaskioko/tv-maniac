@@ -62,6 +62,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.AppRoot
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -107,6 +108,7 @@ public class DefaultRootPresenter internal constructor(
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
+    private var episodeLinkJob: Job? = null
 
     private val profileLoadingState = ObservableLoadingCounter()
     private val syncErrorMessages = UiMessageManager()
@@ -350,6 +352,7 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
+        episodeLinkJob?.cancel()
         when (destination) {
             is DeepLink.ShowDetails -> {
                 navigator.navigateTo(
@@ -382,7 +385,7 @@ public class DefaultRootPresenter internal constructor(
 
     private fun openEpisode(destination: DeepLink.Episode) {
         navigator.dismissOverlay()
-        coroutineScope.launch {
+        episodeLinkJob = coroutineScope.launch {
             val episodeId = resolveEpisodeIdInteractor.executeSync(
                 ResolveEpisodeIdParams(
                     showId = destination.showId,

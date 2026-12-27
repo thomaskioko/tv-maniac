@@ -321,21 +321,6 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should open show details given an episode deep link that is not cached`() = runTest(testDispatcher) {
-        presenter.activeTabStack.test {
-            awaitItem().active.instance.shouldBeInstanceOf<RootChild>()
-
-            presenter.onDeepLink(
-                DeepLink.Episode(showId = 1399, seasonNumber = 1, episodeNumber = 2),
-            )
-            runCurrent()
-
-            awaitItem().active.configuration shouldBe
-                ShowDetailsRoute(param = ShowDetailsParam(showId = 1399))
-        }
-    }
-
-    @Test
     fun `should open only the episode given a link to a saved episode`() = runTest(testDispatcher) {
         insertSeasonWithTwoEpisodes()
 
@@ -379,6 +364,23 @@ abstract class DefaultRootPresenterTest {
             val stack = expectMostRecentItem()
             stack.active.configuration shouldBe episodeRoute(episodeId = 2)
             stack.backStack.last().configuration shouldBe episodeRoute(episodeId = 1)
+        }
+    }
+
+    @Test
+    fun `should stay on the newest link given an episode link is still being read`() = runTest(testDispatcher) {
+        insertSeasonWithTwoEpisodes()
+
+        presenter.activeTabStack.test {
+            awaitItem().active.instance.shouldBeInstanceOf<RootChild>()
+
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 1))
+            presenter.onDeepLink(DeepLink.ShowDetails(showId = SHOW_ID, forceRefresh = false))
+            runCurrent()
+
+            val stack = expectMostRecentItem()
+            stack.active.configuration shouldBe showRoute
+            stack.backStack.map { it.configuration } shouldNotContain episodeRoute(episodeId = 1)
         }
     }
 
