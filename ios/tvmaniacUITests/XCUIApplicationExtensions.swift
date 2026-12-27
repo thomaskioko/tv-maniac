@@ -151,14 +151,11 @@ extension XCUIApplication {
     }
 
     func dismissNotificationRationaleIfPresent() {
-        let dismissButton = element(NotificationRationaleTestTags.shared.DISMISS_BUTTON)
-        guard dismissButton.waitForExistence(timeout: 5) else { return }
+        let sheet = element(NotificationRationaleTestTags.shared.BOTTOM_SHEET)
+        guard sheet.waitForExistence(timeout: 5) else { return }
 
-        if dismissButton.waitUntilHittable(timeout: UITestTimeouts.shortProbe) {
-            dismissButton.tap()
-        } else {
-            element(NotificationRationaleTestTags.shared.BOTTOM_SHEET).swipeDown(velocity: .fast)
-        }
+        sheet.swipeDown(velocity: .fast)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The notification sheet stayed open.")
     }
 }
 
