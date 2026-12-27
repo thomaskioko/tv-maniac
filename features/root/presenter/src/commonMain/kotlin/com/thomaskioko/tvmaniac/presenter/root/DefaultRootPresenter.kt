@@ -38,9 +38,8 @@ import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdParams
 import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -382,6 +381,7 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private fun openEpisode(destination: DeepLink.Episode) {
+        navigator.dismissOverlay()
         navigator.navigateTo(
             ShowDetailsRoute(param = ShowDetailsParam(showId = destination.showId)),
         )
@@ -394,12 +394,7 @@ public class DefaultRootPresenter internal constructor(
                 ),
             ) ?: return@launch
             navigator.navigateTo(
-                EpisodeSheetRoute(
-                    param = EpisodeSheetParam(
-                        episodeId = episodeId,
-                        source = ScreenSource.DEEP_LINK,
-                    ),
-                ),
+                EpisodeDetailsRoute(param = EpisodeDetailsParam(episodeId = episodeId)),
             )
         }
     }

@@ -22,6 +22,10 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.TvManiacDatabase
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.util.getPlural
@@ -34,6 +38,9 @@ import com.thomaskioko.tvmaniac.presenter.home.HomePresenter
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastType
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetParam
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -42,6 +49,7 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.trailers.nav.TrailersRoute
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
@@ -70,6 +78,7 @@ abstract class DefaultRootPresenterTest {
     abstract val internetConnectionChecker: FakeInternetConnectionChecker
     abstract val authStateHolder: AuthStateHolder
     abstract val fakeTraktAuthRepository: FakeTraktAuthRepository
+    abstract val database: TvManiacDatabase
 
     private val lifecycle = LifecycleRegistry()
     protected val testDispatcher: TestDispatcher = StandardTestDispatcher()
@@ -322,6 +331,54 @@ abstract class DefaultRootPresenterTest {
 
             awaitItem().active.configuration shouldBe
                 ShowDetailsRoute(param = ShowDetailsParam(showId = 1399))
+        }
+    }
+
+    @Test
+    fun `should open the show and then the episode given a link to a saved episode`() = runTest(testDispatcher) {
+        insertSeasonWithTwoEpisodes()
+
+        presenter.activeTabStack.test {
+            awaitItem().active.instance.shouldBeInstanceOf<RootChild>()
+
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 1))
+            runCurrent()
+
+            val stack = expectMostRecentItem()
+            stack.active.configuration shouldBe episodeRoute(episodeId = 1)
+            stack.backStack.last().configuration shouldBe showRoute
+        }
+    }
+
+    @Test
+    fun `should open the second episode over the show given a link while an episode screen is open`() = runTest(testDispatcher) {
+        insertSeasonWithTwoEpisodes()
+
+        presenter.activeTabStack.test {
+            awaitItem().active.instance.shouldBeInstanceOf<RootChild>()
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 1))
+            runCurrent()
+            expectMostRecentItem().active.configuration shouldBe episodeRoute(episodeId = 1)
+
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 2))
+            runCurrent()
+
+            val stack = expectMostRecentItem()
+            stack.active.configuration shouldBe episodeRoute(episodeId = 2)
+            stack.backStack.last().configuration shouldBe showRoute
+        }
+    }
+
+    @Test
+    fun `should close the open sheet given a link to an episode`() = runTest(testDispatcher) {
+        presenter.episodeSheetSlot.test {
+            awaitItem().child shouldBe null
+            navigator.navigateTo(RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = 1)))
+            awaitItem().child.shouldNotBeNull()
+
+            presenter.onDeepLink(linkToEpisode(episodeNumber = 1))
+
+            awaitItem().child shouldBe null
         }
     }
 
@@ -931,5 +988,60 @@ abstract class DefaultRootPresenterTest {
 
             expectNoEvents()
         }
+    }
+
+    private val showRoute = ShowDetailsRoute(param = ShowDetailsParam(showId = SHOW_ID))
+
+    private fun episodeRoute(episodeId: Long) = EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = episodeId))
+
+    private fun linkToEpisode(episodeNumber: Long) = DeepLink.Episode(showId = SHOW_ID, seasonNumber = 1, episodeNumber = episodeNumber)
+
+    private fun insertSeasonWithTwoEpisodes() {
+        database.tvShowQueries.upsert(
+            tmdb_id = Id(SHOW_ID),
+            name = "Game of Thrones",
+            overview = "",
+            language = null,
+            year = null,
+            ratings = 0.0,
+            vote_count = 0,
+            genres = null,
+            status = null,
+            episode_numbers = null,
+            season_numbers = null,
+            poster_path = null,
+            backdrop_path = null,
+        )
+        val showId = database.tvShowQueries.getShowIdByTmdbId(Id(SHOW_ID)).executeAsOne()
+
+        database.seasonsQueries.upsert(
+            id = Id(SEASON_ID),
+            show_id = showId,
+            season_number = 1,
+            episode_count = 2,
+            title = "Season 1",
+            overview = null,
+            image_url = null,
+        )
+        listOf(1L, 2L).forEach { number ->
+            database.episodesQueries.upsert(
+                id = Id(number),
+                season_id = Id(SEASON_ID),
+                show_id = showId,
+                title = "Episode $number",
+                overview = "",
+                runtime = null,
+                vote_count = 0,
+                ratings = 0.0,
+                episode_number = number,
+                image_url = null,
+                first_aired = null,
+            )
+        }
+    }
+
+    private companion object {
+        private const val SHOW_ID = 1399L
+        private const val SEASON_ID = 3624L
     }
 }

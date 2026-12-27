@@ -35,7 +35,7 @@ kotlin {
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.core.theme.api)
                 implementation(projects.features.debug.nav)
-                implementation(projects.features.episodeSheet.nav)
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.seasonDetails.nav)
                 implementation(projects.features.showDetails.nav)
             }
@@ -45,6 +45,7 @@ kotlin {
             dependencies {
                 implementation(projects.core.integration.infra)
                 implementation(projects.features.moreShows.nav)
+                implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.trailers.nav)
                 implementation(projects.i18n.testing)
             }
