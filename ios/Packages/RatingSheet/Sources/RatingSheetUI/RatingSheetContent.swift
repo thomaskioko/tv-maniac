@@ -11,6 +11,7 @@ public struct RatingSheetContent: View {
     private let subtitle: String?
     private let posterUrl: String?
     private let backdropUrl: String?
+    private let showsUnwatchedEpisode: Bool
     private let scoreLabel: String
     private let removeLabel: String
     private let userRating: Int?
@@ -23,6 +24,7 @@ public struct RatingSheetContent: View {
         subtitle: String?,
         posterUrl: String? = nil,
         backdropUrl: String? = nil,
+        showsUnwatchedEpisode: Bool = false,
         scoreLabel: String,
         removeLabel: String,
         userRating: Int?,
@@ -34,6 +36,7 @@ public struct RatingSheetContent: View {
         self.subtitle = subtitle
         self.posterUrl = posterUrl
         self.backdropUrl = backdropUrl
+        self.showsUnwatchedEpisode = showsUnwatchedEpisode
         self.scoreLabel = scoreLabel
         self.removeLabel = removeLabel
         self.userRating = userRating
@@ -114,6 +117,7 @@ public struct RatingSheetContent: View {
             size: CGSize(width: headerImageHeight * aspectRatio, height: headerImageHeight)
         )
         .frame(width: headerImageHeight * aspectRatio, height: headerImageHeight)
+        .blurEffect(isWatched: !showsUnwatchedEpisode)
         .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
     }
 

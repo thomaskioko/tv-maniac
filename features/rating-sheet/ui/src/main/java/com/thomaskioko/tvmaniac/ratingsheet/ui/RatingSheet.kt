@@ -48,6 +48,7 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.compose.util.rememberHapticFeedback
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.ratingsheet.presenter.RatingSheetAction
@@ -110,6 +111,7 @@ internal fun RatingSheetContent(
                 subtitle = state.subtitle,
                 posterUrl = state.posterUrl,
                 backdropUrl = state.backdropUrl,
+                showsUnwatchedEpisode = state.showsUnwatchedEpisode,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small)) {
@@ -150,6 +152,7 @@ private fun RatingTargetHeader(
     subtitle: String?,
     posterUrl: String?,
     backdropUrl: String?,
+    showsUnwatchedEpisode: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -167,7 +170,11 @@ private fun RatingTargetHeader(
             verticalAlignment = Alignment.Top,
         ) {
             when {
-                backdropUrl != null -> RatingTargetImage(imageUrl = backdropUrl, imageType = ImageType.Backdrop)
+                backdropUrl != null -> RatingTargetImage(
+                    imageUrl = backdropUrl,
+                    imageType = ImageType.Backdrop,
+                    blurContent = LocalBlurUnwatchedEnabled.current && showsUnwatchedEpisode,
+                )
                 posterUrl != null -> RatingTargetImage(imageUrl = posterUrl, imageType = ImageType.Poster)
             }
 
@@ -197,6 +204,7 @@ private fun RatingTargetImage(
     imageUrl: String,
     imageType: ImageType,
     modifier: Modifier = Modifier,
+    blurContent: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -213,6 +221,7 @@ private fun RatingTargetImage(
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
+            blurContent = blurContent,
         )
     }
 }
