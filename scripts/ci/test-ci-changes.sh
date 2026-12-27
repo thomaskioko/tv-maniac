@@ -50,6 +50,7 @@ expect "runs the Bazel jobs for the Swift BUILD file generator" "snapshot-test=f
 expect "runs the Bazel jobs for the pins artifact check" "snapshot-test=false bazel=true bazel-rules=false bazel-module=false" 'scripts/ci/check-bazel-pins-artifact.sh'
 expect "runs the Bazel jobs for the Swift package BUILD file" "snapshot-test=true bazel=true bazel-rules=false bazel-module=false" 'ios/Packages/Home/BUILD.bazel'
 expect "runs the Bazel rule tests for the iOS framework imports" "snapshot-test=true bazel=true bazel-rules=true bazel-module=false" 'ios/BUILD.bazel'
+expect "runs the Bazel rule tests for a change to the push filter" "snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'scripts/ci/ci-push-changes.sh'
 expect "marks a Bazel version change" "snapshot-test=false bazel=true bazel-rules=true bazel-module=true" '.bazelversion'
 expect "marks a Bazel module change next to its lock" "snapshot-test=false bazel=true bazel-rules=true bazel-module=true" 'MODULE.bazel\nMODULE.bazel.lock'
 expect "skips the Bazel module mark for the lock alone" "snapshot-test=false bazel=true bazel-rules=true bazel-module=false" 'MODULE.bazel.lock'
