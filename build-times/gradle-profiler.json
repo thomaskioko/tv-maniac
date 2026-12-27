@@ -377,5 +377,14 @@
       "configuration_time_reference/median": 16.14,
       "configuration_time_reference/p90": 17.96
     }
+  },
+  {
+    "date": "2026-12-27T10:38:07Z",
+    "commit": "e559fd6ba7e593b666dc575bac65f09657ee7255",
+    "event": "schedule",
+    "values": {
+      "ios_clean_build/median": 361.5,
+      "ios_clean_build/p90": 404.18
+    }
   }
 ]
