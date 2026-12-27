@@ -10,7 +10,6 @@ struct DiscoverFeaturedSection: View {
     @StateValue private var state: DiscoverFeaturedState
     @StateObject private var store = SettingsAppStorage.shared
     @State private var currentIndex: Int
-    @State private var selectedShow: SwiftShow?
 
     init(presenter: DiscoverFeaturedPresenter) {
         self.presenter = presenter
@@ -22,7 +21,6 @@ struct DiscoverFeaturedSection: View {
         DiscoverFeaturedContent(
             shows: state.featuredShowsSwift,
             currentIndex: $currentIndex,
-            selectedShow: $selectedShow,
             pagerTag: DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG,
             onShowClicked: { id in
                 presenter.dispatch(action: FeaturedShowClicked(showId: id))

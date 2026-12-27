@@ -8,7 +8,6 @@ public struct DiscoverFeaturedContent: View {
 
     private let shows: [SwiftShow]
     @Binding private var currentIndex: Int
-    @Binding private var selectedShow: SwiftShow?
     @State private var motion = CarouselMotion()
     private let pagerTag: String?
     private let onShowClicked: (Int64) -> Void
@@ -17,14 +16,12 @@ public struct DiscoverFeaturedContent: View {
     public init(
         shows: [SwiftShow],
         currentIndex: Binding<Int>,
-        selectedShow: Binding<SwiftShow?>,
         pagerTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
         onIndexChanged: @escaping (Int) -> Void
     ) {
         self.shows = shows
         _currentIndex = currentIndex
-        _selectedShow = selectedShow
         self.pagerTag = pagerTag
         self.onShowClicked = onShowClicked
         self.onIndexChanged = onIndexChanged
@@ -39,7 +36,6 @@ public struct DiscoverFeaturedContent: View {
                 .offset(y: -max(scrollY, 0))
                 .overlay(alignment: .bottom) {
                     FeaturedInfoOverlay(
-                        selectedShow: selectedShow,
                         shows: shows,
                         currentIndex: currentIndex,
                         motion: motion
@@ -62,8 +58,7 @@ public struct DiscoverFeaturedContent: View {
                 items: shows,
                 currentIndex: $currentIndex,
                 motion: motion,
-                onItemScrolled: { item in
-                    selectedShow = item
+                onItemScrolled: { _ in
                     onIndexChanged(currentIndex)
                 }
             ) { index in
@@ -107,10 +102,13 @@ public struct DiscoverScrollOffsetKey: PreferenceKey {
 struct FeaturedInfoOverlay: View {
     @Environment(\.appTheme) private var appTheme
 
-    let selectedShow: SwiftShow?
     let shows: [SwiftShow]
     let currentIndex: Int
     let motion: CarouselMotion
+
+    private var selectedShow: SwiftShow? {
+        shows.indices.contains(currentIndex) ? shows[currentIndex] : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -179,7 +177,6 @@ struct FeaturedInfoOverlay: View {
         DiscoverFeaturedContent(
             shows: [],
             currentIndex: .constant(0),
-            selectedShow: .constant(nil),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
@@ -210,7 +207,6 @@ struct FeaturedInfoOverlay: View {
         DiscoverFeaturedContent(
             shows: sampleShows,
             currentIndex: .constant(0),
-            selectedShow: .constant(sampleShows.first),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
