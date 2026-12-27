@@ -345,11 +345,39 @@ test('should list a tab for each group with the chosen one selected', () => {
   ]);
 });
 
-test('should give the iOS clean build tile given the iOS group with a run', () => {
-  const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ios_clean_build/median': [run('2026-12-07T02:00:00Z', 240)], 'ios_clean_build/p90': [run('2026-12-07T02:00:00Z', 250)] };
+test('should show the Gradle and Bazel builds side by side given the iOS group with runs of both', () => {
+  const at = '2026-12-07T02:00:00Z';
+  const series = {
+    'ios_configuration_time/median': [run(at, 24)],
+    'ios_configuration_time_reference/median': [run(at, 20)],
+    'ios_clean_build/median': [run(at, 240)],
+    'ios_clean_build/p90': [run(at, 250)],
+    'ios_clean_build_bazel/median': [run(at, 180)],
+    'ios_clean_build_bazel/p90': [run(at, 190)],
+    'ios_data_api_abi/median': [run(at, 120)],
+    'ios_data_api_abi_bazel/median': [run(at, 90)],
+    'ios_data_api_non_abi/median': [run(at, 60)],
+    'ios_data_api_non_abi_bazel/median': [run(at, 30)],
+  };
   const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'ios', null);
-  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['ios_clean_build', 240, 250]]);
-  assert.deepEqual(model.tiles.map((t) => [t.label, t.value]), [['Clean build', '4.0 min']]);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [
+    ['ios_configuration_time', 24, null],
+    ['ios_clean_build', 240, 250],
+    ['ios_clean_build_bazel', 180, 190],
+    ['ios_data_api_abi', 120, null],
+    ['ios_data_api_abi_bazel', 90, null],
+    ['ios_data_api_non_abi', 60, null],
+    ['ios_data_api_non_abi_bazel', 30, null],
+  ]);
+  assert.equal(Math.round(model.rows[0].referenceChart[0].difference), 20);
+  assert.deepEqual(model.tiles.map((t) => t.label), [
+    'Clean build',
+    'Clean build, Bazel',
+    'Data API, ABI change',
+    'Data API, ABI change, Bazel',
+    'Data API, non-ABI change',
+    'Data API, non-ABI change, Bazel',
+  ]);
 });
 
 test('should open the first group given a group that does not exist', () => {

@@ -290,20 +290,27 @@ export const SCENARIOS = [
   { id: 'presenter_non_abi', label: 'Presenter, non-ABI change', group: 'android' },
   { id: 'ui_abi', label: 'UI, ABI change', group: 'android' },
   { id: 'ui_non_abi', label: 'UI, non-ABI change', group: 'android' },
+  { id: 'ios_configuration_time', label: 'Configuration', group: 'ios' },
   { id: 'ios_clean_build', label: 'Clean build', group: 'ios', nightly: true },
+  { id: 'ios_clean_build_bazel', label: 'Clean build, Bazel', group: 'ios', nightly: true },
   { id: 'ios_core_api_abi', label: 'Core API, ABI change', group: 'ios' },
   { id: 'ios_core_api_non_abi', label: 'Core API, non-ABI change', group: 'ios' },
   { id: 'ios_core_implementation_abi', label: 'Core implementation, ABI change', group: 'ios' },
   { id: 'ios_core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'ios' },
-  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios' },
-  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios' },
+  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios', nightly: true },
+  { id: 'ios_data_api_abi_bazel', label: 'Data API, ABI change, Bazel', group: 'ios', nightly: true },
+  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios', nightly: true },
+  { id: 'ios_data_api_non_abi_bazel', label: 'Data API, non-ABI change, Bazel', group: 'ios', nightly: true },
   { id: 'ios_data_implementation_abi', label: 'Data implementation, ABI change', group: 'ios' },
   { id: 'ios_data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'ios' },
   { id: 'ios_presenter_abi', label: 'Presenter, ABI change', group: 'ios' },
   { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
 ];
 
-const REFERENCES = { configuration_time: 'configuration_time_reference' };
+const REFERENCES = {
+  configuration_time: 'configuration_time_reference',
+  ios_configuration_time: 'ios_configuration_time_reference',
+};
 
 function differenceFromReference(points, reference) {
   const referenceByKey = new Map(reference.map((p) => [runKey(p), p.value]));
