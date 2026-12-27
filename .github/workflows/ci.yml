@@ -295,6 +295,9 @@ jobs:
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
+            -   name: 🧪 Test the build times script
+                run: bash scripts/ci/test-measure-build-times.sh
+
             -   name: 🔎 Detect changes to the iOS and Bazel builds
                 id: files
                 env:

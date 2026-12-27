@@ -25,6 +25,7 @@ if [[ "$group" == ios* ]]; then
   export TARGET_BUILD_DIR="${TARGET_BUILD_DIR:-$BUILT_PRODUCTS_DIR}"
 fi
 
+set +e
 gradle-profiler --benchmark \
   --project-dir . \
   --gradle-user-home "$HOME/.gradle" \
@@ -34,11 +35,18 @@ gradle-profiler --benchmark \
   --warmups "$warmups" \
   --iterations "$iterations" \
   --group "$group"
+set -e
+mkdir -p "$output"
+if [ ! -f "$output/benchmark.csv" ]; then
+  echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count" > "$output/benchmark.csv"
+fi
 
 measure_bazel() (
   set -e
   bazel_build=(bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64)
-  "${bazel_build[@]}"
+  for (( warmup=1; warmup<=warmups; warmup++ )); do
+    "${bazel_build[@]}"
+  done
   for (( iteration=1; iteration<=iterations; iteration++ )); do
     bazel clean
     start=$(python3 -c 'import time; print(time.time_ns())')
@@ -73,7 +81,8 @@ if [ -n "$configuration" ]; then
   git cat-file -e "$reference_commit^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$reference_commit"
   git worktree add --quiet --force --detach "$reference" "$reference_commit"
   trap 'git worktree remove --force "$reference"' EXIT
-  gradle-profiler --benchmark \
+  scenarios+=("${configuration}_reference")
+  if gradle-profiler --benchmark \
     --project-dir "$reference" \
     --gradle-user-home "$HOME/.gradle" \
     --scenario-file gradle/profiler/build-times.scenarios \
@@ -81,9 +90,9 @@ if [ -n "$configuration" ]; then
     --csv-format long \
     --warmups "$warmups" \
     --iterations "$iterations" \
-    "$configuration"
-  sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
-  scenarios+=("${configuration}_reference")
+    "$configuration"; then
+    sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
+  fi
 fi
 
 missing=0
