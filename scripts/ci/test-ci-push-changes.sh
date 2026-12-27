@@ -9,13 +9,20 @@ commit() {
 }
 
 expect() {
-  local got
-  got="$(bash "$script" "$3" | tr '\n' ' ')"
-  if [ "$got" != "snapshot-test=true bazel=true bazel-rules=$2 " ]; then
-    echo "FAIL $1: got '$got'"
+  local name=$1 enabled=$2 base=$3 key want="snapshot-test=true bazel=true " got
+  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-tools bazel-rules; do
+    if [[ " $enabled " == *" $key "* ]]; then
+      want+="$key=true "
+    else
+      want+="$key=false "
+    fi
+  done
+  got="$(bash "$script" "$base" | tr '\n' ' ')"
+  if [ "$got" != "$want" ]; then
+    echo "FAIL $name: want '$want', got '$got'"
     exit 1
   fi
-  echo "PASS $1"
+  echo "PASS $name"
 }
 
 git init -q
@@ -25,7 +32,21 @@ commit bazel/rules/kmp/defs.bzl
 rules=$(git rev-parse HEAD)
 commit data/shows/api/src/Foo.kt
 
-expect "skips the rules tests for a push with no rule change" false "$rules"
-expect "runs the rules tests for a rule change before the last commit of a push" true "$start"
-expect "runs the rules tests for an old commit that is not in the checkout" true 0000000000000000000000000000000000000000
-expect "runs the rules tests for a push with no old commit" true ""
+expect "keeps app checks without test suites for a source push" "" "$rules"
+expect "runs the rule tests for an earlier commit in the push" "bazel-rules" "$start"
+
+sources=$(git rev-parse HEAD)
+commit bazel/tools/generate_build_files.py
+expect "tests the generator without the macOS fixtures" "bazel-tools" "$sources"
+
+tools=$(git rev-parse HEAD)
+commit scripts/ci/test-check-bazel-pins-artifact.sh
+commit scripts/metrics/test_append.py
+commit scripts/ci/bazel-ios-benchmark.sh
+expect "tests scripts and metrics changed across the push" "bazel-scripts bazel-benchmark bazel-metrics" "$tools"
+
+all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-tools bazel-rules"
+commit .github/workflows/ci.yml
+expect "runs all suites when CI changes" "$all_tests" HEAD^
+expect "runs all suites when the old commit is missing" "$all_tests" 0000000000000000000000000000000000000000
+expect "runs all suites for a push with no old commit" "$all_tests" ""

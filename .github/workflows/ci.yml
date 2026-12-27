@@ -259,6 +259,10 @@ jobs:
             android-screenshot-test: ${{ steps.screenshots.outputs.run }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
+            bazel-scripts: ${{ steps.files.outputs.bazel-scripts }}
+            bazel-benchmark: ${{ steps.files.outputs.bazel-benchmark }}
+            bazel-metrics: ${{ steps.files.outputs.bazel-metrics }}
+            bazel-tools: ${{ steps.files.outputs.bazel-tools }}
             bazel-rules: ${{ steps.files.outputs.bazel-rules }}
             bazel-module: ${{ steps.files.outputs.bazel-module }}
         steps:
@@ -316,7 +320,8 @@ jobs:
                       scripts/ci/ci-push-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
-                    git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
+                    files="$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)"
+                    scripts/ci/ci-changes.sh <<< "$files" >> "$GITHUB_OUTPUT"
 
     android-screenshot-test:
         needs: changes
@@ -519,7 +524,7 @@ jobs:
 
     bazel-tools-test:
         needs: changes
-        if: ${{ !cancelled() && (needs.changes.outputs.bazel-rules != 'false' || needs.changes.outputs.bazel != 'false') }}
+        if: ${{ !cancelled() && (needs.changes.outputs.bazel-scripts != 'false' || needs.changes.outputs.bazel-benchmark != 'false' || needs.changes.outputs.bazel-metrics != 'false' || needs.changes.outputs.bazel-tools != 'false') }}
         permissions:
             contents: read
         runs-on: ubuntu-latest
@@ -529,7 +534,7 @@ jobs:
                 uses: actions/checkout@v7
 
             -   name: 🧪 Test the cache, framework compare and pins scripts
-                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-scripts != 'false' }}
                 run: |
                     bash scripts/ci/test-delete-old-caches.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
@@ -541,17 +546,17 @@ jobs:
                     bash scripts/ci/test-wait-for-artifact.sh
 
             -   name: 🧪 Test controlled benchmark provenance
-                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-benchmark != 'false' }}
                 run: |
                     scripts/ci/test-bazel-ios-benchmark.sh
                     scripts/ci/test-bazel-ios-swift-benchmark.sh
 
             -   name: 🧪 Test the metrics scripts
-                if: ${{ needs.changes.outputs.bazel != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-metrics != 'false' }}
                 run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: 🌿 Setup Bazel
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 uses: bazel-contrib/setup-bazel@0.19.2
                 with:
                     bazelisk-cache: true
@@ -559,23 +564,23 @@ jobs:
                     cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: 🔗 Resolve the Bazel modules
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 run: bazel mod deps --config=ci
 
             -   name: 🧪 Test the BUILD file generator
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 run: bazel test --config=ci //bazel/tools/...
 
             -   name: 🧪 Test the Kotlin upgrade script
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
             -   name: 🐘 Setup Gradle
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🧪 Test the Gradle model export
-                if: ${{ needs.changes.outputs.bazel-rules != 'false' }}
+                if: ${{ needs.changes.outputs.bazel-tools != 'false' }}
                 run: python3 bazel/tools/export_gradle_model_test.py
 
     bazel-build-files-check:
