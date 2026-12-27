@@ -87,6 +87,7 @@ internal class DefaultSeasonDetailsRepositoryTest : BaseDatabaseTest() {
                     season_id = Id(seasonNumber),
                     season_title = "Season $seasonNumber",
                     season_number = seasonNumber,
+                    episode_count = 10,
                 )
             },
         )
