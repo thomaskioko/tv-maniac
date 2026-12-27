@@ -44,7 +44,7 @@ fi
 
 measure_bazel() (
   set -e
-  bazel_build=(bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64)
+  bazel_build=(bazel build --config=ci --@rules_kmp//config:native_caches=true //ios-framework:TvManiac_ios_simulator_arm64)
   for (( warmup=1; warmup<=warmups; warmup++ )); do
     "${bazel_build[@]}"
   done

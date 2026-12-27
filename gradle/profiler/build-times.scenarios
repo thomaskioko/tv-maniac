@@ -10,7 +10,7 @@ scenario-groups {
     scheduled = [clean_build, configuration_time, configuration_cache_reused]
     incremental = [core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
     full = [clean_build, configuration_time, configuration_cache_reused, core_api_abi, core_api_non_abi, core_implementation_abi, core_implementation_non_abi, data_api_abi, data_api_non_abi, data_implementation_abi, data_implementation_non_abi, presenter_abi, presenter_non_abi, ui_abi, ui_non_abi]
-    ios-scheduled = [ios_configuration_time, ios_clean_build, ios_data_api_abi, ios_data_api_non_abi]
+    ios-scheduled = [ios_configuration_time]
     ios-bazel = [ios_data_api_abi, ios_data_api_non_abi]
     ios-incremental = [ios_core_api_abi, ios_core_api_non_abi, ios_core_implementation_abi, ios_core_implementation_non_abi, ios_data_api_abi, ios_data_api_non_abi, ios_data_implementation_abi, ios_data_implementation_non_abi, ios_presenter_abi, ios_presenter_non_abi]
 }
@@ -89,7 +89,7 @@ ios_base = ${base} {
     tasks = [":ios-framework:embedAndSignAppleFrameworkForXcode"]
     gradle-args = ${base.gradle-args} ["-Papp.enableIos=true"]
     bazel {
-        targets = ["build", "--config=ci", "//ios-framework:TvManiac_ios_simulator_arm64"]
+        targets = ["build", "--config=ci", "--@rules_kmp//config:native_caches=true", "//ios-framework:TvManiac_ios_simulator_arm64"]
     }
 }
 
