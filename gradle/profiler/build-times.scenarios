@@ -1,7 +1,7 @@
 # Run with scripts/ci/measure-build-times.sh, which takes GROUP (default scheduled), WARMUPS and ITERATIONS.
 # The nightly run measures the scheduled group on Linux and the ios-scheduled group on macOS, where the script also builds
 # the framework with Bazel: a clean build, and the ios-bazel group. gradle-profiler cannot clean a Bazel build. The ios groups build
-# the framework that Xcode builds; the script sets the Xcode environment that embedAndSignAppleFrameworkForXcode needs. The incremental scenarios run by hand: KSP 2.3.15 fails the
+# the framework that Xcode builds; the script sets the Xcode environment that embedAndSignAppleFrameworkForXcode needs. The incremental and ios-incremental groups run by hand: the JVM task of KSP 2.3.15 fails the
 # second ABI change in a row (google/ksp#3334), and the ABI changes need app-gradle-plugins with kotlin.explicitApi.
 
 default-scenarios = []

@@ -35,7 +35,8 @@ gradle-profiler --benchmark \
   --iterations "$iterations" \
   --group "$group"
 
-if [ "$group" = ios-scheduled ]; then
+measure_bazel() (
+  set -e
   bazel_build=(bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64)
   "${bazel_build[@]}"
   for (( iteration=1; iteration<=iterations; iteration++ )); do
@@ -54,7 +55,13 @@ if [ "$group" = ios-scheduled ]; then
     --iterations "$iterations" \
     --group ios-bazel
   sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv" >> "$output/benchmark.csv"
+)
+
+if [ "$group" = ios-scheduled ]; then
   scenarios+=(ios_clean_build_bazel ios_data_api_abi_bazel ios_data_api_non_abi_bazel)
+  set +e
+  measure_bazel
+  set -e
 fi
 
 configuration=""
@@ -79,16 +86,19 @@ if [ -n "$configuration" ]; then
   scenarios+=("${configuration}_reference")
 fi
 
-times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/benchmark.csv")
-echo "$times"
-
 missing=0
 for scenario in "${scenarios[@]}"; do
-  if ! grep -q "^$scenario/median," <<< "$times"; then
-    echo "No measured builds for $scenario; see $output/profile.log" >&2
+  measured=$(grep -c "^$scenario,.*,MEASURE,.*,total execution time," "$output/benchmark.csv" || true)
+  if [ "$measured" -ne "$iterations" ]; then
+    echo "$scenario has $measured of $iterations measured builds and is left out; see the profile.log files under $output" >&2
+    grep -v "^$scenario," "$output/benchmark.csv" > "$output/complete.csv"
+    mv "$output/complete.csv" "$output/benchmark.csv"
     missing=1
   fi
 done
+
+times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/benchmark.csv")
+echo "$times"
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {

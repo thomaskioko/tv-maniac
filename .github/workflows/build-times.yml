@@ -68,6 +68,7 @@ jobs:
                 run: ./scripts/ci/install-gradle-profiler.sh "$GRADLE_PROFILER_VERSION"
 
             -   name: ⏱️ Measure the build times
+                id: measure
                 env:
                     GROUP: ${{ matrix.group }}
                     WARMUPS: ${{ matrix.group == 'ios-scheduled' && 1 || 2 }}
@@ -87,7 +88,7 @@ jobs:
 
             -   name: 📈 Record the build times on the metrics branch
                 id: record
-                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.publish) }}
                 env:
                     EVENT: ${{ github.event_name }}
                 run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/benchmark.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
