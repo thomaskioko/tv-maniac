@@ -363,6 +363,32 @@ FROM watched_episodes
 WHERE show_id = ?
   AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE');
 
+watchNumbersForShow:
+SELECT
+    watched_episodes.id,
+    watched_episodes.season_number,
+    watched_episodes.episode_number,
+    COALESCE(season.season_number, watched_episodes.season_number) AS current_season_number,
+    COALESCE(episode.episode_number, watched_episodes.episode_number) AS current_episode_number
+FROM watched_episodes
+LEFT JOIN episode
+    ON episode.id = watched_episodes.episode_id
+    AND (
+        watched_episodes.pending_action = 'NOTHING'
+        OR (
+            watched_episodes.pending_action = 'UPLOAD'
+            AND watched_episodes.trakt_id IS NULL
+            AND watched_episodes.synced_at IS NULL
+        )
+    )
+LEFT JOIN season ON season.id = episode.season_id
+WHERE watched_episodes.show_id = :showId;
+
+updateNumbers:
+UPDATE watched_episodes
+SET season_number = :seasonNumber, episode_number = :episodeNumber
+WHERE id = :id;
+
 upsertFromTrakt:
 INSERT INTO watched_episodes(
     show_id, episode_id, season_number, episode_number, watched_at, trakt_id, synced_at, pending_action
