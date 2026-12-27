@@ -35,14 +35,16 @@ for name in $names; do
   for (( i=1; i<=iterations; i++ )); do
     echo "$name,$tool,build,MEASURE,$i,total execution time,1000,1" >> "$output/benchmark.csv"
   done
+  if [ "${FAIL:-}" = "$tool after $name" ]; then exit 1; fi
 done
-[ "${FAIL:-}" != "$tool report" ]
+[ "${FAIL:-}" != "$tool ${group:-reference} report" ]
 STUB
 chmod +x "$work/bin/bazel" "$work/bin/gradle-profiler"
 
 expect() {
   local name=$1 want_exit=$2 want=$3 got_exit=0 got
-  rm -rf "$work/output" "$CALLS"
+  if [ -z "${KEEP_OUTPUT:-}" ]; then rm -rf "$work/output"; fi
+  rm -f "$CALLS"
   PATH="$work/bin:$PATH" GROUP="$4" WARMUPS=1 ITERATIONS=2 REFERENCE_COMMIT="${6:-HEAD}" FAIL="${5:-}" GITHUB_STEP_SUMMARY="" \
     bash scripts/ci/measure-build-times.sh "$work/output" > "$work/log" 2>&1 || got_exit=$?
   got=$(sed -n 's|^\([a-z_]*\)/median,.*|\1|p' "$work/log" | tr '\n' ' ')
@@ -75,7 +77,7 @@ if grep -q "^ios_clean_build_bazel," "$work/output/complete.csv"; then
 fi
 echo "PASS records only complete scenarios"
 expect "fails and keeps the times when the profiler fails at its end" 1 "$gradle${bazel}ios_configuration_time_reference " \
-  ios-scheduled "bazel report"
+  ios-scheduled "bazel ios-bazel report"
 fixed_commit=$(git -c user.name=test -c user.email=test@example.com commit-tree 'HEAD^{tree}' -m "Fixed commit" < /dev/null)
 expect "accepts another fixed commit" 0 "$gradle${bazel}ios_configuration_time_reference " ios-scheduled "" "$fixed_commit"
 if [ "$(cat "$CALLS.reference")" != "$fixed_commit" ]; then
@@ -83,3 +85,9 @@ if [ "$(cat "$CALLS.reference")" != "$fixed_commit" ]; then
   exit 1
 fi
 echo "PASS measures the fixed commit"
+expect "fails and keeps the times when Gradle fails at its end" 1 "$gradle${bazel}ios_configuration_time_reference " \
+  ios-scheduled "gradle ios-scheduled report"
+expect "keeps a complete Bazel edit when the next one fails" 1 \
+  "${gradle}ios_clean_build_bazel ios_data_api_abi_bazel ios_configuration_time_reference " ios-scheduled "bazel after ios_data_api_abi"
+expect "times everything before a second run" 0 "$gradle${bazel}ios_configuration_time_reference " ios-scheduled
+KEEP_OUTPUT=1 expect "uses no times of an earlier run" 1 "$gradle" ios-scheduled bazel no-such-commit

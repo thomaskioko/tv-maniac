@@ -25,6 +25,8 @@ if [[ "$group" == ios* ]]; then
   export TARGET_BUILD_DIR="${TARGET_BUILD_DIR:-$BUILT_PRODUCTS_DIR}"
 fi
 
+rm -f "$output/benchmark.csv" "$output/bazel/benchmark.csv" "$output/reference/benchmark.csv" "$output/complete.csv"
+
 failed=0
 gradle-profiler --benchmark \
   --project-dir . \
