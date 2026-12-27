@@ -24,10 +24,10 @@ echo "bazel-scripts=$(matches "^($ci|$scripts)$" "$files")"
 echo "bazel-benchmark=$(matches "^($ci|$benchmark)$" "$files")"
 echo "bazel-metrics=$(matches "^($ci|scripts/metrics/.*)$" "$files")"
 
-# Keep the app's module resolution and Kotlin upgrade checks until the CI handoff.
+# Check module resolution and the Kotlin upgrade script when their inputs change.
 generator='bazel/tools/.*|bazel/app\.json|scripts/(test-)?update-bazel-kotlin\.sh'
-rules='scripts/ci/(test-)?write-bazel-xcode-config\.sh'
+xcode='scripts/ci/(test-)?write-bazel-xcode-config\.sh'
 
-echo "bazel-tools=$(matches "^($bazel_config|$generator)$" "$builds")"
-echo "bazel-rules=$(matches "^($ci|$rules)$" "$builds")"
+echo "bazel-config=$(matches "^($bazel_config|$generator)$" "$builds")"
+echo "bazel-xcode=$(matches "^($ci|$xcode)$" "$builds")"
 echo "bazel-module=$(matches '^(MODULE\.bazel|\.bazelversion)$' "$builds")"
