@@ -393,6 +393,17 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should queue a restored rewatch again given the date change of its episode is sent`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
+        addSentRewatches(episodeIds = listOf(101L), providerSessionId = -1L)
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        unsentRewatches() shouldContainExactly listOf(1L to 1L)
+    }
+
+    @Test
     fun `should queue the rewatches again given the add fails after the removal lands`() = runTest {
         addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
