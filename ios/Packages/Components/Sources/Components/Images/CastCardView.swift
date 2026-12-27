@@ -4,9 +4,10 @@ import SwiftUI
 public struct CastCardView: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.widthSizeClass) private var widthSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var cardWidth: CGFloat {
-        ImageType.cast.width(widthSizeClass)
+        ImageType.cast.width(widthSizeClass) * (wrapsText && dynamicTypeSize.isAccessibilitySize ? 1.5 : 1)
     }
 
     private var cardHeight: CGFloat {
@@ -17,6 +18,7 @@ public struct CastCardView: View {
     private let name: String
     private let characterName: String
     private let episodeCount: String?
+    private let wrapsText: Bool
     private let action: () -> Void
 
     public init(
@@ -24,12 +26,14 @@ public struct CastCardView: View {
         name: String,
         characterName: String,
         episodeCount: String? = nil,
+        wrapsText: Bool = false,
         action: @escaping () -> Void = {}
     ) {
         self.profileUrl = profileUrl
         self.name = name
         self.characterName = characterName
         self.episodeCount = episodeCount
+        self.wrapsText = wrapsText
         self.action = action
     }
 
@@ -69,7 +73,8 @@ public struct CastCardView: View {
             .textStyle(theme.typography.bodySmall)
             .foregroundStyle(theme.colors.onSurfaceVariant)
         }
-        .lineLimit(1)
+        .lineLimit(wrapsText ? nil : 1)
+        .fixedSize(horizontal: false, vertical: wrapsText)
         .padding(.top, theme.spacing.xSmall)
         .frame(width: cardWidth, alignment: .leading)
     }

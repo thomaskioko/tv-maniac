@@ -47,6 +47,22 @@ class CastCardViewTest: SnapshotTestCase {
         }
     }
 
+    func test_shouldWrapALongNameGivenTheCardMayWrapItsText() {
+        XCTAssertGreaterThan(longNameHeight(wrapsText: true), longNameHeight(wrapsText: false))
+    }
+
+    private func longNameHeight(wrapsText: Bool) -> CGFloat {
+        let card = CastCardView(
+            profileUrl: nil,
+            name: "Christopher Mintz-Plasse Steinfeld",
+            characterName: "Vi",
+            wrapsText: wrapsText
+        )
+        .environment(\.dynamicTypeSize, .accessibility2)
+
+        return UIHostingController(rootView: card).sizeThatFits(in: UIView.layoutFittingExpandedSize).height
+    }
+
     private func cardHeight(
         characterName: String = "Claire Temple",
         episodeCount: String?,

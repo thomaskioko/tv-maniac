@@ -122,6 +122,12 @@ private struct SwipeBackGestureHandler: UIViewControllerRepresentable {
         {
             true
         }
+
+        func gestureRecognizer(_: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool
+        {
+            otherGestureRecognizer.view is UIScrollView
+        }
     }
 }
 
