@@ -7,7 +7,7 @@ module(name = "tv_maniac")
 bazel_dep(name = "rules_kmp")
 git_override(
     module_name = "rules_kmp",
-    commit = "9597640d4da96a7114655ca9d1622492926b7524",
+    commit = "5f53618a5c3b020f56a402a13d6753ca0bc2082a",
     remote = "https://github.com/thomaskioko/rules_kmp.git",
 )
 
