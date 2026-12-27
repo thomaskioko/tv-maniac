@@ -715,6 +715,17 @@ public class DefaultWatchedEpisodeDao(
         }
     }
 
+    override suspend fun markRewatchesUnsent(watchIds: Set<Long>) {
+        if (watchIds.isEmpty()) return
+        withContext(dispatchers.databaseWrite) {
+            database.transaction {
+                watchIds.forEach { watchId ->
+                    val _ = database.rewatchQueries.markRewatchesUnsent(watchId)
+                }
+            }
+        }
+    }
+
     override fun deleteAll() {
         database.watchedEpisodesQueries.deleteAll()
     }

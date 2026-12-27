@@ -131,6 +131,7 @@ public class DefaultWatchedEpisodeSyncRepository(
         val entries = pending.map(::toEntry)
 
         val removedIds = source.removeEpisodeEntries(entries).map { it.id }.toSet()
+        dao.markRewatchesUnsent(removedIds)
         val sent = source.addEpisodeEntries(entries.filter { it.id in removedIds })
 
         dao.markAsSynced(sent, WatchedEpisodeSyncOperation.UPDATE)

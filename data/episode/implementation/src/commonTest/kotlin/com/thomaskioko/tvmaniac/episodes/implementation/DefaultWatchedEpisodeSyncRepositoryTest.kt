@@ -381,6 +381,55 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should queue only the rewatches of the episode again given its date change is sent`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 2L, episodeTraktId = null)
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
+        addSentRewatches(episodeIds = listOf(101L, 102L))
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        unsentRewatches() shouldContainExactly listOf(1L to 1L)
+    }
+
+    @Test
+    fun `should queue the rewatches again given the add fails after the removal lands`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
+        addSentRewatches(episodeIds = listOf(101L))
+        recordingDataSource.addError = IllegalStateException("Trakt: failed to add episode history")
+
+        shouldThrow<IllegalStateException> {
+            defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+        }
+
+        unsentRewatches() shouldContainExactly listOf(1L to 1L)
+    }
+
+    @Test
+    fun `should keep the rewatches sent given the source skips the removal`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
+        addSentRewatches(episodeIds = listOf(101L))
+        recordingDataSource.skippedRemoveShowIds += SHOW_ID
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        unsentRewatches().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the rewatches sent given the provider holds them in its own session`() = runTest {
+        addEpisode(seasonId = 1L, seasonNumber = 1L, episodeNumber = 1L, episodeTraktId = null)
+        addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
+        addSentRewatches(episodeIds = listOf(101L), providerSessionId = 42L)
+
+        defaultWatchedEpisodeSyncRepository.syncPendingEpisodes()
+
+        unsentRewatches().shouldBeEmpty()
+    }
+
+    @Test
     fun `should leave the update outstanding given the add fails after the removal lands`() = runTest {
         addPendingUpdate(seasonNumber = 1L, episodeNumber = 1L, traktId = 555L)
         recordingDataSource.addError = IllegalStateException("Simkl: failed to add episode history")
@@ -1186,6 +1235,19 @@ internal class DefaultWatchedEpisodeSyncRepositoryTest : BaseDatabaseTest() {
             pending_action = WatchedEpisodeSyncOperation.UPDATE.value,
         )
     }
+
+    private fun addSentRewatches(episodeIds: List<Long>, providerSessionId: Long? = null) {
+        val queries = database.rewatchQueries
+        queries.insertProviderSession(showId = showId, startedAt = 1000L, closedAt = null, providerSessionId = providerSessionId)
+        val sessionId = queries.lastInsertRowId().executeAsOne()
+        episodeIds.forEach { episodeId ->
+            queries.addEpisodeToSession(sessionId = sessionId, episodeId = Id(episodeId), watchedAt = 1000L)
+            queries.markEpisodeSynced(syncedAt = 2000L, rowId = queries.lastInsertRowId().executeAsOne())
+        }
+    }
+
+    private fun unsentRewatches() = database.rewatchQueries.unsentEpisodes().executeAsList()
+        .map { it.season_number to it.episode_number }
 
     private fun addSyncedWatch(seasonNumber: Long, episodeNumber: Long, traktId: Long) {
         database.watchedEpisodesQueries.upsertFromTrakt(
