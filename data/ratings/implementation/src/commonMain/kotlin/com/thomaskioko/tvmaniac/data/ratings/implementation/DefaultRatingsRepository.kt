@@ -25,9 +25,11 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -66,9 +68,13 @@ public class DefaultRatingsRepository(
         }
     }
 
-    override fun observeShowRating(showId: Long): Flow<ShowRating> {
-        val localShowId = tvShowsDao.getLocalShowIdByTmdbId(showId) ?: return flowOf(EMPTY_SHOW_RATING)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeShowRating(showId: Long): Flow<ShowRating> =
+        tvShowsDao.observeLocalShowIdByTmdbId(showId).flatMapLatest { localShowId ->
+            if (localShowId == null) flowOf(EMPTY_SHOW_RATING) else observeSavedShowRating(localShowId)
+        }
 
+    private fun observeSavedShowRating(localShowId: Long): Flow<ShowRating> {
         val communityFlow = activeSource()?.provider?.toDbProvider()
             ?.let { providerMetaDao.observeProviderRating(localShowId, it) }
             ?: flowOf(null)

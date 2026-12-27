@@ -162,6 +162,7 @@ private object NoOpTvShowsDao : TvShowsDao {
     override fun getTmdbIdByShowId(showId: Long): Long? = null
     override fun getTmdbIdForLocalShowId(showId: Long): Long? = null
     override fun getLocalShowIdByTmdbId(tmdbId: Long): Long? = null
+    override fun observeLocalShowIdByTmdbId(tmdbId: Long): Flow<Long?> = flowOf(null)
     override fun getTraktIdByTmdbId(tmdbId: Long): Long? = null
     override suspend fun existsByShowId(showId: Long): Boolean = false
 }

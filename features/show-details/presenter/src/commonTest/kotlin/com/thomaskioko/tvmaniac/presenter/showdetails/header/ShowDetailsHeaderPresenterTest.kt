@@ -573,7 +573,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
                 formatterUtil = formatterUtil,
                 dispatchers = dispatchers,
             ),
-            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(ratingsRepository),
+            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(showDetailsRepository, ratingsRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             observeCommunityRatingInteractor = ObserveCommunityRatingInteractor(ratingsRepository),
             observeListsForShowInteractor = ObserveListsForShowInteractor(listRepository),
