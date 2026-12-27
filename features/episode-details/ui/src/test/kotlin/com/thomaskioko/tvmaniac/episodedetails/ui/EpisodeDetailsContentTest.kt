@@ -14,10 +14,12 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -37,12 +39,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.Coil
 import coil.EventListener
@@ -172,6 +176,86 @@ class EpisodeDetailsContentTest {
             composeTestRule.waitForIdle()
             assertCentered(2)
         }
+    }
+
+    @Test
+    fun `should select the next episode given the finger stops far beyond it before the release`() {
+        show(previewState.copy(selectedEpisodeId = 3, episodes = pages(1, 2, 3, 4, 5)))
+
+        listOf(0.84f, 0.86f, 0.88f, 0.9f, 0.92f, 0.94f, 0.96f, 0.98f).forEach { travel ->
+            listOf(-1f to 4L, 1f to 2L).forEach { (direction, expected) ->
+                actions.clear()
+                state = state.copy(selectedEpisodeId = 3)
+                composeTestRule.waitForIdle()
+
+                pager().performTouchInput {
+                    down(Offset(if (direction < 0) width - 1f else 1f, centerY))
+                    repeat(20) { moveBy(Offset(direction * width * travel / 20, 0f)) }
+                    advanceEventTime(500)
+                    move()
+                    up()
+                }
+                composeTestRule.waitForIdle()
+
+                actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(expected))
+                state = state.copy(selectedEpisodeId = expected)
+                composeTestRule.waitForIdle()
+                assertCentered(expected)
+            }
+        }
+    }
+
+    @Test
+    fun `should move one episode for each swipe given a right to left layout`() {
+        show(previewState.copy(selectedEpisodeId = 3, episodes = pages(1, 2, 3, 4, 5)), layoutDirection = LayoutDirection.Rtl)
+
+        listOf(100L, 300L, 1_500L).forEach { duration ->
+            actions.clear()
+            state = state.copy(selectedEpisodeId = 3)
+            composeTestRule.waitForIdle()
+            pager().performTouchInput { swipeRight(startX = 1f, endX = width - 1f, durationMillis = duration) }
+            composeTestRule.waitForIdle()
+
+            state = state.copy(selectedEpisodeId = 4)
+            composeTestRule.waitForIdle()
+            assertCentered(4)
+            pager().performTouchInput { swipeLeft(startX = width - 1f, endX = 1f, durationMillis = duration) }
+            composeTestRule.waitForIdle()
+
+            actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(4), EpisodeDetailsAction.EpisodeSelected(3))
+        }
+    }
+
+    @Test
+    fun `should move on with a mouse wheel given the row was swiped before`() {
+        show(previewState.copy(selectedEpisodeId = 1, episodes = pages(1, 2, 3, 4, 5)), followSelection = true)
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2))
+
+        pager().performMouseInput {
+            moveTo(center)
+            repeat(5) { scroll(1f, ScrollWheel.Horizontal) }
+        }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2), EpisodeDetailsAction.EpisodeSelected(3))
+        assertCentered(3)
+    }
+
+    @Test
+    fun `should return to the episode given a second swipe turns back before the first one ends`() {
+        show(previewState.copy(selectedEpisodeId = 2, episodes = pages(1, 2, 3, 4, 5)), followSelection = true)
+
+        composeTestRule.mainClock.autoAdvance = false
+        pager().performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f, durationMillis = 100) }
+        composeTestRule.mainClock.advanceTimeBy(32)
+        pager().performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.8f, durationMillis = 100) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        actions.shouldBeEmpty()
+        assertCentered(2)
     }
 
     @Test
@@ -906,9 +990,13 @@ class EpisodeDetailsContentTest {
         dismissLabel = "No",
     )
 
-    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false, fontScale: Float = 1f) {
+    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false, fontScale: Float = 1f, layoutDirection: LayoutDirection = LayoutDirection.Ltr) {
         state = initial
-        composeTestRule.setContent { Screen(followSelection = followSelection, fontScale = fontScale) }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                Screen(followSelection = followSelection, fontScale = fontScale)
+            }
+        }
     }
 
     @Composable
