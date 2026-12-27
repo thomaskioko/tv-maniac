@@ -195,7 +195,6 @@ public class EpisodeSheetPresenter internal constructor(
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.MarkWatched,
             )
-            isMarking.value = false
             coroutineScope.launch {
                 navigator.dismissOverlay()
                 if (!wasWatched) {
@@ -209,7 +208,7 @@ public class EpisodeSheetPresenter internal constructor(
                     }
                 }
             }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun markUnwatched() {
@@ -228,9 +227,8 @@ public class EpisodeSheetPresenter internal constructor(
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.MarkUnwatched,
             )
-            isMarking.value = false
             coroutineScope.launch { navigator.dismissOverlay() }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun openShow() {

@@ -46,9 +46,11 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -183,6 +185,29 @@ internal class EpisodeSheetPresenterTest {
             episodeRepository.lastMarkEpisodeWatchedCall.shouldNotBeNull()
             navigator.activatedOverlays.none { it is WatchDateSelectionRoute } shouldBe true
             navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should mark the episode watched on a second try given the first is cancelled`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw CancellationException("cancelled") }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+
+            episodeRepository.setMarkEpisodeWatchedBehavior {}
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.overlayDismissCount shouldBe 1
+            episodeRepository.lastMarkEpisodeWatchedCall?.episodeId shouldBe 1L
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -332,6 +357,28 @@ internal class EpisodeSheetPresenterTest {
                 episodeId = 1L,
             )
             navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should remove the watch on a second try given the first is cancelled before it starts`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+            appCoroutineScope.coroutineContext.cancelChildren()
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+            episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+
+            presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.overlayDismissCount shouldBe 1
+            episodeRepository.lastMarkEpisodeUnwatchedCall?.episodeId shouldBe 1L
             cancelAndIgnoreRemainingEvents()
         }
     }

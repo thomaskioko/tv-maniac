@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepositor
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository.SyncInvocation
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,6 +187,19 @@ class MoreShowsPresenterTest {
 
         presenter.state.value.isRefreshLoading shouldBe false
         startWatchingRepository.syncInvocations() shouldBe listOf(SyncInvocation(forceRefresh = true))
+    }
+
+    @Test
+    fun `should stop loading and show no error given the start watching sync is cancelled`() = runTest {
+        startWatchingRepository.setSyncError(CancellationException("cancelled"))
+        val presenter = buildPresenter(categoryId = START_WATCHING.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(RefreshMoreShows)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.isRefreshLoading shouldBe false
+        presenter.state.value.errorMessage shouldBe null
     }
 
     @Test

@@ -41,6 +41,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -497,6 +498,32 @@ internal class ListDetailPresenterTest {
             renamed.renameDialog shouldBe null
             renamed.errorMessage shouldBe null
             listRepository.renamedLists() shouldBe listOf(LIST_ID to "Cozy nights")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show no error and allow another try given the rename is cancelled`() = runTest {
+        listRepository.setRenameError(CancellationException("cancelled"))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            awaitItem()
+            presenter.dispatch(ListDetailAction.RenameRequested)
+            awaitUntil { it.renameDialog != null }
+            presenter.dispatch(ListDetailAction.RenameNameChanged("Cozy nights"))
+            awaitUntil { it.renameDialog?.canSave == true }
+
+            presenter.dispatch(ListDetailAction.RenameConfirmed)
+            advanceUntilIdle()
+
+            val cancelled = expectMostRecentItem()
+            cancelled.errorMessage shouldBe null
+            cancelled.renameDialog?.isSaving shouldBe false
+
+            listRepository.setRenameError(null)
+            presenter.dispatch(ListDetailAction.RenameConfirmed)
+            awaitUntil { it.renameDialog == null }.errorMessage shouldBe null
             cancelAndIgnoreRemainingEvents()
         }
     }

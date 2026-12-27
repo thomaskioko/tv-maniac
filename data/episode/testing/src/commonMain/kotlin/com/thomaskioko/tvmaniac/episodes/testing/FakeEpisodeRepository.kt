@@ -297,6 +297,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
         watchedAt: Long?,
         useReleaseDate: Boolean,
     ) {
+        markEpisodeWatchedBehavior?.invoke()
         lastMarkEpisodeWatchedCall = MarkEpisodeWatchedCall(
             showId = showId,
             episodeId = episodeId,

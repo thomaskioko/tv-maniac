@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.showlist.nav.ShowListParam
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -283,6 +284,35 @@ internal class ShowListPresenterTest {
             state.showCreateListField shouldBe false
             state.createListName shouldBe ""
             state.isCreatingList shouldBe false
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should keep the name and create the list on a second try given the first is cancelled`() = runTest {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        listRepository.setCreateError(CancellationException("cancelled"))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ShowListAction.ShowCreateListField)
+            presenter.dispatch(ShowListAction.UpdateCreateListName("Action Movies"))
+            presenter.dispatch(ShowListAction.CreateListSubmitted)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val cancelled = expectMostRecentItem()
+            cancelled.isCreatingList shouldBe false
+            cancelled.showCreateListField shouldBe true
+            cancelled.createListName shouldBe "Action Movies"
+            cancelled.message shouldBe null
+
+            listRepository.setCreateError(null)
+            presenter.dispatch(ShowListAction.CreateListSubmitted)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().showCreateListField shouldBe false
+            listRepository.createdListNames() shouldBe listOf("Action Movies")
             cancelAndIgnoreRemainingEvents()
         }
     }

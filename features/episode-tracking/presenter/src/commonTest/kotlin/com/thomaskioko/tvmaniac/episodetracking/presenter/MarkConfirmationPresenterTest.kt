@@ -504,11 +504,12 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
     fun `should save on a second confirm given the account is signed out while the save waits`() = runTest {
         setSeasonCount(8)
         var saveCount = 0
+        val secondSave = CompletableDeferred<Unit>()
         val presenter = createPresenter(
             kind = MarkConfirmationKind.SEASON,
             episodeRepository = repositoryBeforeSeasonSave {
                 saveCount++
-                if (saveCount == 1) awaitCancellation()
+                if (saveCount == 1) awaitCancellation() else secondSave.await()
             },
         )
 
@@ -527,7 +528,11 @@ internal class MarkConfirmationPresenterTest : BaseLocalizerTest() {
             logger.recordedErrors.shouldBeEmpty()
 
             presenter.dispatch(MarkConfirmationAction.Confirmed)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isLoading shouldBe true
+            secondSave.complete(Unit)
             testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isLoading shouldBe false
 
             saveCount shouldBe 2
             episodeRepository.lastMarkSeasonWatchedCall?.seasonNumber shouldBe SEASON_NUMBER
