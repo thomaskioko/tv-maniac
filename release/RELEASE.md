@@ -111,6 +111,8 @@ gh run rerun <run-id> --failed
 
 Each upload uses one of the version's 999 slots; commits use none. The step summary shows how many slots are used. The script fails the run when all are used, which means it is time to cut a release.
 
+If a scheduled build fails, the next passing scheduled run closes its issue. A manual run on `main` also closes it once the build and all uploads pass. To try a fix that landed after the failure, start a new run on `main`. Re-running the failed jobs uses the original commit.
+
 ---
 
 ## Gradual Rollout
