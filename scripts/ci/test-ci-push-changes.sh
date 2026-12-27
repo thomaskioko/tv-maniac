@@ -10,7 +10,7 @@ commit() {
 
 expect() {
   local name=$1 enabled=$2 base=$3 key want="snapshot-test=true bazel=true " got
-  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-tools bazel-rules; do
+  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode; do
     if [[ " $enabled " == *" $key "* ]]; then
       want+="$key=true "
     else
@@ -28,16 +28,16 @@ expect() {
 git init -q
 commit README.md
 start=$(git rev-parse HEAD)
-commit bazel/rules/kmp/defs.bzl
+commit scripts/ci/write-bazel-xcode-config.sh
 rules=$(git rev-parse HEAD)
 commit data/shows/api/src/Foo.kt
 
 expect "keeps app checks without test suites for a source push" "" "$rules"
-expect "runs the rule tests for an earlier commit in the push" "bazel-rules" "$start"
+expect "checks the Xcode script from an earlier commit in the push" "bazel-xcode" "$start"
 
 sources=$(git rev-parse HEAD)
 commit bazel/tools/generate_build_files.py
-expect "tests the generator without the macOS fixtures" "bazel-tools" "$sources"
+expect "checks module resolution for a generator change" "bazel-config" "$sources"
 
 tools=$(git rev-parse HEAD)
 commit scripts/ci/test-check-bazel-pins-artifact.sh
@@ -45,7 +45,7 @@ commit scripts/metrics/test_append.py
 commit scripts/ci/bazel-ios-benchmark.sh
 expect "tests scripts and metrics changed across the push" "bazel-scripts bazel-benchmark bazel-metrics" "$tools"
 
-all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-tools bazel-rules"
+all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode"
 commit .github/workflows/ci.yml
 expect "runs all suites when CI changes" "$all_tests" HEAD^
 expect "runs all suites when the old commit is missing" "$all_tests" 0000000000000000000000000000000000000000

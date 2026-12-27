@@ -8,8 +8,8 @@ matches() {
   if grep -qE "$1" <<< "$2"; then echo true; else echo false; fi
 }
 
-echo "snapshot-test=$(matches '^(ios/|scripts/ci/boot-test-simulator\.sh$|scripts/ci/(run-bazel-snapshot-tests|wait-for-artifact)\.sh$|fastlane/Fastfile$|Gemfile(\.lock)?$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)' "$(grep -vE '\.md$' <<< "$files" || true)")"
-echo "bazel=$(matches '^(ios/.*|\.bazelrc|\.bazelversion|MODULE\.bazel(\.lock)?|REPO\.bazel|bazel/.*|(.*/)?BUILD\.bazel|scripts/ci/[^/]*(bazel[^/]*|delete-old-caches\.sh|framework-headers\.sh|ci-(push-)?changes\.sh|boot-test-simulator\.sh|wait-for-artifact\.sh)|scripts/metrics/((test_)?append|[^/]*bazel[^/]*)\.py|scripts/(test-)?update-bazel-kotlin\.sh|gradle/libs\.versions\.toml|gradle\.properties|settings\.gradle\.kts|(.*/)?build\.gradle\.kts|(.*/)?src/.*|\.github/workflows/ci\.yml)$' "$builds")"
+echo "snapshot-test=$(matches '^(ios/|MODULE\.bazel$|bazel/(app\.json|rules/|tools/)|scripts/ci/boot-test-simulator\.sh$|scripts/ci/(run-bazel-snapshot-tests|wait-for-artifact)\.sh$|fastlane/Fastfile$|Gemfile(\.lock)?$|\.github/actions/setup-ios/|\.github/workflows/ci\.yml$)' "$(grep -vE '\.md$' <<< "$files" || true)")"
+echo "bazel=$(matches '^(ios/.*|\.bazelignore|\.bazelrc|\.bazelversion|MODULE\.bazel(\.lock)?|REPO\.bazel|bazel/.*|(.*/)?BUILD\.bazel|scripts/ci/[^/]*(bazel[^/]*|delete-old-caches\.sh|framework-headers\.sh|ci-(push-)?changes\.sh|boot-test-simulator\.sh|wait-for-artifact\.sh)|scripts/metrics/((test_)?append|[^/]*bazel[^/]*)\.py|scripts/(test-)?update-bazel-kotlin\.sh|gradle/wrapper/.*|gradlew|gradle/gradle-daemon-jvm\.properties|\.github/actions/setup-gradle/.*|gradle/libs\.versions\.toml|gradle\.properties|settings\.gradle\.kts|(.*/)?build\.gradle\.kts|(.*/)?src/.*|\.github/workflows/ci\.yml)$' "$builds")"
 
 # Keep the suites independent of the app build and of each other.
 ci='\.github/workflows/ci\.yml|scripts/ci/(test-)?ci-(push-)?changes\.sh'
@@ -24,11 +24,10 @@ echo "bazel-scripts=$(matches "^($ci|$scripts)$" "$files")"
 echo "bazel-benchmark=$(matches "^($ci|$benchmark)$" "$files")"
 echo "bazel-metrics=$(matches "^($ci|scripts/metrics/.*)$" "$files")"
 
-# The generator tests read the plugin targets, compiler settings and kmp_module attributes.
-generator='bazel/tools/.*|bazel/rules/(plugins/.*|kmp/(conventions|kmp_module)\.bzl)|scripts/(test-)?update-bazel-kotlin\.sh'
-generator+='|gradle/(libs\.versions\.toml|gradle-daemon-jvm\.properties|wrapper/.*)|gradlew|\.github/actions/setup-gradle/.*'
-rules='ios/BUILD\.bazel|bazel/rules/.*|scripts/ci/(check-bazel-ksp-headers|(test-)?write-bazel-xcode-config)\.sh'
+# Check module resolution and the Kotlin upgrade script when their inputs change.
+generator='bazel/tools/.*|bazel/app\.json|scripts/(test-)?update-bazel-kotlin\.sh'
+xcode='scripts/ci/(test-)?write-bazel-xcode-config\.sh'
 
-echo "bazel-tools=$(matches "^($bazel_config|$generator)$" "$builds")"
-echo "bazel-rules=$(matches "^($bazel_config|$rules)$" "$builds")"
+echo "bazel-config=$(matches "^($bazel_config|$generator)$" "$builds")"
+echo "bazel-xcode=$(matches "^($ci|$xcode)$" "$builds")"
 echo "bazel-module=$(matches '^(MODULE\.bazel|\.bazelversion)$' "$builds")"

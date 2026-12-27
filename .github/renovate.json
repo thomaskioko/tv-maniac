@@ -13,8 +13,7 @@
     ],
     "ignorePaths": [
         "**/.ruby-version",
-        "bazel/spm/**",
-        "bazel/tools/testdata/**"
+        "bazel/spm/**"
     ],
     "gitIgnoredAuthors": [
         "tvmaniac-bazel-pins@users.noreply.github.com",
