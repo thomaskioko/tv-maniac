@@ -208,8 +208,8 @@ public class ListDetailPresenter internal constructor(
     private fun refreshList() {
         if (!_state.value.canRefresh || _state.value.isRefreshing) return
         coroutineScope.launch {
-            syncListsInteractor(SyncListsInteractor.Params(forceRefresh = true)).onCompletion {
-                _state.update { it.copy(isRefreshing = false) }
+            syncListsInteractor(SyncListsInteractor.Params(forceRefresh = true)).onCompletion { cause ->
+                if (cause != null) _state.update { it.copy(isRefreshing = false) }
             }.collect { status ->
                 when (status) {
                     InvokeStarted -> _state.update { it.copy(isRefreshing = true) }
@@ -293,8 +293,8 @@ public class ListDetailPresenter internal constructor(
         val dialog = _state.value.renameDialog ?: return
         if (!dialog.canSave || dialog.isSaving) return
         coroutineScope.launch {
-            renameListInteractor(RenameListInteractor.Params(listId = param.listId, name = dialog.name)).onCompletion {
-                _state.update { it.copy(renameDialog = it.renameDialog?.copy(isSaving = false)) }
+            renameListInteractor(RenameListInteractor.Params(listId = param.listId, name = dialog.name)).onCompletion { cause ->
+                if (cause != null) _state.update { it.copy(renameDialog = it.renameDialog?.copy(isSaving = false)) }
             }.collect { status ->
                 when (status) {
                     InvokeStarted -> _state.update { it.copy(renameDialog = it.renameDialog?.copy(isSaving = true)) }

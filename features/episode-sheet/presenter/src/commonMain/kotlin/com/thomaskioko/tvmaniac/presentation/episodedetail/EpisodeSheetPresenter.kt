@@ -180,22 +180,25 @@ public class EpisodeSheetPresenter internal constructor(
         if (!isMarking.compareAndSet(expect = false, update = true)) return
         val wasWatched = episode.is_watched != 0L
         appScopeLauncher.launch(TAG) {
-            markWatchedAtInteractor(
-                MarkWatchedAtParams(
-                    target = WatchedDateTarget.EPISODE,
-                    showId = episode.show_id.id,
-                    episodeId = episode.episode_id.id,
-                    seasonNumber = episode.season_number,
-                    episodeNumber = episode.episode_number,
-                ),
-            ).collectStatus(
-                counter = actionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkWatched,
-            )
-            isMarking.value = false
+            try {
+                markWatchedAtInteractor(
+                    MarkWatchedAtParams(
+                        target = WatchedDateTarget.EPISODE,
+                        showId = episode.show_id.id,
+                        episodeId = episode.episode_id.id,
+                        seasonNumber = episode.season_number,
+                        episodeNumber = episode.episode_number,
+                    ),
+                ).collectStatus(
+                    counter = actionLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkWatched,
+                )
+            } finally {
+                isMarking.value = false
+            }
             coroutineScope.launch {
                 navigator.dismissOverlay()
                 if (!wasWatched) {
@@ -216,19 +219,22 @@ public class EpisodeSheetPresenter internal constructor(
         val episode = currentEpisode.value ?: return
         if (!isMarking.compareAndSet(expect = false, update = true)) return
         appScopeLauncher.launch(TAG) {
-            markEpisodeUnwatchedInteractor(
-                MarkEpisodeUnwatchedParams(
-                    showId = episode.show_id.id,
-                    episodeId = episode.episode_id.id,
-                ),
-            ).collectStatus(
-                counter = actionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkUnwatched,
-            )
-            isMarking.value = false
+            try {
+                markEpisodeUnwatchedInteractor(
+                    MarkEpisodeUnwatchedParams(
+                        showId = episode.show_id.id,
+                        episodeId = episode.episode_id.id,
+                    ),
+                ).collectStatus(
+                    counter = actionLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.MarkUnwatched,
+                )
+            } finally {
+                isMarking.value = false
+            }
             coroutineScope.launch { navigator.dismissOverlay() }
         }
     }

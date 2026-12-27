@@ -417,34 +417,36 @@ public class SeasonDetailsPresenter internal constructor(
             updateState { copy(updatingEpisodeIds = (updatingEpisodeIds + trackedEpisodeId).toPersistentSet()) }
         }
 
-        when (change) {
-            is WatchChange.WatchEpisode ->
-                markEpisodeWatchedInteractor(change.params)
-            is WatchChange.UnwatchEpisode ->
-                markEpisodeUnwatchedInteractor(
-                    MarkEpisodeUnwatchedParams(change.showId, change.episodeId),
-                )
-            is WatchChange.WatchSeason ->
-                markSeasonWatchedInteractor(
-                    MarkSeasonWatchedParams(change.showId, change.seasonNumber, change.markPreviousSeasons),
-                )
-            is WatchChange.UnwatchSeason ->
-                markSeasonUnwatchedInteractor(
-                    MarkSeasonUnwatchedParams(change.showId, change.seasonNumber),
-                )
-        }.collectStatus(
-            counter = episodeLoadingState,
-            logger = logger,
-            uiMessageManager = uiMessageManager,
-            errorToStringMapper = errorToStringMapper,
-            errorAction = when (change) {
-                is WatchChange.WatchEpisode, is WatchChange.WatchSeason -> ErrorAction.MarkWatched
-                is WatchChange.UnwatchEpisode, is WatchChange.UnwatchSeason -> ErrorAction.MarkUnwatched
-            },
-        )
-
-        if (trackedEpisodeId != null) {
-            updateState { copy(updatingEpisodeIds = (updatingEpisodeIds - trackedEpisodeId).toPersistentSet()) }
+        try {
+            when (change) {
+                is WatchChange.WatchEpisode ->
+                    markEpisodeWatchedInteractor(change.params)
+                is WatchChange.UnwatchEpisode ->
+                    markEpisodeUnwatchedInteractor(
+                        MarkEpisodeUnwatchedParams(change.showId, change.episodeId),
+                    )
+                is WatchChange.WatchSeason ->
+                    markSeasonWatchedInteractor(
+                        MarkSeasonWatchedParams(change.showId, change.seasonNumber, change.markPreviousSeasons),
+                    )
+                is WatchChange.UnwatchSeason ->
+                    markSeasonUnwatchedInteractor(
+                        MarkSeasonUnwatchedParams(change.showId, change.seasonNumber),
+                    )
+            }.collectStatus(
+                counter = episodeLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = when (change) {
+                    is WatchChange.WatchEpisode, is WatchChange.WatchSeason -> ErrorAction.MarkWatched
+                    is WatchChange.UnwatchEpisode, is WatchChange.UnwatchSeason -> ErrorAction.MarkUnwatched
+                },
+            )
+        } finally {
+            if (trackedEpisodeId != null) {
+                updateState { copy(updatingEpisodeIds = (updatingEpisodeIds - trackedEpisodeId).toPersistentSet()) }
+            }
         }
     }
 

@@ -64,6 +64,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -687,6 +688,24 @@ class SeasonPresenterTest : BaseLocalizerTest() {
             )
             navigator.activatedOverlays.shouldBeEmpty()
             expectMostRecentItem().dialogState.shouldBeInstanceOf<SeasonDialogState.Hidden>()
+        }
+    }
+
+    @Test
+    fun `should show the episode as ready given the mark with earlier episodes is cancelled`() = runTest {
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw CancellationException("cancelled") }
+        seasonDetailsRepository.setSeasonsResult(buildSeasonDetailsWithEpisodes(episodes = twoUnwatchedEpisodes))
+        castRepository.setSeasonCast(emptyList())
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ToggleEpisodeWatched(episodeId = 12346))
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ConfirmDialogAction)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().updatingEpisodeIds.shouldBeEmpty()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

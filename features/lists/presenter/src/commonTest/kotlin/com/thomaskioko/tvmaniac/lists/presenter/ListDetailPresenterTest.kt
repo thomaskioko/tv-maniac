@@ -520,6 +520,10 @@ internal class ListDetailPresenterTest {
             val cancelled = expectMostRecentItem()
             cancelled.errorMessage shouldBe null
             cancelled.renameDialog?.isSaving shouldBe false
+
+            listRepository.setRenameError(null)
+            presenter.dispatch(ListDetailAction.RenameConfirmed)
+            awaitUntil { it.renameDialog == null }.errorMessage shouldBe null
             cancelAndIgnoreRemainingEvents()
         }
     }

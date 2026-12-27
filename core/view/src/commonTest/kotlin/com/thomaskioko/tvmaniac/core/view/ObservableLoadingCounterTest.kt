@@ -42,6 +42,22 @@ class ObservableLoadingCounterTest {
     }
 
     @Test
+    fun `should stop loading given the call ends with no result`() = runTest {
+        flowOf<InvokeStatus>(InvokeStarted).onEachStatus(counter).collect()
+
+        counter.observable.first() shouldBe false
+    }
+
+    @Test
+    fun `should keep the loading of another call given an error comes before the start`() = runTest {
+        counter.addLoader()
+
+        flowOf<InvokeStatus>(InvokeError(IllegalStateException("boom"))).onEachStatus(counter).collect()
+
+        counter.observable.first() shouldBe true
+    }
+
+    @Test
     fun `should keep loading given only one of two calls is cancelled`() = runTest {
         counter.addLoader()
 

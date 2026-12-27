@@ -200,8 +200,8 @@ public class MoreShowsPresenter internal constructor(
         if (_state.value.isRefreshLoading) return
         _state.update { it.copy(isRefreshLoading = true) }
         coroutineScope.launch {
-            syncStartWatchingInteractor(SyncStartWatchingInteractor.Param(forceRefresh = true)).onCompletion {
-                _state.update { it.copy(isRefreshLoading = false) }
+            syncStartWatchingInteractor(SyncStartWatchingInteractor.Param(forceRefresh = true)).onCompletion { cause ->
+                if (cause != null) _state.update { it.copy(isRefreshLoading = false) }
             }.collect { status ->
                 if (status is InvokeError) {
                     logger.error(LOG_TAG, "Start Watching refresh failed", status.throwable)

@@ -46,6 +46,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -182,6 +183,27 @@ internal class EpisodeSheetPresenterTest {
 
             episodeRepository.lastMarkEpisodeWatchedCall.shouldNotBeNull()
             navigator.activatedOverlays.none { it is WatchDateSelectionRoute } shouldBe true
+            navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should mark the episode watched on a second try given the first is cancelled`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw CancellationException("cancelled") }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+
+            episodeRepository.setMarkEpisodeWatchedBehavior {}
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+
             navigator.overlayDismissCount shouldBe 1
             cancelAndIgnoreRemainingEvents()
         }
