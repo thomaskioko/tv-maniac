@@ -362,5 +362,20 @@
       "configuration_time_reference/median": 11.46,
       "configuration_time_reference/p90": 13.96
     }
+  },
+  {
+    "date": "2026-12-27T09:14:53Z",
+    "commit": "e559fd6ba7e593b666dc575bac65f09657ee7255",
+    "event": "schedule",
+    "values": {
+      "clean_build/median": 121.68,
+      "clean_build/p90": 127.68,
+      "configuration_time/median": 17.01,
+      "configuration_time/p90": 18.05,
+      "configuration_cache_reused/median": 0.68,
+      "configuration_cache_reused/p90": 0.82,
+      "configuration_time_reference/median": 16.14,
+      "configuration_time_reference/p90": 17.96
+    }
   }
 ]
