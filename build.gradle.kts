@@ -47,7 +47,7 @@ plugins {
 
 metrics {
     ci {
-        repository.set("thomaskioko/tv-maniac")
+        repository.set(providers.environmentVariable("GITHUB_REPOSITORY").orElse("thomaskioko/tv-maniac"))
         workflowGroups.put(
             "releases.json",
             listOf(
