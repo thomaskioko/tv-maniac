@@ -1,0 +1,57 @@
+import DesignSystem
+import DiscoverUI
+import Models
+import SwiftUI
+import XCTest
+
+@MainActor
+final class DiscoverFeaturedTitleTest: XCTestCase {
+    func test_showsTheTitleOfTheNewShowWhenTheListChanges() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIHostingController(rootView: content(title: "Breaking Bad"))
+        window.rootViewController = host
+        window.isHidden = false
+        let before = try picture(of: window, named: "before")
+
+        host.rootView = content(title: "Game of Thrones")
+        let after = try picture(of: window, named: "after")
+
+        window.rootViewController = UIHostingController(rootView: content(title: "Game of Thrones"))
+        let expected = try picture(of: window, named: "expected")
+
+        XCTAssertNotEqual(before, after)
+        XCTAssertEqual(after, expected)
+    }
+
+    private func content(title: String) -> some View {
+        DiscoverFeaturedContent(
+            shows: [
+                SwiftShow(
+                    showId: 1,
+                    title: title,
+                    posterUrl: nil,
+                    backdropUrl: nil,
+                    inLibrary: false,
+                    overview: "The story of \(title)."
+                ),
+            ],
+            currentIndex: .constant(0),
+            onShowClicked: { _ in },
+            onIndexChanged: { _ in }
+        )
+        .appPreview()
+    }
+
+    private func picture(of window: UIWindow, named name: String) throws -> Data {
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
+            window.layer.render(in: context.cgContext)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return try XCTUnwrap(image.pngData())
+    }
+}
