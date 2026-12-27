@@ -4,7 +4,7 @@ set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git rev-parse --show-toplevel)
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 git -C "$repo" archive HEAD ios/Packages/Settings/Sources/Settings/SettingsView.swift \
     ios/Packages/Components/Sources/Components/BadgeChip.swift \
     ios/Packages/CoreKit/Sources/CoreKit/CoreLogger.swift \
