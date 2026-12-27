@@ -292,6 +292,8 @@ jobs:
                         derived_data/Logs/Test
 
     bazel-ios-ui-test:
+        outputs:
+            framework-headers: ${{ steps.framework-headers.outcome }}
         runs-on: xcode-27
         timeout-minutes: 90
         steps:
@@ -339,6 +341,7 @@ jobs:
                 run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
 
             -   name: 📤 Upload the framework headers
+                id: framework-headers
                 uses: actions/upload-artifact@v7
                 with:
                     name: bazel-ios-framework-headers
@@ -370,7 +373,7 @@ jobs:
     # Compares the Swift API of the Gradle and the Bazel frameworks: headers, module map and Info.plist.
     ios-framework-headers-check:
         needs: [ build-ios, bazel-ios-ui-test ]
-        if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-ios-ui-test.outputs.framework-headers == 'success' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
