@@ -300,6 +300,9 @@ jobs:
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
+            -   name: 🧪 Test the scheduled run report
+                run: bash scripts/ci/test-report-scheduled-run.sh
+
             -   name: 🧪 Test the build times script
                 run: bash scripts/ci/test-measure-build-times.sh
 
