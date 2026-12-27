@@ -144,6 +144,8 @@ public interface WatchedEpisodeDao {
 
     public fun deleteAll()
 
+    public suspend fun markRewatchesUnsent(watchIds: Set<Long>)
+
     public suspend fun countPendingActions(): Long
 
     public suspend fun deleteById(id: Long)
