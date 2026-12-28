@@ -28,7 +28,7 @@ changed android \
   ':(glob,exclude)app/src/*/res/xml/**' ':(glob,exclude)**/BUILD.bazel'
 
 changed ios \
-  ios MODULE.bazel bazel/app.json bazel/rules bazel/tools \
-  scripts/ci/bazel-ios-build.sh scripts/ci/boot-test-simulator.sh \
-  scripts/ci/run-bazel-snapshot-tests.sh scripts/ci/wait-for-artifact.sh \
-  .github/workflows/ci.yml
+  ios \
+  scripts/ci/boot-test-simulator.sh \
+  scripts/ci/run-bazel-snapshot-tests.sh \
+  scripts/ci/wait-for-artifact.sh

@@ -71,10 +71,14 @@ for file in \
   expect "run for $file" true false
 done
 
-for file in ios/HomeView.swift ios/Packages/Home/BUILD.bazel MODULE.bazel bazel/app.json \
-  bazel/rules/swift/defs.bzl bazel/tools/generate_swift_build_files.py \
-  scripts/ci/bazel-ios-build.sh scripts/ci/boot-test-simulator.sh \
-  scripts/ci/run-bazel-snapshot-tests.sh scripts/ci/wait-for-artifact.sh .github/workflows/ci.yml; do
+for file in .github/workflows/ci.yml MODULE.bazel bazel/app.json bazel/rules/swift/defs.bzl \
+  bazel/tools/generate_swift_build_files.py scripts/ci/bazel-ios-build.sh; do
+  commit "$file"
+  expect "skip snapshots for $file" false false
+done
+
+for file in ios/HomeView.swift ios/Packages/Home/BUILD.bazel ios/Packages/Home/Tests/reference.png \
+  scripts/ci/boot-test-simulator.sh scripts/ci/run-bazel-snapshot-tests.sh scripts/ci/wait-for-artifact.sh; do
   commit "$file"
   expect "run for $file" false true
 done
