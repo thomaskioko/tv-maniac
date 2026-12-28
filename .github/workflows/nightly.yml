@@ -334,7 +334,7 @@ jobs:
                 run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: 🧱 Build the app and the UI tests
-                run: bazel build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
+                run: scripts/ci/bazel-ios-build.sh measure build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
@@ -351,7 +351,7 @@ jobs:
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             -   name: 🧭 Run UI Tests
-                run: bazel test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
+                run: scripts/ci/bazel-ios-build.sh measure test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
 
             -   name: 📋 Print the test summary
                 if: ${{ always() }}
@@ -479,7 +479,7 @@ jobs:
                         bazel-disk-ios-
 
             -   name: 🧱 Link release framework
-                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+                run: scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
                 id: measure

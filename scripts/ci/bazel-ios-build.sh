@@ -4,6 +4,7 @@ set -euo pipefail
 
 usage() {
     echo "Usage: $0 build <events-dir> [bazel flags...]" >&2
+    echo "       $0 measure build|test [bazel flags and targets...]" >&2
     echo "       $0 snapshot <output-dir> [bazel flags...]" >&2
     echo "       $0 headers <output-dir> [bazel flags...]" >&2
     echo "       $0 summary <events-dir> <headers-dir> [restored-cache-key]" >&2
@@ -23,6 +24,14 @@ if [[ -n "${BAZEL_OUTPUT_BASE:-}" ]]; then
 fi
 
 case "$operation" in
+    measure)
+        case "$output" in build|test) ;; *) usage ;; esac
+        events=$(mktemp -d)
+        trap 'rm -rf "$events"' EXIT
+        "${bazel_cmd[@]}" "$output" "--build_event_json_file=$events/$output.json" "$@"
+        python3 "$metrics_dir/bazel-build-data.py" "$events" --summary-file "${GITHUB_STEP_SUMMARY:-}" \
+            >/dev/null || echo "::warning::Could not summarize Bazel $output metrics"
+        ;;
     build)
         mkdir -p "$output"
         "${bazel_cmd[@]}" build --config=ci \
@@ -51,6 +60,7 @@ case "$operation" in
         [[ $# -ge 1 ]] || usage
         mkdir -p "$output/summary"
         python3 "$metrics_dir/bazel-build-data.py" "$output" \
+            --summary-file "${GITHUB_STEP_SUMMARY:-}" \
             --profile "$output/profile.gz" --actions-output "$output/summary/actions.csv" --restored-key "${2:-}" \
             --headers-dir "$1" --metadata-output "$output/summary/metadata.json" \
             > "$output/summary/metrics.csv"

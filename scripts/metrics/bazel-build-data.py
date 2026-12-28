@@ -134,6 +134,7 @@ def framework_header_hashes(folder):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", help="folder of build event JSON files, one for each build step, named after the step")
+    parser.add_argument("--summary-file", help="append build and test times to the CI step summary")
     parser.add_argument("--restored-key", default="", help="the key that the disk cache restore matched, empty when it found none")
     parser.add_argument("--profile", type=Path, help="trace profile for build.json (omit for older build events)")
     parser.add_argument("--actions-output", type=Path, help="write individual executed actions as CSV")
@@ -165,6 +166,17 @@ def main():
             values["build/framework-header-bytes"] = sum((args.headers_dir / path).stat().st_size for path in headers)
         args.metadata_output.write_text(json.dumps(metadata, indent=2) + "\n")
     values["disk-cache/restored"] = 1 if args.restored_key else 0
+    if args.summary_file:
+        try:
+            with open(args.summary_file, "a") as report:
+                for step in ("build", "test"):
+                    if f"{step}/wall-time" in values:
+                        print(f"- Bazel {step} took {values[f'{step}/wall-time']}s, "
+                              f"with {values[f'{step}/critical-path']}s on the critical path, "
+                              f"{values[f'{step}/disk-cache-hits']} disk cache hits and "
+                              f"{values[f'{step}/ran-actions']} local or worker actions.", file=report)
+        except OSError:
+            print("::warning::Could not write the Bazel step summary", file=sys.stderr)
     for metric, value in values.items():
         print(f"{metric},{value}")
 
