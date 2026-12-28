@@ -13,10 +13,19 @@ common --@rules_kmp//config:native_caches=true
 # CI: the lock file must match MODULE.bazel.
 common:ci --lockfile_mode=error
 common:ci --color=no
+
 # Most Kotlin changes in CI reach many modules, and then the caches cost more time than they save in the link.
 common:ci --@rules_kmp//config:native_caches=false
 # A CI job links the framework once, so a link worker that stays alive only uses memory.
 build:ci --strategy=KotlinNativeLink=sandboxed
+
+# Only the Android builds select the Android SDK.
+build:android --@androidsdk//:api_level=37.0
+# Keep the AndroidX runner and benchmark permissions from their AARs.
+build:android --merge_android_manifest_permissions
+# Reuse the Android tools' JVMs for jars and resource sets in the same build.
+build:android --persistent_multiplex_android_dex_desugar
+build:android --persistent_multiplex_android_resource_processor
 
 # Record mode: SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record <target>.
 # The test reads both variables at run time: swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD, and
