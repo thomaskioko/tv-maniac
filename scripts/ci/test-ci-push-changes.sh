@@ -10,7 +10,7 @@ commit() {
 
 expect() {
   local name=$1 enabled=$2 base=$3 key want="snapshot-test=true bazel=true " got
-  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode; do
+  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode bazel-android; do
     if [[ " $enabled " == *" $key "* ]]; then
       want+="$key=true "
     else
@@ -45,7 +45,12 @@ commit scripts/metrics/test_append.py
 commit scripts/ci/bazel-ios-benchmark.sh
 expect "tests scripts and metrics changed across the push" "bazel-scripts bazel-benchmark bazel-metrics" "$tools"
 
-all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode"
+android=$(git rev-parse HEAD)
+commit benchmark/BUILD.bazel
+commit README.md
+expect "checks the benchmark from an earlier commit in the push" "bazel-android" "$android"
+
+all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode bazel-android"
 commit .github/workflows/ci.yml
 expect "runs all suites when CI changes" "$all_tests" HEAD^
 expect "runs all suites when the old commit is missing" "$all_tests" 0000000000000000000000000000000000000000
