@@ -98,6 +98,13 @@ end
 end
 
 nightly = jobs("nightly")
+bazel_ui = nightly.fetch("bazel-ios-ui-test")
+raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
+ui_steps = bazel_ui.fetch("steps")
+ui_test = ui_steps.fetch(position(ui_steps, "measure test")).fetch("run").split
+raise "Bazel UI tests must allow one retry" unless ui_test.include?("//ios:tvmaniacUITests") &&
+  ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=2"]
+
 producer = nightly.fetch("build-ios").fetch("steps")
 position(producer, "build_tvmaniac snapshots:true")
 shared = producer.any? do |step|
