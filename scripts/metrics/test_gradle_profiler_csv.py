@@ -35,6 +35,15 @@ class GradleProfilerCsvTest(unittest.TestCase):
         result = self.run_script(HEADER + "".join(lines))
         self.assertEqual(result.stdout.splitlines(), ["help/median,0.50", "help/p90,0.50"])
 
+    def test_should_print_the_times_given_the_rows_of_a_bazel_scenario(self):
+        lines = [
+            "abi,bazel,build --color=no //:g,WARM_UP,1,total execution time,13530.44,1\n",
+            "abi,bazel,build --color=no //:g,MEASURE,1,total execution time,318.92,1\n",
+            "abi,bazel,build --color=no //:g,MEASURE,2,total execution time,109.98,1\n",
+        ]
+        result = self.run_script(HEADER + "".join(lines))
+        self.assertEqual(result.stdout.splitlines(), ["abi/median,0.21", "abi/p90,0.32"])
+
     def test_should_fail_given_a_wide_format_file(self):
         result = self.run_script("scenario,clean_build\nmeasured build #1,300000\n")
         self.assertNotEqual(result.returncode, 0)

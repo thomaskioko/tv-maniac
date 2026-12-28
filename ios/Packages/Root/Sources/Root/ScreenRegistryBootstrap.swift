@@ -7,14 +7,17 @@
 //  adding a new screen means adding one line here. `RootNavigationView` itself does not change.
 //
 
+import CastList
 import Debug
 import DesignSystem
 import EpisodeDetail
+import EpisodeTracking
 import FeatureFlags
 import GenreShows
 import Home
 import Lists
 import MoreShows
+import PersonSheet
 import RatingSheet
 import Search
 import SeasonDetails
@@ -64,9 +67,24 @@ public enum ScreenRegistryBootstrap {
             dismiss: { $0.dispatch(action: ShowListActionDismiss()) }
         )
         registry.registerSheet(
+            for: CastListPresenter.self,
+            builder: { CastListSheetView(presenter: $0) },
+            dismiss: { $0.dispatch(action: CastListActionDismissed()) }
+        )
+        registry.registerSheet(
+            for: PersonSheetPresenter.self,
+            builder: { PersonSheetView(presenter: $0) },
+            dismiss: { $0.dispatch(action: PersonSheetActionDismissed()) }
+        )
+        registry.registerSheet(
             for: RatingSheetPresenter.self,
             builder: { RatingSheetView(presenter: $0) },
             dismiss: { $0.dispatch(action: RatingSheetActionDismissed()) }
+        )
+        registry.registerSheet(
+            for: MarkConfirmationPresenter.self,
+            builder: { MarkConfirmationSheetView(presenter: $0) },
+            dismiss: { $0.dispatch(action: MarkConfirmationActionDismissed()) }
         )
         registry.registerSheet(
             for: WatchDateSelectionPresenter.self,

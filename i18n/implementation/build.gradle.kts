@@ -36,7 +36,6 @@ kotlin {
                 api(libs.coroutines.core)
                 api(libs.moko.resources)
                 api(projects.core.base)
-                api(projects.core.locale.api)
 
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.data.accountManager.api)

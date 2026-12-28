@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerReposit
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -57,7 +58,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        calendarDao = DefaultCalendarDao(database, showIdResolver, dispatchers)
+        calendarDao = DefaultCalendarDao(database, showIdResolver, FakeDateTimeProvider(), dispatchers)
         addShow()
     }
 
@@ -95,7 +96,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
         followShow(tmdbId = TMDB_ID)
         advanceUntilIdle()
 
-        calendarDao.hasEntriesInRange(START_EPOCH, END_EPOCH) shouldBe false
+        database.calendarQueries.hasEntriesInRange(START_EPOCH, END_EPOCH).executeAsOne() shouldBe false
 
         job.cancel()
     }
@@ -240,6 +241,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
             activeSource = activeSource,
             calendarDao = calendarDao,
             tvShowsDao = tvShowsDao,
+            followedShowsDao = followedShowsDao,
             requestManagerRepository = requestManagerRepository,
             databaseTransactionRunner = ImmediateTransactionRunner(),
             dispatchers = dispatchers,
@@ -249,7 +251,9 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
             calendarDao = calendarDao,
             followedShowsDao = followedShowsDao,
             accountManager = accountManager,
+            requestManagerRepository = requestManagerRepository,
             syncObserver = syncObserver,
+            dispatchers = dispatchers,
         )
     }
 
@@ -308,6 +312,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
     private fun calendarEntry(showId: Long): CalendarEntry = CalendarEntry(
         showId = showId,
         episodeId = null,
+        seasonId = null,
         seasonNumber = 1,
         episodeNumber = 1,
         episodeTitle = "Pilot",
@@ -319,6 +324,9 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
         overview = null,
         rating = null,
         votes = null,
+        isWatched = false,
+        hasAired = true,
+        isShowFollowed = true,
     )
 
     private fun followedEntry(): FollowedShowEntry = FollowedShowEntry(

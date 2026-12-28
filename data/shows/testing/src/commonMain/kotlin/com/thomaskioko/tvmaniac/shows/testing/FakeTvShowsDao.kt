@@ -7,7 +7,10 @@ import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.api.mergeShows
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 public class FakeTvShowsDao : TvShowsDao {
 
@@ -78,6 +81,9 @@ public class FakeTvShowsDao : TvShowsDao {
     override fun getTmdbIdForLocalShowId(showId: Long): Long? = tmdbIdByLocalShowId.value[showId]
 
     override fun getLocalShowIdByTmdbId(tmdbId: Long): Long? = localShowIdByTmdbId.value[tmdbId]
+
+    override fun observeLocalShowIdByTmdbId(tmdbId: Long): Flow<Long?> =
+        localShowIdByTmdbId.map { it[tmdbId] }.distinctUntilChanged()
 
     override fun getTraktIdByTmdbId(tmdbId: Long): Long? = traktIdByTmdbId.value[tmdbId]
 

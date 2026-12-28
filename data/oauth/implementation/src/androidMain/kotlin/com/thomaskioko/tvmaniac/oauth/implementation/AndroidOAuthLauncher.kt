@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthClientConfig
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
@@ -16,6 +17,9 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationException.AuthorizationRequestErrors
+import net.openid.appauth.AuthorizationException.GeneralErrors
 import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
@@ -43,11 +47,20 @@ public class AndroidOAuthLauncher(
 
     override fun register() {
         if (::launcher.isInitialized) return
-        launcher = activity.registerForActivityResult(OAuthActivityResultContract(authService)) { result ->
-            if (result != null) {
-                coroutineScope.launch { onResult(result) }
-            }
+        val savedStateRegistry = activity.savedStateRegistry
+        pendingProvider = savedStateRegistry.consumeRestoredStateForKey(SAVED_STATE_KEY)
+            ?.getString(PENDING_PROVIDER_KEY)
+            ?.let { name -> SyncProviderSource.entries.firstOrNull { it.name == name } }
+        savedStateRegistry.registerSavedStateProvider(SAVED_STATE_KEY) {
+            bundleOf(PENDING_PROVIDER_KEY to pendingProvider?.name)
         }
+        launcher = activity.registerForActivityResult(OAuthActivityResultContract(authService), ::handleResult)
+    }
+
+    internal fun handleResult(result: OAuthActivityResultContract.Result?) {
+        val provider = pendingProvider
+        pendingProvider = null
+        coroutineScope.launch { onResult(result, provider) }
     }
 
     override fun launch(config: AuthClientConfig) {
@@ -59,6 +72,7 @@ public class AndroidOAuthLauncher(
             launcher.launch(buildRequest(config))
         } catch (e: ActivityNotFoundException) {
             logger.error(LOG_TAG, e)
+            pendingProvider = null
             coroutineScope.launch { authStateHolder.setAuthError(config.provider, AuthError.NoBrowserAvailable) }
         }
     }
@@ -85,29 +99,26 @@ public class AndroidOAuthLauncher(
             .build()
     }
 
-    private suspend fun onResult(result: OAuthActivityResultContract.Result) {
-        val (response, error) = result
+    private suspend fun onResult(result: OAuthActivityResultContract.Result?, provider: SyncProviderSource?) {
+        val response = result?.response
+        val error = result?.exception
         when {
             response != null -> {
                 val config = requireNotNull(
                     authClientConfigs.values.firstOrNull { it.clientId == response.request.clientId }
-                        ?: pendingProvider?.let { authClientConfigs[it] },
+                        ?: provider?.let { authClientConfigs[it] },
                 ) { "No AuthClientConfig matched the OAuth response (clientId=${response.request.clientId})." }
                 exchangeAuthorizationCode(response.createTokenExchangeRequest(), config)
             }
             error != null -> {
                 logger.error(LOG_TAG, error)
-                val provider = pendingProvider
                 if (provider == null) {
-                    logger.warning(LOG_TAG, "OAuth error after process recreation; no pending provider to route it to.")
+                    logger.warning(LOG_TAG, "OAuth error with no pending provider to route it to.")
                     return
                 }
-                val authError = when (error.type) {
-                    TYPE_USER_CANCELED -> AuthError.OAuthCancelled
-                    else -> AuthError.OAuthFailed(error.error ?: "Unknown OAuth error")
-                }
-                authStateHolder.setAuthError(provider, authError)
+                authStateHolder.setAuthError(provider, error.toAuthError())
             }
+            provider != null -> authStateHolder.setAuthError(provider, AuthError.OAuthCancelled)
         }
     }
 
@@ -150,10 +161,16 @@ public class AndroidOAuthLauncher(
 
     private companion object {
         private const val LOG_TAG = "OAuthLauncher"
-        private const val TYPE_USER_CANCELED = 2
+        private const val SAVED_STATE_KEY = "oauth_launcher"
+        private const val PENDING_PROVIDER_KEY = "pending_provider"
 
         // Providers whose tokens never expire (e.g. Simkl) report no expiry; treat it as far-future so
         // the refresh path is never taken. Revocation is handled by the 401 -> logout path instead.
         private const val NEVER_EXPIRES_SECONDS = 4_102_444_800L
     }
+}
+
+internal fun AuthorizationException.toAuthError(): AuthError = when (this) {
+    GeneralErrors.USER_CANCELED_AUTH_FLOW, AuthorizationRequestErrors.ACCESS_DENIED -> AuthError.OAuthCancelled
+    else -> AuthError.OAuthFailed
 }

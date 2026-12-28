@@ -7,8 +7,8 @@
 # Writes SIMULATOR_UDID to $GITHUB_ENV; wait with `xcrun simctl bootstatus "$SIMULATOR_UDID" -b`.
 set -euo pipefail
 
-device="iPhone 17 Pro"
-os="26.5"
+device="iPhone 18 Pro"
+os="27.2"
 
 name="BAZEL_TEST_${device}_${os}"
 runtime="com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}"

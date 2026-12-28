@@ -18,6 +18,10 @@ internal class EpisodeSheetRobot(composeUi: ComposeUiTest) : BaseRobot<EpisodeSh
         waitForIdle()
     }
 
+    fun assertTitleDisplayed(title: String) = apply {
+        assertTextEquals(EpisodeSheetTestTags.TITLE_TEST_TAG, title)
+    }
+
     fun assertActionItemDisplayed(action: EpisodeSheetActionItem) = apply {
         val tag = EpisodeSheetTestTags.actionItem(action.name)
         scrollTo(tag)

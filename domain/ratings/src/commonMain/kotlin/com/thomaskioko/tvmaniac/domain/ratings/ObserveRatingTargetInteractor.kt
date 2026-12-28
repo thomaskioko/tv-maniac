@@ -41,6 +41,7 @@ public class ObserveRatingTargetInteractor(
                     seasonNumber = it.season_number,
                     episodeNumber = it.episode_number,
                     backdropUrl = it.image_url,
+                    isWatched = it.is_watched == 1L,
                 )
             }
         }

@@ -115,6 +115,14 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
+  subgraph :features:person-sheet
+    direction TB
+    :features:person-sheet:nav[nav]:::multiplatform
+  end
   subgraph :features:rating-sheet
     direction TB
     :features:rating-sheet:nav[nav]:::multiplatform
@@ -131,6 +139,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -149,7 +158,6 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:datastore:api --> :i18n:generator
@@ -182,6 +190,7 @@ graph TB
   :domain:episode --> :core:util:api
   :domain:episode -.-> :core:view
   :domain:episode --> :data:account-manager:api
+  :domain:episode --> :data:cast:api
   :domain:episode --> :data:database:sqldelight
   :domain:episode --> :data:datastore:api
   :domain:episode --> :data:episode:api
@@ -208,29 +217,38 @@ graph TB
   :domain:seasondetails --> :data:rewatch:api
   :domain:seasondetails --> :data:seasondetails:api
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
+  :features:person-sheet:nav --> :navigation:api
   :features:rating-sheet:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:season-details:presenter --> :core:base
   :features:season-details:presenter --> :core:logger:api
   :features:season-details:presenter --> :core:view
+  :features:season-details:presenter --> :data:followedshows:api
   :features:season-details:presenter --> :data:seasondetails:api
   :features:season-details:presenter --> :domain:episode
   :features:season-details:presenter --> :domain:ratings
   :features:season-details:presenter --> :domain:seasondetails
   :features:season-details:presenter -.-> :features:episode-sheet:nav
+  :features:season-details:presenter --> :features:episode-tracking:nav
+  :features:season-details:presenter -.-> :features:person-sheet:nav
   :features:season-details:presenter --> :features:rating-sheet:nav
   :features:season-details:presenter --> :features:season-details:nav
   :features:season-details:presenter --> :features:watchdate-selection:nav
+  :features:season-details:presenter --> :i18n:api
   :features:season-details:presenter --> :navigation:api
   :features:season-details:ui -.-> :android-designsystem
   :features:season-details:ui --> :core:base
   :features:season-details:ui -.-> :core:test-tags
   :features:season-details:ui -.-> :core:view
+  :features:season-details:ui -.-> :features:episode-tracking:nav
   :features:season-details:ui --> :features:season-details:presenter
   :features:season-details:ui -.-> :i18n:generator
   :features:season-details:ui --> :navigation:api
   :features:season-details:ui --> :navigation:ui
   :features:watchdate-selection:nav --> :navigation:api
+  :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 

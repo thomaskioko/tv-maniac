@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.app.test.compose.journey
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.TEST_PROFILE_SLUG
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTestTags
+import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import org.junit.Test
 
 internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
@@ -13,11 +15,13 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
     private val unstartedTraktId = 555555L
     private val pilotEpisodeTraktId = 73640L
     private val secondEpisodeTraktId = 73641L
+    private val thirdEpisodeTraktId = 73484L
     private val betterCallSaulTmdbId = 60059L
     private val favoritesListId = 1L
     private val animeListId = 2L
     private val favoritesListTraktId = 34223248L
     private val animeListTraktId = 34223402L
+    private val leadActorName = "Bryan Cranston"
 
     @Test
     fun givenAuthenticatedUser_whenSignsIn_thenExploresSyncedSurfacesAndSignsOut() = runAppFlowTest {
@@ -120,12 +124,23 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
+            .clickMarkWatched(pilotEpisodeTraktId)
             .scrollToMarkUnwatchedButton(pilotEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
             .clickMarkWatched(secondEpisodeTraktId)
             .scrollToMarkUnwatchedButton(secondEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
             .pressBack()
+
+        showDetailsRobot
+            .assertCrewChipDisplayed()
+            .clickCastSeeAllButton()
+
+        castListRobot
+            .assertSheetDisplayed()
+            .assertRowDisplayed(leadActorName)
+            .clickCloseButton()
+            .assertSheetDoesNotExist()
 
         showDetailsRobot
             .pressBack()
@@ -163,6 +178,18 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertUpNextPageDisplayed()
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .assertUpNextEpisodeDisplayed(breakingBadTmdbId)
+
+        episodeActionsRobot
+            .holdRow(UpNextTestTags.episodeRow(breakingBadTmdbId))
+            .assertMenuDisplayed()
+            .clickMenuItem(EpisodeMenuItem.OpenShow)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .pressBack()
+
+        progressRobot
+            .scrollToUpNextEpisode(breakingBadTmdbId)
             .clickUpNextEpisodeRow(breakingBadTmdbId)
 
         seasonDetailsRobot
@@ -198,6 +225,13 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertUpNextPageDisplayed()
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .assertUpNextEpisodeDisplayed(breakingBadTmdbId)
+
+        upNextRobot
+            .assertEpisodeMetaDisplayed(breakingBadTmdbId, "S01E03")
+            .clickWatchedButton(breakingBadTmdbId)
+            .assertWatchedRowDisplayed(thirdEpisodeTraktId)
+            .assertEpisodeMetaDisplayed(breakingBadTmdbId, "S01E04")
+            .assertWatchedRowDoesNotExist(thirdEpisodeTraktId)
 
         homeRobot
             .clickProfileTab()

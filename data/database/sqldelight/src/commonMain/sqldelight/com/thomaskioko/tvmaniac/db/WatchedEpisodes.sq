@@ -73,11 +73,16 @@ INSERT INTO watched_episodes(
 ON CONFLICT(show_id, season_number, episode_number) DO UPDATE SET
     episode_id = excluded.episode_id,
     watched_at = excluded.watched_at,
-    pending_action = excluded.pending_action;
-
-markAsUnwatched:
-DELETE FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
+    pending_action = CASE
+        WHEN watched_episodes.pending_action = 'UPLOAD'
+            AND watched_episodes.trakt_id IS NULL
+            AND watched_episodes.synced_at IS NULL
+        THEN 'UPLOAD'
+        WHEN watched_episodes.pending_action IN ('DELETE', 'UPDATE')
+            AND watched_episodes.synced_at IS NOT NULL
+        THEN 'UPDATE'
+        ELSE excluded.pending_action
+    END;
 
 deleteAllForShow:
 DELETE FROM watched_episodes
@@ -104,7 +109,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
   AND (
@@ -115,7 +122,7 @@ WHERE e.show_id = :showId
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY s.season_number, e.episode_number;
 
-getEpisodesForSeason:
+getUnwatchedEpisodesForSeason:
 SELECT
     e.id AS episode_id,
     s.season_number,
@@ -125,9 +132,56 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId AND s.season_number = :seasonNumber
+  AND we.id IS NULL
   AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
 ORDER BY e.episode_number;
+
+isEpisodeUnwatched:
+SELECT EXISTS (
+    SELECT 1
+    FROM episode e
+    INNER JOIN season s ON e.season_id = s.id
+    LEFT JOIN watched_episodes we ON we.show_id = :showId
+      AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+      AND (we.episode_id = e.id OR (we.episode_id IS NULL AND we.season_number = s.season_number AND we.episode_number = e.episode_number))
+    WHERE e.show_id = :showId AND s.season_number = :seasonNumber AND e.episode_number = :episodeNumber
+      AND we.id IS NULL
+      AND (e.first_aired IS NULL OR e.first_aired <= :nowMillis)
+);
+
+previousEpisodeWatch:
+SELECT
+    previous.season_number,
+    previous.episode_number,
+    watched_episodes.watched_at
+FROM (
+    SELECT e.id AS episode_id, s.season_number, e.episode_number
+    FROM episode e
+    INNER JOIN season s ON e.season_id = s.id
+    WHERE e.show_id = :showId
+      AND (
+        (s.season_number = :season_number AND e.episode_number < :episode_number)
+        OR (s.season_number > 0 AND s.season_number < :season_number)
+      )
+    ORDER BY s.season_number DESC, e.episode_number DESC
+    LIMIT 1
+) AS previous
+INNER JOIN watched_episodes ON watched_episodes.show_id = :showId
+  AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (
+    watched_episodes.episode_id = previous.episode_id
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND watched_episodes.season_number = previous.season_number
+      AND watched_episodes.episode_number = previous.episode_number
+    )
+  )
+ORDER BY watched_episodes.episode_id IS NULL
+LIMIT 1;
 
 getTotalEpisodesForShow:
 SELECT COALESCE(SUM(episode_count), 0) AS total
@@ -140,6 +194,12 @@ SELECT COUNT(*) FROM watched_episodes
 WHERE show_id = ? AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
   AND season_number > 0;
 
+hasWatchedEpisodes:
+SELECT EXISTS (
+    SELECT 1 FROM watched_episodes
+    WHERE show_id = :showId AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+);
+
 getUnwatchedEpisodesInPreviousSeasons:
 SELECT
     e.id AS episode_id,
@@ -150,7 +210,9 @@ SELECT
     e.runtime
 FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -161,7 +223,9 @@ ORDER BY s.season_number, e.episode_number;
 getUnwatchedEpisodeCountInPreviousSeasons:
 SELECT COUNT(*) FROM episode e
 INNER JOIN season s ON e.season_id = s.id
-LEFT JOIN watched_episodes we ON e.id = we.episode_id AND we.show_id = :showId AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+LEFT JOIN watched_episodes we ON we.show_id = :showId
+  AND we.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (we.episode_id = e.id OR (we.season_number = s.season_number AND we.episode_number = e.episode_number))
 WHERE e.show_id = :showId
   AND s.season_number < :season_number
   AND (:include_specials = 1 OR (s.season_number > 0 OR s.title != 'Specials'))
@@ -221,10 +285,40 @@ UPDATE watched_episodes
 SET pending_action = ?
 WHERE id = ?;
 
-updatePendingActionByShowAndEpisode:
+markAsSending:
 UPDATE watched_episodes
-SET pending_action = ?
-WHERE show_id = ? AND episode_id = ?;
+SET synced_at = :startedAt
+WHERE id = :id;
+
+clearSending:
+UPDATE watched_episodes
+SET synced_at = NULL, pending_action = 'UPLOAD'
+WHERE id = :id
+  AND pending_action IN ('UPLOAD', 'UPDATE');
+
+markAsSynced:
+UPDATE watched_episodes
+SET pending_action = 'NOTHING', synced_at = :syncedAt
+WHERE id = :id
+  AND watched_at = :watchedAt
+  AND pending_action = :sentAction;
+
+queueRemoval:
+UPDATE watched_episodes
+SET pending_action = 'DELETE', synced_at = COALESCE(synced_at, :queuedAt)
+WHERE id = :id;
+
+deleteRemoved:
+DELETE FROM watched_episodes
+WHERE id = :id
+  AND pending_action = 'DELETE';
+
+deleteNeverSent:
+DELETE FROM watched_episodes
+WHERE id = :id
+  AND pending_action = 'UPLOAD'
+  AND trakt_id IS NULL
+  AND synced_at IS NULL;
 
 deleteById:
 DELETE FROM watched_episodes WHERE id = ?;
@@ -241,19 +335,25 @@ WHERE show_id = :showId
   AND pending_action = 'NOTHING'
   AND (synced_at IS NULL OR synced_at < :syncedAt);
 
-getEntryByShowAndEpisode:
+getWatchesOfEpisode:
 SELECT
-    watched_episodes.id AS watched_id,
-    watched_episodes.show_id,
-    watched_episodes.episode_id,
-    watched_episodes.season_number,
-    watched_episodes.episode_number,
-    watched_episodes.watched_at,
-    watched_episodes.trakt_id,
-    watched_episodes.synced_at,
-    watched_episodes.pending_action
+    watched_episodes.id AS watched_id
 FROM watched_episodes
-WHERE show_id = ? AND episode_id = ?;
+WHERE watched_episodes.show_id = :showId
+  AND (
+    watched_episodes.episode_id = :episodeId
+    OR (
+      watched_episodes.episode_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM episode e
+        INNER JOIN season s ON e.season_id = s.id
+        WHERE e.id = :episodeId
+          AND e.show_id = :showId
+          AND s.season_number = watched_episodes.season_number
+          AND e.episode_number = watched_episodes.episode_number
+      )
+    )
+  );
 
 -- Most-recent watched_at across live (non-DELETE/SYNCED_DELETE) rows for a show.
 -- Returns null when the show has no remaining live watch rows.
@@ -262,6 +362,32 @@ SELECT MAX(watched_at) AS last_watched_at
 FROM watched_episodes
 WHERE show_id = ?
   AND pending_action NOT IN ('DELETE', 'SYNCED_DELETE');
+
+watchNumbersForShow:
+SELECT
+    watched_episodes.id,
+    watched_episodes.season_number,
+    watched_episodes.episode_number,
+    COALESCE(season.season_number, watched_episodes.season_number) AS current_season_number,
+    COALESCE(episode.episode_number, watched_episodes.episode_number) AS current_episode_number
+FROM watched_episodes
+LEFT JOIN episode
+    ON episode.id = watched_episodes.episode_id
+    AND (
+        watched_episodes.pending_action = 'NOTHING'
+        OR (
+            watched_episodes.pending_action = 'UPLOAD'
+            AND watched_episodes.trakt_id IS NULL
+            AND watched_episodes.synced_at IS NULL
+        )
+    )
+LEFT JOIN season ON season.id = episode.season_id
+WHERE watched_episodes.show_id = :showId;
+
+updateNumbers:
+UPDATE watched_episodes
+SET season_number = :seasonNumber, episode_number = :episodeNumber
+WHERE id = :id;
 
 upsertFromTrakt:
 INSERT INTO watched_episodes(
@@ -328,3 +454,32 @@ WHERE watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
 GROUP BY tvshow.id
 ORDER BY episode_count DESC, tvshow.name ASC
 LIMIT :limit;
+
+episodeWatches:
+WITH first_watch AS (
+    SELECT watched_episodes.id, watched_episodes.watched_at
+    FROM episode
+    INNER JOIN season ON season.id = episode.season_id
+    INNER JOIN watched_episodes
+        ON watched_episodes.show_id = episode.show_id
+        AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+        AND (
+            watched_episodes.episode_id = episode.id
+            OR (
+                watched_episodes.episode_id IS NULL
+                AND watched_episodes.season_number = season.season_number
+                AND watched_episodes.episode_number = episode.episode_number
+            )
+        )
+    WHERE episode.id = :episodeId
+    ORDER BY watched_episodes.episode_id IS NULL, watched_episodes.watched_at DESC, watched_episodes.id DESC
+    LIMIT 1
+)
+SELECT first_watch.id AS row_id, first_watch.watched_at AS watched_at, 0 AS is_rewatch
+FROM first_watch
+UNION ALL
+SELECT rewatch_session_episode.id, rewatch_session_episode.watched_at, 1
+FROM rewatch_session_episode
+WHERE rewatch_session_episode.episode_id = :episodeId
+  AND EXISTS (SELECT 1 FROM first_watch)
+ORDER BY watched_at DESC, is_rewatch DESC, row_id DESC;

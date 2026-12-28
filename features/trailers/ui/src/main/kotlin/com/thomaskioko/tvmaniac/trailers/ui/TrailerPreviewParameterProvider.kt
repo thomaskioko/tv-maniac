@@ -28,7 +28,7 @@ internal class TrailerPreviewParameterProvider : PreviewParameterProvider<Traile
                 ),
                 TrailerError(
                     title = "Trailers",
-                    errorMessage = "Opps! Something went wrong",
+                    errorMessage = "Couldn't load trailers. Can't reach TMDB. Check your connection and try again.",
                     retryLabel = "Retry",
                 ),
             )

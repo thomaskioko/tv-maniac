@@ -100,6 +100,20 @@ internal class DefaultNavigatorTest {
     }
 
     @Test
+    fun `should move existing entry to top given navigateTo with a route below the top`() {
+        val (navigator, stack) = newNavigator()
+        val first = ShowDetailsRoute(ShowDetailsParam(7))
+        val second = ShowDetailsRoute(ShowDetailsParam(8))
+        navigator.navigateTo(first)
+        navigator.navigateTo(second)
+
+        navigator.navigateTo(first)
+
+        stack.value.active.configuration shouldBe first
+        stack.value.backStack.map { it.configuration } shouldBe listOf(PrimaryRoot, second)
+    }
+
+    @Test
     fun `should move existing entry to top given pushToFront with equal route`() {
         val (navigator, stack) = newNavigator()
         val first = ShowDetailsRoute(ShowDetailsParam(7))

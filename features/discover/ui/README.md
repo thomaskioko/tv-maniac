@@ -112,6 +112,10 @@ graph TB
     direction TB
     :data:seasons:api[api]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:showdetails
     direction TB
     :data:showdetails:api[api]:::multiplatform
@@ -182,6 +186,10 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
   subgraph :features:home
     direction TB
     :features:home:nav[nav]:::multiplatform
@@ -227,7 +235,6 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:datastore:api --> :i18n:generator
@@ -238,8 +245,7 @@ graph TB
   :data:featuredshows:api --> :core:base
   :data:featuredshows:api --> :data:database:sqldelight
   :data:featuredshows:api --> :data:shows:api
-  :data:genre:api --> :data:database:sqldelight
-  :data:genre:api --> :data:shows:api
+  :data:genre:api --> :data:show-model:api
   :data:library:api --> :core:network-util:api
   :data:library:api --> :data:account-manager:api
   :data:library:api --> :data:database:sqldelight
@@ -259,6 +265,7 @@ graph TB
   :data:showdetails:api --> :data:database:sqldelight
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:similar:api --> :data:database:sqldelight
   :data:start-watching:api --> :core:network-util:api
   :data:start-watching:api --> :data:account-manager:api
@@ -310,6 +317,7 @@ graph TB
   :domain:episode --> :core:util:api
   :domain:episode -.-> :core:view
   :domain:episode --> :data:account-manager:api
+  :domain:episode --> :data:cast:api
   :domain:episode --> :data:database:sqldelight
   :domain:episode --> :data:datastore:api
   :domain:episode --> :data:episode:api
@@ -363,6 +371,7 @@ graph TB
   :features:discover:presenter --> :domain:start-watching
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-sheet:nav
+  :features:discover:presenter --> :features:episode-tracking:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav
@@ -376,11 +385,14 @@ graph TB
   :features:discover:ui -.-> :core:test-tags
   :features:discover:ui -.-> :core:view
   :features:discover:ui --> :features:discover:presenter
+  :features:discover:ui -.-> :features:episode-tracking:nav
   :features:discover:ui -.-> :features:home:nav
   :features:discover:ui -.-> :i18n:generator
   :features:discover:ui --> :navigation:api
   :features:discover:ui --> :navigation:ui
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:more-shows:nav --> :navigation:api
   :features:progress:nav --> :navigation:api

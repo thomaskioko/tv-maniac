@@ -56,6 +56,11 @@ class ApiFailureTest {
     }
 
     @Test
+    fun `should leave out the version of the API given the path starts with a number`() {
+        "3/tv/1234/season/5".toEndpointTemplate() shouldBe "tv/{id}/season/{id}"
+    }
+
+    @Test
     fun `should strip the query string from the endpoint template`() {
         "/shows/1234?access_token=secret".toEndpointTemplate() shouldBe "/shows/{id}"
     }
@@ -83,26 +88,26 @@ class ApiFailureTest {
     @Test
     fun `should build a short message with the status when present`() {
         val failure = ApiFailure(
-            provider = "trakt",
+            service = ApiService.Trakt,
             method = "GET",
             endpointTemplate = "/shows/{id}",
             status = 500,
             kind = ApiFailureKind.Unexpected,
         )
 
-        failure.toLogMessage() shouldBe "HTTP 500 GET /shows/{id}"
+        failure.toLogMessage() shouldBe "Trakt GET /shows/{id} 500"
     }
 
     @Test
     fun `should build a short message without a status when absent`() {
         val failure = ApiFailure(
-            provider = "trakt",
+            service = ApiService.Trakt,
             method = "GET",
             endpointTemplate = "/shows/{id}",
             status = null,
             kind = ApiFailureKind.Expected,
         )
 
-        failure.toLogMessage() shouldBe "GET /shows/{id} failed"
+        failure.toLogMessage() shouldBe "Trakt GET /shows/{id} failed"
     }
 }

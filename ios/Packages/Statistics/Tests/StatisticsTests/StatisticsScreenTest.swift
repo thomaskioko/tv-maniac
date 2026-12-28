@@ -2,9 +2,8 @@ import Components
 import DesignSystem
 import Models
 import SnapshotTestingLib
-@testable import Statistics
+@testable import StatisticsUI
 import SwiftUI
-import TvManiac
 import XCTest
 
 class StatisticsScreenTest: SnapshotTestCase {
@@ -221,7 +220,7 @@ class StatisticsScreenTest: SnapshotTestCase {
         ActivityChartSectionView(
             bars: longRunOfYears,
             title: "Episodes by year",
-            sectionTestTag: StatisticsTestTags.shared.YEARLY_ACTIVITY_TEST_TAG,
+            sectionTestTag: nil,
             sectionName: "yearly",
             showAxisLabels: true
         )

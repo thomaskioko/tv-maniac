@@ -178,6 +178,7 @@ internal fun DebugMenuScreen(
 
         TvManiacSnackBarHost(
             message = state.message?.message,
+            messageId = state.message?.id,
             style = SnackBarStyle.Error,
             onDismiss = { state.message?.let { onAction(DismissSnackbar(it.id)) } },
         )

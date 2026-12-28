@@ -18,7 +18,7 @@ permissions:
     contents: read
 
 env:
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
     android-device-test:
@@ -65,7 +65,7 @@ jobs:
 
             -   name: 🤖 Run Integration Tests on Emulator
                 run: |
-                    ./gradlew :app:pixel6Api34DebugAndroidTest \
+                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest \
                         -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
 
             -   name: 📊 Upload Test Reports
@@ -78,8 +78,169 @@ jobs:
                         app/build/outputs/androidTest-results/
                         app/build/outputs/managed_device_android_test_additional_output/
                     if-no-files-found: ignore
+
+    build-ios:
+        runs-on: xcode-27
+        timeout-minutes: 60
+        permissions:
+            contents: read
+            actions: write
+        # Fake keys, blank Sentry DSNs and no GoogleService plist: the build products go into an
+        # artifact, which anyone signed in to GitHub can download from this public repository.
+        env:
+            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+            -   name: 🗂️ Restore Compilation Cache
+                id: compilation-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: compilation_cache
+                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+                    restore-keys: |
+                        ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
+
+            -   name: 🧱 Build iOS App and the Snapshot Tests
+                run: bundle exec fastlane build_tvmaniac snapshots:true
+
+            -   name: 📏 Compilation cache size
+                if: ${{ !cancelled() }}
+                run: du -sh compilation_cache || true
+
+            -   name: 🗂️ Save Compilation Cache
+                id: save-compilation-cache
+                if: github.ref == 'refs/heads/main' && steps.compilation-cache.outputs.cache-hit != 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: compilation_cache
+                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+
+            # A tar keeps the file modes that an artifact zip loses. -h stores the Kotlin frameworks
+            # themselves: Build/Products only links to the Gradle output, which the test jobs lack.
+            -   name: 📦 Pack the build products
+                run: |
+                    tar -chf ios-build-products.tar derived_data/Build/Products
+                    du -sh derived_data/Build/Products ios-build-products.tar
+
+            -   name: 📤 Upload the build products
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-build-products
+                    path: ios-build-products.tar
+                    retention-days: 1
+                    compression-level: 1
+
+            -   name: 📤 Copy the framework headers
+                run: scripts/ci/copy-framework-headers.sh gradle-ios-framework-headers ios-framework/build/xcode-frameworks/Debug/iphonesimulator*/TvManiac.framework core/test-tags/build/xcode-frameworks/Debug/iphonesimulator*/TvManiacTestTags.framework
+
+            -   name: 📤 Upload the framework headers
+                uses: actions/upload-artifact@v7
+                with:
+                    name: gradle-ios-framework-headers
+                    path: gradle-ios-framework-headers
+                    retention-days: 1
+
+            -   name: 🧹 Delete the older compilation caches
+                if: steps.save-compilation-cache.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+
+            -   name: Upload build logs
+                uses: actions/upload-artifact@v7
+                if: ${{ failure() }}
+                with:
+                    name: build-ios-logs
+                    path: fastlane/logs
+
+    ios-snapshot-test:
+        needs: build-ios
+        runs-on: xcode-27
+        timeout-minutes: 90
+        env:
+            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
+
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+                with:
+                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
+
+            -   name: 📱 Setup iOS Environment
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+                    build-tools: 'false'
+
+            -   name: 📥 Download the build products
+                uses: actions/download-artifact@v8
+                with:
+                    name: ios-build-products
+
+            -   name: 📦 Unpack the build products
+                run: tar -xf ios-build-products.tar
+
+            -   name: 📸 Run Snapshot Tests
+                id: snapshot-tests
+                run: bundle exec fastlane snapshot_tests prebuilt:true
+
+            -   name: Upload test results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: snapshot-test-results
+                    path: |
+                        fastlane/test_output
+                        fastlane/logs
+                        derived_data/Logs/Test
+
+            -   name: 📱 Setup the build tools to record
+                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
+                uses: ./.github/actions/setup-ios
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+                    gradle-cache-read-only: 'true'
+
+            -   name: 📸 Re-record Snapshots
+                id: record-snapshots
+                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
+                run: bundle exec fastlane record_snapshots
+
+            -   name: 🔀 Open a pull request with the updated snapshots
+                if: failure() && steps.record-snapshots.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+                run: ./scripts/ci/update-ios-snapshots.sh
+
     ios-ui-test:
-        runs-on: macos-26
+        needs: build-ios
+        runs-on: xcode-27
         timeout-minutes: 75
         env:
             FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
@@ -100,20 +261,24 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    build-tools: 'false'
 
-            -   name: 🗂️ Restore Compilation Cache
-                uses: actions/cache/restore@v6
+            -   name: 📥 Download the build products
+                uses: actions/download-artifact@v8
                 with:
-                    path: compilation_cache
-                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-                    restore-keys: |
-                        ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
+                    name: ios-build-products
 
-            -   name: 🧱 Build iOS App
-                run: bundle exec fastlane build_tvmaniac
+            -   name: 📦 Unpack the build products
+                run: tar -xf ios-build-products.tar
 
             -   name: 🧭 Run UI Tests
                 run: bundle exec fastlane ui_tests prebuilt:true
+
+            -   name: 📋 Save the simulator log of the app
+                if: ${{ !cancelled() }}
+                run: |
+                    mkdir -p fastlane/logs
+                    xcrun simctl spawn booted log show --last 90m --style compact --predicate 'process == "tv-maniac"' > fastlane/logs/simulator.log
 
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
@@ -126,7 +291,9 @@ jobs:
                         derived_data/Logs/Test
 
     bazel-ios-ui-test:
-        runs-on: macos-26
+        outputs:
+            framework-headers: ${{ steps.framework-headers.outcome }}
+        runs-on: xcode-27
         timeout-minutes: 90
         steps:
             -   name: 🚚 Checkout project
@@ -149,6 +316,9 @@ jobs:
                         build --disk_cache=/Users/runner/.cache/bazel-disk
                         test --test_env=CI
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🌿 Start the Bazel server
                 run: bazel info release
 
@@ -164,13 +334,24 @@ jobs:
                 run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: 🧱 Build the app and the UI tests
-                run: bazel build --config=ci //ios:tvmaniacUITests
+                run: scripts/ci/bazel-ios-build.sh measure build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
+
+            -   name: 📤 Copy the framework headers
+                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
+
+            -   name: 📤 Upload the framework headers
+                id: framework-headers
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ios-framework-headers
+                    path: bazel-ios-framework-headers
+                    retention-days: 1
 
             -   name: ⏳ Wait for the simulator
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             -   name: 🧭 Run UI Tests
-                run: bazel test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
+                run: scripts/ci/bazel-ios-build.sh measure test --config=ci --flaky_test_attempts=2 --test_output=errors //ios:tvmaniacUITests
 
             -   name: 📋 Print the test summary
                 if: ${{ always() }}
@@ -188,8 +369,32 @@ jobs:
                     path: bazel-ui-test-logs
                     if-no-files-found: ignore
 
+    # Compares the Swift API of the Gradle and the Bazel frameworks: headers, module map and Info.plist.
+    ios-framework-headers-check:
+        needs: [ build-ios, bazel-ios-ui-test ]
+        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-ios-ui-test.outputs.framework-headers == 'success' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📥 Download the framework headers
+                uses: actions/download-artifact@v8
+                with:
+                    pattern: '*-ios-framework-headers'
+
+            -   name: 🔍 Compare the Gradle and Bazel framework headers
+                run: |
+                    status=0
+                    for framework in TvManiac.framework TvManiacTestTags.framework; do
+                      bash scripts/ci/compare-bazel-gradle-frameworks.sh \
+                        "gradle-ios-framework-headers/$framework" "bazel-ios-framework-headers/$framework" || status=1
+                    done
+                    exit $status
+
     ios-framework-size:
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
         concurrency:
             group: metrics
@@ -209,7 +414,7 @@ jobs:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🧱 Link release framework
-                run: ./gradlew :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
 
             -   name: 📏 Measure framework size
                 shell: bash
@@ -237,11 +442,19 @@ jobs:
                 run: ./scripts/ci/start-metrics-site.sh
 
     bazel-ios-framework-size:
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: 60
+        permissions:
+            contents: write
+            actions: write
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🌿 Setup Bazel
                 uses: bazel-contrib/setup-bazel@0.19.2
@@ -254,6 +467,9 @@ jobs:
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: 🗂️ Restore the Bazel disk cache
                 uses: actions/cache/restore@v6
                 with:
@@ -263,13 +479,15 @@ jobs:
                         bazel-disk-ios-
 
             -   name: 🧱 Link release framework
-                run: bazel build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+                run: scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
+                id: measure
                 shell: bash
                 run: |
                     binary=$(bazel cquery --config=ci -c opt --output=files //ios-framework:TvManiac_ios_arm64 | grep '/TvManiac\.framework/TvManiac$')
                     ./scripts/ci/measure-ios-framework-size.sh bazel-framework-size.txt "$binary"
+                    echo "binary=$binary" >> "$GITHUB_OUTPUT"
 
             -   name: Upload size report
                 uses: actions/upload-artifact@v7
@@ -277,9 +495,25 @@ jobs:
                     name: bazel-ios-framework-size
                     path: bazel-framework-size.txt
 
+            -   name: 📈 Record the size on the metrics branch
+                id: record
+                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                shell: bash
+                env:
+                    EVENT: ${{ github.event_name }}
+                    BINARY: ${{ steps.measure.outputs.binary }}
+                run: ./scripts/ios-framework-size.sh --csv "$BINARY" | python3 scripts/metrics/append.py size/ios-framework-bazel.json --event "$EVENT" --commit "$GITHUB_SHA"
+
+            -   name: 🌐 Start the metrics site build
+                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+                shell: bash
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/start-metrics-site.sh
+
     report:
         name: "Post Report"
-        needs: [ android-device-test, ios-ui-test, bazel-ios-ui-test, ios-framework-size, bazel-ios-framework-size ]
+        needs: [ android-device-test, build-ios, ios-snapshot-test, ios-ui-test, bazel-ios-ui-test, ios-framework-headers-check, ios-framework-size, bazel-ios-framework-size ]
         if: ${{ always() && github.ref == 'refs/heads/main' }}
         runs-on: ubuntu-latest
         timeout-minutes: 5

@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.map
 import com.thomaskioko.tvmaniac.data.ratings.api.CommunityRating
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingsRemoteDataSource
@@ -56,6 +57,7 @@ public class SimklRatingsSyncProviderDataSource(
                         code = 404,
                         errorBody = null,
                         errorMessage = "No Simkl community rating for show $providerShowId",
+                        service = ApiService.Simkl,
                     )
                 }
             }
@@ -64,6 +66,7 @@ public class SimklRatingsSyncProviderDataSource(
                 code = response.code,
                 errorBody = response.errorBody,
                 errorMessage = response.errorMessage,
+                service = response.service,
             )
             is ApiResponse.Error.SerializationError -> response
             is ApiResponse.Error.NetworkFailure -> response

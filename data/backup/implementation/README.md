@@ -74,7 +74,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:backup:implementation --> :core:appconfig:api
   :data:backup:implementation --> :core:base
   :data:backup:implementation --> :core:logger:api

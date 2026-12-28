@@ -1,7 +1,11 @@
 package com.thomaskioko.tvmaniac.continuewatching.roborrazi
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingLabels
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
@@ -11,6 +15,7 @@ import com.thomaskioko.tvmaniac.continuewatching.ui.continueWatchingItems
 import com.thomaskioko.tvmaniac.continuewatching.ui.watchNextEpisodes
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -186,4 +191,42 @@ class ContinueWatchingScreenTest {
             }
         }
     }
+
+    @Test
+    fun continueWatchingListViewWatchedRow() {
+        composeTestRule.captureMultiDevice("ContinueWatchingListViewWatchedRow") {
+            TvManiacBackground {
+                ContinueWatchingScreen(state = watchedRowState(), onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun continueWatchingListViewWatchedRowLargeText() {
+        composeTestRule.captureMultiDevice("ContinueWatchingListViewWatchedRowLargeText") {
+            LargeText {
+                TvManiacBackground {
+                    ContinueWatchingScreen(state = watchedRowState(), onAction = {})
+                }
+            }
+        }
+    }
+
+    private fun watchedRowState() = ContinueWatchingState(
+        listStyle = ContinueWatchingListStyle.List,
+        isRefreshing = false,
+        labels = ContinueWatchingLabels(
+            watchingTitle = "Watching",
+            premiereBadge = "PREMIERE",
+            newBadge = "NEW",
+        ),
+        watchNextEpisodes = watchNextEpisodes.mapIndexed { index, episode ->
+            if (index == 0) episode.copy(watchedLabel = "Watched S01E01 · Glorious Purpose") else episode
+        }.toImmutableList(),
+    )
+}
+
+@Composable
+private fun LargeText(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f), content = content)
 }

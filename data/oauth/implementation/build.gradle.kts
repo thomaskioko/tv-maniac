@@ -53,5 +53,16 @@ kotlin {
                 implementation(projects.data.requestManager.testing)
             }
         }
+
+        androidHostTest {
+            dependencies {
+                implementation(libs.androidx.test.core)
+            }
+        }
     }
+}
+
+dependencies {
+    "androidHostTestCompilationImplementation"(libs.androidx.junit)
+    "androidHostTestCompilationImplementation"(libs.robolectric)
 }

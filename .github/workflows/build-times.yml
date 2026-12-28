@@ -17,7 +17,7 @@ on:
 
 env:
     GRADLE_PROFILER_VERSION: 0.26.0
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
     measure:
@@ -26,7 +26,7 @@ jobs:
             fail-fast: false
             matrix:
                 group: ${{ fromJSON(github.event_name == 'schedule' && '["scheduled", "ios-scheduled"]' || format('["{0}"]', inputs.group)) }}
-        runs-on: ${{ startsWith(matrix.group, 'ios') && 'macos-26' || 'ubuntu-latest' }}
+        runs-on: ${{ startsWith(matrix.group, 'ios') && 'xcode-27' || 'ubuntu-latest' }}
         timeout-minutes: 240
         concurrency:
             group: metrics
@@ -51,12 +51,28 @@ jobs:
                     xcode-version: ${{ env.XCODE_VERSION }}
                     app-properties: ${{ secrets.APP_PROPERTIES }}
 
+            -   name: 🌿 Setup Bazel
+                if: ${{ matrix.group == 'ios-scheduled' }}
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                if: ${{ matrix.group == 'ios-scheduled' }}
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             -   name: Install gradle-profiler
                 run: ./scripts/ci/install-gradle-profiler.sh "$GRADLE_PROFILER_VERSION"
 
             -   name: ⏱️ Measure the build times
+                id: measure
                 env:
                     GROUP: ${{ matrix.group }}
+                    WARMUPS: ${{ matrix.group == 'ios-scheduled' && 1 || 2 }}
+                    ITERATIONS: ${{ matrix.group == 'ios-scheduled' && 3 || 10 }}
                 run: ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"
 
             -   name: Upload the gradle-profiler results
@@ -68,13 +84,15 @@ jobs:
                         ${{ runner.temp }}/build-times/benchmark.csv
                         ${{ runner.temp }}/build-times/benchmark.html
                         ${{ runner.temp }}/build-times/profile.log
+                        ${{ runner.temp }}/build-times/bazel/profile.log
+                        ${{ runner.temp }}/build-times/reference/profile.log
 
             -   name: 📈 Record the build times on the metrics branch
                 id: record
-                if: ${{ github.event_name == 'schedule' || inputs.publish }}
+                if: ${{ !cancelled() && steps.measure.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.publish) }}
                 env:
                     EVENT: ${{ github.event_name }}
-                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/benchmark.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
+                run: python3 scripts/metrics/gradle-profiler-csv.py "$RUNNER_TEMP/build-times/complete.csv" | python3 scripts/metrics/append.py build-times/gradle-profiler.json --event "$EVENT" --commit "$GITHUB_SHA"
 
             -   name: 🌐 Start the metrics site build
                 if: ${{ !cancelled() && steps.record.outcome == 'success' }}

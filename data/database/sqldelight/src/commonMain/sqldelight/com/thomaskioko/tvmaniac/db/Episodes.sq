@@ -206,4 +206,5 @@ LEFT OUTER JOIN watched_episodes
         )
     )
 WHERE episode.season_id = :seasonId
+GROUP BY episode.id
 ORDER BY episode.episode_number ASC;

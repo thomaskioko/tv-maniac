@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.shows.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
@@ -107,7 +108,8 @@ internal class ShowReconcilerTest : BaseDatabaseTest() {
             provider = SyncProviderSource.SIMKL,
         )
 
-        outcome shouldBe ShowResolveOutcome.Failed
+        val cause = outcome.shouldBeInstanceOf<ShowResolveOutcome.Failed>().cause
+        cause.shouldBeInstanceOf<ApiHttpException>().code shouldBe 500
 
         val tvshow = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOneOrNull()
         tvshow shouldBe null
@@ -132,7 +134,7 @@ internal class ShowReconcilerTest : BaseDatabaseTest() {
             provider = SyncProviderSource.SIMKL,
         )
 
-        outcome shouldBe ShowResolveOutcome.Failed
+        outcome shouldBe ShowResolveOutcome.Failed(cause = null)
         result.matched shouldBe 0
         result.tmdbMissing shouldBe 1
     }

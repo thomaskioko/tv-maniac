@@ -75,7 +75,6 @@ internal fun buildTmdbShowDetailsResponse(
     lastAirDate = null,
     lastEpisodeToAir = null,
     name = name,
-    nextEpisodeToAir = null,
     networks = arrayListOf(NetworksResponse(id = 1, name = "Netflix")),
     numberOfEpisodes = seasons.sumOf { it.episodeCount },
     numberOfSeasons = seasons.size,

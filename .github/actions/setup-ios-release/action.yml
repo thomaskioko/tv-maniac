@@ -13,14 +13,31 @@ inputs:
     required: false
     default: ''
 
+outputs:
+  spm-save-key:
+    description: 'Cache key to save after successful resolution on a device archive miss.'
+    value: ${{ steps.setup.outputs.spm-save-key }}
+
 runs:
   using: 'composite'
   steps:
     - name: Setup iOS Environment
+      id: setup
       uses: ./.github/actions/setup-ios
       with:
         xcode-version: ${{ inputs.xcode-version }}
+        device-archive: 'true'
         app-properties: ${{ inputs.app-properties }}
+
+    - name: Reuse resolved packages when archiving
+      shell: bash
+      run: |
+        {
+          echo "GYM_BUILD_TIMING_SUMMARY=true"
+          echo "GYM_SKIP_PACKAGE_DEPENDENCIES_RESOLUTION=true"
+          echo "GYM_DISABLE_PACKAGE_AUTOMATIC_UPDATES=true"
+          echo "GYM_SKIP_PACKAGE_REPOSITORY_FETCHES=true"
+        } >> "$GITHUB_ENV"
 
     - name: Install GoogleService-Info.plist
       shell: bash

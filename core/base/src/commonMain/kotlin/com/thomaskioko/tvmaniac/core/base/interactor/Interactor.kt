@@ -4,6 +4,7 @@ import com.thomaskioko.tvmaniac.core.view.InvokeError
 import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.InvokeStatus
 import com.thomaskioko.tvmaniac.core.view.InvokeSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +34,7 @@ public abstract class Interactor<in P> {
             } catch (t: TimeoutCancellationException) {
                 emit(InvokeError(t, source))
             }
-        }.catch { t -> emit(InvokeError(t, source)) }
+        }.catch { t -> if (t is CancellationException) throw t else emit(InvokeError(t, source)) }
     }
 
     public suspend fun executeSync(params: P): Unit = doWork(params)

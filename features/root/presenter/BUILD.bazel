@@ -10,6 +10,7 @@ kmp_module(
         "//core/connectivity/api",
         "//core/deeplink/api",
         "//core/logger/api",
+        "//core/network-util/api",
         "//core/syncstate/api",
         "//core/theme/api",
         "//core/view",

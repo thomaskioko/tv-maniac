@@ -122,6 +122,7 @@ internal fun StatisticsScreen(
 
         TvManiacSnackBarHost(
             message = state.message?.message,
+            messageId = state.message?.id,
             style = SnackBarStyle.Error,
             onDismiss = { state.message?.let { onAction(StatisticsAction.MessageShown(it.id)) } },
         )

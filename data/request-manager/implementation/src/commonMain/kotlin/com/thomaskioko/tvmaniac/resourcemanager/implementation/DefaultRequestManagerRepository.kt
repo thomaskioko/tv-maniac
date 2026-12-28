@@ -34,6 +34,10 @@ public class DefaultRequestManagerRepository(
         val _ = database.lastRequestsQueries.delete(entityId, requestType)
     }
 
+    override fun deleteByType(requestType: String) {
+        val _ = database.lastRequestsQueries.deleteByType(requestType)
+    }
+
     override fun deleteAll() {
         val _ = database.lastRequestsQueries.deleteAll()
     }

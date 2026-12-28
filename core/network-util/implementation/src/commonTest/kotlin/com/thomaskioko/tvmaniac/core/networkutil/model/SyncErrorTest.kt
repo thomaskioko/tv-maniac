@@ -174,12 +174,12 @@ internal class SyncErrorTest {
     }
 
     @Test
-    fun `should classify OfflineError as Retryable NetworkError`() {
+    fun `should classify the error as offline given the device has no connection`() {
         val error = ApiResponse.Error.OfflineError(errorMessage = "No internet connection")
 
         val result = error.toSyncError()
 
-        result.shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        result.shouldBeInstanceOf<SyncError.Retryable.Offline>()
         result.message shouldBe "No internet connection"
     }
 

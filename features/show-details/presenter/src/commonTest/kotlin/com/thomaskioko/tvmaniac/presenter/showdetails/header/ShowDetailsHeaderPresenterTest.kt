@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.presenter.showdetails.header
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.root.nav.NotificationRationale
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
@@ -21,8 +23,9 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
-import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
@@ -63,9 +66,11 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -73,6 +78,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
@@ -125,7 +131,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.tmdbId shouldBe 849583L
+            state.tmdbId shouldBe 84958L
             state.title shouldBe "Loki"
             state.year shouldBe "2021-06-09"
             state.language shouldBe "en"
@@ -146,6 +152,40 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceUntilIdle()
 
         followedShowsRepository.addedShowIds shouldContainExactly listOf(SHOW_ID)
+    }
+
+    @Test
+    fun `should fetch the seasons before the calendar given follow clicked and show is not in library`() = runTest {
+        seasonDetailsRepository.setSyncBehavior { delay(1.seconds) }
+        var showIdsFetchedBeforeCalendar = emptyList<Long>()
+        episodeRepository.setSyncUpcomingEpisodesBehavior {
+            showIdsFetchedBeforeCalendar = seasonDetailsRepository.getSyncedShowIds()
+        }
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(ShowDetailsFollowClicked(isInLibrary = false))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        showIdsFetchedBeforeCalendar shouldBe listOf(SHOW_ID)
+    }
+
+    @Test
+    fun `should sync the calendar given the user leaves the screen while the seasons are fetched`() = runTest {
+        seasonDetailsRepository.setSyncBehavior { delay(1.seconds) }
+        var calendarSyncCount = 0
+        episodeRepository.setSyncUpcomingEpisodesBehavior { calendarSyncCount++ }
+        val lifecycle = LifecycleRegistry()
+        val presenter = buildPresenter(lifecycle = lifecycle)
+        lifecycle.resume()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(ShowDetailsFollowClicked(isInLibrary = false))
+        testDispatcher.scheduler.runCurrent()
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        calendarSyncCount shouldBe 1
     }
 
     @Test
@@ -368,9 +408,10 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should offer marking the show given it is followed and episodes are unwatched`() = runTest {
+    fun `should offer marking only the aired episodes given the show has more that have not aired`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
         episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(3L)
 
         val presenter = buildPresenter()
 
@@ -379,14 +420,15 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
             val state = expectMostRecentItem()
             state.canMarkShowWatched shouldBe true
-            state.unwatchedEpisodeCount shouldBe 8
+            state.unwatchedEpisodeCount shouldBe 3
         }
     }
 
     @Test
-    fun `should hide marking the show given every episode is watched`() = runTest {
+    fun `should hide marking the show given each unwatched episode has not aired`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
-        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 10, totalCount = 10))
+        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(0L)
 
         val presenter = buildPresenter()
 
@@ -398,9 +440,27 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should update the number of episodes to mark given an episode is watched while the page is open`() = runTest {
+        showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(3L)
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().unwatchedEpisodeCount shouldBe 3
+
+            episodeRepository.setUnwatchedCountInPreviousSeasons(2L)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().unwatchedEpisodeCount shouldBe 2
+        }
+    }
+
+    @Test
     fun `should hide marking the show given a rewatch is already under way`() = runTest {
         showDetailsRepository.setShowDetailsResult(tvShowDetails.copy(in_library = 1))
-        episodeRepository.setShowWatchProgress(ShowWatchProgress(SHOW_ID, watchedCount = 2, totalCount = 10))
+        episodeRepository.setUnwatchedCountInPreviousSeasons(8L)
         rewatchRepository.setRewatchStatusForShow(
             SHOW_ID,
             RewatchStatus(
@@ -477,12 +537,13 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
     private fun buildPresenter(
         forceRefresh: Boolean = false,
+        lifecycle: LifecycleRegistry = LifecycleRegistry(),
     ): ShowDetailsHeaderPresenter {
         val notificationRationale = object : NotificationRationale {
             override suspend fun showIfNeeded() = Unit
         }
         return ShowDetailsHeaderPresenter(
-            componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry()),
+            componentContext = DefaultComponentContext(lifecycle = lifecycle),
             showId = SHOW_ID,
             forceRefresh = forceRefresh,
             navigator = navigator,
@@ -512,17 +573,19 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
                 formatterUtil = formatterUtil,
                 dispatchers = dispatchers,
             ),
-            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(ratingsRepository),
+            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(showDetailsRepository, ratingsRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             observeCommunityRatingInteractor = ObserveCommunityRatingInteractor(ratingsRepository),
             observeListsForShowInteractor = ObserveListsForShowInteractor(listRepository),
             observeRewatchStatusInteractor = ObserveRewatchStatusInteractor(rewatchRepository),
-            observeShowWatchProgressInteractor = ObserveShowWatchProgressInteractor(episodeRepository),
+            observeEpisodesToMarkCountInteractor = ObserveEpisodesToMarkCountInteractor(episodeRepository),
             startRewatchSessionInteractor = StartRewatchSessionInteractor(rewatchRepository, dateTimeProvider),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,
+                rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             datastoreRepository = datastoreRepository,
@@ -545,7 +608,7 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             notificationManager = notificationManager,
             accountManager = accountManager,
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }
@@ -564,6 +627,46 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             state.userRating shouldBe 9
             state.communityRating shouldBe 8.4
             state.communityVotes shouldBe 500L
+        }
+    }
+
+    @Test
+    fun `should keep refreshing until the community rating loads given the show details load first`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isRefreshing shouldBe false
+
+            ratingsRepository.setCommunityRatingGate(gate)
+            presenter.refresh()
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            gate.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should stop refreshing given the community rating fails to load`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().isRefreshing shouldBe false
+
+            ratingsRepository.setCommunityRatingGate(gate)
+            presenter.refresh()
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            gate.completeExceptionally(IllegalStateException("No connection"))
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe false
         }
     }
 

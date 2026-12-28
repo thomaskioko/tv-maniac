@@ -263,12 +263,14 @@ public class DefaultBackupRepository(
         quickRateEnabled = datastoreRepository.observeQuickRateEnabled().first(),
         multiplePlaysEnabled = datastoreRepository.observeMultiplePlaysEnabled().first(),
         customWatchDateEnabled = datastoreRepository.observeCustomWatchDateEnabled().first(),
+        castListStyle = datastoreRepository.observeCastListStyle().first().name,
     )
 
     private suspend fun writePreferences(preferences: BackupPreferences) {
         enumOrNull<AppTheme>(preferences.theme)?.let { datastoreRepository.saveTheme(it) }
         preferences.language?.let { datastoreRepository.saveLanguage(it) }
         enumOrNull<ListStyle>(preferences.listStyle)?.let { datastoreRepository.saveListStyle(it) }
+        enumOrNull<ListStyle>(preferences.castListStyle)?.let { datastoreRepository.saveCastListStyle(it) }
         enumOrNull<ImageQuality>(preferences.imageQuality)?.let { datastoreRepository.saveImageQuality(it) }
         preferences.openTrailersInYoutube?.let { datastoreRepository.saveOpenTrailersInYoutube(it) }
         preferences.includeSpecials?.let { datastoreRepository.saveIncludeSpecials(it) }

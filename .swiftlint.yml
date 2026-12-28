@@ -40,6 +40,19 @@ excluded:
     - ios-framework/build
 
 custom_rules:
+    no_kotlin_in_ui_target:
+        name: "Kotlin import in a UI target"
+        included: '.*/Sources/\w+UI/.*'
+        regex: '^\s*(@\w+\s+)?import\s+TvManiac(Kit)?\b'
+        message: "A UI target must not use Kotlin. Convert the values and pass the test tags in the package target that owns the presenter."
+        severity: error
+
+    no_kotlin_in_screen_file:
+        name: "Kotlin import in a screen file"
+        regex: '^\s*(@\w+\s+)?import\s+TvManiac(Kit)?\b[\s\S]*?struct\s+\w+(Screen|Sheet)\s*(<[^{]*>)?\s*:\s*View\b'
+        message: "Move the screen or sheet to the UI target of its package, and pass Swift values to it."
+        severity: error
+
     no_theme_property_wrapper:
         name: "Legacy @Theme property wrapper"
         regex: '@Theme\s+(private\s+)?var'

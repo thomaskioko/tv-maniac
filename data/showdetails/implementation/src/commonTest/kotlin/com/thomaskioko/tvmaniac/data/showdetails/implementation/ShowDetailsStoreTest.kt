@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.data.showdetails.implementation
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTmdbShowDetailsSource
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTraktShowsSource
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.ImmediateTransactionRunner
@@ -20,6 +22,7 @@ import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,6 +30,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.mobilenativefoundation.store.store5.StoreReadRequest
+import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -136,6 +140,31 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         seasons.size shouldBe 1
         seasons[0].season_number shouldBe 1L
         seasons[0].show_id shouldBe showIdResolver.showIdForTmdbId(TMDB_ID)
+    }
+
+    @Test
+    fun `should fail with not found given the trakt show has no tmdb id`() = runTest(testDispatcher) {
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+        traktSource.setShowDetails(
+            ApiResponse.Success(
+                TraktShowResponse(
+                    title = SHOW_NAME,
+                    overview = "An overview",
+                    language = "en",
+                    status = "Ended",
+                    firstAirDate = "2019-01-01",
+                    rating = 8.1,
+                    votes = 5000L,
+                    airedEpisodes = 10L,
+                    genres = listOf("drama"),
+                    ids = ShowIds(trakt = TRAKT_ID, tmdb = null),
+                ),
+            ),
+        )
+
+        val failure = runCatching { store.fresh(TMDB_ID) }.exceptionOrNull()
+
+        failure?.toSyncError().shouldBeInstanceOf<SyncError.Permanent.NotFound>()
     }
 
     @Test

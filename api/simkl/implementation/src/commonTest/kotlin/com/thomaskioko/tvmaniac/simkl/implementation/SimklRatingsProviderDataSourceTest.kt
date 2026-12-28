@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.simkl.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.ratings.api.CommunityRating
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklAddRatingsResponse
@@ -164,9 +165,20 @@ class SimklRatingsProviderDataSourceTest {
     fun `should return http error given simkl show summary has no rating`() = runTest {
         remoteDataSource.setShowSummaryResponse(ApiResponse.Success(SimklShowSummaryResponse(ratings = null)))
 
-        val result = source.getShowCommunityRating(providerShowId = 39687)
+        val rating = source.getShowCommunityRating(providerShowId = 39687)
 
-        result.shouldBeInstanceOf<ApiResponse.Error.HttpError<CommunityRating>>()
+        rating.shouldBeInstanceOf<ApiResponse.Error.HttpError<CommunityRating>>().service shouldBe ApiService.Simkl
+    }
+
+    @Test
+    fun `should keep the service given the simkl show summary request fails`() = runTest {
+        remoteDataSource.setShowSummaryResponse(
+            ApiResponse.Error.HttpError(code = 401, errorBody = null, errorMessage = "HTTP 401", service = ApiService.Simkl),
+        )
+
+        val rating = source.getShowCommunityRating(providerShowId = 39687)
+
+        rating.shouldBeInstanceOf<ApiResponse.Error.HttpError<CommunityRating>>().service shouldBe ApiService.Simkl
     }
 
     @Test

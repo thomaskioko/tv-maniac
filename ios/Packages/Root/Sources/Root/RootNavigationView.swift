@@ -17,6 +17,7 @@ public struct RootNavigationView: View {
     @StateValue private var connectivityBannerState: ConnectivityBannerState
     @StateObject private var store = SettingsAppStorage.shared
     @EnvironmentObject private var appDelegate: AppDelegate
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var rationaleActionTaken = false
 
     public init(rootPresenter: RootPresenter, navigator: Navigator, registry: ScreenRegistry) {
@@ -33,19 +34,11 @@ public struct RootNavigationView: View {
     public var body: some View {
         SplashView {
             if let homePresenter = rootPresenter.homeTabs as? HomePresenter {
-                TabBarView(
-                    presenter: homePresenter,
-                    navigator: navigator,
-                    registry: registry
-                )
-                .overlay(alignment: .top) {
+                VStack(spacing: 0) {
                     if accountLimitBannerVisible.boolValue {
                         AccountLimitBanner(onDismiss: { rootPresenter.onDismissAccountLimitBanner() })
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                }
-                .animation(.spring(), value: accountLimitBannerVisible.boolValue)
-                .overlay(alignment: .top) {
                     if connectivityBannerState != ConnectivityBannerState.hidden {
                         OfflineBanner(
                             isBackOnline: connectivityBannerState == ConnectivityBannerState.backonline,
@@ -53,7 +46,13 @@ public struct RootNavigationView: View {
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
+                    TabBarView(
+                        presenter: homePresenter,
+                        navigator: navigator,
+                        registry: registry
+                    )
                 }
+                .animation(.spring(), value: accountLimitBannerVisible.boolValue)
                 .animation(.spring(), value: connectivityBannerState)
             }
         }
@@ -106,7 +105,7 @@ public struct RootNavigationView: View {
                 enableButtonTestTag: NotificationRationaleTestTags.shared.ENABLE_BUTTON,
                 dismissButtonTestTag: NotificationRationaleTestTags.shared.DISMISS_BUTTON
             )
-            .presentationDetents([.medium])
+            .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.medium, .large] : [.medium])
             .presentationDragIndicator(.visible)
             .appTheme()
         }

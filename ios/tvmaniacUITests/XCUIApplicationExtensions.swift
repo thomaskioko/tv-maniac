@@ -4,9 +4,11 @@ import XCTest
 extension XCUIApplication {
     static func launchTvManiac(
         scenario: String = StubScenario.unauthenticated,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        arguments: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += arguments
         app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] = scenario
         app.launchEnvironment["TVMANIAC_FIXTURE_DIR"] = fixtureDirectory(
             sourceFile: "\(#filePath)",
@@ -149,14 +151,29 @@ extension XCUIApplication {
     }
 
     func dismissNotificationRationaleIfPresent() {
-        let dismissButton = element(NotificationRationaleTestTags.shared.DISMISS_BUTTON)
-        if dismissButton.waitForExistence(timeout: 5) {
-            dismissButton.tap()
-        }
+        let sheet = element(NotificationRationaleTestTags.shared.BOTTOM_SHEET)
+        guard sheet.waitForExistence(timeout: 5) else { return }
+
+        sheet.swipeDown(velocity: .fast)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The notification sheet stayed open.")
     }
 }
 
 extension XCUIElement {
+    func text(containing text: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func pollForExistence(timeout: TimeInterval) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        repeat {
+            if exists {
+                return true
+            }
+        } while Date() < deadline
+        return false
+    }
+
     func waitUntilHittable(timeout: TimeInterval) -> Bool {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
         return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
@@ -166,11 +183,13 @@ extension XCUIElement {
 enum StubScenario {
     static let unauthenticated = "unauthenticated"
     static let search = "search"
+    static let unairedSeason = "unairedSeason"
     static let authenticatedTrakt = "authenticatedTrakt"
 }
 
 enum UITestTimeouts {
     static let launch: TimeInterval = 90
     static let screen: TimeInterval = 30
+    static let refresh: TimeInterval = 5
     static let shortProbe: TimeInterval = 1
 }

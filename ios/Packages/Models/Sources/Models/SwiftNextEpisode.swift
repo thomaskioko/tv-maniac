@@ -25,6 +25,7 @@ public struct SwiftNextEpisode: Identifiable {
     public let totalCount: Int64
     public let rating: Double?
     public let voteCount: Int64?
+    public let watchedLabel: String?
 
     public init(
         showId: Int64,
@@ -43,7 +44,8 @@ public struct SwiftNextEpisode: Identifiable {
         watchedCount: Int64 = 0,
         totalCount: Int64 = 0,
         rating: Double? = nil,
-        voteCount: Int64? = nil
+        voteCount: Int64? = nil,
+        watchedLabel: String? = nil
     ) {
         self.showId = showId
         self.showName = showName
@@ -62,5 +64,6 @@ public struct SwiftNextEpisode: Identifiable {
         self.totalCount = totalCount
         self.rating = rating
         self.voteCount = voteCount
+        self.watchedLabel = watchedLabel
     }
 }

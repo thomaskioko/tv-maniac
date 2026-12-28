@@ -25,17 +25,11 @@ graph TB
     direction TB
     :data:calendar:api[api]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
 
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:calendar:api --> :core:network-util:api
   :data:calendar:api --> :data:account-manager:api
-  :data:database:sqldelight --> :core:logger:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

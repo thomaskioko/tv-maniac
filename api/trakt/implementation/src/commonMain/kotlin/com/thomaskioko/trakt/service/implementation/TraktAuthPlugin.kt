@@ -33,7 +33,7 @@ internal val TraktAuthGuard = createClientPlugin("TraktAuthGuard", ::TraktAuthCo
     onRequest { request, _ ->
         val requiresAuth = request.attributes.getOrNull(RequiresAuth) == true
         if (requiresAuth && !isAuthenticated()) {
-            throw AuthenticationException(message = "Authentication required")
+            throw AuthenticationException(message = "Authentication required", isReported = true)
         }
     }
 }

@@ -16,6 +16,10 @@
 		<string>com.thomaskioko.tvmaniac.autobackup</string>
 		<string>com.thomaskioko.tvmaniac.widgetrefresh</string>
 	</array>
+	<key>BuildType</key>
+	<string>$(BUILD_TYPE)</string>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(CRASHLYTICS_COLLECTION_ENABLED)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

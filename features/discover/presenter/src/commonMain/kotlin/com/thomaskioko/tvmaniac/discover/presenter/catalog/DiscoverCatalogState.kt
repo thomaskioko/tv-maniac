@@ -26,6 +26,6 @@ public data class DiscoverCatalogState(
         get() = isInitial || loading
 
     val isEmpty: Boolean
-        get() = trendingShows.isEmpty() && upcomingShows.isEmpty() &&
-            popularShows.isEmpty() && topRatedShows.isEmpty()
+        get() = (!trendingVisible || trendingShows.isEmpty()) && (!upcomingVisible || upcomingShows.isEmpty()) &&
+            (!popularVisible || popularShows.isEmpty()) && (!topRatedVisible || topRatedShows.isEmpty())
 }

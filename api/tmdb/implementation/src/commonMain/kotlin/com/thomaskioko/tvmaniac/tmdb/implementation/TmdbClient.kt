@@ -3,7 +3,9 @@ package com.thomaskioko.tvmaniac.tmdb.implementation
 import com.thomaskioko.tvmaniac.core.connectivity.api.InternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.ApiErrorReportingPlugin
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.InternetConnectionPlugin
+import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.Service
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.reportApiFailure
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiService
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.DefaultRequest
@@ -36,7 +38,7 @@ internal fun tmdbHttpClient(
         install(ContentNegotiation) { json(json = json) }
 
         install(ApiErrorReportingPlugin) {
-            provider = "tmdb"
+            service = ApiService.Tmdb
             onFailure = { failure, throwable -> kermitLogger.reportApiFailure("TmdbApi", failure, throwable) }
         }
 
@@ -90,4 +92,4 @@ internal fun tmdbHttpClient(
                 Logger.EMPTY
             }
         }
-    }
+    }.also { it.attributes.put(Service, ApiService.Tmdb) }

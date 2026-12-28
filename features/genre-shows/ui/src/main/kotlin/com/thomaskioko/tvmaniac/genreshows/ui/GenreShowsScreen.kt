@@ -92,7 +92,7 @@ internal fun GenreShowsScreen(
     val pagedList = state.pagingDataFlow.collectAsLazyPagingItems()
 
     val refreshState = rememberPullRefreshState(
-        refreshing = false,
+        refreshing = state.isRefreshLoading,
         onRefresh = { onAction(RefreshGenreShows) },
     )
 

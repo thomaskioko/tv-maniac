@@ -82,6 +82,7 @@ public class UpNextSectionsMapper(
             showId = showId,
             showName = showName,
             showPoster = showPoster,
+            showYear = showYear,
             episodeId = episodeId,
             episodeTitle = episodeName ?: "",
             episodeNumberFormatted = formatEpisodeNumber(seasonNumber, episodeNumber),
@@ -93,6 +94,8 @@ public class UpNextSectionsMapper(
             overview = overview ?: "",
             firstAired = firstAired,
             remainingEpisodes = remainingEpisodes,
+            watchedCount = watchedCount,
+            totalCount = totalCount,
             lastWatchedAt = lastWatchedAt,
             badge = badge,
         )

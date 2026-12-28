@@ -66,6 +66,7 @@ public data class SeasonDetailsModel(
     val updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
     val isSeasonUpdatingProcessing: Boolean = false,
     val episodeCount: Long,
+    val isUnaired: Boolean = false,
     val seasonImages: ImmutableList<SeasonImagesModel>,
     val seasonId: Long,
     val seasonName: String,
@@ -74,16 +75,23 @@ public data class SeasonDetailsModel(
     val episodeDetailsList: ImmutableList<EpisodeDetailsModel>,
     val seasonCast: ImmutableList<Cast>,
     val userRating: Int? = null,
+    val loadError: String? = null,
     val message: UiMessage? = null,
 ) {
     val isRefreshing: Boolean
         get() = isSeasonDetailsUpdating || isCheckingPreviousSeasons || isEpisodeUpdating
 
-    val hasContent: Boolean
-        get() = episodeDetailsList.isNotEmpty() || seasonOverview.isNotEmpty()
+    private val hasLoadError: Boolean
+        get() = loadError != null && episodeDetailsList.isEmpty()
 
     val showError: Boolean
-        get() = message != null && !hasContent && !isRefreshing
+        get() = hasLoadError && seasonOverview.isEmpty()
+
+    val showEpisodesError: Boolean
+        get() = hasLoadError && seasonOverview.isNotEmpty()
+
+    val showUnaired: Boolean
+        get() = isUnaired && loadError == null
 
     val isDialogVisible: Boolean
         get() = dialogState !is SeasonDialogState.Hidden

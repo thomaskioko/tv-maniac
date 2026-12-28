@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -37,6 +38,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -160,6 +162,11 @@ public class EpisodeSheetPresenter internal constructor(
                             episodeId = episode.episode_id.id,
                             seasonNumber = episode.season_number,
                             episodeNumber = episode.episode_number,
+                            intent = if (episode.is_watched == 0L) {
+                                WatchDateSelectionIntent.MARK
+                            } else {
+                                WatchDateSelectionIntent.WATCH_AGAIN
+                            },
                         ),
                     ),
                 )
@@ -181,8 +188,13 @@ public class EpisodeSheetPresenter internal constructor(
                     seasonNumber = episode.season_number,
                     episodeNumber = episode.episode_number,
                 ),
-            ).collectStatus(actionLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
-            isMarking.value = false
+            ).collectStatus(
+                counter = actionLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkWatched,
+            )
             coroutineScope.launch {
                 navigator.dismissOverlay()
                 if (!wasWatched) {
@@ -196,7 +208,7 @@ public class EpisodeSheetPresenter internal constructor(
                     }
                 }
             }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun markUnwatched() {
@@ -208,10 +220,15 @@ public class EpisodeSheetPresenter internal constructor(
                     showId = episode.show_id.id,
                     episodeId = episode.episode_id.id,
                 ),
-            ).collectStatus(actionLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
-            isMarking.value = false
+            ).collectStatus(
+                counter = actionLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = ErrorAction.MarkUnwatched,
+            )
             coroutineScope.launch { navigator.dismissOverlay() }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun openShow() {

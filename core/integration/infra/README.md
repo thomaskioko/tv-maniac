@@ -157,6 +157,11 @@ graph TB
     :data:oauth:api[api]:::multiplatform
     :data:oauth:implementation[implementation]:::multiplatform
   end
+  subgraph :data:people
+    direction TB
+    :data:people:api[api]:::multiplatform
+    :data:people:implementation[implementation]:::multiplatform
+  end
   subgraph :data:ratings
     direction TB
     :data:ratings:api[api]:::multiplatform
@@ -185,6 +190,10 @@ graph TB
     direction TB
     :data:seasons:api[api]:::multiplatform
     :data:seasons:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
   end
   subgraph :data:showdetails
     direction TB
@@ -418,6 +427,7 @@ graph TB
   :core:integration:infra --> :data:lists:implementation
   :core:integration:infra --> :data:logout:implementation
   :core:integration:infra --> :data:oauth:implementation
+  :core:integration:infra --> :data:people:implementation
   :core:integration:infra --> :data:ratings:implementation
   :core:integration:infra --> :data:request-manager:implementation
   :core:integration:infra --> :data:rewatch:implementation
@@ -474,7 +484,6 @@ graph TB
   :core:util:implementation --> :core:util:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
   :data:account-manager:implementation --> :data:oauth:api
@@ -492,6 +501,7 @@ graph TB
   :data:calendar:implementation --> :core:base
   :data:calendar:implementation -.-> :core:network-util:api
   :data:calendar:implementation --> :core:syncstate:api
+  :data:calendar:implementation --> :core:util:api
   :data:calendar:implementation --> :data:account-manager:api
   :data:calendar:implementation --> :data:calendar:api
   :data:calendar:implementation --> :data:database:sqldelight
@@ -603,6 +613,15 @@ graph TB
   :data:oauth:implementation --> :data:datastore:api
   :data:oauth:implementation --> :data:oauth:api
   :data:oauth:implementation --> :data:request-manager:api
+  :data:people:api --> :data:database:sqldelight
+  :data:people:implementation --> :api:tmdb:api
+  :data:people:implementation --> :core:base
+  :data:people:implementation -.-> :core:network-util:api
+  :data:people:implementation --> :core:util:api
+  :data:people:implementation --> :data:database:sqldelight
+  :data:people:implementation --> :data:people:api
+  :data:people:implementation --> :data:request-manager:api
+  :data:people:implementation --> :data:shows:api
   :data:ratings:api --> :core:network-util:api
   :data:ratings:api --> :data:account-manager:api
   :data:ratings:api --> :data:database:sqldelight
@@ -664,6 +683,7 @@ graph TB
   :data:showdetails:implementation --> :data:shows:api
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:shows:implementation --> :api:tmdb:api
   :data:shows:implementation --> :api:trakt:api
   :data:shows:implementation --> :core:base
@@ -701,6 +721,7 @@ graph TB
   :data:sync-activity:implementation --> :data:account-manager:api
   :data:sync-activity:implementation --> :data:database:sqldelight
   :data:sync-activity:implementation --> :data:request-manager:api
+  :data:sync-activity:implementation -.-> :data:shows:api
   :data:sync-activity:implementation --> :data:sync-activity:api
   :data:trailers:api --> :data:database:sqldelight
   :data:traktauth:implementation --> :api:trakt:api
@@ -775,6 +796,7 @@ graph TB
   :domain:episode --> :core:util:api
   :domain:episode -.-> :core:view
   :domain:episode --> :data:account-manager:api
+  :domain:episode --> :data:cast:api
   :domain:episode --> :data:database:sqldelight
   :domain:episode --> :data:datastore:api
   :domain:episode --> :data:episode:api
@@ -864,9 +886,10 @@ graph TB
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
   :features:root:presenter --> :core:logger:api
+  :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
   :features:root:presenter -.-> :core:theme:api
-  :features:root:presenter -.-> :core:view
+  :features:root:presenter --> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode
@@ -908,7 +931,6 @@ graph TB
   :features:show-details:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
-  :i18n:implementation --> :core:locale:api
   :i18n:implementation -.-> :core:network-util:api
   :i18n:implementation -.-> :data:account-manager:api
   :i18n:implementation -.-> :data:backup:api

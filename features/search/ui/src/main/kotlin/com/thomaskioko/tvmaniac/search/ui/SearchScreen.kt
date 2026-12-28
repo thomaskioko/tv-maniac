@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,12 +68,12 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
-import com.thomaskioko.tvmaniac.i18n.generic_empty_content
+import com.thomaskioko.tvmaniac.i18n.cd_filter
+import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_search_empty_results
 import com.thomaskioko.tvmaniac.i18n.label_search_placeholder
 import com.thomaskioko.tvmaniac.i18n.menu_item_search
-import com.thomaskioko.tvmaniac.i18n.missing_api_key
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.search.presenter.BackClicked
 import com.thomaskioko.tvmaniac.search.presenter.CategoryChanged
@@ -95,6 +96,7 @@ import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchEmpty
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchLoading
 import com.thomaskioko.tvmaniac.search.presenter.SearchUiState.SearchResults
 import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
+import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.search.ui.components.HorizontalShowContentRow
 import com.thomaskioko.tvmaniac.search.ui.components.RecentSearchesSection
@@ -134,7 +136,6 @@ internal fun SearchScreen(
     val sheetState = rememberModalBottomSheetState()
     val context = LocalContext.current
     val uiState = state.uiState
-    val isBrowsingGenres = uiState is BrowsingGenres
     val isSearchUpdating = uiState is SearchLoading || (uiState is SearchResults && uiState.isUpdating)
 
     LaunchedEffect(state.message, uiState) {
@@ -183,8 +184,8 @@ internal fun SearchScreen(
                     }
                 },
                 actions = {
-                    if (isBrowsingGenres) {
-                        AnimatedVisibility(visible = state.isRefreshing) {
+                    if (state.canChangeCategory) {
+                        AnimatedVisibility(visible = state.isRefreshing && uiState is BrowsingGenres) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 color = MaterialTheme.colorScheme.secondary,
@@ -194,7 +195,7 @@ internal fun SearchScreen(
                         IconButton(onClick = { showFilterSheet = true }) {
                             Icon(
                                 imageVector = Icons.Outlined.FilterList,
-                                contentDescription = null,
+                                contentDescription = MR.strings.cd_filter.resolve(context),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -300,6 +301,7 @@ private fun SearchScreenBody(
 
             is BrowsingGenres -> GenreRowsContent(
                 genreRows = uiState.genreRows,
+                selectedCategory = uiState.selectedCategory,
                 recentSearches = uiState.recentSearches,
                 onShowClicked = { onAction(SearchShowClicked(it)) },
                 onRecentSearchClicked = { onAction(RecentSearchClicked(it)) },
@@ -312,8 +314,7 @@ private fun SearchScreenBody(
                 EmptyStateView(
                     modifier = Modifier.testTag(SearchTestTags.ERROR_STATE_TEST_TAG),
                     imageVector = Icons.Outlined.ErrorOutline,
-                    title = MR.strings.generic_empty_content.resolve(context),
-                    message = state.message?.message ?: MR.strings.missing_api_key.resolve(context),
+                    title = state.message?.message ?: MR.strings.error_generic.resolve(context),
                     buttonText = MR.strings.generic_retry.resolve(context),
                     onClick = { onAction(ReloadShowContent) },
                 )
@@ -354,6 +355,7 @@ private fun SearchResultsGrid(
 @Composable
 private fun GenreRowsContent(
     genreRows: ImmutableList<GenreRowModel>,
+    selectedCategory: SearchGenreCategory,
     recentSearches: ImmutableList<String>,
     onShowClicked: (Long) -> Unit,
     onRecentSearchClicked: (String) -> Unit,
@@ -388,14 +390,16 @@ private fun GenreRowsContent(
                 key = { it.slug },
                 contentType = { "GenreRow" },
             ) { genreRow ->
-                HorizontalShowContentRow(
-                    title = genreRow.name,
-                    description = genreRow.subtitle,
-                    tvShows = genreRow.shows,
-                    slug = genreRow.slug,
-                    onItemClicked = onShowClicked,
-                    onMoreClicked = { onMoreClicked(genreRow.slug, genreRow.name) },
-                )
+                key(selectedCategory) {
+                    HorizontalShowContentRow(
+                        title = genreRow.name,
+                        description = genreRow.subtitle,
+                        tvShows = genreRow.shows,
+                        slug = genreRow.slug,
+                        onItemClicked = onShowClicked,
+                        onMoreClicked = { onMoreClicked(genreRow.slug, genreRow.name) },
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
             }

@@ -11,286 +11,131 @@ concurrency:
     group: ci-${{ github.ref }}-${{ github.head_ref }}-${{ github.workflow }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+    contents: read
+
 env:
-    XCODE_VERSION: 26.5
+    XCODE_VERSION: 27.2
 
 jobs:
-    spotless:
+    bazel-build-files-check:
         runs-on: ubuntu-latest
+        timeout-minutes: 55
         steps:
             -   uses: actions/checkout@v7
 
-            -   name: 🐘 Setup Gradle Environment
+            -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
                 with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
 
-            -   name: Run Spotless
-                run: ./gradlew spotlessCheck -Papp.debugOnly=false
+            -   name: 🔗 Resolve the Bazel modules
+                run: bazel mod deps --config=ci
 
-    lint:
+            -   name: 🔍 Check generated Kotlin and Swift BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
+    bazel-android-check:
         runs-on: ubuntu-latest
+        timeout-minutes: 55
         steps:
             -   uses: actions/checkout@v7
 
-            -   name: 🐘 Setup Gradle Environment
+            -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
                 with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    bazelrc: |
+                        build:android --disk_cache=${{ runner.temp }}/bazel-android
+                        build:android --remote_download_outputs=all
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
-            -   name: Lint Project
-                run: ./gradlew :app:lintDebug :app:lintRelease -Papp.debugOnly=false
-
-            -   name: Upload Lint Report
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
+            # The key decides when main publishes a new archive. Bazel checks each action on reuse.
+            -   name: Restore Android build outputs
+                id: restore
+                uses: actions/cache/restore@v6
                 with:
-                    name: android-lint-report
-                    path: build/reports/lint/
-                    if-no-files-found: ignore
+                    path: ${{ runner.temp }}/bazel-android
+                    key: >-
+                        bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
+                        '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
+                        'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
+                    restore-keys: bazel-disk-android-v1-
 
-    dependency-health:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-
-            -   name: 🔎 Detect build file changes
-                id: build-files
-                env:
-                    EVENT_NAME: ${{ github.event_name }}
+            -   name: Check Android models, libraries and generated sources
                 run: |
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      echo "changed=true" >> "$GITHUB_OUTPUT"
-                      exit 0
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    touch "$RUNNER_TEMP/android-cache-start"
+                    bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
+
+            -   name: Check the benchmark APK
+                if: github.ref == 'refs/heads/main'
+                run: |
+                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
+
+            -   name: Keep only Android outputs used by this build
+                id: trim
+                env:
+                    CACHE_KEY: ${{ steps.restore.outputs.cache-primary-key }}
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+                run: |
+                    if ! scripts/ci/check-bazel-branch-head.sh main "$GITHUB_SHA"; then
+                        echo "Skip cache upload because this run could not confirm the current main commit."
+                        exit 0
                     fi
-                    files="$(git diff --name-only HEAD^1 HEAD)"
-                    if grep -qE '\.gradle\.kts$|^gradle/libs\.versions\.toml$|^gradle\.properties$|^gradle/wrapper/gradle-wrapper\.properties$' <<< "$files"; then
-                      echo "changed=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "changed=false" >> "$GITHUB_OUTPUT"
-                    fi
+                    find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
+                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
+                    echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
 
-            -   name: 🐘 Setup Gradle Environment
-                if: steps.build-files.outputs.changed == 'true'
-                uses: ./.github/actions/setup-gradle
+            -   name: Save verified Android build outputs
+                id: save
+                if: steps.trim.outputs.save == 'true'
+                uses: actions/cache/save@v6
                 with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
+                    path: ${{ runner.temp }}/bazel-android
+                    key: ${{ steps.restore.outputs.cache-primary-key }}
 
-            -   name: Dependency Health
-                if: steps.build-files.outputs.changed == 'true'
-                run: ./gradlew buildHealth -Papp.debugOnly=false
-
-            -   name: Upload Dependency Health Report
-                if: ${{ !cancelled() && steps.build-files.outputs.changed == 'true' }}
+            -   name: Share the saved key with cache cleanup
+                if: steps.save.outcome == 'success'
                 uses: actions/upload-artifact@v7
                 with:
-                    name: dependency-health-report
-                    path: '**/build/reports/dependency-analysis/build-health-report.txt'
+                    name: android-cache-key-${{ github.run_attempt }}
+                    path: ${{ runner.temp }}/android-cache-key
+                    retention-days: 1
+                    if-no-files-found: error
 
-    module-graph:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Update Module Graphs
-                run: ./gradlew graphUpdate
-
-            -   name: Fail on stale graphs
-                run: |
-                    git add -- '**/README.md'
-                    git diff --cached --quiet --exit-code -- '**/README.md' \
-                      || { echo "::error::Module graphs are stale. Run ./gradlew graphUpdate and commit the updated README.md files."; exit 1; }
-
-    localization-check:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: Check Localization
-                run: python3 scripts/ci/check-localization.py
-
-    swift-lint:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 🔍 Run SwiftLint (pinned)
-                uses: docker://ghcr.io/realm/swiftlint:0.65.1
-                with:
-                    args: --config .swiftlint.yml
-
-    build-android:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            issues: write
-        env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-        steps:
-            -   name: 🚚 Checkout Code
-                uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: 🔥 Install google-services.json
-                env:
-                    GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-                run: |
-                    if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-                      echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
-                    else
-                      echo "warning: GOOGLE_SERVICES_JSON secret not set — Firebase will be disabled"
-                    fi
-
-            -   name: 🤖 Build Android App
-                env:
-                    BUNDLE_TASK: ${{ github.ref == 'refs/heads/main' && ':app:bundleRelease' || '' }}
-                run: |
-                    ./gradlew :app:assembleRelease ${BUNDLE_TASK:+"$BUNDLE_TASK"} \
-                      -Pandroidx.baselineprofile.skipgeneration=true \
-                      -Pcompose.enableCompilerMetrics=true \
-                      -Pcompose.enableCompilerReports=true \
-                      -Papp.debugOnly=false
-
-            -   name: Record the R8 scores on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/record-r8-scores.sh
-
-            -   name: Record the Android app size on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                run: ./scripts/ci/record-android-size.sh
-
-            -   name: Upload Compose Compiler Metrics
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: compose-compiler-metrics
-                    path: |
-                        **/build/compose-metrics/
-                        **/build/compose-reports/
-                        **/build/reports/compose/
-
-    linux-test:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-            -   name: Run Unit Tests
-                run: ./gradlew linuxTest -Papp.debugOnly=false -x :app:testDebugUnitTest
-
-            -   name: Check Swift String Keys
-                run: |
-                    file=ios/Packages/TvManiacKit/Sources/TvManiacKit/Extensions/StringKeys.swift
-                    { git ls-files --error-unmatch -- "$file" > /dev/null && git diff --exit-code -- "$file"; } \
-                      || { echo "::error::StringKeys.swift is not current. Run a build that generates the Moko strings and commit the file."; exit 1; }
-
-            -   name: Upload Test Reports
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: linux-test-report
-                    path: '**/build/reports/*'
-
-    integration-test:
-        runs-on: ubuntu-latest
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                  app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Run Integration Tests
-                run: ./gradlew :app:testDebugUnitTest -Papp.debugOnly=false --continue
-
-            -   name: Upload Test Reports
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: integration-test-report
-                    path: '**/build/reports/*'
-
-    changes:
+    snapshot-changes:
         runs-on: ubuntu-latest
         outputs:
-            android-screenshots: ${{ steps.screenshots.outputs.changed }}
-            android-screenshot-test: ${{ steps.screenshots.outputs.run }}
-            build-ios: ${{ steps.files.outputs.build-ios }}
-            snapshot-test: ${{ steps.files.outputs.snapshot-test }}
-            bazel: ${{ steps.files.outputs.bazel }}
-            bazel-rules: ${{ steps.files.outputs.bazel-rules }}
-            bazel-module: ${{ steps.files.outputs.bazel-module }}
+            android: ${{ steps.files.outputs.android }}
+            ios: ${{ steps.files.outputs.ios }}
         steps:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
+                    sparse-checkout: scripts/ci
 
-            -   name: 🔎 Detect changes to the Android screenshots
-                id: screenshots
-                env:
-                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-                    EVENT_NAME: ${{ github.event_name }}
-                run: |
-                    if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-                      git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
-                    fi
-                    if git diff --quiet --no-renames --ignore-submodules=none "$BASE_SHA" HEAD -- \
-                        ':(top,glob,exclude)ios/**' ':(top,glob,exclude)docs/**' \
-                        ':(top,glob,exclude)site/**' ':(top,glob,exclude)*.md' \
-                        ':(exclude).github/workflows/build-times.yml' \
-                        ':(exclude)gradle/profiler/build-times.scenarios' \
-                        ':(exclude)scripts/ci/measure-build-times.sh'; then
-                      changed=false
-                    else
-                      changed=true
-                    fi
-                    echo "changed=$changed" >> "$GITHUB_OUTPUT"
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      echo "run=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "run=$changed" >> "$GITHUB_OUTPUT"
-                    fi
-
-            -   name: 🧪 Test the change filter
-                run: bash scripts/ci/test-ci-changes.sh
-
-            -   name: 🔎 Detect changes to the iOS and Bazel builds
+            -   name: Select Android screenshots and iOS snapshots
                 id: files
-                env:
-                    EVENT_NAME: ${{ github.event_name }}
-                run: |
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      { echo "build-ios=true"; echo "snapshot-test=true"; echo "bazel=true"; echo "bazel-rules=true"; } >> "$GITHUB_OUTPUT"
-                      exit 0
-                    fi
-                    git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
+                run: bash scripts/ci/snapshot-changes.sh >> "$GITHUB_OUTPUT"
 
     android-screenshot-test:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.android-screenshot-test != 'false' }}
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.android == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 40
         permissions:
@@ -305,14 +150,13 @@ jobs:
 
             -   name: Restore the baseline of the base commit
                 id: baseline
-                if: github.event_name == 'pull_request' || needs.changes.outputs.android-screenshots == 'false'
+                if: github.event_name == 'pull_request'
                 env:
                     GH_TOKEN: ${{ github.token }}
-                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
                 run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
 
             -   name: Setup Gradle Environment
-                if: github.event_name == 'pull_request' || steps.baseline.outputs.found != 'true'
                 uses: ./.github/actions/setup-gradle
                 with:
                     app-properties: ${{ secrets.APP_PROPERTIES }}
@@ -331,7 +175,7 @@ jobs:
                     git worktree remove --force "$base_checkout"
 
             -   name: Record the screenshot baseline
-                if: github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true'
+                if: github.event_name != 'pull_request'
                 run: bash scripts/ci/record-screenshot-baseline.sh .
 
             -   name: Store the screenshot baseline
@@ -346,7 +190,7 @@ jobs:
 
             -   name: Upload the baseline reports
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
                 with:
                     name: screenshot-reports
                     overwrite: true
@@ -356,7 +200,7 @@ jobs:
 
             -   name: Upload the baseline test results
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
                 with:
                     name: screenshot-test-results
                     overwrite: true
@@ -369,7 +213,7 @@ jobs:
                 run: |
                     find . -type f -path '*/src/test/screenshots/*.png' -delete
                     rsync -a "$RUNNER_TEMP/screenshot-goldens/" ./
-                    ./gradlew compareRoborazziDebug --stacktrace
+                    bash scripts/ci/gradle.sh compareRoborazziDebug --stacktrace
 
             -   name: Check for screenshot diffs
                 if: github.event_name == 'pull_request'
@@ -487,227 +331,15 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
-    build-ios:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.build-ios != 'false' }}
-        outputs:
-            snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        runs-on: macos-26
-        timeout-minutes: 60
+    # Boot the simulator while bazel-build-ios builds the bundle.
+    bazel-ios-snapshot-test:
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.ios == 'true'
+        runs-on: xcode-27
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
         permissions:
             contents: read
-            actions: write
-        # Fake keys, blank Sentry DSNs and no GoogleService plist: the build products go into an
-        # artifact, which anyone signed in to GitHub can download from this public repository.
-        env:
-            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-            TMDB_ACCESS_TOKEN: fake-c6-value
-            TRAKT_CLIENT_ID: fake-c6-value
-            TRAKT_CLIENT_SECRET: fake-c6-value
-            TRAKT_REDIRECT_URI: fake-c6-value
-            SIMKL_CLIENT_ID: fake-c6-value
-            SIMKL_CLIENT_SECRET: fake-c6-value
-            SIMKL_REDIRECT_URI: fake-c6-value
-            SENTRY_DSN_ANDROID: ''
-            SENTRY_DSN_IOS: ''
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-            -   name: 🗂️ Restore Compilation Cache
-                id: compilation-cache
-                uses: actions/cache/restore@v6
-                with:
-                    path: compilation_cache
-                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-                    restore-keys: |
-                        ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
-
-            -   name: 🧱 Build iOS App and the Snapshot Tests
-                run: bundle exec fastlane build_tvmaniac snapshots:true
-
-            -   name: 📏 Compilation cache size
-                if: ${{ !cancelled() }}
-                run: du -sh compilation_cache || true
-
-            -   name: 🗂️ Save Compilation Cache
-                id: save-compilation-cache
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.compilation-cache.outputs.cache-hit != 'true'
-                uses: actions/cache/save@v6
-                with:
-                    path: compilation_cache
-                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-
-            # A tar keeps the file modes that an artifact zip loses. -h stores the Kotlin frameworks
-            # themselves: Build/Products only links to the Gradle output, which the test jobs lack.
-            -   name: 📦 Pack the build products
-                run: |
-                    tar -chf ios-build-products.tar derived_data/Build/Products
-                    du -sh derived_data/Build/Products ios-build-products.tar
-
-            -   name: 📤 Upload the build products
-                uses: actions/upload-artifact@v7
-                with:
-                    name: ios-build-products
-                    path: ios-build-products.tar
-                    retention-days: 1
-                    compression-level: 1
-
-            -   name: 📤 Copy the framework headers
-                run: scripts/ci/copy-framework-headers.sh gradle-ios-framework-headers ios-framework/build/xcode-frameworks/Debug/iphonesimulator*/TvManiac.framework core/test-tags/build/xcode-frameworks/Debug/iphonesimulator*/TvManiacTestTags.framework
-
-            -   name: 📤 Upload the framework headers
-                uses: actions/upload-artifact@v7
-                with:
-                    name: gradle-ios-framework-headers
-                    path: gradle-ios-framework-headers
-                    retention-days: 1
-
-            -   name: 🧹 Delete the older compilation caches
-                if: steps.save-compilation-cache.outcome == 'success'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh macOS-xcode-cas-app- macOS-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-
-            -   name: Upload build logs
-                uses: actions/upload-artifact@v7
-                if: ${{ failure() }}
-                with:
-                    name: build-ios-logs
-                    path: fastlane/logs
-
-    ios-snapshot-test:
-        needs: build-ios
-        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
-        env:
-            FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
-            TMDB_ACCESS_TOKEN: fake-c6-value
-            TRAKT_CLIENT_ID: fake-c6-value
-            TRAKT_CLIENT_SECRET: fake-c6-value
-            TRAKT_REDIRECT_URI: fake-c6-value
-            SIMKL_CLIENT_ID: fake-c6-value
-            SIMKL_CLIENT_SECRET: fake-c6-value
-            SIMKL_REDIRECT_URI: fake-c6-value
-            SENTRY_DSN_ANDROID: ''
-            SENTRY_DSN_IOS: ''
-
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-                with:
-                    token: ${{ github.ref == 'refs/heads/main' && secrets.GH_COMMIT_PAT || github.token }}
-
-            -   name: 📱 Setup iOS Environment
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    build-tools: 'false'
-
-            -   name: 📥 Download the build products
-                uses: actions/download-artifact@v8
-                with:
-                    name: ios-build-products
-
-            -   name: 📦 Unpack the build products
-                run: tar -xf ios-build-products.tar
-
-            -   name: 📸 Run Snapshot Tests
-                id: snapshot-tests
-                run: bundle exec fastlane snapshot_tests prebuilt:true
-
-            -   name: Upload test results
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() }}
-                with:
-                    name: snapshot-test-results
-                    path: |
-                        fastlane/test_output
-                        fastlane/logs
-                        derived_data/Logs/Test
-
-            -   name: 📱 Setup the build tools to record
-                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
-                uses: ./.github/actions/setup-ios
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-                    gradle-cache-read-only: 'true'
-
-            -   name: 📸 Re-record Snapshots
-                id: record-snapshots
-                if: failure() && steps.snapshot-tests.outcome == 'failure' && github.ref == 'refs/heads/main'
-                run: bundle exec fastlane record_snapshots
-
-            -   name: 🔀 Open a pull request with the updated snapshots
-                if: failure() && steps.record-snapshots.outcome == 'success'
-                env:
-                    GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
-                run: ./scripts/ci/update-ios-snapshots.sh
-
-    bazel-tools-test:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: 30
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-
-            -   name: 🔗 Resolve the Bazel modules
-                run: bazel mod deps --config=ci
-
-            -   name: 🧪 Test the BUILD file generator
-                run: bazel test --config=ci //bazel/tools/...
-
-            -   name: 🧪 Test the Kotlin upgrade script
-                run: bash scripts/test-update-bazel-kotlin.sh
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🧪 Test the Gradle model export
-                run: python3 bazel/tools/export_gradle_model_test.py
-
-    bazel-build-files-check:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: 30
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🔍 Check the generated BUILD files
-                run: ./scripts/ci/check-bazel-build-files.sh
-
-    bazel-rules-test:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel-rules != 'false' }}
-        permissions:
-            contents: read
-        runs-on: macos-26
-        timeout-minutes: 60
+            actions: read
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -717,41 +349,233 @@ jobs:
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    disk-cache: false
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-                    bazelrc: |
-                        build --disk_cache=/Users/runner/.cache/bazel-disk
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
 
-            -   name: 🗂️ Restore the Bazel disk cache
-                uses: actions/cache/restore@v6
-                with:
-                    path: ~/.cache/bazel-disk
-                    key: bazel-disk-ios-${{ github.sha }}
-                    restore-keys: |
-                        bazel-disk-ios-
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
-            -   name: 🧪 Test the Bazel rules
+            -   name: ⏳ Wait for the snapshot test bundle
                 env:
-                    BAZEL_RULES_FIXTURE_SECRET: fake-fixture-secret-7f3a9c
-                run: bazel test --config=ci //bazel/rules/...
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
 
-            -   name: 📦 Build the fixture frameworks with -c opt
-                run: bazel build --config=ci -c opt //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_simulator_arm64 //bazel/rules/tests/fixtures/framework:FixtureFramework_ios_arm64
+            -   name: 📥 Download the snapshot test bundle
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-snapshot-test-bundles
+                    path: snapshot-test-bundles
+
+            # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
+            # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
+            # that does not match to snapshot-failures.
+            -   name: 📸 Run Snapshot Tests
+                run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
+
+            -   name: Upload the failed snapshots
+                uses: actions/upload-artifact@v7
+                if: ${{ failure() }}
+                with:
+                    name: bazel-snapshot-failures
+                    path: snapshot-failures
+                    if-no-files-found: ignore
+
+    spotless:
+        timeout-minutes: 20
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Run Spotless
+                run: bash scripts/ci/gradle.sh spotlessCheck -Papp.debugOnly=false
+
+    lint:
+        timeout-minutes: 45
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Lint Project
+                run: bash scripts/ci/gradle.sh :app:lintDebug :app:lintRelease -Papp.debugOnly=false
+
+            -   name: Upload Lint Report
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-lint-report
+                    path: build/reports/lint/
+                    if-no-files-found: ignore
+
+    dependency-health:
+        timeout-minutes: 45
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+
+            -   name: 🔎 Detect build file changes
+                id: build-files
+                env:
+                    EVENT_NAME: ${{ github.event_name }}
+                run: |
+                    if [ "$EVENT_NAME" != "pull_request" ]; then
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                      exit 0
+                    fi
+                    files="$(git diff --name-only HEAD^1 HEAD)"
+                    if grep -qE '\.gradle\.kts$|^gradle/libs\.versions\.toml$|^gradle\.properties$|^gradle/wrapper/gradle-wrapper\.properties$' <<< "$files"; then
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "changed=false" >> "$GITHUB_OUTPUT"
+                    fi
+
+            -   name: 🐘 Setup Gradle Environment
+                if: steps.build-files.outputs.changed == 'true'
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Dependency Health
+                if: steps.build-files.outputs.changed == 'true'
+                run: bash scripts/ci/gradle.sh buildHealth -Papp.debugOnly=false
+
+            -   name: Upload Dependency Health Report
+                if: ${{ !cancelled() && steps.build-files.outputs.changed == 'true' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: dependency-health-report
+                    path: '**/build/reports/dependency-analysis/build-health-report.txt'
+
+    module-graph:
+        timeout-minutes: 30
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Update Module Graphs
+                run: bash scripts/ci/gradle.sh graphUpdate
+
+            -   name: Fail on stale graphs
+                id: graph-check
+                run: scripts/ci/check-module-graphs.sh "$RUNNER_TEMP/module-graphs.patch"
+
+            -   name: Upload generated module graph patch
+                if: ${{ failure() && steps.graph-check.outcome == 'failure' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: module-graphs-patch
+                    path: ${{ runner.temp }}/module-graphs.patch
+                    retention-days: 7
+                    if-no-files-found: ignore
+
+    localization-check:
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Check Localization
+                run: python3 scripts/ci/check-localization.py
+
+    swift-lint:
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🔍 Run SwiftLint (pinned)
+                uses: docker://ghcr.io/realm/swiftlint:0.65.1
+                with:
+                    args: --config .swiftlint.yml
+
+    build-android:
+        timeout-minutes: 50
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            issues: write
+        env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+        steps:
+            -   name: 🚚 Checkout Code
+                uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: 🔥 Install google-services.json
+                env:
+                    GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+                run: |
+                    if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+                      echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+                    else
+                      echo "warning: GOOGLE_SERVICES_JSON secret not set — Firebase will be disabled"
+                    fi
+
+            -   name: Build the debug APK
+                if: github.event_name == 'pull_request'
+                run: |
+                    bash scripts/ci/gradle.sh :app:assembleDebug \
+                      -Pandroidx.baselineprofile.skipgeneration=true \
+                      -Pcompose.enableCompilerMetrics=true \
+                      -Pcompose.enableCompilerReports=true \
+                      -Papp.debugOnly=true
+
+            -   name: Build the release APK and app bundle
+                if: github.ref == 'refs/heads/main'
+                run: |
+                    bash scripts/ci/gradle.sh :app:assembleRelease :app:bundleRelease \
+                      -Pandroidx.baselineprofile.skipgeneration=true \
+                      -Pcompose.enableCompilerMetrics=true \
+                      -Pcompose.enableCompilerReports=true \
+                      -Papp.debugOnly=false
+
+            -   name: Record the R8 scores on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/record-r8-scores.sh
+
+            -   name: Record the Android app size on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-android-size.sh
+
+            -   name: Upload Compose Compiler Metrics
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: compose-compiler-metrics
+                    path: |
+                        **/build/compose-metrics/
+                        **/build/compose-reports/
+                        **/build/reports/compose/
 
     bazel-build-ios:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
-        outputs:
-            snapshot-test: ${{ needs.changes.outputs.snapshot-test }}
-        runs-on: macos-26
+        runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
         permissions:
-            contents: read
+            contents: write
             actions: write
         steps:
             -   name: 🖥️ Runner
@@ -776,6 +600,12 @@ jobs:
                         common --show_timestamps
                         build --disk_cache=/Users/runner/.cache/bazel-disk
 
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
             # Keyed by commit: a commit that changes only sources would never save a new cache under a
             # key of the BUILD files.
             -   name: 🗂️ Restore the Bazel disk cache
@@ -792,59 +622,55 @@ jobs:
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
                 run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
 
-            -   name: 📦 Build the frameworks, debug
-                run: bazel build --config=ci //ios-framework:TvManiac_ios_simulator_arm64 //core/test-tags:TvManiacTestTags_ios_simulator_arm64
+            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
+            # configuration of the app. A framework built at the top is a second configuration.
+            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
+            # artifact, as build-ios of nightly.yml hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
+            # package, so the static frameworks are linked and uploaded once, not once for each package.
+            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
+            # names the framework files that the header copy reads.
+            # The profile has the time of each action, which the build events lack.
+            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
+                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
 
-            -   name: 🧱 Build the klib of every module for both targets
-                run: |
-                    bazel query --config=ci 'kind(kmp_native_klib, //... except //bazel/...)' > klib-targets.txt
-                    bazel build --config=ci --target_pattern_file=klib-targets.txt
+            -   name: 📸 Copy the snapshot test bundle
+                run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
 
-            -   name: 📦 Build the Swift packages
-                run: bazel build --config=ci --config=ios-packages -- //ios/Packages/... -//ios/Packages:snapshot_tests
-
-            -   name: 📱 Build the app and the UI test bundle
-                run: bazel build --config=ci //ios:tv-maniac //ios:tvmaniacUITests
-
-            # rules_apple has no build-for-testing mode, so the bundles go to bazel-ios-snapshot-test as an
-            # artifact, as build-ios hands its products to ios-snapshot-test.
-            # It builds the test targets, not their bundle targets: a bundle target at the top moves bazel-bin to
-            # the simulator configuration, and the header copy below then finds another framework there.
-            -   name: 📸 Build the snapshot test bundles
-                run: |
-                    bazel query --config=ci 'tests(//ios/Packages:snapshot_tests)' | sed 's/$/.__internal__.__test_bundle/' > snapshot-bundle-targets.txt
-                    bazel build --config=ci //ios/Packages:snapshot_tests
-                    mkdir snapshot-test-bundles
-                    bazel cquery --config=ci --output=files "set($(tr '\n' ' ' < snapshot-bundle-targets.txt))" | grep '\.zip$' | xargs -I{} cp {} snapshot-test-bundles/
-                    test "$(find snapshot-test-bundles -name '*.zip' | wc -l)" -eq "$(wc -l < snapshot-bundle-targets.txt)"
-                    du -sh snapshot-test-bundles
-
-            -   name: 📤 Upload the snapshot test bundles
+            -   name: 📤 Upload the snapshot test bundle
                 uses: actions/upload-artifact@v7
                 with:
                     name: bazel-snapshot-test-bundles
                     path: snapshot-test-bundles
                     retention-days: 1
 
-            -   name: 🧪 Test the cache, framework compare and pins scripts
-                run: |
-                    bash scripts/ci/test-delete-old-caches.sh
-                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
-                    bash scripts/ci/test-copy-framework-headers.sh
-                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
-                    bash scripts/ci/test-check-bazel-pins-artifact.sh
-                    bash scripts/ci/test-check-bazel-branch-head.sh
-                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
-
+            # The frameworks are in the configuration of the app, which bazel-bin does not point at.
             -   name: 📤 Copy the framework headers
-                run: scripts/ci/copy-framework-headers.sh bazel-ios-framework-headers bazel-bin/ios-framework/TvManiac_ios_simulator_arm64/TvManiac.framework bazel-bin/core/test-tags/TvManiacTestTags_ios_simulator_arm64/TvManiacTestTags.framework
+                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
 
-            -   name: 📤 Upload the framework headers
+            -   name: 📊 Summarize the build events and profile
+                env:
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: scripts/ci/bazel-ios-build.sh summary "$RUNNER_TEMP/bazel-build-events" bazel-ios-framework-headers "$RESTORED_KEY"
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
                 uses: actions/upload-artifact@v7
                 with:
-                    name: bazel-ios-framework-headers
-                    path: bazel-ios-framework-headers
-                    retention-days: 1
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 30
+
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
+
+            -   name: 🔍 Check Swift dependency boundaries
+                run: scripts/ci/check-bazel-swift-boundaries.sh
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
 
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
@@ -867,156 +693,122 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
-    bazel-ios-snapshot-test:
-        needs: bazel-build-ios
-        if: ${{ !cancelled() && needs.bazel-build-ios.result == 'success' && needs.bazel-build-ios.outputs.snapshot-test != 'false' }}
-        runs-on: macos-26
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
-        permissions:
-            contents: read
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 📱 Boot the test simulator
-                run: ./scripts/ci/boot-test-simulator.sh
-
-            -   name: 📥 Download the snapshot test bundles
-                uses: actions/download-artifact@v8
-                with:
-                    name: bazel-snapshot-test-bundles
-                    path: snapshot-test-bundles
-
-            -   name: ⏳ Wait for the simulator
-                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-
-            # One bundle at a time: the bundles share one simulator, and 3 at once made the first test of a
-            # bundle hang until the 300 s timeout. SnapshotTesting writes each image that does not match to
-            # snapshot-failures.
-            -   name: 📸 Run Snapshot Tests
-                run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
-
-            -   name: Upload the failed snapshots
-                uses: actions/upload-artifact@v7
-                if: ${{ failure() }}
-                with:
-                    name: bazel-snapshot-failures
-                    path: snapshot-failures
-                    if-no-files-found: ignore
-
-    # Compares the Swift API of the Gradle and the Bazel frameworks: headers, module map and Info.plist.
-    # It needs the snapshot jobs only so that the graph of the run keeps the Gradle and the Bazel jobs in two lanes.
-    ios-framework-headers-check:
-        needs: [ build-ios, bazel-build-ios, ios-snapshot-test, bazel-ios-snapshot-test ]
-        if: ${{ !cancelled() && needs.build-ios.result == 'success' && needs.bazel-build-ios.result == 'success' }}
+    linux-test:
+        timeout-minutes: 50
         runs-on: ubuntu-latest
-        timeout-minutes: 10
+        env:
+            TMDB_ACCESS_TOKEN: fake-c6-value
+            TRAKT_CLIENT_ID: fake-c6-value
+            TRAKT_CLIENT_SECRET: fake-c6-value
+            TRAKT_REDIRECT_URI: fake-c6-value
+            SIMKL_CLIENT_ID: fake-c6-value
+            SIMKL_CLIENT_SECRET: fake-c6-value
+            SIMKL_REDIRECT_URI: fake-c6-value
+            SENTRY_DSN_ANDROID: ''
+            SENTRY_DSN_IOS: ''
         steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
+            -   uses: actions/checkout@v7
 
-            -   name: 📥 Download the framework headers
-                uses: actions/download-artifact@v8
-                with:
-                    pattern: '*-ios-framework-headers'
-
-            -   name: 🔍 Compare the Gradle and Bazel framework headers
-                run: |
-                    status=0
-                    for framework in TvManiac.framework TvManiacTestTags.framework; do
-                      bash scripts/ci/compare-bazel-gradle-frameworks.sh \
-                        "gradle-ios-framework-headers/$framework" "bazel-ios-framework-headers/$framework" || status=1
-                    done
-                    exit $status
-
-    bazel-pins-update:
-        needs: [ changes, bazel-build-files-check ]
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.changes.outputs.bazel-module == 'true') }}
-        permissions:
-            contents: read
-        runs-on: macos-26
-        timeout-minutes: 30
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    persist-credentials: false
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 🐘 Setup Gradle
+            -   name: 🐘 Setup Gradle Environment
                 uses: ./.github/actions/setup-gradle
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
                 with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: false
+                    gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-            -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
-                run: ./scripts/ci/update-bazel-pins.sh
+            -   name: Run Unit Tests
+                run: bash scripts/ci/gradle.sh linuxTest -Papp.debugOnly=false -x :app:testDebugUnitTest
 
-            -   name: 📦 Pack the pins and the lockfile
-                run: tar -cf bazel-pins.tar bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
-
-            -   name: 📤 Upload the pins
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-pins
-                    path: bazel-pins.tar
-                    retention-days: 1
-
-    bazel-pins-commit:
-        needs: bazel-pins-update
-        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            -   name: 🚚 Checkout the commit of the pull request
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-
-            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
-            -   name: 📥 Download the pins
-                uses: actions/download-artifact@v8
-                with:
-                    name: bazel-pins
-                    path: ${{ runner.temp }}/bazel-pins
-
-            -   name: 🛡️ Refuse a file that the pins do not need
-                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
-
-            -   name: 📝 Commit and push the pins
-                env:
-                    HEAD_REF: ${{ github.head_ref }}
-                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+            -   name: Check Swift String Keys
                 run: |
-                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
-                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
-                    git diff --cached --quiet && exit 0
-                    git config user.name "tvmaniac-bazel-pins"
-                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
-                    git commit -m "chore(deps): Update the Bazel pins"
-                    status=0
-                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
-                    [ "$status" = 1 ] && exit 0
-                    [ "$status" = 0 ] || exit "$status"
-                    git push origin "HEAD:refs/heads/${HEAD_REF}"
+                    file=ios/Packages/TvManiacKit/Sources/TvManiacKit/Extensions/StringKeys.swift
+                    { git ls-files --error-unmatch -- "$file" > /dev/null && git diff --exit-code -- "$file"; } \
+                      || { echo "::error::StringKeys.swift is not current. Run a build that generates the Moko strings and commit the file."; exit 1; }
+
+            -   name: Upload Test Reports
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: linux-test-report
+                    path: '**/build/reports/*'
+
+    integration-test:
+        timeout-minutes: 40
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                  app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Run Integration Tests
+                run: bash scripts/ci/gradle.sh :app:testDebugUnitTest -Papp.debugOnly=false --continue
+
+            -   name: Upload Test Reports
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: integration-test-report
+                    path: '**/build/reports/*'
+
+    ci-script-tests:
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Test snapshot selection
+                run: bash scripts/ci/test-snapshot-changes.sh
+
+            -   name: 🧪 Test the build number script
+                run: bash scripts/ci/test-write-build-number.sh
+
+            -   name: Check CI, release and nightly build steps
+                run: |
+                    ruby -c fastlane/Fastfile
+                    ruby scripts/ci/test-build-workflows.rb
+                    ruby scripts/ci/test-release-notes.rb
+
+            -   name: Test Gradle reporting
+                run: bash scripts/ci/test-gradle.sh
+
+            -   name: Test weekly iOS build scripts
+                run: python3 scripts/ci/test_weekly_ios.py
+
+            -   name: 🧪 Test the scheduled run report
+                run: bash scripts/ci/test-report-scheduled-run.sh
+
+            -   name: 🧪 Test the build times script
+                run: bash scripts/ci/test-measure-build-times.sh
+
+            -   name: 🧪 Test the cache, framework compare and pins scripts
+                run: |
+                    bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-check-bazel-disk-cache-size.sh
+                    bash scripts/ci/test-copy-framework-headers.sh
+                    bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
+                    bash scripts/ci/test-check-bazel-pins-artifact.sh
+                    bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-should-update-bazel-pins.sh
+                    bash scripts/ci/test-run-bazel-snapshot-tests.sh
+                    bash scripts/ci/test-wait-for-artifact.sh
+
+            -   name: 🧪 Test controlled benchmark provenance
+                run: |
+                    scripts/ci/test-bazel-ios-benchmark.sh
+                    scripts/ci/test-bazel-ios-swift-benchmark.sh
+
+            -   name: 🧪 Test the metrics scripts
+                run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
+
+            -   name: 🧪 Test the Kotlin upgrade script
+                run: bash scripts/test-update-bazel-kotlin.sh

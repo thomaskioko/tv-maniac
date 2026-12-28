@@ -8,7 +8,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.toLogMessage
 
 public fun Logger.reportApiFailure(tag: String, failure: ApiFailure, throwable: Throwable) {
     val keys = mapOf(
-        CrashReportKeys.PROVIDER to failure.provider,
+        CrashReportKeys.PROVIDER to failure.service.name.lowercase(),
         CrashReportKeys.METHOD to failure.method,
         CrashReportKeys.ENDPOINT to failure.endpointTemplate,
         CrashReportKeys.STATUS to (failure.status?.toString() ?: ""),

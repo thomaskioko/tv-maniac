@@ -9,6 +9,9 @@ import {
   latestRunJobs,
   jobStats,
   dailyStats,
+  median,
+  percentile,
+  LOW_SAMPLE_RUNS,
 } from './series.js';
 
 export const ROLLING_DAYS = 28;
@@ -55,14 +58,14 @@ export const PAGES = {
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml, and of the old bazel.yml',
-    files: ['bazel.json', 'ci.json', 'nightly.json'],
+    subtitle: 'CI on main · Nightly iOS · Weekly Android profiles',
+    files: ['ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json', 'baseline-profiles.json'],
   },
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
     subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
-    files: ['build-times.json', 'ci.json', 'bazel.json', 'nightly.json'],
+    files: ['build-times.json', 'ci.json', 'nightly.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
@@ -229,6 +232,21 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
+function jobChartDays(selected, jobs) {
+  if (!selected) return [];
+  return selected.daily.map((day) => {
+    if (!day.runs || day.passed) return day;
+    if (day.date >= '2026-12-28') return { ...day, noSuccess: true };
+    if (selected.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
+
+    // Nightly timed out on 27 Dec. Use the preceding day's times only for this chart.
+    const source = '2026-12-26';
+    const job = jobs.find((job) => job.name === selected.name);
+    const { median, p90 } = jobStats(job.attempts.filter((a) => a.date === source));
+    return median === null ? day : { ...day, median, p90, carriedFrom: source };
+  });
+}
+
 export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
   const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
@@ -246,8 +264,9 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
-  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
+  const title = selected?.name === 'bazel-ios-ui-test' ? 'Bazel iOS UI Tests' : selected?.name;
+  const medianTile = tile(selected ? `${title}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
+  const p90Tile = tile(selected ? `${title}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [
     medianTile,
     p90Tile,
@@ -262,7 +281,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     },
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, title, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';
@@ -289,18 +308,35 @@ export const SCENARIOS = [
   { id: 'presenter_non_abi', label: 'Presenter, non-ABI change', group: 'android' },
   { id: 'ui_abi', label: 'UI, ABI change', group: 'android' },
   { id: 'ui_non_abi', label: 'UI, non-ABI change', group: 'android' },
+  { id: 'ios_configuration_time', label: 'Configuration', group: 'ios' },
   { id: 'ios_clean_build', label: 'Clean build', group: 'ios', nightly: true },
+  { id: 'ios_clean_build_bazel', label: 'Clean build, Bazel', group: 'ios', nightly: true },
   { id: 'ios_core_api_abi', label: 'Core API, ABI change', group: 'ios' },
   { id: 'ios_core_api_non_abi', label: 'Core API, non-ABI change', group: 'ios' },
   { id: 'ios_core_implementation_abi', label: 'Core implementation, ABI change', group: 'ios' },
   { id: 'ios_core_implementation_non_abi', label: 'Core implementation, non-ABI change', group: 'ios' },
-  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios' },
-  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios' },
+  { id: 'ios_data_api_abi', label: 'Data API, ABI change', group: 'ios', nightly: true },
+  { id: 'ios_data_api_abi_bazel', label: 'Data API, ABI change, Bazel', group: 'ios', nightly: true },
+  { id: 'ios_data_api_non_abi', label: 'Data API, non-ABI change', group: 'ios', nightly: true },
+  { id: 'ios_data_api_non_abi_bazel', label: 'Data API, non-ABI change, Bazel', group: 'ios', nightly: true },
   { id: 'ios_data_implementation_abi', label: 'Data implementation, ABI change', group: 'ios' },
   { id: 'ios_data_implementation_non_abi', label: 'Data implementation, non-ABI change', group: 'ios' },
   { id: 'ios_presenter_abi', label: 'Presenter, ABI change', group: 'ios' },
   { id: 'ios_presenter_non_abi', label: 'Presenter, non-ABI change', group: 'ios' },
 ];
+
+const REFERENCES = {
+  configuration_time: 'configuration_time_reference',
+  ios_configuration_time: 'ios_configuration_time_reference',
+};
+
+function differenceFromReference(points, reference) {
+  const referenceByKey = new Map(reference.map((p) => [runKey(p), p.value]));
+  return points.flatMap((p) => {
+    const fixed = referenceByKey.get(runKey(p));
+    return fixed ? [{ date: p.date, commit: p.commit, difference: (p.value / fixed - 1) * 100, median: p.value, fixed }] : [];
+  });
+}
 
 export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const until = buildTimes.generated;
@@ -327,6 +363,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
         p90: p90ByKey.get(`${p.date}|${p.commit}`) ?? null,
         rolling: { median: rolling.get(runKey(p)) ?? null },
       })),
+      referenceChart: REFERENCES[scenario.id] ? differenceFromReference(median, series[`${REFERENCES[scenario.id]}/median`] ?? []) : null,
     };
   }).filter((row) => row.points.length);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
@@ -344,20 +381,22 @@ export const JOB_PAIRS = [
     title: 'Build iOS',
     gradle: 'build-ios',
     bazel: 'bazel-build-ios',
-    note: 'bazel-build-ios also builds the klib of every module for both targets',
-    file: 'ci',
-    events: ['push'],
-    runs: 'push runs',
+    note: 'Both jobs build for the simulator only. Earlier runs of bazel-build-ios also built the klib of every module for the device. A nightly build-ios compiles the changes of a day, and its bazel-build-ios those of one push. Each commit is on the day of its Gradle run',
+    files: ['ci', 'nightly'],
+    events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
+    runs: 'push, scheduled and manual runs',
   },
   {
     id: 'ios-snapshot-test',
     title: 'iOS snapshot tests',
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
-    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel',
-    file: 'ci',
-    events: ['push'],
-    runs: 'push runs',
+    note: 'Times include simulator startup. Bazel starts the simulator during the build, so we subtract the time spent waiting for the test bundle. Each commit appears on the day of its Gradle run',
+    files: ['ci', 'nightly'],
+    events: ['push', 'schedule', 'workflow_dispatch'],
+    bazelEvents: ['push'],
+    runs: 'push, scheduled and manual runs',
   },
   {
     id: 'ios-framework-size',
@@ -365,7 +404,7 @@ export const JOB_PAIRS = [
     gradle: 'ios-framework-size',
     bazel: 'bazel-ios-framework-size',
     note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
-    file: 'nightly',
+    files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
   },
@@ -374,8 +413,8 @@ export const JOB_PAIRS = [
     title: 'iOS UI tests',
     gradle: 'ios-ui-test',
     bazel: 'bazel-ios-ui-test',
-    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache',
-    file: 'nightly',
+    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache of the night before',
+    files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
   },
@@ -384,12 +423,10 @@ export const JOB_PAIRS = [
 const withoutWorkflow = (name) => name.replace(/^[^/]+ \/ /, '');
 
 const RENAMED_JOBS = {
-  'bazel-frameworks': 'bazel-build-ios',
   'bazel-rules': 'bazel-rules-test',
   'bazel-modules': 'bazel-tools-test',
   'bazel-build-files': 'bazel-build-files-check',
   'Pixel 6 API 34 Integration Tests': 'android-device-test',
-  'bazel-build-ios-release': 'bazel-ios-framework-size',
   'Measure iOS Framework Size': 'ios-framework-size',
 };
 
@@ -407,26 +444,51 @@ function mergedJobs(files, keep = () => true) {
 export const bazelJobs = (...files) => mergedJobs(files, (name) => name.startsWith('bazel-'));
 export const nightlyJobs = (nightly) => mergedJobs([nightly]);
 
-function dailyMedians(file, name, events, days, until) {
+function pairAttempts(file, name, events, days, until) {
   const job = file.jobs.find((j) => j.name === name);
-  const attempts = cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
-  return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d.median]));
+  return cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
+}
+
+const passedCommits = (attempts) => new Set(attempts.filter((a) => a.headSha && a.conclusion === 'success').map((a) => a.headSha));
+
+function pairedRuns(files, merged, pair, days, until) {
+  const gradle = pairAttempts(mergedJobs(pair.files.map((file) => files[file])), pair.gradle, pair.events, days, until);
+  let bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
+  if (pair.id === 'ios-snapshot-test') {
+    bazel = bazel
+      .filter((a) => Number.isFinite(a.bundleWaitSeconds))
+      .map((a) => ({ ...a, durationSeconds: a.durationSeconds - a.bundleWaitSeconds }));
+  }
+  const bazelCommits = passedCommits(bazel);
+  const commits = new Set([...passedCommits(gradle)].filter((commit) => bazelCommits.has(commit)));
+  const paired = (attempts) => attempts.filter((a) => commits.has(a.headSha));
+  return { commits, gradle: paired(gradle), bazel: paired(bazel) };
+}
+
+function passedDays(attempts) {
+  return new Map(dailyStats(attempts).filter((d) => !d.carriedFrom && d.median !== null).map((d) => [d.date, d]));
 }
 
 export function jobPairsModel(files, days) {
-  const merged = bazelJobs(files.ci, files.bazel, files.nightly);
+  const merged = bazelJobs(files.ci, files.nightly);
   const until = merged.generated;
   return JOB_PAIRS.map((pair) => {
-    const gradle = dailyMedians(mergedJobs([files[pair.file]]), pair.gradle, pair.events, days, until);
-    const bazelDays = dailyMedians(merged, pair.bazel, pair.events, days, until);
+    const runs = pairedRuns(files, merged, pair, days, until);
+    const gradle = passedDays(runs.gradle);
+    const gradleDays = new Map(runs.gradle.filter((a) => a.conclusion === 'success').map((a) => [`${a.date}|${a.headSha}`, a]));
+    const pushRuns = runs.bazel.filter((a) => a.event === 'push');
+    const bazelDays = passedDays([
+      ...runs.bazel.filter((a) => a.event !== 'push'),
+      ...[...gradleDays.values()].flatMap(({ date, headSha }) => pushRuns.filter((a) => a.headSha === headSha).map((a) => ({ ...a, date }))),
+    ]);
     const dates = [...new Set([...gradle.keys(), ...bazelDays.keys()])].sort();
-    const latest = (medians) => (medians.size ? medians.get([...medians.keys()].sort().at(-1)) : null);
-    return {
-      ...pair,
-      chart: dates.map((date) => ({ date, gradle: gradle.get(date) ?? null, bazel: bazelDays.get(date) ?? null })),
-      gradleMedian: latest(gradle),
-      bazelMedian: latest(bazelDays),
-    };
+    const chart = dates.map((date) => ({
+      date,
+      gradle: gradle.get(date)?.median ?? null,
+      bazel: bazelDays.get(date)?.median ?? null,
+      lowSample: gradle.get(date)?.lowSample !== false || bazelDays.get(date)?.lowSample !== false,
+    }));
+    return { ...pair, chart, gradleMedian: chart.at(-1)?.gradle ?? null, bazelMedian: chart.at(-1)?.bazel ?? null };
   });
 }
 
@@ -627,5 +689,176 @@ export function metricModel(file, days, metricId, journeyId) {
     chart: row?.chart ?? [],
     runs: runChanges(row?.chart ?? []).reverse(),
     empty: !row?.points.length,
+  };
+}
+
+export function pairSummaryModel(files, days) {
+  const merged = bazelJobs(files.ci, files.nightly);
+  const until = merged.generated;
+  return JOB_PAIRS.map((pair) => {
+    const runs = pairedRuns(files, merged, pair, days, until);
+    const cases = pair.id === 'build-ios' ? buildCases(runs, files['bazel-build-data']) : {};
+    return { id: pair.id, title: pair.title, runs: pair.runs, ...pairStats(runs.commits, runs), ...cases };
+  });
+}
+
+function pairStats(commits, runs) {
+  const stats = (attempts) => jobStats(attempts.filter((a) => commits.has(a.headSha)));
+  const gradle = stats(runs.gradle);
+  const bazel = stats(runs.bazel);
+  const saved = gradle.median === null || bazel.median === null ? null : gradle.median - bazel.median;
+  return { pairs: commits.size, gradle, bazel, saved };
+}
+
+const PROFILE_SCOPES = {
+  benchmarkApk: 'Benchmark APK',
+  bothApks: 'App and benchmark APKs',
+  profiles: 'Baseline profiles',
+};
+
+function profileExclusion(rows, scope) {
+  const gradle = rows.filter((row) => row.tool === 'gradle');
+  const bazel = rows.filter((row) => row.tool === 'bazel');
+  if (!gradle.length) return 'Bazel only';
+  if (!bazel.length) return 'Gradle only';
+  if (gradle.length !== 1 || bazel.length !== 1) return 'Duplicate job';
+  const [a] = gradle;
+  const [b] = bazel;
+  if (a.event !== b.event || a.branch !== b.branch) return 'Different triggers';
+  if (!a.headSha || a.headSha !== b.headSha) return 'Different commits';
+  if (rows.some((row) => !Number.isFinite(row.buildSeconds))) return 'Build incomplete';
+  if (scope === 'profiles') {
+    if (rows.some((row) => !Number.isFinite(row.throughCheckSeconds))) return 'Profile incomplete';
+  } else if (rows.some((row) => row.status !== 'success')) return 'Job incomplete';
+  const required = ['image', 'jdk', 'sdk', 'kotlin', 'cache'];
+  if (scope === 'profiles') required.push('device');
+  if (rows.some((row) => required.some((key) => !row.inputs[key]))) return 'Missing inputs';
+  if (scope === 'benchmarkApk' && rows.some((row) =>
+    ['restored', 'previous'].includes(row.inputs.cache) !== Number.isFinite(row.restoreSeconds)
+    || (row.inputs.cache === 'store' && !Number.isFinite(row.saveSeconds)))) return 'Cache state mismatch';
+  if (scope === 'benchmarkApk' && rows.some(({ inputs }) => inputs.cache === 'previous'
+    && (!inputs.cacheRun || !inputs.cacheAttempt || !inputs.cacheCommit))) return 'Missing cache source';
+  const fields = new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs)]);
+  if (a.labels.join() !== b.labels.join() || [...fields].some((key) => a.inputs[key] !== b.inputs[key])) return 'Different inputs';
+  return null;
+}
+
+export function baselineProfilesModel(file, days) {
+  const attempts = new Map();
+  for (const job of new Map(file.jobs.map((row) => [row.jobId, row])).values()) {
+    const key = `${job.runId}/${job.scope}/${job.attempt}`;
+    if (!attempts.has(key)) attempts.set(key, { date: job.date, runId: job.runId, attempt: job.attempt, scope: job.scope, rows: [] });
+    attempts.get(key).rows.push(job);
+  }
+
+  // Count one pair per run even if an earlier successful pair lies outside the selected date range.
+  const counted = new Set();
+  const ordered = [...attempts.values()].sort((a, b) => a.runId - b.runId || a.attempt - b.attempt);
+  for (const entry of ordered) {
+    const { rows, scope, runId } = entry;
+    rows.sort((a, b) => Number(b.tool === 'gradle') - Number(a.tool === 'gradle'));
+    const key = `${runId}/${scope}`;
+    entry.reason = profileExclusion(rows, scope) ?? (counted.has(key) ? 'Already counted' : null);
+    if (!entry.reason) {
+      counted.add(key);
+      const [gradle, bazel] = rows;
+      entry.buildSaved = gradle.buildSeconds - bazel.buildSeconds;
+      entry.saved = scope === 'profiles' ? gradle.throughCheckSeconds - bazel.throughCheckSeconds : entry.buildSaved;
+    }
+  }
+  const groups = new Map();
+  for (const entry of cutRange(ordered.reverse(), days, file.generated)) {
+    const first = entry.rows[0];
+    const event = first.event === 'schedule' && first.branch === 'main' ? 'Scheduled' : `Manual · ${first.branch}`;
+    const title = `${PROFILE_SCOPES[entry.scope]} · ${event}`;
+    if (!groups.has(title)) groups.set(title, { title, scope: entry.scope, attempts: [] });
+    groups.get(title).attempts.push(entry);
+  }
+  return [...groups.values()].map((group) => {
+    const pairs = group.attempts.filter((a) => !a.reason);
+    const caches = [...new Set(pairs.map((a) => a.rows[0].inputs.cache))];
+    const summaries = caches.map((cache) => {
+      const samples = pairs.filter((a) => a.rows[0].inputs.cache === cache);
+      const saved = samples.map((a) => a.saved);
+      return { cache, pairs: samples.length, median: median(saved), p90: saved.length >= LOW_SAMPLE_RUNS ? percentile(saved, 90) : null };
+    });
+    const rows = group.attempts.flatMap((entry) => entry.rows);
+    const publicationFailed = (row) => row.openPr === 'failure' || row.mergePr === 'failure';
+    return {
+      ...group,
+      summaries,
+      retries: group.attempts.filter((a) => a.attempt > 1).length,
+      firstFailures: rows.filter((row) => row.attempt === 1 && FAILED.has(row.status) && !publicationFailed(row)).length,
+      timeouts: rows.filter((row) => row.status === 'timed_out').length,
+      publicationFailures: rows.filter(publicationFailed).length,
+    };
+  });
+}
+
+const RAN_ACTIONS = '/ran-actions';
+const RAN_ACTIONS_LIMIT = 50;
+
+function ranActionsByCommit(buildData) {
+  const data = buildData?.series?.[BAZEL_BUILD_DATA] ?? {};
+  const steps = Object.fromEntries(Object.entries(data).filter(([name]) => name.endsWith(RAN_ACTIONS)));
+  const ran = new Map();
+  for (const { commit, value } of sumMetrics(steps, '')) ran.set(commit, Math.max(value, ran.get(commit) ?? 0));
+  return ran;
+}
+
+function buildCases(runs, buildData) {
+  const ran = ranActionsByCommit(buildData);
+  const known = [...runs.commits].filter((commit) => ran.has(commit));
+  const caseStats = (title, matches) => ({ title, ...pairStats(new Set(known.filter((commit) => matches(ran.get(commit)))), runs) });
+  return {
+    cases: [
+      caseStats('nothing built again', (actions) => actions <= RAN_ACTIONS_LIMIT),
+      caseStats('Kotlin changed', (actions) => actions > RAN_ACTIONS_LIMIT),
+    ],
+    leftOut: runs.commits.size - known.length,
+  };
+}
+
+const BAZEL_BUILD_DATA = 'build-data/bazel-build-ios.json';
+const BAZEL_FRAMEWORK = 'size/ios-framework-bazel.json';
+const CRITICAL_PATH = '/critical-path';
+
+export function bazelBuildDataModel(buildData, size, days) {
+  const until = buildData?.generated;
+  const data = buildData?.series?.[BAZEL_BUILD_DATA] ?? {};
+  const restores = metricPoints(data, 'disk-cache/restored', days, until);
+  const found = restores.filter((p) => p.value === 1).length;
+  const steps = Object.keys(data)
+    .filter((name) => name.endsWith(CRITICAL_PATH))
+    .map((name) => name.slice(0, -CRITICAL_PATH.length))
+    .map((step) => {
+      const criticalPath = metricPoints(data, `${step}${CRITICAL_PATH}`, days, until);
+      const last = criticalPath.at(-1);
+      const latest = (metric) => (last && data[`${step}/${metric}`]?.find((p) => runKey(p) === runKey(last))?.value) ?? null;
+      return {
+        last,
+        step,
+        criticalPath: median(criticalPath.map((p) => p.value)),
+        latestCriticalPath: last?.value ?? null,
+        wallTime: latest('wall-time'),
+        analysisTime: latest('analysis-time'),
+        actions: latest('actions'),
+        ranActions: latest('ran-actions'),
+        diskCacheHits: latest('disk-cache-hits'),
+      };
+    })
+    .filter((row) => row.last);
+  const newest = steps.reduce((date, row) => (row.last.date > date ? row.last.date : date), '');
+  const current = steps.filter((row) => row.last.date === newest).map(({ last, ...row }) => row);
+  const latestTotal = (file) => {
+    const total = cutRange(sumMetrics(size?.series?.[file] ?? {}, 'section/'), days, size?.generated);
+    return total.at(-1)?.value ?? null;
+  };
+  return {
+    restores: restores.length,
+    restoresFound: found,
+    restoreShare: restores.length ? (found / restores.length) * 100 : null,
+    steps: current,
+    framework: { gradle: latestTotal(FRAMEWORK), bazel: latestTotal(BAZEL_FRAMEWORK) },
   };
 }

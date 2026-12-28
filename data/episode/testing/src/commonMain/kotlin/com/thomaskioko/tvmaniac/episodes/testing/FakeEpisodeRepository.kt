@@ -2,7 +2,10 @@ package com.thomaskioko.tvmaniac.episodes.testing
 
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
+import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
@@ -14,6 +17,7 @@ import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
 public data class MarkEpisodeWatchedCall(
@@ -53,6 +57,19 @@ public data class MarkEpisodeUnwatchedCall(
     val episodeId: Long,
 )
 
+public data class ObserveUnwatchedCountCall(
+    val showId: Long,
+    val seasonNumber: Long,
+)
+
+public data class CountEpisodesToMarkCall(
+    val target: WatchedDateTarget,
+    val showId: Long,
+    val seasonNumber: Long = 0,
+    val episodeNumber: Long = 0,
+    val markPrevious: Boolean = false,
+)
+
 public data class SyncParams(
     val startDate: String,
     val days: Int,
@@ -78,6 +95,8 @@ public class FakeEpisodeRepository : EpisodeRepository {
     }
     private val nextEpisodesForWatchlist = MutableStateFlow<List<NextEpisodeWithShow>>(emptyList())
     private val episodeByIdFlow = MutableStateFlow<EpisodeById?>(null)
+    private val episodeFlowsById = mutableMapOf<Long, MutableStateFlow<EpisodeById?>>()
+    private val episodeWatchesFlow = MutableStateFlow<Map<Long, List<EpisodeWatch>>>(emptyMap())
     private val seasonWatchProgressFlow = MutableStateFlow(SeasonWatchProgress(0, 0, 0, 0))
     private val showWatchProgressFlow = MutableStateFlow(ShowWatchProgress(0, 0, 0))
     private val allSeasonsWatchProgressFlow = MutableStateFlow<List<SeasonWatchProgress>>(emptyList())
@@ -86,8 +105,13 @@ public class FakeEpisodeRepository : EpisodeRepository {
     private val recentlyWatchedFlow = MutableStateFlow<List<RecentlyWatchedEpisode>>(emptyList())
     private val showMetadataSyncInfo = mutableMapOf<Long, ShowMetadataSyncInfo?>()
     private val episodeIds = mutableMapOf<Triple<Long, Long, Long>, Long?>()
+    private val previousEpisodeWatches = mutableMapOf<Triple<Long, Long, Long>, PreviousEpisodeWatch?>()
+    private val episodesToMarkCounts = mutableMapOf<CountEpisodesToMarkCall, Int>()
 
     public var lastMarkEpisodeWatchedCall: MarkEpisodeWatchedCall? = null
+        private set
+
+    public var lastObserveUnwatchedCountCall: ObserveUnwatchedCountCall? = null
         private set
 
     public var lastUpdateWatchedDateCall: UpdateWatchedDateCall? = null
@@ -107,6 +131,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
 
     private var syncUpcomingEpisodesBehavior: (suspend () -> Unit)? = null
     private var markEpisodeWatchedBehavior: (suspend () -> Unit)? = null
+    private var markSeasonWatchedError: Throwable? = null
 
     public fun setSyncUpcomingEpisodesBehavior(behavior: suspend () -> Unit) {
         syncUpcomingEpisodesBehavior = behavior
@@ -116,8 +141,20 @@ public class FakeEpisodeRepository : EpisodeRepository {
         markEpisodeWatchedBehavior = behavior
     }
 
+    public fun setMarkSeasonWatchedError(error: Throwable?) {
+        markSeasonWatchedError = error
+    }
+
+    public fun setEpisodeWatches(episodeId: Long, watches: List<EpisodeWatch>) {
+        episodeWatchesFlow.value += episodeId to watches
+    }
+
     public fun setEpisodeById(episode: EpisodeById?) {
         episodeByIdFlow.value = episode
+    }
+
+    public fun setEpisodeById(episodeId: Long, episode: EpisodeById) {
+        episodeFlowsById.getOrPut(episodeId) { MutableStateFlow(episode) }.value = episode
     }
 
     public fun setSeasonWatchProgress(progress: SeasonWatchProgress) {
@@ -157,8 +194,24 @@ public class FakeEpisodeRepository : EpisodeRepository {
         episodeIds[Triple(showId, seasonNumber, episodeNumber)] = episodeId
     }
 
+    public fun setPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        watch: PreviousEpisodeWatch?,
+    ) {
+        previousEpisodeWatches[Triple(showId, seasonNumber, episodeNumber)] = watch
+    }
+
+    public fun setEpisodesToMarkCount(call: CountEpisodesToMarkCall, count: Int) {
+        episodesToMarkCounts[call] = count
+    }
+
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> =
-        episodeByIdFlow.asStateFlow()
+        (episodeFlowsById[episodeId] ?: episodeByIdFlow).asStateFlow()
+
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> =
+        episodeWatchesFlow.map { watches -> watches[episodeId].orEmpty() }
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> =
         recentlyWatchedFlow.asStateFlow()
@@ -226,6 +279,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
         watchedAt: Long?,
         useReleaseDate: Boolean,
     ) {
+        markSeasonWatchedError?.let { throw it }
         lastMarkSeasonWatchedCall = MarkSeasonWatchedCall(
             showId = showId,
             seasonNumber = seasonNumber,
@@ -243,6 +297,7 @@ public class FakeEpisodeRepository : EpisodeRepository {
         watchedAt: Long?,
         useReleaseDate: Boolean,
     ) {
+        markEpisodeWatchedBehavior?.invoke()
         lastMarkEpisodeWatchedCall = MarkEpisodeWatchedCall(
             showId = showId,
             episodeId = episodeId,
@@ -282,7 +337,10 @@ public class FakeEpisodeRepository : EpisodeRepository {
     override fun observeUnwatchedCountInPreviousSeasons(
         showId: Long,
         seasonNumber: Long,
-    ): Flow<Long> = unwatchedCountInPreviousSeasonsFlow.asStateFlow()
+    ): Flow<Long> {
+        lastObserveUnwatchedCountCall = ObserveUnwatchedCountCall(showId = showId, seasonNumber = seasonNumber)
+        return unwatchedCountInPreviousSeasonsFlow.asStateFlow()
+    }
 
     override suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisode> {
         lastUpcomingEpisodesLimit = limit
@@ -301,4 +359,18 @@ public class FakeEpisodeRepository : EpisodeRepository {
         seasonNumber: Long,
         episodeNumber: Long,
     ): Long? = episodeIds[Triple(showId, seasonNumber, episodeNumber)]
+
+    override suspend fun getPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+    ): PreviousEpisodeWatch? = previousEpisodeWatches[Triple(showId, seasonNumber, episodeNumber)]
+
+    override suspend fun countEpisodesToMark(
+        target: WatchedDateTarget,
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        markPrevious: Boolean,
+    ): Int = episodesToMarkCounts[CountEpisodesToMarkCall(target, showId, seasonNumber, episodeNumber, markPrevious)] ?: 0
 }

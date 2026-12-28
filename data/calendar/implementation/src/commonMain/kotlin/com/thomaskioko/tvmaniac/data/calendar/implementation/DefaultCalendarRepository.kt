@@ -1,12 +1,14 @@
 package com.thomaskioko.tvmaniac.data.calendar.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
+import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
-import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
 import com.thomaskioko.tvmaniac.data.calendar.CalendarDao
 import com.thomaskioko.tvmaniac.data.calendar.CalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.CalendarRepository
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
+import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
+import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.CALENDAR_SHOWS
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import dev.zacsweers.metro.AppScope
@@ -17,10 +19,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.time.Instant
+import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -29,34 +31,46 @@ public class DefaultCalendarRepository(
     private val calendarDao: CalendarDao,
     private val followedShowsDao: FollowedShowsDao,
     private val accountManager: AccountManager,
+    private val requestManagerRepository: RequestManagerRepository,
     private val syncObserver: SyncObserver,
+    private val dispatchers: AppCoroutineDispatchers,
 ) : CalendarRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeCalendarEntries(startDate: Long, endDate: Long): Flow<List<CalendarEntry>> =
-        followedShowsDao.entriesObservable()
-            .map { entries -> entries.mapNotNull { it.tmdbId }.toSet() }
+        followedShowsDao.observeSyncedTmdbIds()
             .distinctUntilChanged()
-            .flatMapLatest {
+            .flatMapLatest { syncedShowIds ->
                 channelFlow {
-                    launch { refreshIfPossible(startDate, endDate) }
+                    launch {
+                        refreshIfPossible(
+                            CalendarParams(startEpoch = startDate, endEpoch = endDate, syncedShowIds = syncedShowIds),
+                        )
+                    }
                     calendarDao.observeEntriesBetweenDates(startDate, endDate)
                         .collect { send(it) }
                 }
             }
 
-    override suspend fun fetchCalendar(startDate: String, days: Int, forceRefresh: Boolean) {
-        val params = createParams(startDate, days)
-        when {
-            forceRefresh -> store.fresh(params)
-            else -> store.get(params)
+    override suspend fun fetchCalendar(startDate: Long, endDate: Long, forceRefresh: Boolean) {
+        var calendarWeek = CalendarParams(startEpoch = startDate, endEpoch = endDate, syncedShowIds = syncedShowIds())
+        if (!forceRefresh && !needsFetch(calendarWeek)) return
+
+        store.fresh(calendarWeek)
+        while (calendarWeek.syncedShowIds != syncedShowIds()) {
+            calendarWeek = calendarWeek.copy(syncedShowIds = syncedShowIds())
+            store.fresh(calendarWeek)
         }
     }
 
-    private suspend fun refreshIfPossible(startEpoch: Long, endEpoch: Long) {
+    private suspend fun syncedShowIds(): Set<Long> = withContext(dispatchers.databaseRead) {
+        followedShowsDao.syncedTmdbIds()
+    }
+
+    private suspend fun refreshIfPossible(params: CalendarParams) {
         if (accountManager.getActiveProvider() == null) return
         try {
-            store.get(createParams(startEpoch, endEpoch))
+            if (needsFetch(params)) store.fresh(params)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
@@ -64,34 +78,16 @@ public class DefaultCalendarRepository(
         }
     }
 
-    private fun createParams(startDate: String, days: Int): CalendarParams {
-        val startEpoch = parseIsoDate(startDate)
-        val endEpoch = startEpoch + (days.toLong() * DAY_MILLIS)
-        return CalendarParams(
-            startDate = startDate,
-            days = days,
-            startEpoch = startEpoch,
-            endEpoch = endEpoch,
-        )
-    }
-
-    private fun createParams(startEpoch: Long, endEpoch: Long): CalendarParams {
-        val days = ((endEpoch - startEpoch) / DAY_MILLIS).toInt()
-        val startDate = Instant.fromEpochMilliseconds(startEpoch).toString().substringBefore('T')
-        return CalendarParams(
-            startDate = startDate,
-            days = days,
-            startEpoch = startEpoch,
-            endEpoch = endEpoch,
-        )
-    }
-
-    private fun parseIsoDate(date: String): Long {
-        return Instant.parse("${date}T00:00:00Z").toEpochMilliseconds()
+    private suspend fun needsFetch(params: CalendarParams): Boolean = withContext(dispatchers.databaseRead) {
+        calendarDao.observeEntriesBetweenDates(params.startEpoch, params.endEpoch).first().isEmpty() ||
+            requestManagerRepository.isRequestExpired(
+                entityId = params.requestId,
+                requestType = CALENDAR_SHOWS.name,
+                threshold = CALENDAR_SHOWS.duration,
+            )
     }
 
     private companion object {
         private const val TAG = "Calendar"
-        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
     }
 }

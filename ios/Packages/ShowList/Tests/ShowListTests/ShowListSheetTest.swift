@@ -1,5 +1,5 @@
 import DesignSystem
-@testable import ShowList
+@testable import ShowListUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

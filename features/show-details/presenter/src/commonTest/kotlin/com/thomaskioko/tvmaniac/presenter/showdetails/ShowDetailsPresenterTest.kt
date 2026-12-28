@@ -19,9 +19,10 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
@@ -32,7 +33,6 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.SyncCalendarInte
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveCommunityRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.RefreshCommunityRatingInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchStatusInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.StartRewatchSessionInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.FollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCastInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCrewInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSimilarShowsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveTrailersInteractor
@@ -53,6 +54,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.similarshows.SimilarShowsInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -113,11 +115,6 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     private val rewatchRepository = FakeRewatchRepository()
     private val episodeRepository = FakeEpisodeRepository()
     private val datastoreRepository = FakeDatastoreRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
     private val notificationManager = FakeNotificationManager()
     private val seasonsRepository = FakeSeasonsRepository()
     private val castRepository = FakeCastRepository()
@@ -169,6 +166,68 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show no message given two children fail with the same text and the message is shown`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val withMessage = expectMostRecentItem()
+            withMessage.message?.message shouldBe "boom"
+
+            presenter.dispatch(ShowDetailsMessageShown(withMessage.message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the message of another child given a reload fails after an equal pair was closed`() = runTest {
+        watchProvidersRepository.setFetchError(IllegalStateException("boom"))
+        similarShowsRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ShowDetailsMessageShown(expectMostRecentItem().message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            watchProvidersRepository.setFetchError(null)
+            similarShowsRepository.setFetchError(null)
+            showDetailsRepository.setFetchError(IllegalStateException("other"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message?.message shouldBe "other"
+        }
+    }
+
+    @Test
+    fun `should keep the first message given an earlier child fails after a later child`() = runTest {
+        similarShowsRepository.setFetchError(IllegalStateException("similar"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val first = expectMostRecentItem().message
+            first?.message shouldBe "similar"
+
+            similarShowsRepository.setFetchError(null)
+            watchProvidersRepository.setFetchError(IllegalStateException("providers"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message shouldBe first
+
+            presenter.dispatch(ShowDetailsMessageShown(first!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.state.value.message?.message shouldBe "providers"
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -306,17 +365,19 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 formatterUtil = formatterUtil,
                 dispatchers = dispatchers,
             ),
-            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(ratingsRepository),
+            refreshCommunityRatingInteractor = RefreshCommunityRatingInteractor(showDetailsRepository, ratingsRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             observeCommunityRatingInteractor = ObserveCommunityRatingInteractor(ratingsRepository),
             observeListsForShowInteractor = ObserveListsForShowInteractor(listRepository),
             observeRewatchStatusInteractor = ObserveRewatchStatusInteractor(rewatchRepository),
-            observeShowWatchProgressInteractor = ObserveShowWatchProgressInteractor(episodeRepository),
+            observeEpisodesToMarkCountInteractor = ObserveEpisodesToMarkCountInteractor(episodeRepository),
             startRewatchSessionInteractor = StartRewatchSessionInteractor(rewatchRepository, dateTimeProvider),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,
+                rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             shouldShowDatePickerInteractor = ShouldShowDatePickerInteractor(datastoreRepository),
             datastoreRepository = datastoreRepository,
@@ -339,7 +400,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             notificationManager = notificationManager,
             accountManager = accountManager,
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }
@@ -370,25 +431,37 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 showDetailsRepository = showDetailsRepository,
                 seasonDetailsRepository = seasonDetailsRepository,
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
+                followedShowsRepository = followedShowsRepository,
                 dispatchers = dispatchers,
             ),
             syncShowEpisodeWatchesInteractor = SyncShowEpisodeWatchesInteractor(
                 watchedEpisodeSyncRepository = watchedEpisodeSyncRepository,
                 dispatchers = dispatchers,
             ),
-            markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-                episodeRepository = episodeRepository,
-            ),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(
                 episodeRepository = episodeRepository,
                 rewatchRepository = rewatchRepository,
             ),
             datastoreRepository = datastoreRepository,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+            localizer = localizer,
+            episodeMarkEvents = DefaultEpisodeMarkEvents(),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+                localizer = localizer,
+                errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+                logger = FakeLogger(),
+            ),
         )
 
     private fun buildCast(
@@ -404,12 +477,20 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
-            fetchCastInteractor = FetchCastInteractor(
+            observeCrewInteractor = ObserveCrewInteractor(
                 castRepository = castRepository,
                 dispatchers = dispatchers,
             ),
+            fetchCastInteractor = FetchCastInteractor(
+                showDetailsRepository = showDetailsRepository,
+                castRepository = castRepository,
+                dispatchers = dispatchers,
+            ),
+            navigator = navigator,
+            datastoreRepository = datastoreRepository,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            localizer = localizer,
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
@@ -427,11 +508,12 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchWatchProvidersInteractor = FetchWatchProvidersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 watchProviderRepository = watchProvidersRepository,
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
@@ -449,12 +531,13 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             fetchTrailersInteractor = FetchTrailersInteractor(
+                showDetailsRepository = showDetailsRepository,
                 trailerRepository = trailerRepository,
                 dispatchers = dispatchers,
             ),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = FakeLocalizer(),
             logger = FakeLogger(),
         )
@@ -478,7 +561,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             ),
             navigator = navigator,
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 

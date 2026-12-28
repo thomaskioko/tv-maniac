@@ -18,7 +18,7 @@ public struct ToastModifier: ViewModifier {
                 }
                 .animation(.spring(), value: toast)
             )
-            .onChange(of: toast) { _, _ in
+            .onChange(of: toast, initial: true) { _, _ in
                 showToast()
             }
     }
@@ -68,6 +68,9 @@ public struct ToastModifier: ViewModifier {
     }
 
     private func showToast() {
+        workItem?.cancel()
+        workItem = nil
+
         guard let toast else {
             return
         }
@@ -78,9 +81,8 @@ public struct ToastModifier: ViewModifier {
 
         let isRunningUITests = ProcessInfo.processInfo.environment["TVMANIAC_STUB_SCENARIO"] != nil
         if let duration = toast.duration, duration > 0, !isRunningUITests {
-            workItem?.cancel()
-
             let task = DispatchWorkItem {
+                guard self.toast == toast else { return }
                 dismissToast()
             }
 
@@ -103,5 +105,9 @@ public struct ToastModifier: ViewModifier {
 public extension View {
     func toastView(toast: Binding<Toast?>, tag: String? = nil) -> some View {
         modifier(ToastModifier(toast: toast, tag: tag))
+    }
+
+    func sheetToastView(toast: Binding<Toast?>) -> some View {
+        overlay { Color.clear.allowsHitTesting(false).toastView(toast: toast) }
     }
 }

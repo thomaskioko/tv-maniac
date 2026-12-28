@@ -58,32 +58,4 @@ public final class ToastManager {
     public func showWarning(title: String, message: String) {
         show(type: .warning, title: title, message: message)
     }
-
-    public func showTask<T: Sendable>(
-        loadingMessage: String,
-        task: @escaping @Sendable () async throws -> T,
-        onSuccess: ((T) -> Toast)? = nil,
-        onFailure: ((Error) -> Toast)? = nil
-    ) {
-        show(type: .info, title: "", message: loadingMessage, duration: 0)
-
-        Task { @MainActor [weak self] in
-            do {
-                let result = try await task()
-                guard !Task.isCancelled, let self else { return }
-                if let successToast = onSuccess?(result) {
-                    show(successToast)
-                } else {
-                    dismiss()
-                }
-            } catch {
-                guard !Task.isCancelled, let self else { return }
-                if let failureToast = onFailure?(error) {
-                    show(failureToast)
-                } else {
-                    showError(title: "Error", message: error.localizedDescription)
-                }
-            }
-        }
-    }
 }

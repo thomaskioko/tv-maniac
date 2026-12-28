@@ -32,6 +32,11 @@ public class OAuthCoordinator: NSObject, AuthCoordinator {
                 let window = windowScene.windows.first(where: { $0.isKeyWindow }),
                 let rootViewController = window.rootViewController
             else {
+                logger.error(
+                    tag: "OAuthCoordinator",
+                    message: "OAuth authorization failed: the app has no window in front"
+                )
+                await handleAuthError(AuthError.Unknown())
                 return
             }
 

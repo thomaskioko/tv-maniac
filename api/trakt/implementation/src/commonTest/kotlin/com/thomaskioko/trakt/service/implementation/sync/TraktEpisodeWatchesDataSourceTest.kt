@@ -111,16 +111,16 @@ internal class TraktEpisodeWatchesDataSourceTest {
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the history download is offline`() = runTest {
+    fun `should throw an error that maps to offline given the history download is offline`() = runTest {
         fakeSync.setWatchedShows(ApiResponse.Error.OfflineError())
 
         val failure = shouldThrow<Exception> { dataSource.getAllWatchedShows(page = 1, limit = 100) }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the upload is offline when entries are added`() = runTest {
+    fun `should throw an error that maps to offline given the upload is offline when entries are added`() = runTest {
         followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
         fakeHistory.setAddResponse(ApiResponse.Error.OfflineError())
 
@@ -128,11 +128,11 @@ internal class TraktEpisodeWatchesDataSourceTest {
             dataSource.addEpisodeEntries(listOf(watchedEntry(Instant.parse("2026-04-25T20:00:00Z"))))
         }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the upload is offline when entries are removed`() = runTest {
+    fun `should throw an error that maps to offline given the upload is offline when entries are removed`() = runTest {
         followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
         fakeHistory.setRemoveResponse(ApiResponse.Error.OfflineError())
 
@@ -140,17 +140,17 @@ internal class TraktEpisodeWatchesDataSourceTest {
             dataSource.removeEpisodeEntries(listOf(watchedEntry(Instant.parse("2026-04-25T20:00:00Z"))))
         }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test
-    fun `should throw an error that maps to a network error given the episodes of a show fail to download`() = runTest {
+    fun `should throw an error that maps to offline given the episodes of a show fail to download`() = runTest {
         followShow(tmdbId = TMDB_ID, traktId = TRAKT_ID)
         fakeHistory.setShowEpisodeWatches(ApiResponse.Error.OfflineError())
 
         val failure = shouldThrow<Exception> { dataSource.getShowEpisodeWatches(TMDB_ID) }
 
-        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        failure.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     @Test

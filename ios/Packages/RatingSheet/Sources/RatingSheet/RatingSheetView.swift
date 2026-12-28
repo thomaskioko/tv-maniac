@@ -1,6 +1,8 @@
 import Components
 import DesignSystem
+@_exported import RatingSheetUI
 import SwiftUI
+import TvManiac
 import TvManiacKit
 
 public struct RatingSheetView: View {
@@ -21,6 +23,7 @@ public struct RatingSheetView: View {
             subtitle: state.subtitle,
             posterUrl: state.posterUrl,
             backdropUrl: state.backdropUrl,
+            showsUnwatchedEpisode: state.showsUnwatchedEpisode,
             scoreLabel: state.scoreLabel,
             removeLabel: state.removeRatingLabel,
             userRating: state.userRating as? Int,

@@ -5,68 +5,105 @@ import SwiftUI
 public struct CarouselView<T, Content: View>: View {
     private let items: [T]
     @Binding private var currentIndex: Int
+    private let motion: CarouselMotion
     private let onItemScrolled: (T) -> Void
-    private let onDraggingChanged: ((Bool) -> Void)?
     private let content: (Int) -> Content
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var timerCancellable: Cancellable?
-    @State private var scrollPosition: Int?
+    @State private var scrollPosition = ScrollPosition(edge: .leading)
 
     public init(
         items: [T],
         currentIndex: Binding<Int>,
+        motion: CarouselMotion,
         onItemScrolled: @escaping (T) -> Void,
-        onDraggingChanged: ((Bool) -> Void)? = nil,
         content: @escaping (Int) -> Content
     ) {
         self.items = items
         _currentIndex = currentIndex
+        self.motion = motion
         self.onItemScrolled = onItemScrolled
-        self.onDraggingChanged = onDraggingChanged
         self.content = content
     }
 
     public var body: some View {
         GeometryReader { geometry in
-            let itemWidth = geometry.size.width
+            let pageWidth = geometry.size.width
+            let imageLag = reduceMotion ? 0 : CarouselConstants.imageLag
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 0) {
+                HStack(spacing: 0) {
                     ForEach(items.indices, id: \.self) { index in
                         content(index)
-                            .frame(width: itemWidth)
-                            .id(index)
+                            .visualEffect { image, page in
+                                image.offset(x: -page.frame(in: .scrollView(axis: .horizontal)).minX * imageLag)
+                            }
+                            .frame(width: pageWidth)
+                            .clipped()
                     }
                 }
-                .scrollTargetLayout()
             }
             .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $scrollPosition, anchor: .center)
-            .onChange(of: scrollPosition) { _, newValue in
-                if let newIndex = newValue {
-                    currentIndex = newIndex
-                    notifyActiveItem()
-                }
-                stopAutoScroll()
-                setupAutoScroll()
-                onDraggingChanged?(false)
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: CarouselOffset.self) { scroll in
+                CarouselOffset(
+                    x: scroll.contentOffset.x,
+                    pageWidth: scroll.containerSize.width,
+                    contentWidth: scroll.contentSize.width
+                )
+            } action: { previous, offset in
+                follow(offset, after: previous)
             }
-            .onChange(of: geometry.size.width) {
-                realignToCurrentPage()
+            .onScrollPhaseChange { _, phase in
+                handleScrollPhaseChange(phase)
             }
-            .onAppear {
-                snapToCurrentPage()
-            }
-            .onChange(of: scenePhase) { _, newPhase in
-                handleScenePhaseChange(newPhase)
-            }
+        }
+        .ignoresSafeArea(.container, edges: .horizontal)
+        .onChange(of: scenePhase) { _, phase in
+            handleScenePhaseChange(phase)
+        }
+        .onChange(of: items.count) {
+            startOnCurrentPage()
         }
         .onAppear {
-            setupAutoScroll()
-            notifyActiveItem()
+            startOnCurrentPage()
         }
         .onDisappear {
+            stopAutoScroll()
+        }
+    }
+
+    private func startOnCurrentPage() {
+        guard !items.isEmpty else { return }
+        currentIndex = min(max(currentIndex, 0), items.count - 1)
+        notifyActiveItem()
+        guard !motion.isMoving else { return }
+        restOnCurrentPage()
+        setupAutoScroll()
+    }
+
+    private func follow(_ offset: CarouselOffset, after previous: CarouselOffset) {
+        motion.offset = offset
+        guard motion.isMoving else {
+            if offset.hasNewLayout(since: previous) {
+                restOnCurrentPage()
+            }
+            return
+        }
+        let page = offset.nearestPage(of: items.count)
+        guard page != currentIndex else { return }
+        currentIndex = page
+        notifyActiveItem()
+    }
+
+    private func handleScrollPhaseChange(_ phase: ScrollPhase) {
+        motion.isMoving = phase != .idle
+        if phase == .idle {
+            restOnCurrentPage()
+            setupAutoScroll()
+        } else {
             stopAutoScroll()
         }
     }
@@ -74,8 +111,9 @@ public struct CarouselView<T, Content: View>: View {
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .active:
+            motion.isMoving = false
+            restOnCurrentPage()
             setupAutoScroll()
-            realignToCurrentPage()
         case .inactive, .background:
             stopAutoScroll()
         @unknown default:
@@ -83,37 +121,25 @@ public struct CarouselView<T, Content: View>: View {
         }
     }
 
-    private var withoutAnimation: Transaction {
+    private func restOnCurrentPage() {
+        guard items.indices.contains(currentIndex), !motion.offset.rests(on: currentIndex) else { return }
         var transaction = Transaction()
         transaction.disablesAnimations = true
-        return transaction
-    }
-
-    private func snapToCurrentPage() {
-        guard items.indices.contains(currentIndex) else { return }
-        withTransaction(withoutAnimation) {
-            scrollPosition = currentIndex
-        }
-    }
-
-    private func realignToCurrentPage() {
-        withTransaction(withoutAnimation) {
-            scrollPosition = nil
-        }
-        DispatchQueue.main.async {
-            snapToCurrentPage()
+        withTransaction(transaction) {
+            scrollPosition.scrollTo(x: motion.offset.pageWidth * CGFloat(currentIndex))
         }
     }
 
     private func setupAutoScroll() {
-        guard items.count > 1, !holdsStillForUITests else { return }
         stopAutoScroll()
+        guard items.count > 1, !holdsStillForUITests else { return }
         let itemCount = items.count
         timerCancellable = Timer.publish(every: 5, on: .main, in: .common)
             .autoconnect()
             .sink { _ in
+                motion.isMoving = true
                 withAnimation(.easeOut(duration: 0.8)) {
-                    scrollPosition = ((scrollPosition ?? currentIndex) + 1) % itemCount
+                    scrollPosition.scrollTo(x: motion.offset.pageWidth * CGFloat((currentIndex + 1) % itemCount))
                 }
             }
     }
@@ -135,4 +161,8 @@ public struct CarouselView<T, Content: View>: View {
         guard !items.isEmpty, items.indices.contains(currentIndex) else { return }
         onItemScrolled(items[currentIndex])
     }
+}
+
+private enum CarouselConstants {
+    static let imageLag: CGFloat = 0.3
 }

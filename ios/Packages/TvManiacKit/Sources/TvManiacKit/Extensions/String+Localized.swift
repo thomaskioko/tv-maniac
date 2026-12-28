@@ -16,6 +16,6 @@ public extension String {
             }
             return arg
         }
-        self = IosStrings.shared.plural(key: key.rawValue, quantity: Int32(quantity), args: mappedArgs)
+        self = IosStrings.shared.plural(key: key.rawValue, quantity: Int32(clamping: quantity), args: mappedArgs)
     }
 }

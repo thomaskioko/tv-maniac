@@ -1,7 +1,7 @@
 default_platform(:ios)
 
-TEST_DEVICE = "iPhone 17 Pro"
-TEST_OS = "26.5"
+TEST_DEVICE = "iPhone 18 Pro"
+TEST_OS = "27.2"
 TEST_DESTINATION = "platform=iOS Simulator,OS=#{TEST_OS},name=#{TEST_DEVICE}"
 PACKAGE_NAME = "com.thomaskioko.tvmaniac"
 WIDGET_PACKAGE_NAME = "#{PACKAGE_NAME}.widget"
@@ -64,6 +64,8 @@ platform :ios do
       skip_detect_devices: true,
       test_without_building: true,
       result_bundle: true,
+      parallel_testing: true,
+      concurrent_workers: 2,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       xcargs: "-retry-tests-on-failure -skipPackagePluginValidation",
       number_of_retries: 2,
@@ -73,8 +75,7 @@ platform :ios do
   end
 
   desc "Run UI Tests"
-  # prebuilt:true runs the products build_tvmaniac left in derived data instead of
-  # building again. ios-ui-test in nightly.yml runs build_tvmaniac first, in the same job.
+  # Nightly UI and snapshot tests unpack the same build_tvmaniac products.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
@@ -202,7 +203,7 @@ platform :ios do
 
   desc "Build signed release IPA"
   lane :build_ipa do |options|
-    build_signed_app
+    build_signed_app(build_type: options[:build_type], skip_symbols: options[:skip_symbols])
   end
 
   desc "Upload built IPA to TestFlight"
@@ -267,7 +268,7 @@ platform :ios do
       groups: (manual_groups + external_groups).map(&:id),
       distribute_external: external,
       submit_beta_review: external,
-      changelog: changelog_from_git_commits(
+      changelog: workflow_release_notes || changelog_from_git_commits(
         commits_count: 10,
         pretty: "- %s",
         merge_commit_filtering: "exclude_merges",
@@ -277,11 +278,11 @@ platform :ios do
 
   desc "Build beta and upload to TestFlight"
   lane :build_beta do |options|
-    build_signed_app
+    build_signed_app(build_type: 'beta')
     upload_testflight
   end
 
-  private_lane :build_signed_app do
+  private_lane :build_signed_app do |options|
     api_key = get_api_key
     if api_key.nil?
       UI.user_error!("App Store Connect API key is not configured — set APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, and APP_STORE_CONNECT_API_KEY")
@@ -314,6 +315,11 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
+    args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
+    if ENV["GITHUB_ACTIONS"] == "true"
+      args += " #{NO_INDEX_STORE_XCARGS} TVMANIAC_DEVICE_ARCHIVE=YES"
+    end
+    started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -326,8 +332,28 @@ platform :ios do
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       use_system_scm: true,
+      xcargs: args,
     )
 
+    if ENV["GITHUB_STEP_SUMMARY"]
+      finished = Time.now
+      archive_plist = File.join(lane_context[SharedValues::XCODEBUILD_ARCHIVE], "Info.plist")
+      File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
+        if File.file?(archive_plist)
+          archived = File.mtime(archive_plist)
+          summary.puts "- Settings and archive (including Kotlin): #{(archived - started).round}s"
+          summary.puts "- Export and symbols packaging: #{(finished - archived).round}s"
+        end
+        summary.puts "- Signed IPA: #{(finished - started).round}s"
+      end
+    end
+
+    upload_symbols unless options[:skip_symbols]
+    api_key
+  end
+
+  desc "Upload the signed build's dSYMs to Crashlytics and Sentry"
+  lane :upload_symbols do
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
       gsp_path: "ios/ios/Firebase/Release/GoogleService-Info.plist",
@@ -340,8 +366,6 @@ platform :ios do
       include_sources: true,
       project_slug: "tvmaniac-ios",
     )
-
-    api_key
   end
 
   desc "Attach an uploaded build to its App Store version and submit it for review"
@@ -355,7 +379,7 @@ platform :ios do
 
     version = options.fetch(:version)
     build = options.fetch(:build)
-    release_notes = ENV.fetch("RELEASE_NOTES")[0, 4000]
+    release_notes = workflow_release_notes || ENV.fetch("RELEASE_NOTES")[0, 4000]
 
     app = Spaceship::ConnectAPI::App.find(PACKAGE_NAME)
     locales = app.get_latest_app_store_version.get_app_store_version_localizations.map(&:locale)
@@ -495,7 +519,7 @@ platform :android do
       android_artifact_path: "app/build/outputs/apk/release/app-release.apk",
       service_credentials_file: ENV["FIREBASE_APP_DISTRIBUTION_SA"],
       groups: groups,
-      release_notes: changelog_from_git_commits(
+      release_notes: workflow_release_notes || changelog_from_git_commits(
         commits_count: 10,
         merge_commit_filtering: "exclude_merges",
       ),
@@ -529,6 +553,11 @@ platform :android do
       end
     end
   end
+end
+
+def workflow_release_notes
+  path = ENV["RELEASE_NOTES_FILE"]
+  File.read(path, encoding: "UTF-8") if path
 end
 
 def version_from_file

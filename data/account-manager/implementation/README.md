@@ -27,10 +27,6 @@ graph TB
     :data:account-manager:api[api]:::multiplatform
     :data:account-manager:implementation[implementation]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:oauth
     direction TB
     :data:oauth:api[api]:::multiplatform
@@ -42,11 +38,9 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:account-manager:implementation --> :core:base
   :data:account-manager:implementation --> :data:account-manager:api
   :data:account-manager:implementation --> :data:oauth:api
-  :data:database:sqldelight --> :core:logger:api
   :data:oauth:api --> :data:account-manager:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

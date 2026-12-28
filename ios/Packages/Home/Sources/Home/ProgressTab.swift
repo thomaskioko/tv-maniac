@@ -52,6 +52,8 @@ private struct ProgressTabContent: View {
     var body: some View {
         ProgressScreen(
             state: progressState.toState(),
+            upNextTabTag: ProgressTestTags.shared.UPNEXT_TAB,
+            calendarTabTag: ProgressTestTags.shared.CALENDAR_TAB,
             onPageChanged: { page in
                 presenter.dispatch(action: ProgressActionSelectPage(index: Int32(page)))
             },
@@ -62,15 +64,8 @@ private struct ProgressTabContent: View {
                 calendarContent
             }
         )
-        .onChange(of: upNextState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(
-                    type: .error,
-                    title: "Error",
-                    message: message.message
-                )
-                upNextPresenter.dispatch(action: UpNextMessageShown(id: message.id))
-            }
+        .showToast($toast, for: upNextState.message) { id in
+            upNextPresenter.dispatch(action: UpNextMessageShown(id: id))
         }
         .toastView(toast: $toast)
         .screenTag(ProgressTestTags.shared.SCREEN_TEST_TAG)
@@ -89,6 +84,8 @@ private struct ProgressTabContent: View {
             lockedBadgeText: calendarState.lockedBadgeText,
             lockedActionText: calendarState.lockedActionText,
             lockedAccessibilityLabel: calendarState.lockedContentDescription,
+            screenTestTag: CalendarTestTags.shared.SCREEN_TEST_TAG,
+            loggedOutTestTag: CalendarTestTags.shared.LOGGED_OUT_STATE_TEST_TAG,
             onUpgradeClicked: { calendarPresenter.dispatch(action: CalendarUpgradeClicked()) },
             moreEpisodesFormat: { count in
                 String(format: calendarState.moreEpisodesFormat, count)
@@ -101,8 +98,18 @@ private struct ProgressTabContent: View {
             },
             onEpisodeCardClicked: { episodeId in
                 calendarPresenter.dispatch(action: EpisodeCardClicked(episodeId: episodeId))
-            }
+            },
+            episodeMenuItems: calendarMenuItems
         )
+    }
+
+    private func calendarMenuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(calendarState.dateGroups)
+            .flatMap { Array($0.episodes) }
+            .first { $0.episodeId?.int64Value == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            calendarPresenter.dispatch(action: CalendarActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
+        }
     }
 }
 

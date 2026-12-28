@@ -73,6 +73,7 @@ public fun SettingsScreen(
 
     TvManiacSnackBarHost(
         message = state.message?.message,
+        messageId = state.message?.id,
         style = when (state.message?.type) {
             UiMessageType.Success -> SnackBarStyle.Success
             else -> SnackBarStyle.Error

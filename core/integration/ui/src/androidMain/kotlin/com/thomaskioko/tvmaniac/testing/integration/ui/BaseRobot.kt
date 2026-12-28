@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.testing.integration.ui
 
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onChildren
@@ -293,6 +296,17 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
                 ) as? ComponentActivity
                 ?: error("pressBack: no resumed or paused ComponentActivity found")
             activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeUi.waitForIdle()
+    }
+
+    /** Dispatches back press on the open dialog, which has its own dispatcher and never reaches the activity. */
+    public fun pressBackOnDialog(): T = self().apply {
+        val dialog = composeUi.onNode(isDialog()).fetchSemanticsNode().root as ViewRootForTest
+        composeUi.runOnUiThread {
+            val owner = dialog.view.findViewTreeOnBackPressedDispatcherOwner()
+                ?: error("pressBackOnDialog: the dialog has no back dispatcher")
+            owner.onBackPressedDispatcher.onBackPressed()
         }
         composeUi.waitForIdle()
     }

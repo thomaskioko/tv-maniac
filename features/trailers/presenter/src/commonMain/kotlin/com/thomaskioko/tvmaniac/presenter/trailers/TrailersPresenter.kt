@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -87,7 +88,10 @@ public class TrailersPresenter internal constructor(
     public fun dispatch(action: TrailersAction) {
         when (action) {
             is TrailerSelected -> selectedVideoKey.value = action.trailerKey
-            is VideoPlayerError -> uiMessageManager.emitMessage(UiMessage(action.errorMessage))
+            is VideoPlayerError -> {
+                logger.warning("Trailer playback failed: ${action.errorMessage}")
+                uiMessageManager.emitMessage(UiMessage(localizer.getString(StringResourceKey.ErrorPlayTrailer)))
+            }
             ReloadTrailers -> {
                 clearMessage()
                 fetchTrailers(forceRefresh = true)
@@ -104,7 +108,14 @@ public class TrailersPresenter internal constructor(
     private fun fetchTrailers(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             fetchTrailersInteractor(FetchTrailersInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Trailers", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Trailers",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadTrailers,
+                )
         }
     }
 

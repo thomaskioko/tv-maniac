@@ -19,6 +19,7 @@ kotlin {
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
+                api(projects.core.view)
                 api(projects.data.accountManager.api)
                 api(projects.data.datastore.api)
                 api(projects.core.deeplink.api)
@@ -31,7 +32,7 @@ kotlin {
 
                 api(libs.coroutines.core)
 
-                implementation(projects.core.view)
+                implementation(projects.core.networkUtil.api)
                 implementation(projects.core.theme.api)
                 implementation(projects.features.debug.nav)
                 implementation(projects.features.episodeSheet.nav)

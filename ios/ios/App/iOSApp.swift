@@ -104,6 +104,7 @@ struct iOSApp: App {
                     }
                 }
             }
+            .dismissLabel(String(.cd_dismiss))
             .onOpenURL { url in
                 openDeepLink(url)
             }

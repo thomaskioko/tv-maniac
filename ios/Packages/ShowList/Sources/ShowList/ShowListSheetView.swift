@@ -1,4 +1,5 @@
 import Components
+import ShowListUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -29,12 +30,11 @@ public struct ShowListSheetView: View {
             },
             onCreateListSubmitted: { presenter.dispatch(action: ShowListActionCreateListSubmitted()) }
         )
+        .appTint()
+        .appTheme()
         .toastView(toast: $toast)
-        .onChange(of: state.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: ShowListActionMessageShown(id: message.id))
-            }
+        .showToast($toast, for: state.message) { id in
+            presenter.dispatch(action: ShowListActionMessageShown(id: id))
         }
     }
 }

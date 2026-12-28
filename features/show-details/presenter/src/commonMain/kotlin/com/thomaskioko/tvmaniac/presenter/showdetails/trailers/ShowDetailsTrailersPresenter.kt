@@ -6,8 +6,10 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchTrailersInteractor
@@ -88,10 +90,8 @@ public class ShowDetailsTrailersPresenter internal constructor(
         fetchTrailers(forceRefresh = true)
     }
 
-    public fun clearMessage(id: Long) {
-        coroutineScope.launch {
-            uiMessageManager.clearMessage(id)
-        }
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        uiMessageManager.clearMessagesLike(id, shown)
     }
 
     private fun observeAuthState() {
@@ -107,7 +107,14 @@ public class ShowDetailsTrailersPresenter internal constructor(
     private fun fetchTrailers(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             fetchTrailersInteractor(FetchTrailersInteractor.Param(showId, forceRefresh))
-                .collectStatus(loadingState, logger, uiMessageManager, "Trailers", errorToStringMapper)
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Trailers",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadTrailers,
+                )
         }
     }
 

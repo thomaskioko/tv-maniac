@@ -81,6 +81,8 @@ gh workflow run beta-release.yml -f skip_ios=true
 | skip_android | no       | default: false |
 | skip_ios     | no       | default: false |
 
+For a changelog preview without any build or deployment, set both skip options to true.
+
 **What happens:**
 
 1. **Version**: `scripts/ci/write-build-number.sh` derives the build number and writes `version.txt` in the runner's workspace only.
@@ -99,9 +101,10 @@ gh workflow run weekly-dev-build-ios.yml
 **What happens:**
 
 1. **Check**: Scheduled runs skip when `main` has no new commits since the last successful dev build. Manual runs always build.
-2. **Version**: `scripts/ci/write-build-number.sh` derives the build number as the higher of `base(version) + commits since the release tag` and the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
-3. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
-4. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
+2. **Generate Changelog** uses the last successful weekly build on the branch. Manual runs and first builds use unreleased changes.
+3. **Version**: `scripts/ci/write-build-number.sh` sets the build number to the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
+4. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
+5. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
 
 Build and deploy are separate jobs, so a failed upload retries without rebuilding:
 
@@ -109,7 +112,9 @@ Build and deploy are separate jobs, so a failed upload retries without rebuildin
 gh run rerun <run-id> --failed
 ```
 
-The derived build number stays inside the version's 999-slot budget; the script fails the run when the budget is exhausted, which means it is time to cut a release.
+Each upload uses one of the version's 999 slots; commits use none. The step summary shows how many slots are used. The script fails the run when all are used, which means it is time to cut a release.
+
+If a scheduled build fails, the next passing scheduled run closes its issue. A manual run on `main` also closes it once the build and all uploads pass. To try a fix that landed after the failure, start a new run on `main`. Re-running the failed jobs uses the original commit.
 
 ---
 
@@ -160,7 +165,7 @@ bundle exec fastlane ios deploy_app_store
 ./gradlew :app:bumpVersion -Ptype=major   # 0.1.2 > 1.0.0, BUILD = 10000000
 ```
 
-`-Ptype=beta` still exists but is legacy: CI derives beta and dev build numbers from git and the stores instead. Don't commit beta bumps: a raised `BUILD_NUMBER` floor can stop derived builds until enough commits or uploads pass it.
+`-Ptype=beta` still exists but is legacy: CI derives beta and dev build numbers from the stores instead. Don't commit beta bumps: derived builds start above the committed `BUILD_NUMBER`, so a raised one wastes slots.
 
 ---
 
@@ -168,13 +173,13 @@ bundle exec fastlane ios deploy_app_store
 
 Beta builds let you upload multiple test versions to Play Store and TestFlight without burning version numbers. This is useful for internal testing before a production release.
 
-Beta and dev build numbers are derived, not committed: the higher of `base(version) + commits since the release tag` and the highest store build + 1, so a beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases.
+Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases.
 
 **Example lifecycle:**
 
 ```
-0.1.2 / 102000 released  >  40 commits land   >  dev/beta builds start at 102001 and rise with each commit and upload
-patch release            >  0.1.3 / 103000     >  derivation continues from v0.1.3
+0.1.2 / 102000 released  >  40 commits land   >  dev/beta builds start at 102001 and rise by 1 with each upload
+patch release            >  0.1.3 / 103000     >  derivation continues from 103001
 ```
 
 Each version reserves 1000 build number slots. Production takes `X000`, derived builds use `X001` through `X999`. The version script fails the run when the budget is exhausted — time to cut a release.
@@ -224,6 +229,14 @@ Changelogs are auto-generated from [conventional commits](https://www.convention
 Examples: `feat(discover): add trending carousel`, `fix(auth): handle token refresh`
 
 Release commits (prefixed with `release:`) are automatically excluded.
+
+The **Generate Changelog** job uploads a [changelog artifact](../docs/ci-builds.md#weekly-beta-and-release-downloads) for weekly, beta and tagged builds. To preview the beta notes locally, run the following commands from the repository root.
+
+```bash
+git cliff --unreleased --strip header | ruby scripts/ci/write-release-notes.rb "Beta $(git rev-parse --short HEAD)"
+cat build/release-notes/notes.txt
+cat build/release-notes/play/en-US/changelogs/default.txt
+```
 
 ---
 

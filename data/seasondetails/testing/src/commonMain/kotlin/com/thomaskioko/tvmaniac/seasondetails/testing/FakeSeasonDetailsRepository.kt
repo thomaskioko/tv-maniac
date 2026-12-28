@@ -26,29 +26,61 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         ),
     )
 
+    private val seasonsResultByNumber = mutableMapOf<Long, MutableStateFlow<SeasonDetailsWithEpisodes>>()
+
     private val continueTrackingResult = MutableStateFlow<ContinueTrackingResult?>(null)
 
     private val fetchedSeasons = mutableListOf<SeasonDetailsParam>()
     private val syncedShowIds = mutableListOf<Long>()
     private val latestSeasonRefreshShowIds = mutableListOf<Long>()
     private var fetchError: Throwable? = null
+    private var previousSeasonsError: Throwable? = null
+    private var resultAfterFetch: SeasonDetailsWithEpisodes? = null
+    private var lastFetchForced: Boolean = false
+    private var lastSyncForced = false
+    private var syncBehavior: (suspend () -> Unit)? = null
+    private val fetchErrorsByShowId = mutableMapOf<Long, Throwable>()
     private var showSeasonSyncExpired: Boolean = false
 
     public fun setSeasonsResult(result: SeasonDetailsWithEpisodes) {
         seasonsResult.value = result
     }
 
+    public fun setSeasonsResult(seasonNumber: Long, result: SeasonDetailsWithEpisodes) {
+        seasonsResultByNumber.getOrPut(seasonNumber) { MutableStateFlow(result) }.value = result
+    }
+
     public fun setFetchError(error: Throwable?) {
         fetchError = error
     }
 
+    public fun setFetchError(showId: Long, error: Throwable) {
+        fetchErrorsByShowId[showId] = error
+    }
+
+    public fun setPreviousSeasonsError(error: Throwable?) {
+        previousSeasonsError = error
+    }
+
+    public fun setResultAfterFetch(result: SeasonDetailsWithEpisodes?) {
+        resultAfterFetch = result
+    }
+
     public fun getFetchedSeasons(): List<SeasonDetailsParam> = fetchedSeasons.toList()
+
+    public fun isLastFetchForced(): Boolean = lastFetchForced
 
     public fun clearFetchedSeasons() {
         fetchedSeasons.clear()
     }
 
     public fun getSyncedShowIds(): List<Long> = syncedShowIds.toList()
+
+    public fun setSyncBehavior(behavior: suspend () -> Unit) {
+        syncBehavior = behavior
+    }
+
+    public fun isLastSyncForced(): Boolean = lastSyncForced
 
     public fun clearSyncedShowIds() {
         syncedShowIds.clear()
@@ -68,8 +100,11 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         param: SeasonDetailsParam,
         forceRefresh: Boolean,
     ) {
+        lastFetchForced = forceRefresh
         fetchError?.let { throw it }
+        fetchErrorsByShowId[param.showId]?.let { throw it }
         fetchedSeasons.add(param)
+        resultAfterFetch?.let { seasonsResult.value = it }
     }
 
     override suspend fun syncShowSeasonDetails(
@@ -77,6 +112,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         forceRefresh: Boolean,
         refreshLatestSeason: Boolean,
     ) {
+        syncBehavior?.invoke()
+        lastSyncForced = forceRefresh
         syncedShowIds.add(showId)
         if (refreshLatestSeason) {
             latestSeasonRefreshShowIds.add(showId)
@@ -90,9 +127,11 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         beforeSeasonNumber: Long,
         forceRefresh: Boolean,
     ) {
+        previousSeasonsError?.let { throw it }
     }
 
-    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = seasonsResult.asStateFlow()
+    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> =
+        (seasonsResultByNumber[param.seasonNumber] ?: seasonsResult).asStateFlow()
 
     override fun observeSeasonImages(id: Long): Flow<List<SeasonImages>> = flowOf(emptyList())
 

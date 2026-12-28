@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.util.api
 
+import kotlinx.datetime.TimeZone
+
 public interface FormatterUtil {
     /** Formats TMDB image url. */
     public fun formatTmdbPosterPath(imageUrl: String): String
@@ -17,6 +19,6 @@ public interface FormatterUtil {
      */
     public fun formatCompactNumber(number: Long): String
 
-    /** Formats epoch milliseconds to a human-readable date/time string using the given pattern. */
-    public fun formatDateTime(epochMillis: Long, pattern: String): String
+    /** Formats epoch milliseconds to a human-readable date/time string using the given pattern and time zone. */
+    public fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone = TimeZone.UTC): String
 }

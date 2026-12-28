@@ -1,9 +1,10 @@
-"""The rules of tv-maniac that BUILD files load."""
+"""Forward existing BUILD labels to the pinned app rules."""
 
-load(":kmp_framework.bzl", _kmp_framework = "kmp_framework")
-load(":kmp_module.bzl", _kmp_module = "kmp_module")
+load(
+    "@app_bazel_rules//bazel/rules/kmp:defs.bzl",
+    _kmp_module = "kmp_module",
+    _kmp_framework = "kmp_framework",
+)
 
-visibility("//...")
-
-kmp_framework = _kmp_framework
 kmp_module = _kmp_module
+kmp_framework = _kmp_framework

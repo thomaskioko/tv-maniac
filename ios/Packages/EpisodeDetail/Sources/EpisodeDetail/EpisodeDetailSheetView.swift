@@ -1,6 +1,8 @@
 import Components
 import DesignSystem
+@_exported import EpisodeDetailUI
 import SwiftUI
+import TvManiac
 import TvManiacKit
 
 public struct EpisodeDetailSheetView: View {
@@ -33,7 +35,7 @@ public struct EpisodeDetailSheetView: View {
                         }(),
                         overview: state.overview,
                         rating: state.rating as? Double,
-                        voteCount: state.voteCount as? Int64,
+                        votesText: (state.voteCount as? Int64).map { String(.rating_votes_count, quantity: Int($0)) },
                         isWatched: state.isWatched,
                         playCount: state.playCount as? Int
                     )
@@ -58,11 +60,8 @@ public struct EpisodeDetailSheetView: View {
         .presentationCornerRadius(16)
         .appTheme()
         .toastView(toast: $toast)
-        .onChange(of: state.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                presenter.dispatch(action: EpisodeSheetActionMessageShown(id: message.id))
-            }
+        .showToast($toast, for: state.message) { id in
+            presenter.dispatch(action: EpisodeSheetActionMessageShown(id: id))
         }
         .alert(
             state.removeWatchConfirmation?.title ?? "",

@@ -49,6 +49,38 @@ internal class DefaultFollowedShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should leave out unsynced shows given pending follow and dropped changes`() = runTest {
+        listOf(1L to PendingAction.NOTHING, 2L to PendingAction.UPLOAD, 3L to PendingAction.NOTHING).forEach { (showId, action) ->
+            dao.upsert(FollowedShowEntry(showId = showId, followedAt = Clock.System.now(), pendingAction = action))
+        }
+        database.droppedShowsQueries.upsert(
+            showId = showIdResolver.showIdForTmdbId(3L).shouldNotBeNull(),
+            droppedAt = 0L,
+            pendingAction = PendingAction.DELETE.value,
+        )
+
+        dao.observeSyncedTmdbIds().test {
+            awaitItem() shouldBe setOf(1L)
+
+            database.droppedShowsQueries.deleteAll()
+
+            awaitItem() shouldBe setOf(1L, 3L)
+        }
+    }
+
+    @Test
+    fun `should be tracked given the show is saved and followed after the screen opens`() = runTest {
+        dao.observeIsTracked(tmdbId = 4L).test {
+            awaitItem() shouldBe false
+
+            insertShow(tmdbId = 4L)
+            dao.upsert(FollowedShowEntry(showId = 4L, followedAt = Clock.System.now(), pendingAction = PendingAction.UPLOAD))
+
+            expectMostRecentItem() shouldBe true
+        }
+    }
+
+    @Test
     fun `should upsert followed show entry`() {
         val entry = FollowedShowEntry(
             showId = 1L,

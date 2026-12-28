@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.testing.integration
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.ktor.client.HttpClient
@@ -186,6 +187,40 @@ internal class MockEngineHandlerTest {
 
         duringRequest shouldBe "first"
         afterRequest shouldBe "added during the request"
+    }
+
+    @Test
+    fun `should keep the request given it arrives before the stubs`() = runTest {
+        val handler = MockEngineHandler()
+        val client = mockClient(handler)
+
+        shouldThrow<IllegalStateException> { client.get("/shows/trending") }
+        handler.stub(path = "/shows/trending", body = "[]")
+
+        handler.requestsBeforeStubs.single() shouldContain "/shows/trending"
+    }
+
+    @Test
+    fun `should keep no request given the stubs come first`() = runTest {
+        val handler = MockEngineHandler()
+        handler.stub(path = "/shows/trending", body = "[]")
+        val client = mockClient(handler)
+
+        client.get("/shows/trending")
+        shouldThrow<IllegalStateException> { client.get("/unexpected") }
+
+        handler.requestsBeforeStubs.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should forget the early requests given the handler is reset`() = runTest {
+        val handler = MockEngineHandler()
+        val client = mockClient(handler)
+        shouldThrow<IllegalStateException> { client.get("/shows/trending") }
+
+        handler.reset()
+
+        handler.requestsBeforeStubs.shouldBeEmpty()
     }
 
     private fun mockClient(handler: MockEngineHandler): HttpClient =

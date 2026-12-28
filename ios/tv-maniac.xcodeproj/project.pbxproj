@@ -403,7 +403,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if which mint >/dev/null; then\n  (cd \"$SRCROOT/..\" && mint run swiftlint --config .swiftlint.yml)\nelse\n  echo \"warning: Mint not installed. Run 'brew bundle install && mint bootstrap' from the repo root to enable pinned SwiftLint.\"\nfi\n\nset -e\n\ncd \"$SRCROOT/..\"\n\n\"$SRCROOT/../gradlew\" -p \"$SRCROOT/../\" \\\n    :i18n:generator:copyFrameworkResourcesToApp \\\n    -Pmoko.resources.PLATFORM_NAME=\"$PLATFORM_NAME\" \\\n    -Pmoko.resources.CONFIGURATION=\"$CONFIGURATION\" \\\n    -Pmoko.resources.ARCHS=\"$ARCHS\" \\\n    -Pmoko.resources.BUILT_PRODUCTS_DIR=\"$BUILT_PRODUCTS_DIR\" \\\n    -Pmoko.resources.CONTENTS_FOLDER_PATH=\"$CONTENTS_FOLDER_PATH\" \n\n# Base.lproj duplicates en.lproj byte for byte; drop it from the shipped bundle.\nrm -rf \"$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/tv-maniac.i18n:generator.bundle/Contents/Resources/Base.lproj\"\n";
+			shellScript = "if which mint >/dev/null; then\n  (cd \"$SRCROOT/..\" && mint run swiftlint --config .swiftlint.yml)\nelse\n  echo \"warning: Mint not installed. Run 'brew bundle install && mint bootstrap' from the repo root to enable pinned SwiftLint.\"\nfi\n\n\"$SRCROOT/../scripts/copy-app-string-bundles.sh\"\n";
 		};
 		D6CDA52D2F417A820021240C /* Copy GoogleService-Info.plist */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -740,7 +740,6 @@
 				CODE_SIGN_ENTITLEMENTS = TvManiacWidget/TvManiacWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 2M53227BD2;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -756,7 +755,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -780,7 +778,6 @@
 				CODE_SIGN_ENTITLEMENTS = TvManiacWidget/TvManiacWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2M53227BD2;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -794,7 +791,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

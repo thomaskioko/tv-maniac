@@ -48,6 +48,10 @@ graph TB
     direction TB
     :data:account-manager:api[api]:::multiplatform
   end
+  subgraph :data:cast
+    direction TB
+    :data:cast:api[api]:::multiplatform
+  end
   subgraph :data:database
     direction TB
     :data:database:sqldelight[sqldelight]:::multiplatform
@@ -146,7 +150,7 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
+  :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:datastore:api --> :i18n:generator
   :data:episode:api --> :data:account-manager:api
@@ -175,6 +179,7 @@ graph TB
   :domain:episode --> :core:util:api
   :domain:episode -.-> :core:view
   :domain:episode --> :data:account-manager:api
+  :domain:episode --> :data:cast:api
   :domain:episode --> :data:database:sqldelight
   :domain:episode --> :data:datastore:api
   :domain:episode --> :data:episode:api
@@ -205,9 +210,10 @@ graph TB
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
   :features:root:presenter --> :core:logger:api
+  :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
   :features:root:presenter -.-> :core:theme:api
-  :features:root:presenter -.-> :core:view
+  :features:root:presenter --> :core:view
   :features:root:presenter --> :data:account-manager:api
   :features:root:presenter --> :data:datastore:api
   :features:root:presenter --> :domain:episode

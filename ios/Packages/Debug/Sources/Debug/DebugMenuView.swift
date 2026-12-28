@@ -1,4 +1,5 @@
 import Components
+import DebugUI
 import DesignSystem
 import SwiftUI
 import TvManiac
@@ -21,13 +22,11 @@ public struct DebugMenuView: View {
                 items: uiState.items.map { $0.toMenuItem(presenter: presenter, accountType: uiState.accountType) }
             ),
             toast: $toast,
+            screenTag: DebugTestTags.shared.SCREEN_TEST_TAG,
             onBack: { presenter.dispatch(action: BackClicked()) }
         )
-        .onChange(of: uiState.message) { _, message in
-            if let message {
-                toast = Toast(type: .info, message: message.message)
-                presenter.dispatch(action: DismissSnackbar(messageId: message.id))
-            }
+        .showToast($toast, for: uiState.message, type: .info, title: "") { id in
+            presenter.dispatch(action: DismissSnackbar(messageId: id))
         }
     }
 }

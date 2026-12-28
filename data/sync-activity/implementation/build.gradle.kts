@@ -15,6 +15,7 @@ kotlin {
                 api(projects.data.database.sqldelight)
                 api(projects.data.requestManager.api)
 
+                implementation(projects.data.shows.api)
                 implementation(libs.sqldelight.extensions)
             }
         }

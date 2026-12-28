@@ -31,7 +31,7 @@ class ContinueTrackingCardTest {
     fun `should mark the button selected given the episode is watched`() {
         composeTestRule.setContent {
             TvManiacTheme {
-                ContinueTrackingCard(episode = episode(isWatched = true), onMarkWatched = {})
+                ContinueTrackingCard(episode = episode(isWatched = true), onMarkWatched = {}, onMenuItemClick = {})
             }
         }
 
@@ -42,7 +42,7 @@ class ContinueTrackingCardTest {
     fun `should not mark the button selected given the episode is not watched`() {
         composeTestRule.setContent {
             TvManiacTheme {
-                ContinueTrackingCard(episode = episode(isWatched = false), onMarkWatched = {})
+                ContinueTrackingCard(episode = episode(isWatched = false), onMarkWatched = {}, onMenuItemClick = {})
             }
         }
 
@@ -53,7 +53,7 @@ class ContinueTrackingCardTest {
     fun `should expose the button as checked to accessibility services given the episode is watched`() {
         composeTestRule.setContent {
             TvManiacTheme {
-                ContinueTrackingCard(episode = episode(isWatched = true), onMarkWatched = {})
+                ContinueTrackingCard(episode = episode(isWatched = true), onMarkWatched = {}, onMenuItemClick = {})
             }
         }
 
@@ -64,7 +64,7 @@ class ContinueTrackingCardTest {
     fun `should not expose the button as checked to accessibility services given the episode is not watched`() {
         composeTestRule.setContent {
             TvManiacTheme {
-                ContinueTrackingCard(episode = episode(isWatched = false), onMarkWatched = {})
+                ContinueTrackingCard(episode = episode(isWatched = false), onMarkWatched = {}, onMenuItemClick = {})
             }
         }
 

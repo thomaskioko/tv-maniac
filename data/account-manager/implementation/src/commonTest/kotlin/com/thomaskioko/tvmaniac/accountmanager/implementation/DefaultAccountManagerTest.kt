@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.accountmanager.implementation
 
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthState
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
@@ -11,6 +12,7 @@ import com.thomaskioko.tvmaniac.oauth.testing.FakeAuthStateHolder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -170,4 +172,74 @@ class DefaultAccountManagerTest {
         runCurrent()
         waiting.isCompleted shouldBe true
     }
+
+    @Test
+    fun `should expose only the error of the given provider given two providers`() = runTest {
+        val simklRepository = FakeAccountAuthRepository(SyncProviderSource.SIMKL)
+        val manager = DefaultAccountManager(
+            repositories = mapOf(
+                SyncProviderSource.TRAKT to traktRepository,
+                SyncProviderSource.SIMKL to simklRepository,
+            ),
+            authStateHolder = authStateHolder,
+            dispatchers = dispatchers,
+        )
+
+        traktRepository.setAuthErrorValue(AuthError.OAuthFailed)
+
+        manager.authError(SyncProviderSource.TRAKT).first() shouldBe AuthError.OAuthFailed
+        manager.authError(SyncProviderSource.SIMKL).first().shouldBeNull()
+    }
+
+    @Test
+    fun `should follow the error of the given provider given it changes`() = runTest {
+        accountManager.authError(SyncProviderSource.TRAKT).test {
+            awaitItem().shouldBeNull()
+
+            traktRepository.setAuthErrorValue(AuthError.OAuthCancelled)
+            awaitItem() shouldBe AuthError.OAuthCancelled
+
+            traktRepository.setAuthErrorValue(null)
+            awaitItem().shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should expose no error given the provider has no repository`() = runTest {
+        accountManager.authError(SyncProviderSource.SIMKL).first().shouldBeNull()
+    }
+
+    @Test
+    fun `should keep the sign-in error given the other provider has none and the screen opens later`() = runTest {
+        SyncProviderSource.entries.forEach { failed ->
+            val manager = managerWithErrors(mapOf(failed to AuthError.OAuthFailed))
+
+            manager.authError.test {
+                expectMostRecentItem() shouldBe AuthError.OAuthFailed
+            }
+        }
+    }
+
+    @Test
+    fun `should show the error that needs the user most given both providers have one`() = runTest {
+        SyncProviderSource.entries.forEach { first ->
+            val other = SyncProviderSource.entries.first { it != first }
+
+            managerWithErrors(mapOf(first to AuthError.OAuthFailed, other to AuthError.OAuthCancelled)).authError.test {
+                expectMostRecentItem() shouldBe AuthError.OAuthFailed
+            }
+            managerWithErrors(mapOf(first to AuthError.OAuthFailed, other to AuthError.TokenExpired)).authError.test {
+                expectMostRecentItem() shouldBe AuthError.TokenExpired
+            }
+        }
+    }
+
+    private suspend fun managerWithErrors(errors: Map<SyncProviderSource, AuthError>): DefaultAccountManager =
+        DefaultAccountManager(
+            repositories = SyncProviderSource.entries.associateWith { provider ->
+                FakeAccountAuthRepository(provider).also { it.setAuthError(errors[provider]) }
+            },
+            authStateHolder = authStateHolder,
+            dispatchers = dispatchers,
+        )
 }

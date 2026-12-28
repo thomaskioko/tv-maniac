@@ -1,3 +1,7 @@
 package com.thomaskioko.tvmaniac.core.networkutil.api.model
 
-public object NoInternetException : Exception("No internet connection")
+import com.thomaskioko.tvmaniac.core.logger.ReportedFailure
+
+public object NoInternetException : Exception("No internet connection"), ReportedFailure {
+    override val isReported: Boolean get() = true
+}

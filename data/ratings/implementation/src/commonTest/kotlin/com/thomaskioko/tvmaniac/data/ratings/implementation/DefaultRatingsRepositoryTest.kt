@@ -2,7 +2,6 @@ package com.thomaskioko.tvmaniac.data.ratings.implementation
 
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
-import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiHttpException
@@ -18,6 +17,7 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.api.toDbProvider
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
@@ -110,6 +110,29 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
         entries.size shouldBe 1
         entries.first().userRating shouldBe 8L
         entries.first().pendingAction shouldBe PendingAction.UPLOAD
+    }
+
+    @Test
+    fun `should show the rating given the show is saved after it is observed`() = runTest {
+        val repository = buildRepository(FakeSyncObserver())
+        val secondShowId = addSecondShow()
+        ratingsDao.upsertShowUserRating(
+            showId = secondShowId,
+            userRating = 7L,
+            ratedAt = dateTimeProvider.nowMillis(),
+            pendingAction = PendingAction.NOTHING,
+        )
+
+        repository.observeShowRating(SECOND_TMDB_ID).test {
+            awaitItem().userRating shouldBe null
+
+            tvShowsDao.setLocalShowIdForTmdbId(tmdbId = SECOND_TMDB_ID, showId = secondShowId)
+            awaitItem().userRating shouldBe 7
+
+            repository.rateShow(showId = SECOND_TMDB_ID, rating = 9)
+            awaitItem().userRating shouldBe 9
+            cancelAndConsumeRemainingEvents()
+        }
     }
 
     @Test
@@ -314,14 +337,14 @@ internal class DefaultRatingsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should record a network error given a show rating upload finds the device offline`() = runTest {
+    fun `should record an offline error given a show rating upload finds the device offline`() = runTest {
         val repository = buildRepository(FakeSyncObserver())
         addPendingShowRating(showId = SHOW_ID)
         remoteDataSource.setAddShowRatingResponse(ApiResponse.Error.OfflineError())
 
         repository.syncPendingRatings()
 
-        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.NetworkError>()
+        logger.recordedWarnings.single().throwable.toSyncError().shouldBeInstanceOf<NetworkSyncError.Retryable.Offline>()
     }
 
     @Test

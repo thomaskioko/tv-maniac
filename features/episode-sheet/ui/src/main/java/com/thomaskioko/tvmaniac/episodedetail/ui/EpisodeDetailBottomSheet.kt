@@ -33,10 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.rating_votes_count
 import com.thomaskioko.tvmaniac.testtags.episodesheet.EpisodeSheetTestTags
 
 internal data class EpisodeDetailInfo(
@@ -216,11 +219,12 @@ private fun EpisodeDetailContentLayout(
                     tint = MaterialTheme.colorScheme.secondary,
                 )
 
+                val votesText = voteCount?.toInt()?.let { votes ->
+                    pluralStringResource(MR.plurals.rating_votes_count.resourceId, votes, votes)
+                }
                 val ratingText = buildString {
                     append("%.1f".format(rating))
-                    voteCount?.let { votes ->
-                        append(" ($votes votes)")
-                    }
+                    votesText?.let { append(" ($it)") }
                 }
                 Text(
                     text = ratingText,

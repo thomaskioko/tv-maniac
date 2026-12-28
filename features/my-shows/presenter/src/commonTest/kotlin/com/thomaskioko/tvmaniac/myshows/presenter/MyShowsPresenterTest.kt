@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
 import com.thomaskioko.tvmaniac.watchlistprefs.testing.FakeWatchlistPrefsRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -167,6 +168,57 @@ class MyShowsPresenterTest {
             advanceUntilIdle()
             expectMostRecentItem().listStyle shouldBe MyShowsListStyle.List
         }
+    }
+
+    @Test
+    fun `should not store a premium layout given access is denied after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.ListViewTypes)
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+        advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+        advanceUntilIdle()
+
+        repository.observeListStyle().first() shouldBe ListStyle.GRID
+    }
+
+    @Test
+    fun `should store a premium layout given access is granted after the choice`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.ListViewTypes)
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+        advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = true)
+        advanceUntilIdle()
+
+        repository.observeListStyle().first() shouldBe ListStyle.COMPACT
+    }
+
+    @Test
+    fun `should store the last chosen layout given a free layout is chosen before access is known`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.ListViewTypes)
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.List))
+        advanceUntilIdle()
+        repository.observeListStyle().first() shouldBe ListStyle.LIST
+
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = true)
+        advanceUntilIdle()
+
+        repository.observeListStyle().first() shouldBe ListStyle.LIST
+    }
+
+    @Test
+    fun `should keep the free layout given access is denied for the premium layout chosen after it`() = runTest {
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.ListViewTypes)
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.List))
+        presenter.dispatch(MyShowsAction.ChangeListStyle(MyShowsListStyle.Compact))
+        advanceUntilIdle()
+
+        subscriptionManager.setAccess(SubscriptionFeature.ListViewTypes, hasAccess = false)
+        advanceUntilIdle()
+
+        repository.observeListStyle().first() shouldBe ListStyle.LIST
     }
 
     @Test

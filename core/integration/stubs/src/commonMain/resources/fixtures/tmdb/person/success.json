@@ -1,0 +1,179 @@
+{
+    "adult": false,
+    "also_known_as": [
+        "Jared Francis Harris"
+    ],
+    "biography": "Jared Francis Harris (born August 24, 1961) is a British actor who has appeared in film, television, and theater. He is the son of the late Irish actor Richard Harris and the Welsh actress Elizabeth Rees-Williams.\n\nHarris was born in Hammersmith, London, in 1961. He studied drama and literature at Duke University in North Carolina, and then went on to train at the Royal Central School of Speech and Drama in London.\n\nHarris made his film debut in 1989 with a small role in the film The Rachel Papers. He went on to appear in a number of films, including The Last of the Mohicans (1992), Natural Born Killers (1994), Smoke (1995), Happiness (1998), and How to Kill Your Neighbor's Dog (2000).\n\nIn 2007, Harris began a recurring role as Lane Pryce in the 2007 AMC television series Mad Men and was received a Primetime Emmy Award for Outstanding Supporting Actor for his performance.\n\nIn 2019, he won the British Academy Television Award for Best Actor for his performance as Valery Legasov in the HBO miniseries Chernobyl.\n\nHarris has also had notable roles in television series such as Fringe (2008), The Crown (2016), The Expanse (2015) and Foundation (2021).\n\nOn stage, Harris has appeared in productions of The Crucible, The Cherry Orchard, and The Homecoming. He has also directed several stage productions, including The Glass Menagerie and The Birthday Party.",
+    "birthday": "1961-08-24",
+    "deathday": null,
+    "gender": 2,
+    "homepage": null,
+    "id": 15440,
+    "imdb_id": "nm0364813",
+    "known_for_department": "Acting",
+    "name": "Jared Harris",
+    "place_of_birth": "London, England, UK",
+    "popularity": 2.7865,
+    "profile_path": "/r9nIq0jPz1oBm4WwtlZhqlsX8p0.jpg",
+    "tv_credits": {
+        "cast": [
+            {
+                "adult": false,
+                "backdrop_path": "/7NNNXo0qG2SqH4JoG7GPvJ2hzes.jpg",
+                "genre_ids": [
+                    10765,
+                    18
+                ],
+                "id": 93740,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "Foundation",
+                "overview": "Follow a band of exiles on their monumental journey to save humanity and rebuild civilization amid the fall of the Galactic Empire.",
+                "popularity": 29.7236,
+                "poster_path": "/tg9I5pOY4M9CKj8U0cxVBTsm5eh.jpg",
+                "first_air_date": "2021-09-23",
+                "softcore": false,
+                "name": "Foundation",
+                "vote_average": 7.707,
+                "vote_count": 1916,
+                "character": "Hari Seldon",
+                "credit_id": "5daf83ca09dda40011dfa687",
+                "episode_count": 30,
+                "first_credit_air_date": "2021-09-23"
+            },
+            {
+                "adult": false,
+                "backdrop_path": "/A5lVyejMsP5G7rAJBwU9ug3Wzou.jpg",
+                "genre_ids": [
+                    18
+                ],
+                "id": 1104,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "Mad Men",
+                "overview": "Set in 1960-1970 New York, this sexy, stylized and provocative drama follows the lives of the ruthlessly competitive men and women of Madison Avenue advertising.",
+                "popularity": 53.213,
+                "poster_path": "/5jOedTeytYzlJZwU66MFjmLHhHX.jpg",
+                "first_air_date": "2007-07-19",
+                "softcore": false,
+                "name": "Mad Men",
+                "vote_average": 8.1,
+                "vote_count": 1689,
+                "character": "Lane Pryce",
+                "credit_id": "5254165419c295794037d295",
+                "episode_count": 35,
+                "first_credit_air_date": "2009-08-16"
+            },
+            {
+                "adult": false,
+                "backdrop_path": "/xl86ANt6d95CAzMXeu3CBBdDSS9.jpg",
+                "genre_ids": [
+                    18,
+                    35
+                ],
+                "id": 2933,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "The Riches",
+                "overview": "A family of crooks assume the identity of an upper-middle-class suburban clan in the Deep South.",
+                "popularity": 10.3421,
+                "poster_path": "/c8eyL7xBTVZeeqb9oDEADqHlNc2.jpg",
+                "first_air_date": "2007-03-12",
+                "softcore": false,
+                "name": "The Riches",
+                "vote_average": 6.847,
+                "vote_count": 62,
+                "character": "",
+                "credit_id": "52574a5e19c29531db0a0976",
+                "episode_count": 4,
+                "first_credit_air_date": "2008-04-08"
+            },
+            {
+                "adult": false,
+                "backdrop_path": "/pLC7Iv0YyEn6L1uwgNs4z4hIJyf.jpg",
+                "genre_ids": [
+                    18,
+                    80
+                ],
+                "id": 4040,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "New York Undercover",
+                "overview": "New York Undercover is an American police drama The series stars Detective J.C. Williams and Detective Eddie Torres, two undercover detectives in New York City's Fourth Precinct who were assigned to investigate various crimes and gang-related cases.",
+                "popularity": 17.2436,
+                "poster_path": null,
+                "first_air_date": "1994-09-08",
+                "softcore": false,
+                "name": "New York Undercover",
+                "vote_average": 7.3,
+                "vote_count": 39,
+                "character": "Seth Baines",
+                "credit_id": "668b39ee14784127bb23b9b1",
+                "episode_count": 1,
+                "first_credit_air_date": "1995-10-19"
+            },
+            {
+                "adult": false,
+                "backdrop_path": "/xH4XxYEUId9eVTJoydQR74z2tQw.jpg",
+                "genre_ids": [
+                    35,
+                    10767
+                ],
+                "id": 324260,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "The George Lucas Talk Show: Live",
+                "overview": "The George Lucas Talk Show is an improvised cult talk show in New York City hosted by comedian Connor Ratliff, who appears as George Lucas, the creator of Star Wars, and he interviews real guests as themselves live on stage.",
+                "popularity": 7.8621,
+                "poster_path": "/v5FcrZ8z4AIxovzZsJzhSI7PUR.jpg",
+                "first_air_date": "",
+                "softcore": false,
+                "name": "The George Lucas Talk Show: Live",
+                "vote_average": 0.0,
+                "vote_count": 0,
+                "character": "Self",
+                "credit_id": "6a1da31a71a3f73c81dd7819",
+                "episode_count": 2,
+                "first_credit_air_date": "2026-02-05"
+            }
+        ],
+        "crew": [
+            {
+                "adult": false,
+                "backdrop_path": "/A5lVyejMsP5G7rAJBwU9ug3Wzou.jpg",
+                "genre_ids": [
+                    18
+                ],
+                "id": 1104,
+                "origin_country": [
+                    "US"
+                ],
+                "original_language": "en",
+                "original_name": "Mad Men",
+                "overview": "Set in 1960-1970 New York, this sexy, stylized and provocative drama follows the lives of the ruthlessly competitive men and women of Madison Avenue advertising.",
+                "popularity": 53.213,
+                "poster_path": "/5jOedTeytYzlJZwU66MFjmLHhHX.jpg",
+                "first_air_date": "2007-07-19",
+                "softcore": false,
+                "name": "Mad Men",
+                "vote_average": 8.1,
+                "vote_count": 1689,
+                "credit_id": "58a2e6dcc3a368295d0062da",
+                "department": "Directing",
+                "episode_count": 1,
+                "first_credit_air_date": "2015-04-26",
+                "job": "Director"
+            }
+        ]
+    }
+}

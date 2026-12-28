@@ -36,7 +36,7 @@ SELECT
     trailers.type
 FROM trailers
 INNER JOIN tvshow ON trailers.show_id = tvshow.id
-WHERE tvshow.id = :showId;
+WHERE tvshow.tmdb_id = :tmdbId;
 
 delete:
 DELETE FROM trailers WHERE show_id = ?;

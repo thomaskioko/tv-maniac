@@ -260,6 +260,26 @@ UPDATE rewatch_session_episode
 SET synced_at = :syncedAt
 WHERE id = :rowId;
 
+markRewatchesUnsent:
+UPDATE rewatch_session_episode
+SET synced_at = NULL
+WHERE episode_id IN (
+    SELECT episode.id
+    FROM watched_episodes
+    INNER JOIN season
+        ON season.show_id = watched_episodes.show_id
+        AND season.season_number = watched_episodes.season_number
+    INNER JOIN episode
+        ON episode.season_id = season.id
+        AND episode.episode_number = watched_episodes.episode_number
+    WHERE watched_episodes.id = :watchId
+)
+AND session_id IN (
+    SELECT id
+    FROM rewatch_session
+    WHERE COALESCE(provider_session_id, -1) = -1
+);
+
 rewatchStatusForShow:
 SELECT
     (SELECT COUNT(*)

@@ -399,7 +399,7 @@ internal class StatisticsPresenterTest {
             dateTimeProvider = dateTimeProvider,
         ),
         navigator = navigator,
-        errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+        errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = FakeLogger(),
     )
 

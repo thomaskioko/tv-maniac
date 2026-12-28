@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchTrailersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveTrailersInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
@@ -72,11 +73,12 @@ internal class TrailersPresenterTest {
                 dispatchers = dispatchers,
             ),
             fetchTrailersInteractor = FetchTrailersInteractor(
+                showDetailsRepository = FakeShowDetailsRepository(),
                 trailerRepository = repository,
                 dispatchers = dispatchers,
             ),
             localizer = localizer,
-            errorToStringMapper = ErrorToStringMapper { it.message ?: "Test error" },
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
     }
@@ -154,7 +156,7 @@ internal class TrailersPresenterTest {
     }
 
     @Test
-    fun `given video playback fails then error state is emitted`() = runTest {
+    fun `should show the trailer playback error given video playback fails`() = runTest {
         repository.setYoutubePlayerInstalled(false)
         repository.setTrailerResult(trailers)
 
@@ -166,7 +168,7 @@ internal class TrailersPresenterTest {
 
             awaitItem() shouldBe TrailerError(
                 title = title,
-                errorMessage = "Playback failed",
+                errorMessage = localizer.getString(StringResourceKey.ErrorPlayTrailer),
                 retryLabel = retryLabel,
             )
         }

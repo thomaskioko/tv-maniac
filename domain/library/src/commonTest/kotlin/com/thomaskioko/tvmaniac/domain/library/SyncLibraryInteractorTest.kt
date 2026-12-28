@@ -437,6 +437,38 @@ class SyncLibraryInteractorTest {
     }
 
     @Test
+    fun `should send no error and sync the other shows given tmdb no longer has one show`() = runTest(testDispatcher) {
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))
+        val notFound = ApiHttpException(code = 404, message = "HTTP 404")
+        showDetailsFailures[1L] = notFound
+
+        syncObserver.errors.test {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+
+            expectNoEvents()
+        }
+
+        showDetailsRepository.fetchInvocations().map { it.id } shouldBe listOf(1L, 2L, 3L)
+        logger.recordedWarnings.filter { it.throwable == notFound }.map { it.message } shouldBe
+            listOf("syncShowMetadata failed for 1")
+    }
+
+    @Test
+    fun `should send the first other failure given tmdb no longer has the first show`() = runTest(testDispatcher) {
+        val secondShowError = SyncException(NetworkSyncError.Unknown("second show"))
+        followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L)))
+        showDetailsFailures[1L] = ApiHttpException(code = 404, message = "HTTP 404")
+        showDetailsFailures[2L] = secondShowError
+
+        syncObserver.errors.test {
+            interactor.executeSync(SyncLibraryInteractor.Param(forceRefresh = true))
+
+            (awaitItem() as SyncError.BackgroundSyncFailed).cause shouldBe secondShowError
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `should stop the details requests after the first show given the details request fails with a 503`() = runTest(testDispatcher) {
         val unavailable = ApiHttpException(code = 503, message = "HTTP 503")
         followedShowsRepository.setEntries(listOf(followedShow(showId = 1L), followedShow(showId = 2L), followedShow(showId = 3L)))

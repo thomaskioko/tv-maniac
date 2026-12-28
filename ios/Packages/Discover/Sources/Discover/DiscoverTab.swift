@@ -1,5 +1,6 @@
 import Components
 import DesignSystem
+import DiscoverUI
 import SwiftUI
 import TvManiacKit
 
@@ -20,23 +21,47 @@ public struct DiscoverTab: View {
                 isLoading: hostState.isLoading,
                 isEmpty: hostState.isEmpty,
                 showError: hostState.showError,
-                errorMessage: hostState.message?.message,
+                errorMessage: hostState.loadError,
                 isRefreshing: hostState.isRefreshing,
                 emptyContentText: String(.generic_empty_content),
-                missingApiKeyText: String(.missing_api_key),
+                emptyMessageText: String(.label_discover_empty_message),
                 retryText: String(.button_error_retry)
             ),
-            presenter: presenter,
             toast: $toast,
+            searchButtonTag: DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG,
             onSearchClicked: { presenter.dispatch(action: SearchIconClicked()) },
             onRefresh: { presenter.dispatch(action: RefreshData()) }
-        )
-        .onChange(of: hostState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: "Error", message: message.message)
-                presenter.dispatch(action: MessageShown(id: message.id))
-            }
+        ) {
+            DiscoverFeaturedSection(presenter: presenter.featuredPresenter)
+            DiscoverSectionsContent(presenter: presenter)
+        }
+        .showToast($toast, for: hostState.message) { id in
+            presenter.dispatch(action: MessageShown(id: id))
         }
         .screenTag(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+    }
+}
+
+private struct DiscoverSectionsContent: View {
+    @Environment(\.appTheme) private var appTheme
+    let presenter: DiscoverShowsPresenter
+    @StateValue private var startWatchingState: DiscoverStartWatchingState
+
+    init(presenter: DiscoverShowsPresenter) {
+        self.presenter = presenter
+        _startWatchingState = .init(presenter.startWatchingPresenter.stateValue)
+    }
+
+    var body: some View {
+        VStack {
+            DiscoverUpNextSection(presenter: presenter.upNextPresenter)
+            if startWatchingState.startWatchingVisible {
+                DiscoverStartWatchingSection(presenter: presenter.startWatchingPresenter)
+            }
+            DiscoverCatalogSection(presenter: presenter.catalogPresenter)
+        }
+        .padding(.top, appTheme.spacing.medium)
+        .background(.appBackground)
+        .offset(y: -10)
     }
 }

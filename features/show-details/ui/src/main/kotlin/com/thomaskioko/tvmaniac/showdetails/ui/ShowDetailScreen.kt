@@ -41,7 +41,7 @@ import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_navigate_back
 import com.thomaskioko.tvmaniac.i18n.dialog_button_no
 import com.thomaskioko.tvmaniac.i18n.dialog_button_yes
-import com.thomaskioko.tvmaniac.i18n.generic_error_message
+import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_action_watch_again
 import com.thomaskioko.tvmaniac.i18n.label_watch_again_confirm_message
@@ -162,6 +162,7 @@ internal fun ShowDetailsScaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
     ) { contentPadding ->
+        val showInlineError = !hostState.isRefreshing && isHeaderEmpty && hostState.message != null
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier
@@ -170,12 +171,12 @@ internal fun ShowDetailsScaffold(
                 state = listState,
                 contentPadding = contentPadding.copy(copyTop = false),
             ) {
-                if (!hostState.isRefreshing && isHeaderEmpty && hostState.message != null) {
+                if (showInlineError) {
                     item(key = "error") {
                         EmptyStateView(
                             modifier = Modifier.padding(top = TvManiacSpacing.medium),
                             imageVector = Icons.Outlined.ErrorOutline,
-                            title = MR.strings.generic_error_message.resolve(LocalContext.current),
+                            title = hostState.message?.message ?: MR.strings.error_generic.resolve(LocalContext.current),
                             buttonText = MR.strings.generic_retry.resolve(LocalContext.current),
                             buttonTestTag = ShowDetailsTestTags.ERROR_RETRY_BUTTON_TEST_TAG,
                             onClick = { onHostAction(ShowDetailsReload) },
@@ -220,7 +221,8 @@ internal fun ShowDetailsScaffold(
             )
 
             TvManiacSnackBarHost(
-                message = hostState.message?.message,
+                message = if (showInlineError) null else hostState.message?.message,
+                messageId = hostState.message?.id,
                 style = SnackBarStyle.Error,
                 onDismiss = { hostState.message?.let { onHostAction(ShowDetailsMessageShown(it.id)) } },
             )

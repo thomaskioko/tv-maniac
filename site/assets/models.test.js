@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs } from './models.js';
+import { keepOpen, menuLinks, navGroups, PAGES, visibleTiles, ciModel, sizeModel, overviewModel, pageLink, sortJobs, buildTimesModel, scheduledRunsModel, benchmarksModel, metricModel, METRICS, jobPairsModel, JOB_PAIRS, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel } from './models.js';
 
 const attempt = (date, runId, durationSeconds, conclusion = 'success') => ({
   date,
@@ -94,8 +94,63 @@ test('should list the jobs of every workflow that ran in range given all jobs', 
   assert.deepEqual(ciModel(ci, 7, null, { allJobs: true }).rows.map((row) => row.name).sort(), ['lint', 'spotless']);
 });
 
+const bazelUiJob = 'bazel-ios-ui-test';
+
+function jobModel(attempts, name = bazelUiJob, days = 7) {
+  return ciModel({ generated: '2026-12-29T12:00:00Z', jobs: [{ name, attempts }] }, days, name, { allJobs: true });
+}
+
+test('should show 26 Dec times only on the Bazel UI test chart given cancelled runs on 27 Dec', () => {
+  const attempts = [
+    attempt('2026-12-26', 1, 100),
+    attempt('2026-12-26', 2, 200),
+    attempt('2026-12-27', 3, 5535, 'cancelled'),
+    attempt('2026-12-28', 4, 300),
+  ];
+  const { chart, rows, tiles, title, selected } = jobModel(attempts);
+  assert.equal(selected, bazelUiJob);
+  assert.equal(title, 'Bazel iOS UI Tests');
+  assert.equal(tiles[0].label, 'Bazel iOS UI Tests, median');
+  const day = chart[1];
+  assert.deepEqual([day.date, day.median, day.p90, day.carriedFrom], ['2026-12-27', 150, 200, '2026-12-26']);
+  assert.deepEqual([day.runs, day.passed, day.failed], [1, 0, 1]);
+  assert.equal(rows[0].daily[1].median, null);
+  assert.equal(rows[0].median, 200);
+  assert.equal(rows[0].successRate, 75);
+  assert.equal(chart[2].rolling.median, 225);
+  assert.equal(tiles[0].points.length, 2);
+  assert.equal(jobModel(attempts, 'ios-ui-test').chart[1].median, null);
+  assert.equal(jobModel(attempts, bazelUiJob, 3).chart[0].median, 150);
+});
+
+test('should keep real 27 Dec times and never copy a different day given missing 26 Dec results', () => {
+  const attempts = [attempt('2026-12-25', 1, 100), attempt('2026-12-27', 2, 5, 'cancelled')];
+  assert.equal(jobModel(attempts).chart.at(-1).median, null);
+  const passed = jobModel([attempt('2026-12-26', 1, 100), attempt('2026-12-27', 2, 300)]).chart.at(-1);
+  assert.equal(passed.median, 300);
+  assert.equal(passed.carriedFrom, undefined);
+});
+
+test('should mark only days with no successful runs from 28 Dec given mixed, missing and failed days', () => {
+  const { chart } = jobModel([
+    attempt('2026-12-24', 1, 300),
+    attempt('2026-12-25', 2, 10, 'failure'),
+    attempt('2026-12-27', 3, 20, 'cancelled'),
+    attempt('2026-12-27', 4, 400),
+    attempt('2026-12-28', 5, 30, 'timed_out'),
+    attempt('2026-12-29', 6, 10, 'cancelled'),
+  ], 'build-ios');
+  assert.deepEqual(chart.filter((d) => d.noSuccess).map((d) => d.date), ['2026-12-28', '2026-12-29']);
+  assert.equal(chart[2].carriedFrom, '2026-12-24');
+  assert.equal(chart[3].median, 400);
+  assert.equal(chart[4].median, null);
+  assert.equal(chart[5].p90, null);
+  assert.ok(!jobModel([attempt('2026-12-28', 1, 5, 'failure'), attempt('2026-12-28', 2, 60)]).chart[0].noSuccess);
+});
+
 test('should chart the job with the longest median given no selection', () => {
   assert.equal(ciModel(ci, 84, null).selected, 'lint');
+  assert.equal(ciModel(ci, 84, 'spotless').title, 'spotless');
   assert.equal(ciModel(ci, 84, 'spotless').selected, 'spotless');
 });
 
@@ -345,11 +400,39 @@ test('should list a tab for each group with the chosen one selected', () => {
   ]);
 });
 
-test('should give the iOS clean build tile given the iOS group with a run', () => {
-  const series = { ...buildTimes.series['build-times/gradle-profiler.json'], 'ios_clean_build/median': [run('2026-12-07T02:00:00Z', 240)], 'ios_clean_build/p90': [run('2026-12-07T02:00:00Z', 250)] };
+test('should show the Gradle and Bazel builds side by side given the iOS group with runs of both', () => {
+  const at = '2026-12-07T02:00:00Z';
+  const series = {
+    'ios_configuration_time/median': [run(at, 24)],
+    'ios_configuration_time_reference/median': [run(at, 20)],
+    'ios_clean_build/median': [run(at, 240)],
+    'ios_clean_build/p90': [run(at, 250)],
+    'ios_clean_build_bazel/median': [run(at, 180)],
+    'ios_clean_build_bazel/p90': [run(at, 190)],
+    'ios_data_api_abi/median': [run(at, 120)],
+    'ios_data_api_abi_bazel/median': [run(at, 90)],
+    'ios_data_api_non_abi/median': [run(at, 60)],
+    'ios_data_api_non_abi_bazel/median': [run(at, 30)],
+  };
   const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'ios', null);
-  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [['ios_clean_build', 240, 250]]);
-  assert.deepEqual(model.tiles.map((t) => [t.label, t.value]), [['Clean build', '4.0 min']]);
+  assert.deepEqual(model.rows.map((r) => [r.id, r.median, r.p90]), [
+    ['ios_configuration_time', 24, null],
+    ['ios_clean_build', 240, 250],
+    ['ios_clean_build_bazel', 180, 190],
+    ['ios_data_api_abi', 120, null],
+    ['ios_data_api_abi_bazel', 90, null],
+    ['ios_data_api_non_abi', 60, null],
+    ['ios_data_api_non_abi_bazel', 30, null],
+  ]);
+  assert.equal(Math.round(model.rows[0].referenceChart[0].difference), 20);
+  assert.deepEqual(model.tiles.map((t) => t.label), [
+    'Clean build',
+    'Clean build, Bazel',
+    'Data API, ABI change',
+    'Data API, ABI change, Bazel',
+    'Data API, non-ABI change',
+    'Data API, non-ABI change, Bazel',
+  ]);
 });
 
 test('should open the first group given a group that does not exist', () => {
@@ -384,6 +467,20 @@ test('should chart the chosen scenario given a scenario of the group in the link
   assert.equal(buildTimesModel(buildTimes, 28, 'configuration', 'configuration_cache_reused').selected.id, 'configuration_cache_reused');
   assert.equal(buildTimesModel(buildTimes, 28, 'android', 'configuration_cache_reused').selected.id, 'clean_build');
   assert.equal(buildTimesModel(buildTimes, 28, 'android', 'removed_scenario').selected.id, 'clean_build');
+});
+
+test('should chart the difference from the fixed commit given two runners of different speed', () => {
+  const series = {
+    'configuration_time/median': [run('2026-12-05T02:00:00Z', 15), run('2026-12-06T02:00:00Z', 12), run('2026-12-07T02:00:00Z', 22)],
+    'configuration_time_reference/median': [run('2026-12-06T02:00:00Z', 12), run('2026-12-07T02:00:00Z', 20)],
+  };
+  const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'configuration', null);
+  assert.deepEqual(model.selected.referenceChart.map((p) => [p.median, p.fixed, Math.round(p.difference)]), [[12, 12, 0], [22, 20, 10]]);
+  assert.deepEqual(model.rows.map((r) => r.id), ['configuration_time']);
+});
+
+test('should give no difference chart given a scenario with no fixed commit', () => {
+  assert.equal(buildTimesModel(buildTimes, 28, 'android', null).selected.referenceChart, null);
 });
 
 test('should be empty given a build times file with no runs', () => {
@@ -529,7 +626,43 @@ test('should keep each group open or closed as before given a redraw of the menu
   );
 });
 
-const pushRun = (date, runId, durationSeconds, extra = {}) => ({ ...attempt(date, runId, durationSeconds), headBranch: 'main', event: 'push', ...extra });
+const pushRun = (date, runId, durationSeconds, extra = {}) => ({
+  ...attempt(date, runId, durationSeconds),
+  headSha: `sha${runId}`,
+  headBranch: 'main',
+  event: 'push',
+  ...extra,
+});
+
+const ciJobs = (gradle, bazel) => ({
+  generated: '2026-12-10T10:00:00Z',
+  jobs: [
+    { name: 'build-ios', attempts: gradle },
+    { name: 'bazel-build-ios', attempts: bazel },
+  ],
+});
+
+test('should count a run only given a passed run of the other job on the same commit', () => {
+  const ci = ciJobs(
+    [
+      pushRun('2026-12-09', 1, 600),
+      pushRun('2026-12-10', 2, 900),
+      pushRun('2026-12-10', 3, 2000),
+      pushRun('2026-12-10', 4, 3000, { conclusion: 'failure' }),
+    ],
+    [pushRun('2026-12-09', 1, 100), pushRun('2026-12-10', 3, 50, { conclusion: 'failure' }), pushRun('2026-12-10', 4, 40)],
+  );
+  const [build] = pairSummaryModel({ ci }, 30);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median, build.saved], [1, 600, 100, 500]);
+  const [chart] = jobPairsModel({ ci }, 30);
+  assert.deepEqual(chart.chart, [{ date: '2026-12-09', gradle: 600, bazel: 100, lowSample: true }]);
+});
+
+test('should pair no runs given runs with no commit', () => {
+  const noCommit = (durationSeconds) => [pushRun('2026-12-09', 1, durationSeconds, { headSha: undefined })];
+  const [build] = pairSummaryModel({ ci: ciJobs(noCommit(600), noCommit(100)) }, 30);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median], [0, null, null]);
+});
 
 const pairCi = {
   generated: '2026-12-10T10:00:00Z',
@@ -543,45 +676,103 @@ const pairCi = {
         pushRun('2026-12-10', 4, 700),
       ],
     },
+    {
+      name: 'Bazel / bazel-build-ios',
+      attempts: [
+        pushRun('2026-12-08', 1, 120),
+        pushRun('2026-12-08', 2, 100),
+        pushRun('2026-12-09', 3, 10, { headBranch: 'feature', event: 'pull_request' }),
+        pushRun('2026-12-10', 4, 100),
+        pushRun('2026-12-10', 4, 50, { event: 'schedule' }),
+      ],
+    },
     { name: 'ios-snapshot-test', attempts: [pushRun('2026-12-09', 3, 900), pushRun('2026-12-10', 4, 1000)] },
   ],
 };
 
-const pairBazel = {
-  generated: '2026-12-10T10:00:00Z',
-  jobs: [
-    {
-      name: 'Bazel / bazel-build-ios',
-      attempts: [pushRun('2026-12-09', 10, 120), pushRun('2026-12-10', 11, 100), pushRun('2026-12-10', 12, 50, { event: 'schedule' })],
-    },
-  ],
-};
+test('should mark a day of a pair chart given fewer than 10 passed runs of either job', () => {
+  const commits = (date, from, count) => Array.from({ length: count }, (_, i) => pushRun(date, from + i, 100));
+  const oneCommitTenTimes = Array.from({ length: 10 }, () => pushRun('2026-12-10', 300, 100));
+  const gradle = [...commits('2026-12-08', 100, 10), ...commits('2026-12-09', 200, 9), ...oneCommitTenTimes];
+  const bazel = [...commits('2026-12-08', 100, 10), ...commits('2026-12-09', 200, 9), ...commits('2026-12-10', 300, 1)];
+  const [build] = jobPairsModel({ ci: ciJobs(gradle, bazel) }, 30);
+  assert.deepEqual(build.chart.map((r) => [r.date, r.lowSample]), [
+    ['2026-12-08', false],
+    ['2026-12-09', true],
+    ['2026-12-10', true],
+  ]);
+});
+
+test('should chart a commit on the day of its Gradle run given the two jobs passed on different days', () => {
+  const tenCommits = (date, durationSeconds) => Array.from({ length: 10 }, (_, i) => pushRun(date, i, durationSeconds));
+  const [build] = jobPairsModel({ ci: ciJobs(tenCommits('2026-12-09', 600), tenCommits('2026-12-10', 100)) }, 30);
+  assert.deepEqual(build.chart, [
+    { date: '2026-12-09', gradle: 600, bazel: 100, lowSample: false },
+  ]);
+  assert.deepEqual([build.gradleMedian, build.bazelMedian], [600, 100]);
+});
 
 test('should give one chart for each job pair given CI and Bazel runs', () => {
-  const pairs = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
+  const pairs = jobPairsModel({ ci: pairCi }, 30);
   assert.deepEqual(pairs.map((p) => [p.title, p.gradle, p.bazel, p.runs]), [
-    ['Build iOS', 'build-ios', 'bazel-build-ios', 'push runs'],
-    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test', 'push runs'],
+    ['Build iOS', 'build-ios', 'bazel-build-ios', 'push, scheduled and manual runs'],
+    ['iOS snapshot tests', 'ios-snapshot-test', 'bazel-ios-snapshot-test', 'push, scheduled and manual runs'],
     ['iOS release framework', 'ios-framework-size', 'bazel-ios-framework-size', 'scheduled and manual runs'],
     ['iOS UI tests', 'ios-ui-test', 'bazel-ios-ui-test', 'scheduled and manual runs'],
   ]);
 });
 
-test('should take the daily median of push runs on main given pull request and scheduled runs', () => {
-  const [build] = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
+test('should take the daily median of the runs on main given pull request and scheduled runs', () => {
+  const [build] = jobPairsModel({ ci: pairCi }, 30);
   assert.deepEqual(build.chart, [
-    { date: '2026-12-08', gradle: 700, bazel: null },
-    { date: '2026-12-09', gradle: null, bazel: 120 },
-    { date: '2026-12-10', gradle: 700, bazel: 100 },
+    { date: '2026-12-08', gradle: 700, bazel: 110, lowSample: true },
+    { date: '2026-12-10', gradle: 700, bazel: 100, lowSample: true },
   ]);
   assert.equal(build.gradleMedian, 700);
   assert.equal(build.bazelMedian, 100);
 });
 
-test('should leave the Bazel line empty given no Bazel snapshot job yet', () => {
-  const [, snapshots] = jobPairsModel({ ci: pairCi, bazel: pairBazel }, 30);
+test('should keep full job times and compare adjusted times given a different bundle wait per snapshot run', () => {
+  const runs = [
+    pushRun('2026-12-10', 1, 1074, { bundleWaitSeconds: 561 }),
+    pushRun('2026-12-10', 2, 600, { bundleWaitSeconds: 0 }),
+    pushRun('2026-12-10', 3, 877, { bundleWaitSeconds: 478 }),
+  ];
+  const ci = {
+    generated: '2026-12-10T18:00:00Z',
+    jobs: [
+      { name: 'bazel-ios-snapshot-test', attempts: runs },
+      { name: 'ios-snapshot-test', attempts: runs.map((r) => pushRun(r.date, r.runId, 613)) },
+    ],
+  };
+  const [, chart] = jobPairsModel({ ci }, 7);
+  const [, summary] = pairSummaryModel({ ci }, 7);
+  assert.deepEqual(chart.chart, [{ date: '2026-12-10', gradle: 613, bazel: 513, lowSample: true }]);
+  assert.deepEqual([summary.bazel.median, summary.bazel.p90, summary.saved], [513, 600, 100]);
+  assert.equal(ciModel(bazelJobs(ci), 7, null).rows[0].median, 877);
+});
+
+test('should exclude only the unmeasured snapshot pair given a missing wait', () => {
+  const ci = {
+    generated: pairCi.generated,
+    jobs: [
+      ...pairCi.jobs,
+      { name: 'bazel-ios-snapshot-test', attempts: [
+        pushRun('2026-12-09', 3, 900, { bundleWaitSeconds: null }),
+        pushRun('2026-12-10', 4, 420, { bundleWaitSeconds: 0 }),
+      ] },
+    ],
+  };
+  const [, summary] = pairSummaryModel({ ci }, 7);
+  assert.deepEqual([summary.pairs, summary.gradle.median, summary.bazel.median], [1, 1000, 420]);
+  assert.equal(jobPairsModel({ ci }, 7)[1].chart.length, 1);
+});
+
+test('should leave both lines of a pair empty given no Bazel snapshot job yet', () => {
+  const [, snapshots] = jobPairsModel({ ci: pairCi }, 30);
+  assert.equal(snapshots.gradleMedian, null);
   assert.equal(snapshots.bazelMedian, null);
-  assert.deepEqual(snapshots.chart.map((r) => r.gradle), [900, 1000]);
+  assert.deepEqual(snapshots.chart, []);
 });
 
 test('should give empty charts given no CI or Bazel data', () => {
@@ -589,16 +780,12 @@ test('should give empty charts given no CI or Bazel data', () => {
   assert.deepEqual(pairs.map((p) => p.chart), [[], [], [], []]);
 });
 
-test('should chart the Bazel line from both files given Bazel jobs in ci.yml and in the old bazel.yml', () => {
-  const ci = { ...pairCi, jobs: [...pairCi.jobs, { name: 'bazel-build-ios', attempts: [pushRun('2026-12-11', 20, 90)] }], generated: '2026-12-11T10:00:00Z' };
-  const [build] = jobPairsModel({ ci, bazel: pairBazel }, 30);
-  assert.deepEqual(build.chart.map((r) => [r.date, r.bazel]), [
-    ['2026-12-08', null],
-    ['2026-12-09', 120],
-    ['2026-12-10', 100],
-    ['2026-12-11', 90],
-  ]);
-  assert.equal(build.bazelMedian, 90);
+test('should take no runs from the old bazel.yml given a bazel.json file', () => {
+  const jobs = [{ name: 'Bazel / bazel-ios-snapshot-test', attempts: [pushRun('2026-12-10', 4, 90)] }];
+  const bazel = { generated: '2026-12-11T10:00:00Z', jobs };
+  const [, snapshots] = jobPairsModel({ ci: pairCi, bazel }, 30);
+  assert.deepEqual(snapshots.chart, []);
+  assert.equal(pairSummaryModel({ ci: pairCi, bazel }, 30)[1].pairs, 0);
 });
 
 test('should list only the Bazel jobs of every workflow given CI, Bazel and nightly jobs', () => {
@@ -622,7 +809,7 @@ test('should list only the Bazel jobs of every workflow given CI, Bazel and nigh
   assert.deepEqual(merged.jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [
     ['bazel-rules-test', [20]],
     ['bazel-build-ios', [11]],
-    ['bazel-ios-framework-size', [30]],
+    ['bazel-build-ios-release', [30]],
   ]);
 });
 
@@ -639,12 +826,15 @@ test('should keep the history of a renamed job under its new name given the old 
   };
   assert.deepEqual(bazelJobs(ci, bazel).jobs.map((j) => [j.name, j.attempts.map((a) => a.runId).sort()]).sort(), [
     ['bazel-build-files-check', [10]],
-    ['bazel-build-ios', [10, 20]],
+    ['bazel-build-ios', [20]],
+    ['bazel-frameworks', [10]],
     ['bazel-rules-test', [10]],
     ['bazel-tools-test', [10]],
   ]);
-  const pair = jobPairsModel({ ci, bazel }, 30).find((p) => p.id === 'build-ios');
-  assert.deepEqual(pair.chart.filter((row) => row.bazel !== null).map((row) => [row.date, row.bazel]), [['2026-12-09', 280], ['2026-12-11', 300]]);
+  const gradle = { name: 'build-ios', attempts: [pushRun('2026-12-09', 10, 900), pushRun('2026-12-11', 20, 800)] };
+  const bothJobs = { ...ci, jobs: [...ci.jobs, ...bazel.jobs, gradle] };
+  const [pair] = jobPairsModel({ ci: bothJobs }, 30);
+  assert.deepEqual(pair.chart, [{ date: '2026-12-11', gradle: 800, bazel: 300, lowSample: true }]);
   const nightly = {
     generated: '2026-12-12T10:00:00Z',
     jobs: [
@@ -655,7 +845,7 @@ test('should keep the history of a renamed job under its new name given the old 
   assert.deepEqual(nightlyJobs(nightly).jobs.map((j) => [j.name, j.attempts.map((a) => a.runId)]), [['android-device-test', [40, 41]]]);
 });
 
-test('should chart the nightly release framework pair under the new names given the old binary size and Bazel release jobs', () => {
+test('should chart the nightly release framework pair without the old Bazel release job given the old binary size job', () => {
   const nightly = {
     generated: '2026-12-21T10:00:00Z',
     jobs: [
@@ -664,19 +854,22 @@ test('should chart the nightly release framework pair under the new names given 
       {
         name: 'Nightly / ios-framework-size',
         attempts: [
+          pushRun('2026-12-19', 2, 950, { event: 'workflow_dispatch' }),
           pushRun('2026-12-20', 3, 900, { event: 'schedule' }),
           pushRun('2026-12-20', 4, 50, { headBranch: 'feature', event: 'workflow_dispatch' }),
           pushRun('2026-12-21', 5, 60),
         ],
       },
-      { name: 'Nightly / bazel-ios-framework-size', attempts: [pushRun('2026-12-20', 3, 800, { event: 'schedule' })] },
+      {
+        name: 'Nightly / bazel-ios-framework-size',
+        attempts: [pushRun('2026-12-18', 1, 850, { event: 'schedule' }), pushRun('2026-12-20', 3, 800, { event: 'schedule' })],
+      },
     ],
   };
   const pair = jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-framework-size');
   assert.deepEqual(pair.chart, [
-    { date: '2026-12-18', gradle: 1000, bazel: null },
-    { date: '2026-12-19', gradle: null, bazel: 1100 },
-    { date: '2026-12-20', gradle: 900, bazel: 800 },
+    { date: '2026-12-18', gradle: 1000, bazel: 850, lowSample: true },
+    { date: '2026-12-20', gradle: 900, bazel: 800, lowSample: true },
   ]);
 });
 
@@ -689,25 +882,229 @@ test('should chart the UI test pair from scheduled and manual runs on main given
         attempts: [
           pushRun('2026-12-20', 1, 1500, { event: 'schedule' }),
           pushRun('2026-12-21', 2, 1400, { event: 'workflow_dispatch' }),
-          pushRun('2026-12-21', 3, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
+          pushRun('2026-12-20', 1, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
         ],
       },
       {
         name: 'Nightly / bazel-ios-ui-test',
-        attempts: [pushRun('2026-12-21', 2, 1200, { event: 'workflow_dispatch' }), pushRun('2026-12-22', 4, 90, { headBranch: 'feature', event: 'schedule' })],
+        attempts: [
+          pushRun('2026-12-20', 1, 1300, { event: 'schedule' }),
+          pushRun('2026-12-21', 2, 1200, { event: 'workflow_dispatch' }),
+          pushRun('2026-12-21', 2, 90, { headBranch: 'feature', event: 'schedule' }),
+        ],
       },
     ],
   };
   const pair = jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-ui-test');
   assert.deepEqual(pair.chart, [
-    { date: '2026-12-20', gradle: 1500, bazel: null },
-    { date: '2026-12-21', gradle: 1400, bazel: 1200 },
+    { date: '2026-12-20', gradle: 1500, bazel: 1300, lowSample: true },
+    { date: '2026-12-21', gradle: 1400, bazel: 1200, lowSample: true },
   ]);
+});
+
+test('should pair each nightly Gradle run with the Bazel push run of its commit given two nights of one commit', () => {
+  for (const [gradle, bazel] of [['build-ios', 'bazel-build-ios'], ['ios-snapshot-test', 'bazel-ios-snapshot-test']]) {
+    const night = (date, runId, seconds) => pushRun(date, runId, seconds, { event: 'schedule', headSha: 'sha2' });
+    const ci = {
+      generated: '2026-12-30T10:00:00Z',
+      jobs: [
+        { name: `CI / ${gradle}`, attempts: [pushRun('2026-12-26', 1, 900)] },
+        {
+          name: `CI / ${bazel}`,
+          attempts: [
+            pushRun('2026-12-26', 1, 300, { bundleWaitSeconds: 0 }),
+            pushRun('2026-12-28', 2, 320, { bundleWaitSeconds: 0 }),
+            pushRun('2026-12-28', 3, 999, { bundleWaitSeconds: 0 }),
+          ],
+        },
+      ],
+    };
+    const nightly = { generated: '2026-12-30T09:00:00Z', jobs: [{ name: `Nightly / ${gradle}`, attempts: [night('2026-12-29', 4, 800), night('2026-12-30', 5, 700)] }] };
+    assert.deepEqual(jobPairsModel({ ci, nightly }, 30).find((p) => p.id === gradle).chart, [
+      { date: '2026-12-26', gradle: 900, bazel: 300, lowSample: true },
+      { date: '2026-12-29', gradle: 800, bazel: 320, lowSample: true },
+      { date: '2026-12-30', gradle: 700, bazel: 320, lowSample: true },
+    ]);
+  }
+});
+
+test('should keep the Bazel time of each night of the UI test pair given two nights of one commit', () => {
+  const night = (date, runId, seconds) => pushRun(date, runId, seconds, { event: 'schedule', headSha: 'sha1' });
+  const nightly = {
+    generated: '2026-12-30T10:00:00Z',
+    jobs: [
+      { name: 'Nightly / ios-ui-test', attempts: [night('2026-12-29', 1, 900), night('2026-12-30', 2, 800)] },
+      { name: 'Nightly / bazel-ios-ui-test', attempts: [night('2026-12-29', 1, 200), night('2026-12-30', 2, 400)] },
+    ],
+  };
+  assert.deepEqual(jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-ui-test').chart.map((r) => r.bazel), [200, 400]);
 });
 
 test('should load the file of every job pair on the Build times page given the job pairs', () => {
   assert.deepEqual(
-    JOB_PAIRS.map((pair) => `${pair.file}.json`).filter((file) => !PAGES.buildTimes.files.includes(file)),
+    JOB_PAIRS.flatMap((pair) => pair.files.map((file) => `${file}.json`)).filter((file) => !PAGES.buildTimes.files.includes(file)),
     [],
   );
+});
+
+test('should count one pair with every passed run in the medians given reruns of a commit', () => {
+  const rerun = (durationSeconds, number, extra = {}) => pushRun('2026-12-09', 1, durationSeconds, { attempt: number, ...extra });
+  const gradle = [rerun(600, 1), rerun(700, 2), rerun(1100, 3), rerun(5000, 4, { conclusion: 'failure' })];
+  const [build] = pairSummaryModel({ ci: ciJobs(gradle, [rerun(100, 1), rerun(200, 2), rerun(600, 3)]) }, 30);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median, build.saved], [1, 700, 200, 500]);
+});
+
+test('should cut the runs by the range and keep the case of a pair given a counterpart and build data before it', () => {
+  const ci = ciJobs(
+    [pushRun('2026-12-09', 1, 600), pushRun('2026-12-01', 2, 5000), pushRun('2026-12-09', 3, 900)],
+    [pushRun('2026-12-01', 1, 4000), pushRun('2026-12-09', 2, 100), pushRun('2026-12-09', 3, 300)],
+  );
+  const data = ranActions({ app: [[3, 524, '2026-12-01']] });
+  const [build] = pairSummaryModel({ ci, 'bazel-build-data': data }, 7);
+  assert.deepEqual([build.pairs, build.gradle.median, build.bazel.median, build.leftOut], [1, 900, 300, 0]);
+  assert.deepEqual(build.cases.map((c) => c.pairs), [0, 1]);
+});
+
+test('should give the median and P90 of each side of a pair given push runs on main', () => {
+  const [build, snapshots] = pairSummaryModel({ ci: pairCi }, 30);
+  assert.equal(build.title, 'Build iOS');
+  assert.deepEqual([build.gradle.median, build.gradle.p90, build.bazel.median, build.bazel.p90], [700, 800, 100, 120]);
+  assert.equal(build.saved, 600);
+  assert.equal(build.pairs, 3);
+  assert.equal(snapshots.bazel.median, null);
+  assert.equal(snapshots.saved, null);
+});
+
+const ranActions = (steps) => ({
+  generated: '2026-12-10T10:00:00Z',
+  series: {
+    'build-data/bazel-build-ios.json': Object.fromEntries(
+      Object.entries(steps).map(([step, runs]) => [
+        `${step}/ran-actions`,
+        runs.map(([runId, value, date = '2026-12-09']) => ({ date, commit: `sha${runId}`, value })),
+      ]),
+    ),
+  },
+});
+
+const sameCommits = (runs) =>
+  ciJobs(
+    runs.map(([runId, gradle]) => pushRun('2026-12-09', runId, gradle)),
+    runs.map(([runId, , bazel]) => pushRun('2026-12-09', runId, bazel)),
+  );
+
+const caseRows = (pair) => pair.cases.map((c) => [c.title, c.pairs, c.gradle.median, c.bazel.median, c.saved]);
+
+test('should split the build pair into two cases given the actions that ran for each commit', () => {
+  const ci = sameCommits([[1, 1100, 400], [2, 1300, 1500], [3, 900, 800], [4, 1200, 420], [5, 1400, 1600]]);
+  const data = ranActions({ app: [[1, 2], [2, 300], [4, 49], [5, 50]], frameworks: [[1, 1], [2, 224], [4, 1], [5, 1]] });
+  const [build, snapshots] = pairSummaryModel({ ci, 'bazel-build-data': data }, 30);
+  assert.deepEqual(caseRows(build), [
+    ['nothing built again', 2, 1150, 410, 740],
+    ['Kotlin changed', 2, 1350, 1550, -200],
+  ]);
+  assert.deepEqual([build.pairs, build.leftOut], [5, 1]);
+  assert.equal(snapshots.cases, undefined);
+});
+
+test('should keep a commit in the Kotlin changed case given a later run of it that built nothing', () => {
+  const data = ranActions({ app: [[1, 524, '2026-12-09'], [1, 3, '2026-12-10']] });
+  const [build] = pairSummaryModel({ ci: sameCommits([[1, 1100, 400]]), 'bazel-build-data': data }, 30);
+  assert.deepEqual(build.cases.map((c) => c.pairs), [0, 1]);
+});
+
+test('should leave every build pair out of both cases given no build data', () => {
+  const [build] = pairSummaryModel({ ci: pairCi }, 30);
+  assert.deepEqual(caseRows(build), [
+    ['nothing built again', 0, null, null, null],
+    ['Kotlin changed', 0, null, null, null],
+  ]);
+  assert.equal(build.leftOut, 3);
+});
+
+const buildData = {
+  generated: '2026-12-10T10:00:00Z',
+  series: {
+    'build-data/bazel-build-ios.json': {
+      'app/critical-path': points([30, 10, 20]),
+      'app/actions': points([900, 950, 959]),
+      'app/disk-cache-hits': points([0, 940, 959]),
+      'disk-cache/restored': points([0, 1, 1]),
+    },
+  },
+};
+
+test('should give the restore share and the critical path of each step given the build data of main', () => {
+  const model = bazelBuildDataModel(buildData, { generated: '2026-12-10T10:00:00Z', series: {} }, 30);
+  assert.deepEqual([model.restores, model.restoresFound], [3, 2]);
+  assert.equal(Math.round(model.restoreShare), 67);
+  const notRecorded = { wallTime: null, analysisTime: null, ranActions: null };
+  const app = { step: 'app', criticalPath: 20, latestCriticalPath: 20, actions: 959, diskCacheHits: 959, ...notRecorded };
+  assert.deepEqual(model.steps, [app]);
+  assert.deepEqual(model.framework, { gradle: null, bazel: null });
+});
+
+test('should give the latest wall time, analysis time and ran actions of a step given build data that has them', () => {
+  const data = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'build-data/bazel-build-ios.json': {
+        'build/critical-path': points([300, 200]),
+        'build/wall-time': points([500, 400]),
+        'build/analysis-time': points([90, 40]),
+        'build/ran-actions': points([524, 3]),
+      },
+    },
+  };
+  const [step] = bazelBuildDataModel(data, null, 30).steps;
+  assert.deepEqual([step.step, step.wallTime, step.analysisTime, step.ranActions, step.latestCriticalPath], ['build', 400, 40, 3, 200]);
+});
+
+test('should leave a value of a step empty given a latest entry that lacks it', () => {
+  const earlier = (value) => points([value]);
+  const data = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'build-data/bazel-build-ios.json': {
+        'build/critical-path': points([300, 200]),
+        'build/wall-time': earlier(500),
+        'build/analysis-time': earlier(90),
+        'build/actions': earlier(900),
+        'build/ran-actions': earlier(524),
+        'build/disk-cache-hits': earlier(10),
+      },
+    },
+  };
+  const noValues = { wallTime: null, analysisTime: null, actions: null, ranActions: null, diskCacheHits: null };
+  assert.deepEqual(bazelBuildDataModel(data, null, 30).steps, [{ step: 'build', criticalPath: 250, latestCriticalPath: 200, ...noValues }]);
+});
+
+test('should leave out a step given a latest run that no longer has it', () => {
+  const data = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'build-data/bazel-build-ios.json': {
+        'klibs/critical-path': points([5, 6]).slice(0, 1),
+        'build/critical-path': points([300, 200]),
+      },
+    },
+  };
+  assert.deepEqual(bazelBuildDataModel(data, null, 30).steps.map((row) => row.step), ['build']);
+});
+
+test('should give the latest size of both frameworks given a Gradle and a Bazel series', () => {
+  const sizes = {
+    generated: '2026-12-10T10:00:00Z',
+    series: {
+      'size/ios-framework.json': { 'section/__text': points([100, 110]), 'section/__data': points([10, 10]) },
+      'size/ios-framework-bazel.json': { 'section/__text': points([105]), 'section/__data': points([9]) },
+    },
+  };
+  assert.deepEqual(bazelBuildDataModel(buildData, sizes, 30).framework, { gradle: 120, bazel: 114 });
+});
+
+test('should give no restore share given no build data', () => {
+  const model = bazelBuildDataModel({ generated: '2026-12-10T10:00:00Z', series: {} }, null, 30);
+  assert.equal(model.restoreShare, null);
+  assert.deepEqual(model.steps, []);
 });

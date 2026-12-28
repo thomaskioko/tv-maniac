@@ -70,7 +70,7 @@ internal class ResourceTest : BaseLocalizerTest() {
         val quantities = listOf(1, 2)
         val expectedResults = listOf(
             "Trakt couldn't add 1 show to your list.",
-            "Trakt couldn't add 2 shows to your lists.",
+            "Trakt couldn't add 2 shows to your list.",
         )
 
         quantities.zip(expectedResults).forEach { (quantity, expected) ->

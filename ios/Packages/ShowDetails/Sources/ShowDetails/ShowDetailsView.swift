@@ -1,5 +1,6 @@
 import Components
 import DesignSystem
+import ShowDetailsUI
 import SwiftUI
 import TvManiacKit
 
@@ -33,6 +34,14 @@ public struct ShowDetailsView: View {
             ),
             toast: $toast,
             seasonCountFormat: { count in String(.season_count, quantity: count) },
+            votesCountFormat: { count in String(.rating_votes_count, quantity: count) },
+            showMoreLabel: String(.label_library_filter_show_more),
+            showLessLabel: String(.label_library_filter_show_less),
+            isRefreshing: hostState.isRefreshing,
+            refreshLabel: String(.cd_refresh),
+            refreshingLabel: String(.cd_refreshing),
+            backButtonTag: ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG,
+            refreshButtonTag: ShowDetailsTestTags.shared.REFRESH_BUTTON_TEST_TAG,
             onBack: { presenter.dispatch(action: ShowDetailsBackClicked()) },
             onRefresh: { presenter.dispatch(action: ShowDetailsReload()) }
         ) {
@@ -42,11 +51,8 @@ public struct ShowDetailsView: View {
             )
         }
         .screenTag(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
-        .onChange(of: hostState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: "Error", message: message.message)
-                presenter.dispatch(action: ShowDetailsMessageShown(id: message.id))
-            }
+        .showToast($toast, for: hostState.message) { id in
+            presenter.dispatch(action: ShowDetailsMessageShown(id: id))
         }
     }
 }

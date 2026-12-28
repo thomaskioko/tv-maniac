@@ -1,1 +1,0 @@
-ALTER TABLE fixture ADD COLUMN name TEXT;

@@ -1,4 +1,4 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
   <style name="NightAdjusted.Theme.TvManiac" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/splash_background</item>
@@ -10,7 +10,7 @@
   <style name="NightAdjusted.Theme.Splash" parent="Theme.SplashScreen">
     <item name="windowSplashScreenBackground">@color/splash_background</item>
     <item name="android:windowLightStatusBar">true</item>
-    <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
   </style>
 
   <style name="Theme.TvManiac.Splash" parent="NightAdjusted.Theme.Splash">

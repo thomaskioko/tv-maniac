@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -78,6 +79,7 @@ public class RatingSheetPresenter internal constructor(
             subtitle = target.subtitle(),
             posterUrl = target.posterUrl(),
             backdropUrl = target.backdropUrl(),
+            showsUnwatchedEpisode = target is RatingTarget.Episode && !target.isWatched,
             scoreLabel = scoreLabel,
             removeRatingLabel = removeRatingLabel,
             userRating = when (pending) {
@@ -115,7 +117,13 @@ public class RatingSheetPresenter internal constructor(
         pendingSelection.value = PendingSelection.Rated(rating)
         appScopeLauncher.launch(TAG) {
             rateInteractor(RateInteractor.Param(type = ratingType, id = param.id, rating = rating))
-                .collectStatus(ratingLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = ratingLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.SaveRating,
+                )
         }
     }
 
@@ -123,7 +131,13 @@ public class RatingSheetPresenter internal constructor(
         pendingSelection.value = PendingSelection.Cleared
         appScopeLauncher.launch(TAG) {
             removeRatingInteractor(RemoveRatingInteractor.Param(type = ratingType, id = param.id))
-                .collectStatus(ratingLoadingState, logger, uiMessageManager, errorToStringMapper = errorToStringMapper)
+                .collectStatus(
+                    counter = ratingLoadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.RemoveRating,
+                )
         }
     }
 

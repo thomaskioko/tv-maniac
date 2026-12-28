@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
@@ -125,6 +126,7 @@ public class ShowListPresenter internal constructor(
                             logger,
                             uiMessageManager,
                             errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.LoadLists,
                         )
                 }
         }
@@ -134,15 +136,18 @@ public class ShowListPresenter internal constructor(
         val name = createListState.value.name
         appScopeLauncher.launch(TAG) {
             createListState.update { it.copy(isCreating = true) }
-            createListInteractor(CreateListInteractor.Params(name = name))
-                .collectStatus(
-                    actionLoadingState,
-                    logger,
-                    uiMessageManager,
-                    errorToStringMapper = errorToStringMapper,
-                )
-            createListState.update {
-                it.copy(isCreating = false, showField = false, name = "")
+            try {
+                createListInteractor(CreateListInteractor.Params(name = name))
+                    .collectStatus(
+                        actionLoadingState,
+                        logger,
+                        uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.CreateList,
+                    )
+                createListState.update { it.copy(showField = false, name = "") }
+            } finally {
+                createListState.update { it.copy(isCreating = false) }
             }
         }
     }
@@ -162,6 +167,7 @@ public class ShowListPresenter internal constructor(
                     logger,
                     uiMessageManager,
                     errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.UpdateList,
                 )
             } finally {
                 togglingListIds.update { it.removing(listId) }

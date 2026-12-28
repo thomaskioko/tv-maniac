@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import MyShowsUI
 import SwiftUI
 import TvManiacKit
 
@@ -55,6 +56,12 @@ private struct MyShowsTabContent: View {
         _startWatchingState = .init(startWatchingPresenter.stateValue)
     }
 
+    private var oldestMessage: ViewUiMessage? {
+        [continueWatchingState.message, startWatchingState.message]
+            .compactMap { $0 }
+            .min { $0.id < $1.id }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             pagePicker
@@ -83,25 +90,24 @@ private struct MyShowsTabContent: View {
         }
         .sheet(isPresented: $showSortOptions) {
             MyShowsSortOptionsSheet(
-                selectedSortOption: uiState.sortOption,
-                onSortOptionSelected: { sortOption in
-                    presenter.dispatch(action: MyShowsActionChangeSortOption(sortOption: sortOption))
+                title: String(.label_library_sort_by),
+                showLessLabel: String(.label_library_filter_show_less),
+                showMoreLabel: String(.label_library_filter_show_more),
+                options: MyShowsSortOption.entries.map { $0.toSwift() },
+                selectedOption: uiState.sortOption.toSwift(),
+                screenTag: MyShowsTestTags.shared.SORT_SHEET_TEST_TAG,
+                onOptionSelected: { option in
+                    if let sortOption = MyShowsSortOption.entries.first(where: { $0.name == option.id }) {
+                        presenter.dispatch(action: MyShowsActionChangeSortOption(sortOption: sortOption))
+                    }
                 }
             )
             .presentationDetents([.medium, .large])
         }
         .toastView(toast: $toast)
-        .onChange(of: continueWatchingState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: message.id))
-            }
-        }
-        .onChange(of: startWatchingState.message) { _, newValue in
-            if let message = newValue {
-                toast = Toast(type: .error, title: String(.label_error), message: message.message)
-                startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: message.id))
-            }
+        .showToast($toast, for: oldestMessage) { id in
+            continueWatchingPresenter.dispatch(action: ContinueWatchingMessageShown(id: id))
+            startWatchingPresenter.dispatch(action: StartWatchingMessageShown(id: id))
         }
         .onChange(of: continueWatchingState.watchNextEpisodes) { _, newValue in
             watchNextEpisodesSwift = newValue.map { $0.toSwift() }
@@ -183,10 +189,10 @@ private struct MyShowsTabContent: View {
         Menu {
             layoutMenuRow(.grid)
             layoutMenuRow(.list)
-            Section(String(.label_premium_badge)) {
-                layoutMenuRow(.compact)
-                layoutMenuRow(.detailed)
-            }
+            Divider()
+            Text(String(.label_premium_badge))
+            layoutMenuRow(.compact)
+            layoutMenuRow(.detailed)
         } label: {
             Image(systemName: layoutIcon(uiState.listStyle))
         }
@@ -263,12 +269,24 @@ private struct MyShowsTabContent: View {
         return MyShowsTestTags.shared.LAYOUT_MENU_ITEM_DETAILED_TEST_TAG
     }
 
+    private func continueWatchingMenuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episodes = Array(continueWatchingState.watchNextEpisodes) + Array(continueWatchingState.staleEpisodes)
+        let episode = episodes.first { $0.episodeId == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            continueWatchingPresenter.dispatch(action: ContinueWatchingActionEpisodeMenuItemClicked(
+                episodeId: episodeId,
+                item: item
+            ))
+        }
+    }
+
     private var continueWatchingPage: some View {
         MyShowsScreen(
             state: continueWatchingState.toState(
                 watchNextEpisodes: watchNextEpisodesSwift,
                 staleEpisodes: staleEpisodesSwift
             ),
+            emptyStateTag: MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG,
             onShowClicked: { id in
                 continueWatchingPresenter.dispatch(action: ContinueWatchingShowClicked(showId: id))
             },
@@ -297,7 +315,9 @@ private struct MyShowsTabContent: View {
                     episodeNumber: episode.episodeNumberValue
                 ))
             },
-            onRefresh: { try? await continueWatchingPresenter.refresh() }
+            onRefresh: { try? await continueWatchingPresenter.refresh() },
+            episodeMenuItems: continueWatchingMenuItems,
+            watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) }
         )
     }
 

@@ -1,8 +1,10 @@
 package com.thomaskioko.tvmaniac.app.test.compose.flows.seasons
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
+import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
+import com.thomaskioko.tvmaniac.testtags.watchdateselection.WatchDateSelectionTestTags
 import org.junit.Test
 
 internal class SeasonFlowTest : BaseAppFlowTest() {
@@ -31,6 +33,13 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .scrollToEpisodeRow(pilotEpisodeTraktId)
             .assertEpisodeRowDisplayed(pilotEpisodeTraktId)
             .clickMarkWatched(pilotEpisodeTraktId)
+
+        watchDateSelectionRobot
+            .assertSheetDisplayed()
+            .clickJustNow()
+            .clickConfirm()
+
+        seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
             .clickBackButton()
 
@@ -62,6 +71,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
@@ -79,6 +89,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
@@ -104,6 +115,7 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .assertMarkUnwatchedDisplayed(seasonTwoFirstEpisodeTraktId)
@@ -128,6 +140,30 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenUnairedSeason_whenTmdbAnswers404_thenShowLoadsAndSeasonShowsUnairedMessage() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+        scenarios.discover.stubUnairedSecondSeason()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        scenarios.discover.stubRemovedSecondSeason()
+        showDetailsRobot.clickRefreshButton()
+        rootRobot.assertNoSnackbarDisplayed()
+
+        showDetailsRobot
+            .assertContinueTrackingEpisodeDisplayed(pilotEpisodeTraktId)
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+            .assertUnairedMessageDisplayed()
+
+        rootRobot.assertNoSnackbarDisplayed()
+        seasonDetailsRobot.assertUnairedMessageDisplayed()
+    }
+
+    @Test
     fun givenSeasonDetails_whenMarkWatchedLongPressed_thenWatchDateSheetOpens() = runAppFlowTest {
         scenarios.discover.stubBrowseGraph()
 
@@ -146,10 +182,43 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .scrollToMarkUnwatchedButton(secondEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
+    }
+
+    @Test
+    fun givenWatchDateSheet_whenOptionsSelectedAndSheetClosed_thenEpisodeStaysUnwatched() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .longPressMarkWatched(secondEpisodeTraktId)
+
+        watchDateSelectionRobot
+            .assertSheetDisplayed()
+            .clickUnknownDate()
+            .assertSelected(WatchDateSelectionTestTags.UNKNOWN_DATE)
+            .assertNotSelected(WatchDateSelectionTestTags.JUST_NOW)
+            .clickJustNow()
+            .assertSelected(WatchDateSelectionTestTags.JUST_NOW)
+            .assertNotSelected(WatchDateSelectionTestTags.UNKNOWN_DATE)
+            .clickClose()
+            .assertSheetDoesNotExist()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(secondEpisodeTraktId)
+            .assertMarkWatchedDisplayed(secondEpisodeTraktId)
     }
 
     @Test
@@ -184,10 +253,87 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
         watchDateSelectionRobot
             .assertSheetDisplayed()
             .clickJustNow()
+            .clickConfirm()
 
         seasonDetailsRobot
             .scrollToMarkUnwatchedButton(secondEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
+    }
+
+    @Test
+    fun givenUnwatchedPreviousEpisodes_whenBackPressedInTheQuestion_thenNoEpisodeIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(secondEpisodeTraktId)
+            .clickMarkWatched(secondEpisodeTraktId)
+            .assertMarkPreviousEpisodesDialogDisplayed()
+            .pressBackOnDialog()
+            .assertMarkPreviousEpisodesDialogDoesNotExist()
+            .assertMarkWatchedDisplayed(secondEpisodeTraktId)
+            .scrollToMarkWatchedButton(pilotEpisodeTraktId)
+            .assertMarkWatchedDisplayed(pilotEpisodeTraktId)
+    }
+
+    @Test
+    fun givenUnwatchedPreviousSeason_whenBackPressedInTheQuestion_thenNoEpisodeIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .clickSeasonWatchedToggle()
+            .assertMarkPreviousSeasonsDialogDisplayed()
+            .pressBackOnDialog()
+            .assertMarkPreviousSeasonsDialogDoesNotExist()
+            .scrollToMarkWatchedButton(seasonTwoFirstEpisodeTraktId)
+            .assertMarkWatchedDisplayed(seasonTwoFirstEpisodeTraktId)
+            .clickBackButton()
+
+        assertFirstSeasonIsUnwatched()
+    }
+
+    @Test
+    fun givenUnwatchedPreviousSeason_whenJustThisSeasonSelected_thenOnlyThatSeasonIsMarked() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 2L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .clickSeasonWatchedToggle()
+            .assertMarkPreviousSeasonsDialogDisplayed()
+            .clickMarkPreviousSeasonsDismiss()
+            .assertMarkPreviousSeasonsDialogDoesNotExist()
+
+        seasonDetailsRobot
+            .scrollToMarkUnwatchedButton(seasonTwoFirstEpisodeTraktId)
+            .assertMarkUnwatchedDisplayed(seasonTwoFirstEpisodeTraktId)
+            .clickBackButton()
+
+        assertFirstSeasonIsUnwatched()
     }
 
     @Test
@@ -214,5 +360,18 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .assertClearRatingButtonDisplayed()
             .clickClearRatingButton()
             .assertClearRatingButtonDoesNotExist()
+    }
+
+    private fun AppFlowScope.assertFirstSeasonIsUnwatched() {
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        listOf(pilotEpisodeTraktId, secondEpisodeTraktId, thirdEpisodeTraktId).forEach { episodeId ->
+            seasonDetailsRobot
+                .scrollToMarkWatchedButton(episodeId)
+                .assertMarkWatchedDisplayed(episodeId)
+        }
     }
 }

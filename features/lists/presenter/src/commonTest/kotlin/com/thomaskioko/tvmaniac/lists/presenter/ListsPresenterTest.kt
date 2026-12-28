@@ -147,7 +147,7 @@ internal class ListsPresenterTest {
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         navigator = navigator,
         localizer = FakeLocalizer(),
-        errorToStringMapper = { it.message ?: "Test error" },
+        errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
         logger = FakeLogger(),
         observeUserListsInteractor = ObserveUserListsInteractor(listRepository),
     )

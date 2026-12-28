@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.core.logger
 
+import com.thomaskioko.tvmaniac.appconfig.AppMetadata
 import com.thomaskioko.tvmaniac.appconfig.DebugConfig
 import com.thomaskioko.tvmaniac.core.base.Initializer
 import com.thomaskioko.tvmaniac.core.base.Initializers
@@ -17,6 +18,7 @@ private const val LOG_TAG = "UncaughtCoroutineException"
 
 @Inject
 public class LoggingInitializer(
+    private val appMetadata: AppMetadata,
     private val debugConfig: DebugConfig,
     private val crashReporter: CrashReporter,
     private val crashReportingPreference: CrashReportingPreference,
@@ -26,6 +28,7 @@ public class LoggingInitializer(
 
     public fun init() {
         logger.setup(debugConfig.isDebug)
+        crashReporter.setCustomKey(CrashReportKeys.BUILD_TYPE, appMetadata.buildType)
 
         CoroutineCrashUtil.setUncaughtException { throwable ->
             logger.error(LOG_TAG, "Uncaught coroutine exception", throwable)
@@ -34,7 +37,7 @@ public class LoggingInitializer(
         scope.launch {
             crashReportingPreference.observeCrashReportingEnabled()
                 .collect {
-                    crashReporter.setCollectionEnabled(it)
+                    crashReporter.setCollectionEnabled(it && !debugConfig.isDebug)
                 }
         }
     }

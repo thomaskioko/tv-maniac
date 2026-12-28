@@ -13,6 +13,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
@@ -24,22 +25,22 @@ public class DefaultLibraryDao(
 ) : LibraryDao {
 
     override fun observeLibrary(followedOnly: Boolean): Flow<List<LibraryShows>> =
-        database.libraryQueries.libraryShows(
-            query = null,
-            followedOnly = if (followedOnly) 1L else 0L,
-            nowMillis = dateTimeProvider.nowMillis(),
-        )
-            .asFlow()
-            .mapToList(dispatchers.io)
+        observeLibraryShows(query = null, followedOnly = if (followedOnly) 1L else 0L)
 
     override fun searchLibrary(query: String): Flow<List<LibraryShows>> =
-        database.libraryQueries.libraryShows(
+        observeLibraryShows(query = query, followedOnly = 0L)
+
+    private fun observeLibraryShows(query: String?, followedOnly: Long): Flow<List<LibraryShows>> {
+        fun libraryQuery() = database.libraryQueries.libraryShows(
             query = query,
-            followedOnly = 0L,
+            followedOnly = followedOnly,
             nowMillis = dateTimeProvider.nowMillis(),
         )
+        return libraryQuery()
             .asFlow()
+            .map { libraryQuery() }
             .mapToList(dispatchers.io)
+    }
 
     override suspend fun hasWatchedEpisode(tmdbId: Long): Boolean = withContext(dispatchers.databaseRead) {
         val showId = database.tvShowQueries.getShowIdByTmdbId(Id<TmdbId>(tmdbId)).executeAsOneOrNull()

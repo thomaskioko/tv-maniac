@@ -22,6 +22,7 @@ public fun CoroutineScope.launchUpdating(
     uiMessageManager: UiMessageManager? = null,
     sourceId: String? = null,
     errorToStringMapper: ErrorToStringMapper? = null,
+    errorAction: ErrorAction? = null,
     statusFlow: () -> Flow<InvokeStatus>,
 ) {
     if (id in updatingIds.value) return
@@ -34,6 +35,7 @@ public fun CoroutineScope.launchUpdating(
                 uiMessageManager = uiMessageManager,
                 sourceId = sourceId,
                 errorToStringMapper = errorToStringMapper,
+                errorAction = errorAction,
             )
         } finally {
             updatingIds.update { it.removing(id) }

@@ -171,7 +171,7 @@ A presenter can carry `@ChildPresenter` and `@NavDestination` together. The real
 
 `parentScope` decides which hosts can embed the child. The example above pins `UpNextPresenter` to the progress tab because `parentScope` is `ProgressRoot::class`. A component meant to live in its own module and be reused across screens (for example a featured-shows hero embedded in both Discover and Search) instead sets `parentScope` to `ActivityScope::class`.
 
-Metro graph extensions resolve bindings from any ancestor scope, and every screen descends from `ActivityScope` (`AppScope -> ActivityScope -> {tab roots} -> {child scopes}`). A factory contributed to `ActivityScope` is therefore visible to every tab root, stack screen, and child below it, so any host can inject it and embed the component with the same two lines shown above.
+Metro graph extensions resolve bindings from any ancestor scope, and every screen descends from `ActivityScope` (`AppScope -> ActivityScope -> {tab roots} -> {child scopes}`). A factory contributed to `ActivityScope` is therefore visible to every tab root, stack screen, and child below it.
 
 ```kotlin
 @Inject
@@ -183,6 +183,8 @@ public class FeaturedShowsPresenter(componentContext: ComponentContext) : Compon
 ```
 
 The generator is scope-agnostic, so this needs no annotation or codegen change: it is purely the `parentScope` chosen. The one constraint is that an embeddable component may inject only bindings reachable at `ActivityScope` or `AppScope`; depending on a tab-root-scoped binding fails as an ordinary Metro missing-binding error at the embedding site. Nesting one embeddable component inside another works for free, because the outer component's graph also descends from `ActivityScope`.
+
+A host in another feature cannot depend on the component's presenter module, because `checkModuleRules` forbids it. The component therefore puts its contract and a factory interface in its `nav` module, and its presenter module binds that interface to the generated `{Component}ChildGraph.Factory`. The host injects the factory interface, as the hosts of `:features:episode-tracking:nav` do.
 
 On the UI side the component's composable is a plain `@Composable` that takes the child presenter and is called directly by the host (the host already holds the child presenter, so there is no nav-stack entry to dispatch). It carries no UI codegen annotation. `@ScreenUi`/`@SheetUi`/`@TabUi` are for the destinations the navigation host renders from `Set<ScreenContent>`, and for a child presenter whose parent screen wraps it in a `ScreenDestination` or `TabChild` and draws it from the same set, so that the parent's `ui` module needs no `ui` module of another feature.
 
@@ -199,4 +201,4 @@ The processor handles every presenter and UI binding. Two things still need to b
 
 ## Configuration
 
-Enable codegen in a presenter module by applying `scaffold { useCodegen() }` in `build.gradle.kts`. UI modules that contribute `@ScreenUi`, `@SheetUi`, or `@TabUi` bindings additionally need `api(projects.navigation.ui)`. Modules that consume `@ChildPresenter`-generated graphs need `implementation(projects.features.<host>.nav)` so the parent and child scopes resolve. A host embedding a reusable component (the `ActivityScope` variant above) depends instead on that component's own module, which carries both its scope marker and its generated `<Component>ChildGraph.Factory`.
+Enable codegen in a presenter module by applying `scaffold { useCodegen() }` in `build.gradle.kts`. UI modules that contribute `@ScreenUi`, `@SheetUi`, or `@TabUi` bindings additionally need `api(projects.navigation.ui)`. Modules that consume `@ChildPresenter`-generated graphs need `implementation(projects.features.<host>.nav)` so the parent and child scopes resolve. A host that embeds a reusable component of another feature (the `ActivityScope` variant above) depends on that component's `nav` module only, see [Embeddable / reusable component](#embeddable--reusable-component).

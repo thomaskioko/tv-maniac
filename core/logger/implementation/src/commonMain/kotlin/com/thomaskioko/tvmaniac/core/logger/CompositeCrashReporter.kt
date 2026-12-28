@@ -4,6 +4,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 
+private val queryString = Regex("""(?<=[\w/}.-])\?[\w%&]\S*|\?[\w%&][^\s=]*=\S*|api_key=\S*""", RegexOption.IGNORE_CASE)
+
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class CompositeCrashReporter(
@@ -15,7 +17,9 @@ public class CompositeCrashReporter(
     }
 
     override fun recordException(throwable: Throwable, keys: Map<String, String>) {
-        reporters.forEach { it.recordException(throwable, keys) }
+        val safeThrowable = throwable.withoutQueryString()
+        val safeKeys = keys.mapValues { (_, value) -> value.withoutQueryString() }
+        reporters.forEach { it.recordException(safeThrowable, safeKeys) }
     }
 
     override fun setCustomKey(key: String, value: String) {
@@ -27,6 +31,19 @@ public class CompositeCrashReporter(
     }
 
     override fun log(message: String) {
-        reporters.forEach { it.log(message) }
+        val safeMessage = message.withoutQueryString()
+        reporters.forEach { it.log(safeMessage) }
     }
+}
+
+internal class RedactedException(message: String) : Exception(message)
+
+private fun String.withoutQueryString(): String = replace(queryString, "")
+
+private fun Throwable.withoutQueryString(): Throwable {
+    val chain = withCauses()
+    if (chain.none { queryString.containsMatchIn(it.message.orEmpty()) }) return this
+    return RedactedException(
+        chain.joinToString(separator = ", caused by ") { "${it::class.simpleName}: ${it.message.orEmpty().withoutQueryString()}" },
+    )
 }

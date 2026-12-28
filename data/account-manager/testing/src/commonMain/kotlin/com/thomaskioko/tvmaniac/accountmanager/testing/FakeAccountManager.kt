@@ -19,6 +19,7 @@ public class FakeAccountManager : AccountManager {
     private val _connectionEvents = MutableSharedFlow<SyncProviderSource>(replay = 1, extraBufferCapacity = 1)
     private val _accounts = MutableStateFlow<List<ConnectedAccount>>(emptyList())
     private val _authError = MutableStateFlow<AuthError?>(null)
+    private val providerAuthErrors = MutableStateFlow<Map<SyncProviderSource, AuthError>>(emptyMap())
     private val _activeAuthState = MutableStateFlow<AuthState?>(null)
     private val storedLoginsRead = MutableStateFlow(true)
     private var refreshOutcome: TokenRefreshResult = TokenRefreshResult.NotLoggedIn
@@ -40,6 +41,14 @@ public class FakeAccountManager : AccountManager {
 
     public fun setAuthErrorValue(error: AuthError?) {
         _authError.value = error
+    }
+
+    public fun setAuthErrorValue(provider: SyncProviderSource, error: AuthError?) {
+        providerAuthErrors.value = if (error == null) {
+            providerAuthErrors.value - provider
+        } else {
+            providerAuthErrors.value + (provider to error)
+        }
     }
 
     public fun setActiveAuthState(authState: AuthState?) {
@@ -64,6 +73,8 @@ public class FakeAccountManager : AccountManager {
 
     override fun getActiveProvider(): SyncProviderSource? = _activeProvider.value
 
+    override fun authError(provider: SyncProviderSource): Flow<AuthError?> = providerAuthErrors.map { it[provider] }
+
     override suspend fun awaitStoredLogins() {
         storedLoginsRead.first { it }
     }
@@ -81,6 +92,7 @@ public class FakeAccountManager : AccountManager {
 
     override suspend fun setAuthError(error: AuthError?) {
         _authError.value = error
+        providerAuthErrors.value = if (error == null) emptyMap() else SyncProviderSource.entries.associateWith { error }
     }
 
     override suspend fun refreshActiveTokens(): TokenRefreshResult = refreshOutcome

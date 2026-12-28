@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.data.showdetails.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncException
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.showdetails.api.ShowDetailsDao
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
@@ -48,7 +50,7 @@ public class ShowDetailsStore(
         val response = if (traktId != null) {
             val traktShow = traktRemoteDataSource.getShowDetails(traktId).getOrThrow()
             val tmdbId = traktShow.ids.tmdb
-                ?: error("Show ${traktShow.title} (trakt: $traktId) has no TMDB ID")
+                ?: throw SyncException(SyncError.Permanent.NotFound("Show ${traktShow.title} (trakt: $traktId) has no TMDB ID"))
             val tmdbDetails = tmdbRemoteDataSource.getShowDetails(tmdbId).getOrThrow()
 
             ShowDetailsResponse(

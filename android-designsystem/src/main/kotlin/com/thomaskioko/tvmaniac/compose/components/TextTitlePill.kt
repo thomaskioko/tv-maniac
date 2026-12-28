@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -21,6 +22,10 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.label_action_more
+import com.thomaskioko.tvmaniac.i18n.resolve
 
 @Composable
 public fun TextTitlePill(
@@ -28,9 +33,17 @@ public fun TextTitlePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    onLongClick: (() -> Unit)? = null,
 ) {
+    val longClickLabel = MR.strings.label_action_more.resolve(LocalContext.current)
+
     Surface(
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier.combinedClickable(
+            onClick = onClick,
+            onLongClickLabel = onLongClick?.let { longClickLabel },
+            onLongClick = onLongClick,
+            hapticFeedbackEnabled = LocalHapticFeedbackEnabled.current,
+        ),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),

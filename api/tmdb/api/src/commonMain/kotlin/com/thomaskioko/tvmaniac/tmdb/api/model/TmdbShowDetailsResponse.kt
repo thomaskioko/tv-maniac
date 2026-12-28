@@ -14,7 +14,6 @@ public data class TmdbShowDetailsResponse(
     @SerialName("last_air_date") var lastAirDate: String? = null,
     @SerialName("last_episode_to_air") var lastEpisodeToAir: LastEpisodeToAirResponse? = null,
     @SerialName("name") var name: String,
-    @SerialName("next_episode_to_air") var nextEpisodeToAir: NextEpisodeToAirResponse? = null,
     @SerialName("networks") var networks: ArrayList<NetworksResponse>,
     @SerialName("number_of_episodes") var numberOfEpisodes: Int,
     @SerialName("number_of_seasons") var numberOfSeasons: Int,

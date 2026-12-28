@@ -90,12 +90,12 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should fail with a network error given no internet connection`() = runTest(testDispatcher) {
+    fun `should fail with an offline error given no internet connection`() = runTest(testDispatcher) {
         tmdbSource.setUpcomingShows(ApiResponse.Error.OfflineError())
 
         val error = store.errorOfFreshRead(UPCOMING_PARAMS)
 
-        error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.NetworkError>()
+        error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
     private suspend fun UpcomingShowsStore.errorOfFreshRead(params: UpcomingParams): Throwable =

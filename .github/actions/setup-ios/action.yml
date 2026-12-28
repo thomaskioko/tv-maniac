@@ -2,6 +2,9 @@ name: 'Setup iOS Environment'
 description: 'Common setup for iOS builds with Xcode, Ruby, SPM cache, and Gradle'
 
 inputs:
+  device-archive:
+    description: 'Build only for physical devices and skip simulator checks.'
+    default: 'false'
   xcode-version:
     description: 'Xcode version to use'
     required: true
@@ -22,15 +25,26 @@ inputs:
     required: false
     default: 'true'
 
+outputs:
+  spm-save-key:
+    description: 'Cache key to save after successful resolution on a device archive miss.'
+    value: ${{ steps.spm.outputs.save-key }}
+
 runs:
   using: 'composite'
   steps:
+    - name: Start setup timer
+      id: setup-start
+      shell: bash
+      run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
+
     - name: 📀 Setup Xcode version
       uses: maxim-lobanov/setup-xcode@v1
       with:
         xcode-version: ${{ inputs.xcode-version }}
 
     - name: 📱 Verify Simulator Availability
+      if: inputs.device-archive != 'true'
       shell: bash
       run: |
         echo "Xcode: $(xcodebuild -version | head -1)"
@@ -44,21 +58,49 @@ runs:
       with:
         bundler-cache: true
 
-    - name: Restore SPM dependencies (pull request, no save)
-      if: github.event_name == 'pull_request'
+    - name: Start timing Swift package restore
+      if: inputs.device-archive == 'true'
+      id: start
+      shell: bash
+      run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore SPM dependencies
+      if: github.event_name == 'pull_request' || inputs.device-archive == 'true'
+      id: restore
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.spm-cache-path }}
-        key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
-        restore-keys: ${{ runner.os }}-spm-
+        key: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-
+
+    - name: Report Swift package restore
+      if: inputs.device-archive == 'true'
+      id: spm
+      shell: bash
+      env:
+        START: ${{ steps.start.outputs.time }}
+        KEY: ${{ steps.restore.outputs.cache-primary-key }}
+        MATCH: ${{ steps.restore.outputs.cache-matched-key }}
+      run: |
+        if [[ -n "$KEY" && "$KEY" == "$MATCH" ]]; then
+          result="exact hit"
+        else
+          result="miss"
+          if [[ -n "$MATCH" ]]; then result="partial hit"; fi
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "save-key=$KEY" >> "$GITHUB_OUTPUT"
+          fi
+        fi
+        echo "- Swift package cache: $result in $(($(date +%s) - START))s" >> "$GITHUB_STEP_SUMMARY"
 
     - name: Restore and save SPM dependencies
-      if: github.event_name != 'pull_request'
+      id: packages
+      if: github.event_name != 'pull_request' && inputs.device-archive != 'true'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}
-        key: ${{ runner.os }}-spm-${{ hashFiles('ios/Packages/**/Package.swift') }}
-        restore-keys: ${{ runner.os }}-spm-
+        key: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-${{ hashFiles('ios/Packages/**/Package.swift') }}
+        restore-keys: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-
 
     - name: 🔑 Resolve Kotlin version
       if: inputs.build-tools == 'true'
@@ -103,4 +145,17 @@ runs:
           echo "kotlin.daemon.jvmargs=-Xmx1g"
           echo "org.gradle.console=plain"
         } >> "$GRADLE_HOME_DIR/gradle.properties"
-        cat "$GRADLE_HOME_DIR/gradle.properties"
+
+    - name: Report iOS setup
+      if: always() && steps.setup-start.outcome == 'success'
+      shell: bash
+      env:
+        START: ${{ steps.setup-start.outputs.time }}
+        ARCHIVE: ${{ inputs.device-archive }}
+        MATCH: ${{ steps.restore.outputs.cache-hit || steps.packages.outputs.cache-hit }}
+        RESTORED: ${{ steps.restore.outcome == 'success' || steps.packages.outcome == 'success' }}
+      run: |
+        echo "- iOS setup took $(($(date +%s) - START))s including any Gradle setup." >> "$GITHUB_STEP_SUMMARY"
+        if [[ "$ARCHIVE" != true && "$RESTORED" == true ]]; then
+          echo "- Exact Swift package cache match: ${MATCH:-no}" >> "$GITHUB_STEP_SUMMARY"
+        fi
