@@ -45,7 +45,7 @@ FROM
     season
 INNER JOIN tvshow ON tvshow.id = season.show_id
 WHERE
-    season.show_id = :showId
+    tvshow.tmdb_id = :tmdbId
     AND (
         :includeSpecials = 1
         OR (season.season_number > 0 OR season.title != 'Specials')
@@ -83,7 +83,7 @@ LEFT OUTER JOIN
 LEFT OUTER JOIN
     watched_episodes ON watched_episodes.episode_id = episode.id AND watched_episodes.show_id = tvshow.id AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
 WHERE
-    tvshow.id = :showId AND season.season_number = :seasonNumber
+    tvshow.tmdb_id = :tmdbId AND season.season_number = :seasonNumber
 ORDER BY
     episode.episode_number ASC;
 
@@ -127,7 +127,7 @@ SELECT
     season.image_url AS season_image_url
 FROM tvshow
 INNER JOIN season ON season.show_id = tvshow.id
-WHERE tvshow.id = :showId AND season.season_number = :seasonNumber;
+WHERE tvshow.tmdb_id = :tmdbId AND season.season_number = :seasonNumber;
 
 latestSeasonPerFollowedShow:
 SELECT

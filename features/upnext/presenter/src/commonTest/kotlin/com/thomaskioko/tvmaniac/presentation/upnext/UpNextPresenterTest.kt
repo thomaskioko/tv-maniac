@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.presentation.upnext
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
@@ -19,15 +20,21 @@ import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextSortOption
-import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeWatchedInteractor
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
-import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
+import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
@@ -46,11 +53,13 @@ import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +71,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-internal class UpNextPresenterTest {
+internal class UpNextPresenterTest : BaseLocalizerTest() {
 
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
@@ -77,11 +86,8 @@ internal class UpNextPresenterTest {
     private val navigator = FakeNavigator()
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
-    private val shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
-        datastoreRepository = datastoreRepository,
-        subscriptionManager = FakeSubscriptionManager(),
-        ratingsRepository = ratingsRepository,
-    )
+    private val episodeMarkEvents = DefaultEpisodeMarkEvents()
+    private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
     @BeforeTest
     fun setUp() {
@@ -243,34 +249,28 @@ internal class UpNextPresenterTest {
 
     @Test
     fun `should record mark watched call given MarkWatched action is dispatched`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
-        presenter.state.test {
-            awaitItem()
+        presenter.dispatch(
+            MarkWatched(
+                showId = 123L,
+                episodeId = 456L,
+                seasonNumber = 1L,
+                episodeNumber = 5L,
+            ),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            presenter.dispatch(
-                MarkWatched(
-                    showId = 123L,
-                    episodeId = 456L,
-                    seasonNumber = 1L,
-                    episodeNumber = 5L,
-                ),
-            )
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            val call = episodeRepository.lastMarkEpisodeWatchedCall
-            call?.showId shouldBe 123L
-            call?.episodeId shouldBe 456L
-            call?.seasonNumber shouldBe 1L
-            call?.episodeNumber shouldBe 5L
-
-            cancelAndIgnoreRemainingEvents()
-        }
+        val call = episodeRepository.lastMarkEpisodeWatchedCall
+        call?.showId shouldBe 123L
+        call?.episodeId shouldBe 456L
+        call?.seasonNumber shouldBe 1L
+        call?.episodeNumber shouldBe 5L
     }
 
     @Test
     fun `should open the watch date sheet given the check button is long pressed`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatchedLongPressed(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -286,6 +286,57 @@ internal class UpNextPresenterTest {
     }
 
     @Test
+    fun `should open the date sheet given a tap while custom watch date is on`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+        route.param.episodeId shouldBe 456L
+        route.param.episodeNumber shouldBe 5L
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+    }
+
+    @Test
+    fun `should do nothing given a tap and a hold on an episode that left the list`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 999L, seasonNumber = 1L, episodeNumber = 6L),
+        )
+        presenter.dispatch(
+            MarkWatchedLongPressed(showId = 123L, episodeId = 999L, seasonNumber = 1L, episodeNumber = 6L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should clear the mark watched error given the message is shown`() = runTest {
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("upload failed") }
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
+
+        presenter.dispatch(
+            MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val message = presenter.state.value.message.shouldNotBeNull()
+        message.message shouldBe "upload failed"
+
+        presenter.dispatch(UpNextMessageShown(id = message.id))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message.shouldBeNull()
+    }
+
+    @Test
     fun `should go back given the back button is clicked`() = runTest {
         val presenter = createPresenter()
 
@@ -297,7 +348,7 @@ internal class UpNextPresenterTest {
     @Test
     fun `should open the rating sheet given quick rate is on and an episode is marked watched`() = runTest {
         datastoreRepository.saveQuickRateEnabled(true)
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -310,7 +361,7 @@ internal class UpNextPresenterTest {
 
     @Test
     fun `should not open the rating sheet given quick rate is off`() = runTest {
-        val presenter = createPresenter()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 123, showName = "Show", episodeId = 456))
 
         presenter.dispatch(
             MarkWatched(showId = 123L, episodeId = 456L, seasonNumber = 1L, episodeNumber = 5L),
@@ -601,6 +652,180 @@ internal class UpNextPresenterTest {
         }
     }
 
+    @Test
+    fun `should give each row its menu items given an up next episode`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+
+        presenter.state.value.episodes.single().menuItems.map { it.item }.shouldContainExactly(
+            EpisodeMenuItem.MarkWatched,
+            EpisodeMenuItem.MarkUpToHere,
+            EpisodeMenuItem.MarkSeason,
+            EpisodeMenuItem.OpenShow,
+            EpisodeMenuItem.OpenSeason,
+            EpisodeMenuItem.Rate,
+            EpisodeMenuItem.StopTracking,
+        )
+    }
+
+    @Test
+    fun `should ask to confirm the episode of the row given mark up to here is chosen`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 100))
+
+        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = EpisodeMenuItem.MarkUpToHere))
+
+        navigator.activatedOverlays.shouldContainExactly(
+            MarkConfirmationRoute(
+                MarkConfirmationParam(
+                    kind = MarkConfirmationKind.UP_TO_EPISODE,
+                    showId = 1,
+                    episodeId = 100,
+                    seasonNumber = 1,
+                    episodeNumber = 1,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `should keep the marked row with a watched label given an episode is marked`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(nextEpisode) }
+
+        tapCheck(presenter)
+        syncObserver.setSyncing(true)
+        testDispatcher.scheduler.runCurrent()
+
+        val marked = presenter.state.value.episodes.single()
+        marked.episodeId shouldBe 100L
+        marked.watchedLabel shouldBe "Watched S01E01 · Episode 1"
+        marked.menuItems.shouldBeEmpty()
+        presenter.state.value.isSyncing shouldBe true
+        presenter.state.value.updatingEpisodeIds.shouldBeEmpty()
+
+        testDispatcher.scheduler.advanceTimeBy(2_400)
+        testDispatcher.scheduler.runCurrent()
+
+        val next = presenter.state.value.episodes.single()
+        next.episodeId shouldBe 101L
+        next.watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should leave the name out of the watched label given the episode has none`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1").copy(episodeName = null))
+
+        tapCheck(presenter)
+
+        presenter.state.value.episodes.single().watchedLabel shouldBe "Watched S01E01"
+    }
+
+    @Test
+    fun `should mark one episode given the check button is tapped twice in a row`() = runTest {
+        var saves = 0
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            saves++
+            showEpisodes(nextEpisode)
+        }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(150)
+        tapCheck(presenter)
+
+        saves shouldBe 1
+    }
+
+    @Test
+    fun `should keep the watched label until the save ends given a save longer than the wait`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            save.await()
+            showEpisodes(nextEpisode)
+        }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(10_000)
+
+        presenter.state.value.episodes.single().watchedLabel.shouldNotBeNull()
+
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+
+        val row = presenter.state.value.episodes.single()
+        row.episodeId shouldBe 101L
+        row.watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should ignore a hold and a menu item given the row is waiting`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        tapCheck(presenter)
+
+        presenter.dispatch(MarkWatchedLongPressed(showId = 1, episodeId = 100, seasonNumber = 1, episodeNumber = 1))
+        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = EpisodeMenuItem.MarkSeason))
+        testDispatcher.scheduler.runCurrent()
+
+        navigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show the newest list and the error given the save fails`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            showEpisodes(nextEpisode)
+            throw IllegalStateException("save failed")
+        }
+
+        tapCheck(presenter)
+
+        val row = presenter.state.value.episodes.single()
+        row.episodeId shouldBe 101L
+        row.watchedLabel.shouldBeNull()
+        presenter.state.value.message?.message shouldBe "save failed"
+    }
+
+    @Test
+    fun `should show the new sort order at once given a row is waiting`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(nextEpisode) }
+        tapCheck(presenter)
+
+        presenter.dispatch(UpNextChangeSortOption(UpNextSortOrder.AIR_DATE))
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.sortOption shouldBe UpNextSortOrder.AIR_DATE
+        presenter.state.value.episodes.single().episodeId shouldBe 101L
+        presenter.state.value.episodes.single().watchedLabel.shouldBeNull()
+    }
+
+    private val nextEpisode = createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 101)
+
+    private fun showEpisodes(vararg episodes: NextEpisodeWithShow) {
+        upNextRepository.setNextEpisodesForWatchlist(episodes.toList())
+    }
+
+    private fun tapCheck(presenter: UpNextPresenter) {
+        val row = presenter.state.value.episodes.single()
+        presenter.dispatch(
+            MarkWatched(
+                showId = row.showId,
+                episodeId = requireNotNull(row.episodeId),
+                seasonNumber = requireNotNull(row.seasonNumber),
+                episodeNumber = requireNotNull(row.episodeNumber),
+            ),
+        )
+        testDispatcher.scheduler.runCurrent()
+    }
+
+    private fun showOnScreen(vararg episodes: NextEpisodeWithShow): UpNextPresenter {
+        upNextRepository.setNextEpisodesForWatchlist(episodes.toList())
+        val presenter = createPresenter()
+        lifecycle.resume()
+        testDispatcher.scheduler.advanceUntilIdle()
+        return presenter
+    }
+
     private fun createPresenter(): UpNextPresenter {
         val observeUpNextInteractor = ObserveUpNextInteractor(
             repository = upNextRepository,
@@ -635,16 +860,11 @@ internal class UpNextPresenterTest {
             accountManager = accountManager,
         )
 
-        val markEpisodeWatchedInteractor = MarkEpisodeWatchedInteractor(
-            episodeRepository = episodeRepository,
-        )
-
         return UpNextPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             navigator = navigator,
             observeUpNextInteractor = observeUpNextInteractor,
             syncContinueWatchingInteractor = syncContinueWatchingInteractor,
-            markEpisodeWatchedInteractor = markEpisodeWatchedInteractor,
             upNextRepository = upNextRepository,
             unfollowShowInteractor = UnfollowShowInteractor(
                 followedShowsRepository = followedShowsRepository,
@@ -652,10 +872,25 @@ internal class UpNextPresenterTest {
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             accountManager = accountManager,
-            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
+            errorToStringMapper = errorToStringMapper,
             logger = logger,
             syncObserver = syncObserver,
-            shouldPromptForRatingInteractor = shouldPromptForRatingInteractor,
+            localizer = FakeLocalizer(),
+            episodeMarkEvents = episodeMarkEvents,
+            episodeTrackingFactory = testEpisodeTrackingFactory(
+                navigator = navigator,
+                episodeRepository = episodeRepository,
+                datastoreRepository = datastoreRepository,
+                ratingsRepository = ratingsRepository,
+                subscriptionManager = FakeSubscriptionManager(),
+                followedShowsRepository = followedShowsRepository,
+                libraryRepository = FakeLibraryRepository(),
+                appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
+                localizer = FakeLocalizer(),
+                errorToStringMapper = errorToStringMapper,
+                logger = logger,
+                episodeMarkEvents = episodeMarkEvents,
+            ),
         )
     }
 
@@ -664,9 +899,10 @@ internal class UpNextPresenterTest {
         showName: String,
         lastWatchedAt: Long? = null,
         firstAired: Long? = null,
+        episodeId: Long = showId * 100,
     ): NextEpisodeWithShow = NextEpisodeWithShow(
         showId = showId,
-        episodeId = showId * 100,
+        episodeId = episodeId,
         episodeName = "Episode 1",
         seasonId = showId * 10,
         seasonNumber = 1L,

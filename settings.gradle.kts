@@ -39,6 +39,9 @@ dependencyResolutionManagement {
             allowInsecureContinueWhenDisabled = true
         }
         mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.requery", "sqlite-android") }
+        }
     }
 }
 
@@ -213,6 +216,9 @@ include(
     ":data:oauth:api",
     ":data:oauth:implementation",
     ":data:oauth:testing",
+    ":data:people:api",
+    ":data:people:implementation",
+    ":data:people:testing",
     ":data:popularshows:api",
     ":data:popularshows:implementation",
     ":data:popularshows:testing",
@@ -237,6 +243,7 @@ include(
     ":data:showdetails:api",
     ":data:showdetails:implementation",
     ":data:showdetails:testing",
+    ":data:show-model:api",
     ":data:shows:api",
     ":data:shows:implementation",
     ":data:shows:testing",
@@ -308,6 +315,7 @@ include(
     ":domain:logout",
     ":domain:account-switcher",
     ":domain:notifications",
+    ":domain:people",
     ":domain:settings",
     ":domain:seasondetails",
     ":domain:showdetails",
@@ -329,9 +337,15 @@ include(
     ":features:calendar:presenter",
     ":features:discover:presenter",
     ":features:discover:nav",
+    ":features:episode-details:presenter",
+    ":features:episode-details:nav",
     ":features:episode-sheet:presenter",
     ":features:episode-sheet:nav",
     ":features:episode-sheet:ui",
+    ":features:episode-tracking:presenter",
+    ":features:episode-tracking:nav",
+    ":features:episode-tracking:testing",
+    ":features:episode-tracking:ui",
     ":features:rating-sheet:presenter",
     ":features:rating-sheet:nav",
     ":features:rating-sheet:ui",
@@ -354,6 +368,12 @@ include(
     ":features:show-list:nav",
     ":features:show-list:presenter",
     ":features:show-list:ui",
+    ":features:cast-list:nav",
+    ":features:cast-list:presenter",
+    ":features:cast-list:ui",
+    ":features:person-sheet:nav",
+    ":features:person-sheet:presenter",
+    ":features:person-sheet:ui",
     ":features:upnext:presenter",
     ":features:my-shows:presenter",
     ":ios-framework",

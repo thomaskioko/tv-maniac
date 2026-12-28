@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.genre
 
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
+import androidx.paging.PagingState
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -62,6 +63,35 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should load the first show again given a refresh while the last visible card is the twelfth`() = runTest(testDispatcher) {
+        (0L until 30L).forEach { index ->
+            addShow(tmdbId = index + 1, name = "Show $index")
+            dao.upsertGenreShow(
+                genreSlug = "drama",
+                showId = index + 1,
+                pageOrder = index % GENRE_PAGE_SIZE,
+                category = "POPULAR",
+                page = index / GENRE_PAGE_SIZE + 1,
+            )
+        }
+        val pagingSource = dao.getPagedShowsByGenreSlugAndCategory(slug = "drama", category = "POPULAR")
+        val firstPage = pagingSource.load(refreshParams(key = null)) as LoadResult.Page<Int, ShowEntity>
+        val scrolledState = PagingState(
+            pages = listOf(firstPage),
+            anchorPosition = 11,
+            config = GENRE_PAGING_CONFIG,
+            leadingPlaceholderCount = 0,
+        )
+
+        val refreshedPage = pagingSource.load(
+            refreshParams(key = pagingSource.getRefreshKey(scrolledState)),
+        ) as LoadResult.Page<Int, ShowEntity>
+
+        refreshedPage.itemsBefore shouldBe 0
+        refreshedPage.data.first().tmdbId shouldBe 1L
+    }
+
+    @Test
     fun `should check if a page exists`() {
         addShow(tmdbId = 1L, name = "Show 1")
         dao.upsertGenreShow(genreSlug = "drama", showId = 1L, pageOrder = 0L, category = "POPULAR", page = 1L)
@@ -97,6 +127,12 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
         dao.pageExists(slug = "drama", category = "POPULAR", page = 1L) shouldBe false
         dao.pageExists(slug = "drama", category = "POPULAR", page = 2L) shouldBe true
     }
+
+    private fun refreshParams(key: Int?): LoadParams<Int> = LoadParams.Refresh(
+        key = key,
+        loadSize = GENRE_PAGING_CONFIG.initialLoadSize,
+        placeholdersEnabled = true,
+    )
 
     private fun addShow(tmdbId: Long, name: String) {
         database.tvShowQueries.upsert(

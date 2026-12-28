@@ -1,9 +1,12 @@
 package com.thomaskioko.tvmaniac.seasondetails.implementation
 
 import com.thomaskioko.tvmaniac.db.Episode
+import com.thomaskioko.tvmaniac.db.EpisodeCreditKind
+import com.thomaskioko.tvmaniac.db.Episode_credit
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.Season
 import com.thomaskioko.tvmaniac.db.ShowId
+import com.thomaskioko.tvmaniac.tmdb.api.model.EpisodesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
@@ -42,4 +45,57 @@ public class TmdbSeasonMapper(
                 first_aired = dateTimeProvider.isoDateToEpoch(episode.airDate),
             )
         }
+
+    public fun mapToEpisodeCredits(episode: EpisodesResponse): List<Episode_credit> {
+        val guestStars = episode.guestStars.orEmpty()
+            .sortedBy { it.order ?: Int.MAX_VALUE }
+            .mapIndexedNotNull { index, guest ->
+                episodeCredit(
+                    episodeId = episode.id,
+                    personId = guest.id,
+                    kind = EpisodeCreditKind.GuestStar,
+                    name = guest.name,
+                    role = guest.character.orEmpty(),
+                    profilePath = guest.profilePath,
+                    displayOrder = index,
+                )
+            }
+        val crew = episode.crew.orEmpty()
+            .filter { it.job in EPISODE_CREW_JOBS }
+            .mapIndexedNotNull { index, member ->
+                episodeCredit(
+                    episodeId = episode.id,
+                    personId = member.id,
+                    kind = EpisodeCreditKind.Crew,
+                    name = member.name,
+                    role = member.job.orEmpty(),
+                    profilePath = member.profilePath,
+                    displayOrder = index,
+                )
+            }
+        return guestStars + crew
+    }
+
+    private fun episodeCredit(
+        episodeId: Int,
+        personId: Long?,
+        kind: EpisodeCreditKind,
+        name: String?,
+        role: String,
+        profilePath: String?,
+        displayOrder: Int,
+    ): Episode_credit? {
+        if (personId == null || name == null) return null
+        return Episode_credit(
+            episode_id = Id(episodeId.toLong()),
+            person_id = Id(personId),
+            kind = kind,
+            name = name,
+            role = role,
+            profile_path = profilePath?.let { formatterUtil.formatTmdbPosterPath(it) },
+            display_order = displayOrder.toLong(),
+        )
+    }
 }
+
+private val EPISODE_CREW_JOBS = setOf("Director", "Writer", "Teleplay", "Screenplay", "Story")

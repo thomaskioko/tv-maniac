@@ -25,7 +25,7 @@ public class FollowShowInteractor(
                     forceRefresh = params.forceRefresh,
                 ),
             )
-        }
+        }.join()
     }
 
     public data class Param(

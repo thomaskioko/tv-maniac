@@ -51,6 +51,18 @@ class GenreShowsScreenTest {
     }
 
     @Test
+    fun genreShowsRefreshingState() {
+        composeTestRule.captureMultiDevice("GenreShowsRefreshingState") {
+            TvManiacBackground {
+                GenreShowsScreen(
+                    state = genreShowsLoadedState.copy(isRefreshLoading = true),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun genreShowsAppendErrorState() {
         composeTestRule.captureMultiDevice("GenreShowsAppendErrorState") {
             TvManiacBackground {

@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS person (
+    id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    biography TEXT,
+    birthday TEXT,
+    deathday TEXT,
+    place_of_birth TEXT,
+    profile_path TEXT,
+    known_for_department TEXT
+);
+
+CREATE TABLE IF NOT EXISTS person_show_credits (
+    person_id INTEGER NOT NULL,
+    show_tmdb_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    poster_path TEXT,
+    role TEXT,
+    episode_count INTEGER,
+    first_air_year INTEGER,
+    PRIMARY KEY (person_id, show_tmdb_id),
+    FOREIGN KEY(person_id) REFERENCES person(id) ON DELETE CASCADE
+);

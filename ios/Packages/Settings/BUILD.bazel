@@ -2,15 +2,28 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "SettingsUI",
+    package = "Settings",
+    srcs = glob(["Sources/SettingsUI/**/*.swift"]),
+    resources = glob(["Sources/SettingsUI/Resources/**"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+        "//ios/Packages/Models",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "Settings",
     package = "Settings",
     srcs = glob(["Sources/Settings/**/*.swift"]),
-    resources = glob(["Sources/Settings/Resources/**"]),
     deps = [
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
         "//ios/Packages/TvManiacKit",
+        ":SettingsUI",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
@@ -23,7 +36,7 @@ swift_package_test(
     data = glob(["Tests/SettingsTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":Settings",
+        ":SettingsUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",

@@ -1,5 +1,5 @@
 import Components
-import Debug
+import DebugUI
 import DesignSystem
 import Models
 import SnapshotTestingLib

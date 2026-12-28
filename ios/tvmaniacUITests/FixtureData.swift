@@ -2,8 +2,21 @@ import TvManiacTestTags
 
 enum FixtureData {
     static let breakingBadId: Int64 = 1396
+    static let breakingBadSecondEpisodeId: Int64 = 73641
     static let unstartedShowId: Int64 = 555_555
+    static let lastFeaturedTitle = "Stranger Things"
     static let searchQuery = "Breaking Bad"
+    static let directorName = "Alex Graves"
+    static let castName = "Aaron Paul"
+    static let otherCastName = "Bryan Cranston"
+    static let firstCrewId: Int64 = 34396
+    static let castRole = "Jesse Pinkman"
+    static let castEpisodes = "7 Episodes"
+    static let personBirthPlace = "London, England, UK"
+    static let personBiography = "is a British actor"
+    static let personOtherShowId: Int64 = 1104
+    static let personOtherShowTitle = "Mad Men"
+    static let mostWatchedShowTitle = "The Wire"
 }
 
 enum DiscoverRow {

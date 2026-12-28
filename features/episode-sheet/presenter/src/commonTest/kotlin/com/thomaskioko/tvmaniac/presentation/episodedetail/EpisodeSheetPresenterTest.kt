@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
@@ -36,6 +37,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
 import io.kotest.matchers.collections.shouldContainExactly
@@ -44,9 +46,11 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -138,8 +142,28 @@ internal class EpisodeSheetPresenterTest {
             route.param.episodeId shouldBe 1L
             route.param.seasonNumber shouldBe 1L
             route.param.episodeNumber shouldBe 1L
+            route.param.intent shouldBe WatchDateSelectionIntent.MARK
             episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
             navigator.overlayDismissCount shouldBe 0
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should open the watched date sheet for another viewing given the episode is watched`() = runTest {
+        datastoreRepository.saveCustomWatchDateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>()
+            route.param.intent shouldBe WatchDateSelectionIntent.WATCH_AGAIN
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -161,6 +185,29 @@ internal class EpisodeSheetPresenterTest {
             episodeRepository.lastMarkEpisodeWatchedCall.shouldNotBeNull()
             navigator.activatedOverlays.none { it is WatchDateSelectionRoute } shouldBe true
             navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should mark the episode watched on a second try given the first is cancelled`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw CancellationException("cancelled") }
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+            episodeRepository.lastMarkEpisodeWatchedCall.shouldBeNull()
+
+            episodeRepository.setMarkEpisodeWatchedBehavior {}
+            presenter.dispatch(EpisodeSheetAction.MarkWatched)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.overlayDismissCount shouldBe 1
+            episodeRepository.lastMarkEpisodeWatchedCall?.episodeId shouldBe 1L
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -310,6 +357,28 @@ internal class EpisodeSheetPresenterTest {
                 episodeId = 1L,
             )
             navigator.overlayDismissCount shouldBe 1
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should remove the watch on a second try given the first is cancelled before it starts`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        val presenter = createPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+            appCoroutineScope.coroutineContext.cancelChildren()
+            testDispatcher.scheduler.advanceUntilIdle()
+            navigator.overlayDismissCount shouldBe 0
+            episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+
+            presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            navigator.overlayDismissCount shouldBe 1
+            episodeRepository.lastMarkEpisodeUnwatchedCall?.episodeId shouldBe 1L
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -465,8 +534,10 @@ internal class EpisodeSheetPresenterTest {
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(episodeRepository, rewatchRepository),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
                 episodeRepository = episodeRepository,
+                rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
+                episodeMarkEvents = DefaultEpisodeMarkEvents(),
             ),
             shouldPromptForRatingInteractor = ShouldPromptForRatingInteractor(
                 datastoreRepository = datastoreRepository,

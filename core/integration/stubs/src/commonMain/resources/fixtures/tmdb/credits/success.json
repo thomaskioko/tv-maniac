@@ -1,10 +1,245 @@
 {
     "cast": [
         {
-            "id": 1,
-            "name": "Bryan Cranston",
-            "profile_path": "/path.jpg",
-            "popularity": 10.0
+            "adult": false,
+            "gender": 2,
+            "id": 15440,
+            "known_for_department": "Acting",
+            "name": "Jared Harris",
+            "original_name": "Jared Harris",
+            "popularity": 3.0861,
+            "profile_path": "/r9nIq0jPz1oBm4WwtlZhqlsX8p0.jpg",
+            "total_episode_count": 30,
+            "order": 0,
+            "roles": [
+                {
+                    "credit_id": "5daf83ca09dda40011dfa687",
+                    "character": "Hari Seldon",
+                    "episode_count": 30
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 72095,
+            "known_for_department": "Acting",
+            "name": "Lee Pace",
+            "original_name": "Lee Pace",
+            "popularity": 4.4001,
+            "profile_path": "/eeTc0d2AX1vFYVxZ6Qw7qZpg4Tz.jpg",
+            "total_episode_count": 30,
+            "order": 1,
+            "roles": [
+                {
+                    "credit_id": "5daf8335dc1cb40017279a59",
+                    "character": "Brother Day",
+                    "episode_count": 30
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 2957,
+            "known_for_department": "Acting",
+            "name": "Alexander Siddig",
+            "original_name": "Alexander Siddig",
+            "popularity": 2.5324,
+            "profile_path": "/oETjmdGRXgahgwGue7k52ZwMs5x.jpg",
+            "total_episode_count": 11,
+            "order": 262,
+            "roles": [
+                {
+                    "credit_id": "6ae14f99a652c5d5e9b30c36",
+                    "character": "Dr. Ebling Mis",
+                    "episode_count": 10
+                },
+                {
+                    "credit_id": "61516563fb8346006126b2e3",
+                    "character": "Advocate Xylas",
+                    "episode_count": 1
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 1,
+            "id": 1486528,
+            "known_for_department": "Acting",
+            "name": "Amy Tyger",
+            "original_name": "Amy Tyger",
+            "popularity": 0.3994,
+            "profile_path": null,
+            "total_episode_count": 5,
+            "order": 551,
+            "roles": [
+                {
+                    "credit_id": "616dbae1894ed6002329555d",
+                    "character": "Azura",
+                    "episode_count": 5
+                }
+            ]
         }
-    ]
+    ],
+    "crew": [
+        {
+            "adult": false,
+            "gender": 1,
+            "id": 34396,
+            "known_for_department": "Directing",
+            "name": "Roxann Dawson",
+            "original_name": "Roxann Dawson",
+            "popularity": 1.6921,
+            "profile_path": "/46TogVXwdXoDqOnbcMulTXHaFzx.jpg",
+            "department": "Directing",
+            "total_episode_count": 8,
+            "jobs": [
+                {
+                    "credit_id": "614f5295c3514c008c955fb3",
+                    "job": "Director",
+                    "episode_count": 8
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 1,
+            "id": 34396,
+            "known_for_department": "Directing",
+            "name": "Roxann Dawson",
+            "original_name": "Roxann Dawson",
+            "popularity": 1.6921,
+            "profile_path": "/46TogVXwdXoDqOnbcMulTXHaFzx.jpg",
+            "department": "Production",
+            "total_episode_count": 12,
+            "jobs": [
+                {
+                    "credit_id": "681c0458f61be2d8c693abfe",
+                    "job": "Executive Producer",
+                    "episode_count": 12
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 3893,
+            "known_for_department": "Writing",
+            "name": "David S. Goyer",
+            "original_name": "David S. Goyer",
+            "popularity": 1.0854,
+            "profile_path": "/gf44Hr3HJuWK7ZMHQKzDNBe0ylI.jpg",
+            "department": "Directing",
+            "total_episode_count": 4,
+            "jobs": [
+                {
+                    "credit_id": "619862b8e2ff32006590b605",
+                    "job": "Director",
+                    "episode_count": 4
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 21087,
+            "known_for_department": "Writing",
+            "name": "Isaac Asimov",
+            "original_name": "Isaac Asimov",
+            "popularity": 0.7176,
+            "profile_path": "/68iUfbdM0bKTtvEaGfnw8IjPL2A.jpg",
+            "department": "Writing",
+            "total_episode_count": 30,
+            "jobs": [
+                {
+                    "credit_id": "5ef103fa8c40f70032ef6f68",
+                    "job": "Novel",
+                    "episode_count": 30
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 3893,
+            "known_for_department": "Writing",
+            "name": "David S. Goyer",
+            "original_name": "David S. Goyer",
+            "popularity": 1.0854,
+            "profile_path": "/gf44Hr3HJuWK7ZMHQKzDNBe0ylI.jpg",
+            "department": "Production",
+            "total_episode_count": 30,
+            "jobs": [
+                {
+                    "credit_id": "5ef0f7f76e3deb0036a4f7a8",
+                    "job": "Executive Producer",
+                    "episode_count": 30
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 1204189,
+            "known_for_department": "Art",
+            "name": "Rory Cheyne",
+            "original_name": "Rory Cheyne",
+            "popularity": 0.0924,
+            "profile_path": null,
+            "department": "Art",
+            "total_episode_count": 30,
+            "jobs": [
+                {
+                    "credit_id": "684a148fcf10606e5b1eb484",
+                    "job": "Production Designer",
+                    "episode_count": 30
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 1177777,
+            "known_for_department": "Directing",
+            "name": "Alex Graves",
+            "original_name": "Alex Graves",
+            "popularity": 0.5716,
+            "profile_path": null,
+            "department": "Directing",
+            "total_episode_count": 7,
+            "jobs": [
+                {
+                    "credit_id": "614f4e10a5d8490043240576",
+                    "job": "Director",
+                    "episode_count": 7
+                }
+            ]
+        },
+        {
+            "adult": false,
+            "gender": 2,
+            "id": 1189868,
+            "known_for_department": "Writing",
+            "name": "Leigh Dana Jackson",
+            "original_name": "Leigh Dana Jackson",
+            "popularity": 0.2274,
+            "profile_path": "/teUJxFJc0gLHaTnJ5aupEJaC2go.jpg",
+            "department": "Production",
+            "total_episode_count": 30,
+            "jobs": [
+                {
+                    "credit_id": "6849e24831a9835f87293a16",
+                    "job": "Co-Executive Producer",
+                    "episode_count": 20
+                },
+                {
+                    "credit_id": "681c044903dc6fecb493ac17",
+                    "job": "Executive Producer",
+                    "episode_count": 10
+                }
+            ]
+        }
+    ],
+    "id": 93740
 }

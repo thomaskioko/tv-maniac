@@ -5,7 +5,10 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
+import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
@@ -84,6 +87,7 @@ private class CountingCalendarEpisodeRepository : EpisodeRepository {
     var lastDays: Int = 0
 
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> = flowOf(null)
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> = flowOf(emptyList())
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> = flowOf(emptyList())
     override fun observeWatchedEpisodeRuntimes(): Flow<List<WatchedEpisodeRuntime>> = flowOf(emptyList())
     override fun observeWatchedShowComposition(): Flow<List<WatchedShowComposition>> = flowOf(emptyList())
@@ -130,6 +134,14 @@ private class CountingCalendarEpisodeRepository : EpisodeRepository {
     override suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisode> = emptyList()
     override suspend fun getShowMetadataSyncInfo(showId: Long): ShowMetadataSyncInfo? = null
     override suspend fun getEpisodeId(showId: Long, seasonNumber: Long, episodeNumber: Long): Long? = null
+    override suspend fun getPreviousEpisodeWatch(showId: Long, seasonNumber: Long, episodeNumber: Long): PreviousEpisodeWatch? = null
+    override suspend fun countEpisodesToMark(
+        target: WatchedDateTarget,
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        markPrevious: Boolean,
+    ): Int = 0
     override suspend fun syncUpcomingEpisodes(startDate: String, days: Int, forceRefresh: Boolean) {
         syncUpcomingCount++
         lastForceRefresh = forceRefresh

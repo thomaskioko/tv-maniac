@@ -1,8 +1,11 @@
 package com.thomaskioko.tvmaniac.presentation.upnext
 
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 
-public sealed interface UpNextAction
+public sealed interface UpNextAction {
+    public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : UpNextAction
+}
 
 public data class UpNextShowClicked(val showId: Long) : UpNextAction
 
@@ -30,8 +33,6 @@ public data class OpenSeason(
 ) : UpNextAction
 
 public data class UnfollowShow(val showId: Long) : UpNextAction
-
-public data class UpNextEpisodeLongPressed(val episodeId: Long) : UpNextAction
 
 public data class MarkWatchedLongPressed(
     val showId: Long,

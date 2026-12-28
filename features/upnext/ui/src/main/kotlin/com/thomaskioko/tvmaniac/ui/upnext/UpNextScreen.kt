@@ -68,7 +68,6 @@ import com.thomaskioko.tvmaniac.presentation.upnext.RefreshUpNext
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextBackClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextChangeSortOption
-import com.thomaskioko.tvmaniac.presentation.upnext.UpNextEpisodeLongPressed
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextMessageShown
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextShowClicked
@@ -299,8 +298,8 @@ private fun UpNextLoadedContent(
                         ),
                     )
                 },
-                onLongPress = {
-                    episode.episodeId?.let { onAction(UpNextEpisodeLongPressed(it)) }
+                onMenuItemClick = { item ->
+                    episode.episodeId?.let { onAction(UpNextAction.EpisodeMenuItemClicked(it, item)) }
                 },
                 onMarkWatchedLongPress = {
                     onAction(

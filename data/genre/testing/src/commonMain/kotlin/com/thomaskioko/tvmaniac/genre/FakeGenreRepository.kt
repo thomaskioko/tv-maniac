@@ -1,33 +1,33 @@
 package com.thomaskioko.tvmaniac.genre
 
 import androidx.paging.PagingData
-import com.thomaskioko.tvmaniac.db.Tvshow
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 
 public class FakeGenreRepository : GenreRepository {
     private var entityListResult = MutableStateFlow<List<ShowGenresEntity>>(emptyList())
-    private var showListResult = MutableStateFlow<List<Tvshow>>(emptyList())
     private var genreWithShowsResult = MutableStateFlow<List<GenreWithShowsEntity>>(emptyList())
     private var genreShowCategoryFlow = MutableStateFlow(GenreShowCategory.POPULAR)
     private var genreSlugsResult: List<String> = emptyList()
     private val fetchedGenreShowCategories = mutableListOf<GenreShowCategory>()
+    private val refreshedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>?>(null)
     private var pagedGenreShowsResult = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
 
     public fun setPagedGenreShows(pagingData: PagingData<ShowEntity>) {
         pagedGenreShowsResult.value = pagingData
     }
 
-    public suspend fun setGenreResult(result: List<ShowGenresEntity>) {
-        entityListResult.emit(result)
+    public fun setRefreshedGenreShows(pagingData: PagingData<ShowEntity>) {
+        refreshedGenreShowsResult.value = pagingData
     }
 
-    public suspend fun setShowResult(result: List<Tvshow>) {
-        showListResult.emit(result)
+    public suspend fun setGenreResult(result: List<ShowGenresEntity>) {
+        entityListResult.emit(result)
     }
 
     public suspend fun setGenreWithShowsResult(result: List<GenreWithShowsEntity>) {
@@ -64,8 +64,6 @@ public class FakeGenreRepository : GenreRepository {
 
     override fun observeGenresWithShows(): Flow<List<ShowGenresEntity>> = entityListResult.asStateFlow()
 
-    override suspend fun observeShowByGenreId(id: String): Flow<List<Tvshow>> = showListResult.asStateFlow()
-
     override suspend fun observeGenrePosters() {
     }
 
@@ -84,5 +82,8 @@ public class FakeGenreRepository : GenreRepository {
         slug: String,
         category: GenreShowCategory,
         forceRefresh: Boolean,
-    ): Flow<PagingData<ShowEntity>> = pagedGenreShowsResult.asStateFlow()
+    ): Flow<PagingData<ShowEntity>> = when {
+        forceRefresh && refreshedGenreShowsResult.value != null -> refreshedGenreShowsResult.filterNotNull()
+        else -> pagedGenreShowsResult.asStateFlow()
+    }
 }

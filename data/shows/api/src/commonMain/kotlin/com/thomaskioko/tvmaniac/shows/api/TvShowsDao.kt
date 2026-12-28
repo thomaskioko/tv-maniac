@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.shows.api
 
 import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import kotlinx.coroutines.flow.Flow
 
 public interface TvShowsDao {
     public fun upsert(show: ShowToPersist)
@@ -23,6 +24,8 @@ public interface TvShowsDao {
     public fun getTmdbIdForLocalShowId(showId: Long): Long?
 
     public fun getLocalShowIdByTmdbId(tmdbId: Long): Long?
+
+    public fun observeLocalShowIdByTmdbId(tmdbId: Long): Flow<Long?>
 
     public fun getTraktIdByTmdbId(tmdbId: Long): Long?
 

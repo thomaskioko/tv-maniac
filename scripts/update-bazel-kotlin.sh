@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Moves the Bazel build to another Kotlin release: KOTLIN_VERSION in conventions.bzl, and the version and
-# each sha256 value of the kotlin.release tag in MODULE.bazel. Usage: scripts/update-bazel-kotlin.sh 2.5.20
+# Update the Kotlin compiler version and its checksums in MODULE.bazel.
+# Usage: scripts/update-bazel-kotlin.sh 2.5.20
 #
 # It checks the tag and computes every value before it changes a file.
 set -euo pipefail
 
 new="${1:?usage: $0 <kotlin version>}"
 module="$(dirname "$0")/../MODULE.bazel"
-conventions="$(dirname "$0")/../bazel/rules/kmp/conventions.bzl"
 tag_range='/^kotlin\.release(/,/^)/'
 tag="$(sed -n "${tag_range}p" "$module")"
 [ -n "$tag" ] || { echo "error: no kotlin.release tag in $module" >&2; exit 1; }
@@ -38,12 +37,9 @@ source_count="$(grep -cE "^ *[\"'][^\"']+[\"']:" <<<"$tag" || true)"
 [ "$source_count" = "$(wc -l <<<"$source_paths" | tr -d ' ')" ] || { echo "error: the kotlin.release tag of $module has $source_count source_sha256 entries; this script moves $(wc -l <<<"$source_paths" | tr -d ' '), so add the new path to source_paths" >&2; exit 1; }
 
 old="$(sed -n 's/^    version = "\(.*\)",$/\1/p' <<<"$tag")"
-grep -q "^KOTLIN_VERSION = \"$old\"$" "$conventions" || { echo "error: KOTLIN_VERSION in $conventions is not $old, the version of $module" >&2; exit 1; }
-for file in "$module" "$conventions"; do
-  [ -w "$file" ] || { echo "error: cannot write $file" >&2; exit 1; }
-done
-download="$(mktemp)" module_new="$(mktemp)" conventions_new="$(mktemp)"
-trap 'rm -f "$download" "$module_new" "$conventions_new"' EXIT
+[ -w "$module" ] || { echo "error: cannot write $module" >&2; exit 1; }
+download="$(mktemp)" module_new="$(mktemp)"
+trap 'rm -f "$download" "$module_new"' EXIT
 
 sha() {
   curl -fsSL -o "$download" "$1" || { echo "error: cannot download $1; is it a release with a tag?" >&2; exit 1; }
@@ -77,7 +73,4 @@ done <<<"$source_paths"
 sed_args=()
 for edit in "${edits[@]}"; do sed_args+=(-e "$edit"); done
 sed "${sed_args[@]}" "$module" > "$module_new"
-sed "s/^KOTLIN_VERSION = \"$old\"$/KOTLIN_VERSION = \"$new\"/" "$conventions" > "$conventions_new"
 cat "$module_new" > "$module"
-cat "$conventions_new" > "$conventions"
-echo "conventions.bzl: KOTLIN_VERSION $old -> $new"

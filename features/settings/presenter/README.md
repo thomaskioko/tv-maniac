@@ -114,6 +114,10 @@ graph TB
     direction TB
     :data:seasons:api[api]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:showdetails
     direction TB
     :data:showdetails:api[api]:::multiplatform
@@ -191,7 +195,6 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:cast:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:datastore:api --> :i18n:generator
@@ -215,6 +218,7 @@ graph TB
   :data:showdetails:api --> :data:database:sqldelight
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:similar:api --> :data:database:sqldelight
   :data:sync-activity:api --> :core:network-util:api
   :data:sync-activity:api --> :data:account-manager:api
@@ -267,6 +271,7 @@ graph TB
   :domain:episode --> :core:util:api
   :domain:episode -.-> :core:view
   :domain:episode --> :data:account-manager:api
+  :domain:episode --> :data:cast:api
   :domain:episode --> :data:database:sqldelight
   :domain:episode --> :data:datastore:api
   :domain:episode --> :data:episode:api

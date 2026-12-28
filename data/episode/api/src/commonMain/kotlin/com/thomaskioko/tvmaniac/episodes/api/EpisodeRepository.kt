@@ -1,7 +1,9 @@
 package com.thomaskioko.tvmaniac.episodes.api
 
 import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
@@ -15,6 +17,8 @@ import kotlin.time.Duration
 public interface EpisodeRepository {
 
     public fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?>
+
+    public fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>>
 
     /** Observes the most-recently watched episodes across all shows, newest first. */
     public fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>>
@@ -140,6 +144,27 @@ public interface EpisodeRepository {
         seasonNumber: Long,
         episodeNumber: Long,
     ): Long?
+
+    /**
+     * Get the watch of the episode directly before this one. Returns null when that episode is not watched or its date is unknown.
+     */
+    public suspend fun getPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+    ): PreviousEpisodeWatch?
+
+    /**
+     * Count the aired, unwatched episodes that a mark of this target changes. A single episode always counts as 1.
+     * [markPrevious] adds the episodes before an episode, or the seasons before a season.
+     */
+    public suspend fun countEpisodesToMark(
+        target: WatchedDateTarget,
+        showId: Long,
+        seasonNumber: Long = 0,
+        episodeNumber: Long = 0,
+        markPrevious: Boolean = false,
+    ): Int
 
     public companion object {
         public const val ALL_SEASONS: Long = Long.MAX_VALUE

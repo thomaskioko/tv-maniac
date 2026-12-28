@@ -9,8 +9,5 @@ public object CommonPagingConfig {
 
     public val CACHE_EXPIRE_TIME: Duration = 6.hours
 
-    public val pagingConfig: PagingConfig = PagingConfig(
-        pageSize = DEFAULT_PAGE_SIZE,
-        initialLoadSize = DEFAULT_PAGE_SIZE,
-    )
+    public val pagingConfig: PagingConfig = PagingConfig(pageSize = DEFAULT_PAGE_SIZE)
 }

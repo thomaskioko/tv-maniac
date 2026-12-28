@@ -10,6 +10,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -42,7 +43,7 @@ public class ObserveCalendarInteractor(
             .sortedBy { it.key }
             .map { (date, dateEntries) ->
                 val dateLabel = calendarWeekCalculator.formatDateLabel(date, today, tomorrow)
-                val episodeItems = groupEntriesByShow(dateEntries)
+                val episodeItems = groupEntriesByShow(dateEntries, timeZone)
                 GroupedCalendarEntry(
                     dateLabel = dateLabel,
                     episodes = episodeItems,
@@ -50,19 +51,22 @@ public class ObserveCalendarInteractor(
             }
     }
 
-    private fun groupEntriesByShow(entries: List<CalendarEntry>): List<GroupedEpisodeEntry> {
+    private fun groupEntriesByShow(entries: List<CalendarEntry>, timeZone: TimeZone): List<GroupedEpisodeEntry> {
         return entries
             .groupBy { it.showId }
-            .map { (_, showEntries) ->
-                val sortedEntries = showEntries.sortedWith(
-                    compareBy({ it.seasonNumber }, { it.episodeNumber }),
-                )
+            .values
+            .map { showEntries -> showEntries.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber })) }
+            .sortedBy { it.first().airDate }
+            .map { sortedEntries ->
                 val firstEntry = sortedEntries.first()
                 val additionalCount = sortedEntries.size - 1
 
                 GroupedEpisodeEntry(
                     showId = firstEntry.showId,
                     episodeId = firstEntry.episodeId,
+                    seasonId = firstEntry.seasonId,
+                    seasonNumber = firstEntry.seasonNumber,
+                    episodeNumber = firstEntry.episodeNumber,
                     showTitle = firstEntry.showTitle,
                     posterUrl = firstEntry.showPosterPath,
                     episodeInfo = calendarEpisodeFormatter.formatEpisodeInfo(
@@ -70,17 +74,19 @@ public class ObserveCalendarInteractor(
                         episodeNumber = firstEntry.episodeNumber,
                         episodeTitle = firstEntry.episodeTitle,
                     ),
-                    airTime = calendarEpisodeFormatter.formatAirTime(firstEntry.airDate),
+                    airTime = calendarEpisodeFormatter.formatAirTime(firstEntry.airDate, timeZone),
                     network = firstEntry.network,
                     additionalEpisodesCount = additionalCount,
                     overview = firstEntry.overview,
                     rating = firstEntry.rating,
                     votes = firstEntry.votes,
                     runtime = firstEntry.runtime,
-                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate),
+                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate, timeZone),
+                    isWatched = firstEntry.isWatched,
+                    hasAired = firstEntry.hasAired,
+                    isShowFollowed = firstEntry.isShowFollowed,
                 )
             }
-            .sortedBy { it.airTime }
     }
 
     public data class Params(

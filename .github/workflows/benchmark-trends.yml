@@ -5,6 +5,9 @@ on:
     - cron: '0 1 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   startup:
     name: "Startup"
@@ -34,10 +37,10 @@ jobs:
         run: yes | sdkmanager --licenses || true
 
       - name: Clear Gradle Managed Devices
-        run: ./gradlew cleanManagedDevices
+        run: bash scripts/ci/gradle.sh cleanManagedDevices
 
       - name: Run the benchmarks
-        run: ./gradlew :benchmark:pixel6Api34BenchmarkReleaseAndroidTest
+        run: bash scripts/ci/gradle.sh :benchmark:pixel6Api34BenchmarkReleaseAndroidTest
           -Papp.debugOnly=false
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=macrobenchmark
           -Pandroid.testoptions.manageddevices.emulator.gpu="software"

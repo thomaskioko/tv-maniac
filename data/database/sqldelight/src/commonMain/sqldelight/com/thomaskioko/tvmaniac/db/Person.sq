@@ -1,0 +1,61 @@
+import com.thomaskioko.tvmaniac.db.CastId;
+import com.thomaskioko.tvmaniac.db.Id;
+
+CREATE TABLE IF NOT EXISTS person (
+    id INTEGER AS Id<CastId> NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    biography TEXT,
+    birthday TEXT,
+    deathday TEXT,
+    place_of_birth TEXT,
+    profile_path TEXT,
+    known_for_department TEXT
+);
+
+CREATE TABLE IF NOT EXISTS person_show_credits (
+    person_id INTEGER AS Id<CastId> NOT NULL,
+    show_tmdb_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    poster_path TEXT,
+    role TEXT,
+    episode_count INTEGER,
+    first_air_year INTEGER,
+    PRIMARY KEY (person_id, show_tmdb_id),
+    FOREIGN KEY(person_id) REFERENCES person(id) ON DELETE CASCADE
+);
+
+upsertPerson:
+INSERT INTO person VALUES ?
+ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    biography = excluded.biography,
+    birthday = excluded.birthday,
+    deathday = excluded.deathday,
+    place_of_birth = excluded.place_of_birth,
+    profile_path = excluded.profile_path,
+    known_for_department = excluded.known_for_department;
+
+person:
+SELECT *
+FROM person
+WHERE id = :id;
+
+upsertShowCredit:
+INSERT OR REPLACE INTO person_show_credits
+VALUES ?;
+
+deletePersonShowCredits:
+DELETE FROM person_show_credits
+WHERE person_id = :personId;
+
+personShowCredits:
+SELECT
+    show_tmdb_id,
+    title,
+    poster_path,
+    role,
+    episode_count,
+    first_air_year
+FROM person_show_credits
+WHERE person_id = :personId
+ORDER BY episode_count DESC;

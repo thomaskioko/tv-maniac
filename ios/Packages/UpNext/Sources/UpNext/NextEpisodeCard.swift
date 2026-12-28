@@ -8,6 +8,7 @@ public struct NextEpisodeCard: View {
 
     private let episode: SwiftNextEpisode
     private let onEpisodeClick: () -> Void
+    private let menuItems: [EpisodeRowMenuItem]
 
     private var scaledImageWidth: CGFloat {
         DimensionConstants.imageWidth * ImageDimens.landscapeWidthScale
@@ -19,13 +20,23 @@ public struct NextEpisodeCard: View {
 
     public init(
         episode: SwiftNextEpisode,
-        onEpisodeClick: @escaping () -> Void
+        onEpisodeClick: @escaping () -> Void,
+        menuItems: [EpisodeRowMenuItem] = []
     ) {
         self.episode = episode
         self.onEpisodeClick = onEpisodeClick
+        self.menuItems = menuItems
     }
 
     public var body: some View {
+        card
+            .onTapGesture {
+                onEpisodeClick()
+            }
+            .episodeRowMenu(menuItems) { card }
+    }
+
+    private var card: some View {
         ZStack {
             LazyResizableImage(
                 url: episode.imageUrl,
@@ -88,9 +99,6 @@ public struct NextEpisodeCard: View {
         .frame(width: scaledImageWidth, height: scaledImageHeight)
         .cornerRadius(theme.shapes.small)
         .appShadow(theme.shadows.medium)
-        .onTapGesture {
-            onEpisodeClick()
-        }
     }
 }
 

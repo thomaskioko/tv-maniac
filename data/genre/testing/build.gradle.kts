@@ -6,7 +6,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.data.database.sqldelight)
+                api(projects.data.showModel.api)
                 api(libs.coroutines.core)
             }
         }

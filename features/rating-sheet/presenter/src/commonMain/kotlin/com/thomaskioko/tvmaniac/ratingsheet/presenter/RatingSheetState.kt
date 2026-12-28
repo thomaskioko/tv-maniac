@@ -6,6 +6,7 @@ public data class RatingSheetState(
     val subtitle: String? = null,
     val posterUrl: String? = null,
     val backdropUrl: String? = null,
+    val showsUnwatchedEpisode: Boolean = false,
     val scoreLabel: String = "",
     val removeRatingLabel: String = "",
     val userRating: Int? = null,

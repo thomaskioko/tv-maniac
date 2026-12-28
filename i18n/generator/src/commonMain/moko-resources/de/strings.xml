@@ -25,6 +25,7 @@
     <string name="btn_search_clear_recent">Löschen</string>
 
     <string name="label_season_overview">Staffelübersicht</string>
+    <string name="label_season_unaired">Diese Staffel wurde noch nicht ausgestrahlt. Episoden erscheinen hier, sobald sie angekündigt werden.</string>
 
     <string name="label_tab_my_shows">Meine Serien</string>
     <string name="label_watchlist_title">Hinzufügen zu …</string>
@@ -159,6 +160,8 @@
     <string name="cd_search">Suche</string>
     <string name="cd_toggle_list_style">Listenstil umschalten</string>
     <string name="cd_filter">Filtern</string>
+    <string name="cd_refresh">Aktualisieren</string>
+    <string name="cd_refreshing">Wird aktualisiert</string>
     <string name="cd_previous_week">Vorherige Woche</string>
     <string name="cd_next_week">Nächste Woche</string>
     <string name="cd_expand_collapse">Auf- oder zuklappen</string>
@@ -197,6 +200,17 @@
     <string name="title_providers_label">Bereitgestellt von JustWatch</string>
 
     <string name="title_casts">Besetzung</string>
+    <string name="title_cast_and_crew">Besetzung &amp; Crew</string>
+    <string name="label_crew">Crew</string>
+    <string name="label_department_directing">Regie</string>
+    <string name="label_department_writing">Drehbuch</string>
+    <string name="label_department_production">Produktion</string>
+    <string name="btn_see_all">Alle anzeigen</string>
+    <string name="label_cast_search_hint">Schauspieler oder Rolle</string>
+    <string name="label_cast_search_empty">Keine Ergebnisse gefunden. Versuchen Sie eine andere Suche.</string>
+    <string name="label_person_other_shows">Weitere Serien</string>
+    <string name="label_person_born">Geboren: %1$s</string>
+    <string name="label_person_born_in">Geboren: %1$s in %2$s</string>
 
     <string name="msg_search_show_hint">Serien suchen…</string>
     <string name="generic_empty_content">Keine Inhalte</string>
@@ -366,6 +380,7 @@
     <string name="notification_rationale_not_now">Nicht jetzt</string>
 
     <string name="title_calendar">Kalender</string>
+    <string name="label_calendar_air_time_on_network">%1$s auf %2$s</string>
     <string name="label_calendar_no_data">Hier gibt es nichts zu sehen</string>
     <string name="label_calendar_empty">Keine Episoden in diesem Zeitraum</string>
     <string name="label_calendar_login_required">Melden Sie sich an, um Ihren Kalender zu sehen</string>
@@ -537,7 +552,6 @@
 
     <string name="label_account_switch_action">Zu %s wechseln</string>
     <string name="label_account_switch_dialog_title">Zu %s wechseln?</string>
-    <string name="label_account_switch_dialog_message">Sie haben %d nicht gespeicherte Änderungen, die verworfen werden.</string>
     <string name="label_account_switch_dialog_confirm">Verwerfen &amp; wechseln</string>
     <string name="label_account_switching">Wird gewechselt…</string>
     <string name="label_rating_sheet_header">Sie bewerten</string>
@@ -611,9 +625,12 @@
     <string name="label_watched_date_edit_title">Sehdatum ändern</string>
     <string name="label_watched_date_just_now">Gerade eben</string>
     <string name="label_watched_date_release_date">Ausstrahlungsdatum</string>
-    <string name="label_watched_date_other">Anderes Datum …</string>
-    <string name="label_watched_date_unknown">Datum unbekannt</string>
+    <string name="label_watched_date_other">Datum und Uhrzeit wählen</string>
+    <string name="label_watched_date_unknown">Vor sehr langer Zeit</string>
     <string name="label_watched_date_unknown_display">Vor langer Zeit</string>
+    <string name="label_watched_date_same_as_previous">Gleiche Zeit wie %s</string>
+    <string name="label_watched_date_unknown_detail">Ich erinnere mich nicht</string>
+    <string name="label_watched_date_not_selected">Nicht ausgewählt</string>
     <string name="label_mark_show_watched">Serie als gesehen markieren</string>
     <string name="label_mark_show_watched_confirm_title">Serie als gesehen markieren?</string>
 
@@ -677,4 +694,26 @@
     <string name="widget_next_episode_description">Zeigt das Poster der nächsten Folge aus Ihrer Merkliste.</string>
     <string name="widget_empty_watchlist">Nichts zum Weiterschauen. Markieren Sie eine Episode als gesehen, um die nächste hier zu sehen.</string>
     <string name="widget_season_episode">S%1$s | E%2$s</string>
+    <string name="label_episode_menu_mark_watched">%1$s als gesehen markieren</string>
+    <string name="label_episode_menu_mark_unwatched">%1$s als ungesehen markieren</string>
+    <string name="label_episode_menu_mark_up_to_here">Bis hierher als gesehen markieren</string>
+    <string name="label_episode_menu_mark_season">Staffel als gesehen markieren</string>
+    <string name="dialog_title_mark_season_watched">Diese Staffel als gesehen markieren?</string>
+    <string name="dialog_title_mark_up_to_episode">Bis %1$s als gesehen markieren?</string>
+    <string name="dialog_message_no_episodes_to_mark">Sie haben alle ausgestrahlten Episoden gesehen.</string>
+    <string name="btn_mark_episode_count">%1$d markieren</string>
+    <string name="label_episode_watched">Gesehen: %1$s · %2$s</string>
+    <string name="label_episode_watched_without_name">Gesehen: %1$s</string>
+    <string name="label_watch_history">Sehverlauf</string>
+    <string name="title_about_episode">Über diese Episode</string>
+    <string name="label_season_episodes">Episoden der Staffel %1$d</string>
+    <string name="label_previous_season">Vorherige Staffel</string>
+    <string name="label_next_season">Nächste Staffel</string>
+    <string name="label_first_watch">Zum ersten Mal gesehen</string>
+    <string name="label_watched_again">Erneut gesehen</string>
+    <string name="btn_change_date">Datum ändern</string>
+    <string name="btn_remove_from_history">Aus dem Verlauf entfernen</string>
+    <string name="dialog_message_remove_every_watch">Damit wird jeder Eintrag zu \"%1$s\" aus deinem Verlauf entfernt.</string>
+    <string name="cd_next_episode">Nächste Episode</string>
+    <string name="cd_previous_episode">Vorherige Episode</string>
 </resources>

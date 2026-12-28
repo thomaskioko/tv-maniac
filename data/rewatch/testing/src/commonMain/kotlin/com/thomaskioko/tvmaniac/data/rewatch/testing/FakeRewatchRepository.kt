@@ -22,6 +22,10 @@ public class FakeRewatchRepository : RewatchRepository {
     private var syncException: Throwable? = null
     private var pendingRewatchesSent: Boolean = false
     private var pendingRewatchesCount: Long = 0L
+    private var addEpisodeToSessionBehavior: suspend () -> Unit = {}
+    private var addEpisodeToSessionUploadBehavior: suspend () -> Unit = {}
+    private var openSessionForShowBehavior: suspend () -> Unit = {}
+    private val sessionIdsOfAddedEpisodes = mutableListOf<Long>()
 
     public var lastAddEpisodeSessionId: Long? = null
     public var lastAddEpisodeWatchedAt: Long? = null
@@ -60,9 +64,24 @@ public class FakeRewatchRepository : RewatchRepository {
         pendingRewatchesCount = count
     }
 
+    public fun setAddEpisodeToSessionBehavior(behavior: suspend () -> Unit) {
+        addEpisodeToSessionBehavior = behavior
+    }
+
+    public fun setAddEpisodeToSessionUploadBehavior(behavior: suspend () -> Unit) {
+        addEpisodeToSessionUploadBehavior = behavior
+    }
+
+    public fun setOpenSessionForShowBehavior(behavior: suspend () -> Unit) {
+        openSessionForShowBehavior = behavior
+    }
+
+    public fun sessionIdsOfAddedEpisodes(): List<Long> = sessionIdsOfAddedEpisodes.toList()
+
     public fun hasSentPendingRewatches(): Boolean = pendingRewatchesSent
 
     override suspend fun startSession(showId: Long, startedAt: Long): Long {
+        findOpenSession(showId)?.let { return it.id }
         val sessionId = nextSessionId++
         val session = RewatchSession(id = sessionId, showId = showId, startedAt = startedAt, closedAt = null)
         setSessionsForShow(showId, sessionsByShow.value[showId].orEmpty() + session)
@@ -76,9 +95,14 @@ public class FakeRewatchRepository : RewatchRepository {
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long,
+        onStored: () -> Unit,
     ) {
         lastAddEpisodeSessionId = sessionId
         lastAddEpisodeWatchedAt = watchedAt
+        addEpisodeToSessionBehavior()
+        sessionIdsOfAddedEpisodes += sessionId
+        onStored()
+        addEpisodeToSessionUploadBehavior()
     }
 
     override suspend fun closeSession(sessionId: Long, closedAt: Long) {
@@ -100,8 +124,14 @@ public class FakeRewatchRepository : RewatchRepository {
     override fun observeRewatchStatus(showId: Long): Flow<RewatchStatus> =
         statusByShow.asStateFlow().map { it[showId] ?: RewatchStatus() }
 
-    override suspend fun openSessionForShow(showId: Long): RewatchSession? =
-        sessionsByShow.value[showId].orEmpty().firstOrNull { it.closedAt == null }
+    override suspend fun openSessionForShow(showId: Long): RewatchSession? {
+        val session = findOpenSession(showId)
+        openSessionForShowBehavior()
+        return session
+    }
+
+    private fun findOpenSession(showId: Long): RewatchSession? =
+        sessionsByShow.value[showId].orEmpty().filter { it.closedAt == null }.maxByOrNull { it.startedAt }
 
     override fun observeEpisodeRewatches(episodeId: Long): Flow<Long> =
         rewatchesByEpisode.asStateFlow().map { it[episodeId] ?: 0L }

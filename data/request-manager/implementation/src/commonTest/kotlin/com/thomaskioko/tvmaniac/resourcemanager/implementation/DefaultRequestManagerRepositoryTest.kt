@@ -74,6 +74,19 @@ internal class DefaultRequestManagerRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should keep the other records given one type is deleted`() {
+        repository.upsert(entityId = 1L, requestType = "TEST")
+        repository.upsert(entityId = 2L, requestType = "TEST")
+        repository.upsert(entityId = 1L, requestType = "OTHER")
+
+        repository.deleteByType("TEST")
+
+        lastRequestsQueries.getLastRequestForId("TEST", 1L).executeAsOneOrNull() shouldBe null
+        lastRequestsQueries.getLastRequestForId("TEST", 2L).executeAsOneOrNull() shouldBe null
+        lastRequestsQueries.getLastRequestForId("OTHER", 1L).executeAsOne().request_type shouldBe "OTHER"
+    }
+
+    @Test
     fun `should delete all records when deleteAll is called`() {
         val entityId = 1L
         val requestType = "TEST"

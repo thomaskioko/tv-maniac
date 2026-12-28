@@ -42,14 +42,14 @@ internal class CalendarRobot(composeUi: ComposeUiTest) : BaseRobot<CalendarRobot
         awaitMatcherAtLeastOne(hasTestTag(CalendarTestTags.dateHeader(text)), timeoutMillis = 15_000)
     }
 
-    fun assertAdditionalEpisodesCountDisplayed(episodeTraktId: Long, expectedText: String) = apply {
-        val tag = CalendarTestTags.additionalEpisodesCount(episodeTraktId)
+    fun assertAdditionalEpisodesCountDisplayed(showId: Long, expectedText: String) = apply {
+        val tag = CalendarTestTags.additionalEpisodesCount(showId)
         assertDisplayed(tag)
         assertNodeHasText(tag, expectedText)
     }
 
-    fun scrollToAdditionalEpisodesCount(episodeTraktId: Long) = apply {
-        val tag = CalendarTestTags.additionalEpisodesCount(episodeTraktId)
+    fun scrollToAdditionalEpisodesCount(showId: Long) = apply {
+        val tag = CalendarTestTags.additionalEpisodesCount(showId)
         scrollDownUntilTag(CalendarTestTags.SCREEN_TEST_TAG, tag)
     }
 
@@ -57,17 +57,21 @@ internal class CalendarRobot(composeUi: ComposeUiTest) : BaseRobot<CalendarRobot
         click(CalendarTestTags.NEXT_WEEK_BUTTON)
     }
 
-    fun assertEpisodeCardDisplayed(episodeId: Long) = apply {
-        val tag = CalendarTestTags.episodeCard(episodeId)
+    fun assertEpisodeCardDisplayed(showId: Long) = apply {
+        val tag = CalendarTestTags.episodeCard(showId)
         assertExists(tag)
     }
 
-    fun scrollToEpisodeCard(episodeId: Long) = apply {
-        val tag = CalendarTestTags.episodeCard(episodeId)
+    fun scrollToEpisodeCard(showId: Long) = apply {
+        val tag = CalendarTestTags.episodeCard(showId)
         scrollDownUntilTag(CalendarTestTags.SCREEN_TEST_TAG, tag)
     }
 
-    fun assertEpisodeCardDoesNotExist(episodeId: Long) = apply {
-        assertDoesNotExist(CalendarTestTags.episodeCard(episodeId))
+    fun clickEpisodeCard(showId: Long) = apply {
+        click(CalendarTestTags.episodeCard(showId))
+    }
+
+    fun assertEpisodeCardDoesNotExist(showId: Long) = apply {
+        assertDoesNotExist(CalendarTestTags.episodeCard(showId))
     }
 }

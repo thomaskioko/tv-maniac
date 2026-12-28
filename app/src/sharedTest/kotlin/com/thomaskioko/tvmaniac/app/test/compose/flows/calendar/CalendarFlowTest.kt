@@ -58,13 +58,36 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
             .assertWeekLabelDisplayed("Apr 19, 2026 - Apr 25, 2026")
             .assertDateHeaderDisplayed("Today, Apr 19, 2026")
             .assertTextDisplayed("Breaking Bad")
-            .scrollToAdditionalEpisodesCount(episodeTraktId = 73640L)
-            .assertAdditionalEpisodesCountDisplayed(episodeTraktId = 73640L, expectedText = "+1 episodes")
+            .scrollToAdditionalEpisodesCount(showId = 1396L)
+            .assertAdditionalEpisodesCountDisplayed(showId = 1396L, expectedText = "+1 episodes")
             .clickNextWeek()
             .assertWeekLabelDisplayed("Apr 26, 2026 - May 2, 2026")
             .assertEmptyStateDisplayed()
-            .assertEpisodeCardDoesNotExist(101L)
-            .assertEpisodeCardDoesNotExist(73640L)
+            .assertEpisodeCardDoesNotExist(1399L)
+            .assertEpisodeCardDoesNotExist(1396L)
+    }
+
+    @Test
+    fun givenAuthenticatedUser_whenEpisodeCardClicked_thenShowsTheEpisode() = runAppFlowTest {
+        scenarios.stubAuthenticatedSync()
+        scenarios.calendar.stubWeek()
+
+        homeRobot
+            .clickProgressTab()
+            .assertTabSelected(HomeTestTags.PROGRESS_TAB)
+
+        progressRobot
+            .assertUpNextEpisodeDisplayed(1396L)
+            .clickCalendarTab()
+            .assertCalendarTabSelected()
+
+        calendarRobot
+            .assertCalendarScreenDisplayed()
+            .clickEpisodeCard(showId = 1396L)
+
+        episodeSheetRobot
+            .assertEpisodeSheetDisplayed()
+            .assertTitleDisplayed("Pilot")
     }
 
     @Test

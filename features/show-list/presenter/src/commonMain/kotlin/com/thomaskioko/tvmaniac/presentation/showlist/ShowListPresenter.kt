@@ -136,16 +136,18 @@ public class ShowListPresenter internal constructor(
         val name = createListState.value.name
         appScopeLauncher.launch(TAG) {
             createListState.update { it.copy(isCreating = true) }
-            createListInteractor(CreateListInteractor.Params(name = name))
-                .collectStatus(
-                    actionLoadingState,
-                    logger,
-                    uiMessageManager,
-                    errorToStringMapper = errorToStringMapper,
-                    errorAction = ErrorAction.CreateList,
-                )
-            createListState.update {
-                it.copy(isCreating = false, showField = false, name = "")
+            try {
+                createListInteractor(CreateListInteractor.Params(name = name))
+                    .collectStatus(
+                        actionLoadingState,
+                        logger,
+                        uiMessageManager,
+                        errorToStringMapper = errorToStringMapper,
+                        errorAction = ErrorAction.CreateList,
+                    )
+                createListState.update { it.copy(showField = false, name = "") }
+            } finally {
+                createListState.update { it.copy(isCreating = false) }
             }
         }
     }

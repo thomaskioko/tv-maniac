@@ -21,10 +21,6 @@ graph TB
     direction TB
     :data:account-manager:api[api]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:sync-activity
     direction TB
     :data:sync-activity:api[api]:::multiplatform
@@ -32,8 +28,6 @@ graph TB
 
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
   :data:sync-activity:api --> :core:network-util:api
   :data:sync-activity:api --> :data:account-manager:api
 

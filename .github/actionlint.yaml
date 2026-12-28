@@ -2,3 +2,9 @@ self-hosted-runner:
   # GitHub hosts this image; actionlint does not know its label yet.
   labels:
     - xcode-27
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      # GitHub documents `queue` under `concurrency`; actionlint 1.7.12 rejects it (rhysd/actionlint#657).
+      # Remove this pattern when a release knows the key.
+      - 'unexpected key "queue" for "concurrency" section'

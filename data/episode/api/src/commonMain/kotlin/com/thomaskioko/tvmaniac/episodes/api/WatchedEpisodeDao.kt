@@ -2,8 +2,9 @@ package com.thomaskioko.tvmaniac.episodes.api
 
 import com.thomaskioko.tvmaniac.db.GetEntriesByPendingAction
 import com.thomaskioko.tvmaniac.db.GetWatchedEpisodes
-import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatchParams
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 public interface WatchedEpisodeDao {
 
     public fun observeWatchedEpisodes(showId: Long): Flow<List<GetWatchedEpisodes>>
+
+    public fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>>
 
     public fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>>
 
@@ -35,6 +38,8 @@ public interface WatchedEpisodeDao {
         year: String? = null,
         genres: List<String>? = null,
     )
+
+    public suspend fun hasWatchedEpisodes(showId: Long): Boolean
 
     public suspend fun countWatchedShowsMissingMetadata(): Long
 
@@ -68,9 +73,9 @@ public interface WatchedEpisodeDao {
     public suspend fun markSeasonAsWatched(
         showId: Long,
         seasonNumber: Long,
-        episodes: List<EpisodeWatchParams>,
         includeSpecials: Boolean,
         watchedAt: Long? = null,
+        useReleaseDate: Boolean = false,
     )
 
     public suspend fun markSeasonAsUnwatched(
@@ -97,12 +102,23 @@ public interface WatchedEpisodeDao {
         useReleaseDate: Boolean = false,
     )
 
-    public suspend fun getEpisodesForSeason(
+    public suspend fun getUnwatchedEpisodeCountInSeason(
         showId: Long,
         seasonNumber: Long,
-        watchedAt: Long? = null,
-        useReleaseDate: Boolean = false,
-    ): List<EpisodeWatchParams>
+    ): Long
+
+    public suspend fun getUnwatchedEpisodeCountUpToEpisode(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        includeSpecials: Boolean,
+    ): Long
+
+    public suspend fun getPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+    ): PreviousEpisodeWatch?
 
     public suspend fun getUnwatchedEpisodeCountInPreviousSeasons(
         showId: Long,
@@ -120,15 +136,21 @@ public interface WatchedEpisodeDao {
 
     public suspend fun updatePendingAction(id: Long, action: WatchedEpisodeSyncOperation)
 
-    public suspend fun updatePendingActions(ids: List<Long>, action: WatchedEpisodeSyncOperation)
+    public suspend fun startUploads(): List<GetEntriesByPendingAction>
+
+    public suspend fun clearSending(ids: List<Long>)
+
+    public suspend fun markAsSynced(entries: List<WatchedEpisodeEntry>, sentAction: WatchedEpisodeSyncOperation)
 
     public fun deleteAll()
+
+    public suspend fun markRewatchesUnsent(watchIds: Set<Long>)
 
     public suspend fun countPendingActions(): Long
 
     public suspend fun deleteById(id: Long)
 
-    public suspend fun deleteByIds(ids: List<Long>)
+    public suspend fun deleteRemoved(ids: List<Long>)
 
     public suspend fun upsertBatchFromTrakt(
         showId: Long,

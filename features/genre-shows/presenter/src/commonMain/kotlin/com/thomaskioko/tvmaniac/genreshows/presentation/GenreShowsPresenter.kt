@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.genreshows.presentation
 
+import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.PagingDataEvent
@@ -28,11 +29,13 @@ import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -54,6 +57,8 @@ public class GenreShowsPresenter internal constructor(
     private val coroutineScope = coroutineScope()
     private val _state = MutableStateFlow(GenreShowsState(title = param.name))
 
+    private var pagingJob: Job? = null
+
     private val pagingDataPresenter = object : PagingDataPresenter<GenreShow>() {
         override suspend fun presentPagingDataEvent(event: PagingDataEvent<GenreShow>) {
             updateItemsFromSnapshot()
@@ -63,6 +68,7 @@ public class GenreShowsPresenter internal constructor(
     init {
         loadGenreShows()
         observeLoadStates()
+        observePageUpdates()
     }
 
     public val state: StateFlow<GenreShowsState> = _state.asStateFlow()
@@ -73,25 +79,33 @@ public class GenreShowsPresenter internal constructor(
         when (action) {
             is GenreShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             GenreShowsBackClicked -> navigator.navigateBack()
-            RefreshGenreShows -> loadGenreShows(forceRefresh = true)
+            RefreshGenreShows -> {
+                pagingJob?.cancel()
+                _state.update { it.copy(isRefreshLoading = true) }
+                loadGenreShows(forceRefresh = true)
+            }
             RetryGenreShowsLoadMore -> pagingDataPresenter.retry()
             DismissGenreShowsError -> _state.update { it.copy(errorMessage = null) }
         }
     }
 
-    public fun onItemVisible(index: Int) {
-        pagingDataPresenter[index]
+    public suspend fun refresh() {
+        dispatch(RefreshGenreShows)
+        coroutineScope.launch { state.first { !it.isRefreshLoading } }.join()
     }
 
-    public fun loadMore() {
-        val index = pagingDataPresenter.size - 1
-        if (index >= 0) {
+    public fun onItemVisible(index: Int) {
+        if (index in 0 until pagingDataPresenter.size) {
             pagingDataPresenter[index]
         }
     }
 
+    public fun loadMore() {
+        onItemVisible(pagingDataPresenter.size - 1)
+    }
+
     private fun loadGenreShows(forceRefresh: Boolean = false) {
-        coroutineScope.launch {
+        pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<GenreShow>> = genreRepository
                 .getPagedGenreShows(slug = param.slug, category = param.category.toGenreShowCategory(), forceRefresh = forceRefresh)
                 .mapToGenreShow()
@@ -104,11 +118,17 @@ public class GenreShowsPresenter internal constructor(
     }
 
     private fun updateItemsFromSnapshot() {
-        val newItems = pagingDataPresenter.snapshot().filterNotNull().toImmutableList()
+        val snapshot = pagingDataPresenter.snapshot()
+        val newItems = snapshot.filterNotNull().toImmutableList()
+        val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
+                snapshot.placeholdersBefore > 0 -> {
+                    pagingDataPresenter[snapshot.placeholdersBefore - 1]
+                    current
+                }
                 current.items == newItems -> current
-                newItems.size < current.items.size -> {
+                isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         pagingDataPresenter[newItems.size - 1]
                     }
@@ -125,7 +145,7 @@ public class GenreShowsPresenter internal constructor(
                 loadStates ?: return@collectLatest
                 _state.update {
                     it.copy(
-                        isRefreshLoading = loadStates.refresh is LoadState.Loading,
+                        isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading),
                         isAppendLoading = loadStates.append is LoadState.Loading,
                         hasNextPage = !loadStates.append.endOfPaginationReached,
                         appendError = (loadStates.append as? LoadState.Error)?.let { error ->
@@ -139,6 +159,18 @@ public class GenreShowsPresenter internal constructor(
             }
         }
     }
+
+    private fun observePageUpdates() {
+        coroutineScope.launch {
+            pagingDataPresenter.onPagesUpdatedFlow.collect {
+                val loadStates = pagingDataPresenter.loadStateFlow.value ?: return@collect
+                _state.update { it.copy(isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading)) }
+            }
+        }
+    }
+
+    private fun CombinedLoadStates.isRefreshing(wasRefreshing: Boolean): Boolean =
+        refresh is LoadState.Loading || (wasRefreshing && source.refresh is LoadState.Loading)
 
     private fun Flow<PagingData<ShowEntity>>.mapToGenreShow(): Flow<PagingData<GenreShow>> = map { pagingData ->
         pagingData.map { show ->

@@ -23,22 +23,31 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "SettingsUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+                "Models",
+            ],
+            resources: [
+                .process("Resources"),
+            ]
+        ),
+        .target(
             name: "Settings",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "Models",
                 "TvManiacKit",
-            ],
-            resources: [
-                .process("Resources"),
+                "SettingsUI",
             ]
         ),
         .testTarget(
             name: "SettingsTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "Settings",
+                "SettingsUI",
                 "DesignSystem",
                 "Components",
                 "Models",

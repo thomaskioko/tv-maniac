@@ -1,7 +1,7 @@
 import Components
 import DesignSystem
 import Models
-import MyShows
+import MyShowsUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -119,5 +119,34 @@ class MyShowsScreenTest: SnapshotTestCase {
         screen(state: makeState(layout: .detailed, watchNextEpisodes: sampleEpisodes))
             .appPreview()
             .assertSnapshot(layout: .defaultDevice, testName: "MyShowsScreen_DetailedMode")
+    }
+
+    func test_MyShowsScreen_ListWatchedRow() {
+        screen(state: makeState(layout: .list, watchNextEpisodes: watchedRowEpisodes))
+            .appPreview()
+            .assertSnapshot(layout: .defaultDevice, testName: "MyShowsScreen_ListWatchedRow")
+    }
+
+    func test_MyShowsScreen_ListWatchedRowLargeText() {
+        screen(state: makeState(layout: .list, watchNextEpisodes: watchedRowEpisodes))
+            .appPreview()
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .assertSnapshot(layout: .defaultDevice, testName: "MyShowsScreen_ListWatchedRowLargeText")
+    }
+
+    private var watchedRowEpisodes: [SwiftNextEpisode] {
+        [
+            SwiftNextEpisode(
+                showId: 3,
+                showName: "The Lion King",
+                imageUrl: nil,
+                episodeId: 789,
+                episodeTitle: "Circle of Life",
+                episodeNumber: "S06 | E01",
+                runtime: "45 min",
+                overview: "",
+                watchedLabel: "Watched S06E01 · Circle of Life"
+            ),
+        ] + sampleEpisodes
     }
 }

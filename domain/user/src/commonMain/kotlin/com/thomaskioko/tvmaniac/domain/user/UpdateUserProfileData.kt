@@ -5,10 +5,15 @@ import com.thomaskioko.tvmaniac.core.base.interactor.Interactor
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.user.api.UserRepository
 import com.thomaskioko.tvmaniac.lists.api.ListRepository
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @Inject
+@SingleIn(AppScope::class)
 public class UpdateUserProfileData(
     private val userRepository: UserRepository,
     private val listRepository: ListRepository,
@@ -16,7 +21,9 @@ public class UpdateUserProfileData(
     private val dispatchers: AppCoroutineDispatchers,
 ) : Interactor<UpdateUserProfileData.Params>() {
 
-    override suspend fun doWork(params: Params) {
+    private val refreshMutex = Mutex()
+
+    override suspend fun doWork(params: Params): Unit = refreshMutex.withLock {
         withContext(dispatchers.io) {
             userRepository.fetchUserProfile(
                 username = params.username,

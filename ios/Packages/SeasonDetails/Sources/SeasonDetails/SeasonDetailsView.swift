@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import SeasonDetailsUI
 import SwiftUI
 import TvManiacKit
 
@@ -48,7 +49,9 @@ public struct SeasonDetailsView: View {
             },
             onEpisodeTapped: { episode in
                 presenter.dispatch(action: EpisodeClicked(id: Int64(episode.episodeId)))
-            }
+            },
+            onCastClicked: { presenter.dispatch(action: SeasonDetailsCastClicked(personId: $0)) },
+            episodeMenuItems: menuItems
         )
         .showToast($toast, for: uiState.message) { id in
             presenter.dispatch(action: SeasonDetailsMessageShown(id: id))
@@ -115,6 +118,13 @@ public struct SeasonDetailsView: View {
             Text(String(.dialog_message_mark_previous_seasons))
         }
     }
+
+    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
+        let episode = Array(uiState.episodeDetailsList).first { $0.id == episodeId }
+        return (episode?.menuItems ?? []).toRowMenuItems { item in
+            presenter.dispatch(action: SeasonDetailsActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
+        }
+    }
 }
 
 private extension SeasonDetailsModel {
@@ -129,6 +139,7 @@ private extension SeasonDetailsModel {
             isSeasonWatched: isSeasonWatched,
             showError: showError,
             showEpisodesError: showEpisodesError,
+            showUnaired: showUnaired,
             seasonImages: seasonImages.map { $0.toSwift() },
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
@@ -136,17 +147,23 @@ private extension SeasonDetailsModel {
                     castId: cast.id,
                     name: cast.name,
                     characterName: cast.characterName,
-                    profileUrl: cast.profileUrl
+                    profileUrl: cast.profileUrl,
+                    episodeCount: cast.episodeCount
                 )
             },
             userRating: userRating as? Int,
             errorTitle: loadError ?? String(.error_generic),
             errorRetryText: String(.button_error_retry),
             overviewTitle: String(.title_season_overview),
+            showMoreLabel: String(.label_library_filter_show_more),
+            showLessLabel: String(.label_library_filter_show_less),
             episodesTitle: String(.title_episodes),
+            castTitle: String(.title_casts),
             tbdLabel: String(.label_tbd),
             rateLabel: String(.label_action_rate),
-            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG
+            rateButtonTestTag: SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG,
+            unairedMessage: String(.label_season_unaired),
+            unairedMessageTestTag: SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG
         )
     }
 }

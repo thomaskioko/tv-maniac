@@ -28,14 +28,15 @@ public class DefaultNextEpisodeDao(
 ) : NextEpisodeDao {
 
     override fun observeNextEpisodesForWatchlist(includeSpecials: Boolean): Flow<List<NextEpisodeWithShow>> {
-        return database.showsNextToWatchQueries
-            .nextEpisodesForWatchlist(
-                includeSpecials = if (includeSpecials) 1L else 0L,
-                nowMillis = dateTimeProvider.nowMillis(),
-            )
+        fun query() = database.showsNextToWatchQueries.nextEpisodesForWatchlist(
+            includeSpecials = if (includeSpecials) 1L else 0L,
+            nowMillis = dateTimeProvider.nowMillis(),
+        )
+        return query()
             .asFlow()
+            .map { query() }
             .mapToList(dispatchers.databaseRead)
-            .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null } }
+            .map { rows -> rows.map { it.toNextEpisodeWithShow() }.filter { it.episodeId != null }.distinctBy { it.showId } }
             .catch { throwable ->
                 logger.error(tag = LOG_TAG, message = "Failed to observe the next episodes for the watchlist", throwable = throwable)
                 emit(emptyList())
@@ -43,9 +44,10 @@ public class DefaultNextEpisodeDao(
     }
 
     override fun observeCompletedShows(): Flow<List<CompletedShow>> {
-        return database.showsNextToWatchQueries
-            .completedShowsForWatchlist(nowMillis = dateTimeProvider.nowMillis())
+        fun query() = database.showsNextToWatchQueries.completedShowsForWatchlist(nowMillis = dateTimeProvider.nowMillis())
+        return query()
             .asFlow()
+            .map { query() }
             .mapToList(dispatchers.databaseRead)
             .map { rows -> rows.map { it.toCompletedShow() } }
             .catch { throwable ->

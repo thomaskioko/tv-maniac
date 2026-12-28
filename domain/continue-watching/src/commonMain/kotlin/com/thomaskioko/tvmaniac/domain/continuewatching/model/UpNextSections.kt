@@ -17,6 +17,7 @@ public data class UpNextEpisodeInfo(
     val showId: Long,
     val showName: String,
     val showPoster: String?,
+    val showYear: String?,
     val episodeId: Long,
     val episodeTitle: String,
     val episodeNumberFormatted: String,
@@ -28,6 +29,8 @@ public data class UpNextEpisodeInfo(
     val overview: String,
     val firstAired: Long?,
     val remainingEpisodes: Int,
+    val watchedCount: Long,
+    val totalCount: Long,
     val lastWatchedAt: Long?,
     val badge: EpisodeBadge = EpisodeBadge.NONE,
 )

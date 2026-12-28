@@ -40,10 +40,6 @@ graph TB
     direction TB
     :data:calendar:api[api]:::multiplatform
   end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:followedshows
     direction TB
     :data:followedshows:api[api]:::multiplatform
@@ -64,6 +60,10 @@ graph TB
   subgraph :features:episode-sheet
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
+  end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
   end
   subgraph :features:home
     direction TB
@@ -94,10 +94,8 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:calendar:api --> :core:network-util:api
   :data:calendar:api --> :data:account-manager:api
-  :data:database:sqldelight --> :core:logger:api
   :domain:calendar --> :core:base
   :domain:calendar --> :core:util:api
   :domain:calendar --> :data:calendar:api
@@ -110,6 +108,7 @@ graph TB
   :features:calendar:presenter --> :data:subscription:api
   :features:calendar:presenter --> :domain:calendar
   :features:calendar:presenter -.-> :features:episode-sheet:nav
+  :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
@@ -119,11 +118,14 @@ graph TB
   :features:calendar:ui -.-> :core:test-tags
   :features:calendar:ui -.-> :core:view
   :features:calendar:ui --> :features:calendar:presenter
+  :features:calendar:ui -.-> :features:episode-tracking:nav
   :features:calendar:ui -.-> :features:home:nav
   :features:calendar:ui -.-> :i18n:generator
   :features:calendar:ui --> :navigation:api
   :features:calendar:ui --> :navigation:ui
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :i18n:api --> :i18n:generator

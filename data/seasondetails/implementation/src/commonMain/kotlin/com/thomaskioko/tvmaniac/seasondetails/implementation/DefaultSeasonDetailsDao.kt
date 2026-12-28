@@ -16,7 +16,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -35,22 +34,18 @@ public class DefaultSeasonDetailsDao(
     override fun observeSeasonDetails(
         showId: Long,
         seasonNumber: Long,
-    ): Flow<List<SeasonDetails>> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(emptyList())
-        return seasonQueries.seasonDetails(showId = internalShowId, seasonNumber = seasonNumber)
+    ): Flow<List<SeasonDetails>> =
+        seasonQueries.seasonDetails(tmdbId = Id(showId), seasonNumber = seasonNumber)
             .asFlow()
             .mapToList(dispatcher.io)
-    }
 
     override fun observeSeasonWithShowInfo(
         showId: Long,
         seasonNumber: Long,
-    ): Flow<GetSeasonWithShowInfo?> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(null)
-        return seasonQueries.getSeasonWithShowInfo(showId = internalShowId, seasonNumber = seasonNumber)
+    ): Flow<GetSeasonWithShowInfo?> =
+        seasonQueries.getSeasonWithShowInfo(tmdbId = Id(showId), seasonNumber = seasonNumber)
             .asFlow()
             .mapToOneOrNull(dispatcher.io)
-    }
 
     override fun observeEpisodesBySeasonId(seasonId: Long): Flow<List<EpisodesBySeasonId>> =
         episodesQueries.episodesBySeasonId(seasonId = Id(seasonId))

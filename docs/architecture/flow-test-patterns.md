@@ -38,13 +38,15 @@ Call `dismissSystemDialog` immediately after `rootRobot.acceptNotificationRation
 
 `pressBack()` is a method on `BaseRobot` (`core/integration/ui/.../BaseRobot.kt`). It dispatches through `activity.onBackPressedDispatcher.onBackPressed()`. Material 3 `Dialog` and `ModalBottomSheet` windows are not registered with the activity dispatcher, so a back press bypasses the dialog and pops the underlying navigation stack. To dismiss a dialog or modal sheet, click its confirm or dismiss button, or trigger an action that closes it (for example `episodeSheetRobot.clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)` for the episode sheet).
 
-The helper falls back from `Stage.RESUMED` to `Stage.PAUSED` because real Android briefly transitions through `PAUSED` while a modal is dismissing. Robolectric stays at `RESUMED`, so the fallback is a no-op there.
+To press Back in an open dialog, call `pressBackOnDialog()`. It uses the dispatcher of the dialog, so it does what the dialog does for Back. That can differ from the dismiss button.
+
+`pressBack()` falls back from `Stage.RESUMED` to `Stage.PAUSED` because real Android briefly transitions through `PAUSED` while a modal is dismissing. Robolectric stays at `RESUMED`, so the fallback is a no-op there.
 
 ## Writing a Flow Test
 
 1. Add a flow test class to `compose/flows/` that extends `BaseAppFlowTest`.
 2. Each `@Test` method is one expression that wraps its body in `runAppFlowTest { ... }`.
-3. At the top of the lambda, call `scenarios.X()` to register stubs before driving any robot.
+3. At the top of the lambda, call `scenarios.X()` to register the stubs of this test before driving any robot. `runAppFlowTest` has already registered the shared catalog, so add only the sign-in and the answers that differ.
 4. Use robots to drive and assert UI. One robot for each screen.
 5. Assert on UI state only. Do not call repositories or Data Access Objects from the test body. Do not add `@Before`.
 
@@ -53,8 +55,6 @@ internal class DiscoverToShowDetailsFollowFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenShow_whenTrackIsClicked_thenPersistsInFollowedShows() = runAppFlowTest {
-        scenarios.discover.stubBrowseGraph()
-
         discoverRobot.clickShowCard(breakingBadTraktId)
         showDetailsRobot.assertTrackButtonDisplayed()
         showDetailsRobot.clickTrackButton()

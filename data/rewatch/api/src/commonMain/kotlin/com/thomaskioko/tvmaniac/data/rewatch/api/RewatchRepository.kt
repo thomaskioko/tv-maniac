@@ -12,6 +12,7 @@ public interface RewatchRepository {
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long,
+        onStored: () -> Unit = {},
     )
 
     public suspend fun closeSession(sessionId: Long, closedAt: Long)

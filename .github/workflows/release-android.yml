@@ -13,50 +13,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    name: Prepare Release Notes
+  changelog:
+    name: Generate Changelog
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
-      version: ${{ steps.info.outputs.version }}
-      build: ${{ steps.info.outputs.build }}
-      changelog: ${{ steps.changelog.outputs.body }}
+      version: ${{ steps.notes.outputs.version }}
+      build: ${{ steps.notes.outputs.build }}
     steps:
-      - name: Checkout tag
+      - name: Checkout with tags
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Validate tag matches version.txt
-        run: |
-          tag="${{ github.ref_name }}"
-          version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')
-          if [ "$tag" != "v${version}" ]; then
-            echo "::error::Tag '$tag' does not match version.txt version 'v${version}'"
-            exit 1
-          fi
-
-      - name: Read version info
-        id: info
-        run: |
-          echo "version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
-          echo "build=$(grep 'BUILD_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
-
-      - name: Install git-cliff
-        uses: kenji-miyake/setup-git-cliff@2778609c643a39a2576c4bae2e493b855eb4aee8 # v2.0.1
-
-      - name: Generate release notes
-        id: changelog
-        run: |
-          body=$(git cliff --current --strip header 2>/dev/null || echo "Release ${{ github.ref_name }}")
-          {
-            echo 'body<<CHANGELOG_EOF'
-            echo "$body"
-            echo 'CHANGELOG_EOF'
-          } >> "$GITHUB_OUTPUT"
+      - name: Generate and upload changelog
+        id: notes
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: release
 
   build:
     name: Build Android App
-    needs: prepare
+    needs: changelog
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -64,6 +44,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Android Release
+        timeout-minutes: 10
         uses: ./.github/actions/setup-android-release
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
@@ -71,33 +52,11 @@ jobs:
           signing-encrypt-key: ${{ secrets.SIGNING_ENCRYPT_KEY }}
 
       - name: Build release AAB and APK
+        timeout-minutes: 35
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          ./gradlew :app:bundleRelease :app:assembleRelease \
-            -Pandroidx.baselineprofile.skipgeneration=true \
-            -Papp.debugOnly=false \
-            -Papp.versionSuffix= \
-            -PreleaseStoreFile=release/app-release.jks \
-            -PreleaseStorePassword="$SIGNING_STORE_PASSWORD" \
-            -PreleaseKeyAlias=tvmaniac \
-            -PreleaseKeyPassword="$SIGNING_KEY_PASSWORD"
-
-      - name: Upload mapping to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane android upload_sentry_mapping
-
-      - name: Upload AAB artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-release-aab
-          path: app/build/outputs/bundle/release/app-release.aab
-          retention-days: 5
-          overwrite: true
-          if-no-files-found: error
+        run: bash scripts/ci/build-android-release.sh release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -108,8 +67,23 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 5
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane android upload_sentry_mapping
+
   deploy-play-store:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -132,22 +106,17 @@ jobs:
           name: android-release-aab
           path: app/build/outputs/bundle/release
 
-      - name: Write release notes
-        env:
-          RELEASE_CHANGELOG: ${{ needs.prepare.outputs.changelog }}
-        run: |
-          mkdir -p fastlane/metadata/android/en-US/changelogs
-          echo "$RELEASE_CHANGELOG" > fastlane/metadata/android/en-US/changelogs/default.txt
+      - uses: ./.github/actions/download-release-notes
 
       - name: Deploy to Play Store production at 0.1%
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android deploy_production rollout:0.001
-          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to Play Store production at 0.1%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to Play Store production at 0.1%" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-firebase:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -170,6 +139,8 @@ jobs:
           name: android-release-apk
           path: app/build/outputs/apk/release
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Distribute to Firebase App Distribution
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
@@ -180,10 +151,10 @@ jobs:
           fi
           export FIREBASE_APP_DISTRIBUTION_SA=release/firebase-sa.json
           bundle exec fastlane android distribute_firebase
-          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
 
   github-release:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -195,19 +166,20 @@ jobs:
           name: android-release-apk
           path: artifacts
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_CHANGELOG: ${{ needs.prepare.outputs.changelog }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            --title "Release ${{ needs.prepare.outputs.version }}" \
-            --notes "$RELEASE_CHANGELOG" \
+            --title "Release ${{ needs.changelog.outputs.version }}" \
+            --notes-file build/release-notes/CHANGELOG.md \
             --draft \
             artifacts/app-release.apk
 
   promote-1:
-    needs: [prepare, deploy-play-store]
+    needs: [changelog, deploy-play-store]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -230,10 +202,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.01
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-10:
-    needs: [prepare, promote-1]
+    needs: [changelog, promote-1]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -256,10 +228,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.1
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-50:
-    needs: [prepare, promote-10]
+    needs: [changelog, promote-10]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -282,10 +254,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.5
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-100:
-    needs: [prepare, promote-50]
+    needs: [changelog, promote-50]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -308,4 +280,4 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:1.0
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"

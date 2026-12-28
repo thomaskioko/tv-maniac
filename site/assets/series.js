@@ -109,12 +109,13 @@ export function jobStats(attempts) {
   };
 }
 
-export function dailyStats(attempts) {
+export function dailyStats(attempts, until) {
   const days = new Map();
   for (const a of finished(attempts)) days.set(a.date, [...(days.get(a.date) ?? []), a]);
   const dates = [...days.keys()].sort((a, b) => time(a) - time(b));
+  const end = until?.slice(0, 10) ?? dates.at(-1);
   const stats = [];
-  for (let date = dates[0]; dates.length && time(date) <= time(dates.at(-1)); date = nextDay(date)) {
+  for (let date = dates[0]; date && date <= end; date = nextDay(date)) {
     const list = days.get(date) ?? [];
     const recorded = stats.findLast((d) => d.median !== null);
     if (!list.length && recorded) {
@@ -129,6 +130,7 @@ export function dailyStats(attempts) {
       runs: list.length,
       passed: passed.length,
       failed: list.length - passed.length,
+      ...(list.length && !passed.length ? { unsuccessfulMedian: median(list.map((a) => a.durationSeconds)) } : {}),
       lowSample: passed.length > 0 && passed.length < LOW_SAMPLE_RUNS,
     });
   }

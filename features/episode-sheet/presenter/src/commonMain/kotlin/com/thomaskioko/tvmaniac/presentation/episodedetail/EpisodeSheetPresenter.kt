@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionParam
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
@@ -161,6 +162,11 @@ public class EpisodeSheetPresenter internal constructor(
                             episodeId = episode.episode_id.id,
                             seasonNumber = episode.season_number,
                             episodeNumber = episode.episode_number,
+                            intent = if (episode.is_watched == 0L) {
+                                WatchDateSelectionIntent.MARK
+                            } else {
+                                WatchDateSelectionIntent.WATCH_AGAIN
+                            },
                         ),
                     ),
                 )
@@ -189,7 +195,6 @@ public class EpisodeSheetPresenter internal constructor(
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.MarkWatched,
             )
-            isMarking.value = false
             coroutineScope.launch {
                 navigator.dismissOverlay()
                 if (!wasWatched) {
@@ -203,7 +208,7 @@ public class EpisodeSheetPresenter internal constructor(
                     }
                 }
             }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun markUnwatched() {
@@ -222,9 +227,8 @@ public class EpisodeSheetPresenter internal constructor(
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.MarkUnwatched,
             )
-            isMarking.value = false
             coroutineScope.launch { navigator.dismissOverlay() }
-        }
+        }.invokeOnCompletion { isMarking.value = false }
     }
 
     private fun openShow() {

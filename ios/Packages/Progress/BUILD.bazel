@@ -9,7 +9,6 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
-        "//ios/Packages/TvManiacKit",
     ],
     visibility = ["//visibility:public"],
 )

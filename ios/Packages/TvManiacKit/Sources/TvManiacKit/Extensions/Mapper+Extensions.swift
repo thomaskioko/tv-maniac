@@ -154,8 +154,36 @@ public extension TvManiac.CastModel {
             castId: id,
             name: name,
             characterName: characterName,
-            profileUrl: profileUrl
+            profileUrl: profileUrl,
+            episodeCount: episodeCount
         )
+    }
+}
+
+public extension TvManiac.CrewDepartmentModel {
+    func toSwift() -> SwiftCrewDepartment {
+        .init(title: title, members: members.map { $0.toSwift() })
+    }
+}
+
+public extension TvManiac.CrewMemberModel {
+    func toSwift() -> SwiftCrewMember {
+        .init(id: id, name: name, profileUrl: profileUrl, job: job)
+    }
+}
+
+public extension TvManiac.CastTab {
+    func toSwift() -> SwiftCastTab {
+        self == .crew ? .crew : .cast
+    }
+}
+
+public extension SwiftCastTab {
+    func toKotlin() -> TvManiac.CastTab {
+        switch self {
+        case .cast: .cast
+        case .crew: .crew
+        }
     }
 }
 
@@ -271,7 +299,8 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
             imageUrl: imageUrl,
             isWatched: isWatched,
             daysUntilAir: daysUntilAir?.int64Value,
-            hasAired: hasAired
+            hasAired: hasAired,
+            watchedLabel: watchedLabel
         )
     }
 }
@@ -291,7 +320,10 @@ public extension TvManiac.UpNextEpisodeItem {
             runtime: runtime,
             overview: overview,
             badge: badge?.toSwift() ?? .none,
-            remainingEpisodes: remainingEpisodes
+            remainingEpisodes: remainingEpisodes,
+            watchedCount: watchedCount,
+            totalCount: totalCount,
+            watchedLabel: watchedLabel
         )
     }
 }
@@ -323,7 +355,8 @@ public extension TvManiac.UpNextEpisodeUiModel {
             watchedCount: watchedCount,
             totalCount: totalCount,
             rating: rating?.doubleValue,
-            voteCount: voteCount?.int64Value
+            voteCount: voteCount?.int64Value,
+            watchedLabel: watchedLabel
         )
     }
 }

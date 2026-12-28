@@ -123,6 +123,8 @@ public fun ExpandingText(
     collapsedMaxLines: Int = 4,
     expandedMaxLines: Int = Int.MAX_VALUE,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    expandLabel: String? = null,
+    collapseLabel: String? = null,
 ) {
     var canTextExpand by remember(text) { mutableStateOf(true) }
     var expanded by remember { mutableStateOf(false) }
@@ -136,6 +138,7 @@ public fun ExpandingText(
         maxLines = if (expanded) expandedMaxLines else collapsedMaxLines,
         modifier = modifier.clickable(
             enabled = expandable && canTextExpand,
+            onClickLabel = if (expanded) collapseLabel else expandLabel,
             onClick = { expanded = !expanded },
         ),
         onTextLayout = {

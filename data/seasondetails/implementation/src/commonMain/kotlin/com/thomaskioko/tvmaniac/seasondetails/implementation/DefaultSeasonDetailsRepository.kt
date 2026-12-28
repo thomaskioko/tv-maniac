@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.seasondetails.implementation
 
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
+import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodesBySeasonId
 import com.thomaskioko.tvmaniac.db.GetSeasonWithShowInfo
@@ -24,6 +26,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -52,10 +55,7 @@ public class DefaultSeasonDetailsRepository(
         param: SeasonDetailsParam,
         forceRefresh: Boolean,
     ) {
-        when {
-            forceRefresh -> store.fresh(param)
-            else -> store.get(param)
-        }
+        ignoreNotFound(isIgnored = { isUnaired(param) }) { loadSeasonDetails(param, forceRefresh) }
     }
 
     override suspend fun syncShowSeasonDetails(
@@ -80,7 +80,7 @@ public class DefaultSeasonDetailsRepository(
 
         val latestSeasonNumber = seasons.maxOf { it.season_number }
         seasons.forEach { season ->
-            fetchSeasonDetails(
+            syncSeasonDetails(
                 param = SeasonDetailsParam(
                     showId = showId,
                     seasonId = season.season_id.id,
@@ -113,7 +113,7 @@ public class DefaultSeasonDetailsRepository(
         val previousSeasons = seasons.filter { it.season_number in 1..<beforeSeasonNumber }
         previousSeasons.forEach { season ->
             currentCoroutineContext().ensureActive()
-            fetchSeasonDetails(
+            syncSeasonDetails(
                 SeasonDetailsParam(
                     showId = showId,
                     seasonId = season.season_id.id,
@@ -123,6 +123,34 @@ public class DefaultSeasonDetailsRepository(
             )
         }
     }
+
+    private suspend fun syncSeasonDetails(param: SeasonDetailsParam, forceRefresh: Boolean) {
+        ignoreNotFound { loadSeasonDetails(param, forceRefresh) }
+    }
+
+    private suspend fun loadSeasonDetails(param: SeasonDetailsParam, forceRefresh: Boolean) {
+        when {
+            forceRefresh -> store.fresh(param)
+            else -> store.get(param)
+        }
+    }
+
+    private suspend fun ignoreNotFound(
+        isIgnored: suspend () -> Boolean = { true },
+        load: suspend () -> Unit,
+    ) {
+        runCatching { load() }.onFailure { failure ->
+            if (failure.toSyncError() !is SyncError.Permanent.NotFound || !isIgnored()) throw failure
+        }
+    }
+
+    private suspend fun isUnaired(param: SeasonDetailsParam): Boolean {
+        val season = dao.observeSeasonWithShowInfo(param.showId, param.seasonNumber).first() ?: return false
+        return isUnaired(season, dao.observeEpisodesBySeasonId(season.season_id.id).first())
+    }
+
+    private fun isUnaired(season: GetSeasonWithShowInfo, episodes: List<EpisodesBySeasonId>): Boolean =
+        season.episode_count == 0L && episodes.isEmpty()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeSeasonDetails(
@@ -202,6 +230,7 @@ public class DefaultSeasonDetailsRepository(
             imageUrl = season.season_image_url,
             episodes = mappedEpisodes,
             episodeCount = mappedEpisodes.size.toLong(),
+            isUnaired = isUnaired(season, episodes),
         )
     }
 

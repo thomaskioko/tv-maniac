@@ -142,6 +142,10 @@ public class DefaultTraktGenreDao(
     override fun pageExists(slug: String, category: String, page: Long): Boolean =
         genreShowsQueries.pageExists(slug, category, Id(page)).executeAsOne()
 
+    override fun deleteShowsByGenreSlugCategoryAfterPage(slug: String, category: String, page: Long) {
+        genreShowsQueries.deleteByGenreSlugCategoryAfterPage(slug = slug, category = category, page = Id(page))
+    }
+
     override fun deleteShowsByGenreSlugAndCategory(slug: String, category: String) {
         genreShowsQueries.deleteByGenreSlugAndCategory(slug, category)
     }

@@ -1,6 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
+import { baselineProfilesModel } from './models.js';
 import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -89,6 +90,8 @@ const spark = (points) => {
 };
 
 const formatDate = d3.utcFormat('%-d %b %Y');
+const shortDate = d3.utcFormat('%-d %b');
+const NO_SUCCESS = 'No successful runs';
 
 const CHART_HEIGHT = 300;
 let chartObservers = [];
@@ -97,7 +100,8 @@ const LINE = ['a', 'b', 'c'];
 
 function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
-  if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
+  const unsuccessful = data.filter((row) => row.noSuccess);
+  if (data.length < 2 && !unsuccessful.length && !data[0]?.carriedFrom) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
   const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
@@ -121,12 +125,14 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       marginLeft: margin.left,
       marginRight: margin.right,
       ariaLabel: label,
-      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: shortDate },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
+        unsuccessful.length ? Plot.ruleX(unsuccessful, { x: 't', className: 'no-success', ariaLabel: NO_SUCCESS }) : null,
+        unsuccessful.length ? Plot.dot(unsuccessful, { x: 't', y: 'elapsed', r: 5, className: 'no-success', ariaLabel: 'Unsuccessful run time' }) : null,
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
-        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${LINE[i]}` })),
-        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${LINE[i]}` })),
+        ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${s.style ?? LINE[i]}` })),
+        ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${s.style ?? LINE[i]}` })),
       ],
     });
     const xs = plot.scale('x');
@@ -135,19 +141,19 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     const nearest = d3.bisector((x) => x).center;
     const svg = d3.select(plot);
     const guide = svg.append('line').attr('class', 'guide').attr('y1', margin.top).attr('y2', CHART_HEIGHT - margin.bottom).style('display', 'none');
-    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${LINE[i]}`).attr('r', 5).style('display', 'none'));
+    const dots = series.map((s, i) => svg.append('circle').attr('class', `dot-${s.style ?? LINE[i]}`).attr('r', 5).style('display', 'none'));
     svg.on('pointermove', (event) => {
       const [x] = d3.pointer(event, plot);
       const i = nearest(px, x);
       const row = data[i];
-      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', row.noSuccess ? 'none' : null);
       series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
       const kv = (swatch, k, v, cls = '') =>
         h('div', { class: 'kv' }, h('span', {}, ...(swatch ? [h('span', { class: `swatch ${swatch}`, 'aria-hidden': 'true' })] : []), k), h('span', { class: `num ${cls}` }, v));
       const group = (items) => (items.length ? [h('div', { class: 'group' }, ...items)] : []);
       tip.replaceChildren(
         h('div', { class: 'when' }, formatDate(row.t)),
-        ...group(series.map((s, k) => kv(LINE[k], s.label, s.format(row)))),
+        ...group(row.noSuccess ? [] : series.map((s, k) => kv(s.style ?? LINE[k], s.label, s.format(row)))),
         ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day average`, t.format(row)))),
         ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
@@ -177,7 +183,8 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const legend = h(
     'div',
     { class: 'legend' },
-    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    series.map((s, i) => h('span', {}, h('span', { class: `swatch ${s.style ?? LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    unsuccessful.length ? h('span', {}, h('span', { class: 'swatch no-success', 'aria-hidden': 'true' }), NO_SUCCESS) : null,
     trends.length
       ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
       : null,
@@ -387,8 +394,9 @@ const releasesPage = (files) =>
 const nightlyPage = (files) =>
   jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
 const bazelPage = (files) => [
-  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
+  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
+  baselineProfileTables(baselineProfilesModel(files['baseline-profiles'], state.range.days)),
   buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
 ];
 
@@ -428,8 +436,8 @@ const pairRow = (title, pair) =>
 const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
-    .map((pair) => `. ${pair.title}: ${pairCount(pair.leftOut)} in neither case, with no ran actions in the build data`);
-  const note = 'Successful runs on main in range, of the commits that both jobs passed. Saved is the Gradle median less the Bazel median';
+    .map((pair) => ` ${pair.title} breakdown omits ${pairCount(pair.leftOut)} without action counts.`);
+  const note = 'Both jobs passed on the same commit on main. Snapshot times exclude the wait for the test bundle. Saved = Gradle median − Bazel median.';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
@@ -439,27 +447,87 @@ const pairSummaryTable = (pairs) => {
   );
 };
 
+const profileMetrics = {
+  apkBytes: 'Benchmark APK size', appBytes: 'App APK size', baselineRules: 'Baseline rules', startupRules: 'Startup rules',
+  missingRules: 'Missing rules', extraRules: 'Extra rules', cacheHits: 'Disk cache hits', actionCacheHits: 'Action cache hits', actions: 'Executed actions',
+  analysisSeconds: 'Analysis', executionSeconds: 'Execution', criticalPathSeconds: 'Critical path', gradleTasks: 'Gradle tasks', gradleFromCache: 'Tasks from cache',
+};
+
+function profileJob(row) {
+  const name = row.tool === 'gradle' ? 'Gradle' : 'Bazel';
+  const result = row.openPr === 'failure' || row.mergePr === 'failure' ? 'PR failed'
+    : row.profileCheck === 'failure' ? 'Check failed' : row.status.replaceAll('_', ' ');
+  const input = row.inputs;
+  const metrics = Object.entries(row.values).map(([key, value]) => {
+    const format = key.endsWith('Bytes') ? formatMB : key.endsWith('Seconds') ? formatDuration : formatInt;
+    return `${profileMetrics[key]}: ${format(value)}`;
+  });
+  return h(
+    'details',
+    { class: 'profile-job' },
+    h('summary', {}, name,
+      row.scope === 'benchmarkApk' && input.cache && ` · ${input.cache} cache`,
+      h('span', { class: row.status === 'failure' ? 'worse' : 'muted' }, ` · ${result}`)),
+    h('a', { href: row.url }, `Job ${row.jobId} ↗`),
+    h('div', { class: 'muted' }, `Commit ${row.headSha.slice(0, 9)}`),
+    row.failedStep && h('div', { class: 'worse' }, `Failed at “${row.failedStep}”`),
+    input.image && h('div', {}, [input.image, `JDK ${input.jdk}`, `SDK ${input.sdk}`, `Kotlin ${input.kotlin}`, input.device, input.cache].filter(Boolean).join(' · ')),
+    Number.isFinite(row.seedJobSeconds) && h('div', {}, `Cache preparation job: ${formatDuration(row.seedJobSeconds)}`),
+    Number.isFinite(row.saveSeconds) && h('div', {}, `Cache upload: ${formatDuration(row.saveSeconds)}`),
+    Number.isFinite(row.restoreSeconds) && h('div', {}, `Cache restore: ${formatDuration(row.restoreSeconds)}`),
+    Number.isFinite(row.installMetadataSeconds) && h('div', {}, `Installation metadata ${formatDuration(row.installMetadataSeconds)}`),
+    Number.isFinite(row.repeatSeconds) && h('div', {}, `Unchanged rebuild ${formatDuration(row.repeatSeconds)}`),
+    metrics.map((metric) => h('div', {}, metric)),
+  );
+}
+
+function baselineProfileTables(groups) {
+  if (!groups.length) return h('section', { class: 'card panel' }, h('h2', {}, 'Android baseline profiles'), h('p', { class: 'muted' }, 'No weekly runs in this range.'));
+  return groups.map((group) => {
+    const profiles = group.scope === 'profiles';
+    const tracks = `grid-template-columns:1.1fr 1.7fr repeat(${profiles ? 5 : 3}, 86px) 146px`;
+    const stats = group.summaries.map(({ cache, pairs, median, p90 }) =>
+      `${cache} cache · ${pairCount(pairs)} · median saved ${savedText(median)}${p90 === null ? '' : ` · P90 ${savedText(p90)}`}`,
+    );
+    return tableSection(
+      `Android · ${group.title}`,
+      [
+        h('div', {}, stats.length ? stats.join(' / ') : 'No comparable pairs yet.'),
+        h('div', {}, profiles ? 'Time saved through the profile check = Gradle − Bazel.' : 'Build time saved = Gradle − Bazel.'),
+        h('div', {}, `Failed first attempts ${group.firstFailures} · Retries ${group.retries} · Timeouts ${group.timeouts} · PR failures ${group.publicationFailures}`),
+      ],
+      'cols-profiles',
+      ['Date / try', 'Job', 'Queue', 'Build', ...(profiles ? ['Generation', 'Through check'] : []), 'Job time', 'Saved'],
+      group.attempts.map((entry) => entry.rows.map((row, index) =>
+        h('div', { class: 'row cols-profiles', style: tracks },
+          h('span', { class: 'num' }, `${row.date} #${row.attempt}`),
+          profileJob(row),
+          [row.queuedSeconds, row.buildSeconds, ...(profiles ? [row.generationSeconds, row.throughCheckSeconds] : []), row.jobSeconds]
+            .map((seconds) => h('span', { class: 'num r' }, formatDuration(seconds))),
+          h('span', { class: `r ${entry.reason ? 'muted' : entry.saved < 0 ? 'worse' : 'better'}` },
+            index ? '' : entry.reason ?? [savedText(entry.saved), profiles && h('div', { class: 'muted' }, `Build ${savedText(entry.buildSaved)}`)]),
+        ),
+      )),
+      { minWidth: profiles ? 1010 : 820, tracks },
+    );
+  });
+}
+
 const STEP_TRACKS = 'grid-template-columns:1.2fr repeat(7, 100px)';
 const formatCount = (value) => (value === null ? '–' : formatInt(value));
 
 const buildDataTable = (model) => {
-  const found = `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} runs on main`;
+  const found = `Disk cache restored on ${model.restoresFound} of ${model.restores} runs on main`;
   const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
-  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
+  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : ` · Release framework · Gradle ${formatMB(model.framework.gradle)} · Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
-    'bazel-build-ios build steps',
-    `${restores}${framework}`,
-    'cols-steps',
+    'Build iOS with Bazel',
     [
-      'Step',
-      'Wall time, latest',
-      'Analysis time, latest',
-      'Critical path, median',
-      'Critical path, latest',
-      'Actions, latest',
-      'Ran actions, latest',
-      'From the disk cache',
+      h('div', {}, 'Latest build on main. Medians cover the selected dates. Minimum time follows the critical path.'),
+      h('div', {}, restores, framework),
     ],
+    'cols-steps',
+    ['Step', 'Total time', 'Analysis', 'Minimum time', 'Minimum, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
       h(
         'div',
@@ -467,8 +535,8 @@ const buildDataTable = (model) => {
         h('span', { class: 'num job-name' }, row.step),
         h('span', { class: 'num r' }, formatDuration(row.wallTime)),
         h('span', { class: 'num r muted' }, formatDuration(row.analysisTime)),
-        h('span', { class: 'num r' }, formatDuration(row.criticalPath)),
-        h('span', { class: 'num r muted' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r' }, formatDuration(row.latestCriticalPath)),
+        h('span', { class: 'num r muted' }, formatDuration(row.criticalPath)),
         h('span', { class: 'num r' }, formatCount(row.actions)),
         h('span', { class: 'num r' }, formatCount(row.ranActions)),
         h('span', { class: 'num r' }, formatCount(row.diskCacheHits)),
@@ -478,26 +546,26 @@ const buildDataTable = (model) => {
   );
 };
 
+function jobDayNote(day) {
+  if (day.noSuccess) return NO_SUCCESS;
+  if (!day.runs && !day.carriedFrom) return 'No runs.';
+  if (day.carriedFrom) return `${day.runs ? '' : 'No runs. '}Times from ${shortDate(new Date(day.carriedFrom))}.`;
+  if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} passes. P90 is the slowest run.`;
+  return null;
+}
+
 function jobsPage(page, model, emptyText, tableNote) {
-  const selected = model.rows.find((row) => row.name === model.selected);
-  const rows = selected
-    ? selected.daily.map((d) => ({
-        date: d.date,
-        median: d.median,
-        p90: d.p90,
-        rolling: d.rolling,
-        extra: [
-          ['Runs', String(d.runs)],
-          ['Successful, timed', String(d.passed)],
-          ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
-        ],
-        note: d.carriedFrom
-          ? `No runs on this day: shows the runs of ${formatDate(new Date(d.carriedFrom))}.`
-          : d.lowSample
-            ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`
-            : null,
-      }))
-    : [];
+  const rows = model.chart.map((d) => ({
+    ...d,
+    elapsed: d.unsuccessfulMedian == null ? null : d.unsuccessfulMedian / 60,
+    extra: [
+      ...(d.noSuccess && d.unsuccessfulMedian != null ? [[d.runs === 1 ? 'Elapsed time' : 'Median elapsed time', formatDuration(d.unsuccessfulMedian), 'worse']] : []),
+      ['Runs', String(d.runs)],
+      ['Successful, timed', String(d.passed)],
+      ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
+    ],
+    note: jobDayNote(d),
+  }));
   return [
     heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
@@ -507,12 +575,8 @@ function jobsPage(page, model, emptyText, tableNote) {
           h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, model.selected),
-            h(
-              'div',
-              { class: 'muted' },
-              'Successful runs, by day',
-            ),
+            h('h2', {}, model.title),
+            h('div', { class: 'muted' }, 'Successful runs by day'),
             lineChart({
               rows,
               a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
@@ -520,7 +584,7 @@ function jobsPage(page, model, emptyText, tableNote) {
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
               zero: true,
-              label: `${model.selected} run time over time`,
+              label: `${model.title} daily run times`,
             }),
           ),
           h(
@@ -561,12 +625,12 @@ function jobsPage(page, model, emptyText, tableNote) {
   ];
 }
 
-const LOW_SAMPLE_PAIR_NOTE = `Fewer than ${LOW_SAMPLE_RUNS} successful runs of a job: its median rests on few runs.`;
+const LOW_SAMPLE_PAIR_NOTE = `One of the two jobs has fewer than ${LOW_SAMPLE_RUNS} successful runs on this day, so its median is less sure.`;
 const lowSampleRow = (row) => (row.lowSample ? { ...row, note: LOW_SAMPLE_PAIR_NOTE } : row);
 
 const latestLine = (pair) => {
   const few = pair.chart.at(-1)?.lowSample ? ` (a day with fewer than ${LOW_SAMPLE_RUNS} runs)` : '';
-  return `Latest: ${pair.gradle} ${formatDuration(pair.gradleMedian)}, ${pair.bazel} ${formatDuration(pair.bazelMedian)}${few}`;
+  return `Latest: Gradle ${formatDuration(pair.gradleMedian)}, Bazel ${formatDuration(pair.bazelMedian)}${few}`;
 };
 
 const jobPairChart = (pair) =>
@@ -578,8 +642,8 @@ const jobPairChart = (pair) =>
     h('div', { class: 'muted' }, latestLine(pair)),
     lineChart({
       rows: pair.chart.map(lowSampleRow),
-      a: { label: pair.gradle, value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
-      b: { label: pair.bazel, value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
+      a: { label: 'Gradle', value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
+      b: { label: 'Bazel', style: 'bazel', value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
       yLabel: 'Run time (min)',
       yFormat: (v) => v.toFixed(1),
       zero: true,
@@ -632,6 +696,21 @@ function buildTimesPage(files) {
               label: `${selected.label} build time over time`,
             }),
           ),
+          selected.referenceChart &&
+            h(
+              'section',
+              { class: 'card panel chart' },
+              h('h2', {}, `${selected.label}, difference from a fixed commit`),
+              h('div', { class: 'muted' }, 'Each run also measures one fixed commit on the same runner. A slow runner slows both. One run can differ by several percent with no change, so look for a rise that stays.'),
+              lineChart({
+                rows: selected.referenceChart.map((r) => ({ ...r, extra: [['Median', formatBuildTime(r.median)], ['Fixed commit', formatBuildTime(r.fixed)]] })),
+                a: { label: 'Difference', value: (r) => r.difference, format: (r) => formatPercent(r.difference) },
+                yLabel: 'Difference (%)',
+                yFormat: (v) => v.toFixed(0),
+                zero: true,
+                label: `${selected.label} difference from the fixed commit over time`,
+              }),
+            ),
           h(
             'section',
             { class: 'card panel flush' },

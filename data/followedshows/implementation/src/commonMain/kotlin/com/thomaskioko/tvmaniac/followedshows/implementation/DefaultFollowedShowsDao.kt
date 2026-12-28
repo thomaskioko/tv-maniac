@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.db.FollowedShowsQueries
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
+import com.thomaskioko.tvmaniac.db.observeForShow
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
@@ -15,7 +16,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
@@ -61,11 +61,25 @@ public class DefaultFollowedShowsDao(
             }
     }
 
-    override fun observeIsTracked(tmdbId: Long): Flow<Boolean> {
-        val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return flowOf(false)
-        return queries.isTracked(showId)
+    override fun syncedTmdbIds(): Set<Long> =
+        queries.syncedTmdbIds().executeAsList().map { it.id }.toSet()
+
+    override fun observeSyncedTmdbIds(): Flow<Set<Long>> =
+        queries.syncedTmdbIds()
             .asFlow()
-            .mapToOne(dispatchers.io)
+            .mapToList(dispatchers.io)
+            .map { ids -> ids.map { it.id }.toSet() }
+
+    override fun observeIsTracked(tmdbId: Long): Flow<Boolean> {
+        return database.observeForShow(
+            tmdbId = tmdbId,
+            context = dispatchers.io,
+            valueWhenMissing = false,
+        ) { showId ->
+            queries.isTracked(showId)
+                .asFlow()
+                .mapToOne(dispatchers.io)
+        }
     }
 
     override fun entryWithTraktId(traktId: Long): FollowedShowEntry? {

@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-@testable import Discover
+@testable import DiscoverUI
 import Models
 import SnapshotTestingLib
 import SwiftUI
@@ -194,8 +194,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverFeaturedContent(
             shows: [],
             currentIndex: .constant(0),
-            selectedShow: .constant(nil),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )
@@ -207,8 +205,6 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverFeaturedContent(
             shows: sampleShows,
             currentIndex: .constant(0),
-            selectedShow: .constant(sampleShows.first),
-            isDraggingCarousel: .constant(false),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }
         )

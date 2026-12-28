@@ -22,21 +22,13 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
-  subgraph :data:account-manager
-    direction TB
-    :data:account-manager:api[api]:::multiplatform
-  end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:genre
     direction TB
     :data:genre:api[api]:::multiplatform
   end
-  subgraph :data:shows
+  subgraph :data:show-model
     direction TB
-    :data:shows:api[api]:::multiplatform
+    :data:show-model:api[api]:::multiplatform
   end
   subgraph :domain
     direction TB
@@ -49,12 +41,7 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
-  :data:genre:api --> :data:database:sqldelight
-  :data:genre:api --> :data:shows:api
-  :data:shows:api --> :data:account-manager:api
-  :data:shows:api --> :data:database:sqldelight
+  :data:genre:api --> :data:show-model:api
   :domain:genre --> :core:base
   :domain:genre --> :data:genre:api
 

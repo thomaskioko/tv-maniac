@@ -5,4 +5,5 @@ public data class SeasonCast(
     val name: String,
     val profilePath: String?,
     val characterName: String,
+    val episodeCount: Long?,
 )

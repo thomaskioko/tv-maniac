@@ -186,6 +186,7 @@ com.arkivanov.essenty:state-keeper:2.5.0
 com.arkivanov.essenty:utils-internal-android:2.6.0
 com.arkivanov.essenty:utils-internal:2.6.0
 com.flaviofaria:kenburnsview:1.0.7
+com.github.requery:sqlite-android:3.49.0
 com.google.accompanist:accompanist-drawablepainter:0.32.0
 com.google.android.datatransport:transport-api:3.2.0
 com.google.android.datatransport:transport-backend-cct:3.3.0

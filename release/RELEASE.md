@@ -81,6 +81,8 @@ gh workflow run beta-release.yml -f skip_ios=true
 | skip_android | no       | default: false |
 | skip_ios     | no       | default: false |
 
+For a changelog preview without any build or deployment, set both skip options to true.
+
 **What happens:**
 
 1. **Version**: `scripts/ci/write-build-number.sh` derives the build number and writes `version.txt` in the runner's workspace only.
@@ -99,9 +101,10 @@ gh workflow run weekly-dev-build-ios.yml
 **What happens:**
 
 1. **Check**: Scheduled runs skip when `main` has no new commits since the last successful dev build. Manual runs always build.
-2. **Version**: `scripts/ci/write-build-number.sh` sets the build number to the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
-3. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
-4. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
+2. **Generate Changelog** uses the last successful weekly build on the branch. Manual runs and first builds use unreleased changes.
+3. **Version**: `scripts/ci/write-build-number.sh` sets the build number to the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
+4. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
+5. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
 
 Build and deploy are separate jobs, so a failed upload retries without rebuilding:
 
@@ -110,6 +113,8 @@ gh run rerun <run-id> --failed
 ```
 
 Each upload uses one of the version's 999 slots; commits use none. The step summary shows how many slots are used. The script fails the run when all are used, which means it is time to cut a release.
+
+If a scheduled build fails, the next passing scheduled run closes its issue. A manual run on `main` also closes it once the build and all uploads pass. To try a fix that landed after the failure, start a new run on `main`. Re-running the failed jobs uses the original commit.
 
 ---
 
@@ -224,6 +229,14 @@ Changelogs are auto-generated from [conventional commits](https://www.convention
 Examples: `feat(discover): add trending carousel`, `fix(auth): handle token refresh`
 
 Release commits (prefixed with `release:`) are automatically excluded.
+
+The **Generate Changelog** job uploads a [changelog artifact](../docs/ci-builds.md#weekly-beta-and-release-downloads) for weekly, beta and tagged builds. To preview the beta notes locally, run the following commands from the repository root.
+
+```bash
+git cliff --unreleased --strip header | ruby scripts/ci/write-release-notes.rb "Beta $(git rev-parse --short HEAD)"
+cat build/release-notes/notes.txt
+cat build/release-notes/play/en-US/changelogs/default.txt
+```
 
 ---
 

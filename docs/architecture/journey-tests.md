@@ -59,7 +59,8 @@ the unauthenticated state.
 2. **Pre-flight setup inline, before the action that triggers it**. Configure the fake auth manager
    via `setOnLaunchWebView { ... }` immediately before the click that calls it. Seed permission state
    via `graph.datastoreRepository.setNotificationPermissionAskedNow(false)` when a phase exercises
-   the rationale path. There is no `@Before`; all setup is inside the lambda.
+   the rationale path. There is no `@Before`: `runAppFlowTest` registers the shared
+   catalog, and all other setup is inside the lambda.
 
 3. **Walk the narrative in commented phases**. One sequence of robot calls per phase, each
    ending in an assertion. Match the order a real user would take. Use only existing robots
@@ -83,7 +84,8 @@ provided helpers instead of working around them per-test.
   the activity's back-pressed dispatcher, which bypasses Material 3 `Dialog` and `ModalBottomSheet`
   windows. Click the dialog's confirm or dismiss button, or trigger an action that closes the
   modal (for example `clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)` for the episode
-  sheet). See [flow-test-patterns.md](flow-test-patterns.md#pressback-behaviour).
+  sheet). To press Back in an open dialog, call `pressBackOnDialog()`. See
+  [flow-test-patterns.md](flow-test-patterns.md#pressback-behaviour).
 
 - **System notification permission dialog**. The rationale Enable path calls
   `permissionLauncher.launch(POST_NOTIFICATIONS)`, which on real Android API 33+ shows a real

@@ -34,3 +34,8 @@ kotlin {
         }
     }
 }
+
+dependencies {
+    "androidHostTestCompilationImplementation"(libs.androidx.junit)
+    "androidHostTestCompilationImplementation"(libs.robolectric)
+}

@@ -1,6 +1,5 @@
 package com.thomaskioko.tvmaniac.data.ratings.implementation
 
-import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.fresh
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.get
@@ -18,6 +17,7 @@ import com.thomaskioko.tvmaniac.data.ratings.api.SeasonRating
 import com.thomaskioko.tvmaniac.data.ratings.api.ShowRating
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
+import com.thomaskioko.tvmaniac.shows.api.toDbProvider
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
@@ -25,9 +25,11 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -66,9 +68,13 @@ public class DefaultRatingsRepository(
         }
     }
 
-    override fun observeShowRating(showId: Long): Flow<ShowRating> {
-        val localShowId = tvShowsDao.getLocalShowIdByTmdbId(showId) ?: return flowOf(EMPTY_SHOW_RATING)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeShowRating(showId: Long): Flow<ShowRating> =
+        tvShowsDao.observeLocalShowIdByTmdbId(showId).flatMapLatest { localShowId ->
+            if (localShowId == null) flowOf(EMPTY_SHOW_RATING) else observeSavedShowRating(localShowId)
+        }
 
+    private fun observeSavedShowRating(localShowId: Long): Flow<ShowRating> {
         val communityFlow = activeSource()?.provider?.toDbProvider()
             ?.let { providerMetaDao.observeProviderRating(localShowId, it) }
             ?: flowOf(null)

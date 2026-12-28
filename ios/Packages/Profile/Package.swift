@@ -23,19 +23,28 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "ProfileUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+                "Models",
+            ]
+        ),
+        .target(
             name: "Profile",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "Models",
                 "TvManiacKit",
+                "ProfileUI",
             ]
         ),
         .testTarget(
             name: "ProfileTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "Profile",
+                "ProfileUI",
                 "DesignSystem",
                 "Components",
                 "Models",

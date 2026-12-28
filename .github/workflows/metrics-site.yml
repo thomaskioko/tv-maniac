@@ -68,6 +68,18 @@ jobs:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: ./gradlew collectMetrics
 
+            -   name: Collect snapshot bundle waits and remove repeated jobs
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: python3 scripts/metrics/ci-job-times.py build/metrics-site/data
+
+            -   name: Collect baseline profile step times
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: |
+                    python3 scripts/metrics/baseline-profiles.py build/metrics-site/data/baseline-profiles.json \
+                        --jobs build/metrics-site/data/baseline-profile-jobs.json
+
             -   name: Collect the scheduled runs
                 env:
                     GH_TOKEN: ${{ github.token }}

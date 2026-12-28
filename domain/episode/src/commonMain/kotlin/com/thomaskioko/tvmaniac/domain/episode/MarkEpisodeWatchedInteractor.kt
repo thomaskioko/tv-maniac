@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Inject
 @Inject
 public class MarkEpisodeWatchedInteractor(
     private val episodeRepository: EpisodeRepository,
+    private val episodeMarkEvents: EpisodeMarkEvents,
 ) : Interactor<MarkEpisodeWatchedParams>() {
 
     override suspend fun doWork(params: MarkEpisodeWatchedParams) {
@@ -20,14 +21,16 @@ public class MarkEpisodeWatchedInteractor(
                 useReleaseDate = params.useReleaseDate,
             )
         } else {
-            episodeRepository.markEpisodeAsWatched(
-                showId = params.showId,
-                episodeId = params.episodeId,
-                seasonNumber = params.seasonNumber,
-                episodeNumber = params.episodeNumber,
-                watchedAt = params.watchedAt,
-                useReleaseDate = params.useReleaseDate,
-            )
+            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) {
+                episodeRepository.markEpisodeAsWatched(
+                    showId = params.showId,
+                    episodeId = params.episodeId,
+                    seasonNumber = params.seasonNumber,
+                    episodeNumber = params.episodeNumber,
+                    watchedAt = params.watchedAt,
+                    useReleaseDate = params.useReleaseDate,
+                )
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchTrailersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveTrailersInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
@@ -72,6 +73,7 @@ internal class TrailersPresenterTest {
                 dispatchers = dispatchers,
             ),
             fetchTrailersInteractor = FetchTrailersInteractor(
+                showDetailsRepository = FakeShowDetailsRepository(),
                 trailerRepository = repository,
                 dispatchers = dispatchers,
             ),

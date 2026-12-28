@@ -96,19 +96,24 @@ public class SearchShowsPresenter internal constructor(
     internal inner class PresenterInstance : InstanceKeeper.Instance {
         private var isInitialized = false
         private val genreLoadingState = ObservableLoadingCounter()
-        private val uiMessageManager = UiMessageManager()
+        private val searchMessages = MutableStateFlow(UiMessageManager())
+        private val genreMessages = MutableStateFlow(UiMessageManager())
         private val _state: MutableStateFlow<SearchShowState> =
             MutableStateFlow(SearchShowState.Empty)
         val state: StateFlow<SearchShowState> = combine(
             genreRepository.observeGenresWithShowRows(),
             genreRepository.observeGenreShowCategory().map { it.toSearchGenreCategory() },
             genreLoadingState.observable,
-            uiMessageManager.message,
+            combine(
+                searchMessages.flatMapLatest { it.message },
+                genreMessages.flatMapLatest { it.message },
+                ::Pair,
+            ),
             _state,
-        ) { result, category, isLoading, message, currentState ->
+        ) { result, category, isLoading, (searchMessage, genreMessage), currentState ->
             currentState.copy(
                 isRefreshing = isLoading,
-                message = message,
+                message = searchMessage ?: genreMessage.takeUnless { currentState.query.isSearchable() },
                 genreRows = mapper.toGenreRows(result),
                 selectedCategory = category,
                 categoryTitle = mapper.categoryTitle(),
@@ -147,10 +152,15 @@ public class SearchShowsPresenter internal constructor(
                 BackClicked -> navigator.navigateBack()
 
                 is MessageShown -> {
-                    coroutineScope.launch { uiMessageManager.clearMessage(action.id) }
+                    coroutineScope.launch {
+                        searchMessages.value.clearMessage(action.id)
+                        genreMessages.value.clearMessage(action.id)
+                    }
                 }
 
-                ReloadShowContent -> {
+                ReloadShowContent -> if (state.value.query.isSearchable()) {
+                    retrySearch()
+                } else {
                     fetchGenreContent(
                         category = state.value.selectedCategory.toGenreShowCategory(),
                         forceRefresh = true,
@@ -209,12 +219,14 @@ public class SearchShowsPresenter internal constructor(
             forceRefresh: Boolean = false,
             loadingCounter: ObservableLoadingCounter = genreLoadingState,
         ) {
+            val messages = UiMessageManager()
+            genreMessages.value = messages
             coroutineScope.launch {
                 fetchGenreContentInteractor(FetchGenreContentInteractor.Params(category, forceRefresh))
                     .collectStatus(
                         counter = loadingCounter,
                         logger = logger,
-                        uiMessageManager = uiMessageManager,
+                        uiMessageManager = messages,
                         sourceId = "Genre Content",
                         errorToStringMapper = errorToStringMapper,
                         errorAction = ErrorAction.LoadShows,
@@ -235,7 +247,7 @@ public class SearchShowsPresenter internal constructor(
                 }
                 .catch { error ->
                     logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
-                    uiMessageManager.emitMessage(
+                    searchMessages.value.emitMessage(
                         UiMessage(
                             message = errorToStringMapper.mapError(error, ErrorAction.Search),
                             sourceId = SEARCH_SOURCE_ID,
@@ -259,24 +271,28 @@ public class SearchShowsPresenter internal constructor(
                 .collect()
         }
 
-        private fun searchNetwork(query: String, forceRefresh: Boolean = false): Flow<Unit> = flow {
-            _state.update { it.copy(isUpdating = true) }
-            searchRepository.search(query, forceRefresh)
-            val results = searchRepository.observeSearchResults(query).first()
-            resultsQuery = query
-            _state.update { it.copy(isUpdating = false, searchResults = mapper.toShowList(results)) }
-            emit(Unit)
-        }
-            .catch { error ->
-                logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
-                _state.update { it.copy(isUpdating = false) }
-                uiMessageManager.emitMessage(
-                    UiMessage(
-                        message = errorToStringMapper.mapError(error, ErrorAction.Search),
-                        sourceId = SEARCH_SOURCE_ID,
-                    ),
-                )
+        private fun searchNetwork(query: String, forceRefresh: Boolean = false): Flow<Unit> {
+            val messages = UiMessageManager()
+            return flow {
+                searchMessages.value = messages
+                _state.update { it.copy(isUpdating = true) }
+                searchRepository.search(query, forceRefresh)
+                val results = searchRepository.observeSearchResults(query).first()
+                resultsQuery = query
+                _state.update { it.copy(isUpdating = false, searchResults = mapper.toShowList(results)) }
+                emit(Unit)
             }
+                .catch { error ->
+                    logger.error(LOG_TAG, "Search failed", error, mapOf(CrashReportKeys.SOURCE to SEARCH_SOURCE_ID))
+                    _state.update { it.copy(isUpdating = false) }
+                    messages.emitMessage(
+                        UiMessage(
+                            message = errorToStringMapper.mapError(error, ErrorAction.Search),
+                            sourceId = SEARCH_SOURCE_ID,
+                        ),
+                    )
+                }
+        }
 
         private fun submitQuery() {
             val query = state.value.query
@@ -285,6 +301,13 @@ public class SearchShowsPresenter internal constructor(
             submitJob = coroutineScope.launch {
                 saveRecentSearch()
                 searchNetwork(query, forceRefresh = true).collect()
+            }
+        }
+
+        private fun retrySearch() {
+            submitJob?.cancel()
+            submitJob = coroutineScope.launch {
+                searchNetwork(state.value.query, forceRefresh = true).collect()
             }
         }
 
@@ -302,9 +325,7 @@ public class SearchShowsPresenter internal constructor(
 
         private suspend fun resetSearch(query: String = "") {
             submitJob?.cancel()
-            state.value.message
-                ?.takeIf { it.sourceId == SEARCH_SOURCE_ID }
-                ?.let { uiMessageManager.clearMessage(it.id) }
+            searchMessages.value = UiMessageManager()
             _state.update { it.copy(query = query, isUpdating = false, searchResults = persistentListOf()) }
             queryFlow.emit(query)
         }

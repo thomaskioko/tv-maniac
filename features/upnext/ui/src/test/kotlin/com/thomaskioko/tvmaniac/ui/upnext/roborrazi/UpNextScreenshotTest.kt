@@ -1,7 +1,11 @@
 package com.thomaskioko.tvmaniac.ui.upnext.roborrazi
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
@@ -104,6 +108,39 @@ class UpNextScreenshotTest {
             }
         }
     }
+
+    @Test
+    fun upNextScreenWatchedRow() {
+        composeTestRule.captureMultiDevice("UpNextScreenWatchedRow") {
+            TvManiacBackground {
+                UpNextScreen(state = watchedRowState(), onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun upNextScreenWatchedRowLargeText() {
+        composeTestRule.captureMultiDevice("UpNextScreenWatchedRowLargeText") {
+            LargeText {
+                TvManiacBackground {
+                    UpNextScreen(state = watchedRowState(), onAction = {})
+                }
+            }
+        }
+    }
+
+    private fun watchedRowState() = UpNextState(
+        isLoading = false,
+        sortOption = UpNextSortOrder.LAST_WATCHED,
+        episodes = sampleEpisodes().mapIndexed { index, episode ->
+            if (index == 1) episode.copy(watchedLabel = "Watched S03E09 · The Rains of Castamere") else episode
+        }.toImmutableList(),
+    )
+}
+
+@Composable
+private fun LargeText(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f), content = content)
 }
 
 internal fun sampleEpisodes() = listOf(

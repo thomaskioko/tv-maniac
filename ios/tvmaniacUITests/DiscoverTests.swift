@@ -86,6 +86,65 @@ final class DiscoverTests: XCTestCase {
         try awaitAutoscroll(in: app, from: autoscrolledTitle)
     }
 
+    func test_Discover_FeaturedCarouselRestsOnAPageEdgeAfterTheAppLeavesDuringAnAutoscroll() throws {
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1"])
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        try awaitSettledPage(in: app, expecting: "the saved page")
+
+        for _ in 1 ... 3 {
+            awaitPageBetweenEdges(in: app)
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: UITestTimeouts.screen), "The app never left the screen.")
+            Thread.sleep(forTimeInterval: Self.pauseInTheBackground)
+            app.activate()
+            try awaitSettledPage(
+                in: app,
+                expecting: "a page on its edge after the return",
+                timeout: Self.lessThanTheNextAutoscroll
+            )
+        }
+    }
+
+    func test_Discover_FeaturedCarouselOpensOnTheLastPageWhileItScrollsOnItsOwn() throws {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let lastTitle = FixtureData.lastFeaturedTitle
+        var title = try awaitSettledPage(in: app, expecting: "the first page")
+        while title != lastTitle {
+            let previousTitle = title
+            featuredPager(in: app).swipeLeft()
+            title = try awaitSettledPage(in: app, expecting: "the page after \(previousTitle)") { $0 != previousTitle }
+        }
+
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "TVMANIAC_CLEAR_STATE")
+        app.launchEnvironment["TVMANIAC_CAROUSEL_AUTOSCROLL"] = "1"
+        app.launch()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        try awaitSettledPage(
+            in: app,
+            expecting: "\(lastTitle) after the relaunch",
+            timeout: Self.lessThanTheNextAutoscroll
+        ) { $0 == lastTitle }
+        try awaitSettledPage(
+            in: app,
+            expecting: "an autoscroll away from \(lastTitle)",
+            timeout: Self.oneAutoscrollPeriod
+        ) { $0 != lastTitle }
+    }
+
+    private func awaitPageBetweenEdges(in app: XCUIApplication) {
+        let deadline = Date().addingTimeInterval(4 * Self.oneAutoscrollPeriod)
+        while Date() < deadline {
+            if featuredCarousel(in: app)?.isBetweenEdges == true {
+                return
+            }
+        }
+        XCTFail("No autoscroll was seen while its page moved.")
+    }
+
+    @discardableResult
     private func awaitAutoscroll(in app: XCUIApplication, from previousTitle: String) throws -> String {
         let incomingTitle = try awaitSettledPage(
             in: app,
@@ -102,6 +161,7 @@ final class DiscoverTests: XCTestCase {
 
     private static let oneAutoscrollPeriod: TimeInterval = 8
     private static let lessThanTheNextAutoscroll: TimeInterval = 3
+    private static let pauseInTheBackground: TimeInterval = 1.5
 
     private func featuredPager(in app: XCUIApplication) -> XCUIElement {
         let pager = app.awaitScreen(DiscoverTestTags.shared.FEATURED_PAGER_TEST_TAG)
@@ -159,6 +219,11 @@ private struct FeaturedCarousel: CustomStringConvertible {
     var settledTitle: String? {
         guard let pageMinX, let pageTitle, abs(pageMinX - pagerMinX) < 0.5, titles.contains(pageTitle) else { return nil }
         return pageTitle
+    }
+
+    var isBetweenEdges: Bool {
+        guard let pageMinX else { return false }
+        return abs(pageMinX - pagerMinX) > 5
     }
 
     var description: String {
