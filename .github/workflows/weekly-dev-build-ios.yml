@@ -59,6 +59,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup iOS Release
+        id: setup
         uses: ./.github/actions/setup-ios-release
         with:
           device-archive: 'true'
@@ -69,6 +70,13 @@ jobs:
       - name: Resolve Swift packages
         timeout-minutes: 14
         run: python3 scripts/ci/resolve_ios_packages.py
+
+      - name: Save resolved Swift packages
+        if: steps.setup.outputs.spm-save-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ios/SourcePackages
+          key: ${{ steps.setup.outputs.spm-save-key }}
 
       - name: Write build number
         id: version

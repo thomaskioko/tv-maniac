@@ -1,5 +1,6 @@
 from contextlib import redirect_stdout
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -43,7 +44,7 @@ else
   test ! -e {PACKAGES}/incomplete
 fi
 mkdir -p {RESOLVED.parent}
-echo '{{}}' > {RESOLVED}
+echo '{{"pins":[{{"identity":"swift","state":{{"version":"1","revision":"abc"}}}}]}}' > {RESOLVED}
 """)
 
     def test_resolves_once(self):
@@ -51,6 +52,26 @@ echo '{{}}' > {RESOLVED}
         self.assertEqual(resolve(), 0)
         self.assertEqual(len(Path("calls").read_text().splitlines()), 1)
         self.assertIn("resolved", Path("fastlane/logs/swift-packages-1.log").read_text())
+
+    def test_reports_drift_without_rewriting_pins(self):
+        self.resolver("echo resolved")
+        reference = Path("bazel/spm/Package.resolved")
+        reference.parent.mkdir(parents=True)
+        for revision, version, message in (
+            ("abc", "1", "match Bazel"),
+            ("def", "1", "differences from Bazel: swift"),
+            ("abc", "2", "differences from Bazel: swift"),
+        ):
+            Path("summary").write_text("")
+            data = json.dumps({"pins": [{"identity": "swift", "state": {"revision": revision, "version": version}}]})
+            reference.write_text(data)
+            self.assertEqual(resolve(), 0)
+            self.assertIn(message, Path("summary").read_text())
+            self.assertEqual(reference.read_text(), data)
+
+    def test_rejects_invalid_xcode_pins(self):
+        self.command("xcodebuild", f"mkdir -p {RESOLVED.parent}; echo '{{}}' > {RESOLVED}")
+        self.assertNotEqual(resolve(), 0)
 
     def test_retries_failure_with_clean_packages(self):
         self.resolver("exit 74")
