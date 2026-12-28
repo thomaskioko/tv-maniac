@@ -732,6 +732,42 @@ test('should take the daily median of the runs on main given pull request and sc
   assert.equal(build.bazelMedian, 100);
 });
 
+test('should keep full job times and compare adjusted times given a different bundle wait per snapshot run', () => {
+  const runs = [
+    pushRun('2026-12-10', 1, 1074, { bundleWaitSeconds: 561 }),
+    pushRun('2026-12-10', 2, 600, { bundleWaitSeconds: 0 }),
+    pushRun('2026-12-10', 3, 877, { bundleWaitSeconds: 478 }),
+  ];
+  const ci = {
+    generated: '2026-12-10T18:00:00Z',
+    jobs: [
+      { name: 'bazel-ios-snapshot-test', attempts: runs },
+      { name: 'ios-snapshot-test', attempts: runs.map((r) => pushRun(r.date, r.runId, 613)) },
+    ],
+  };
+  const [, chart] = jobPairsModel({ ci }, 7);
+  const [, summary] = pairSummaryModel({ ci }, 7);
+  assert.deepEqual(chart.chart, [{ date: '2026-12-10', gradle: 613, bazel: 513, lowSample: true }]);
+  assert.deepEqual([summary.bazel.median, summary.bazel.p90, summary.saved], [513, 600, 100]);
+  assert.equal(ciModel(bazelJobs(ci), 7, null).rows[0].median, 877);
+});
+
+test('should exclude only the unmeasured snapshot pair given a missing wait', () => {
+  const ci = {
+    generated: pairCi.generated,
+    jobs: [
+      ...pairCi.jobs,
+      { name: 'bazel-ios-snapshot-test', attempts: [
+        pushRun('2026-12-09', 3, 900, { bundleWaitSeconds: null }),
+        pushRun('2026-12-10', 4, 420, { bundleWaitSeconds: 0 }),
+      ] },
+    ],
+  };
+  const [, summary] = pairSummaryModel({ ci }, 7);
+  assert.deepEqual([summary.pairs, summary.gradle.median, summary.bazel.median], [1, 1000, 420]);
+  assert.equal(jobPairsModel({ ci }, 7)[1].chart.length, 1);
+});
+
 test('should leave both lines of a pair empty given no Bazel snapshot job yet', () => {
   const [, snapshots] = jobPairsModel({ ci: pairCi }, 30);
   assert.equal(snapshots.gradleMedian, null);
@@ -873,7 +909,14 @@ test('should pair each nightly Gradle run with the Bazel push run of its commit 
       generated: '2026-12-30T10:00:00Z',
       jobs: [
         { name: `CI / ${gradle}`, attempts: [pushRun('2026-12-26', 1, 900)] },
-        { name: `CI / ${bazel}`, attempts: [pushRun('2026-12-26', 1, 300), pushRun('2026-12-28', 2, 320), pushRun('2026-12-28', 3, 999)] },
+        {
+          name: `CI / ${bazel}`,
+          attempts: [
+            pushRun('2026-12-26', 1, 300, { bundleWaitSeconds: 0 }),
+            pushRun('2026-12-28', 2, 320, { bundleWaitSeconds: 0 }),
+            pushRun('2026-12-28', 3, 999, { bundleWaitSeconds: 0 }),
+          ],
+        },
       ],
     };
     const nightly = { generated: '2026-12-30T09:00:00Z', jobs: [{ name: `Nightly / ${gradle}`, attempts: [night('2026-12-29', 4, 800), night('2026-12-30', 5, 700)] }] };

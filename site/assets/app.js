@@ -436,7 +436,7 @@ const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
     .map((pair) => ` ${pair.title} breakdown omits ${pairCount(pair.leftOut)} without action counts.`);
-  const note = 'Both jobs passed on the same commit on main. Saved = Gradle median − Bazel median.';
+  const note = 'Both jobs passed on the same commit on main. Snapshot times exclude the wait for the test bundle. Saved = Gradle median − Bazel median.';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
