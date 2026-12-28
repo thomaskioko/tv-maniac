@@ -111,6 +111,7 @@ a.tile { display: block; text-decoration: none; }
 .dots-b circle { fill: var(--orange); stroke: none; }
 .dots-c circle { fill: var(--violet); stroke: none; }
 .dots-bazel circle { fill: var(--bazel); stroke: none; }
+.no-success line { stroke: var(--up); stroke-width: 2; stroke-dasharray: 4 4; }
 .guide { stroke: var(--axis); }
 .dot-a { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .dot-b { fill: var(--orange); stroke: var(--surface); stroke-width: 2; }
@@ -127,6 +128,7 @@ a.tile { display: block; text-decoration: none; }
 .swatch.a { height: 3px; background: var(--accent); }
 .swatch.b { border-top: 2px dashed var(--orange); }
 .swatch.bazel { height: 3px; background: var(--bazel); }
+.swatch.no-success { border-top: 2px dashed var(--up); }
 .swatch.rolling { height: 3px; border: 0; background: var(--trend); }
 .swatch.c { border-top: 2px dotted var(--violet); }
 

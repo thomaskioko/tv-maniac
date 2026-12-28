@@ -90,6 +90,8 @@ const spark = (points) => {
 };
 
 const formatDate = d3.utcFormat('%-d %b %Y');
+const shortDate = d3.utcFormat('%-d %b');
+const NO_SUCCESS = 'No successful runs';
 
 const CHART_HEIGHT = 300;
 let chartObservers = [];
@@ -98,7 +100,8 @@ const LINE = ['a', 'b', 'c'];
 
 function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
-  if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
+  const unsuccessful = data.filter((row) => row.noSuccess);
+  if (data.length < 2 && !unsuccessful.length && !data[0]?.carriedFrom) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
   const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
@@ -122,9 +125,10 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       marginLeft: margin.left,
       marginRight: margin.right,
       ariaLabel: label,
-      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: shortDate },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
+        unsuccessful.length ? Plot.ruleX(unsuccessful, { x: 't', className: 'no-success', ariaLabel: NO_SUCCESS }) : null,
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${s.style ?? LINE[i]}` })),
         ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${s.style ?? LINE[i]}` })),
@@ -141,7 +145,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       const [x] = d3.pointer(event, plot);
       const i = nearest(px, x);
       const row = data[i];
-      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', row.noSuccess ? 'none' : null);
       series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
       const kv = (swatch, k, v, cls = '') =>
         h('div', { class: 'kv' }, h('span', {}, ...(swatch ? [h('span', { class: `swatch ${swatch}`, 'aria-hidden': 'true' })] : []), k), h('span', { class: `num ${cls}` }, v));
@@ -179,6 +183,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     'div',
     { class: 'legend' },
     series.map((s, i) => h('span', {}, h('span', { class: `swatch ${s.style ?? LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    unsuccessful.length ? h('span', {}, h('span', { class: 'swatch no-success', 'aria-hidden': 'true' }), NO_SUCCESS) : null,
     trends.length
       ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
       : null,
@@ -537,26 +542,23 @@ const buildDataTable = (model) => {
   );
 };
 
+function jobDayNote(day) {
+  if (day.noSuccess) return NO_SUCCESS;
+  if (day.carriedFrom) return `${day.runs ? '' : 'No runs. '}Times from ${shortDate(new Date(day.carriedFrom))}.`;
+  if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`;
+  return null;
+}
+
 function jobsPage(page, model, emptyText, tableNote) {
-  const selected = model.rows.find((row) => row.name === model.selected);
-  const rows = selected
-    ? selected.daily.map((d) => ({
-        date: d.date,
-        median: d.median,
-        p90: d.p90,
-        rolling: d.rolling,
-        extra: [
-          ['Runs', String(d.runs)],
-          ['Successful, timed', String(d.passed)],
-          ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
-        ],
-        note: d.carriedFrom
-          ? `No runs on this day: shows the runs of ${formatDate(new Date(d.carriedFrom))}.`
-          : d.lowSample
-            ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`
-            : null,
-      }))
-    : [];
+  const rows = model.chart.map((d) => ({
+    ...d,
+    extra: [
+      ['Runs', String(d.runs)],
+      ['Successful, timed', String(d.passed)],
+      ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
+    ],
+    note: jobDayNote(d),
+  }));
   return [
     heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),

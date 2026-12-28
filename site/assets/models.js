@@ -232,6 +232,21 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
+function jobChartDays(selected, jobs) {
+  if (!selected) return [];
+  return selected.daily.map((day) => {
+    if (!day.runs || day.passed) return day;
+    if (day.date >= '2026-12-28') return { ...day, noSuccess: true };
+    if (selected.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
+
+    // Nightly timed out on 27 Dec. Use the preceding day's times only for this chart.
+    const source = '2026-12-26';
+    const job = jobs.find((job) => job.name === selected.name);
+    const { median, p90 } = jobStats(job.attempts.filter((a) => a.date === source));
+    return median === null ? day : { ...day, median, p90, carriedFrom: source };
+  });
+}
+
 export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
   const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
@@ -265,7 +280,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     },
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';
