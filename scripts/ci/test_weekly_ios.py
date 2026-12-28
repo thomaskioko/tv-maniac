@@ -23,8 +23,7 @@ class WeeklyIosTest(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(temp.name)
         env = patch.dict(os.environ, PATH=f"{temp.name}:{os.environ['PATH']}",
-                         GITHUB_STEP_SUMMARY="summary", GITHUB_REPOSITORY="owner/repo",
-                         GITHUB_SHA="candidate")
+                         GITHUB_STEP_SUMMARY="summary")
         env.start()
         self.addCleanup(env.stop)
 
@@ -120,59 +119,20 @@ exit 0""")
         hook = Path("scripts/build-kmp-framework.sh")
         hook.write_bytes((SCRIPTS.parent / hook.name).read_bytes())
         self.command("gradlew", 'echo "$@"')
-        for archive, config, platform, verification, needs_tags in (
-            ("YES", "Release", "iphoneos", "YES", False),
-            ("YES", "Release", "iphoneos", "", False),
-            ("YES", "Release", "iphonesimulator", "", True),
-            ("YES", "Debug", "iphoneos", "", True),
-            ("", "Release", "iphoneos", "", True),
-            ("", "Debug", "iphonesimulator", "", True),
+        for archive, config, platform, needs_tags in (
+            ("YES", "Release", "iphoneos", False),
+            ("YES", "Release", "iphonesimulator", True),
+            ("YES", "Debug", "iphoneos", True),
+            ("", "Release", "iphoneos", True),
+            ("", "Debug", "iphonesimulator", True),
         ):
-            with self.subTest(archive=archive, config=config, platform=platform, verification=verification):
+            with self.subTest(archive=archive, config=config, platform=platform):
                 env = dict(os.environ, CONFIGURATION=config, PLATFORM_NAME=platform,
                            ARCHS="arm64", SDK_NAME=platform, BUILT_PRODUCTS_DIR="build",
-                           TVMANIAC_DEVICE_ARCHIVE=archive, TVMANIAC_BUILD_ONLY=verification)
+                           TVMANIAC_DEVICE_ARCHIVE=archive)
                 args = subprocess.check_output(["bash", hook], text=True, env=env).split()
                 self.assertIn(":ios-framework:embedAndSignAppleFrameworkForXcode", args)
                 self.assertEqual(":core:test-tags:embedAndSignAppleFrameworkForXcode" in args, needs_tags)
-                self.assertEqual("--no-scan" in args, verification == "YES")
-
-    def delivery(self, body):
-        self.command("gh", body)
-        return subprocess.run(["bash", SCRIPTS / "check-ios-delivery.sh"],
-                              text=True, capture_output=True, check=True).stdout.strip()
-
-    def test_no_previous_delivery(self):
-        self.assertEqual(self.delivery("exit 0"), "should_run=true")
-
-    def test_build_only_does_not_skip_delivery(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *head_sha=candidate*) echo 1 ;;
-  */1/jobs*) echo false ;;
-  *) exit 2 ;;
-esac"""), "should_run=true")
-
-    def test_skips_after_actual_delivery_even_with_a_newer_check(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *head_sha=candidate*) echo 2; echo 1 ;;
-  */2/jobs*) echo false ;;
-  */1/jobs*) echo true ;;
-  *) exit 2 ;;
-esac"""), "should_run=false")
-
-    def test_skips_after_delivery_even_if_the_report_failed(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *status=completed*) echo 1 ;;
-  */1/jobs*) echo true ;;
-  *) exit 2 ;;
-esac"""), "should_run=false")
-
-    def test_does_not_publish_if_delivery_lookup_fails(self):
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.delivery("exit 1")
 
 
 if __name__ == "__main__":
