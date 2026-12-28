@@ -232,39 +232,53 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
-function jobChartDays(selected, jobs) {
-  if (!selected) return [];
-  return selected.daily.map((day) => {
+const JOB_WORDS = { ios: 'iOS', ui: 'UI', ci: 'CI', api: 'API', testflight: 'TestFlight' };
+
+function jobTitle(name) {
+  if (name === 'bazel-ios-ui-test') return 'Bazel iOS UI Tests';
+  return name.split(' / ').map((part) => {
+    if (part.includes(' ')) return part;
+    return part.split('-').map((word) => JOB_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  }).join(' / ');
+}
+
+function withJobTrend(daily, history) {
+  const rolling = rollingByKey(history.map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
+  return daily.map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
+}
+
+function jobChartDays(job, days, until) {
+  if (!job) return [];
+  // Fill days before cutting the range so the first day can use an earlier result.
+  const history = dailyStats(job.attempts, until);
+  return withJobTrend(cutRange(history, days, until), history).map((day) => {
     if (!day.runs || day.passed) return day;
     if (day.date >= '2026-12-28') return { ...day, noSuccess: true };
-    if (selected.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
+    if (job.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
 
     // Nightly timed out on 27 Dec. Use the preceding day's times only for this chart.
-    const source = '2026-12-26';
-    const job = jobs.find((job) => job.name === selected.name);
-    const { median, p90 } = jobStats(job.attempts.filter((a) => a.date === source));
-    return median === null ? day : { ...day, median, p90, carriedFrom: source };
+    const source = history.find((d) => d.date === '2026-12-26' && d.passed);
+    return source ? { ...day, median: source.median, p90: source.p90, carriedFrom: source.date } : day;
   });
 }
 
 export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
   const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
-  const rows = jobs
-    .map((job) => {
-      const attempts = cutRange(job.attempts, days, until);
-      const rolling = rollingByKey(dailyStats(job.attempts).map((d) => ({ date: d.date, value: d.carriedFrom ? null : d.median })));
-      const daily = dailyStats(attempts).map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
-      return { name: job.name, attempts, daily, ...jobStats(attempts) };
-    })
-    .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
-  const selected = rows.find((row) => row.name === selectedName) ?? rows[0] ?? null;
+  const linked = ci.jobs.find((job) => job.name === selectedName);
+  const jobRow = (job) => {
+    const attempts = cutRange(job.attempts, days, until);
+    const daily = withJobTrend(dailyStats(attempts), dailyStats(job.attempts));
+    return { name: job.name, attempts, daily, ...jobStats(attempts) };
+  };
+  const rows = jobs.map(jobRow).sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
+  const selected = rows.find((row) => row.name === selectedName) ?? (linked ? jobRow(linked) : rows[0]);
   const inRange = ci.jobs.flatMap((job) => cutRange(job.attempts, days, until));
   const done = inRange.filter((a) => a.conclusion && a.conclusion !== 'skipped');
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const title = selected?.name === 'bazel-ios-ui-test' ? 'Bazel iOS UI Tests' : selected?.name;
+  const title = selected ? jobTitle(selected.name) : undefined;
   const medianTile = tile(selected ? `${title}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
   const p90Tile = tile(selected ? `${title}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [
@@ -281,7 +295,8 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     },
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, title, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
+  const chart = jobChartDays(linked ?? jobs.find((job) => job.name === selected?.name), days, until);
+  return { rows, selected: selected?.name ?? null, title, chart, tiles, empty: !selected };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';

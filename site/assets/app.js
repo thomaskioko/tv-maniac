@@ -129,6 +129,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
         unsuccessful.length ? Plot.ruleX(unsuccessful, { x: 't', className: 'no-success', ariaLabel: NO_SUCCESS }) : null,
+        unsuccessful.length ? Plot.dot(unsuccessful, { x: 't', y: 'elapsed', r: 5, className: 'no-success', ariaLabel: 'Unsuccessful run time' }) : null,
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${s.style ?? LINE[i]}` })),
         ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${s.style ?? LINE[i]}` })),
@@ -152,7 +153,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       const group = (items) => (items.length ? [h('div', { class: 'group' }, ...items)] : []);
       tip.replaceChildren(
         h('div', { class: 'when' }, formatDate(row.t)),
-        ...group(series.map((s, k) => kv(s.style ?? LINE[k], s.label, s.format(row)))),
+        ...group(row.noSuccess ? [] : series.map((s, k) => kv(s.style ?? LINE[k], s.label, s.format(row)))),
         ...group(trends.map((t) => kv('rolling', `${ROLLING_DAYS}-day average`, t.format(row)))),
         ...group((row.extra ?? []).map(([k, v, cls]) => kv(null, k, v, cls))),
         ...(row.note ? [h('div', { class: 'note soft' }, row.note)] : []),
@@ -547,6 +548,7 @@ const buildDataTable = (model) => {
 
 function jobDayNote(day) {
   if (day.noSuccess) return NO_SUCCESS;
+  if (!day.runs && !day.carriedFrom) return 'No runs.';
   if (day.carriedFrom) return `${day.runs ? '' : 'No runs. '}Times from ${shortDate(new Date(day.carriedFrom))}.`;
   if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} passes. P90 is the slowest run.`;
   return null;
@@ -555,7 +557,9 @@ function jobDayNote(day) {
 function jobsPage(page, model, emptyText, tableNote) {
   const rows = model.chart.map((d) => ({
     ...d,
+    elapsed: d.unsuccessfulMedian == null ? null : d.unsuccessfulMedian / 60,
     extra: [
+      ...(d.noSuccess && d.unsuccessfulMedian != null ? [[d.runs === 1 ? 'Elapsed time' : 'Median elapsed time', formatDuration(d.unsuccessfulMedian), 'worse']] : []),
       ['Runs', String(d.runs)],
       ['Successful, timed', String(d.passed)],
       ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
