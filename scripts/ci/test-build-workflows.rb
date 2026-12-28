@@ -85,26 +85,55 @@ raise "Save only a new, bounded cache from current main" unless
   trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
-cleanup = ci.fetch("bazel-android-cache-cleanup")
-raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
-raise "Clean up only after main saves a replacement" unless
-  android_job.dig("outputs", "saved-key").include?("steps.save.outcome == 'success'") &&
-  cleanup["needs"] == "bazel-android-check" && cleanup.dig("permissions", "actions") == "write" &&
-  cleanup.fetch("if").include?(push_to_main) && cleanup["if"].include?("needs.bazel-android-check.outputs.saved-key != ''")
-raise "Only prune earlier Android caches" unless cleanup.fetch("steps").any? do |step|
-  step["run"]&.include?("delete-old-caches.sh #{prefix} ") && step.dig("env", "KEEP") == "${{ needs.bazel-android-check.outputs.saved-key }}"
-end
+raise "Only the snapshot suites should wait on another CI job" unless
+  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-screenshot-test bazel-ios-snapshot-test]
 
-pins = ci.fetch("bazel-pins-update")
-condition = pins.fetch("if")
-%w[bazel-build-files-check bazel-android-check].each do |name|
-  raise "Renovate must handle a failure of #{name}" unless pins.fetch("needs").include?(name) &&
-    condition.include?("needs.#{name}.result == 'failure'")
+raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
+receipt = android_checks.find { |step| step.dig("with", "name") == 'android-cache-key-${{ github.run_attempt }}' }
+raise "Only share the key saved by this attempt" unless
+  trim.dig("env", "CACHE_KEY") == save.dig("with", "key") &&
+  trim["run"].include?('echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"') &&
+  receipt.fetch("if") == "steps.save.outcome == 'success'" &&
+  receipt.dig("with", "path") == "${{ runner.temp }}/android-cache-key" &&
+  android_checks.index(receipt) > android_checks.index(save)
+
+workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-maintenance.yml", __dir__))
+trigger = workflow.fetch("on") { workflow.fetch(true) }.fetch("workflow_run")
+raise "Only follow CI on main and Renovate branches" unless
+  trigger == { "workflows" => ["CI"], "types" => ["completed"], "branches" => %w[main renovate/**] }
+
+maintenance = workflow.fetch("jobs")
+cleanup = maintenance.fetch("bazel-android-cache-cleanup")
+selector = maintenance.fetch("check-renovate")
+[cleanup, selector].each do |job|
+  condition = job.fetch("if")
+  raise "Ignore forks, cancellations and runs awaiting approval" unless
+    condition.include?("head_repository.full_name == github.repository") &&
+    condition.include?("(github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')")
 end
-raise "Renovate must still handle module changes" unless condition.include?("needs.bazel-build-files-check.outputs.module == 'true'")
-raise "Only update pins on Renovate PRs in this repository" unless condition.include?("!cancelled()") &&
-  condition.include?("github.event_name == 'pull_request'") && condition.include?("startsWith(github.head_ref, 'renovate/')") &&
-  condition.include?("github.event.pull_request.head.repo.full_name == github.repository")
+raise "Delete caches only for main pushes" unless cleanup.dig("permissions", "actions") == "write" &&
+  cleanup["if"].include?("event == 'push'") && cleanup["if"].include?("head_branch == 'main'")
+download = cleanup["steps"].find { |step| step["uses"]&.start_with?("actions/download-artifact@") }
+raise "Only read the triggering attempt's key" unless
+  download.dig("with", "run-id") == "${{ github.event.workflow_run.id }}" &&
+  download.dig("with", "pattern") == 'android-cache-key-${{ github.event.workflow_run.run_attempt }}'
+prune = cleanup["steps"].fetch(position(cleanup["steps"], "delete-old-caches.sh #{prefix} "))
+raise "Skip stale replacements" unless prune["run"].include?('check-bazel-branch-head.sh main "$HEAD_SHA"') &&
+  prune["run"].include?('$(cat "$key_file")')
+
+raise "Only check Renovate PRs" unless selector["if"].include?("event == 'pull_request'") &&
+  selector["if"].include?("startsWith(github.event.workflow_run.head_branch, 'renovate/')")
+pins = maintenance.fetch("bazel-pins-update")
+raise "Only generate pins on request" unless pins["needs"] == "check-renovate" &&
+  pins["if"] == "needs.check-renovate.outputs.update == 'true'" && pins["permissions"] == { "contents" => "read" }
+commit = maintenance.fetch("bazel-pins-commit")
+raise "Keep the push token separate from generation" unless commit["needs"] == "bazel-pins-update" &&
+  maintenance.select { |_, job| job.to_s.include?("GH_COMMIT_PAT") }.keys == ["bazel-pins-commit"]
+steps = commit.fetch("steps")
+raise "Validate the pins with trusted scripts before pushing" unless
+  !steps.first.fetch("with").key?("ref") && position(steps, "check-bazel-pins-artifact.sh") < position(steps, "git push") &&
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/check-bazel-branch-head.sh") &&
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/current-renovate-pr.sh")
 
 { "android-screenshot-test" => "android", "bazel-ios-snapshot-test" => "ios" }.each do |name, platform|
   job = ci.fetch(name)

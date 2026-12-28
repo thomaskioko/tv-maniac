@@ -21,19 +21,8 @@ jobs:
     bazel-build-files-check:
         runs-on: ubuntu-latest
         timeout-minutes: 55
-        outputs:
-            module: ${{ steps.pins.outputs.module }}
         steps:
             -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-
-            -   name: Check whether Renovate changed the Bazel module or version
-                if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
-                id: pins
-                run: |
-                    changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- MODULE.bazel .bazelversion)
-                    if [[ -n "$changed" ]]; then echo "module=true" >> "$GITHUB_OUTPUT"; fi
 
             -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
@@ -54,8 +43,6 @@ jobs:
     bazel-android-check:
         runs-on: ubuntu-latest
         timeout-minutes: 55
-        outputs:
-            saved-key: ${{ steps.save.outcome == 'success' && steps.restore.outputs.cache-primary-key || '' }}
         steps:
             -   uses: actions/checkout@v7
 
@@ -102,6 +89,8 @@ jobs:
 
             -   name: Keep only Android outputs used by this build
                 id: trim
+                env:
+                    CACHE_KEY: ${{ steps.restore.outputs.cache-primary-key }}
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
                 run: |
                     if ! scripts/ci/check-bazel-branch-head.sh main "$GITHUB_SHA"; then
@@ -110,6 +99,7 @@ jobs:
                     fi
                     find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
+                    echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
 
             -   name: Save verified Android build outputs
                 id: save
@@ -119,114 +109,14 @@ jobs:
                     path: ${{ runner.temp }}/bazel-android
                     key: ${{ steps.restore.outputs.cache-primary-key }}
 
-    bazel-android-cache-cleanup:
-        needs: bazel-android-check
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.bazel-android-check.outputs.saved-key != ''
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
-        permissions:
-            actions: write
-            contents: read
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    persist-credentials: false
-                    sparse-checkout: scripts/ci
-
-            -   name: Remove previous Android caches after the new one is available
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                    KEEP: ${{ needs.bazel-android-check.outputs.saved-key }}
-                run: ./scripts/ci/delete-old-caches.sh bazel-disk-android-v1- "$KEEP"
-
-    bazel-pins-update:
-        needs: [bazel-build-files-check, bazel-android-check]
-        if: >-
-            ${{ !cancelled() && github.event_name == 'pull_request' &&
-                startsWith(github.head_ref, 'renovate/') &&
-                github.event.pull_request.head.repo.full_name == github.repository &&
-                (needs.bazel-build-files-check.result == 'failure' ||
-                 needs.bazel-android-check.result == 'failure' ||
-                 needs.bazel-build-files-check.outputs.module == 'true') }}
-        permissions:
-            contents: read
-        runs-on: xcode-27
-        timeout-minutes: 30
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    persist-credentials: false
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: false
-
-            -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
-                run: ./scripts/ci/update-bazel-pins.sh
-
-            -   name: 📦 Pack the pins and the lockfile
-                run: tar -cf bazel-pins.tar bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
-
-            -   name: 📤 Upload the pins
+            -   name: Share the saved key with cache cleanup
+                if: steps.save.outcome == 'success'
                 uses: actions/upload-artifact@v7
                 with:
-                    name: bazel-pins
-                    path: bazel-pins.tar
+                    name: android-cache-key-${{ github.run_attempt }}
+                    path: ${{ runner.temp }}/android-cache-key
                     retention-days: 1
-
-    bazel-pins-commit:
-        needs: bazel-pins-update
-        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            -   name: 🚚 Checkout the commit of the pull request
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-
-            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
-            -   name: 📥 Download the pins
-                uses: actions/download-artifact@v8
-                with:
-                    name: bazel-pins
-                    path: ${{ runner.temp }}/bazel-pins
-
-            -   name: 🛡️ Refuse a file that the pins do not need
-                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
-
-            -   name: 📝 Commit and push the pins
-                env:
-                    HEAD_REF: ${{ github.head_ref }}
-                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-                run: |
-                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
-                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
-                    git diff --cached --quiet && exit 0
-                    git config user.name "tvmaniac-bazel-pins"
-                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
-                    git commit -m "chore(deps): Update the Bazel pins"
-                    status=0
-                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
-                    [ "$status" = 1 ] && exit 0
-                    [ "$status" = 0 ] || exit "$status"
-                    git push origin "HEAD:refs/heads/${HEAD_REF}"
+                    if-no-files-found: error
 
     snapshot-changes:
         runs-on: ubuntu-latest
@@ -908,6 +798,7 @@ jobs:
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
                     bash scripts/ci/test-check-bazel-pins-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
+                    bash scripts/ci/test-should-update-bazel-pins.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
                     bash scripts/ci/test-wait-for-artifact.sh
 
