@@ -75,6 +75,24 @@ main { flex: 999 1 640px; min-width: 0; padding: 24px 32px 64px; box-sizing: bor
 .tabs { width: fit-content; max-width: 100%; overflow-x: auto; margin-top: 20px; }
 .tabs .seg { white-space: nowrap; }
 
+.job-views { container-type: inline-size; margin-top: 24px; }
+.view-pills { display: flex; gap: 8px; }
+.view-pills .seg { border-radius: 24px; border: 1px solid var(--line); background: var(--surface); }
+.view-pills .seg:hover { border-color: var(--accent); }
+.view-pills .seg[aria-pressed="true"] { border-color: var(--accentSoft); background: var(--accentSoft); }
+.view-picker, .job-picker {
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 22px; min-height: 42px; max-width: 100%; padding: 0 16px;
+}
+.view-picker { display: none; width: 100%; }
+.job-picker { margin-top: 16px; scroll-margin-top: 18px; }
+@container (max-width: 440px) {
+  .view-pills { display: none; }
+  .view-picker { display: block; }
+}
+.comparison-gap line { stroke: var(--muted); stroke-dasharray: 3 4; }
+.swatch.comparison-gap { border-top: 2px dotted var(--muted); }
+
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-top: 24px; }
 .tile { padding: 16px 20px; color: var(--ink); }
 .tile .value { font-size: 28px; line-height: 36px; margin-top: 8px; overflow-wrap: anywhere; }
@@ -165,10 +183,20 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 @media (max-width: 900px) { .metric-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   main { padding: 16px 12px 48px; }
+  .head .range { width: 100%; }
+  .head .seg { flex: 1; padding: 0 4px; font-size: 12px; }
+  .tiles.comparison-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .comparison-tiles .tile { padding: 12px; }
+  .comparison-tiles .tile .value { font-size: 22px; }
+  .comparison-tiles .muted { font-size: 12px; }
+  .chart h2 { overflow-wrap: anywhere; }
   .panel.chart { padding: 16px 12px 12px; }
   .tip { padding: 10px 12px; min-width: 0; font-size: 13px; line-height: 18px; }
   .tip .kv { gap: 12px; }
   .tip .note { max-width: 190px; }
+}
+@media (max-width: 360px) {
+  .head .seg { flex: 1 0 auto; padding: 0 2px; font-size: 11px; white-space: nowrap; }
 }
 .cols-builds { grid-template-columns: 1.6fr 100px 100px 90px 130px; }
 .cols-attention { grid-template-columns: 1fr 140px 120px 24px; }
