@@ -10,6 +10,8 @@ import {
   jobStats,
   dailyStats,
   median,
+  percentile,
+  LOW_SAMPLE_RUNS,
 } from './series.js';
 
 export const ROLLING_DAYS = 28;
@@ -56,8 +58,8 @@ export const PAGES = {
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'Bazel jobs of ci.yml on main and of nightly.yml',
-    files: ['ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json'],
+    subtitle: 'CI on main, nightly iOS jobs, and weekly Android profiles',
+    files: ['ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json', 'baseline-profiles.json'],
   },
   buildTimes: {
     file: 'build-times.html',
@@ -685,6 +687,91 @@ function pairStats(commits, runs) {
   const bazel = stats(runs.bazel);
   const saved = gradle.median === null || bazel.median === null ? null : gradle.median - bazel.median;
   return { pairs: commits.size, gradle, bazel, saved };
+}
+
+const PROFILE_SCOPES = {
+  benchmarkApk: 'Benchmark APK',
+  bothApks: 'App and benchmark APKs',
+  profiles: 'Baseline profiles',
+};
+
+function profileExclusion(rows, scope) {
+  const gradle = rows.filter((row) => row.tool === 'gradle');
+  const bazel = rows.filter((row) => row.tool === 'bazel');
+  if (!gradle.length) return 'Bazel only';
+  if (!bazel.length) return 'Gradle only';
+  if (gradle.length !== 1 || bazel.length !== 1) return 'Duplicate job';
+  const [a] = gradle;
+  const [b] = bazel;
+  if (a.event !== b.event || a.branch !== b.branch) return 'Different triggers';
+  if (!a.headSha || a.headSha !== b.headSha) return 'Different commits';
+  if (rows.some((row) => !Number.isFinite(row.buildSeconds))) return 'Build incomplete';
+  if (scope === 'profiles') {
+    if (rows.some((row) => !Number.isFinite(row.throughCheckSeconds))) return 'Profile incomplete';
+  } else if (rows.some((row) => row.status !== 'success')) return 'Job incomplete';
+  const required = ['image', 'jdk', 'sdk', 'kotlin', 'cache'];
+  if (scope === 'profiles') required.push('device');
+  if (rows.some((row) => required.some((key) => !row.inputs[key]))) return 'Missing inputs';
+  if (scope === 'benchmarkApk' && rows.some((row) =>
+    ['restored', 'previous'].includes(row.inputs.cache) !== Number.isFinite(row.restoreSeconds)
+    || (row.inputs.cache === 'store' && !Number.isFinite(row.saveSeconds)))) return 'Cache state mismatch';
+  if (scope === 'benchmarkApk' && rows.some(({ inputs }) => inputs.cache === 'previous'
+    && (!inputs.cacheRun || !inputs.cacheAttempt || !inputs.cacheCommit))) return 'Missing cache source';
+  const fields = new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs)]);
+  if (a.labels.join() !== b.labels.join() || [...fields].some((key) => a.inputs[key] !== b.inputs[key])) return 'Different inputs';
+  return null;
+}
+
+export function baselineProfilesModel(file, days) {
+  const attempts = new Map();
+  for (const job of new Map(file.jobs.map((row) => [row.jobId, row])).values()) {
+    const key = `${job.runId}/${job.scope}/${job.attempt}`;
+    if (!attempts.has(key)) attempts.set(key, { date: job.date, runId: job.runId, attempt: job.attempt, scope: job.scope, rows: [] });
+    attempts.get(key).rows.push(job);
+  }
+
+  // Count one pair per run even if an earlier successful pair lies outside the selected date range.
+  const counted = new Set();
+  const ordered = [...attempts.values()].sort((a, b) => a.runId - b.runId || a.attempt - b.attempt);
+  for (const entry of ordered) {
+    const { rows, scope, runId } = entry;
+    rows.sort((a, b) => Number(b.tool === 'gradle') - Number(a.tool === 'gradle'));
+    const key = `${runId}/${scope}`;
+    entry.reason = profileExclusion(rows, scope) ?? (counted.has(key) ? 'Already counted' : null);
+    if (!entry.reason) {
+      counted.add(key);
+      const [gradle, bazel] = rows;
+      entry.buildSaved = gradle.buildSeconds - bazel.buildSeconds;
+      entry.saved = scope === 'profiles' ? gradle.throughCheckSeconds - bazel.throughCheckSeconds : entry.buildSaved;
+    }
+  }
+  const groups = new Map();
+  for (const entry of cutRange(ordered.reverse(), days, file.generated)) {
+    const first = entry.rows[0];
+    const event = first.event === 'schedule' && first.branch === 'main' ? 'Scheduled' : `Manual · ${first.branch}`;
+    const title = `${PROFILE_SCOPES[entry.scope]} · ${event}`;
+    if (!groups.has(title)) groups.set(title, { title, scope: entry.scope, attempts: [] });
+    groups.get(title).attempts.push(entry);
+  }
+  return [...groups.values()].map((group) => {
+    const pairs = group.attempts.filter((a) => !a.reason);
+    const caches = [...new Set(pairs.map((a) => a.rows[0].inputs.cache))];
+    const summaries = caches.map((cache) => {
+      const samples = pairs.filter((a) => a.rows[0].inputs.cache === cache);
+      const saved = samples.map((a) => a.saved);
+      return { cache, pairs: samples.length, median: median(saved), p90: saved.length >= LOW_SAMPLE_RUNS ? percentile(saved, 90) : null };
+    });
+    const rows = group.attempts.flatMap((entry) => entry.rows);
+    const publicationFailed = (row) => row.openPr === 'failure' || row.mergePr === 'failure';
+    return {
+      ...group,
+      summaries,
+      retries: group.attempts.filter((a) => a.attempt > 1).length,
+      firstFailures: rows.filter((row) => row.attempt === 1 && FAILED.has(row.status) && !publicationFailed(row)).length,
+      timeouts: rows.filter((row) => row.status === 'timed_out').length,
+      publicationFailures: rows.filter(publicationFailed).length,
+    };
+  });
 }
 
 const RAN_ACTIONS = '/ran-actions';
