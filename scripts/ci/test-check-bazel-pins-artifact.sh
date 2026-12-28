@@ -89,4 +89,36 @@ if [ $? = 1 ] && grep -q "Usage" "$work/out.txt"; then echo "PASS refuses a miss
 bash "$script" > "$work/out.txt" 2>&1
 if [ $? = 1 ] && grep -q "Usage" "$work/out.txt"; then echo "PASS refuses no argument"; else echo "FAIL no argument: $(cat "$work/out.txt")"; fail=1; fi
 
+android_lock() {
+  local expected=$1 description=$2
+  local actual=reject
+  if bash "$script" "$work/android" android > "$work/out.txt" 2>&1; then actual=accept; fi
+  if [[ "$actual" == "$expected" ]]; then
+    echo "PASS $description"
+  else
+    echo "FAIL $description (expected $expected, got $actual)"
+    fail=1
+  fi
+}
+
+mkdir "$work/android"
+lock="$work/android/maven_lock.json"
+source_lock="$(dirname "$script")/../../bazel/android/app/maven_lock.json"
+cp "$source_lock" "$lock"
+android_lock accept "accept the Android app lock"
+touch "$work/android/extra"
+android_lock reject "reject an extra file next to the Android lock"
+rm "$work/android/extra" "$lock"
+ln -s "$source_lock" "$lock"
+android_lock reject "reject a link to the Android lock"
+rm "$lock"
+android_lock reject "reject a missing Android lock"
+printf '%s\n' '[]' > "$lock"
+android_lock reject "reject an empty dependency list"
+jq '.[0].sha256 = "invalid"' "$source_lock" > "$lock"
+android_lock reject "reject an invalid checksum"
+cat "$source_lock" "$source_lock" > "$lock"
+android_lock reject "reject a second JSON document"
+expect "reject the Android lock in the shared pins" 1 "refused: bazel/android/app/maven_lock.json" file:bazel/android/app/maven_lock.json
+
 exit $fail

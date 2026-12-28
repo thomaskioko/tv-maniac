@@ -15,12 +15,19 @@ fi
 
 api="repos/$GITHUB_REPOSITORY"
 jobs=$(gh api "$api/actions/runs/$run/attempts/$attempt/jobs?per_page=100")
-if jq -e 'any(.jobs[]; (.name == "bazel-build-files-check" or .name == "bazel-android-check") and .conclusion == "failure")' <<< "$jobs" >/dev/null; then
-  echo "update=true" >> "$GITHUB_OUTPUT"
+failed() {
+  jq -e --arg job "$1" 'any(.jobs[]; .name == $job and .conclusion == "failure")' <<< "$jobs" >/dev/null
+}
+
+if failed bazel-android-check; then
+  echo "android=true" >> "$GITHUB_OUTPUT"
+fi
+if failed bazel-build-files-check; then
+  echo "shared=true" >> "$GITHUB_OUTPUT"
   exit 0
 fi
 
 files=$(gh api --paginate "$api/pulls/$pr/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
 if grep -Fx -e MODULE.bazel -e .bazelversion <<< "$files" >/dev/null; then
-  echo "update=true" >> "$GITHUB_OUTPUT"
+  echo "shared=true" >> "$GITHUB_OUTPUT"
 fi

@@ -7,6 +7,14 @@ tools="$(python3 -B bazel/tools/app_rules.py)/bazel/tools"
   -I "$tools/export_android_benchmark_model.init.gradle" \
   :app:bazelAndroidAppModel :benchmark:bazelBenchmarkModel \
   -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache --console=plain
+if [[ "${1:-}" == --update-lock ]]; then
+  python3 -B "$tools/generate_android_app.py"
+  python3 -B "$tools/generate_android_app.py" --check --report
+  # Publish only the app lock. Surface any other generated changes for review.
+  git diff --exit-code -- . ':(exclude)bazel/android/app/maven_lock.json'
+  exit 0
+fi
+
 python3 -B "$tools/generate_android_benchmark.py" --check
 python3 -B "$tools/generate_android_app.py" --check --report
 

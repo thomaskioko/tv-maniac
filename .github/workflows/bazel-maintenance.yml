@@ -60,7 +60,8 @@ jobs:
             contents: read
             pull-requests: read
         outputs:
-            update: ${{ steps.pins.outputs.update }}
+            shared: ${{ steps.pins.outputs.shared }}
+            android: ${{ steps.pins.outputs.android }}
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -79,7 +80,7 @@ jobs:
 
     bazel-pins-update:
         needs: check-renovate
-        if: needs.check-renovate.outputs.update == 'true'
+        if: needs.check-renovate.outputs.shared == 'true'
         permissions:
             contents: read
         runs-on: xcode-27
@@ -121,9 +122,53 @@ jobs:
                     path: bazel-pins.tar
                     retention-days: 1
 
+    bazel-android-lock-update:
+        needs: check-renovate
+        if: needs.check-renovate.outputs.android == 'true'
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        outputs:
+            changed: ${{ steps.lock.outputs.changed }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
+                    persist-credentials: false
+
+            -   uses: ./.github/actions/setup-gradle
+
+            -   uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            -   name: Regenerate the Android app lock from the Gradle model
+                id: lock
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    bash scripts/ci/check-android-profile.sh --update-lock
+                    if [[ -n "$(git diff --name-only -- bazel/android/app/maven_lock.json)" ]]; then
+                        echo "changed=true" >> "$GITHUB_OUTPUT"
+                    fi
+
+            -   name: Upload the Android app lock
+                if: steps.lock.outputs.changed == 'true'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-maven-lock
+                    path: bazel/android/app/maven_lock.json
+                    retention-days: 1
+                    if-no-files-found: error
+
     bazel-pins-commit:
-        needs: bazel-pins-update
-        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
+        needs: [ bazel-pins-update, bazel-android-lock-update ]
+        if: >-
+            ${{ !cancelled() && !failure() &&
+                (needs.bazel-pins-update.result == 'success' ||
+                 needs.bazel-android-lock-update.outputs.changed == 'true') }}
         permissions:
             contents: read
             pull-requests: read
@@ -136,15 +181,28 @@ jobs:
                     persist-credentials: false
                     sparse-checkout: scripts/ci
 
-            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
+            # Validate artifacts from the PR outside the checkout before using the push token.
             -   name: 📥 Download the pins
+                if: needs.bazel-pins-update.result == 'success'
                 uses: actions/download-artifact@v8
                 with:
                     name: bazel-pins
                     path: ${{ runner.temp }}/bazel-pins
 
             -   name: 🛡️ Refuse a file that the pins do not need
+                if: needs.bazel-pins-update.result == 'success'
                 run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
+
+            -   name: Download the Android app lock
+                if: needs.bazel-android-lock-update.outputs.changed == 'true'
+                uses: actions/download-artifact@v8
+                with:
+                    name: android-maven-lock
+                    path: ${{ runner.temp }}/android-maven-lock
+
+            -   name: Validate the Android app lock
+                if: needs.bazel-android-lock-update.outputs.changed == 'true'
+                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/android-maven-lock" android
 
             -   name: 🚚 Checkout the commit of the pull request
                 uses: actions/checkout@v7
@@ -160,8 +218,15 @@ jobs:
                     HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
                 run: |
                     cd branch
-                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
-                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
+                    if [[ -f "$RUNNER_TEMP/bazel-pins/bazel-pins.tar" ]]; then
+                        tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
+                        git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
+                    fi
+                    if [[ -f "$RUNNER_TEMP/android-maven-lock/maven_lock.json" ]]; then
+                        # Stage the validated bytes without following paths in the PR checkout.
+                        blob=$(git hash-object -w "$RUNNER_TEMP/android-maven-lock/maven_lock.json")
+                        git update-index --add --cacheinfo "100644,$blob,bazel/android/app/maven_lock.json"
+                    fi
                     git diff --cached --quiet && exit 0
                     git config user.name "tvmaniac-bazel-pins"
                     git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"

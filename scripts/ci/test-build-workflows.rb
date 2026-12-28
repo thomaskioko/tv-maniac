@@ -123,13 +123,34 @@ raise "Skip stale replacements" unless prune["run"].include?('check-bazel-branch
 
 raise "Only check Renovate PRs" unless selector["if"].include?("event == 'pull_request'") &&
   selector["if"].include?("startsWith(github.event.workflow_run.head_branch, 'renovate/')")
-pins = maintenance.fetch("bazel-pins-update")
-raise "Only generate pins on request" unless pins["needs"] == "check-renovate" &&
-  pins["if"] == "needs.check-renovate.outputs.update == 'true'" && pins["permissions"] == { "contents" => "read" }
+generators = { "bazel-pins-update" => "shared", "bazel-android-lock-update" => "android" }
+generators.each do |name, output|
+  job = maintenance.fetch(name)
+  checkout = job.fetch("steps").first.fetch("with")
+  raise "Only generate #{output} pins for the requested revision" unless
+    selector.dig("outputs", output) == "${{ steps.pins.outputs.#{output} }}" &&
+    job["needs"] == "check-renovate" && job["if"] == "needs.check-renovate.outputs.#{output} == 'true'" &&
+    job["permissions"] == { "contents" => "read" } && checkout["persist-credentials"] == false &&
+    checkout["ref"] == "${{ github.event.workflow_run.head_sha }}"
+end
+lock_job = maintenance.fetch("bazel-android-lock-update")
+lock_steps = lock_job.fetch("steps")
+upload = artifact_position(lock_steps, "android-maven-lock", "bazel/android/app/maven_lock.json", days: 1)
+raise "Only upload changed locks from Linux" unless lock_job["runs-on"] == "ubuntu-latest" &&
+  position(lock_steps, "check-android-profile.sh --update-lock") < upload &&
+  lock_steps[upload]["if"] == "steps.lock.outputs.changed == 'true'" &&
+  lock_job.dig("outputs", "changed") == "${{ steps.lock.outputs.changed }}"
 commit = maintenance.fetch("bazel-pins-commit")
-raise "Keep the push token separate from generation" unless commit["needs"] == "bazel-pins-update" &&
+raise "Keep the push token separate from generation" unless commit["needs"].sort == generators.keys.sort &&
+  commit["if"].include?("!cancelled() && !failure()") &&
+  commit["if"].include?("needs.bazel-pins-update.result == 'success'") &&
+  commit["if"].include?("needs.bazel-android-lock-update.outputs.changed == 'true'") &&
   maintenance.select { |_, job| job.to_s.include?("GH_COMMIT_PAT") }.keys == ["bazel-pins-commit"]
 steps = commit.fetch("steps")
+token_checkout = steps.index { |step| step.dig("with", "token") }
+raise "Validate the Android lock before checking out with the push token" unless
+  position(steps, 'check-bazel-pins-artifact.sh "$RUNNER_TEMP/android-maven-lock" android') < token_checkout &&
+  steps[position(steps, "git push")]["run"].include?("bazel/android/app/maven_lock.json")
 raise "Validate the pins with trusted scripts before pushing" unless
   !steps.first.fetch("with").key?("ref") && position(steps, "check-bazel-pins-artifact.sh") < position(steps, "git push") &&
   steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/check-bazel-branch-head.sh") &&
