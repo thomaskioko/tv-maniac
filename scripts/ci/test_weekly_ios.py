@@ -145,7 +145,7 @@ exit 0""")
         self.command("gradlew", """
 [[ " $* " == *" --profile "* ]]
 mkdir -p build/reports/profile
-cat > build/reports/profile/profile-1.html <<'EOF'
+cat > build/reports/profile/profile-1.html <<EOF
 <td class="indentPath">:ios-framework:linkReleaseFrameworkIosArm64</td>
 <td class="numeric">${LINK_TIME:-1m12.050s}</td>
 </tr>
