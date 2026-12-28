@@ -75,8 +75,7 @@ platform :ios do
   end
 
   desc "Run UI Tests"
-  # prebuilt:true runs the products build_tvmaniac left in derived data instead of
-  # building again. ios-ui-test in nightly.yml runs build_tvmaniac first, in the same job.
+  # Nightly UI and snapshot tests unpack the same build_tvmaniac products.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
@@ -316,6 +315,11 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
+    args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
+    if ENV["GITHUB_ACTIONS"] == "true"
+      args += " #{NO_INDEX_STORE_XCARGS} TVMANIAC_DEVICE_ARCHIVE=YES"
+    end
+    started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -328,8 +332,21 @@ platform :ios do
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       use_system_scm: true,
-      xcargs: "BUILD_TYPE=#{options[:build_type] || 'release'}",
+      xcargs: args,
     )
+
+    if ENV["GITHUB_STEP_SUMMARY"]
+      finished = Time.now
+      archive_plist = File.join(lane_context[SharedValues::XCODEBUILD_ARCHIVE], "Info.plist")
+      File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
+        if File.file?(archive_plist)
+          archived = File.mtime(archive_plist)
+          summary.puts "- Settings and archive (including Kotlin): #{(archived - started).round}s"
+          summary.puts "- Export and symbols packaging: #{(finished - archived).round}s"
+        end
+        summary.puts "- Signed IPA: #{(finished - started).round}s"
+      end
+    end
 
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
