@@ -84,3 +84,44 @@ class CiJobTimesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertIsNone(times.wait_seconds(row, unavailable, Path(folder)))
             self.assertEqual(times.wait_seconds(row, available, Path(folder)), 0)
+
+    def test_should_add_only_the_reused_build_given_the_nightly_workflow_changed(self):
+        def row(run, attempt=1, **overrides):
+            return dict(dict(runId=run, attempt=attempt, event="schedule", headBranch="main", headSha="sha",
+                             conclusion="success", startedAt=f"2026-12-28T0{attempt}:00:00Z",
+                             completedAt=f"2026-12-28T0{attempt}:01:00Z", durationSeconds=60), **overrides)
+
+        ui = [row(1), row(2, 2), row(3), row(4), row(5), row(6, headBranch="feature"), row(7)]
+        builds = [row(1), row(2, durationSeconds=90), row(2, 3), row(3, headSha="other"),
+                  row(4, conclusion="failure"), row(5), row(7)]
+        jobs = [{"name": "Nightly / ios-ui-test", "attempts": ui},
+                {"name": "Nightly / build-ios", "attempts": builds}]
+        calls = []
+
+        def api(path):
+            calls.append(path)
+            run = int(path.split("/")[1])
+            steps = ["📥 Download the build products"]
+            if run == 1:
+                steps = ["🧱 Build iOS App"]
+            if run == 5:
+                steps = []
+            if run == 7:
+                steps.append("🧱 Build iOS App")
+            return {"total_count": 1, "jobs": [dict(name="ios-ui-test", head_sha="sha", conclusion="success",
+                    steps=[dict(name=name, conclusion="success") for name in steps])]}
+
+        with tempfile.TemporaryDirectory() as folder:
+            for _ in range(2):
+                times.collect(jobs, api, Path(folder))
+            self.assertEqual([test.get("additionalBuildSeconds") for test in ui], [0, 90, None, None, None, None, None])
+            self.assertTrue(all(test["durationSeconds"] == 60 for test in ui))
+            self.assertNotIn("additionalBuildSeconds", ui[5])
+            self.assertEqual(calls.count("runs/2/attempts/2/jobs?per_page=100&page=1"), 1)
+            self.assertEqual(calls.count("runs/5/attempts/1/jobs?per_page=100&page=1"), 2)
+
+    def test_should_recognize_the_download_given_the_current_ui_test_workflow(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/nightly.yml").read_text()
+        job = workflow.split("    ios-ui-test:", 1)[1].split("    bazel-ios-ui-test:", 1)[0]
+        self.assertIn("needs: build-ios", job)
+        self.assertIn(times.DOWNLOAD_PRODUCTS, job)
