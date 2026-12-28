@@ -43,13 +43,29 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+                    cache-save: false
 
             -   name: 🔗 Resolve the Bazel modules
                 run: bazel mod deps --config=ci
 
             -   name: 🔍 Check generated Kotlin and Swift BUILD files
                 run: ./scripts/ci/check-bazel-build-files.sh
+
+    bazel-android-check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 55
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
             -   name: Check Android models, libraries and generated sources
                 run: |
@@ -65,8 +81,14 @@ jobs:
                     grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
 
     bazel-pins-update:
-        needs: bazel-build-files-check
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.bazel-build-files-check.outputs.module == 'true') }}
+        needs: [bazel-build-files-check, bazel-android-check]
+        if: >-
+            ${{ !cancelled() && github.event_name == 'pull_request' &&
+                startsWith(github.head_ref, 'renovate/') &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                (needs.bazel-build-files-check.result == 'failure' ||
+                 needs.bazel-android-check.result == 'failure' ||
+                 needs.bazel-build-files-check.outputs.module == 'true') }}
         permissions:
             contents: read
         runs-on: xcode-27

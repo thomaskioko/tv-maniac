@@ -22,8 +22,13 @@ def artifact_position(steps, name, path, days: 5)
   index
 end
 
+def bazel_cache_save(steps)
+  setup = steps.find { |step| step["uses"]&.start_with?("bazel-contrib/setup-bazel@") }
+  setup.fetch("with").fetch("cache-save")
+end
+
 ci = jobs("ci")
-%w[build-android bazel-build-ios bazel-build-files-check ci-script-tests].each do |name|
+%w[build-android bazel-build-ios bazel-build-files-check bazel-android-check ci-script-tests].each do |name|
   job = ci.fetch(name)
   raise "#{name} must start on every PR" if job.key?("needs") || job.key?("if")
 end
@@ -34,13 +39,32 @@ release = android.fetch(position(android, ":app:assembleRelease"))
 raise "PRs must assemble the debug app" unless debug["if"] == "github.event_name == 'pull_request'"
 raise "Only main builds the release APK and bundle" unless release["if"] == "github.ref == 'refs/heads/main'" &&
   release["run"].include?(":app:bundleRelease")
-checks = ci.fetch("bazel-build-files-check").fetch("steps")
-%w[check-bazel-build-files.sh check-android-profile.sh].each do |command|
-  raise "#{command} must run on every PR" if checks.fetch(position(checks, command)).key?("if")
+
+build_files = ci.fetch("bazel-build-files-check").fetch("steps")
+android_checks = ci.fetch("bazel-android-check").fetch("steps")
+raise "BUILD checks must only restore the cache" unless bazel_cache_save(build_files) == false
+raise "Android checks may save the cache only on pushes to main" unless bazel_cache_save(android_checks) ==
+  "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
+
+["bazel mod deps --config=ci", "check-bazel-build-files.sh"].each do |command|
+  raise "#{command} must run on every PR" if build_files.fetch(position(build_files, command)).key?("if")
 end
-profile = checks.fetch(position(checks, "check-android-profile.sh"))
+profile = android_checks.fetch(position(android_checks, "check-android-profile.sh"))
+raise "Check Android on every PR" if profile.key?("if")
 raise "Only main should request a benchmark APK" unless profile["run"].include?("github.ref == 'refs/heads/main' && '--benchmark'")
-raise "Only main should inspect the benchmark APK" unless checks.fetch(position(checks, "benchmark.badging"))["if"] == "github.ref == 'refs/heads/main'"
+inspection = android_checks.fetch(position(android_checks, "benchmark.badging"))
+raise "Only main should inspect the benchmark APK" unless inspection["if"] == "github.ref == 'refs/heads/main'"
+
+pins = ci.fetch("bazel-pins-update")
+condition = pins.fetch("if")
+%w[bazel-build-files-check bazel-android-check].each do |name|
+  raise "Renovate must handle a failure of #{name}" unless pins.fetch("needs").include?(name) &&
+    condition.include?("needs.#{name}.result == 'failure'")
+end
+raise "Renovate must still handle module changes" unless condition.include?("needs.bazel-build-files-check.outputs.module == 'true'")
+raise "Only update pins on Renovate PRs in this repository" unless condition.include?("!cancelled()") &&
+  condition.include?("github.event_name == 'pull_request'") && condition.include?("startsWith(github.head_ref, 'renovate/')") &&
+  condition.include?("github.event.pull_request.head.repo.full_name == github.repository")
 
 { "android-screenshot-test" => "android", "bazel-ios-snapshot-test" => "ios" }.each do |name, platform|
   job = ci.fetch(name)
