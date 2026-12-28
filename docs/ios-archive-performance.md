@@ -1,8 +1,6 @@
 # Weekly iOS archive measurements
 
-Run **Weekly Dev Build iOS** with `build_only` on a trusted branch to verify signing.
-The job reads the current store build number, builds a Release IPA and checks the app
-and widget signatures. It skips distribution, symbol uploads and Gradle build scans.
+The scheduled job signs the Release IPA and publishes it to TestFlight.
 For a stalled Swift package download, check each attempt in the job summary and the
 `swift-packages-*.log` files in the failure artifact.
 
@@ -41,7 +39,7 @@ The local comparison used Xcode 27.2, an already linked Kotlin framework and
 resolved Swift packages. Exclude the initial warmup. Repeat these steps three times.
 
 1. Start with a clean source archive, dummy app keys and empty Sentry DSNs. Keep
-   signing disabled and set `TVMANIAC_BUILD_ONLY=YES`, `TVMANIAC_DEVICE_ARCHIVE=YES`,
+   signing disabled and build scans disabled. Set `TVMANIAC_DEVICE_ARCHIVE=YES`,
    `BUILD_TYPE=dev` and `COMPILER_INDEX_STORE_ENABLE=NO`. Use a fresh Derived Data
    directory and archive path for each device build.
 2. Archive the `tv-maniac` scheme in Release with `COMPILATION_CACHE_ENABLE_CACHING=NO`. Repeat with

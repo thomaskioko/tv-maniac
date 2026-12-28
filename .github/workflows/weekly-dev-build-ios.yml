@@ -2,11 +2,6 @@ name: Weekly Dev Build iOS
 
 on:
   workflow_dispatch:
-    inputs:
-      build_only:
-        description: 'Verify the signed IPA without uploading the app, symbols or build scan'
-        type: boolean
-        default: false
   schedule:
     - cron: '0 1 * * 1'  # Mon at 1:00 AM UTC (3:00 AM Berlin summer, 2:00 winter)
 
@@ -15,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ inputs.build_only && 'weekly-dev-build-ios-check' || 'weekly-dev-build-ios' }}
+  group: weekly-dev-build-ios
   cancel-in-progress: false
 
 env:
@@ -28,19 +23,21 @@ jobs:
     outputs:
       should_run: ${{ steps.dedupe.outputs.should_run }}
     steps:
-      - uses: actions/checkout@v7
-        if: github.event_name == 'schedule'
-        with:
-          sparse-checkout: scripts/ci
-      - name: Check for a completed TestFlight delivery
+      - name: Skip when nothing new since the last dev build
         id: dedupe
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(gh run list --repo "${{ github.repository }}" --workflow weekly-dev-build-ios.yml --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [ "$last" = "${{ github.sha }}" ]; then
+            echo "No new commits since the last successful dev build — skipping."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
           else
-            bash scripts/ci/check-ios-delivery.sh >> "$GITHUB_OUTPUT"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -90,7 +87,6 @@ jobs:
 
       - name: Build signed IPA
         env:
-          IOS_BUILD_ONLY: ${{ inputs.build_only && 'true' || 'false' }}
           GYM_BUILD_TIMING_SUMMARY: 'true'
           GYM_SKIP_PACKAGE_DEPENDENCIES_RESOLUTION: 'true'
           GYM_DISABLE_PACKAGE_AUTOMATIC_UPDATES: 'true'
@@ -100,21 +96,11 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          SENTRY_AUTH_TOKEN: ${{ !inputs.build_only && secrets.SENTRY_AUTH_TOKEN || '' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
         run: bundle exec fastlane ios build_ipa build_type:dev
 
-      - name: Verify the signed app and widget
-        if: inputs.build_only
-        run: |
-          dir=$(mktemp -d)
-          ditto -x -k build/tv-maniac.ipa "$dir"
-          codesign --verify --deep --strict "$dir"/Payload/*.app
-          codesign --verify --strict "$dir"/Payload/*.app/PlugIns/TvManiacWidget.appex
-          echo "Verified the signed app and widget. Publishing is disabled." >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload IPA artifact
-        if: ${{ !inputs.build_only }}
         uses: actions/upload-artifact@v7
         with:
           name: ios-dev-ipa
@@ -132,7 +118,6 @@ jobs:
           overwrite: true
 
   deploy-testflight:
-    if: ${{ !inputs.build_only }}
     needs: build
     runs-on: xcode-27
     timeout-minutes: 15
@@ -187,7 +172,7 @@ jobs:
   report:
     name: "Post Report"
     needs: [ check, build, deploy-testflight, distribute-testflight ]
-    if: ${{ always() && !inputs.build_only && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
