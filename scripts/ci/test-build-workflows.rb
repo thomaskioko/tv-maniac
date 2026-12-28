@@ -1,4 +1,4 @@
-# Check release ordering and reuse of test products without signing or publishing.
+# Check PR builds, release ordering and reuse of test products without signing or publishing.
 require "yaml"
 
 def jobs(name)
@@ -8,6 +8,32 @@ end
 
 def position(steps, command)
   steps.index { |step| step["run"]&.include?(command) } or raise "Missing #{command}"
+end
+
+ci = jobs("ci")
+%w[build-android bazel-build-ios bazel-build-files-check ci-script-tests].each do |name|
+  job = ci.fetch(name)
+  raise "#{name} must start on every PR" if job.key?("needs") || job.key?("if")
+end
+
+android = ci.fetch("build-android").fetch("steps")
+debug = android.fetch(position(android, ":app:assembleDebug"))
+release = android.fetch(position(android, ":app:assembleRelease"))
+raise "PRs must assemble the debug app" unless debug["if"] == "github.event_name == 'pull_request'"
+raise "Only main builds the release APK and bundle" unless release["if"] == "github.ref == 'refs/heads/main'" &&
+  release["run"].include?(":app:bundleRelease")
+checks = ci.fetch("bazel-build-files-check").fetch("steps")
+%w[check-bazel-build-files.sh check-android-profile.sh].each do |command|
+  raise "#{command} must run on every PR" if checks.fetch(position(checks, command)).key?("if")
+end
+profile = checks.fetch(position(checks, "check-android-profile.sh"))
+raise "Only main should request a benchmark APK" unless profile["run"].include?("github.ref == 'refs/heads/main' && '--benchmark'")
+raise "Only main should inspect the benchmark APK" unless checks.fetch(position(checks, "benchmark.badging"))["if"] == "github.ref == 'refs/heads/main'"
+
+{ "android-screenshot-test" => "android", "bazel-ios-snapshot-test" => "ios" }.each do |name, platform|
+  job = ci.fetch(name)
+  raise "Wrong snapshot selection for #{name}" unless job["needs"] == "snapshot-changes" &&
+    job["if"] == "needs.snapshot-changes.outputs.#{platform} == 'true'"
 end
 
 %w[weekly-dev-build-ios beta-release release-ios].each do |workflow|
