@@ -19,7 +19,7 @@ import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtParams
-import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
+import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.lists.ObserveListsForShowInteractor
@@ -53,6 +53,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
 @AssistedInject
@@ -80,7 +82,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
     observeCommunityRatingInteractor: ObserveCommunityRatingInteractor,
     observeListsForShowInteractor: ObserveListsForShowInteractor,
     observeRewatchStatusInteractor: ObserveRewatchStatusInteractor,
-    observeShowWatchProgressInteractor: ObserveShowWatchProgressInteractor,
+    observeEpisodesToMarkCountInteractor: ObserveEpisodesToMarkCountInteractor,
     private val startRewatchSessionInteractor: StartRewatchSessionInteractor,
     private val markWatchedAtInteractor: MarkWatchedAtInteractor,
     private val shouldShowDatePickerInteractor: ShouldShowDatePickerInteractor,
@@ -97,7 +99,6 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private val coroutineScope = coroutineScope()
     private val loadingState = ObservableLoadingCounter()
     private val followLoadingState = ObservableLoadingCounter()
-    private val communityRatingLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
     private val _state = MutableStateFlow(ShowDetailsHeaderState())
 
@@ -107,7 +108,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
         observeCommunityRatingInteractor(showId)
         observeListsForShowInteractor(showId)
         observeRewatchStatusInteractor(showId)
-        observeShowWatchProgressInteractor(showId)
+        observeEpisodesToMarkCountInteractor(showId)
 
         fetchShowDetails(forceRefresh = forceRefresh)
         refreshCommunityRating(forceRefresh = forceRefresh)
@@ -120,16 +121,16 @@ public class ShowDetailsHeaderPresenter internal constructor(
         observeCommunityRatingInteractor.flow,
         observeListsForShowInteractor.flow,
         observeRewatchStatusInteractor.flow,
-        observeShowWatchProgressInteractor.flow,
+        observeEpisodesToMarkCountInteractor.flow,
         datastoreRepository.observeMultiplePlaysEnabled(),
         loadingState.observable,
         uiMessageManager.message,
         _state,
-    ) { details, userRating, communityRating, lists, rewatchStatus, watchProgress,
+    ) { details, userRating, communityRating, lists, rewatchStatus, episodesToMarkCount,
         multiplePlaysEnabled, isRefreshing, message, current,
         ->
         val isInList = lists.any { it.isShowInList }
-        val unwatchedEpisodeCount = (watchProgress.totalCount - watchProgress.watchedCount).coerceAtLeast(0)
+        val unwatchedEpisodeCount = episodesToMarkCount.toInt()
         details.toHeaderState(localizer).copy(
             communityRating = communityRating?.rating,
             communityVotes = communityRating?.votes,
@@ -200,32 +201,34 @@ public class ShowDetailsHeaderPresenter internal constructor(
                 unfollowShowInteractor.executeSync(showId)
                 notificationManager.cancelNotificationsForShow(showId)
             } else {
-                followShowInteractor(FollowShowInteractor.Param(showId = showId))
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.UpdateLibrary,
-                    )
+                withContext(NonCancellable) {
+                    followShowInteractor(FollowShowInteractor.Param(showId = showId))
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.UpdateLibrary,
+                        )
 
-                syncCalendarInteractor(SyncCalendarInteractor.Params(forceRefresh = true))
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.LoadCalendar,
-                    )
+                    syncCalendarInteractor(SyncCalendarInteractor.Params(forceRefresh = true))
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.LoadCalendar,
+                        )
 
-                scheduleEpisodeNotificationsInteractor(ScheduleEpisodeNotificationsInteractor.Params())
-                    .collectStatus(
-                        counter = followLoadingState,
-                        logger = logger,
-                        uiMessageManager = uiMessageManager,
-                        errorToStringMapper = errorToStringMapper,
-                        errorAction = ErrorAction.ChangeNotifications,
-                    )
+                    scheduleEpisodeNotificationsInteractor(ScheduleEpisodeNotificationsInteractor.Params())
+                        .collectStatus(
+                            counter = followLoadingState,
+                            logger = logger,
+                            uiMessageManager = uiMessageManager,
+                            errorToStringMapper = errorToStringMapper,
+                            errorAction = ErrorAction.ChangeNotifications,
+                        )
+                }
 
                 notificationRationale.showIfNeeded()
             }
@@ -237,7 +240,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
             refreshCommunityRatingInteractor(
                 RefreshCommunityRatingInteractor.Param(showId = showId, forceRefresh = forceRefresh),
             ).collectStatus(
-                counter = communityRatingLoadingState,
+                counter = loadingState,
                 logger = logger,
                 errorToStringMapper = errorToStringMapper,
                 errorAction = ErrorAction.LoadShowDetails,

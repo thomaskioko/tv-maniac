@@ -154,12 +154,12 @@ internal class Scenarios(
     /**
      * Wires the given [SyncProviderSource]'s baseline authenticated session: sign-in state, plus
      * its catalog-declared endpoints. Host-aware matching in [MockEngineHandler] means this is
-     * safe to call once per test alongside [stubPublicCatalog]; call sites don't need to know
+     * safe to call once per test on top of the catalog; call sites don't need to know
      * which provider owns which path. A cross-provider account endpoint is added to the catalog
      * lists in `Endpoints`, not to a new branch here.
      *
-     * Always pair this with [stubPublicCatalog]: it is the only source of TMDB/discover coverage
-     * for either provider.
+     * The TMDB/discover coverage for either provider comes from the catalog that `runAppFlowTest`
+     * registers before the app starts.
      */
     fun stubActiveProvider(
         provider: SyncProviderSource,
@@ -287,6 +287,12 @@ internal class Scenarios(
 
     inner class Discover {
         fun stubBrowseGraph(): Unit = http.stubBrowseGraph()
+
+        fun stubShowDetailsTitle(tmdbId: Long, title: String): Unit = http.stubShowDetailsTitle(tmdbId, title)
+
+        fun stubUnairedSecondSeason(): Unit = http.stubUnairedSecondSeason()
+
+        fun stubRemovedSecondSeason(): Unit = http.stubRemovedSecondSeason()
     }
 
     inner class Search {

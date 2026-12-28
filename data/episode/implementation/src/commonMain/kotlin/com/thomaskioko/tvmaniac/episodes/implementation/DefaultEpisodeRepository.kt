@@ -9,9 +9,12 @@ import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
 import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
+import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeDao
 import com.thomaskioko.tvmaniac.episodes.api.WatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.MostWatchedShow
+import com.thomaskioko.tvmaniac.episodes.api.model.PreviousEpisodeWatch
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
@@ -48,6 +51,10 @@ public class DefaultEpisodeRepository(
 
     override fun observeEpisodeById(episodeId: Long): Flow<EpisodeById?> =
         episodesDao.observeEpisodeById(episodeId)
+
+    override fun observeEpisodeWatches(episodeId: Long): Flow<List<EpisodeWatch>> =
+        watchedEpisodeDao.observeEpisodeWatches(episodeId)
+            .distinctUntilChanged()
 
     override fun observeRecentlyWatched(limit: Long): Flow<List<RecentlyWatchedEpisode>> =
         watchedEpisodeDao.observeRecentlyWatched(limit)
@@ -163,18 +170,12 @@ public class DefaultEpisodeRepository(
         useReleaseDate: Boolean,
     ) {
         val includeSpecials = getIncludeSpecials()
-        val episodes = watchedEpisodeDao.getEpisodesForSeason(
-            showId = showId,
-            seasonNumber = seasonNumber,
-            watchedAt = watchedAt,
-            useReleaseDate = useReleaseDate,
-        )
         watchedEpisodeDao.markSeasonAsWatched(
             showId = showId,
             seasonNumber = seasonNumber,
-            episodes = episodes,
             includeSpecials = includeSpecials,
             watchedAt = watchedAt,
+            useReleaseDate = useReleaseDate,
         )
         cancelPendingSeasonNotifications(showId, seasonNumber, includePreviousSeasons = false)
 
@@ -286,6 +287,35 @@ public class DefaultEpisodeRepository(
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
     )?.episode_id?.id
+
+    override suspend fun getPreviousEpisodeWatch(
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+    ): PreviousEpisodeWatch? = watchedEpisodeDao.getPreviousEpisodeWatch(showId, seasonNumber, episodeNumber)
+
+    override suspend fun countEpisodesToMark(
+        target: WatchedDateTarget,
+        showId: Long,
+        seasonNumber: Long,
+        episodeNumber: Long,
+        markPrevious: Boolean,
+    ): Int = when (target) {
+        WatchedDateTarget.SHOW -> countSeasonEpisodesToMark(showId, EpisodeRepository.ALL_SEASONS, markPrevious = true)
+        WatchedDateTarget.SEASON -> countSeasonEpisodesToMark(showId, seasonNumber, markPrevious)
+        WatchedDateTarget.EPISODE -> if (markPrevious) {
+            watchedEpisodeDao.getUnwatchedEpisodeCountUpToEpisode(showId, seasonNumber, episodeNumber, getIncludeSpecials()).toInt()
+        } else {
+            1
+        }
+    }
+
+    private suspend fun countSeasonEpisodesToMark(showId: Long, seasonNumber: Long, markPrevious: Boolean): Int {
+        val inSeason = watchedEpisodeDao.getUnwatchedEpisodeCountInSeason(showId, seasonNumber).toInt()
+        if (!markPrevious) return inSeason
+        val inPreviousSeasons = watchedEpisodeDao.getUnwatchedEpisodeCountInPreviousSeasons(showId, seasonNumber, getIncludeSpecials())
+        return inSeason + inPreviousSeasons.toInt()
+    }
 
     private suspend fun getIncludeSpecials(): Boolean = datastoreRepository.getIncludeSpecials()
 

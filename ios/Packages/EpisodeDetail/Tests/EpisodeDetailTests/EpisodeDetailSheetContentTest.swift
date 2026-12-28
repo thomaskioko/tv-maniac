@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-import EpisodeDetail
+import EpisodeDetailUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest
@@ -14,7 +14,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S02E01 \u{2022} The Walking Dead",
                 overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
                 rating: 8.5,
-                voteCount: 1234
+                votesText: "1234 votes"
             ),
             showAllActions: true,
             isWatched: false
@@ -30,7 +30,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S02E03 \u{2022} Wednesday",
                 overview: "Wednesday arrives at Nevermore Academy and begins investigating a series of mysterious events.",
                 rating: 7.9,
-                voteCount: 856
+                votesText: "856 votes"
             ),
             showAllActions: true,
             isWatched: true
@@ -46,7 +46,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S03E01 \u{2022} House of the Dragon",
                 overview: "King Viserys hosts a tournament to celebrate the birth of his heir.",
                 rating: nil,
-                voteCount: nil
+                votesText: nil
             ),
             showAllActions: false,
             isWatched: false
@@ -62,7 +62,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S02E05 \u{2022} Severance",
                 overview: nil,
                 rating: 9.1,
-                voteCount: 2500
+                votesText: "2500 votes"
             ),
             showAllActions: true,
             isWatched: false
@@ -78,7 +78,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S02E01 \u{2022} The Walking Dead",
                 overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
                 rating: 8.5,
-                voteCount: 1234,
+                votesText: "1234 votes",
                 isWatched: true,
                 playCount: 3
             ),
@@ -96,7 +96,7 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
                 episodeInfo: "S02E01 \u{2022} The Walking Dead",
                 overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
                 rating: 8.5,
-                voteCount: 1234,
+                votesText: "1234 votes",
                 isWatched: true,
                 playCount: 1
             ),

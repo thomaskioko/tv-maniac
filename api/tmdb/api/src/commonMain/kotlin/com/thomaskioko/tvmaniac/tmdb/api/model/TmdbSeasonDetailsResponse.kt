@@ -15,5 +15,5 @@ public data class TmdbSeasonDetailsResponse(
     @SerialName("vote_average") var voteAverage: Double,
     @SerialName("videos") var videos: VideosResponse,
     @SerialName("images") var images: ImagesResponse = ImagesResponse(posters = arrayListOf()),
-    @SerialName("credits") var credits: CreditsResponse = CreditsResponse(),
+    @SerialName("aggregate_credits") var aggregateCredits: TmdbAggregateCreditsResponse = TmdbAggregateCreditsResponse(),
 )

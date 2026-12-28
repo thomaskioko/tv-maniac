@@ -32,7 +32,6 @@ graph TB
 
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:database:sqldelight --> :core:logger:api
   :data:user:api --> :core:network-util:api
   :data:user:api --> :data:account-manager:api

@@ -39,6 +39,7 @@ public class FakeListRepository : ListRepository {
     private val deletedListIds = mutableListOf<Long>()
     private var lastRenameTraktSlug: String? = null
     private var lastDeleteTraktSlug: String? = null
+    private var createError: Throwable? = null
     private var renameError: Throwable? = null
     private var deleteError: Throwable? = null
 
@@ -61,6 +62,10 @@ public class FakeListRepository : ListRepository {
     public fun lastRenameTraktSlug(): String? = lastRenameTraktSlug
 
     public fun lastDeleteTraktSlug(): String? = lastDeleteTraktSlug
+
+    public fun setCreateError(error: Throwable?) {
+        createError = error
+    }
 
     public fun setRenameError(error: Throwable?) {
         renameError = error
@@ -119,6 +124,7 @@ public class FakeListRepository : ListRepository {
     }
 
     override suspend fun createList(name: String, traktSlug: String?) {
+        createError?.let { throw it }
         lastCreateTraktSlug = traktSlug
         createdListNames += name
     }

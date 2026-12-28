@@ -1,0 +1,251 @@
+# Check PR builds, release ordering and reuse of test products without signing or publishing.
+require "yaml"
+
+def jobs(name)
+  file = File.expand_path("../../.github/workflows/#{name}.yml", __dir__)
+  YAML.load_file(file).fetch("jobs")
+end
+
+def position(steps, command)
+  steps.index { |step| step["run"]&.include?(command) } or raise "Missing #{command}"
+end
+
+def artifact_position(steps, name, path, days: 5)
+  index = steps.index do |step|
+    step["uses"]&.start_with?("actions/upload-artifact@") && step.dig("with", "name") == name
+  end
+  raise "Missing #{name}" unless index
+  inputs = steps[index].fetch("with")
+  raise "Unexpected path for #{name}" unless inputs["path"] == path
+  raise "#{name} must exist" unless inputs["if-no-files-found"] == "error"
+  raise "#{name} should last #{days} days" unless inputs["retention-days"] == days
+  index
+end
+
+def bazel_setup(steps)
+  setup = steps.find { |step| step["uses"]&.start_with?("bazel-contrib/setup-bazel@") }
+  setup.fetch("with")
+end
+
+ci = jobs("ci")
+%w[build-android bazel-build-ios bazel-build-files-check bazel-android-check ci-script-tests].each do |name|
+  job = ci.fetch(name)
+  raise "#{name} must start on every PR" if job.key?("needs") || job.key?("if")
+end
+
+android = ci.fetch("build-android").fetch("steps")
+debug = android.fetch(position(android, ":app:assembleDebug"))
+release = android.fetch(position(android, ":app:assembleRelease"))
+raise "PRs must assemble the debug app" unless debug["if"] == "github.event_name == 'pull_request'"
+raise "Only main builds the release APK and bundle" unless release["if"] == "github.ref == 'refs/heads/main'" &&
+  release["run"].include?(":app:bundleRelease")
+
+build_files = ci.fetch("bazel-build-files-check").fetch("steps")
+android_checks = ci.fetch("bazel-android-check").fetch("steps")
+raise "BUILD checks must only restore the cache" unless bazel_setup(build_files).fetch("cache-save") == false
+raise "Android checks may save the cache only on pushes to main" unless bazel_setup(android_checks).fetch("cache-save") ==
+  "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
+
+["bazel mod deps --config=ci", "check-bazel-build-files.sh"].each do |command|
+  raise "#{command} must run on every PR" if build_files.fetch(position(build_files, command)).key?("if")
+end
+profile = android_checks.fetch(position(android_checks, "check-android-profile.sh"))
+raise "Check Android on every PR" if profile.key?("if")
+raise "Only main should request a benchmark APK" unless profile["run"].include?("github.ref == 'refs/heads/main' && '--benchmark'")
+inspection = android_checks.fetch(position(android_checks, "benchmark.badging"))
+raise "Only main should inspect the benchmark APK" unless inspection["if"] == "github.ref == 'refs/heads/main'"
+
+android_job = ci.fetch("bazel-android-check")
+restore = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/restore@") }
+save = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/save@") }
+trim = android_checks.fetch(position(android_checks, "check-bazel-disk-cache-size.sh"))
+order = [restore, profile, inspection, trim, save].map { |step| android_checks.index(step) }
+raise "Save only after Android validation and APK inspection" unless order.none?(nil) && order == order.sort
+
+inputs = restore.fetch("with")
+path = inputs.fetch("path")
+setup = bazel_setup(android_checks)
+flags = setup.fetch("bazelrc")
+raise "Use a single Android disk cache" unless setup["disk-cache"] == false &&
+  flags.include?("--disk_cache=#{path}") && save.dig("with", "path") == path
+raise "Restore the generated files Gradle compares" unless flags.include?("--remote_download_outputs=all")
+raise "Build on a cache miss" if inputs["fail-on-cache-miss"]
+prefix = inputs.fetch("restore-keys")
+raise "Refresh the cache for production sources" unless %w[commonMain androidMain main].all? do |source_set|
+  inputs.fetch("key").include?("**/src/#{source_set}/**")
+end
+raise "Refresh the cache for the benchmark manifest" unless inputs.fetch("key").include?("benchmark/AndroidManifest.xml")
+raise "Skip cache uploads for documentation edits" unless inputs.fetch("key").include?("!**/*.md")
+raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &&
+  inputs.fetch("key").start_with?(prefix) && save.dig("with", "key") == "${{ steps.restore.outputs.cache-primary-key }}"
+
+push_to_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+raise "Save only a new, bounded cache from current main" unless
+  trim.fetch("if").include?(push_to_main) && trim["if"].include?("steps.restore.outputs.cache-hit != 'true'") &&
+  trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
+  trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
+  save["if"] == "steps.trim.outputs.save == 'true'"
+raise "Only the snapshot suites should wait on another CI job" unless
+  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-screenshot-test bazel-ios-snapshot-test]
+
+raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
+receipt = android_checks.find { |step| step.dig("with", "name") == 'android-cache-key-${{ github.run_attempt }}' }
+raise "Only share the key saved by this attempt" unless
+  trim.dig("env", "CACHE_KEY") == save.dig("with", "key") &&
+  trim["run"].include?('echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"') &&
+  receipt.fetch("if") == "steps.save.outcome == 'success'" &&
+  receipt.dig("with", "path") == "${{ runner.temp }}/android-cache-key" &&
+  android_checks.index(receipt) > android_checks.index(save)
+
+workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-maintenance.yml", __dir__))
+trigger = workflow.fetch("on") { workflow.fetch(true) }.fetch("workflow_run")
+raise "Only follow CI on main and Renovate branches" unless
+  trigger == { "workflows" => ["CI"], "types" => ["completed"], "branches" => %w[main renovate/**] }
+
+maintenance = workflow.fetch("jobs")
+cleanup = maintenance.fetch("bazel-android-cache-cleanup")
+selector = maintenance.fetch("check-renovate")
+[cleanup, selector].each do |job|
+  condition = job.fetch("if")
+  raise "Ignore forks, cancellations and runs awaiting approval" unless
+    condition.include?("head_repository.full_name == github.repository") &&
+    condition.include?("(github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')")
+end
+raise "Delete caches only for main pushes" unless cleanup.dig("permissions", "actions") == "write" &&
+  cleanup["if"].include?("event == 'push'") && cleanup["if"].include?("head_branch == 'main'")
+download = cleanup["steps"].find { |step| step["uses"]&.start_with?("actions/download-artifact@") }
+raise "Only read the triggering attempt's key" unless
+  download.dig("with", "run-id") == "${{ github.event.workflow_run.id }}" &&
+  download.dig("with", "pattern") == 'android-cache-key-${{ github.event.workflow_run.run_attempt }}'
+prune = cleanup["steps"].fetch(position(cleanup["steps"], "delete-old-caches.sh #{prefix} "))
+raise "Skip stale replacements" unless prune["run"].include?('check-bazel-branch-head.sh main "$HEAD_SHA"') &&
+  prune["run"].include?('$(cat "$key_file")')
+
+raise "Only check Renovate PRs" unless selector["if"].include?("event == 'pull_request'") &&
+  selector["if"].include?("startsWith(github.event.workflow_run.head_branch, 'renovate/')")
+pins = maintenance.fetch("bazel-pins-update")
+raise "Only generate pins on request" unless pins["needs"] == "check-renovate" &&
+  pins["if"] == "needs.check-renovate.outputs.update == 'true'" && pins["permissions"] == { "contents" => "read" }
+commit = maintenance.fetch("bazel-pins-commit")
+raise "Keep the push token separate from generation" unless commit["needs"] == "bazel-pins-update" &&
+  maintenance.select { |_, job| job.to_s.include?("GH_COMMIT_PAT") }.keys == ["bazel-pins-commit"]
+steps = commit.fetch("steps")
+raise "Validate the pins with trusted scripts before pushing" unless
+  !steps.first.fetch("with").key?("ref") && position(steps, "check-bazel-pins-artifact.sh") < position(steps, "git push") &&
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/check-bazel-branch-head.sh") &&
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/current-renovate-pr.sh")
+
+{ "android-screenshot-test" => "android", "bazel-ios-snapshot-test" => "ios" }.each do |name, platform|
+  job = ci.fetch(name)
+  raise "Wrong snapshot selection for #{name}" unless job["needs"] == "snapshot-changes" &&
+    job["if"] == "needs.snapshot-changes.outputs.#{platform} == 'true'"
+end
+
+%w[weekly-dev-build-ios beta-release release-ios].zip(%w[dev beta release]).each do |workflow, channel|
+  job = workflow == "beta-release" ? "build-ios" : "build"
+  steps = jobs(workflow).fetch(job).fetch("steps")
+  resolve = position(steps, "resolve_ios_packages.py")
+  save = steps.index { |step| step["uses"]&.start_with?("actions/cache/save@") }
+  sign = position(steps, "fastlane ios build_ipa")
+  raise "#{workflow} must resolve before caching and signing" unless save && resolve < save && save < sign
+  raise "#{workflow} needs a package time limit" unless steps[resolve]["timeout-minutes"] == 14
+  symbols = artifact_position(steps, "ios-#{channel}-dsyms", "build/tv-maniac.app.dSYM.zip")
+  upload = position(steps, "fastlane ios upload_symbols")
+  raise "#{workflow} must defer crash reporting" unless steps[sign]["run"].include?("skip_symbols:true")
+  raise "#{workflow} must save dSYMs before crash reporting" unless sign < symbols && symbols < upload
+end
+
+%w[weekly-dev-build-android beta-release release-android].zip(%w[dev beta release]).each do |workflow, channel|
+  job = channel == "beta" ? "build-android" : "build"
+  steps = jobs(workflow).fetch(job).fetch("steps")
+  build = position(steps, "build-android-release.sh #{channel}")
+  upload = position(steps, "fastlane android upload_sentry_mapping")
+  raise "#{workflow} must validate packages before uploading" unless build < upload
+
+  apk = artifact_position(steps, "android-#{channel}-apk", "app/build/outputs/apk/release/app-release.apk")
+  raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
+end
+
+nightly = jobs("nightly")
+bazel_ui = nightly.fetch("bazel-ios-ui-test")
+raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
+ui_steps = bazel_ui.fetch("steps")
+ui_test = ui_steps.fetch(position(ui_steps, "measure test")).fetch("run").split
+raise "Bazel UI tests must allow one retry" unless ui_test.include?("//ios:tvmaniacUITests") &&
+  ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=2"]
+
+producer = nightly.fetch("build-ios").fetch("steps")
+position(producer, "build_tvmaniac snapshots:true")
+shared = producer.any? do |step|
+  step["uses"]&.start_with?("actions/upload-artifact@") &&
+    step.dig("with", "name") == "ios-build-products" && step.dig("with", "path") == "ios-build-products.tar"
+end
+raise "The shared iOS build products are missing" unless shared
+%w[ios-ui-test ios-snapshot-test].each do |name|
+  job = nightly.fetch(name)
+  raise "#{name} must wait for the shared build" unless Array(job["needs"]).include?("build-ios")
+  steps = job.fetch("steps")
+  download = steps.index do |step|
+    step["uses"]&.start_with?("actions/download-artifact@") && step.dig("with", "name") == "ios-build-products"
+  end
+  unpack = position(steps, "tar -xf ios-build-products.tar")
+  raise "#{name} must reuse the shared build" unless download && download < unpack && unpack < position(steps, "prebuilt:true")
+  raise "#{name} rebuilds the app" if steps.any? { |step| step["run"]&.include?("build_tvmaniac") }
+end
+
+pipelines = {
+  "beta-release" => ["beta", %w[deploy-play-beta deploy-firebase distribute-testflight]],
+  "release-android" => ["release", %w[deploy-play-store deploy-firebase github-release]],
+  "release-ios" => ["release", %w[distribute-testflight submit-app-store]],
+  "weekly-dev-build-android" => ["dev", %w[deploy-play-store deploy-firebase]],
+  "weekly-dev-build-ios" => ["dev", %w[distribute-testflight]],
+}
+pipelines.each do |workflow, (channel, consumers)|
+  pipeline = jobs(workflow)
+  changelog = pipeline.fetch("changelog") { raise "#{workflow} needs a standalone Generate Changelog job" }
+  raise "Unclear changelog name in #{workflow}" unless changelog["name"] == "Generate Changelog"
+  steps = changelog.fetch("steps")
+  checkout = steps.index { |step| step["uses"]&.start_with?("actions/checkout@") && step.dig("with", "fetch-depth") == 0 }
+  generate = steps.index { |step| step["uses"] == "./.github/actions/generate-changelog" }
+  raise "#{workflow} needs full history before generating notes" unless checkout && generate && checkout < generate
+  raise "Wrong notes for #{workflow}" unless steps[generate].dig("with", "channel") == channel
+
+  if channel == "dev"
+    unless changelog["needs"] == "check" && changelog["if"] == "needs.check.outputs.should_run == 'true'"
+      raise "#{workflow} must skip notes and builds when no commits changed"
+    end
+    unless steps[generate].dig("with", "previous-sha") == "${{ needs.check.outputs.last_sha }}"
+      raise "#{workflow} must start the notes at the last successful build"
+    end
+    raise "#{workflow} must report failed notes" unless pipeline.dig("report", "needs").include?("changelog")
+  end
+
+  builds = channel == "beta" ? %w[build-android build-ios] : %w[build]
+  builds.each do |name|
+    raise "#{workflow} must generate notes before #{name}" unless Array(pipeline.fetch(name)["needs"]).include?("changelog")
+  end
+
+  consumers.each do |name|
+    steps = pipeline.fetch(name).fetch("steps")
+    download = steps.index { |step| step["uses"] == "./.github/actions/download-release-notes" }
+    publish = position(steps, name == "github-release" ? "gh release create" : "bundle exec fastlane")
+    raise "#{workflow} must download notes before #{name}" unless download && download < publish
+  end
+end
+
+action = File.expand_path("../../.github/actions/generate-changelog/action.yml", __dir__)
+artifact_position(YAML.load_file(action).dig("runs", "steps"), "changelog", "build/release-notes", days: 35)
+
+beta = jobs("beta-release")
+raise "A beta preview must always generate notes" if beta.fetch("changelog").key?("if")
+%w[android ios].each do |platform|
+  guard = beta.fetch("build-#{platform}").fetch("if")
+  raise "Beta must respect skip_#{platform}" unless guard == "${{ !inputs.skip_#{platform} }}"
+end
+%w[deploy-play-beta deploy-firebase deploy-testflight distribute-testflight].each do |name|
+  job = beta.fetch(name)
+  build = name.end_with?("testflight") ? "build-ios" : "build-android"
+  unless Array(job["needs"]).include?(build) && !job.key?("if")
+    raise "#{name} must wait for a successful #{build}"
+  end
+end

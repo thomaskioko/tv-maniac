@@ -47,7 +47,7 @@ SELECT
     tvshow.tmdb_id AS show_id
 FROM watch_providers
 INNER JOIN tvshow ON tvshow.id = watch_providers.show_id
-WHERE watch_providers.show_id = :showId;
+WHERE tvshow.tmdb_id = :tmdbId;
 
 deleteByShowId:
 DELETE

@@ -45,6 +45,7 @@ internal fun DiscoverUpNextSection(
         onEpisodeClick = { episode ->
             onAction(DiscoverEpisodeLongPressed(showId = episode.showId, episodeId = episode.episodeId))
         },
+        onMenuItemClick = { episode, item -> onAction(DiscoverUpNextAction.EpisodeMenuItemClicked(episode.episodeId, item)) },
         onSeeAllClick = { onAction(UpNextMoreClicked) },
     )
 }

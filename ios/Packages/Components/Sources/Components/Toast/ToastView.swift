@@ -3,6 +3,8 @@ import SwiftUI
 
 public struct ToastView: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dismissLabel) private var dismissLabel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let type: ToastStyle
     private let title: String
@@ -37,13 +39,13 @@ public struct ToastView: View {
                         .textStyle(theme.typography.titleMedium)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Dismiss"))
+                .accessibilityLabel(Text(dismissLabel))
             }
 
             Text(message)
                 .textStyle(theme.typography.bodyMedium)
                 .foregroundStyle(.appOnPrimary)
-                .lineLimit(3)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
         }
         .padding(theme.spacing.medium)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)

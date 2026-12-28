@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.shows.implementation
 
+import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
@@ -74,6 +75,27 @@ internal class DefaultTvShowsDaoTest : BaseDatabaseTest() {
             externalId = TRAKT_ID.toString(),
         ).executeAsOneOrNull()
         externalId.shouldBeNull()
+    }
+
+    @Test
+    fun `should emit the local show id given the show is saved after it is observed`() = runTest(testDispatcher) {
+        dao.observeLocalShowIdByTmdbId(TMDB_ID).test {
+            awaitItem().shouldBeNull()
+
+            dao.upsert(
+                ShowToPersist(
+                    showId = null,
+                    tmdbId = Id<TmdbId>(TMDB_ID),
+                    name = SHOW_NAME,
+                    overview = "An overview",
+                    ratings = 8.0,
+                    voteCount = 1000L,
+                ),
+            )
+
+            awaitItem() shouldBe dao.getLocalShowIdByTmdbId(TMDB_ID)
+            cancelAndConsumeRemainingEvents()
+        }
     }
 
     @Test

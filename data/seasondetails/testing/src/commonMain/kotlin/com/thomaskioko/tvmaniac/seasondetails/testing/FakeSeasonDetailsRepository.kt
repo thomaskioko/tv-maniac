@@ -26,6 +26,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         ),
     )
 
+    private val seasonsResultByNumber = mutableMapOf<Long, MutableStateFlow<SeasonDetailsWithEpisodes>>()
+
     private val continueTrackingResult = MutableStateFlow<ContinueTrackingResult?>(null)
 
     private val fetchedSeasons = mutableListOf<SeasonDetailsParam>()
@@ -35,11 +37,17 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
     private var previousSeasonsError: Throwable? = null
     private var resultAfterFetch: SeasonDetailsWithEpisodes? = null
     private var lastFetchForced: Boolean = false
+    private var lastSyncForced = false
+    private var syncBehavior: (suspend () -> Unit)? = null
     private val fetchErrorsByShowId = mutableMapOf<Long, Throwable>()
     private var showSeasonSyncExpired: Boolean = false
 
     public fun setSeasonsResult(result: SeasonDetailsWithEpisodes) {
         seasonsResult.value = result
+    }
+
+    public fun setSeasonsResult(seasonNumber: Long, result: SeasonDetailsWithEpisodes) {
+        seasonsResultByNumber.getOrPut(seasonNumber) { MutableStateFlow(result) }.value = result
     }
 
     public fun setFetchError(error: Throwable?) {
@@ -67,6 +75,12 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
     }
 
     public fun getSyncedShowIds(): List<Long> = syncedShowIds.toList()
+
+    public fun setSyncBehavior(behavior: suspend () -> Unit) {
+        syncBehavior = behavior
+    }
+
+    public fun isLastSyncForced(): Boolean = lastSyncForced
 
     public fun clearSyncedShowIds() {
         syncedShowIds.clear()
@@ -98,6 +112,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         forceRefresh: Boolean,
         refreshLatestSeason: Boolean,
     ) {
+        syncBehavior?.invoke()
+        lastSyncForced = forceRefresh
         syncedShowIds.add(showId)
         if (refreshLatestSeason) {
             latestSeasonRefreshShowIds.add(showId)
@@ -114,7 +130,8 @@ public class FakeSeasonDetailsRepository : SeasonDetailsRepository {
         previousSeasonsError?.let { throw it }
     }
 
-    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = seasonsResult.asStateFlow()
+    override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> =
+        (seasonsResultByNumber[param.seasonNumber] ?: seasonsResult).asStateFlow()
 
     override fun observeSeasonImages(id: Long): Flow<List<SeasonImages>> = flowOf(emptyList())
 

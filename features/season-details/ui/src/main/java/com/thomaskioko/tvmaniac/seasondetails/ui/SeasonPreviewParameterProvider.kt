@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.seasondetails.ui
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsModel
+import com.thomaskioko.tvmaniac.seasondetails.presenter.model.Cast
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.EpisodeDetailsModel
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.SeasonImagesModel
 import kotlinx.collections.immutable.persistentListOf
@@ -61,6 +62,39 @@ internal val seasonDetailsEpisodesError = seasonDetailsLoaded.copy(
     loadError = "Couldn't load the season. You're offline.",
 )
 
+internal val seasonDetailsUnaired = seasonDetailsLoaded.copy(
+    seasonName = "Season 04",
+    seasonOverview = "",
+    watchProgress = 0f,
+    episodeCount = 0,
+    isUnaired = true,
+    seasonImages = persistentListOf(),
+    episodeDetailsList = persistentListOf(),
+)
+
+internal val seasonDetailsWithCast = seasonDetailsLoaded.copy(
+    expandEpisodeItems = true,
+    seasonCast = persistentListOf(
+        Cast(
+            id = 1L,
+            name = "Tom Hiddleston",
+            characterName = "Loki",
+            episodeCount = "6 Episodes",
+        ),
+        Cast(
+            id = 2L,
+            name = "Sophia Di Martino",
+            characterName = "Sylvie",
+            episodeCount = "4 Episodes",
+        ),
+        Cast(
+            id = 3L,
+            name = "Owen Wilson",
+            characterName = "Mobius M. Mobius",
+        ),
+    ),
+)
+
 internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonDetailsModel> {
     override val values: Sequence<SeasonDetailsModel>
         get() {
@@ -68,6 +102,8 @@ internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonD
                 seasonDetailsLoaded,
                 seasonDetailsRated,
                 seasonDetailsEpisodesError,
+                seasonDetailsUnaired,
+                seasonDetailsWithCast,
                 seasonDetailsLoaded.copy(message = UiMessage("Couldn't load the season. TMDB no longer has this item.")),
             )
         }

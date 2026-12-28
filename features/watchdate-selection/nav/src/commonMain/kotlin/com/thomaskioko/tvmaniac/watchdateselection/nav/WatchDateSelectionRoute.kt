@@ -12,6 +12,13 @@ public enum class WatchDateSelectionTarget {
 }
 
 @Serializable
+public enum class WatchDateSelectionIntent {
+    MARK,
+    WATCH_AGAIN,
+    EDIT,
+}
+
+@Serializable
 public data class WatchDateSelectionParam(
     val target: WatchDateSelectionTarget,
     val showId: Long,
@@ -19,7 +26,7 @@ public data class WatchDateSelectionParam(
     val seasonNumber: Long = 0,
     val episodeNumber: Long = 0,
     val markPrevious: Boolean = false,
-    val isEdit: Boolean = false,
+    val intent: WatchDateSelectionIntent = WatchDateSelectionIntent.MARK,
 )
 
 @Serializable

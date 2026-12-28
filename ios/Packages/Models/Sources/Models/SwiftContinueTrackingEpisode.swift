@@ -16,6 +16,7 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
     public let isWatched: Bool
     public let daysUntilAir: Int64?
     public let hasAired: Bool
+    public let watchedLabel: String?
 
     public init(
         episodeId: Int64,
@@ -28,7 +29,8 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         imageUrl: String?,
         isWatched: Bool,
         daysUntilAir: Int64?,
-        hasAired: Bool
+        hasAired: Bool,
+        watchedLabel: String? = nil
     ) {
         self.episodeId = episodeId
         self.seasonId = seasonId
@@ -41,5 +43,6 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         self.isWatched = isWatched
         self.daysUntilAir = daysUntilAir
         self.hasAired = hasAired
+        self.watchedLabel = watchedLabel
     }
 }

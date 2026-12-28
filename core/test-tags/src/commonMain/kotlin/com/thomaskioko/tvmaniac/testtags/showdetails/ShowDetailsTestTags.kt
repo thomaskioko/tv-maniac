@@ -11,6 +11,10 @@ public object ShowDetailsTestTags {
     public const val REFRESH_BUTTON_TEST_TAG: String = "show_details_refresh_button"
     public const val ERROR_RETRY_BUTTON_TEST_TAG: String = "show_details_error_retry_button"
     public const val CAST_LIST_TEST_TAG: String = "show_details_cast_list"
+    public const val CAST_TAB_CHIP_TEST_TAG: String = "show_details_cast_tab_chip"
+    public const val CREW_TAB_CHIP_TEST_TAG: String = "show_details_crew_tab_chip"
+    public const val CAST_LIST_STYLE_BUTTON_TEST_TAG: String = "show_details_cast_list_style_button"
+    public const val CAST_SEE_ALL_BUTTON_TEST_TAG: String = "show_details_cast_see_all_button"
     public const val TRAILERS_LIST_TEST_TAG: String = "show_details_trailers_list"
     public const val SIMILAR_SHOWS_LIST_TEST_TAG: String = "show_details_similar_shows_list"
     public const val CONTINUE_TRACKING_SECTION_TEST_TAG: String = "show_details_continue_tracking_section"
@@ -26,6 +30,7 @@ public object ShowDetailsTestTags {
     public const val MARK_SHOW_WATCHED_CONFIRM_TEST_TAG: String = "show_details_mark_show_watched_confirm"
     public const val CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX: String = "show_details_continue_tracking_mark_watched_"
     public fun seasonChip(seasonNumber: Long): String = "show_details_season_chip_$seasonNumber"
+    public fun continueTrackingCard(episodeId: Long): String = "show_details_continue_tracking_card_$episodeId"
     public fun continueTrackingMarkWatchedButton(episodeId: Long): String =
         "$CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX$episodeId"
 }

@@ -25,6 +25,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.core.logger.testing)
+                implementation(projects.data.showdetails.testing)
                 implementation(projects.data.trailers.testing)
                 implementation(projects.i18n.testing)
             }

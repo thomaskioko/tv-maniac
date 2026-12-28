@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -144,12 +145,13 @@ public class ListDetailPresenter internal constructor(
     }
 
     public fun onItemVisible(index: Int) {
-        showsPagingDataPresenter[index]
+        if (index in 0 until showsPagingDataPresenter.size) {
+            showsPagingDataPresenter[index]
+        }
     }
 
     public fun loadMore() {
-        val index = showsPagingDataPresenter.size - 1
-        showsPagingDataPresenter[index]
+        onItemVisible(showsPagingDataPresenter.size - 1)
     }
 
     private fun observeTitle() {
@@ -206,7 +208,9 @@ public class ListDetailPresenter internal constructor(
     private fun refreshList() {
         if (!_state.value.canRefresh || _state.value.isRefreshing) return
         coroutineScope.launch {
-            syncListsInteractor(SyncListsInteractor.Params(forceRefresh = true)).collect { status ->
+            syncListsInteractor(SyncListsInteractor.Params(forceRefresh = true)).onCompletion { cause ->
+                if (cause != null) _state.update { it.copy(isRefreshing = false) }
+            }.collect { status ->
                 when (status) {
                     InvokeStarted -> _state.update { it.copy(isRefreshing = true) }
                     InvokeSuccess -> _state.update { it.copy(isRefreshing = false) }
@@ -289,7 +293,9 @@ public class ListDetailPresenter internal constructor(
         val dialog = _state.value.renameDialog ?: return
         if (!dialog.canSave || dialog.isSaving) return
         coroutineScope.launch {
-            renameListInteractor(RenameListInteractor.Params(listId = param.listId, name = dialog.name)).collect { status ->
+            renameListInteractor(RenameListInteractor.Params(listId = param.listId, name = dialog.name)).onCompletion { cause ->
+                if (cause != null) _state.update { it.copy(renameDialog = it.renameDialog?.copy(isSaving = false)) }
+            }.collect { status ->
                 when (status) {
                     InvokeStarted -> _state.update { it.copy(renameDialog = it.renameDialog?.copy(isSaving = true)) }
                     InvokeSuccess -> _state.update { it.copy(renameDialog = null) }
@@ -337,11 +343,17 @@ public class ListDetailPresenter internal constructor(
     }
 
     private fun updateItemsFromSnapshot() {
-        val newItems = showsPagingDataPresenter.snapshot().filterNotNull().toImmutableList()
+        val snapshot = showsPagingDataPresenter.snapshot()
+        val newItems = snapshot.filterNotNull().toImmutableList()
+        val isStillLoading = newItems.size < snapshot.size
         _state.update { current ->
             when {
+                snapshot.placeholdersBefore > 0 -> {
+                    showsPagingDataPresenter[snapshot.placeholdersBefore - 1]
+                    current
+                }
                 current.items == newItems -> current
-                newItems.size < current.items.size -> {
+                isStillLoading && newItems.size < current.items.size -> {
                     if (newItems.isNotEmpty()) {
                         showsPagingDataPresenter[newItems.size - 1]
                     }

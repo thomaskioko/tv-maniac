@@ -1,4 +1,0 @@
-kmp_compiler_plugin(
-    name = "metro",
-    native_jars = ["@metro_compiler//file"],
-)

@@ -1,0 +1,9 @@
+DELETE FROM casts
+WHERE season_id IS NULL
+  AND rowid NOT IN (
+    SELECT MAX(rowid) FROM casts
+    WHERE season_id IS NULL
+    GROUP BY id, show_id
+  );
+
+CREATE UNIQUE INDEX IF NOT EXISTS `index_casts_show_level` ON `casts` (`id`, `show_id`) WHERE `season_id` IS NULL;

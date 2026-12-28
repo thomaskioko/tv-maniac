@@ -51,6 +51,10 @@ graph TB
     direction TB
     :data:request-manager:api[api]:::multiplatform
   end
+  subgraph :data:show-model
+    direction TB
+    :data:show-model:api[api]:::multiplatform
+  end
   subgraph :data:shows
     direction TB
     :data:shows:api[api]:::multiplatform
@@ -71,7 +75,6 @@ graph TB
   :core:network-util:api --> :core:logger:api
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
   :data:continue-watching:implementation --> :api:trakt:api
   :data:continue-watching:implementation --> :core:base
   :data:continue-watching:implementation --> :core:logger:api
@@ -87,6 +90,7 @@ graph TB
   :data:datastore:api --> :i18n:generator
   :data:shows:api --> :data:account-manager:api
   :data:shows:api --> :data:database:sqldelight
+  :data:shows:api --> :data:show-model:api
   :data:sync-activity:api --> :core:network-util:api
   :data:sync-activity:api --> :data:account-manager:api
 

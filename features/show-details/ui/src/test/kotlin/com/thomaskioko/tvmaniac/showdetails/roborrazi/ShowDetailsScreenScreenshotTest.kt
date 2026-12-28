@@ -4,15 +4,25 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
+import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingSection
+import com.thomaskioko.tvmaniac.showdetails.ui.previewCastListState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateInList
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateMarkShowWatched
@@ -20,6 +30,9 @@ import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateMarkShowWatched
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHeaderStateRated
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewHostStateWithMessage
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastAndNoCrewState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewProvidersState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSimilarState
@@ -30,6 +43,7 @@ import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsProvidersSecti
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,7 +117,7 @@ class ShowDetailsScreenScreenshotTest {
                         ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
                     }
                     item(key = "casts") {
-                        ShowDetailsCastSection(state = previewCastState)
+                        ShowDetailsCastSection(state = previewCastState, onAction = {})
                     }
                     item(key = "similar") {
                         ShowDetailsSimilarSection(state = previewSimilarState, onAction = {})
@@ -122,6 +136,93 @@ class ShowDetailsScreenScreenshotTest {
             TvManiacBackground {
                 Column {
                     ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionGermanLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionGermanLargeText") {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = 2f)) {
+                TvManiacBackground {
+                    Column(modifier = Modifier.width(360.dp)) {
+                        ShowDetailsCastSection(
+                            state = previewCastState.copy(
+                                title = "Besetzung & Crew",
+                                castLabel = "Besetzung",
+                                seeAllLabel = "Alle anzeigen",
+                            ),
+                            onAction = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSection() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSection") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCastState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionList() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionList") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCastListState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewCrewState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCast() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCast") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCastState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCrewState, onAction = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsCastSectionNoCastAndNoCrew() {
+        composeTestRule.captureMultiDevice("ShowDetailsCastSectionNoCastAndNoCrew") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsCastSection(state = previewNoCastAndNoCrewState, onAction = {})
                 }
             }
         }
@@ -180,4 +281,58 @@ class ShowDetailsScreenScreenshotTest {
             }
         }
     }
+
+    @Test
+    fun showDetailsContinueTrackingWatchedRow() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRow") {
+            TvManiacBackground {
+                WatchedRowSection()
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsContinueTrackingWatchedRowLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRowLargeText") {
+            LargeText {
+                TvManiacBackground {
+                    WatchedRowSection()
+                }
+            }
+        }
+    }
 }
+
+@Composable
+private fun LargeText(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f), content = content)
+}
+
+@Composable
+private fun WatchedRowSection() {
+    Column {
+        ContinueTrackingSection(
+            episodes = persistentListOf(
+                continueTrackingEpisode(number = 1).copy(watchedLabel = "Watched S01E01 · Glorious Purpose"),
+                continueTrackingEpisode(number = 2),
+            ),
+            scrollIndex = 0,
+            onMarkWatched = {},
+            onMenuItemClick = { _, _ -> },
+        )
+    }
+}
+
+private fun continueTrackingEpisode(number: Long) = ContinueTrackingEpisodeModel(
+    episodeId = number,
+    seasonId = 1L,
+    showId = 1L,
+    episodeNumber = number,
+    seasonNumber = 1,
+    episodeNumberFormatted = "S01 | E0$number",
+    episodeTitle = "Glorious Purpose",
+    imageUrl = null,
+    isWatched = false,
+    daysUntilAir = null,
+    hasAired = true,
+)

@@ -1,5 +1,5 @@
 import DesignSystem
-import RatingSheet
+import RatingSheetUI
 import SnapshotTestingLib
 import SwiftUI
 import XCTest

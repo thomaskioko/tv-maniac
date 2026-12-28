@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import ProfileUI
 import SwiftUI
 import TvManiacKit
 
@@ -18,6 +19,8 @@ public struct ProfileTab: View {
     public var body: some View {
         ProfileScreen(
             state: uiState.toState(),
+            settingsButtonTag: ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG,
+            statisticsRowTag: ProfileTestTags.shared.STATISTICS_ROW_TEST_TAG,
             onSettingsClicked: { presenter.dispatch(action: ProfileActionSettingsClicked()) },
             onProviderSelected: { id in
                 presenter.dispatch(action: ProfileActionLoginClicked(provider: id == ProfileSyncProvider.simkl.name ? .simkl : .trakt))
@@ -31,14 +34,14 @@ public struct ProfileTab: View {
             onRetryProgress: { presenter.dispatch(action: ProfileActionRefreshProfile()) },
             onViewStatistics: { presenter.dispatch(action: ProfileActionStatisticsClicked()) }
         )
-        .onChange(of: uiState.errorMessage) { _, errorMessage in
+        .onChange(of: uiState.errorMessage, initial: true) { _, errorMessage in
             if let errorMessage {
-                toastManager.showError(title: String(.label_error), message: errorMessage.message)
-            }
-        }
-        .onChange(of: toastManager.toast) { _, newValue in
-            if newValue == nil, let errorMessage = uiState.errorMessage {
-                presenter.dispatch(action: ProfileActionMessageShown(id: errorMessage.id))
+                toastManager.show(
+                    type: .error,
+                    title: String(.label_error),
+                    message: errorMessage.message,
+                    onDismiss: { presenter.dispatch(action: ProfileActionMessageShown(id: errorMessage.id)) }
+                )
             }
         }
         .screenTag(ProfileTestTags.shared.SCREEN_TEST_TAG)

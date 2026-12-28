@@ -30,6 +30,7 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.extensions.calculateScrollOffset
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_continue_tracking
@@ -45,6 +46,7 @@ internal fun ContinueTrackingSection(
     episodes: ImmutableList<ContinueTrackingEpisodeModel>,
     scrollIndex: Int,
     onMarkWatched: (ContinueTrackingEpisodeModel) -> Unit,
+    onMenuItemClick: (ContinueTrackingEpisodeModel, EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: ((ContinueTrackingEpisodeModel) -> Unit)? = null,
     updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
@@ -104,6 +106,7 @@ internal fun ContinueTrackingSection(
                             episode = episode,
                             onMarkWatched = { onMarkWatched(episode) },
                             onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
+                            onMenuItemClick = { onMenuItemClick(episode, it) },
                             isUpdating = episode.episodeId in updatingEpisodeIds,
                         )
                     }
@@ -161,6 +164,7 @@ private fun ContinueTrackingSectionPreview() {
         ),
         scrollIndex = 1,
         onMarkWatched = {},
+        onMenuItemClick = { _, _ -> },
     )
 }
 

@@ -13,6 +13,8 @@ BRANCH = "metrics"
 BOT = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 ATTEMPTS = 3
+PROFILE_BUILDS = "performance/baseline-profile-builds.json"
+PROFILE_KEY = ("runId", "attempt", "scope", "tool")
 
 
 def git(*args, cwd=None, check=True):
@@ -79,21 +81,38 @@ def main():
     parser.add_argument("file")
     parser.add_argument("--event")
     parser.add_argument("--commit")
+    parser.add_argument("--metadata-json", type=Path, help="optional JSON object for non-numeric run metadata")
     parser.add_argument("--import-sheet-csv")
     parser.add_argument("--checkout", default="build/metrics-branch", type=Path)
     parser.add_argument("--remote", default="origin")
     args = parser.parse_args()
 
     if args.import_sheet_csv:
+        if args.metadata_json:
+            parser.error("--metadata-json cannot be used with --import-sheet-csv")
         added, imported = sheet_entries(args.import_sheet_csv), True
     elif args.event and args.commit:
         added, imported = stdin_entries(args.event, args.commit), False
+        if args.metadata_json:
+            metadata = json.loads(args.metadata_json.read_text())
+            if not isinstance(metadata, dict):
+                parser.error("--metadata-json must contain an object")
+            added[0]["metadata"] = metadata
     else:
         parser.error("--event and --commit are required unless --import-sheet-csv is given")
+
+    if args.file == PROFILE_BUILDS:
+        key = added[0].get("metadata", {})
+        if not all(key.get(field) for field in PROFILE_KEY):
+            parser.error("Profile builds require --metadata-json with runId, attempt, scope and tool")
 
     open_checkout(args.remote, args.checkout)
     target = args.checkout / args.file
     existing = json.loads(target.read_text()) if target.exists() else []
+    if args.file == PROFILE_BUILDS:
+        for entry in existing:
+            if all(str(entry.get("metadata", {}).get(field)) == str(key[field]) for field in PROFILE_KEY):
+                return
     if imported:
         known = {(entry["date"], entry["commit"]) for entry in existing}
         added = [entry for entry in added if (entry["date"], entry["commit"]) not in known]

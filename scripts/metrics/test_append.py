@@ -77,6 +77,24 @@ class AppendTest(unittest.TestCase):
         text = git(self.bare, "show", f"metrics:{FILE}")
         self.assertTrue(re.match(r'^\[\n  \{\n    "date"', text))
 
+    def test_should_keep_optional_metadata_separate_from_numeric_values(self):
+        metadata = self.work / "metadata.json"
+        metadata.write_text(json.dumps({"restoredCacheKey": "baseline", "frameworkHeaderSha256": {"TvManiac.h": "abc"}}))
+        self.append(FILE, "--event", "push", "--commit", "sha", "--metadata-json", str(metadata), lines="build/wall-time,12.5\n")
+        [entry] = self.branch_file()
+        self.assertEqual(entry["values"], {"build/wall-time": 12.5})
+        self.assertEqual(entry["metadata"], json.loads(metadata.read_text()))
+
+    def test_should_record_each_profile_build_only_once_per_attempt_scope_and_tool(self):
+        path = "performance/baseline-profile-builds.json"
+        metadata = self.work / "metadata.json"
+        key = {"runId": 1, "attempt": 1, "scope": "profiles", "tool": "gradle"}
+        for change in ({}, {"runId": "1"}, {"attempt": 2}, {"scope": "benchmarkApk"}, {"tool": "bazel"}, {"runId": 2}):
+            metadata.write_text(json.dumps({**key, **change}))
+            self.append(path, "--event", "schedule", "--commit", "sha", "--metadata-json", str(metadata), lines="apkBytes,200\n")
+        self.assertEqual(len(self.branch_file(path)), 5)
+        self.assertEqual(git(self.bare, "rev-list", "--count", "metrics"), "5")
+
     def test_should_add_the_entry_after_the_existing_ones_given_an_existing_file(self):
         self.record("schedule", "first", "section/__text,100\n")
         self.record("workflow_dispatch", "second", "section/__text,120\n")

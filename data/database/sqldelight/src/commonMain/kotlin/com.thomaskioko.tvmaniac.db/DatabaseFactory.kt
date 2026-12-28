@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.db
 
 import app.cash.sqldelight.db.SqlDriver
+import com.thomaskioko.tvmaniac.db.adapters.EpisodeCreditKindColumnAdapter
 import com.thomaskioko.tvmaniac.db.adapters.IdAdapter
 import com.thomaskioko.tvmaniac.db.adapters.InstantColumnAdapter
 import com.thomaskioko.tvmaniac.db.adapters.ProviderColumnAdapter
@@ -88,6 +89,21 @@ public class DatabaseFactory(private val sqlDriver: SqlDriver) {
             trakt_idAdapter = IdAdapter(),
             show_idAdapter = IdAdapter(),
             season_idAdapter = IdAdapter(),
+        ),
+        crewAdapter = Crew.Adapter(
+            person_idAdapter = IdAdapter(),
+            show_idAdapter = IdAdapter(),
+        ),
+        episode_creditAdapter = Episode_credit.Adapter(
+            episode_idAdapter = IdAdapter(),
+            person_idAdapter = IdAdapter(),
+            kindAdapter = EpisodeCreditKindColumnAdapter,
+        ),
+        personAdapter = Person.Adapter(
+            idAdapter = IdAdapter(),
+        ),
+        person_show_creditsAdapter = Person_show_credits.Adapter(
+            person_idAdapter = IdAdapter(),
         ),
         watch_providersAdapter = Watch_providers.Adapter(
             idAdapter = IdAdapter(),

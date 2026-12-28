@@ -6,6 +6,15 @@ result=$(jq -r '[.[].result] | if index("failure") then "failure" elif index("ca
 label="scheduled-failure"
 title="Scheduled run failing: $GITHUB_WORKFLOW"
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+recovery="The scheduled run passed again"
+
+if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+  if ! jq -e 'all(.[]; .result == "success")' <<< "$needs" > /dev/null; then
+    echo "The manual run did not complete every job successfully. Leaving the scheduled report alone."
+    exit 0
+  fi
+  recovery="The manual run on main passed"
+fi
 
 open_issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state open \
   --search "in:title \"$title\"" --json number,title \
@@ -29,7 +38,7 @@ ${failed_jobs:-- none reported}"
     ;;
   success)
     if [ -n "$open_issue" ]; then
-      gh issue close "$open_issue" --repo "$GITHUB_REPOSITORY" --comment "The scheduled run passed again: $run_url"
+      gh issue close "$open_issue" --repo "$GITHUB_REPOSITORY" --comment "$recovery: $run_url"
     fi
     ;;
   *)

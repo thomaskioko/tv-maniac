@@ -1,16 +1,38 @@
 module(name = "tv_maniac")
 
-# Kotlin Multiplatform rules, from the fork thomaskioko/rules_kmp. The fork has no release, so the
-# commit is pinned and moved by hand. Bazel reads a git_override only in the root module, so it stays here.
-# The kotlin.release tag sets the Kotlin version and its checksums, and a Kotlin upgrade runs
-# scripts/update-bazel-kotlin.sh.
-bazel_dep(name = "rules_kmp")
-git_override(
-    module_name = "rules_kmp",
-    commit = "a4f899796c9743b8866240fc31f6c2054897229f",
-    remote = "https://github.com/thomaskioko/rules_kmp.git",
+bazel_dep(name = "app_bazel_rules")
+archive_override(
+    module_name = "app_bazel_rules",
+    urls = ["https://github.com/thomaskioko/app-bazel-rules/releases/download/v0.0.3/app_bazel_rules-0.0.3.tar.gz"],
+    strip_prefix = "app_bazel_rules-0.0.3",
+    sha256 = "dc6d9d923159808edee4c064c41dc29a433c37e8da0d8ca65f4b6cc63b4d9e44",
 )
 
+# Bazel applies overrides only in the root module. Keep these patches in sync
+# with the app_bazel_rules release when updating the Kotlin or Android rules.
+bazel_dep(name = "rules_kmp")
+bazel_dep(name = "rules_android", version = "0.8.3")
+archive_override(
+    module_name = "rules_kmp",
+    urls = ["https://github.com/thomaskioko/rules_kmp/archive/5f53618a5c3b020f56a402a13d6753ca0bc2082a.tar.gz"],
+    strip_prefix = "rules_kmp-5f53618a5c3b020f56a402a13d6753ca0bc2082a",
+    sha256 = "0de38679a863b04e0df41a3b6b0f962a4b99dd8c9f0c8b66d53e45d266104c2f",
+    remote_patches = {
+        "https://raw.githubusercontent.com/thomaskioko/app-bazel-rules/v0.0.3/bazel/android/compiler-inputs.patch": "sha256-sheLg2ftsMMQgEHK0RrdyLDcx7m/rS7q+GNFdmHeQOo=",
+    },
+)
+
+archive_override(
+    module_name = "rules_android",
+    urls = ["https://github.com/bazelbuild/rules_android/releases/download/v0.8.3/rules_android-v0.8.3.tar.gz"],
+    strip_prefix = "rules_android-0.8.3",
+    integrity = "sha256-7gQ3S94oaZ5TSDFHkM6Gfd5LJWY1f1JptFRsRmf6ChA=",
+    remote_patches = {
+        "https://raw.githubusercontent.com/thomaskioko/app-bazel-rules/v0.0.3/bazel/android/worker-tools.patch": "sha256-wGL3KKCnc6UaHJQVp8A6c+zOd+RONIdvG6zY1lNwfdM=",
+    },
+)
+
+# scripts/update-bazel-kotlin.sh updates the compiler and its checksums.
 kotlin = use_extension("@rules_kmp//kotlin:extensions.bzl", "kotlin")
 kotlin.release(
     version = "2.5.0",
@@ -26,33 +48,33 @@ kotlin.release(
     },
 )
 
-bazel_dep(name = "rules_java", version = "9.9.0")
-bazel_dep(name = "bazel_skylib", version = "1.9.2")
+use_repo(kotlin, "kotlin_compiler")
+
+bazel_dep(name = "rules_java", version = "10.0.0")
+
+# The Android desugaring tool uses Gazelle, whose go.work requires Go 1.24.12.
+# rules_android would otherwise select 1.22.4.
+bazel_dep(name = "rules_go", version = "0.60.0")
+go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.download(version = "1.24.12")
+
+android_sdk = use_extension("@rules_android//rules/android_sdk_repository:rule.bzl", "android_sdk_repository_extension")
+android_sdk.configure(build_tools_version = "36.1.0")
+use_repo(android_sdk, "androidsdk")
+register_toolchains("@androidsdk//:all")
+
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "apple_support", version = "2.13.0")
 bazel_dep(name = "rules_apple", version = "5.5.0")
 bazel_dep(name = "rules_swift", version = "4.4.0")
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
-bazel_dep(name = "rules_cc", version = "0.2.29", dev_dependency = True)
-
-bazel_dep(name = "rules_python", version = "2.5.2", dev_dependency = True)
+bazel_dep(name = "rules_cc", version = "0.2.31", dev_dependency = True)
 bazel_dep(name = "rules_shell", version = "0.10.0", dev_dependency = True)
-bazel_dep(name = "rules_testing", version = "0.9.0", dev_dependency = True)
 
 # The Maven artifacts, the compiler plugin jars and the BuildConfig repositories of the modules that the iOS
 # frameworks compile. scripts/ci/check-bazel-build-files.sh keeps the file equal to the Gradle model.
 include("//bazel:generated.MODULE.bazel")
-
-build_config = use_repo_rule("//bazel/rules/codegen:build_config.bzl", "build_config")
-
-# The BuildConfig.kt of the fixture in bazel/rules/tests. A dev dependency, so that it never reaches a module that depends on tv_maniac.
-build_config(
-    name = "build_config_bazel_rules_tests_fixtures_build_config",
-    dev_dependency = True,
-    package_name = "fixture.buildconfig",
-    secrets = ["BAZEL_RULES_FIXTURE_SECRET"],
-    strings = {"GREETING": "hello"},
-)
+include("//bazel:android.MODULE.bazel")
 
 swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
 swift_deps.from_package(

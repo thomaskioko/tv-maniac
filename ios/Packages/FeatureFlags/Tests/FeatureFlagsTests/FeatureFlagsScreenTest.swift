@@ -1,6 +1,6 @@
 import Components
 import DesignSystem
-import FeatureFlags
+import FeatureFlagsUI
 import Models
 import SnapshotTestingLib
 import SwiftUI

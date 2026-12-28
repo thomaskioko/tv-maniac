@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.domain.calendar
 
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.Inject
+import kotlinx.datetime.TimeZone
 
 @Inject
 public class CalendarEpisodeFormatter(
@@ -23,15 +24,15 @@ public class CalendarEpisodeFormatter(
         }
     }
 
-    public fun formatAirTime(epochMillis: Long): String? {
+    public fun formatAirTime(epochMillis: Long, timeZone: TimeZone): String? {
         return runCatching {
-            formatterUtil.formatDateTime(epochMillis, "HH:mm")
+            formatterUtil.formatDateTime(epochMillis = epochMillis, pattern = "HH:mm", timeZone = timeZone)
         }.getOrNull()
     }
 
-    public fun formatFullAirDate(epochMillis: Long): String? {
+    public fun formatFullAirDate(epochMillis: Long, timeZone: TimeZone): String? {
         return runCatching {
-            formatterUtil.formatDateTime(epochMillis, "EEEE, MMMM d, yyyy 'at' HH:mm")
+            formatterUtil.formatDateTime(epochMillis = epochMillis, pattern = "EEEE, MMMM d, yyyy 'at' HH:mm", timeZone = timeZone)
         }.getOrNull()
     }
 }

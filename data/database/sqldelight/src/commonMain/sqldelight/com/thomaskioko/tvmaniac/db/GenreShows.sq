@@ -97,6 +97,9 @@ SELECT EXISTS(SELECT 1 FROM genre_shows WHERE genre_slug = :slug AND category = 
 deleteByGenreSlugCategoryAndPage:
 DELETE FROM genre_shows WHERE genre_slug = :slug AND category = :category AND page = :page;
 
+deleteByGenreSlugCategoryAfterPage:
+DELETE FROM genre_shows WHERE genre_slug = :slug AND category = :category AND page > :page;
+
 deleteByGenreSlugAndCategory:
 DELETE FROM genre_shows WHERE genre_slug = ? AND category = ?;
 

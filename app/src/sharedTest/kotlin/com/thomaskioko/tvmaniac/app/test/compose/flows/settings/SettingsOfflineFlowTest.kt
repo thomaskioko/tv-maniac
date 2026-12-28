@@ -30,6 +30,7 @@ internal class SettingsOfflineFlowTest : BaseAppFlowTest() {
 
         settingsRobot
             .assertSettingsScreenDisplayed()
+            .scrollTo(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
             .assertDisplayed(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
     }
 
@@ -54,6 +55,7 @@ internal class SettingsOfflineFlowTest : BaseAppFlowTest() {
 
         settingsRobot
             .assertSettingsScreenDisplayed()
+            .scrollTo(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
             .assertDisplayed(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
     }
 }

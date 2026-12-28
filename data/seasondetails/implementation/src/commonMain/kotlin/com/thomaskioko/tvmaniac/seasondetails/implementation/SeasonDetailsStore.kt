@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.cast.api.CastDao
+import com.thomaskioko.tvmaniac.data.cast.api.EpisodeCreditDao
 import com.thomaskioko.tvmaniac.db.Casts
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
@@ -30,6 +31,7 @@ import org.mobilenativefoundation.store.store5.Validator
 public class SeasonDetailsStore(
     private val tmdbRemoteDataSource: TmdbSeasonDetailsNetworkDataSource,
     private val castDao: CastDao,
+    private val episodeCreditDao: EpisodeCreditDao,
     private val episodesDao: EpisodesDao,
     private val seasonsDao: SeasonsDao,
     private val seasonDetailsDao: SeasonDetailsDao,
@@ -57,6 +59,11 @@ public class SeasonDetailsStore(
 
                 episodesDao.insert(tmdbSeasonMapper.mapToEpisodes(response, showId))
 
+                response.episodes.forEach { episode ->
+                    episodeCreditDao.deleteEpisodeCredits(Id(episode.id.toLong()))
+                    tmdbSeasonMapper.mapToEpisodeCredits(episode).forEach(episodeCreditDao::insert)
+                }
+
                 response.images.posters.firstOrNull()?.let { firstPoster ->
                     seasonsDao.updateImageUrl(
                         seasonId = params.seasonId,
@@ -70,17 +77,20 @@ public class SeasonDetailsStore(
                     )
                 }
 
-                response.credits.cast.forEach { cast ->
+                castDao.deleteSeasonCast(Id(params.seasonId))
+                response.aggregateCredits.cast.forEachIndexed { index, cast ->
                     castDao.upsert(
                         Casts(
-                            id = Id(cast.id.toLong()),
+                            id = Id(cast.id),
                             trakt_id = null,
                             show_id = showId,
                             season_id = Id(params.seasonId),
                             name = cast.name,
-                            character_name = cast.character,
+                            character_name = cast.roles.firstOrNull()?.character.orEmpty(),
                             profile_path = cast.profilePath?.let { formatterUtil.formatTmdbPosterPath(it) },
                             popularity = cast.popularity,
+                            episode_count = cast.totalEpisodeCount?.toLong(),
+                            display_order = index.toLong(),
                         ),
                     )
                 }

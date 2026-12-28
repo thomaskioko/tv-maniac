@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.shows.implementation
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
-import com.thomaskioko.tvmaniac.accountmanager.api.toDbProvider
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toException
@@ -11,6 +10,7 @@ import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.shows.api.ReconciliationResult
 import com.thomaskioko.tvmaniac.shows.api.ShowReconciler
 import com.thomaskioko.tvmaniac.shows.api.ShowResolveOutcome
+import com.thomaskioko.tvmaniac.shows.api.toDbProvider
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowsNetworkDataSource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding

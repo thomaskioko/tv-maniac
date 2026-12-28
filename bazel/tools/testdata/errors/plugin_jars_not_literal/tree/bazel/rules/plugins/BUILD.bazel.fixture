@@ -1,5 +1,0 @@
-kmp_compiler_plugin(
-    name = "metro",
-    id = "dev.zacsweers.metro.compiler",
-    native_jars = JARS,
-)

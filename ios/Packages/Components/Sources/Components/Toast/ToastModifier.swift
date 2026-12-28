@@ -18,7 +18,7 @@ public struct ToastModifier: ViewModifier {
                 }
                 .animation(.spring(), value: toast)
             )
-            .onChange(of: toast) { _, _ in
+            .onChange(of: toast, initial: true) { _, _ in
                 showToast()
             }
     }
@@ -105,5 +105,9 @@ public struct ToastModifier: ViewModifier {
 public extension View {
     func toastView(toast: Binding<Toast?>, tag: String? = nil) -> some View {
         modifier(ToastModifier(toast: toast, tag: tag))
+    }
+
+    func sheetToastView(toast: Binding<Toast?>) -> some View {
+        overlay { Color.clear.allowsHitTesting(false).toastView(toast: toast) }
     }
 }

@@ -21,6 +21,7 @@ public class WatchAgainInteractor(
             seasonNumber = params.seasonNumber,
             episodeNumber = params.episodeNumber,
             watchedAt = params.watchedAt,
+            onStored = params.onStored,
         )
     }
 
@@ -30,5 +31,6 @@ public class WatchAgainInteractor(
         val seasonNumber: Long,
         val episodeNumber: Long,
         val watchedAt: Long,
+        val onStored: () -> Unit = {},
     )
 }

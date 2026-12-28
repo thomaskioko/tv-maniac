@@ -41,7 +41,7 @@ public class DefaultDateTimeProvider(
     }
 
     override fun epochToDisplayDateTime(epochMillis: Long, timeZone: TimeZone): String {
-        return formatterUtil.formatDateTime(epochMillis, "MMM d, yyyy 'at' HH:mm")
+        return formatterUtil.formatDateTime(epochMillis = epochMillis, pattern = DISPLAY_DATE_TIME_PATTERN, timeZone = timeZone)
     }
 
     override fun extractYear(dateString: String): String {
@@ -67,10 +67,18 @@ public class DefaultDateTimeProvider(
     override fun currentYear(timeZone: TimeZone): Int = today(timeZone).year
 
     override fun formatDisplayDate(date: LocalDate, timeZone: TimeZone): String =
-        formatterUtil.formatDateTime(date.atStartOfDayIn(timeZone).toEpochMilliseconds(), DISPLAY_DATE_PATTERN)
+        formatterUtil.formatDateTime(
+            epochMillis = date.atStartOfDayIn(timeZone).toEpochMilliseconds(),
+            pattern = DISPLAY_DATE_PATTERN,
+            timeZone = timeZone,
+        )
 
     override fun formatDayOfWeek(date: LocalDate, timeZone: TimeZone): String =
-        formatterUtil.formatDateTime(date.atStartOfDayIn(timeZone).toEpochMilliseconds(), DAY_OF_WEEK_PATTERN)
+        formatterUtil.formatDateTime(
+            epochMillis = date.atStartOfDayIn(timeZone).toEpochMilliseconds(),
+            pattern = DAY_OF_WEEK_PATTERN,
+            timeZone = timeZone,
+        )
 
     override fun formatShortMonth(month: Month): String =
         formatterUtil.formatDateTime(
@@ -87,6 +95,7 @@ public class DefaultDateTimeProvider(
         )
 
     private companion object {
+        private const val DISPLAY_DATE_TIME_PATTERN = "MMM d, yyyy 'at' HH:mm"
         private const val DISPLAY_DATE_PATTERN = "MMM d, yyyy"
         private const val DAY_OF_WEEK_PATTERN = "EEEE"
         private const val SHORT_MONTH_PATTERN = "MMM"

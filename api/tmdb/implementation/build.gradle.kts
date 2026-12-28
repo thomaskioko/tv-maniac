@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
+
 plugins {
     alias(libs.plugins.app.implementation)
 }
@@ -30,6 +32,7 @@ kotlin {
                 implementation(libs.ktor.mock)
                 implementation(libs.ktor.serialization)
                 implementation(projects.core.connectivity.testing)
+                implementation(projects.core.integration.stubs)
                 implementation(projects.core.logger.testing)
             }
         }
@@ -41,4 +44,10 @@ kotlin {
             }
         }
     }
+}
+
+tasks.withType<KotlinNativeTest>().configureEach {
+    val fixtureDir = layout.projectDirectory.dir("../../../core/integration/stubs/src/commonMain/resources").asFile.absolutePath
+    environment("TVMANIAC_FIXTURE_DIR", fixtureDir)
+    environment("SIMCTL_CHILD_TVMANIAC_FIXTURE_DIR", fixtureDir)
 }

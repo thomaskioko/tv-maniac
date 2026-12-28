@@ -14,6 +14,8 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
     private val pilotEpisodeTraktId = 73640L
     private val secondEpisodeTraktId = 73641L
     private val betterCallSaulTmdbId = 60059L
+    private val actorName = "Aaron Paul"
+    private val personName = "Jared Harris"
 
     @Test
     fun givenUnauthenticatedUser_whenNavigatesAllScreens_thenChangesAppearanceAndNotifications() = runAppFlowTest {
@@ -54,6 +56,16 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .clickShowCard(breakingBadTmdbId)
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .assertTrackButtonDisplayed()
+            .assertCrewChipDisplayed()
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .assertName(personName)
+            .clickCloseButton()
+            .assertSheetDoesNotExist()
+
+        showDetailsRobot
             .pressBack()
 
         discoverRobot

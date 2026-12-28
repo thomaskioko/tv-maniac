@@ -11,9 +11,12 @@ import com.thomaskioko.tvmaniac.db.GetShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.LatestSeasonForShow
 import com.thomaskioko.tvmaniac.db.NextEpisodeForShow
+import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.db.UpcomingEpisodesFromFollowedShows
+import com.thomaskioko.tvmaniac.db.WatchNumbersForShow
+import com.thomaskioko.tvmaniac.db.observeForShow
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
@@ -21,7 +24,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
@@ -40,26 +42,67 @@ public class DefaultEpisodesDao(
         get() = database.episodesQueries
 
     override fun insert(entity: EpisodeCache) {
+        insert(listOf(entity))
+    }
+
+    override fun insert(list: List<EpisodeCache>) {
         database.transaction {
-            episodeQueries.upsert(
-                id = entity.id,
-                season_id = entity.season_id,
-                title = entity.title,
-                overview = entity.overview,
-                runtime = entity.runtime,
-                episode_number = entity.episode_number,
-                image_url = entity.image_url,
-                show_id = entity.show_id,
-                vote_count = entity.vote_count,
-                ratings = entity.ratings,
-                first_aired = entity.first_aired,
+            list.forEach { entity ->
+                episodeQueries.upsert(
+                    id = entity.id,
+                    season_id = entity.season_id,
+                    title = entity.title,
+                    overview = entity.overview,
+                    runtime = entity.runtime,
+                    episode_number = entity.episode_number,
+                    image_url = entity.image_url,
+                    show_id = entity.show_id,
+                    vote_count = entity.vote_count,
+                    ratings = entity.ratings,
+                    first_aired = entity.first_aired,
+                )
+            }
+            list.map { it.show_id }.distinct().forEach(::moveWatchesToCurrentNumbers)
+        }
+    }
+
+    private fun moveWatchesToCurrentNumbers(showId: Id<ShowId>) {
+        val watchQueries = database.watchedEpisodesQueries
+        val watches = watchQueries.watchNumbersForShow(showId).executeAsList()
+        val moves = movableWatches(watches)
+        if (moves.isEmpty()) return
+
+        val lowestNumber = watches.minOf { minOf(it.episode_number, it.current_episode_number) }.coerceAtMost(0L)
+        moves.forEach { watch ->
+            val _ = watchQueries.updateNumbers(
+                seasonNumber = watch.season_number,
+                episodeNumber = lowestNumber - watch.id,
+                id = watch.id,
+            )
+        }
+        moves.forEach { watch ->
+            val _ = watchQueries.updateNumbers(
+                seasonNumber = watch.current_season_number,
+                episodeNumber = watch.current_episode_number,
+                id = watch.id,
             )
         }
     }
 
-    override fun insert(list: List<EpisodeCache>) {
-        list.forEach { insert(it) }
+    private tailrec fun movableWatches(
+        watches: List<WatchNumbersForShow>,
+        moves: List<WatchNumbersForShow> = watches.filter { it.storedNumber != it.currentNumber },
+    ): List<WatchNumbersForShow> {
+        val takenNumbers = (watches - moves.toSet()).map { it.storedNumber }.toSet()
+        val free = moves.filter { it.currentNumber !in takenNumbers }.distinctBy { it.currentNumber }
+        return if (free.size == moves.size) moves else movableWatches(watches, free)
     }
+
+    private val WatchNumbersForShow.storedNumber: Pair<Long, Long>
+        get() = season_number to episode_number
+
+    private val WatchNumbersForShow.currentNumber: Pair<Long, Long>
+        get() = current_season_number to current_episode_number
 
     override fun delete(id: Long) {
         episodeQueries.delete(Id(id))
@@ -107,16 +150,13 @@ public class DefaultEpisodesDao(
         limit: Duration,
     ): Flow<List<UpcomingEpisodesFromFollowedShows>> {
         val limitMs = limit.inWholeMilliseconds
-        return episodeQueries.upcomingEpisodesFromFollowedShows(
-            dateTimeProvider.nowMillis(),
-            dateTimeProvider.nowMillis() + limitMs,
-        )
+        fun query() = dateTimeProvider.nowMillis().let { now ->
+            episodeQueries.upcomingEpisodesFromFollowedShows(now, now + limitMs)
+        }
+        return query()
             .asFlow()
+            .map { query() }
             .mapToList(dispatchers.databaseRead)
-            .map { episodes ->
-                val now = dateTimeProvider.nowMillis()
-                episodes.filter { it.first_aired in now..(now + limitMs) }
-            }
     }
 
     override suspend fun getUpcomingEpisodesFromFollowedShows(
@@ -131,11 +171,16 @@ public class DefaultEpisodesDao(
         showId: Long,
         includeSpecials: Boolean,
     ): Flow<NextEpisodeForShow?> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(null)
-        return database.showsNextToWatchQueries.nextEpisodeForShow(
-            showId = internalShowId,
-            includeSpecials = if (includeSpecials) 1L else 0L,
-        ).asFlow().mapToOneOrNull(dispatchers.databaseRead)
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = null,
+        ) { internalShowId ->
+            database.showsNextToWatchQueries.nextEpisodeForShow(
+                showId = internalShowId,
+                includeSpecials = if (includeSpecials) 1L else 0L,
+            ).asFlow().mapToOneOrNull(dispatchers.databaseRead)
+        }
     }
 
     override suspend fun getNextEpisodeForShow(
@@ -153,11 +198,16 @@ public class DefaultEpisodesDao(
         showId: Long,
         includeSpecials: Boolean,
     ): Flow<LatestSeasonForShow?> {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return flowOf(null)
-        return database.showsNextToWatchQueries.latestSeasonForShow(
-            showId = internalShowId,
-            includeSpecials = if (includeSpecials) 1L else 0L,
-        ).asFlow().mapToOneOrNull(dispatchers.databaseRead)
+        return database.observeForShow(
+            tmdbId = showId,
+            context = dispatchers.databaseRead,
+            valueWhenMissing = null,
+        ) { internalShowId ->
+            database.showsNextToWatchQueries.latestSeasonForShow(
+                showId = internalShowId,
+                includeSpecials = if (includeSpecials) 1L else 0L,
+            ).asFlow().mapToOneOrNull(dispatchers.databaseRead)
+        }
     }
 
     override suspend fun getShowMetadataSyncInfo(showId: Long): GetShowMetadataSyncInfo? {

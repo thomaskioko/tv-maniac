@@ -5,9 +5,6 @@ kmp_module(
     name = "api",
     module_name = "tv-maniac.data.account-manager:api",
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
-    deps = [
-        "//data/database/sqldelight",
-    ],
     maven_deps = [
         "dev_zacsweers_metro_runtime",
         "org_jetbrains_kotlinx_kotlinx_coroutines_core",

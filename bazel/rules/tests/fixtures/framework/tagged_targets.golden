@@ -1,3 +1,0 @@
-//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework
-//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_arm64
-//bazel/rules/tests/fixtures/framework:FixtureDynamicFramework_ios_simulator_arm64

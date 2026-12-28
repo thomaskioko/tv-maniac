@@ -35,10 +35,13 @@ kotlin {
                 api(projects.domain.showdetails)
                 api(projects.domain.similarshows)
                 api(projects.domain.lists)
+                api(projects.features.episodeTracking.nav)
                 api(projects.features.ratingSheet.nav)
                 api(projects.features.watchdateSelection.nav)
                 api(projects.features.showDetails.nav)
                 api(projects.features.showList.nav)
+                implementation(projects.features.castList.nav)
+                implementation(projects.features.personSheet.nav)
                 api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)
@@ -52,6 +55,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.features.episodeTracking.testing)
                 implementation(projects.core.base.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.notifications.testing)

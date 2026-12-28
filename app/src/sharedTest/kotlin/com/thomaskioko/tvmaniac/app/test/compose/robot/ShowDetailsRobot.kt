@@ -175,8 +175,7 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun clickRefreshButton() = apply {
-        assertDisplayed(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
-        click(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG)
+        clickWithTouch(ShowDetailsTestTags.REFRESH_BUTTON_TEST_TAG, useUnmergedTree = true)
     }
 
     fun assertCastListDisplayed() = apply {
@@ -185,6 +184,55 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = ShowDetailsTestTags.CAST_LIST_TEST_TAG,
         )
         assertDisplayed(ShowDetailsTestTags.CAST_LIST_TEST_TAG)
+    }
+
+    fun clickCastMember(name: String) = apply {
+        assertCastListDisplayed()
+        clickText(name)
+    }
+
+    fun assertCrewChipDisplayed() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG,
+        )
+        assertDisplayed(ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG)
+    }
+
+    fun clickCrewChip() = apply {
+        assertCrewChipDisplayed()
+        click(ShowDetailsTestTags.CREW_TAB_CHIP_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun clickCastListStyleButton() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG,
+        )
+        click(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun assertCastListStyleButtonDoesNotExist() = apply {
+        assertDoesNotExist(ShowDetailsTestTags.CAST_LIST_STYLE_BUTTON_TEST_TAG)
+    }
+
+    fun clickCastSeeAllButton() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG,
+        )
+        click(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun assertShowTitleDisplayed(title: String) = apply {
+        assertTextDisplayed(title, substring = false)
+    }
+
+    fun assertCrewMemberDisplayed(name: String) = apply {
+        assertTextDisplayed(name, substring = false)
     }
 
     fun assertTrailersListDisplayed() = apply {

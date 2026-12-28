@@ -46,6 +46,20 @@ public interface DatastoreRepository {
     public fun observeListStyle(): Flow<ListStyle>
 
     /**
+     * Saves the user's preferred list style for the cast of a show.
+     *
+     * @param listStyle The [ListStyle] to be saved (GRID or LIST).
+     */
+    public suspend fun saveCastListStyle(listStyle: ListStyle)
+
+    /**
+     * Observes the user's preferred list style for the cast of a show.
+     *
+     * @return A Flow of the user's preferred [ListStyle], defaulting to GRID.
+     */
+    public fun observeCastListStyle(): Flow<ListStyle>
+
+    /**
      * Saves the user's preferred image quality setting.
      *
      * @param quality The [ImageQuality] to be saved (HIGH, MEDIUM, or LOW).

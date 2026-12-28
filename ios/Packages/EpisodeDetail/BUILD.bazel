@@ -2,6 +2,17 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "EpisodeDetailUI",
+    package = "EpisodeDetail",
+    srcs = glob(["Sources/EpisodeDetailUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "EpisodeDetail",
     package = "EpisodeDetail",
     srcs = glob(["Sources/EpisodeDetail/**/*.swift"]),
@@ -9,6 +20,8 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/TvManiacKit",
+        ":EpisodeDetailUI",
+        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )
@@ -20,7 +33,7 @@ swift_package_test(
     data = glob(["Tests/EpisodeDetailTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":EpisodeDetail",
+        ":EpisodeDetailUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
     ],

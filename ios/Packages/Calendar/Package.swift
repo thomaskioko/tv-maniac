@@ -23,24 +23,41 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "CalendarUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+                "Models",
+            ]
+        ),
+        .target(
             name: "Calendar",
             dependencies: [
                 "DesignSystem",
                 "Components",
                 "Models",
                 "TvManiacKit",
+                "CalendarUI",
             ]
         ),
         .testTarget(
             name: "CalendarTests",
             dependencies: [
                 "SnapshotTestingLib",
-                "Calendar",
+                "CalendarUI",
                 "DesignSystem",
                 "Components",
                 "Models",
             ],
             exclude: ["__Snapshots__"]
+        ),
+        .testTarget(
+            name: "CalendarMappingTests",
+            dependencies: [
+                "Calendar",
+                "CalendarUI",
+                "TvManiacKit",
+            ]
         ),
     ],
     swiftLanguageModes: [.v5]

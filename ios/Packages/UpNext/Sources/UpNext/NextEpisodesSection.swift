@@ -12,6 +12,7 @@ public struct NextEpisodesSection: View {
     private let onEpisodeClick: (SwiftNextEpisode) -> Void
     private let onSeeAllClick: () -> Void
     private let moreTag: String?
+    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
         title: String,
@@ -19,7 +20,8 @@ public struct NextEpisodesSection: View {
         chevronStyle: ChevronStyle = .none,
         onEpisodeClick: @escaping (SwiftNextEpisode) -> Void,
         onSeeAllClick: @escaping () -> Void = {},
-        moreTag: String? = nil
+        moreTag: String? = nil,
+        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.title = title
         self.episodes = episodes
@@ -27,6 +29,7 @@ public struct NextEpisodesSection: View {
         self.onEpisodeClick = onEpisodeClick
         self.onSeeAllClick = onSeeAllClick
         self.moreTag = moreTag
+        self.episodeMenuItems = episodeMenuItems
     }
 
     public var body: some View {
@@ -44,7 +47,8 @@ public struct NextEpisodesSection: View {
                         ForEach(episodes, id: \.episodeId) { episode in
                             NextEpisodeCard(
                                 episode: episode,
-                                onEpisodeClick: { onEpisodeClick(episode) }
+                                onEpisodeClick: { onEpisodeClick(episode) },
+                                menuItems: episodeMenuItems(episode.episodeId)
                             )
                             .padding([.leading, .trailing], theme.spacing.xxSmall + 2)
                             .padding(

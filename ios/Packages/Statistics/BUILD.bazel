@@ -2,6 +2,17 @@
 load("//bazel/rules/swift:defs.bzl", "swift_package_library", "swift_package_test")
 
 swift_package_library(
+    name = "StatisticsUI",
+    package = "Statistics",
+    srcs = glob(["Sources/StatisticsUI/**/*.swift"]),
+    deps = [
+        "//ios/Packages/DesignSystem",
+        "//ios/Packages/Components",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_library(
     name = "Statistics",
     package = "Statistics",
     srcs = glob(["Sources/Statistics/**/*.swift"]),
@@ -9,6 +20,7 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/TvManiacKit",
+        ":StatisticsUI",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
@@ -21,11 +33,10 @@ swift_package_test(
     data = glob(["Tests/StatisticsTests/__Snapshots__/**"]),
     deps = [
         "//ios/Packages/SnapshotTestingLib",
-        ":Statistics",
+        ":StatisticsUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
-        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )

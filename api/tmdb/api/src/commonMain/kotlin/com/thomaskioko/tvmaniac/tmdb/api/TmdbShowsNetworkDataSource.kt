@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.tmdb.api
 
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
-import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbGenreResult
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResult
 
@@ -101,11 +101,11 @@ public interface TmdbShowsNetworkDataSource {
     public suspend fun getShowGenres(): ApiResponse<TmdbGenreResult>
 
     /**
-     * Get the cast and crew for a TV show.
+     * Get the cast and crew for a TV show across all seasons, with episode counts.
      *
      * @param tmdbId TMDB show ID
      */
-    public suspend fun getShowCredits(tmdbId: Long): ApiResponse<CreditsResponse>
+    public suspend fun getShowAggregateCredits(tmdbId: Long): ApiResponse<TmdbAggregateCreditsResponse>
 
     public suspend fun findShowByExternalId(
         externalId: String,

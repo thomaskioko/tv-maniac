@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.db.Trailers
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
@@ -27,7 +28,9 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktVideosResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -65,7 +68,6 @@ internal class TrailerStoreTest : BaseDatabaseTest() {
         tvShowsDao = FakeTvShowsDao()
         trailerDao = DefaultTrailerDao(
             database = database,
-            showIdResolver = showIdResolver,
             dispatchers = dispatchers,
         )
         requestManager = FakeRequestManagerRepository(initialRequestValid = false)
@@ -78,6 +80,29 @@ internal class TrailerStoreTest : BaseDatabaseTest() {
     fun tearDown() {
         Dispatchers.resetMain()
         closeDb()
+    }
+
+    @Test
+    fun `should show the trailers given the show is saved after the screen opens`() = runTest(testDispatcher) {
+        trailerDao.observeTrailersByShowId(SHOW_TMDB_ID).test {
+            awaitItem().shouldBeEmpty()
+
+            addShow(tmdbId = SHOW_TMDB_ID)
+            trailerDao.upsert(
+                Trailers(
+                    id = "abc123",
+                    show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
+                    youtube_url = "https://www.youtube.com/watch?v=abc123",
+                    name = "Official Trailer",
+                    site = "YouTube",
+                    size = 1080,
+                    type = "Trailer",
+                ),
+            )
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().map { it.trailer_id } shouldBe listOf("abc123")
+        }
     }
 
     @Test

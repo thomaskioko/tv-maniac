@@ -66,6 +66,8 @@ internal fun UpNextEpisodeInfo.toPresenter(): UpNextEpisodeItem {
         overview = overview,
         badge = badge.toPresenter(),
         remainingEpisodes = remainingEpisodes,
+        watchedCount = watchedCount,
+        totalCount = totalCount,
         lastWatchedAt = lastWatchedAt,
     )
 }

@@ -15,6 +15,8 @@ public interface RequestManagerRepository {
 
     public fun delete(entityId: Long, requestType: String)
 
+    public fun deleteByType(requestType: String)
+
     public fun deleteAll()
 
     public fun clearSyncRelatedRequests()

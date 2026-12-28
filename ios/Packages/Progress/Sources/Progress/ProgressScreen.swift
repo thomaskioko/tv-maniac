@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import TvManiacKit
 
 public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
     public struct State: Equatable {
@@ -30,17 +29,23 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
     @Environment(\.appTheme) private var theme
 
     private let state: State
+    private let upNextTabTag: String?
+    private let calendarTabTag: String?
     private let onPageChanged: (Int) -> Void
     @ViewBuilder private let upNextContent: () -> UpNextContent
     @ViewBuilder private let calendarContent: () -> CalendarContent
 
     public init(
         state: State,
+        upNextTabTag: String? = nil,
+        calendarTabTag: String? = nil,
         onPageChanged: @escaping (Int) -> Void,
         @ViewBuilder upNextContent: @escaping () -> UpNextContent,
         @ViewBuilder calendarContent: @escaping () -> CalendarContent
     ) {
         self.state = state
+        self.upNextTabTag = upNextTabTag
+        self.calendarTabTag = calendarTabTag
         self.onPageChanged = onPageChanged
         self.upNextContent = upNextContent
         self.calendarContent = calendarContent
@@ -92,9 +97,9 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
             set: { onPageChanged($0) }
         )) {
             Text(state.upNextTabTitle).tag(0)
-                .testTag(ProgressTestTags.shared.UPNEXT_TAB)
+                .testTag(upNextTabTag)
             Text(state.calendarTabTitle).tag(1)
-                .testTag(ProgressTestTags.shared.CALENDAR_TAB)
+                .testTag(calendarTabTag)
         }
         .pickerStyle(.segmented)
         .padding(.horizontal)

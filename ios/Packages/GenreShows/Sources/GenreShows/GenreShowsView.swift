@@ -36,9 +36,9 @@ public struct GenreShowsView: View {
             }
         )
         .refreshable {
-            presenter.dispatch(action: RefreshGenreShows())
+            try? await presenter.refresh()
         }
-        .onChange(of: uiState.errorMessage) { _, message in
+        .onChange(of: uiState.errorMessage, initial: true) { _, message in
             if let message {
                 toast = Toast(type: .error, message: message)
             }

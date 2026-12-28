@@ -91,6 +91,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CalendarMappingTests"
+               BuildableName = "CalendarMappingTests"
+               BlueprintName = "CalendarMappingTests"
+               ReferencedContainer = "container:Packages/Calendar">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "MyShowsTests"
                BuildableName = "MyShowsTests"
                BlueprintName = "MyShowsTests"
@@ -241,6 +251,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "EpisodeTrackingTests"
+               BuildableName = "EpisodeTrackingTests"
+               BlueprintName = "EpisodeTrackingTests"
+               ReferencedContainer = "container:Packages/EpisodeTracking">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "WatchDateSelectionTests"
                BuildableName = "WatchDateSelectionTests"
                BlueprintName = "WatchDateSelectionTests"
@@ -275,6 +295,26 @@
                BuildableName = "ShowListTests"
                BlueprintName = "ShowListTests"
                ReferencedContainer = "container:Packages/ShowList">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CastListTests"
+               BuildableName = "CastListTests"
+               BlueprintName = "CastListTests"
+               ReferencedContainer = "container:Packages/CastList">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "PersonSheetTests"
+               BuildableName = "PersonSheetTests"
+               BlueprintName = "PersonSheetTests"
+               ReferencedContainer = "container:Packages/PersonSheet">
             </BuildableReference>
          </TestableReference>
          <TestableReference

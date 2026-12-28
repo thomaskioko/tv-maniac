@@ -79,6 +79,7 @@ public class RatingSheetPresenter internal constructor(
             subtitle = target.subtitle(),
             posterUrl = target.posterUrl(),
             backdropUrl = target.backdropUrl(),
+            showsUnwatchedEpisode = target is RatingTarget.Episode && !target.isWatched,
             scoreLabel = scoreLabel,
             removeRatingLabel = removeRatingLabel,
             userRating = when (pending) {

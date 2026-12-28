@@ -95,6 +95,14 @@ Add an uploaded build to the TestFlight groups after App Store Connect processes
 
 Build beta and upload to TestFlight
 
+### ios upload_symbols
+
+```sh
+[bundle exec] fastlane ios upload_symbols
+```
+
+Upload the signed build's dSYMs to Crashlytics and Sentry
+
 ### ios deploy_app_store
 
 ```sh

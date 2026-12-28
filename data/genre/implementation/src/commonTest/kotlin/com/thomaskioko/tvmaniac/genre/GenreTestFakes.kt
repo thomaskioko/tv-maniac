@@ -19,13 +19,30 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowsResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktVideosResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
+import kotlinx.coroutines.CompletableDeferred
 
 internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
     override fun <T> invoke(block: () -> T): T = block()
 }
 
+internal class HeldRequest {
+    val started = CompletableDeferred<Unit>()
+    val released = CompletableDeferred<Unit>()
+}
+
 internal class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     private var popularShowsResponse: ApiResponse<List<TraktShowResponse>>? = null
+    private val popularShowsByPage = mutableMapOf<Int, ApiResponse<List<TraktShowResponse>>>()
+
+    private val heldPages = mutableMapOf<Int, HeldRequest>()
+
+    val requestedPopularPages = mutableListOf<Int>()
+
+    fun holdPopularShowsPage(page: Int): HeldRequest = HeldRequest().also { heldPages[page] = it }
+
+    fun setPopularShowsPage(page: Int, response: ApiResponse<List<TraktShowResponse>>) {
+        popularShowsByPage[page] = response
+    }
 
     fun setPopularShows(response: ApiResponse<List<TraktShowResponse>>) {
         popularShowsResponse = response
@@ -34,8 +51,14 @@ internal class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     override suspend fun getRelatedShows(showId: Long, page: Int, limit: Int): ApiResponse<List<TraktShowResponse>> = error("not configured")
     override suspend fun getTrendingShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
     override suspend fun getGenres(): ApiResponse<List<TraktGenreResponse>> = error("not configured")
-    override suspend fun getPopularShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowResponse>> =
-        popularShowsResponse ?: error("FakeTraktShowsRemoteDataSource: getPopularShows not configured")
+    override suspend fun getPopularShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowResponse>> {
+        requestedPopularPages += page
+        heldPages[page]?.let { request ->
+            request.started.complete(Unit)
+            request.released.await()
+        }
+        return popularShowsByPage[page] ?: popularShowsResponse ?: error("FakeTraktShowsRemoteDataSource: getPopularShows not configured")
+    }
     override suspend fun getFavoritedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
     override suspend fun getMostWatchedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
     override suspend fun getShowDetails(showId: Long): ApiResponse<TraktShowResponse> = error("not configured")

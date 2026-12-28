@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.watchdateselection.ui
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,6 +14,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -27,6 +29,23 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+@Composable
+internal fun PickerTheme(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = colors.surfaceContainerHigh.luminance() < 0.5f
+    val pickerColors = if (isDark) {
+        colors.copy(
+            primary = colors.secondary,
+            onPrimary = colors.onSecondary,
+            primaryContainer = colors.secondary,
+            onPrimaryContainer = colors.onSecondary,
+        )
+    } else {
+        colors
+    }
+    MaterialTheme(colorScheme = pickerColors, content = content)
+}
 
 @Composable
 internal fun WatchDatePickerDialog(
@@ -114,6 +133,8 @@ internal fun WatchTimePickerDialog(
         )
     }
 }
+
+internal fun today(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
 private fun Long.toUtcDate(): LocalDate =
     Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date

@@ -1,5 +1,6 @@
 import Components
 import DesignSystem
+import DiscoverUI
 import SwiftUI
 import TvManiacKit
 
@@ -26,14 +27,41 @@ public struct DiscoverTab: View {
                 emptyMessageText: String(.label_discover_empty_message),
                 retryText: String(.button_error_retry)
             ),
-            presenter: presenter,
             toast: $toast,
+            searchButtonTag: DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG,
             onSearchClicked: { presenter.dispatch(action: SearchIconClicked()) },
             onRefresh: { presenter.dispatch(action: RefreshData()) }
-        )
+        ) {
+            DiscoverFeaturedSection(presenter: presenter.featuredPresenter)
+            DiscoverSectionsContent(presenter: presenter)
+        }
         .showToast($toast, for: hostState.message) { id in
             presenter.dispatch(action: MessageShown(id: id))
         }
         .screenTag(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+    }
+}
+
+private struct DiscoverSectionsContent: View {
+    @Environment(\.appTheme) private var appTheme
+    let presenter: DiscoverShowsPresenter
+    @StateValue private var startWatchingState: DiscoverStartWatchingState
+
+    init(presenter: DiscoverShowsPresenter) {
+        self.presenter = presenter
+        _startWatchingState = .init(presenter.startWatchingPresenter.stateValue)
+    }
+
+    var body: some View {
+        VStack {
+            DiscoverUpNextSection(presenter: presenter.upNextPresenter)
+            if startWatchingState.startWatchingVisible {
+                DiscoverStartWatchingSection(presenter: presenter.startWatchingPresenter)
+            }
+            DiscoverCatalogSection(presenter: presenter.catalogPresenter)
+        }
+        .padding(.top, appTheme.spacing.medium)
+        .background(.appBackground)
+        .offset(y: -10)
     }
 }

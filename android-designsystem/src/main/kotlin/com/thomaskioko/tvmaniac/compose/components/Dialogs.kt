@@ -44,6 +44,7 @@ public fun TvManiacAlertDialog(
     neutralButtonText: String? = null,
     onNeutral: (() -> Unit)? = null,
     neutralButtonTestTag: String? = null,
+    onDismissRequest: () -> Unit = onDismiss,
     content: (@Composable () -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -55,7 +56,7 @@ public fun TvManiacAlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = modifier.widthIn(max = (containerWidth - 80.dp).coerceAtLeast(0.dp)),
         shape = shape,
-        onDismissRequest = onDismiss,
+        onDismissRequest = onDismissRequest,
         icon = icon?.let {
             {
                 Icon(

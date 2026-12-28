@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -100,6 +101,7 @@ import com.thomaskioko.tvmaniac.i18n.dialog_title_watched
 import com.thomaskioko.tvmaniac.i18n.error_generic
 import com.thomaskioko.tvmaniac.i18n.generic_retry
 import com.thomaskioko.tvmaniac.i18n.label_action_rate
+import com.thomaskioko.tvmaniac.i18n.label_season_unaired
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.season_images_count
 import com.thomaskioko.tvmaniac.i18n.title_casts
@@ -110,6 +112,7 @@ import com.thomaskioko.tvmaniac.seasondetails.presenter.EpisodeClicked
 import com.thomaskioko.tvmaniac.seasondetails.presenter.ReloadSeasonDetails
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsAction
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsBackClicked
+import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsCastClicked
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsMessageShown
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsModel
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsPresenter
@@ -456,25 +459,27 @@ private fun BodyContent(
     Column(
         modifier = modifier.fillMaxSize(),
     ) {
-        Text(
-            text = MR.strings.title_season_overview.resolve(LocalContext.current),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(TvManiacSpacing.medium),
-            style = MaterialTheme.typography.titleLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-            ),
-        )
+        if (seasonDetailsModel.seasonOverview.isNotEmpty()) {
+            Text(
+                text = MR.strings.title_season_overview.resolve(LocalContext.current),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(TvManiacSpacing.medium),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                ),
+            )
 
-        ExpandingText(
-            text = seasonDetailsModel.seasonOverview,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Normal,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = TvManiacSpacing.medium),
-        )
+            ExpandingText(
+                text = seasonDetailsModel.seasonOverview,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Normal,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium),
+            )
+        }
 
         Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
@@ -483,6 +488,17 @@ private fun BodyContent(
                 message = seasonDetailsModel.loadError,
                 onAction = onAction,
                 modifier = Modifier.padding(vertical = TvManiacSpacing.large),
+            )
+        } else if (seasonDetailsModel.showUnaired) {
+            Text(
+                text = MR.strings.label_season_unaired.resolve(LocalContext.current),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.large)
+                    .testTag(SeasonDetailsTestTags.UNAIRED_MESSAGE_TEST_TAG),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         } else {
             CollapsableContent(
@@ -499,7 +515,10 @@ private fun BodyContent(
             )
         }
 
-        CastContent(seasonDetailsModel.seasonCast)
+        CastContent(
+            castList = seasonDetailsModel.seasonCast,
+            onCastClicked = { onAction(SeasonDetailsCastClicked(it)) },
+        )
     }
 }
 
@@ -521,6 +540,7 @@ private fun LoadErrorView(
 @Composable
 private fun CastContent(
     castList: ImmutableList<Cast>,
+    onCastClicked: (Long) -> Unit,
 ) {
     if (castList.isEmpty()) return
     Column {
@@ -545,11 +565,16 @@ private fun CastContent(
                 state = lazyListState,
                 flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
             ) {
-                itemsIndexed(castList) { index, cast ->
+                itemsIndexed(
+                    items = castList,
+                    key = { _, cast -> cast.id },
+                ) { index, cast ->
                     CastCard(
                         profileUrl = cast.profileUrl,
                         name = cast.name,
                         characterName = cast.characterName,
+                        episodeCount = cast.episodeCount,
+                        onClick = { onCastClicked(cast.id) },
                         modifier = Modifier.padding(
                             start = if (index == 0) TvManiacSpacing.medium else TvManiacSpacing.none,
                             end = if (index == castList.size - 1) TvManiacSpacing.medium else TvManiacSpacing.xSmall,
@@ -615,6 +640,7 @@ private fun MarkPreviousEpisodesDialog(
         dismissButtonText = MR.strings.dialog_button_just_this.resolve(context),
         onConfirm = onMarkAll,
         onDismiss = onMarkJustThis,
+        onDismissRequest = onDismiss,
         confirmButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_EPISODES_DIALOG_CONFIRM_BUTTON_TEST_TAG,
         dismissButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_EPISODES_DIALOG_DISMISS_BUTTON_TEST_TAG,
     )
@@ -654,6 +680,7 @@ private fun MarkPreviousSeasonsDialog(
         dismissButtonText = MR.strings.dialog_button_just_this_season.resolve(context),
         onConfirm = onMarkAll,
         onDismiss = onMarkJustThis,
+        onDismissRequest = onDismiss,
         confirmButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_CONFIRM_BUTTON_TEST_TAG,
         dismissButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_DISMISS_BUTTON_TEST_TAG,
     )

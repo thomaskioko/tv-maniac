@@ -5,4 +5,5 @@ public data class Cast(
     val name: String,
     val profileUrl: String? = null,
     val characterName: String,
+    val episodeCount: String? = null,
 )

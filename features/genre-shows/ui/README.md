@@ -28,21 +28,13 @@ graph TB
     direction TB
     :core:theme:api[api]:::multiplatform
   end
-  subgraph :data:account-manager
-    direction TB
-    :data:account-manager:api[api]:::multiplatform
-  end
-  subgraph :data:database
-    direction TB
-    :data:database:sqldelight[sqldelight]:::multiplatform
-  end
   subgraph :data:genre
     direction TB
     :data:genre:api[api]:::multiplatform
   end
-  subgraph :data:shows
+  subgraph :data:show-model
     direction TB
-    :data:shows:api[api]:::multiplatform
+    :data:show-model:api[api]:::multiplatform
   end
   subgraph :features:genre-shows
     direction TB
@@ -74,17 +66,12 @@ graph TB
   :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
-  :data:account-manager:api --> :data:database:sqldelight
-  :data:database:sqldelight --> :core:logger:api
-  :data:genre:api --> :data:database:sqldelight
-  :data:genre:api --> :data:shows:api
-  :data:shows:api --> :data:account-manager:api
-  :data:shows:api --> :data:database:sqldelight
+  :data:genre:api --> :data:show-model:api
   :features:genre-shows:nav --> :navigation:api
   :features:genre-shows:presenter --> :core:base
   :features:genre-shows:presenter --> :core:view
   :features:genre-shows:presenter --> :data:genre:api
-  :features:genre-shows:presenter -.-> :data:shows:api
+  :features:genre-shows:presenter -.-> :data:show-model:api
   :features:genre-shows:presenter --> :features:genre-shows:nav
   :features:genre-shows:presenter -.-> :features:show-details:nav
   :features:genre-shows:presenter --> :navigation:api

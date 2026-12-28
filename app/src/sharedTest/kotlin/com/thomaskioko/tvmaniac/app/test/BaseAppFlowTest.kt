@@ -13,8 +13,10 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.app.di.ActivityGraph
 import com.thomaskioko.tvmaniac.app.test.compose.TvManiacTestActivity
 import com.thomaskioko.tvmaniac.app.test.compose.robot.CalendarRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.CastListRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.DebugRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.DiscoverRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.EpisodeActionsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.EpisodeSheetRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.GenreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.HomeRobot
@@ -22,6 +24,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.ListDetailRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ListsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MoreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MyShowsRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.PersonSheetRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProfileRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProgressRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.RatingSheetRobot
@@ -35,6 +38,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
+import com.thomaskioko.tvmaniac.testing.integration.HttpScenarios
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
 import com.thomaskioko.tvmaniac.testing.integration.ui.isRobolectricRuntime
 import kotlinx.coroutines.Dispatchers
@@ -50,13 +54,16 @@ import org.robolectric.annotation.Config
 internal abstract class BaseAppFlowTest {
 
     protected fun runAppFlowTest(block: AppFlowScope.() -> Unit) {
-        MockEngineHandler.handler.reset()
+        val mockHandler = MockEngineHandler.handler
         val application = InstrumentationRegistry.getInstrumentation()
             .targetContext
             .applicationContext as TvManiacTestApplication
 
         application.resetAppComponent()
         application.clearPersistentTestState()
+        mockHandler.reset()
+        HttpScenarios(mockHandler).stubBrowseGraph()
+        val requestsOfEarlierTests = mockHandler.requestsBeforeStubs
 
         val testDispatcher = StandardTestDispatcher()
         if (isRobolectricRuntime) Dispatchers.setMain(testDispatcher)
@@ -67,6 +74,9 @@ internal abstract class BaseAppFlowTest {
                 val scope = AppFlowScope(this, graph)
                 try {
                     scope.block()
+                    check(mockHandler.requestsBeforeStubs == requestsOfEarlierTests) {
+                        "The app sent requests before the stubs were registered: ${mockHandler.requestsBeforeStubs}"
+                    }
                 } finally {
                     scope.tearDown()
                 }
@@ -104,6 +114,8 @@ internal class AppFlowScope(
     val discoverRobot: DiscoverRobot by lazy { DiscoverRobot(composeUi) }
     val showDetailsRobot: ShowDetailsRobot by lazy { ShowDetailsRobot(composeUi) }
     val showListRobot: ShowListRobot by lazy { ShowListRobot(composeUi) }
+    val castListRobot: CastListRobot by lazy { CastListRobot(composeUi) }
+    val personSheetRobot: PersonSheetRobot by lazy { PersonSheetRobot(composeUi) }
     val seasonDetailsRobot: SeasonDetailsRobot by lazy { SeasonDetailsRobot(composeUi) }
     val progressRobot: ProgressRobot by lazy { ProgressRobot(composeUi) }
     val profileRobot: ProfileRobot by lazy { ProfileRobot(composeUi) }
@@ -115,6 +127,7 @@ internal class AppFlowScope(
     val searchRobot: SearchRobot by lazy { SearchRobot(composeUi) }
     val genreShowsRobot: GenreShowsRobot by lazy { GenreShowsRobot(composeUi) }
     val episodeSheetRobot: EpisodeSheetRobot by lazy { EpisodeSheetRobot(composeUi) }
+    val episodeActionsRobot: EpisodeActionsRobot by lazy { EpisodeActionsRobot(composeUi) }
     val watchlistRobot: MyShowsRobot by lazy { MyShowsRobot(composeUi) }
     val ratingSheetRobot: RatingSheetRobot by lazy { RatingSheetRobot(composeUi) }
     val watchDateSelectionRobot: WatchDateSelectionRobot by lazy { WatchDateSelectionRobot(composeUi) }

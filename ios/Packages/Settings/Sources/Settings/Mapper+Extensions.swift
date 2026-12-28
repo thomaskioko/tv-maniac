@@ -1,3 +1,4 @@
+import SettingsUI
 import TvManiac
 
 // MARK: - SettingsPage Mapping

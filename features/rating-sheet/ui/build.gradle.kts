@@ -22,4 +22,5 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coroutines.core)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.coil.compose)
 }

@@ -1,6 +1,7 @@
 import Components
 import DesignSystem
 import Models
+import ShowDetailsUI
 import SwiftUI
 import TvManiacKit
 

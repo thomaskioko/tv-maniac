@@ -24,6 +24,9 @@ public class FakeDateTimeProvider(
 
     private var timeZone: TimeZone = TimeZone.UTC
 
+    public var lastFormattedDate: LocalDate? = null
+        private set
+
     override fun getTimeZone(): TimeZone = timeZone
 
     override fun now(): Instant = currentTime
@@ -42,7 +45,10 @@ public class FakeDateTimeProvider(
 
     override fun currentYear(timeZone: TimeZone): Int = currentYearResult
 
-    override fun formatDisplayDate(date: LocalDate, timeZone: TimeZone): String = formatDisplayDateResult
+    override fun formatDisplayDate(date: LocalDate, timeZone: TimeZone): String {
+        lastFormattedDate = date
+        return formatDisplayDateResult
+    }
 
     override fun formatDayOfWeek(date: LocalDate, timeZone: TimeZone): String = formatDayOfWeekResult
 
