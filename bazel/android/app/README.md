@@ -42,13 +42,16 @@ APK or reads BuildConfig secret values.
 
 ## App integration in CI
 
-Every pull request builds the Android debug APK with Gradle. In parallel,
-`bazel-build-files-check` checks generated Kotlin and Swift BUILD files,
-exports the Android app and benchmark models, and verifies generated targets
-and locks. `bash scripts/ci/check-android-profile.sh` compiles the Android
-libraries and compares KSP and resource outputs with Gradle. It stops the
-Gradle and Bazel servers between stages and lets Bazel reclaim idle workers
-above 6,144 MB.
+Every pull request builds the Android debug APK with Gradle. Two Linux
+jobs start alongside it.
+
+- `bazel-build-files-check` resolves Bazel modules and checks the generated
+  Kotlin and Swift BUILD files.
+- `bazel-android-check` runs `bash scripts/ci/check-android-profile.sh`.
+  It exports the Android app and benchmark models, checks generated targets
+  and locks, compiles the Android libraries and compares KSP and resource
+  outputs with Gradle. It stops the Gradle and Bazel servers between stages
+  and lets Bazel reclaim idle workers above 6,144 MB.
 
 On `main`, CI also passes `--benchmark` to build the benchmark APK in
 the same Bazel invocation and checks its ABI and permissions with aapt2.
