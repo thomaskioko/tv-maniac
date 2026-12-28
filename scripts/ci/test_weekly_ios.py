@@ -10,9 +10,6 @@ from unittest.mock import patch
 from resolve_ios_packages import PACKAGES, RESOLVED, resolve
 
 
-SCRIPTS = Path(__file__).resolve().parent
-
-
 class WeeklyIosTest(unittest.TestCase):
     def setUp(self):
         # Failed attempts in these tests must not annotate the CI run as failed.
@@ -22,8 +19,7 @@ class WeeklyIosTest(unittest.TestCase):
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(temp.name)
         env = patch.dict(os.environ, PATH=f"{temp.name}:{os.environ['PATH']}",
-                         GITHUB_STEP_SUMMARY="summary", GITHUB_REPOSITORY="owner/repo",
-                         GITHUB_SHA="candidate")
+                         GITHUB_STEP_SUMMARY="summary")
         env.start()
         self.addCleanup(env.stop)
 
@@ -74,43 +70,6 @@ echo '{{}}' > {RESOLVED}
     def test_rejects_missing_pins(self):
         self.command("xcodebuild", "exit 0")
         self.assertNotEqual(resolve(), 0)
-
-    def delivery(self, body):
-        self.command("gh", body)
-        return subprocess.run(["bash", SCRIPTS / "check-ios-delivery.sh"],
-                              text=True, capture_output=True, check=True).stdout.strip()
-
-    def test_no_previous_delivery(self):
-        self.assertEqual(self.delivery("exit 0"), "should_run=true")
-
-    def test_build_only_does_not_skip_delivery(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *head_sha=candidate*) echo 1 ;;
-  */1/jobs*) echo false ;;
-  *) exit 2 ;;
-esac"""), "should_run=true")
-
-    def test_skips_after_actual_delivery_even_with_a_newer_check(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *head_sha=candidate*) echo 2; echo 1 ;;
-  */2/jobs*) echo false ;;
-  */1/jobs*) echo true ;;
-  *) exit 2 ;;
-esac"""), "should_run=false")
-
-    def test_skips_after_delivery_even_if_the_report_failed(self):
-        self.assertEqual(self.delivery("""
-case "$*" in
-  *status=completed*) echo 1 ;;
-  */1/jobs*) echo true ;;
-  *) exit 2 ;;
-esac"""), "should_run=false")
-
-    def test_does_not_publish_if_delivery_lookup_fails(self):
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.delivery("exit 1")
 
 
 if __name__ == "__main__":

@@ -316,9 +316,6 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
-    build_only = ENV["IOS_BUILD_ONLY"] == "true"
-    args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
-    args += " TVMANIAC_BUILD_ONLY=YES" if build_only
     started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
@@ -332,7 +329,7 @@ platform :ios do
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       use_system_scm: true,
-      xcargs: args,
+      xcargs: "BUILD_TYPE=#{options[:build_type] || 'release'}",
     )
 
     if ENV["GITHUB_STEP_SUMMARY"] && options[:build_type] == "dev"
@@ -347,7 +344,6 @@ platform :ios do
         summary.puts "- Signed IPA: #{(finished - started).round}s"
       end
     end
-    next api_key if build_only
 
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
