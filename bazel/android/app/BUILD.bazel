@@ -135,6 +135,7 @@ kmp_library(
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@android_app_maven//:org_jspecify_jspecify",
     ]},
 )
 

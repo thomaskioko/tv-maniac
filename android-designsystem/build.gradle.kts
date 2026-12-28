@@ -36,6 +36,7 @@ dependencies {
     api(libs.coil.compose)
     implementation(libs.kenburns)
     implementation(libs.androidx.palette)
+    implementation(libs.jspecify)
     implementation(libs.coroutines.jvm)
 
     testImplementation(libs.robolectric.annotations)
