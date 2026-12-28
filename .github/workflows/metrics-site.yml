@@ -66,7 +66,7 @@ jobs:
             -   name: Collect the metrics
                 env:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                run: ./gradlew collectMetrics
+                run: bash scripts/ci/gradle.sh collectMetrics
 
             -   name: Collect the scheduled runs
                 env:

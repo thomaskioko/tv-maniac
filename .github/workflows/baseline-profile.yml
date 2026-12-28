@@ -56,13 +56,13 @@ jobs:
         run: yes | sdkmanager --licenses || true
 
       - name: Build app and benchmark
-        run: ./gradlew assembleNonMinifiedRelease -Papp.debugOnly=false
+        run: bash scripts/ci/gradle.sh assembleNonMinifiedRelease -Papp.debugOnly=false
 
       - name: Clear Gradle Managed Devices
-        run: ./gradlew cleanManagedDevices
+        run: bash scripts/ci/gradle.sh cleanManagedDevices
 
       - name: Generate Baseline Profile
-        run: ./gradlew :app:generateBaselineProfile
+        run: bash scripts/ci/gradle.sh :app:generateBaselineProfile
           -Papp.debugOnly=false
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=baselineprofile
           -Pandroid.testoptions.manageddevices.emulator.gpu="software"

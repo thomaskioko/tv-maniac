@@ -19,6 +19,7 @@ env:
 
 jobs:
     spotless:
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
@@ -29,9 +30,10 @@ jobs:
                   app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Run Spotless
-                run: ./gradlew spotlessCheck -Papp.debugOnly=false
+                run: bash scripts/ci/gradle.sh spotlessCheck -Papp.debugOnly=false
 
     lint:
+        timeout-minutes: 45
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
@@ -42,7 +44,7 @@ jobs:
                   app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Lint Project
-                run: ./gradlew :app:lintDebug :app:lintRelease -Papp.debugOnly=false
+                run: bash scripts/ci/gradle.sh :app:lintDebug :app:lintRelease -Papp.debugOnly=false
 
             -   name: Upload Lint Report
                 if: ${{ !cancelled() }}
@@ -53,6 +55,7 @@ jobs:
                     if-no-files-found: ignore
 
     dependency-health:
+        timeout-minutes: 45
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
@@ -83,7 +86,7 @@ jobs:
 
             -   name: Dependency Health
                 if: steps.build-files.outputs.changed == 'true'
-                run: ./gradlew buildHealth -Papp.debugOnly=false
+                run: bash scripts/ci/gradle.sh buildHealth -Papp.debugOnly=false
 
             -   name: Upload Dependency Health Report
                 if: ${{ !cancelled() && steps.build-files.outputs.changed == 'true' }}
@@ -93,6 +96,7 @@ jobs:
                     path: '**/build/reports/dependency-analysis/build-health-report.txt'
 
     module-graph:
+        timeout-minutes: 30
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
@@ -103,7 +107,7 @@ jobs:
                   app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Update Module Graphs
-                run: ./gradlew graphUpdate
+                run: bash scripts/ci/gradle.sh graphUpdate
 
             -   name: Fail on stale graphs
                 id: graph-check
@@ -137,6 +141,7 @@ jobs:
                     args: --config .swiftlint.yml
 
     build-android:
+        timeout-minutes: 50
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -167,7 +172,7 @@ jobs:
                 env:
                     BUNDLE_TASK: ${{ github.ref == 'refs/heads/main' && ':app:bundleRelease' || '' }}
                 run: |
-                    ./gradlew :app:assembleRelease ${BUNDLE_TASK:+"$BUNDLE_TASK"} \
+                    bash scripts/ci/gradle.sh :app:assembleRelease ${BUNDLE_TASK:+"$BUNDLE_TASK"} \
                       -Pandroidx.baselineprofile.skipgeneration=true \
                       -Pcompose.enableCompilerMetrics=true \
                       -Pcompose.enableCompilerReports=true \
@@ -197,6 +202,7 @@ jobs:
                         **/build/reports/compose/
 
     linux-test:
+        timeout-minutes: 50
         runs-on: ubuntu-latest
         env:
             TMDB_ACCESS_TOKEN: fake-c6-value
@@ -217,7 +223,7 @@ jobs:
                     gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
             -   name: Run Unit Tests
-                run: ./gradlew linuxTest -Papp.debugOnly=false -x :app:testDebugUnitTest
+                run: bash scripts/ci/gradle.sh linuxTest -Papp.debugOnly=false -x :app:testDebugUnitTest
 
             -   name: Check Swift String Keys
                 run: |
@@ -233,6 +239,7 @@ jobs:
                     path: '**/build/reports/*'
 
     integration-test:
+        timeout-minutes: 40
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
@@ -243,7 +250,7 @@ jobs:
                   app-properties: ${{ secrets.APP_PROPERTIES }}
 
             -   name: Run Integration Tests
-                run: ./gradlew :app:testDebugUnitTest -Papp.debugOnly=false --continue
+                run: bash scripts/ci/gradle.sh :app:testDebugUnitTest -Papp.debugOnly=false --continue
 
             -   name: Upload Test Reports
                 uses: actions/upload-artifact@v7
@@ -300,6 +307,9 @@ jobs:
 
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
+
+            -   name: Test Gradle reporting
+                run: bash scripts/ci/test-gradle.sh
 
             -   name: Test weekly iOS build scripts
                 run: python3 scripts/ci/test_weekly_ios.py
@@ -430,7 +440,7 @@ jobs:
                 run: |
                     find . -type f -path '*/src/test/screenshots/*.png' -delete
                     rsync -a "$RUNNER_TEMP/screenshot-goldens/" ./
-                    ./gradlew compareRoborazziDebug --stacktrace
+                    bash scripts/ci/gradle.sh compareRoborazziDebug --stacktrace
 
             -   name: Check for screenshot diffs
                 if: github.event_name == 'pull_request'

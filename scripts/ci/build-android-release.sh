@@ -12,7 +12,7 @@ esac
 # Keep signing passwords out of the command line.
 ORG_GRADLE_PROJECT_releaseStorePassword="$SIGNING_STORE_PASSWORD" \
 ORG_GRADLE_PROJECT_releaseKeyPassword="$SIGNING_KEY_PASSWORD" \
-./gradlew :app:bundleRelease :app:assembleRelease \
+bash scripts/ci/gradle.sh :app:bundleRelease :app:assembleRelease \
   -Pandroidx.baselineprofile.skipgeneration=true \
   -Papp.debugOnly=false \
   -Papp.versionSuffix="$suffix" \

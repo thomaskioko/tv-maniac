@@ -65,7 +65,7 @@ jobs:
 
             -   name: 🤖 Run Integration Tests on Emulator
                 run: |
-                    ./gradlew :app:pixel6Api34DebugAndroidTest \
+                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest \
                         -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
 
             -   name: 📊 Upload Test Reports
@@ -414,7 +414,7 @@ jobs:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🧱 Link release framework
-                run: ./gradlew :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
 
             -   name: 📏 Measure framework size
                 shell: bash
