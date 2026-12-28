@@ -351,7 +351,7 @@ jobs:
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             -   name: 🧭 Run UI Tests
-                run: scripts/ci/bazel-ios-build.sh measure test --config=ci --flaky_test_attempts=3 --test_output=errors //ios:tvmaniacUITests
+                run: scripts/ci/bazel-ios-build.sh measure test --config=ci --flaky_test_attempts=2 --test_output=errors //ios:tvmaniacUITests
 
             -   name: 📋 Print the test summary
                 if: ${{ always() }}

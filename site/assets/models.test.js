@@ -94,8 +94,63 @@ test('should list the jobs of every workflow that ran in range given all jobs', 
   assert.deepEqual(ciModel(ci, 7, null, { allJobs: true }).rows.map((row) => row.name).sort(), ['lint', 'spotless']);
 });
 
+const bazelUiJob = 'bazel-ios-ui-test';
+
+function jobModel(attempts, name = bazelUiJob, days = 7) {
+  return ciModel({ generated: '2026-12-29T12:00:00Z', jobs: [{ name, attempts }] }, days, name, { allJobs: true });
+}
+
+test('should show 26 Dec times only on the Bazel UI test chart given cancelled runs on 27 Dec', () => {
+  const attempts = [
+    attempt('2026-12-26', 1, 100),
+    attempt('2026-12-26', 2, 200),
+    attempt('2026-12-27', 3, 5535, 'cancelled'),
+    attempt('2026-12-28', 4, 300),
+  ];
+  const { chart, rows, tiles, title, selected } = jobModel(attempts);
+  assert.equal(selected, bazelUiJob);
+  assert.equal(title, 'Bazel iOS UI Tests');
+  assert.equal(tiles[0].label, 'Bazel iOS UI Tests, median');
+  const day = chart[1];
+  assert.deepEqual([day.date, day.median, day.p90, day.carriedFrom], ['2026-12-27', 150, 200, '2026-12-26']);
+  assert.deepEqual([day.runs, day.passed, day.failed], [1, 0, 1]);
+  assert.equal(rows[0].daily[1].median, null);
+  assert.equal(rows[0].median, 200);
+  assert.equal(rows[0].successRate, 75);
+  assert.equal(chart[2].rolling.median, 225);
+  assert.equal(tiles[0].points.length, 2);
+  assert.equal(jobModel(attempts, 'ios-ui-test').chart[1].median, null);
+  assert.equal(jobModel(attempts, bazelUiJob, 3).chart[0].median, 150);
+});
+
+test('should keep real 27 Dec times and never copy a different day given missing 26 Dec results', () => {
+  const attempts = [attempt('2026-12-25', 1, 100), attempt('2026-12-27', 2, 5, 'cancelled')];
+  assert.equal(jobModel(attempts).chart.at(-1).median, null);
+  const passed = jobModel([attempt('2026-12-26', 1, 100), attempt('2026-12-27', 2, 300)]).chart.at(-1);
+  assert.equal(passed.median, 300);
+  assert.equal(passed.carriedFrom, undefined);
+});
+
+test('should mark only days with no successful runs from 28 Dec given mixed, missing and failed days', () => {
+  const { chart } = jobModel([
+    attempt('2026-12-24', 1, 300),
+    attempt('2026-12-25', 2, 10, 'failure'),
+    attempt('2026-12-27', 3, 20, 'cancelled'),
+    attempt('2026-12-27', 4, 400),
+    attempt('2026-12-28', 5, 30, 'timed_out'),
+    attempt('2026-12-29', 6, 10, 'cancelled'),
+  ], 'build-ios');
+  assert.deepEqual(chart.filter((d) => d.noSuccess).map((d) => d.date), ['2026-12-28', '2026-12-29']);
+  assert.equal(chart[2].carriedFrom, '2026-12-24');
+  assert.equal(chart[3].median, 400);
+  assert.equal(chart[4].median, null);
+  assert.equal(chart[5].p90, null);
+  assert.ok(!jobModel([attempt('2026-12-28', 1, 5, 'failure'), attempt('2026-12-28', 2, 60)]).chart[0].noSuccess);
+});
+
 test('should chart the job with the longest median given no selection', () => {
   assert.equal(ciModel(ci, 84, null).selected, 'lint');
+  assert.equal(ciModel(ci, 84, 'spotless').title, 'spotless');
   assert.equal(ciModel(ci, 84, 'spotless').selected, 'spotless');
 });
 

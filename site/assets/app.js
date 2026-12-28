@@ -90,6 +90,8 @@ const spark = (points) => {
 };
 
 const formatDate = d3.utcFormat('%-d %b %Y');
+const shortDate = d3.utcFormat('%-d %b');
+const NO_SUCCESS = 'No successful runs';
 
 const CHART_HEIGHT = 300;
 let chartObservers = [];
@@ -98,7 +100,8 @@ const LINE = ['a', 'b', 'c'];
 
 function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
-  if (data.length < 2) return h('div', { class: 'empty' }, 'Not enough data in this range.');
+  const unsuccessful = data.filter((row) => row.noSuccess);
+  if (data.length < 2 && !unsuccessful.length && !data[0]?.carriedFrom) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
   const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
@@ -122,9 +125,10 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       marginLeft: margin.left,
       marginRight: margin.right,
       ariaLabel: label,
-      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: d3.utcFormat('%-d %b') },
+      x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: shortDate },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
+        unsuccessful.length ? Plot.ruleX(unsuccessful, { x: 't', className: 'no-success', ariaLabel: NO_SUCCESS }) : null,
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
         ...series.map((s, i) => Plot.lineY(data, { x: 't', y: s.value, className: `line-${s.style ?? LINE[i]}` })),
         ...series.map((s, i) => Plot.dot(marked(s), { x: 't', y: s.value, r: 3, className: `dots-${s.style ?? LINE[i]}` })),
@@ -141,7 +145,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       const [x] = d3.pointer(event, plot);
       const i = nearest(px, x);
       const row = data[i];
-      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', null);
+      guide.attr('x1', px[i]).attr('x2', px[i]).style('display', row.noSuccess ? 'none' : null);
       series.forEach((s, k) => dots[k].attr('cx', px[i]).attr('cy', ys.apply(s.value(row))).style('display', s.value(row) === null ? 'none' : null));
       const kv = (swatch, k, v, cls = '') =>
         h('div', { class: 'kv' }, h('span', {}, ...(swatch ? [h('span', { class: `swatch ${swatch}`, 'aria-hidden': 'true' })] : []), k), h('span', { class: `num ${cls}` }, v));
@@ -179,6 +183,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     'div',
     { class: 'legend' },
     series.map((s, i) => h('span', {}, h('span', { class: `swatch ${s.style ?? LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    unsuccessful.length ? h('span', {}, h('span', { class: 'swatch no-success', 'aria-hidden': 'true' }), NO_SUCCESS) : null,
     trends.length
       ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
       : null,
@@ -388,7 +393,7 @@ const releasesPage = (files) =>
 const nightlyPage = (files) =>
   jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
 const bazelPage = (files) => [
-  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
+  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
   baselineProfileTables(baselineProfilesModel(files['baseline-profiles'], state.range.days)),
   buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
@@ -430,8 +435,8 @@ const pairRow = (title, pair) =>
 const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
-    .map((pair) => `. ${pair.title}: ${pairCount(pair.leftOut)} in neither case, with no ran actions in the build data`);
-  const note = 'Successful runs on main in range, of the commits that both jobs passed. Snapshot times exclude the wait for the test bundle. Saved is the Gradle median less the Bazel median';
+    .map((pair) => ` ${pair.title} breakdown omits ${pairCount(pair.leftOut)} without action counts.`);
+  const note = 'Both jobs passed on the same commit on main. Snapshot times exclude the wait for the test bundle. Saved = Gradle median − Bazel median.';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
@@ -487,8 +492,8 @@ function baselineProfileTables(groups) {
       `Android · ${group.title}`,
       [
         h('div', {}, stats.length ? stats.join(' / ') : 'No comparable pairs yet.'),
-        h('div', {}, `Saved compares Gradle minus Bazel ${profiles ? 'from build through the profile check' : 'for the build'}. Expand a job for details.`),
-        h('div', {}, `First attempt failures: ${group.firstFailures} · Retries: ${group.retries} · Timeouts: ${group.timeouts} · PR failures: ${group.publicationFailures}`),
+        h('div', {}, profiles ? 'Time saved through the profile check = Gradle − Bazel.' : 'Build time saved = Gradle − Bazel.'),
+        h('div', {}, `Failed first attempts ${group.firstFailures} · Retries ${group.retries} · Timeouts ${group.timeouts} · PR failures ${group.publicationFailures}`),
       ],
       'cols-profiles',
       ['Date / try', 'Job', 'Queue', 'Build', ...(profiles ? ['Generation', 'Through check'] : []), 'Job time', 'Saved'],
@@ -511,12 +516,15 @@ const STEP_TRACKS = 'grid-template-columns:1.2fr repeat(7, 100px)';
 const formatCount = (value) => (value === null ? '–' : formatInt(value));
 
 const buildDataTable = (model) => {
-  const found = `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} runs on main`;
+  const found = `Disk cache restored on ${model.restoresFound} of ${model.restores} runs on main`;
   const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
-  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
+  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : ` · Release framework · Gradle ${formatMB(model.framework.gradle)} · Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
     'Build iOS with Bazel',
-    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Minimum time is the critical path of Bazel: the time the build would take with no limit on CPUs. ${restores}${framework}`,
+    [
+      h('div', {}, 'Latest build on main. Medians cover the selected dates. Minimum time follows the critical path.'),
+      h('div', {}, restores, framework),
+    ],
     'cols-steps',
     ['Step', 'Total time', 'Analysis', 'Minimum time', 'Minimum, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
@@ -537,26 +545,23 @@ const buildDataTable = (model) => {
   );
 };
 
+function jobDayNote(day) {
+  if (day.noSuccess) return NO_SUCCESS;
+  if (day.carriedFrom) return `${day.runs ? '' : 'No runs. '}Times from ${shortDate(new Date(day.carriedFrom))}.`;
+  if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} passes. P90 is the slowest run.`;
+  return null;
+}
+
 function jobsPage(page, model, emptyText, tableNote) {
-  const selected = model.rows.find((row) => row.name === model.selected);
-  const rows = selected
-    ? selected.daily.map((d) => ({
-        date: d.date,
-        median: d.median,
-        p90: d.p90,
-        rolling: d.rolling,
-        extra: [
-          ['Runs', String(d.runs)],
-          ['Successful, timed', String(d.passed)],
-          ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
-        ],
-        note: d.carriedFrom
-          ? `No runs on this day: shows the runs of ${formatDate(new Date(d.carriedFrom))}.`
-          : d.lowSample
-            ? `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`
-            : null,
-      }))
-    : [];
+  const rows = model.chart.map((d) => ({
+    ...d,
+    extra: [
+      ['Runs', String(d.runs)],
+      ['Successful, timed', String(d.passed)],
+      ['Failed or cancelled', String(d.failed), d.failed ? 'worse' : ''],
+    ],
+    note: jobDayNote(d),
+  }));
   return [
     heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
@@ -566,12 +571,8 @@ function jobsPage(page, model, emptyText, tableNote) {
           h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, model.selected),
-            h(
-              'div',
-              { class: 'muted' },
-              'Successful runs, by day',
-            ),
+            h('h2', {}, model.title),
+            h('div', { class: 'muted' }, 'Successful runs by day'),
             lineChart({
               rows,
               a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
@@ -579,7 +580,7 @@ function jobsPage(page, model, emptyText, tableNote) {
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
               zero: true,
-              label: `${model.selected} run time over time`,
+              label: `${model.title} daily run times`,
             }),
           ),
           h(

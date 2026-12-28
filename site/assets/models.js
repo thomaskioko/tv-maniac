@@ -58,7 +58,7 @@ export const PAGES = {
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'CI on main, nightly iOS jobs, and weekly Android profiles',
+    subtitle: 'CI on main · Nightly iOS · Weekly Android profiles',
     files: ['ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json', 'baseline-profiles.json'],
   },
   buildTimes: {
@@ -232,6 +232,21 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
+function jobChartDays(selected, jobs) {
+  if (!selected) return [];
+  return selected.daily.map((day) => {
+    if (!day.runs || day.passed) return day;
+    if (day.date >= '2026-12-28') return { ...day, noSuccess: true };
+    if (selected.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
+
+    // Nightly timed out on 27 Dec. Use the preceding day's times only for this chart.
+    const source = '2026-12-26';
+    const job = jobs.find((job) => job.name === selected.name);
+    const { median, p90 } = jobStats(job.attempts.filter((a) => a.date === source));
+    return median === null ? day : { ...day, median, p90, carriedFrom: source };
+  });
+}
+
 export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
   const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
@@ -249,8 +264,9 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
-  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
+  const title = selected?.name === 'bazel-ios-ui-test' ? 'Bazel iOS UI Tests' : selected?.name;
+  const medianTile = tile(selected ? `${title}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
+  const p90Tile = tile(selected ? `${title}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [
     medianTile,
     p90Tile,
@@ -265,7 +281,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     },
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, title, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';
