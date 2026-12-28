@@ -239,6 +239,7 @@ jobs:
                 run: ./scripts/ci/update-ios-snapshots.sh
 
     ios-ui-test:
+        needs: build-ios
         runs-on: xcode-27
         timeout-minutes: 75
         env:
@@ -260,17 +261,15 @@ jobs:
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    build-tools: 'false'
 
-            -   name: 🗂️ Restore Compilation Cache
-                uses: actions/cache/restore@v6
+            -   name: 📥 Download the build products
+                uses: actions/download-artifact@v8
                 with:
-                    path: compilation_cache
-                    key: ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
-                    restore-keys: |
-                        ${{ runner.os }}-xcode-cas-app-${{ env.XCODE_VERSION }}-
+                    name: ios-build-products
 
-            -   name: 🧱 Build iOS App
-                run: bundle exec fastlane build_tvmaniac
+            -   name: 📦 Unpack the build products
+                run: tar -xf ios-build-products.tar
 
             -   name: 🧭 Run UI Tests
                 run: bundle exec fastlane ui_tests prebuilt:true

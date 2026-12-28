@@ -75,8 +75,7 @@ platform :ios do
   end
 
   desc "Run UI Tests"
-  # prebuilt:true runs the products build_tvmaniac left in derived data instead of
-  # building again. ios-ui-test in nightly.yml runs build_tvmaniac first, in the same job.
+  # Nightly UI and snapshot tests unpack the same build_tvmaniac products.
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
