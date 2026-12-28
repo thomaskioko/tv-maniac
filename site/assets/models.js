@@ -232,6 +232,16 @@ export function sizeModel(size, days) {
   return { chart, tiles, modules: ranked, android: { tiles: androidTiles, chart: androidChart } };
 }
 
+const JOB_WORDS = { ios: 'iOS', ui: 'UI', ci: 'CI', api: 'API', testflight: 'TestFlight' };
+
+function jobTitle(name) {
+  if (name === 'bazel-ios-ui-test') return 'Bazel iOS UI Tests';
+  return name.split(' / ').map((part) => {
+    if (part.includes(' ')) return part;
+    return part.split('-').map((word) => JOB_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  }).join(' / ');
+}
+
 function jobChartDays(selected, jobs) {
   if (!selected) return [];
   return selected.daily.map((day) => {
@@ -264,7 +274,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const title = selected?.name === 'bazel-ios-ui-test' ? 'Bazel iOS UI Tests' : selected?.name;
+  const title = selected ? jobTitle(selected.name) : undefined;
   const medianTile = tile(selected ? `${title}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
   const p90Tile = tile(selected ? `${title}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [

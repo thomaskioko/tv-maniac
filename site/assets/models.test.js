@@ -148,9 +148,27 @@ test('should mark only days with no successful runs from 28 Dec given mixed, mis
   assert.ok(!jobModel([attempt('2026-12-28', 1, 5, 'failure'), attempt('2026-12-28', 2, 60)]).chart[0].noSuccess);
 });
 
+test('should use readable job titles and keep the original selection and links', () => {
+  for (const [name, title] of [
+    ['ios-ui-test', 'iOS UI Test'],
+    ['build-ios', 'Build iOS'],
+    ['ci-script-tests', 'CI Script Tests'],
+    ['bazel-build-ios', 'Bazel Build iOS'],
+    ['Beta Release / deploy-testflight', 'Beta Release / Deploy TestFlight'],
+    ['Weekly Dev Build iOS / Build iOS App', 'Weekly Dev Build iOS / Build iOS App'],
+  ]) {
+    const model = jobModel([attempt('2026-12-29', 1, 30)], name);
+    assert.equal(model.title, title);
+    assert.equal(model.tiles[0].label, `${title}, median`);
+    assert.equal(model.tiles[1].label, `${title}, P90`);
+    assert.equal(model.selected, name);
+    assert.equal(model.rows[0].name, name);
+  }
+});
+
 test('should chart the job with the longest median given no selection', () => {
   assert.equal(ciModel(ci, 84, null).selected, 'lint');
-  assert.equal(ciModel(ci, 84, 'spotless').title, 'spotless');
+  assert.equal(ciModel(ci, 84, 'spotless').title, 'Spotless');
   assert.equal(ciModel(ci, 84, 'spotless').selected, 'spotless');
 });
 
