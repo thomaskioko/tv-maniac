@@ -27,6 +27,20 @@ def job(name="Generate Baseline Profiles", check="success"):
 
 
 class BaselineProfilesTest(unittest.TestCase):
+    def test_should_separate_cache_transfer_and_preparation_given_a_restored_build(self):
+        build = job("bazel-baseline-profile-benchmark-apk")
+        build["steps"][0]["name"] = "Restore the benchmark build cache"
+        build["steps"][1]["name"] = "Build benchmark APK"
+        seed = job("Prepare the bazel benchmark cache")
+        seed["conclusion"] = "success"
+        seed["steps"][0]["name"] = "Save the benchmark build cache"
+        api = Mock(return_value={"total_count": 2, "jobs": [seed, build]})
+        with tempfile.TemporaryDirectory() as folder:
+            rows = profiles.attempt_jobs(api, Path(folder), 1, 1)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["restoreSeconds"], rows[0]["buildSeconds"]), (10, 30))
+        self.assertEqual((rows[0]["seedJobSeconds"], rows[0]["saveSeconds"]), (55, 10))
+
     def test_should_keep_the_generation_time_given_a_failed_pull_request(self):
         row = profiles.measure(job())
         self.assertEqual((row["buildSeconds"], row["generationSeconds"], row["throughCheckSeconds"]), (10, 30, 44))

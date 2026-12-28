@@ -12,14 +12,40 @@ on:
         options:
           - generate
           - benchmark-apk
+          - benchmark-apk-cached
           - mixed
 
 permissions:
   contents: read
 
 jobs:
+  seed:
+    if: ${{ inputs.mode == 'benchmark-apk-cached' }}
+    name: Prepare the ${{ matrix.tool }} benchmark cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [gradle, bazel]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-benchmark
+        with:
+          tool: ${{ matrix.tool }}
+      - name: Build the benchmark with an extra Kotlin source
+        run: bash scripts/ci/build-benchmark-apk.sh ${{ matrix.tool }} seed
+      - name: Save the benchmark build cache
+        uses: actions/cache/save@v6
+        with:
+          key: benchmark-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.tool }}
+          path: ${{ matrix.tool == 'gradle' && '~/.gradle/caches/build-cache-1' || format('{0}/benchmark-bazel', runner.temp) }}
+
   benchmark_apk:
-    if: ${{ inputs.mode == 'benchmark-apk' }}
+    needs: seed
+    if: ${{ !cancelled() && (inputs.mode == 'benchmark-apk' || (inputs.mode == 'benchmark-apk-cached' && needs.seed.result == 'success')) }}
     name: ${{ matrix.job }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -31,64 +57,61 @@ jobs:
             job: baseline-profile-benchmark-apk
           - tool: bazel
             job: bazel-baseline-profile-benchmark-apk
+    env:
+      CACHE_MODE: ${{ inputs.mode == 'benchmark-apk-cached' && 'restored' || 'cold' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Set up Gradle
-        if: matrix.tool == 'gradle'
-        uses: ./.github/actions/setup-gradle
+      - uses: ./.github/actions/setup-benchmark
         with:
-          gradle-cache-disabled: 'true'
-
-      - name: Set up Bazel
-        if: matrix.tool == 'bazel'
-        uses: bazel-contrib/setup-bazel@0.19.2
+          tool: ${{ matrix.tool }}
+      - name: Restore the benchmark build cache
+        if: env.CACHE_MODE == 'restored'
+        uses: actions/cache/restore@v6
+        id: restore
         with:
-          bazelisk-cache: false
-          repository-cache: false
-          cache-save: false
-
-      - name: Install the Android SDK
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
-
+          key: benchmark-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.tool }}
+          path: ${{ matrix.tool == 'gradle' && '~/.gradle/caches/build-cache-1' || format('{0}/benchmark-bazel', runner.temp) }}
+          fail-on-cache-miss: true
+      - name: Check for an exact cache match
+        if: env.CACHE_MODE == 'restored' && steps.restore.outputs.cache-hit != 'true'
+        run: exit 1
       - name: Build benchmark APK
-        env:
-          TOOL: ${{ matrix.tool }}
-        run: |
-          set -o pipefail
-          if [[ "$TOOL" == gradle ]]; then
-            ./gradlew --console=plain --no-build-cache -Papp.debugOnly=false \
-              -Pandroid.injected.build.abi=x86_64 :benchmark:assembleNonMinifiedRelease | tee "$RUNNER_TEMP/gradle.log"
-          else
-            bazel build --config=ci --config=android --build_event_json_file="$RUNNER_TEMP/bazel.json" //benchmark:benchmark
-          fi
-
+        run: bash scripts/ci/build-benchmark-apk.sh ${{ matrix.tool }} "$CACHE_MODE"
       - name: Check the APK and collect build measurements
-        run: python3 scripts/metrics/benchmark-apk.py measure ${{ matrix.tool }}
-
+        run: python3 scripts/metrics/benchmark-apk.py measure ${{ matrix.tool }} --cache "$CACHE_MODE"
       - uses: actions/upload-artifact@v7
         with:
           name: benchmark-measurements-${{ github.run_attempt }}-${{ matrix.tool }}
           path: build/benchmark-measurements/${{ matrix.tool }}.json
           if-no-files-found: error
           retention-days: 7
+      - name: Attach the build profile
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-profile-${{ github.run_attempt }}-${{ matrix.tool }}
+          path: ${{ matrix.tool == 'bazel' && format('{0}/benchmark.json.gz', runner.temp) || 'build/reports/profile/' }}
+          if-no-files-found: warn
+          retention-days: 7
 
   compare:
     needs: benchmark_apk
-    if: ${{ !cancelled() && inputs.mode == 'benchmark-apk' }}
+    if: ${{ !cancelled() && (inputs.mode == 'benchmark-apk' || inputs.mode == 'benchmark-apk-cached') }}
     name: Compare benchmark builds
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            scripts/metrics
+            site/assets
       - uses: actions/download-artifact@v8
         with:
           pattern: benchmark-measurements-${{ github.run_attempt }}-*
@@ -110,7 +133,7 @@ jobs:
 
   record:
     needs: compare
-    if: ${{ github.ref == 'refs/heads/main' && inputs.mode == 'benchmark-apk' }}
+    if: ${{ github.ref == 'refs/heads/main' && (inputs.mode == 'benchmark-apk' || inputs.mode == 'benchmark-apk-cached') }}
     name: Record benchmark measurements
     runs-on: ubuntu-24.04
     timeout-minutes: 5

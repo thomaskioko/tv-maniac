@@ -1,0 +1,25 @@
+name: Set up a benchmark build
+description: Install the tool and SDK for the standalone benchmark without restoring other caches
+inputs:
+  tool:
+    description: gradle or bazel
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up Gradle
+      if: inputs.tool == 'gradle'
+      uses: ./.github/actions/setup-gradle
+      with:
+        gradle-cache-disabled: 'true'
+    - name: Set up Bazel
+      if: inputs.tool == 'bazel'
+      uses: bazel-contrib/setup-bazel@0.19.2
+      with:
+        bazelisk-cache: false
+        repository-cache: false
+        cache-save: false
+    - name: Install the Android SDK
+      shell: bash
+      run: |
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"

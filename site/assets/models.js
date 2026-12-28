@@ -712,6 +712,8 @@ function profileExclusion(rows, scope) {
   const required = ['image', 'jdk', 'sdk', 'kotlin', 'cache'];
   if (scope === 'profiles') required.push('device');
   if (rows.some((row) => required.some((key) => !row.inputs[key]))) return 'Missing inputs';
+  if (scope === 'benchmarkApk' && rows.some((row) =>
+    (row.inputs.cache === 'restored') !== Number.isFinite(row.restoreSeconds))) return 'Cache state mismatch';
   const fields = new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs)]);
   if (a.labels.join() !== b.labels.join() || [...fields].some((key) => a.inputs[key] !== b.inputs[key])) return 'Different inputs';
   return null;

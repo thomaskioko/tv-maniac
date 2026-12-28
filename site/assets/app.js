@@ -443,8 +443,8 @@ const pairSummaryTable = (pairs) => {
 
 const profileMetrics = {
   apkBytes: 'APK size', baselineRules: 'Baseline rules', startupRules: 'Startup rules',
-  missingRules: 'Missing rules', extraRules: 'Extra rules', cacheHits: 'From cache', actions: 'Actions',
-  criticalPathSeconds: 'Critical path', gradleTasks: 'Gradle tasks', gradleFromCache: 'Tasks from cache',
+  missingRules: 'Missing rules', extraRules: 'Extra rules', cacheHits: 'Disk cache hits', actionCacheHits: 'Action cache hits', actions: 'Executed actions',
+  analysisSeconds: 'Analysis', executionSeconds: 'Execution', criticalPathSeconds: 'Critical path', gradleTasks: 'Gradle tasks', gradleFromCache: 'Tasks from cache',
 };
 
 function profileJob(row) {
@@ -453,17 +453,22 @@ function profileJob(row) {
     : row.profileCheck === 'failure' ? 'Check failed' : row.status.replaceAll('_', ' ');
   const input = row.inputs;
   const metrics = Object.entries(row.values).map(([key, value]) => {
-    const format = key === 'apkBytes' ? formatMB : key === 'criticalPathSeconds' ? formatDuration : formatInt;
+    const format = key === 'apkBytes' ? formatMB : key.endsWith('Seconds') ? formatDuration : formatInt;
     return `${profileMetrics[key]}: ${format(value)}`;
   });
   return h(
     'details',
     { class: 'profile-job' },
-    h('summary', {}, name, h('span', { class: row.status === 'failure' ? 'worse' : 'muted' }, ` · ${result}`)),
+    h('summary', {}, name,
+      row.scope === 'benchmarkApk' && input.cache && ` · ${input.cache} cache`,
+      h('span', { class: row.status === 'failure' ? 'worse' : 'muted' }, ` · ${result}`)),
     h('a', { href: row.url }, `Job ${row.jobId} ↗`),
     h('div', { class: 'muted' }, `Commit ${row.headSha.slice(0, 9)}`),
     row.failedStep && h('div', { class: 'worse' }, `Failed at “${row.failedStep}”`),
     input.image && h('div', {}, [input.image, `JDK ${input.jdk}`, `SDK ${input.sdk}`, `Kotlin ${input.kotlin}`, input.device, input.cache].filter(Boolean).join(' · ')),
+    Number.isFinite(row.seedJobSeconds) && h('div', {}, `Cache preparation job: ${formatDuration(row.seedJobSeconds)}`),
+    Number.isFinite(row.saveSeconds) && h('div', {}, `Cache upload: ${formatDuration(row.saveSeconds)}`),
+    Number.isFinite(row.restoreSeconds) && h('div', {}, `Cache restore: ${formatDuration(row.restoreSeconds)}`),
     metrics.map((metric) => h('div', {}, metric)),
   );
 }

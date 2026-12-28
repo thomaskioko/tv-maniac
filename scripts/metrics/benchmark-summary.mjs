@@ -5,13 +5,28 @@ const file = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const jobs = file.jobs.filter((job) => job.scope === 'benchmarkApk');
 const groups = baselineProfilesModel({ ...file, jobs }, Infinity);
 console.log('## Standalone benchmark APK\n');
-console.log('The app build and the emulator are excluded. Positive savings mean Bazel finished sooner.\n');
-console.log('| Attempt | Gradle (s) | Bazel (s) | Saved (s) |');
-console.log('| --- | --- | --- | --- |');
+console.log('Times are in seconds. Savings compare build steps. A positive value means Bazel finished sooner.\n');
+console.log('| Attempt | Cache | Gradle | Bazel | Saved |');
+console.log('| --- | --- | --- | --- | --- |');
 for (const { attempts } of groups) {
   for (const { attempt, rows, reason, saved } of attempts) {
     const time = (tool) => rows.find((row) => row.tool === tool)?.buildSeconds ?? '—';
-    console.log(`| ${attempt} | ${time('gradle')} | ${time('bazel')} | ${reason ?? saved} |`);
+    const cache = rows.find((row) => row.inputs.cache)?.inputs.cache ?? '—';
+    console.log(`| ${attempt} | ${cache} | ${time('gradle')} | ${time('bazel')} | ${reason ?? saved} |`);
   }
 }
 if (!groups.length) console.log('\nNo benchmark job has completed yet.');
+if (jobs.length) {
+  console.log('\nThe preparation job includes the upload. The measured job includes the restore. The app and emulator are excluded.\n');
+  console.log('| Attempt | Tool | Preparation job | Upload | Restore | Measured job | Build details |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- |');
+  for (const job of jobs) {
+    const v = job.values;
+    const details = job.tool === 'bazel'
+      ? [`Analysis ${v.analysisSeconds ?? '—'}s`, `execution ${v.executionSeconds ?? '—'}s`, `critical path ${v.criticalPathSeconds ?? '—'}s`,
+        `${v.actions ?? '—'} actions ran`, `${v.actionCacheHits ?? '—'} action hits`, `${v.cacheHits ?? '—'} disk hits`].join(', ')
+      : `${v.gradleTasks ?? '—'} tasks, ${v.gradleFromCache ?? '—'} from cache`;
+    const cells = [job.attempt, `[${job.tool}](${job.url})`, job.seedJobSeconds, job.saveSeconds, job.restoreSeconds, job.jobSeconds, details];
+    console.log(`| ${cells.map((value) => value ?? '—').join(' | ')} |`);
+  }
+}

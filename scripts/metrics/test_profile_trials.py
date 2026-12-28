@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -34,11 +35,30 @@ class BenchmarkTest(unittest.TestCase):
     def test_should_separate_cache_hits_given_bazel_actions(self):
         metrics = {"actionSummary": {"runnerCount": [
             {"name": "disk cache hit", "count": 7}, {"name": "sandbox", "execKind": "Local", "count": 12},
-        ]}, "timingMetrics": {"criticalPathTime": "1.7s"}}
+        ]}, "timingMetrics": {"criticalPathTime": "1.7s", "analysisPhaseTimeInMs": "2599", "executionPhaseTimeInMs": "4500"}}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "events.json"
             path.write_text(json.dumps({"buildMetrics": metrics}))
-            self.assertEqual(benchmark.bazel_values(path), {"cacheHits": 7, "actions": 12, "criticalPathSeconds": 1.7})
+            log = "INFO: 15 processes: 1,234 action cache hit, 7 disk cache hit, 12 processwrapper-sandbox."
+            self.assertEqual(benchmark.bazel_values(path, log), {
+                "cacheHits": 7, "actions": 12, "criticalPathSeconds": 1.7, "actionCacheHits": 1234,
+                "analysisSeconds": 2.6, "executionSeconds": 4.5,
+            })
+            self.assertEqual(benchmark.bazel_values(path, "")["actionCacheHits"], 0)
+
+    def test_should_reject_unreused_outputs_or_the_seed_apk_given_a_restored_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            apk = Path(folder) / "benchmark.apk"
+            with zipfile.ZipFile(apk, "w") as package:
+                package.writestr("classes.dex", b"BaselineProfileGenerator;")
+            for tool, name in (("gradle", "gradleFromCache"), ("bazel", "cacheHits")):
+                with self.assertRaisesRegex(ValueError, "reused no"):
+                    benchmark.check_cache(tool, {name: 0}, apk)
+                benchmark.check_cache(tool, {name: 1}, apk)
+            with zipfile.ZipFile(apk, "a") as package:
+                package.writestr("classes2.dex", b"BenchmarkCacheSeed;")
+            with self.assertRaisesRegex(ValueError, "seed class"):
+                benchmark.check_cache("bazel", {"cacheHits": 7}, apk)
 
     def test_should_reject_an_apk_given_different_native_libraries_or_permissions(self):
         self.assertIn("QUERY_ALL_PACKAGES", benchmark.check_apk(BADGING))

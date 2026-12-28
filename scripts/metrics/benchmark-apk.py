@@ -6,6 +6,7 @@ import re
 import runpy
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 DIRECTORY = Path("build/benchmark-measurements")
@@ -21,12 +22,17 @@ def gradle_values(log):
     return {"gradleTasks": len(tasks), "gradleFromCache": sum(line.endswith(" FROM-CACHE") for line in tasks)}
 
 
-def bazel_values(path):
+def bazel_values(path, log):
     bazel = runpy.run_path(str(Path(__file__).with_name("bazel-build-data.py")))
     values = bazel["step_values"]("apk", bazel["build_metrics"](path))
+    # Bazel reports local action reuse separately from disk hits in its process summary.
+    hits = re.search(r"^INFO: [^\n]*?([0-9,]+) action cache hits?\b", log, re.M)
     return {
         "actions": values["apk/ran-actions"],
         "cacheHits": values["apk/disk-cache-hits"],
+        "actionCacheHits": int(hits.group(1).replace(",", "")) if hits else 0,
+        "analysisSeconds": values["apk/analysis-time"],
+        "executionSeconds": values["apk/execution-time"],
         "criticalPathSeconds": values["apk/critical-path"],
     }
 
@@ -49,14 +55,25 @@ def identity(tool):
             "tool": tool, "scope": "benchmarkApk"}
 
 
-def measure(tool):
+def check_cache(tool, values, apk):
+    if not values["gradleFromCache" if tool == "gradle" else "cacheHits"]:
+        raise ValueError(f"{tool} reused no build outputs from the restored cache")
+    with zipfile.ZipFile(apk) as package:
+        dex = [name for name in package.namelist() if name.endswith(".dex")]
+        if not dex or any(b"BenchmarkCacheSeed;" in package.read(name) for name in dex):
+            raise ValueError("Expected the benchmark APK without the cache seed class")
+
+
+def measure(tool, cache):
     temporary = Path(os.environ["RUNNER_TEMP"])
     if tool == "gradle":
         apk = GRADLE_APK
         values = gradle_values((temporary / "gradle.log").read_text())
     else:
         apk = BAZEL_APK
-        values = bazel_values(temporary / "bazel.json")
+        values = bazel_values(temporary / "bazel.json", (temporary / "bazel.log").read_text())
+    if cache == "restored":
+        check_cache(tool, values, apk)
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     subprocess.run([tools / "apksigner", "verify", apk], check=True)
     permissions = check_apk(subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True))
@@ -65,7 +82,7 @@ def measure(tool):
                   if item["group"] == "org.jetbrains.kotlin" and item["module"] == "kotlin-stdlib")
     inputs = {
         "image": os.environ["ImageOS"] + "-" + os.environ["ImageVersion"],
-        "jdk": "21", "sdk": "37.0", "buildTools": "36.1.0", "kotlin": kotlin, "cache": "cold",
+        "jdk": "21", "sdk": "37.0", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
     row = {"commit": os.environ["GITHUB_SHA"], "event": os.environ["GITHUB_EVENT_NAME"],
@@ -101,12 +118,14 @@ def record():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("measure").add_argument("tool", choices=["gradle", "bazel"])
+    build = commands.add_parser("measure")
+    build.add_argument("tool", choices=["gradle", "bazel"])
+    build.add_argument("--cache", choices=["cold", "restored"], default="cold")
     commands.add_parser("combine")
     commands.add_parser("record")
     args = parser.parse_args()
     if args.command == "measure":
-        measure(args.tool)
+        measure(args.tool, args.cache)
     elif args.command == "combine":
         Path("build").mkdir(exist_ok=True)
         Path("build/measurements.json").write_text(json.dumps(list(measurements())))

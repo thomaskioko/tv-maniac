@@ -21,7 +21,8 @@ CHECK = "Check the profile size"
 PUBLISH = "Open a pull request with the new profile"
 MERGE = "Merge the pull request when its checks pass"
 METRICS = ("apkBytes", "baselineRules", "startupRules", "missingRules", "extraRules",
-           "cacheHits", "actions", "criticalPathSeconds", "gradleTasks", "gradleFromCache")
+           "cacheHits", "actionCacheHits", "actions", "criticalPathSeconds", "analysisSeconds", "executionSeconds",
+           "gradleTasks", "gradleFromCache")
 
 
 def elapsed(start, end):
@@ -50,6 +51,7 @@ def measure(job):
         "date": (job["started_at"] or job["created_at"])[:10],
         "status": job["conclusion"] or job["status"],
         "buildSeconds": duration(build),
+        "restoreSeconds": duration("Restore the benchmark build cache"),
         "generationSeconds": duration(GENERATE),
         "throughCheckSeconds": elapsed(steps[build]["started_at"], steps[CHECK]["completed_at"]) if checked else None,
         "jobSeconds": elapsed(job["started_at"], job["completed_at"]),
@@ -74,6 +76,14 @@ def attempt_jobs(api, cache, run_id, attempt):
             break
         page += 1
     rows = [measure(job) for job in jobs if job["name"] in JOBS and job["conclusion"] != "skipped"]
+    for row in rows:
+        if row["scope"] == "benchmarkApk" and row["restoreSeconds"] is not None:
+            name = f"Prepare the {row['tool']} benchmark cache"
+            seed = next((job for job in jobs if job["name"] == name and job["head_sha"] == row["headSha"]), None)
+            if seed and seed["conclusion"] == "success":
+                row["seedJobSeconds"] = elapsed(seed["started_at"], seed["completed_at"])
+                save = next((step for step in seed["steps"] if step["name"] == "Save the benchmark build cache"), {})
+                row["saveSeconds"] = elapsed(save.get("started_at"), save.get("completed_at"))
     if rows and all(job["status"] == "completed" for job in jobs):
         cache.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(rows))

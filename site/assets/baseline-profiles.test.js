@@ -86,3 +86,12 @@ test('should show P90 for ten paired runs with the same cache policy', () => {
     { cache: 'warm', pairs: 1, median: 0, p90: null },
   ]);
 });
+
+test('should separate restored benchmark builds and reject missing restore steps', () => {
+  const cold = [gradle, bazel].map((row) => ({ ...row, scope: 'benchmarkApk', event: 'workflow_dispatch' }));
+  const restored = cold.map((row) => ({
+    ...row, runId: 13, jobId: row.jobId + 2, restoreSeconds: 0, inputs: { ...inputs, cache: 'restored' },
+  }));
+  assert.equal(groups(...cold, ...restored)[0].summaries.length, 2);
+  assert.equal(groups(restored[0], { ...restored[1], restoreSeconds: null })[0].attempts[0].reason, 'Cache state mismatch');
+});
