@@ -137,9 +137,15 @@ lock_job = maintenance.fetch("bazel-android-lock-update")
 lock_steps = lock_job.fetch("steps")
 upload = artifact_position(lock_steps, "android-maven-lock", "bazel/android/app/maven_lock.json", days: 1)
 raise "Only upload changed locks from Linux" unless lock_job["runs-on"] == "ubuntu-latest" &&
-  position(lock_steps, "check-android-profile.sh --update-lock") < upload &&
+  position(lock_steps, ":app:bazelAndroidAppModel") < upload &&
   lock_steps[upload]["if"] == "steps.lock.outputs.changed == 'true'" &&
   lock_job.dig("outputs", "changed") == "${{ steps.lock.outputs.changed }}"
+# A PR opened before this workflow landed has only the original Android check.
+repair = lock_steps.fetch(position(lock_steps, ":app:bazelAndroidAppModel")).fetch("run")
+generate = 'python3 -B "$tools/generate_android_app.py"'
+raise "Regenerate and verify with the PR's published rules" unless
+  repair.include?("bazel/tools/app_rules.py") &&
+  repair.lines.map(&:strip).grep(/generate_android_app/) == [generate, "#{generate} --check --report"]
 commit = maintenance.fetch("bazel-pins-commit")
 raise "Keep the push token separate from generation" unless commit["needs"].sort == generators.keys.sort &&
   commit["if"].include?("!cancelled() && !failure()") &&
