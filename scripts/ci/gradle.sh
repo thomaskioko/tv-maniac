@@ -6,6 +6,7 @@ SECONDS=0
 ./gradlew --console=plain "$@" 2>&1 | awk '
   { print; fflush() }
   /^[0-9]+ actionable tasks?: / {
+    seen = 1
     total = $1
     cached = current = 0
     for (i = 2; i <= NF; i++) {
@@ -15,11 +16,11 @@ SECONDS=0
   }
   END {
     summary = ENVIRON["GITHUB_STEP_SUMMARY"]
-    if (summary && total) {
+    if (summary && seen) {
       printf "- Gradle tasks: %d total, %d from cache, %d up to date\n", total, cached, current >> summary
     }
   }'
-result=$?
+result=${PIPESTATUS[0]}
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   echo "- Gradle took ${SECONDS}s and exited with status $result." >> "$GITHUB_STEP_SUMMARY"
 fi
