@@ -85,7 +85,6 @@ androidx.datastore:datastore-preferences-external-protobuf:1.3.0
 androidx.datastore:datastore-preferences-proto:1.3.0
 androidx.datastore:datastore-preferences:1.3.0
 androidx.datastore:datastore:1.3.0
-androidx.documentfile:documentfile:1.0.0
 androidx.drawerlayout:drawerlayout:1.0.0
 androidx.emoji2:emoji2-views-helper:1.4.0
 androidx.emoji2:emoji2:1.4.0
@@ -99,7 +98,6 @@ androidx.glance:glance-material3:1.2.0
 androidx.glance:glance:1.2.0
 androidx.graphics:graphics-path:1.0.1
 androidx.interpolator:interpolator:1.0.0
-androidx.legacy:legacy-support-core-utils:1.0.0
 androidx.lifecycle:lifecycle-common-java8:2.11.1
 androidx.lifecycle:lifecycle-common-jvm:2.11.1
 androidx.lifecycle:lifecycle-common:2.11.1
@@ -120,7 +118,6 @@ androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.11.1
 androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.1
 androidx.lifecycle:lifecycle-viewmodel:2.11.1
 androidx.loader:loader:1.0.0
-androidx.localbroadcastmanager:localbroadcastmanager:1.0.0
 androidx.navigationevent:navigationevent-android:1.0.0
 androidx.navigationevent:navigationevent-compose-android:1.0.0
 androidx.navigationevent:navigationevent-compose:1.0.0
@@ -129,8 +126,7 @@ androidx.paging:paging-common-android:3.5.3
 androidx.paging:paging-common:3.5.3
 androidx.paging:paging-compose-android:3.5.3
 androidx.paging:paging-compose:3.5.3
-androidx.palette:palette:1.0.0
-androidx.print:print:1.0.0
+androidx.palette:palette:1.1.0
 androidx.profileinstaller:profileinstaller:1.4.1
 androidx.resourceinspection:resourceinspection-annotation:1.0.1
 androidx.room:room-common-jvm:2.7.0
