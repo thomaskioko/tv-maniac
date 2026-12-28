@@ -431,7 +431,7 @@ const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
     .map((pair) => `. ${pair.title}: ${pairCount(pair.leftOut)} in neither case, with no ran actions in the build data`);
-  const note = 'Successful runs on main in range, of the commits that both jobs passed. Saved is the Gradle median less the Bazel median';
+  const note = 'Successful runs on main in range, of the commits that both jobs passed. Snapshot times exclude the wait for the test bundle. Saved is the Gradle median less the Bazel median';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
