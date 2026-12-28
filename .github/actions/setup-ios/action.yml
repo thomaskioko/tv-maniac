@@ -153,8 +153,9 @@ runs:
         START: ${{ steps.setup-start.outputs.time }}
         ARCHIVE: ${{ inputs.device-archive }}
         MATCH: ${{ steps.restore.outputs.cache-hit || steps.packages.outputs.cache-hit }}
+        RESTORED: ${{ steps.restore.outcome == 'success' || steps.packages.outcome == 'success' }}
       run: |
         echo "- iOS setup took $(($(date +%s) - START))s including any Gradle setup." >> "$GITHUB_STEP_SUMMARY"
-        if [[ "$ARCHIVE" != true ]]; then
+        if [[ "$ARCHIVE" != true && "$RESTORED" == true ]]; then
           echo "- Exact Swift package cache match: ${MATCH:-no}" >> "$GITHUB_STEP_SUMMARY"
         fi
