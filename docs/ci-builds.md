@@ -12,7 +12,7 @@ no store credentials and never upload an app.
 | Nightly iOS tests | Check that `build-ios` uploaded `ios-build-products` and that the UI and snapshot jobs both unpacked it. |
 | Android release | Check the Gradle result and the APK, AAB and R8 mapping checks before inspecting distribution. |
 | Gradle checks | Compare elapsed time, tasks restored from the build cache and tasks already up to date. The setup cache policy describes access to the runner cache. |
-| Bazel build or test | Compare wall time, critical path, local or worker actions and disk cache reuse. Detailed build events and profiles remain available in the existing CI artifact. |
+| Bazel build or test | Compare wall time, critical path, local or worker actions and disk cache reuse. The CI build keeps detailed events and profiles in its artifact. Nightly jobs discard temporary events after reporting. |
 
 ## Investigating a timeout
 
