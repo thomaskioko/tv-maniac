@@ -29,9 +29,8 @@ set -- :ios-framework:embedAndSignAppleFrameworkForXcode
 # Only the UI test bundle imports the standalone test tags framework.
 if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] || [ "${PLATFORM_NAME:-}" != iphoneos ]; then
   set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
-fi
-if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
-  set -- "$@" --no-scan --profile
+elif [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  set -- "$@" --profile
 fi
 
 SECONDS=0
@@ -39,7 +38,7 @@ SECONDS=0
 if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   echo "- Kotlin framework preparation: ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
   # Read only the link duration. The full Gradle profile stays on the runner.
-  if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
+  if [[ " $* " == *" --profile "* ]]; then
     profiles=(build/reports/profile/profile-*.html)
     profile="${profiles[${#profiles[@]}-1]}"
     if [ -f "$profile" ]; then

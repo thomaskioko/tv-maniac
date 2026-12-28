@@ -316,12 +316,10 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
-    build_only = ENV["IOS_BUILD_ONLY"] == "true"
     args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
     if options[:build_type] == "dev" && ENV["CI"]
       args += " #{NO_INDEX_STORE_XCARGS} TVMANIAC_DEVICE_ARCHIVE=YES"
     end
-    args += " TVMANIAC_BUILD_ONLY=YES" if build_only
     started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
@@ -350,7 +348,6 @@ platform :ios do
         summary.puts "- Signed IPA: #{(finished - started).round}s"
       end
     end
-    next api_key if build_only
 
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
