@@ -234,7 +234,7 @@ export function sizeModel(size, days) {
 
 const JOB_WORDS = { ios: 'iOS', ui: 'UI', ci: 'CI', api: 'API', testflight: 'TestFlight' };
 
-function jobTitle(name) {
+export function jobTitle(name) {
   if (name === 'bazel-ios-ui-test') return 'Bazel iOS UI Tests';
   return name.split(' / ').map((part) => {
     if (part.includes(' ')) return part;
@@ -418,7 +418,7 @@ export const JOB_PAIRS = [
     title: 'iOS release framework',
     gradle: 'ios-framework-size',
     bazel: 'bazel-ios-framework-size',
-    note: 'Both jobs link the release framework for the device only. Earlier runs of bazel-ios-framework-size also built three other frameworks',
+    note: 'Both jobs link the device framework. Earlier Bazel runs built three additional frameworks',
     files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',

@@ -2,7 +2,7 @@ import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+e
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
 import { baselineProfilesModel } from './models.js';
-import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
+import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, jobTitle, jobPageModel, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const root = document.documentElement;
@@ -12,6 +12,7 @@ const pageKey = document.body.dataset.page;
 const state = {
   range: RANGES.find((r) => r.id === params.get('range')) ?? RANGES.find((r) => r.id === '1w'),
   job: params.get('job'),
+  view: location.hash.slice(1),
   group: params.get('group'),
   scenario: params.get('scenario'),
   metric: params.get('metric'),
@@ -98,10 +99,11 @@ let chartObservers = [];
 
 const LINE = ['a', 'b', 'c'];
 
-function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
+function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label, allowSingle = false }) {
   const data = rows.map((row) => ({ ...row, t: new Date(row.date) }));
   const unsuccessful = data.filter((row) => row.noSuccess);
-  if (data.length < 2 && !unsuccessful.length && !data[0]?.carriedFrom) return h('div', { class: 'empty' }, 'Not enough data in this range.');
+  const gaps = data.filter(row => row.gap);
+  if (!data.length || (data.length === 1 && !allowSingle && !unsuccessful.length && !data[0].carriedFrom)) return h('div', { class: 'empty' }, 'Not enough data in this range.');
   const margin = { top: 20, bottom: 50, left: 76, right: 16 };
   const series = lines ?? [a, b].filter(Boolean);
   const averaged = (s, r) => (r.rolling?.[s.field] == null ? null : { ...r, [s.field]: r.rolling[s.field] });
@@ -128,6 +130,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
       x: { type: 'utc', label: 'Date', labelAnchor: 'center', labelArrow: 'none', ticks: dateTickCount(data[0].date, data.at(-1).date, Math.max(2, Math.floor(width / 140))), tickFormat: shortDate },
       y: { label: yLabel, labelAnchor: 'center', labelArrow: 'none', grid: true, nice: true, zero: !!zero, tickFormat: yFormat },
       marks: [
+        gaps.length ? Plot.ruleX(gaps, { x: 't', className: 'comparison-gap', ariaLabel: 'No matching times' }) : null,
         unsuccessful.length ? Plot.ruleX(unsuccessful, { x: 't', className: 'no-success', ariaLabel: NO_SUCCESS }) : null,
         unsuccessful.length ? Plot.dot(unsuccessful, { x: 't', y: 'elapsed', r: 5, className: 'no-success', ariaLabel: 'Unsuccessful run time' }) : null,
         ...trends.map((t) => Plot.lineY(data, { x: 't', y: t.value, className: 'rolling' })),
@@ -184,6 +187,7 @@ function lineChart({ rows, a, b, lines, yLabel, yFormat, zero, label }) {
     'div',
     { class: 'legend' },
     series.map((s, i) => h('span', {}, h('span', { class: `swatch ${s.style ?? LINE[i]}`, 'aria-hidden': 'true' }), s.label)),
+    gaps.length ? h('span', {}, h('span', { class: 'swatch comparison-gap', 'aria-hidden': 'true' }), 'No matching times') : null,
     unsuccessful.length ? h('span', {}, h('span', { class: 'swatch no-success', 'aria-hidden': 'true' }), NO_SUCCESS) : null,
     trends.length
       ? h('span', {}, h('span', { class: 'swatch rolling', 'aria-hidden': 'true' }), `${ROLLING_DAYS}-day rolling average`)
@@ -389,10 +393,82 @@ function sortHeader(column) {
 }
 
 const ciPage = (files) => jobsPage(PAGES.ci, ciModel(files.ci, state.range.days, state.job), 'No CI job times yet.', 'Latest run on main');
-const releasesPage = (files) =>
-  jobsPage(PAGES.releases, ciModel(files.releases, state.range.days, state.job, { allJobs: true }), 'No release runs in this range.', 'Jobs that ran in range');
-const nightlyPage = (files) =>
-  jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
+const isJobPage = pageKey === 'releases' || pageKey === 'nightly';
+
+function selectJobView(view, job = null, fromTable = false) {
+  state.view = view;
+  state.job = job;
+  render();
+  const target = job ? '.job-picker' : '.view-pills [aria-pressed="true"], .view-picker';
+  const control = [...document.querySelectorAll(target)].find(el => el.getClientRects().length);
+  control?.focus({ preventScroll: true });
+  if (fromTable) control?.scrollIntoView({ block: 'start' });
+}
+
+function jobControls(model, file) {
+  const views = h('div', { class: 'job-views' },
+    h('div', { class: 'view-pills', role: 'group', 'aria-label': 'Chart' },
+      model.tabs.map(tab => h('button', {
+        class: 'seg', 'aria-pressed': String(tab.id === model.view), onclick: () => selectJobView(tab.id),
+      }, tab.label))),
+    h('select', { class: 'view-picker', 'aria-label': 'Chart', onchange: event => selectJobView(event.target.value) },
+      model.tabs.map(tab => h('option', { value: tab.id, ...(tab.id === model.view ? { selected: '' } : {}) }, tab.label))),
+  );
+  if (model.view !== 'jobs' || !file.jobs.length) return views;
+  const names = file.jobs.map(job => job.name).sort((a, b) => a.localeCompare(b));
+  const selected = model.jobs.selected;
+  const picker = h('select', {
+    class: 'job-picker', 'aria-label': 'Job', onchange: event => selectJobView('jobs', event.target.value),
+  }, selected ? null : h('option', { value: '' }, 'Choose a job'),
+  names.map(name => h('option', { value: name, ...(name === selected ? { selected: '' } : {}) }, jobTitle(name))));
+  return [views, picker];
+}
+
+const samples = count => `${count} ${count === 1 ? 'run' : 'runs'}`;
+
+function comparisonPanel(model) {
+  const lines = model.series.map(({ key, label }) => ({
+    label,
+    style: key === 'bazel' ? 'bazel' : undefined,
+    value: row => row[key].median === null ? null : row[key].median / 60,
+    format: row => row[key].reason ?? `${formatDuration(row[key].median)} · ${samples(row[key].count)}`,
+  }));
+  const tiles = model.series.map(({ label, median, count }, index) =>
+    h('div', { class: 'card tile' },
+      h('div', { class: 'muted' }, h('span', { class: `swatch ${lines[index].style ?? LINE[index]}`, 'aria-hidden': 'true' }), `${label} median`),
+      h('div', { class: 'num value' }, formatDuration(median)),
+      h('div', { class: 'change muted' }, `${samples(count)} in range`)));
+  const rows = model.chart.map(row => ({
+    ...row, gap: lines.every(line => line.value(row) === null),
+  }));
+  const chart = model.series.some(line => line.count)
+    ? lineChart({ rows, lines, allowSingle: true, yLabel: 'Run time (min)', yFormat: v => v.toFixed(1), zero: true, label: `${model.title} daily medians` })
+    : h('div', { class: 'empty' }, rows.length
+        ? rows.map(row => h('p', {}, [formatDate(new Date(row.date)), ...lines.map(line => `${line.label} · ${line.format(row)}`)].join(' | ')))
+        : 'No runs in this range. Choose another date range or view.');
+  return [
+    h('div', { class: 'tiles comparison-tiles' }, tiles),
+    h('section', { class: 'card panel chart' }, h('h2', {}, model.title),
+      h('div', { class: 'muted' }, `Daily median of successful runs · ${model.note}.`), chart),
+  ];
+}
+
+function comparisonPage(files) {
+  const page = PAGES[pageKey];
+  const file = files[pageKey];
+  const model = jobPageModel(pageKey, file, state.range.days, state.view, state.job);
+  const detail = model.view === 'jobs';
+  state.view = model.view;
+  state.job = detail ? model.jobs.selected : null;
+  history.replaceState(null, '', query({ job: state.job }) + '#' + model.view);
+  return [
+    heading(page.title, page.subtitle),
+    jobControls(model, pageKey === 'nightly' ? nightlyJobs(file) : file),
+    detail ? jobDetails(model.jobs, 'No jobs in this range.') : comparisonPanel(model),
+    jobsTable(model.jobs, 'Select a job to see its median and P90.', detail),
+  ];
+}
+
 const bazelPage = (files) => [
   ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
@@ -437,7 +513,7 @@ const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
     .map((pair) => ` ${pair.title} breakdown omits ${pairCount(pair.leftOut)} without action counts.`);
-  const note = 'Both jobs passed on the same commit on main. Snapshot times exclude the wait for the test bundle. Saved = Gradle median − Bazel median.';
+  const note = 'Both jobs passed on the same commit on main. UI test times include the app build. Snapshot times exclude the wait for the test bundle. Saved = Gradle median − Bazel median.';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
@@ -555,6 +631,10 @@ function jobDayNote(day) {
 }
 
 function jobsPage(page, model, emptyText, tableNote) {
+  return [heading(page.title, page.subtitle), jobDetails(model, emptyText), jobsTable(model, tableNote)];
+}
+
+function jobDetails(model, emptyText) {
   const rows = model.chart.map((d) => ({
     ...d,
     elapsed: d.unsuccessfulMedian == null ? null : d.unsuccessfulMedian / 60,
@@ -567,62 +647,65 @@ function jobsPage(page, model, emptyText, tableNote) {
     note: jobDayNote(d),
   }));
   return [
-    heading(page.title, page.subtitle),
     h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
     model.empty
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, emptyText)
-      : [
-          h(
-            'section',
-            { class: 'card panel chart' },
-            h('h2', {}, model.title),
-            h('div', { class: 'muted' }, 'Successful runs by day'),
-            lineChart({
-              rows,
-              a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
-              b: { label: 'P90', value: (r) => (r.p90 === null ? null : r.p90 / 60), format: (r) => formatDuration(r.p90) },
-              yLabel: 'Run time (min)',
-              yFormat: (v) => v.toFixed(1),
-              zero: true,
-              label: `${model.title} daily run times`,
-            }),
-          ),
-          h(
-            'section',
-            { class: 'card panel flush' },
-            h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, tableNote)),
-            h(
-              'div',
-              { class: 'scroll' },
-              h(
-                'div',
-                { class: 'table', style: 'min-width:760px' },
-                h('div', { class: 'row head-row cols-ci' }, ...JOB_COLUMNS.map(sortHeader), h('span', {}, 'Trend')),
-                sortJobs(model.rows, state.sort.key, state.sort.descending).map((row) =>
-                  h(
-                    'button',
-                    {
-                      class: 'row cols-ci',
-                      'aria-pressed': String(row.name === model.selected),
-                      onclick: () => {
-                        state.job = row.name;
-                        history.replaceState(null, '', query({ job: row.name }));
-                        render();
-                      },
-                    },
-                    h('span', { class: 'num job-name' }, row.name),
-                    h('span', { class: 'num r' }, formatDuration(row.median)),
-                    h('span', { class: 'num r muted' }, formatDuration(row.p90)),
-                    h('span', { class: `num r ${row.successRate !== null && row.successRate < 95 ? 'worse' : ''}` }, row.successRate === null ? '–' : `${row.successRate.toFixed(1)}%`),
-                    h('span', { class: 'num r' }, String(row.reruns)),
-                    spark(row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median }))),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      : h(
+          'section',
+          { class: 'card panel chart' },
+          h('h2', {}, model.title),
+          h('div', { class: 'muted' }, 'Successful runs by day'),
+          lineChart({
+            allowSingle: true,
+            rows,
+            a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
+            b: { label: 'P90', value: (r) => (r.p90 === null ? null : r.p90 / 60), format: (r) => formatDuration(r.p90) },
+            yLabel: 'Run time (min)',
+            yFormat: (v) => v.toFixed(1),
+            zero: true,
+            label: `${model.title} daily run times`,
+          }),
+        ),
   ];
+}
+
+function jobsTable(model, tableNote, detail = true) {
+  if (!model.rows.length) return null;
+  return h(
+    'section',
+    { class: 'card panel flush' },
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Jobs'), h('div', { class: 'muted' }, tableNote)),
+    h(
+      'div',
+      { class: 'scroll' },
+      h(
+        'div',
+        { class: 'table', style: 'min-width:760px' },
+        h('div', { class: 'row head-row cols-ci' }, ...JOB_COLUMNS.map(sortHeader), h('span', {}, 'Trend')),
+        sortJobs(model.rows, state.sort.key, state.sort.descending).map((row) =>
+          h(
+            'button',
+            {
+              class: 'row cols-ci',
+              'aria-pressed': String(detail && row.name === model.selected),
+              onclick: () => {
+                if (isJobPage) return selectJobView('jobs', row.name, true);
+                state.job = row.name;
+                history.replaceState(null, '', query({ job: row.name }));
+                render();
+              },
+            },
+            h('span', { class: 'num job-name' }, row.name),
+            h('span', { class: 'num r' }, formatDuration(row.median)),
+            h('span', { class: 'num r muted' }, formatDuration(row.p90)),
+            h('span', { class: `num r ${row.successRate !== null && row.successRate < 95 ? 'worse' : ''}` }, row.successRate === null ? '–' : `${row.successRate.toFixed(1)}%`),
+            h('span', { class: 'num r' }, String(row.reruns)),
+            spark(row.daily.filter((d) => d.median !== null).map((d) => ({ date: d.date, value: d.median }))),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 const LOW_SAMPLE_PAIR_NOTE = `One of the two jobs has fewer than ${LOW_SAMPLE_RUNS} successful runs on this day, so its median is less sure.`;
@@ -642,6 +725,7 @@ const jobPairChart = (pair) =>
     h('div', { class: 'muted' }, latestLine(pair)),
     lineChart({
       rows: pair.chart.map(lowSampleRow),
+      allowSingle: true,
       a: { label: 'Gradle', value: (r) => (r.gradle === null ? null : r.gradle / 60), format: (r) => formatDuration(r.gradle) },
       b: { label: 'Bazel', style: 'bazel', value: (r) => (r.bazel === null ? null : r.bazel / 60), format: (r) => formatDuration(r.bazel) },
       yLabel: 'Run time (min)',
@@ -962,7 +1046,7 @@ function metricPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: releasesPage, nightly: nightlyPage, bazel: bazelPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
+const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: comparisonPage, nightly: comparisonPage, bazel: bazelPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 
@@ -1047,6 +1131,11 @@ async function load() {
 
 try {
   files = await load();
+  if (isJobPage) window.addEventListener('hashchange', () => {
+    state.view = location.hash.slice(1);
+    state.job = new URLSearchParams(location.search).get('job');
+    render();
+  });
   render();
 } catch (error) {
   document.getElementById('app').replaceChildren(shell(h('p', { class: 'failure' }, `The metrics did not load. ${error.message}`)));
