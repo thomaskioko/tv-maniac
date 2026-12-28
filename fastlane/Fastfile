@@ -317,7 +317,7 @@ platform :ios do
     UI.message("Building version #{version} (#{build})")
 
     args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
-    if options[:build_type] == "dev" && ENV["CI"]
+    if ENV["GITHUB_ACTIONS"] == "true"
       args += " #{NO_INDEX_STORE_XCARGS} TVMANIAC_DEVICE_ARCHIVE=YES"
     end
     started = Time.now
@@ -336,7 +336,7 @@ platform :ios do
       xcargs: args,
     )
 
-    if ENV["GITHUB_STEP_SUMMARY"] && options[:build_type] == "dev"
+    if ENV["GITHUB_STEP_SUMMARY"]
       finished = Time.now
       archive_plist = File.join(lane_context[SharedValues::XCODEBUILD_ARCHIVE], "Info.plist")
       File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|

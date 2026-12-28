@@ -60,7 +60,6 @@ jobs:
         id: setup
         uses: ./.github/actions/setup-ios-release
         with:
-          device-archive: 'true'
           app-properties: ${{ secrets.APP_PROPERTIES }}
           xcode-version: ${{ env.XCODE_VERSION }}
           google-service-info-plist: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_RELEASE }}
@@ -92,10 +91,6 @@ jobs:
       - name: Build signed IPA
         timeout-minutes: 50
         env:
-          GYM_BUILD_TIMING_SUMMARY: 'true'
-          GYM_SKIP_PACKAGE_DEPENDENCIES_RESOLUTION: 'true'
-          GYM_DISABLE_PACKAGE_AUTOMATIC_UPDATES: 'true'
-          GYM_SKIP_PACKAGE_REPOSITORY_FETCHES: 'true'
           MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

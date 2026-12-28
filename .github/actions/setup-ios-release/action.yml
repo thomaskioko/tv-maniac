@@ -2,9 +2,6 @@ name: 'Setup iOS Release'
 description: 'Common setup for iOS release builds: Xcode, Ruby, SPM cache, Gradle, and GoogleService-Info.plist'
 
 inputs:
-  device-archive:
-    description: 'Build only for physical devices and skip simulator checks.'
-    default: 'false'
   xcode-version:
     description: 'Xcode version to use'
     required: true
@@ -29,8 +26,18 @@ runs:
       uses: ./.github/actions/setup-ios
       with:
         xcode-version: ${{ inputs.xcode-version }}
-        device-archive: ${{ inputs.device-archive }}
+        device-archive: 'true'
         app-properties: ${{ inputs.app-properties }}
+
+    - name: Reuse resolved packages when archiving
+      shell: bash
+      run: |
+        {
+          echo "GYM_BUILD_TIMING_SUMMARY=true"
+          echo "GYM_SKIP_PACKAGE_DEPENDENCIES_RESOLUTION=true"
+          echo "GYM_DISABLE_PACKAGE_AUTOMATIC_UPDATES=true"
+          echo "GYM_SKIP_PACKAGE_REPOSITORY_FETCHES=true"
+        } >> "$GITHUB_ENV"
 
     - name: Install GoogleService-Info.plist
       shell: bash

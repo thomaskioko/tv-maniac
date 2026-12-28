@@ -35,7 +35,7 @@ fi
 
 SECONDS=0
 ./gradlew "$@" -Papp.enableIos=true --console=plain < /dev/null
-if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" = YES ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   echo "- Kotlin framework preparation: ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
   # Read only the link duration. The full Gradle profile stays on the runner.
   if [[ " $* " == *" --profile "* ]]; then
