@@ -62,6 +62,10 @@ jobs:
           xcode-version: ${{ env.XCODE_VERSION }}
           google-service-info-plist: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_RELEASE }}
 
+      - name: Resolve Swift packages
+        timeout-minutes: 14
+        run: python3 scripts/ci/resolve_ios_packages.py
+
       - name: Write build number
         id: version
         env:
@@ -74,6 +78,9 @@ jobs:
 
       - name: Build signed IPA
         env:
+          GYM_SKIP_PACKAGE_DEPENDENCIES_RESOLUTION: 'true'
+          GYM_DISABLE_PACKAGE_AUTOMATIC_UPDATES: 'true'
+          GYM_SKIP_PACKAGE_REPOSITORY_FETCHES: 'true'
           MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

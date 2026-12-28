@@ -316,6 +316,7 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
+    started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -330,6 +331,19 @@ platform :ios do
       use_system_scm: true,
       xcargs: "BUILD_TYPE=#{options[:build_type] || 'release'}",
     )
+
+    if ENV["GITHUB_STEP_SUMMARY"] && options[:build_type] == "dev"
+      finished = Time.now
+      archive_plist = File.join(lane_context[SharedValues::XCODEBUILD_ARCHIVE], "Info.plist")
+      File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
+        if File.file?(archive_plist)
+          archived = File.mtime(archive_plist)
+          summary.puts "- Settings and archive (including Kotlin): #{(archived - started).round}s"
+          summary.puts "- Export and symbols packaging: #{(finished - archived).round}s"
+        end
+        summary.puts "- Signed IPA: #{(finished - started).round}s"
+      end
+    end
 
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
