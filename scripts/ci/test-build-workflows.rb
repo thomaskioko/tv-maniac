@@ -107,8 +107,9 @@ cleanup = maintenance.fetch("bazel-android-cache-cleanup")
 selector = maintenance.fetch("check-renovate")
 [cleanup, selector].each do |job|
   condition = job.fetch("if")
-  raise "Skip forks and cancellations" unless
-    condition.include?("head_repository.full_name == github.repository") && condition.include?("conclusion != 'cancelled'")
+  raise "Ignore forks, cancellations and runs awaiting approval" unless
+    condition.include?("head_repository.full_name == github.repository") &&
+    condition.include?("(github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')")
 end
 raise "Delete caches only for main pushes" unless cleanup.dig("permissions", "actions") == "write" &&
   cleanup["if"].include?("event == 'push'") && cleanup["if"].include?("head_branch == 'main'")
