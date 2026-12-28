@@ -336,15 +336,6 @@ jobs:
                 if: ${{ needs.bazel-changes.outputs.bazel-config != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
-    # Branch protection requires the original check name until the two jobs above replace it.
-    changes:
-        needs: [ bazel-changes, ci-script-tests ]
-        if: ${{ !cancelled() }}
-        runs-on: ubuntu-latest
-        steps:
-            -   name: Verify file detection and CI script tests
-                run: test "${{ needs.bazel-changes.result }}" = success && test "${{ needs.ci-script-tests.result }}" = success
-
     android-ui-changes:
         runs-on: ubuntu-latest
         outputs:
