@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Both platforms need fresh reference images and test results on main.
+if [[ "${GITHUB_EVENT_NAME:-pull_request}" != pull_request ]]; then
+  echo "android=true"
+  echo "ios=true"
+  exit 0
+fi
+
+# The first parent of the PR merge commit is the base branch. Count both sides of moves.
+changed() {
+  local platform=$1 files
+  shift
+  files=$(git diff --name-only --no-renames HEAD^1 HEAD -- "$@" ':(glob,exclude)**/*.md')
+  if [[ -n "$files" ]]; then
+    echo "$platform=true"
+  else
+    echo "$platform=false"
+  fi
+}
+
+changed android \
+  ':(glob)features/*/ui/src/**' \
+  android-designsystem/src navigation/ui/src core/theme/api/src core/screenshot-tests/src \
+  i18n/generator/src/commonMain/moko-resources i18n/generator/src/androidMain/kotlin \
+  ':(glob)app/src/main/**/MainActivity.kt' ':(glob)app/src/*/res/**' \
+  ':(glob,exclude)app/src/*/res/xml/**' ':(glob,exclude)**/BUILD.bazel'
+
+changed ios \
+  ios MODULE.bazel bazel/app.json bazel/rules bazel/tools \
+  scripts/ci/bazel-ios-build.sh scripts/ci/boot-test-simulator.sh \
+  scripts/ci/run-bazel-snapshot-tests.sh scripts/ci/wait-for-artifact.sh \
+  .github/workflows/ci.yml

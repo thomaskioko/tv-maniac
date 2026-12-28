@@ -168,11 +168,19 @@ jobs:
                       echo "warning: GOOGLE_SERVICES_JSON secret not set — Firebase will be disabled"
                     fi
 
-            -   name: 🤖 Build Android App
-                env:
-                    BUNDLE_TASK: ${{ github.ref == 'refs/heads/main' && ':app:bundleRelease' || '' }}
+            -   name: Build the debug APK
+                if: github.event_name == 'pull_request'
                 run: |
-                    bash scripts/ci/gradle.sh :app:assembleRelease ${BUNDLE_TASK:+"$BUNDLE_TASK"} \
+                    bash scripts/ci/gradle.sh :app:assembleDebug \
+                      -Pandroidx.baselineprofile.skipgeneration=true \
+                      -Pcompose.enableCompilerMetrics=true \
+                      -Pcompose.enableCompilerReports=true \
+                      -Papp.debugOnly=true
+
+            -   name: Build the release APK and app bundle
+                if: github.ref == 'refs/heads/main'
+                run: |
+                    bash scripts/ci/gradle.sh :app:assembleRelease :app:bundleRelease \
                       -Pandroidx.baselineprofile.skipgeneration=true \
                       -Pcompose.enableCompilerMetrics=true \
                       -Pcompose.enableCompilerReports=true \
@@ -200,6 +208,138 @@ jobs:
                         **/build/compose-metrics/
                         **/build/compose-reports/
                         **/build/reports/compose/
+
+    bazel-build-ios:
+        runs-on: xcode-27
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
+            # Keyed by commit: a commit that changes only sources would never save a new cache under a
+            # key of the BUILD files.
+            -   name: 🗂️ Restore the Bazel disk cache
+                id: disk-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            # Bazel trims the disk cache only while its server is idle, which a job never reaches.
+            -   name: 📌 Mark the start of the run
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
+
+            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
+            # configuration of the app. A framework built at the top is a second configuration.
+            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
+            # artifact, as build-ios of nightly.yml hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
+            # package, so the static frameworks are linked and uploaded once, not once for each package.
+            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
+            # names the framework files that the header copy reads.
+            # The profile has the time of each action, which the build events lack.
+            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
+                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
+
+            -   name: 📸 Copy the snapshot test bundle
+                run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
+
+            -   name: 📤 Upload the snapshot test bundle
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-snapshot-test-bundles
+                    path: snapshot-test-bundles
+                    retention-days: 1
+
+            # The frameworks are in the configuration of the app, which bazel-bin does not point at.
+            -   name: 📤 Copy the framework headers
+                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
+
+            -   name: 📊 Summarize the build events and profile
+                env:
+                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
+                run: scripts/ci/bazel-ios-build.sh summary "$RUNNER_TEMP/bazel-build-events" bazel-ios-framework-headers "$RESTORED_KEY"
+
+            -   name: 📤 Upload the build events
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-build-events
+                    path: ${{ runner.temp }}/bazel-build-events
+                    retention-days: 30
+
+            -   name: 🔍 Check the Genre database boundary
+                run: scripts/ci/check-bazel-genre-boundary.sh
+
+            -   name: 🔍 Check Swift dependency boundaries
+                run: scripts/ci/check-bazel-swift-boundaries.sh
+
+            -   name: 📈 Record the build data on the metrics branch
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
+
+            -   name: ✂️ Trim the Bazel disk cache
+                id: trim-disk-cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
+                run: |
+                    find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
+                    scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 6291456
+
+            -   name: 🗂️ Save the Bazel disk cache
+                id: save-disk-cache
+                if: steps.trim-disk-cache.outputs.save == 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                if: steps.save-disk-cache.outcome == 'success'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
+
+            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
+            # Without the archives, each job restores half as much.
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
+            -   name: 📏 Cache sizes
+                if: ${{ !cancelled() }}
+                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
 
     linux-test:
         timeout-minutes: 50
@@ -259,59 +399,18 @@ jobs:
                     name: integration-test-report
                     path: '**/build/reports/*'
 
-    bazel-changes:
-        runs-on: ubuntu-latest
-        outputs:
-            snapshot-test: ${{ steps.files.outputs.snapshot-test }}
-            bazel-ios: ${{ steps.files.outputs.bazel-ios }}
-            bazel-build-files: ${{ steps.files.outputs.bazel-build-files }}
-            bazel-scripts: ${{ steps.files.outputs.bazel-scripts }}
-            bazel-benchmark: ${{ steps.files.outputs.bazel-benchmark }}
-            bazel-metrics: ${{ steps.files.outputs.bazel-metrics }}
-            bazel-android: ${{ steps.files.outputs.bazel-android }}
-            bazel-config: ${{ steps.files.outputs.bazel-config }}
-            bazel-xcode: ${{ steps.files.outputs.bazel-xcode }}
-            bazel-module: ${{ steps.files.outputs.bazel-module }}
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-                    sparse-checkout: scripts/ci
-
-            -   name: 🔎 Select Bazel builds and script tests
-                id: files
-                shell: bash
-                env:
-                    BASE_SHA: ${{ github.event.before }}
-                    EVENT_NAME: ${{ github.event_name }}
-                run: |
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-                        git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
-                      fi
-                      scripts/ci/ci-push-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
-                      exit 0
-                    fi
-                    git -c core.quotePath=false diff --name-status --no-renames HEAD^1 HEAD -- |
-                      scripts/ci/ci-changes.sh >> "$GITHUB_OUTPUT"
-
     ci-script-tests:
-        needs: bazel-changes
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
 
-            -   name: 🧪 Test the change filter
-                run: |
-                    bash scripts/ci/test-ci-changes.sh
-                    bash scripts/ci/test-ci-push-changes.sh
+            -   name: Test snapshot selection
+                run: bash scripts/ci/test-snapshot-changes.sh
 
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
-            -   name: Check release and nightly build steps
+            -   name: Check CI, release and nightly build steps
                 run: ruby scripts/ci/test-build-workflows.rb
 
             -   name: Test Gradle reporting
@@ -327,7 +426,6 @@ jobs:
                 run: bash scripts/ci/test-measure-build-times.sh
 
             -   name: 🧪 Test the cache, framework compare and pins scripts
-                if: ${{ needs.bazel-changes.outputs.bazel-scripts != 'false' }}
                 run: |
                     bash scripts/ci/test-delete-old-caches.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
@@ -339,42 +437,80 @@ jobs:
                     bash scripts/ci/test-wait-for-artifact.sh
 
             -   name: 🧪 Test controlled benchmark provenance
-                if: ${{ needs.bazel-changes.outputs.bazel-benchmark != 'false' }}
                 run: |
                     scripts/ci/test-bazel-ios-benchmark.sh
                     scripts/ci/test-bazel-ios-swift-benchmark.sh
 
             -   name: 🧪 Test the metrics scripts
-                if: ${{ needs.bazel-changes.outputs.bazel-metrics != 'false' }}
                 run: python3 -m unittest discover -s scripts/metrics -p 'test_*.py'
 
             -   name: 🧪 Test the Kotlin upgrade script
-                if: ${{ needs.bazel-changes.outputs.bazel-config != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
-    android-ui-changes:
+    bazel-build-files-check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 55
+        outputs:
+            module: ${{ steps.pins.outputs.module }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+
+            -   name: Check whether Renovate changed the Bazel module or version
+                if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
+                id: pins
+                run: |
+                    changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- MODULE.bazel .bazelversion)
+                    if [[ -n "$changed" ]]; then echo "module=true" >> "$GITHUB_OUTPUT"; fi
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+            -   name: 🔗 Resolve the Bazel modules
+                run: bazel mod deps --config=ci
+
+            -   name: 🔍 Check generated Kotlin and Swift BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
+            -   name: Check Android models, libraries and generated sources
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
+
+            -   name: Check the benchmark APK
+                if: github.ref == 'refs/heads/main'
+                run: |
+                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
+
+    snapshot-changes:
         runs-on: ubuntu-latest
         outputs:
-            changed: ${{ steps.ui.outputs.changed }}
+            android: ${{ steps.files.outputs.android }}
+            ios: ${{ steps.files.outputs.ios }}
         steps:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
                     sparse-checkout: scripts/ci
 
-            -   name: Test the Android UI change filter
-                run: bash scripts/ci/test-android-ui-changes.sh
-
-            -   name: Detect Android UI changes
-                id: ui
-                if: github.ref != 'refs/heads/main'
-                env:
-                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-                run: bash scripts/ci/android-ui-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
+            -   name: Select Android screenshots and iOS snapshots
+                id: files
+                run: bash scripts/ci/snapshot-changes.sh >> "$GITHUB_OUTPUT"
 
     android-screenshot-test:
-        needs: android-ui-changes
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || needs.android-ui-changes.outputs.changed == 'true') }}
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.android == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 40
         permissions:
@@ -570,185 +706,10 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
-    bazel-build-files-check:
-        needs: bazel-changes
-        if: ${{ !cancelled() && (needs.bazel-changes.outputs.bazel-build-files != 'false' || needs.bazel-changes.outputs.bazel-android != 'false') }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: ${{ needs.bazel-changes.outputs.bazel-android != 'false' && 55 || 30 }}
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-
-            -   name: 🔗 Resolve the Bazel modules
-                if: ${{ needs.bazel-changes.outputs.bazel-config != 'false' }}
-                run: bazel mod deps --config=ci
-
-            -   name: 🔍 Check generated Kotlin and Swift BUILD files
-                if: ${{ needs.bazel-changes.outputs.bazel-build-files != 'false' }}
-                run: ./scripts/ci/check-bazel-build-files.sh
-
-            -   name: Check the Android models, generated sources and benchmark APK
-                if: ${{ needs.bazel-changes.outputs.bazel-android != 'false' }}
-                run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
-                    bash scripts/ci/check-android-profile.sh
-                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
-
-    bazel-build-ios:
-        needs: bazel-changes
-        if: ${{ !cancelled() && needs.bazel-changes.outputs.bazel-ios != 'false' }}
-        runs-on: xcode-27
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
-        permissions:
-            contents: write
-            actions: write
-        steps:
-            -   name: 🖥️ Runner
-                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
-
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    disk-cache: false
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-                    bazelrc: |
-                        common --show_timestamps
-                        build --disk_cache=/Users/runner/.cache/bazel-disk
-
-            -   name: 🧪 Test the Xcode description script
-                if: ${{ needs.bazel-changes.outputs.bazel-xcode != 'false' }}
-                run: bash scripts/ci/test-write-bazel-xcode-config.sh
-
-            -   name: 🔎 Describe the selected Xcode to Bazel
-                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
-
-            # Keyed by commit: a commit that changes only sources would never save a new cache under a
-            # key of the BUILD files.
-            -   name: 🗂️ Restore the Bazel disk cache
-                id: disk-cache
-                uses: actions/cache/restore@v6
-                with:
-                    path: ~/.cache/bazel-disk
-                    key: bazel-disk-ios-${{ github.sha }}
-                    restore-keys: |
-                        bazel-disk-ios-
-
-            # Bazel trims the disk cache only while its server is idle, which a job never reaches.
-            -   name: 📌 Mark the start of the run
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
-
-            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
-            # configuration of the app. A framework built at the top is a second configuration.
-            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
-            # artifact, as build-ios of nightly.yml hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
-            # package, so the static frameworks are linked and uploaded once, not once for each package.
-            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
-            # names the framework files that the header copy reads.
-            # The profile has the time of each action, which the build events lack.
-            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
-                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
-
-            -   name: 📸 Copy the snapshot test bundle
-                run: scripts/ci/bazel-ios-build.sh snapshot snapshot-test-bundles
-
-            -   name: 📤 Upload the snapshot test bundle
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-snapshot-test-bundles
-                    path: snapshot-test-bundles
-                    retention-days: 1
-
-            # The frameworks are in the configuration of the app, which bazel-bin does not point at.
-            -   name: 📤 Copy the framework headers
-                run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
-
-            -   name: 📊 Summarize the build events and profile
-                env:
-                    RESTORED_KEY: ${{ steps.disk-cache.outputs.cache-matched-key }}
-                run: scripts/ci/bazel-ios-build.sh summary "$RUNNER_TEMP/bazel-build-events" bazel-ios-framework-headers "$RESTORED_KEY"
-
-            -   name: 📤 Upload the build events
-                if: ${{ !cancelled() }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-build-events
-                    path: ${{ runner.temp }}/bazel-build-events
-                    retention-days: 30
-
-            -   name: 🔍 Check the Genre database boundary
-                run: scripts/ci/check-bazel-genre-boundary.sh
-
-            -   name: 🔍 Check Swift dependency boundaries
-                run: scripts/ci/check-bazel-swift-boundaries.sh
-
-            -   name: 📈 Record the build data on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
-
-            -   name: ✂️ Trim the Bazel disk cache
-                id: trim-disk-cache
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
-                run: |
-                    find ~/.cache/bazel-disk -type f ! -newer "$RUNNER_TEMP/bazel-disk-cache-marker" -delete
-                    scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 6291456
-
-            -   name: 🗂️ Save the Bazel disk cache
-                id: save-disk-cache
-                if: steps.trim-disk-cache.outputs.save == 'true'
-                uses: actions/cache/save@v6
-                with:
-                    path: ~/.cache/bazel-disk
-                    key: bazel-disk-ios-${{ github.sha }}
-
-            -   name: 🧹 Delete the older Bazel disk caches
-                if: steps.save-disk-cache.outcome == 'success'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
-
-            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
-            # Without the archives, each job restores half as much.
-            -   name: 🗜️ Remove the archives from the Bazel repository cache
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                run: rm -rf ~/.cache/bazel-repo/content_addressable
-
-            -   name: 📏 Cache sizes
-                if: ${{ !cancelled() }}
-                run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
-
-    # Starts with bazel-build-ios, not after it: the first start of the simulator takes about 5 minutes on the runner,
-    # so it runs while the other runner builds.
+    # Boot the simulator while bazel-build-ios builds the bundle.
     bazel-ios-snapshot-test:
-        needs: bazel-changes
-        if: ${{ !cancelled() && needs.bazel-changes.outputs.bazel-ios != 'false' && needs.bazel-changes.outputs.snapshot-test != 'false' }}
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.ios == 'true'
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
         permissions:
@@ -795,8 +756,8 @@ jobs:
                     if-no-files-found: ignore
 
     bazel-pins-update:
-        needs: [ bazel-changes, bazel-build-files-check ]
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.bazel-changes.outputs.bazel-module == 'true') }}
+        needs: bazel-build-files-check
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.bazel-build-files-check.outputs.module == 'true') }}
         permissions:
             contents: read
         runs-on: xcode-27
