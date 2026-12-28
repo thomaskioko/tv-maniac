@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { baselineProfilesModel, PAGES } from './models.js';
+
+const inputs = { cache: 'cold', device: 'pixel6Api34', image: 'ubuntu-24.04', jdk: '21', kotlin: '2.5', sdk: '37' };
+const gradle = {
+  date: '2026-12-27', scope: 'profiles', tool: 'gradle', event: 'schedule', branch: 'main',
+  headSha: 'abc', attempt: 1, runId: 12, jobId: 1, status: 'success', labels: ['ubuntu-latest'], inputs,
+  buildSeconds: 100, generationSeconds: 200, throughCheckSeconds: 305,
+};
+const bazel = { ...gradle, tool: 'bazel', jobId: 2, buildSeconds: 80, throughCheckSeconds: 333 };
+const groups = (...jobs) => baselineProfilesModel({ generated: '2026-12-27', jobs }, 7);
+
+test('should load Gradle durations before the first Bazel profile job', () => {
+  assert.ok(PAGES.bazel.files.includes('baseline-profiles.json'));
+  const [group] = groups(gradle);
+  assert.deepEqual(group.summaries, []);
+  assert.equal(group.attempts[0].reason, 'Gradle only');
+  assert.equal(group.attempts[0].rows[0].buildSeconds, 100);
+});
+
+test('should keep valid profile pairs given a later publication failure', () => {
+  const [group] = groups(bazel, { ...gradle, status: 'failure', openPr: 'failure' });
+  assert.equal(group.publicationFailures, 1);
+  assert.equal(group.firstFailures, 0);
+  assert.equal(group.attempts[0].buildSaved, 20);
+  assert.equal(group.attempts[0].saved, -28);
+  assert.deepEqual(group.summaries, [{ cache: 'cold', pairs: 1, median: -28, p90: null }]);
+});
+
+test('should reject pairs with unrelated jobs, stale inputs, or incomplete validation', () => {
+  for (const change of [
+    { runId: 99 }, { attempt: 2 }, { scope: 'benchmarkApk' }, { headSha: 'other' },
+    { event: 'workflow_dispatch' }, { branch: 'topic' },
+    { labels: ['macos-26'] }, { inputs: {} }, { throughCheckSeconds: null, profileCheck: 'failure' },
+    ...Object.keys(inputs).map((key) => ({ inputs: { ...inputs, [key]: 'other' } })),
+  ]) {
+    assert.ok(groups(gradle, { ...bazel, ...change }).every((group) => !group.summaries.length));
+  }
+  assert.deepEqual(groups(gradle, bazel, { ...bazel, jobId: 3 })[0].summaries, []);
+  assert.deepEqual(groups({ ...gradle, inputs: {} }, { ...bazel, inputs: {} })[0].summaries, []);
+});
+
+test('should count the earliest valid pair once given duplicate attempts and reruns', () => {
+  const [group] = groups({ ...gradle, attempt: 2, jobId: 3 }, { ...bazel, attempt: 2, jobId: 4, throughCheckSeconds: 30 }, gradle, bazel, bazel);
+  assert.equal(group.retries, 1);
+  assert.equal(group.attempts[0].reason, 'Already counted');
+  assert.deepEqual(group.summaries, [{ cache: 'cold', pairs: 1, median: -28, p90: null }]);
+});
+
+test('should keep manual trials and APK scopes separate from the scheduled run', () => {
+  const apk = { scope: 'benchmarkApk', event: 'workflow_dispatch', branch: 'trial', runId: 88, inputs: { ...inputs, device: undefined } };
+  const [manual, scheduled] = groups(gradle, bazel, { ...gradle, ...apk, jobId: 3 }, { ...bazel, ...apk, jobId: 4 });
+  assert.match(manual.title, /Manual · trial/);
+  assert.equal(manual.summaries[0].median, 20);
+  assert.equal(scheduled.summaries[0].median, -28);
+});
+
+test('should show timeouts and retry failures without carrying old durations into range', () => {
+  assert.deepEqual(groups({ ...gradle, date: '2026-12-01' }), []);
+  const [group] = groups({ ...gradle, status: 'timed_out', throughCheckSeconds: null }, bazel);
+  assert.equal(group.timeouts, 1);
+  assert.equal(group.firstFailures, 1);
+  assert.deepEqual(group.summaries, []);
+});
+
+test('should use the retry given a failed initial check and a later failed merge', () => {
+  const [group] = groups(
+    { ...gradle, status: 'failure', profileCheck: 'failure', throughCheckSeconds: null }, bazel,
+    { ...gradle, attempt: 2, jobId: 3, status: 'failure', mergePr: 'failure' }, { ...bazel, attempt: 2, jobId: 4 },
+  );
+  assert.equal(group.publicationFailures, 1);
+  assert.equal(group.firstFailures, 1);
+  assert.equal(group.retries, 1);
+  assert.equal(group.attempts[0].saved, -28);
+});
+
+test('should show P90 for ten paired runs with the same cache policy', () => {
+  const rows = Array.from({ length: 11 }, (_, i) => [gradle, bazel].map((job) => ({
+    ...job, runId: i, jobId: 2 * i + job.jobId, inputs: { ...inputs, cache: i === 0 ? 'warm' : 'cold' },
+    throughCheckSeconds: job.tool === 'gradle' ? 333 + i : 333,
+  })));
+  const [group] = groups(...rows.flat());
+  assert.deepEqual(group.summaries, [
+    { cache: 'cold', pairs: 10, median: 5.5, p90: 9 },
+    { cache: 'warm', pairs: 1, median: 0, p90: null },
+  ]);
+});
