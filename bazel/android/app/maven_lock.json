@@ -1645,7 +1645,7 @@
     "group": "co.touchlab",
     "module": "kermit-android",
     "sha256": "9bde9722ea7157166008499ddfefd49bd8c56ebc72ab88fae3b2fe616a1682dc",
-    "version": "2.2.0"
+    "version": "2.2.1"
   },
   {
     "deps": [
