@@ -131,7 +131,8 @@ raise "Keep the push token separate from generation" unless commit["needs"] == "
 steps = commit.fetch("steps")
 raise "Validate the pins with trusted scripts before pushing" unless
   !steps.first.fetch("with").key?("ref") && position(steps, "check-bazel-pins-artifact.sh") < position(steps, "git push") &&
-  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/check-bazel-branch-head.sh")
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/check-bazel-branch-head.sh") &&
+  steps.fetch(position(steps, "git push"))["run"].include?("../scripts/ci/current-renovate-pr.sh")
 
 { "android-screenshot-test" => "android", "bazel-ios-snapshot-test" => "ios" }.each do |name, platform|
   job = ci.fetch(name)

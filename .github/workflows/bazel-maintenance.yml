@@ -74,7 +74,8 @@ jobs:
                     HEAD_REF: ${{ github.event.workflow_run.head_branch }}
                     HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
                     RUN_ID: ${{ github.event.workflow_run.id }}
-                run: bash scripts/ci/should-update-bazel-pins.sh "$HEAD_REF" "$HEAD_SHA" "$RUN_ID"
+                    ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+                run: bash scripts/ci/should-update-bazel-pins.sh "$HEAD_REF" "$HEAD_SHA" "$RUN_ID" "$ATTEMPT"
 
     bazel-pins-update:
         needs: check-renovate
@@ -125,6 +126,7 @@ jobs:
         if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
         permissions:
             contents: read
+            pull-requests: read
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -133,13 +135,6 @@ jobs:
                 with:
                     persist-credentials: false
                     sparse-checkout: scripts/ci
-
-            -   name: 🚚 Checkout the commit of the pull request
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.workflow_run.head_sha }}
-                    path: branch
-                    token: ${{ secrets.GH_COMMIT_PAT }}
 
             # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
             -   name: 📥 Download the pins
@@ -151,8 +146,16 @@ jobs:
             -   name: 🛡️ Refuse a file that the pins do not need
                 run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
 
+            -   name: 🚚 Checkout the commit of the pull request
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
+                    path: branch
+                    token: ${{ secrets.GH_COMMIT_PAT }}
+
             -   name: 📝 Commit and push the pins
                 env:
+                    GH_TOKEN: ${{ github.token }}
                     HEAD_REF: ${{ github.event.workflow_run.head_branch }}
                     HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
                 run: |
@@ -163,6 +166,8 @@ jobs:
                     git config user.name "tvmaniac-bazel-pins"
                     git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
                     git commit -m "chore(deps): Update the Bazel pins"
+                    pr=$(bash ../scripts/ci/current-renovate-pr.sh "$HEAD_REF" "$HEAD_SHA")
+                    [[ -n "$pr" ]] || exit 0
                     status=0
                     ../scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
                     [ "$status" = 1 ] && exit 0

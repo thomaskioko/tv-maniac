@@ -10,8 +10,8 @@ cat > "$temp/gh" <<'EOF'
 set -euo pipefail
 case "$*" in
   'api --method GET repos/org/app/pulls -f state=open -f head=org:renovate/kotlin')
-    printf '[{"number":71,"head":{"ref":"renovate/kotlin","repo":{"full_name":"%s"},"sha":"%s"}}]\n' "$repo" "$head" ;;
-  'api repos/org/app/actions/runs/820/jobs?per_page=100')
+    printf '[{"number":71,"user":{"login":"%s"},"head":{"ref":"renovate/kotlin","repo":{"full_name":"%s"},"sha":"%s"}}]\n' "$author" "$repo" "$head" ;;
+  'api repos/org/app/actions/runs/820/attempts/2/jobs?per_page=100')
     printf '{"jobs":[{"name":"%s","conclusion":"%s"}]}\n' "$job" "$result" ;;
   'api --paginate repos/org/app/pulls/71/files?per_page=100 --jq '*)
     echo "$files" ;;
@@ -24,12 +24,12 @@ check() {
   local expected=$1
   shift
   : > "$GITHUB_OUTPUT"
-  bash scripts/ci/should-update-bazel-pins.sh "$branch" current 820
+  bash scripts/ci/should-update-bazel-pins.sh "$branch" current 820 2
   [[ "$(cat "$GITHUB_OUTPUT")" == "$expected" ]] || { echo "FAIL $*"; exit 1; }
   echo "PASS $*"
 }
 
-export head=current repo=org/app job=lint result=failure files=README.md
+export author='renovate[bot]' head=current repo=org/app job=lint result=failure files=README.md
 branch=renovate/kotlin
 check "" "ignore unrelated failures"
 job=bazel-build-files-check check update=true "a BUILD check failed"
@@ -42,3 +42,4 @@ files=MODULE.bazel
 branch=feature/other check "" "skip other branches"
 repo=fork/app check "" "skip a fork"
 head=old check "" "skip a stale PR"
+author=developer check "" "skip a developer branch with the Renovate prefix"
