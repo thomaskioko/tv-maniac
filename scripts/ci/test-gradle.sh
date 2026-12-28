@@ -37,3 +37,34 @@ for expected in 0 44; do
   RESULT=$expected bash "$script" :app:assembleRelease "value with spaces" > log 2>&1 || result=$?
   test "$result" = "$expected"
 done
+
+# Exercise the release command through the same wrapper, without a keystore.
+export GITHUB_STEP_SUMMARY="$work/summary"
+mkdir -p scripts/ci app/build/outputs/{apk/release,bundle/release,mapping/release}
+cp "$script" scripts/ci/
+cp "$(dirname "$script")/build-android-release.sh" scripts/ci/
+cat > gradlew <<'EOF'
+#!/usr/bin/env bash
+set -eu
+test "$ORG_GRADLE_PROJECT_releaseStorePassword" = fixture-store
+test "$ORG_GRADLE_PROJECT_releaseKeyPassword" = fixture-key
+[[ "$*" != *fixture-* ]]
+test "$2" = :app:bundleRelease
+test "$3" = :app:assembleRelease
+[[ " $* " == *" -Papp.versionSuffix=$SUFFIX "* ]]
+EOF
+export SIGNING_STORE_PASSWORD=fixture-store SIGNING_KEY_PASSWORD=fixture-key
+outputs=app/build/outputs
+echo mapping > "$outputs/mapping/release/mapping.txt"
+zip -q "$outputs/apk/release/app-release.apk" gradlew
+cp "$outputs/apk/release/app-release.apk" "$outputs/bundle/release/app-release.aab"
+for channel in dev beta release; do
+  suffix="-$channel"
+  if [[ "$channel" = release ]]; then suffix=""; fi
+  SUFFIX="$suffix" bash scripts/ci/build-android-release.sh "$channel" > log
+done
+echo corrupt > "$outputs/bundle/release/app-release.aab"
+if SUFFIX=-dev bash scripts/ci/build-android-release.sh dev > log 2>&1; then
+  echo "Accepted a corrupt app bundle" >&2
+  exit 1
+fi
