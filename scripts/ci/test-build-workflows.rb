@@ -22,6 +22,11 @@ def artifact_position(steps, name, path, days: 5)
   index
 end
 
+def bazel_cache_save(steps)
+  setup = steps.find { |step| step["uses"]&.start_with?("bazel-contrib/setup-bazel@") }
+  setup.fetch("with").fetch("cache-save")
+end
+
 ci = jobs("ci")
 %w[build-android bazel-build-ios bazel-build-files-check bazel-android-check ci-script-tests].each do |name|
   job = ci.fetch(name)
@@ -37,6 +42,10 @@ raise "Only main builds the release APK and bundle" unless release["if"] == "git
 
 build_files = ci.fetch("bazel-build-files-check").fetch("steps")
 android_checks = ci.fetch("bazel-android-check").fetch("steps")
+raise "BUILD checks must only restore the cache" unless bazel_cache_save(build_files) == false
+raise "Android checks may save the cache only on pushes to main" unless bazel_cache_save(android_checks) ==
+  "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
+
 ["bazel mod deps --config=ci", "check-bazel-build-files.sh"].each do |command|
   raise "#{command} must run on every PR" if build_files.fetch(position(build_files, command)).key?("if")
 end
