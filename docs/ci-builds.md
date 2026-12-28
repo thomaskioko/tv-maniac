@@ -1,0 +1,53 @@
+# CI build checks
+
+The weekly jobs run on schedule. Manual dispatch of a weekly release can publish
+to testers. For a pull request, use the automated script checks below. They need
+no store credentials and never upload an app.
+
+## Reading the run summary
+
+| Job | First checks |
+| --- | --- |
+| Weekly, beta or tagged iOS archive | Compare setup, package resolution, framework preparation, archive and export. The archive includes the framework, so do not add their durations. |
+| Nightly iOS tests | Check that `build-ios` uploaded `ios-build-products` and that the UI and snapshot jobs both unpacked it. |
+| Android release | Check the Gradle result and the APK, AAB and R8 mapping checks before inspecting distribution. |
+| Gradle checks | Compare elapsed time, tasks restored from the build cache and tasks already up to date. The setup cache policy describes access to the runner cache. |
+| Bazel build or test | Compare wall time, critical path, local or worker actions and disk cache reuse. The CI build keeps detailed events and profiles in its artifact. Nightly jobs discard temporary events after reporting. |
+
+## Investigating a timeout
+
+Swift package resolution has two six-minute attempts inside a 14-minute step.
+After the first failure, the resolver stops its child processes and discards only
+the Xcode package checkout. A second failure stops the build before signing.
+The failure artifact includes a log per attempt. A difference from Bazel's package
+pins is informational. Compare identities, versions and revisions before changing
+either dependency graph.
+
+Device archives reuse the resolved packages and skip simulator setup. The package
+cache uses the Xcode version and Swift manifests. Only a successful resolution
+on a miss or partial match can save a new entry. Pull requests restore existing
+entries. Keep publishing separate from retries and keep signing credentials,
+app binaries and compiler outputs from signed builds out of shared caches.
+
+A slow native link needs a different investigation from a stalled download.
+See the [local archive comparisons](ios-archive-performance.md) for how to measure
+each stage. Include transfer time and compare at least three runs on equivalent
+runners. For the nightly test split, compare total runner minutes and elapsed
+time separately. UI tests now wait for the common build.
+
+## Local regression checks
+
+Run these from the repository root. The shell tests use temporary fixtures.
+
+```bash
+actionlint
+ruby scripts/ci/test-build-workflows.rb
+python3 -B scripts/ci/test_weekly_ios.py
+bash scripts/ci/test-gradle.sh
+bash scripts/ci/test-bazel-ios-benchmark.sh
+bash scripts/ci/test-bazel-ios-swift-benchmark.sh
+python3 -B -m unittest discover -s scripts/metrics -p 'test_*.py'
+```
+
+Keep the benchmark output directory, seed cache and measured commands isolated
+from normal builds. See the [Bazel benchmark guide](bazel-ios-benchmark.md).

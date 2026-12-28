@@ -281,6 +281,9 @@ jobs:
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
+            -   name: Check release and nightly build steps
+                run: ruby scripts/ci/test-build-workflows.rb
+
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh
 

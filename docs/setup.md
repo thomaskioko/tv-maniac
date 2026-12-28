@@ -1,5 +1,7 @@
 # Configuration Setup
 
+For automated checks and release timings, see [CI build checks](ci-builds.md).
+
 ## Quick start
 
 One command sets up everything:
