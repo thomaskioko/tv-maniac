@@ -27,6 +27,9 @@ Replace `RUN_ID` and the attempt number. The artifact contains measurements,
 without APKs, Gradle logs, Bazel build events or app keys. Only benchmark
 comparisons on main save measurements to the metrics branch.
 
+Use `benchmark-apk-cached` to seed the cache with an extra Kotlin source and
+measure reuse on fresh runners.
+
 ## Check the journeys
 
 ```sh
