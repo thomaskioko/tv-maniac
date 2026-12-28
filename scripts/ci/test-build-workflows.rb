@@ -10,6 +10,18 @@ def position(steps, command)
   steps.index { |step| step["run"]&.include?(command) } or raise "Missing #{command}"
 end
 
+def artifact_position(steps, name, path, days: 5)
+  index = steps.index do |step|
+    step["uses"]&.start_with?("actions/upload-artifact@") && step.dig("with", "name") == name
+  end
+  raise "Missing #{name}" unless index
+  inputs = steps[index].fetch("with")
+  raise "Unexpected path for #{name}" unless inputs["path"] == path
+  raise "#{name} must exist" unless inputs["if-no-files-found"] == "error"
+  raise "#{name} should last #{days} days" unless inputs["retention-days"] == days
+  index
+end
+
 ci = jobs("ci")
 %w[build-android bazel-build-ios bazel-build-files-check ci-script-tests].each do |name|
   job = ci.fetch(name)
@@ -36,7 +48,7 @@ raise "Only main should inspect the benchmark APK" unless checks.fetch(position(
     job["if"] == "needs.snapshot-changes.outputs.#{platform} == 'true'"
 end
 
-%w[weekly-dev-build-ios beta-release release-ios].each do |workflow|
+%w[weekly-dev-build-ios beta-release release-ios].zip(%w[dev beta release]).each do |workflow, channel|
   job = workflow == "beta-release" ? "build-ios" : "build"
   steps = jobs(workflow).fetch(job).fetch("steps")
   resolve = position(steps, "resolve_ios_packages.py")
@@ -44,6 +56,10 @@ end
   sign = position(steps, "fastlane ios build_ipa")
   raise "#{workflow} must resolve before caching and signing" unless save && resolve < save && save < sign
   raise "#{workflow} needs a package time limit" unless steps[resolve]["timeout-minutes"] == 14
+  symbols = artifact_position(steps, "ios-#{channel}-dsyms", "build/tv-maniac.app.dSYM.zip")
+  upload = position(steps, "fastlane ios upload_symbols")
+  raise "#{workflow} must defer crash reporting" unless steps[sign]["run"].include?("skip_symbols:true")
+  raise "#{workflow} must save dSYMs before crash reporting" unless sign < symbols && symbols < upload
 end
 
 %w[weekly-dev-build-android beta-release release-android].zip(%w[dev beta release]).each do |workflow, channel|
@@ -52,6 +68,9 @@ end
   build = position(steps, "build-android-release.sh #{channel}")
   upload = position(steps, "fastlane android upload_sentry_mapping")
   raise "#{workflow} must validate packages before uploading" unless build < upload
+
+  apk = artifact_position(steps, "android-#{channel}-apk", "app/build/outputs/apk/release/app-release.apk")
+  raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
 
 nightly = jobs("nightly")
@@ -72,4 +91,61 @@ raise "The shared iOS build products are missing" unless shared
   unpack = position(steps, "tar -xf ios-build-products.tar")
   raise "#{name} must reuse the shared build" unless download && download < unpack && unpack < position(steps, "prebuilt:true")
   raise "#{name} rebuilds the app" if steps.any? { |step| step["run"]&.include?("build_tvmaniac") }
+end
+
+pipelines = {
+  "beta-release" => ["beta", %w[deploy-play-beta deploy-firebase distribute-testflight]],
+  "release-android" => ["release", %w[deploy-play-store deploy-firebase github-release]],
+  "release-ios" => ["release", %w[distribute-testflight submit-app-store]],
+  "weekly-dev-build-android" => ["dev", %w[deploy-play-store deploy-firebase]],
+  "weekly-dev-build-ios" => ["dev", %w[distribute-testflight]],
+}
+pipelines.each do |workflow, (channel, consumers)|
+  pipeline = jobs(workflow)
+  changelog = pipeline.fetch("changelog") { raise "#{workflow} needs a standalone Generate Changelog job" }
+  raise "Unclear changelog name in #{workflow}" unless changelog["name"] == "Generate Changelog"
+  steps = changelog.fetch("steps")
+  checkout = steps.index { |step| step["uses"]&.start_with?("actions/checkout@") && step.dig("with", "fetch-depth") == 0 }
+  generate = steps.index { |step| step["uses"] == "./.github/actions/generate-changelog" }
+  raise "#{workflow} needs full history before generating notes" unless checkout && generate && checkout < generate
+  raise "Wrong notes for #{workflow}" unless steps[generate].dig("with", "channel") == channel
+
+  if channel == "dev"
+    unless changelog["needs"] == "check" && changelog["if"] == "needs.check.outputs.should_run == 'true'"
+      raise "#{workflow} must skip notes and builds when no commits changed"
+    end
+    unless steps[generate].dig("with", "previous-sha") == "${{ needs.check.outputs.last_sha }}"
+      raise "#{workflow} must start the notes at the last successful build"
+    end
+    raise "#{workflow} must report failed notes" unless pipeline.dig("report", "needs").include?("changelog")
+  end
+
+  builds = channel == "beta" ? %w[build-android build-ios] : %w[build]
+  builds.each do |name|
+    raise "#{workflow} must generate notes before #{name}" unless Array(pipeline.fetch(name)["needs"]).include?("changelog")
+  end
+
+  consumers.each do |name|
+    steps = pipeline.fetch(name).fetch("steps")
+    download = steps.index { |step| step["uses"] == "./.github/actions/download-release-notes" }
+    publish = position(steps, name == "github-release" ? "gh release create" : "bundle exec fastlane")
+    raise "#{workflow} must download notes before #{name}" unless download && download < publish
+  end
+end
+
+action = File.expand_path("../../.github/actions/generate-changelog/action.yml", __dir__)
+artifact_position(YAML.load_file(action).dig("runs", "steps"), "changelog", "build/release-notes", days: 35)
+
+beta = jobs("beta-release")
+raise "A beta preview must always generate notes" if beta.fetch("changelog").key?("if")
+%w[android ios].each do |platform|
+  guard = beta.fetch("build-#{platform}").fetch("if")
+  raise "Beta must respect skip_#{platform}" unless guard == "${{ !inputs.skip_#{platform} }}"
+end
+%w[deploy-play-beta deploy-firebase deploy-testflight distribute-testflight].each do |name|
+  job = beta.fetch(name)
+  build = name.end_with?("testflight") ? "build-ios" : "build-android"
+  unless Array(job["needs"]).include?(build) && !job.key?("if")
+    raise "#{name} must wait for a successful #{build}"
+  end
 end

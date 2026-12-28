@@ -802,7 +802,10 @@ jobs:
                 run: bash scripts/ci/test-write-build-number.sh
 
             -   name: Check CI, release and nightly build steps
-                run: ruby scripts/ci/test-build-workflows.rb
+                run: |
+                    ruby -c fastlane/Fastfile
+                    ruby scripts/ci/test-build-workflows.rb
+                    ruby scripts/ci/test-release-notes.rb
 
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh

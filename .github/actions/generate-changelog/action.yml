@@ -1,0 +1,67 @@
+name: Generate Changelog
+description: Create the changelog and distribution notes from a full checkout.
+inputs:
+  channel:
+    description: Build channel (dev, beta or release).
+    required: true
+  previous-sha:
+    description: Commit of the last successful weekly build.
+    required: false
+    default: ''
+outputs:
+  version:
+    description: App version from version.txt.
+    value: ${{ steps.info.outputs.version }}
+  build:
+    description: Committed build number from version.txt.
+    value: ${{ steps.info.outputs.build }}
+runs:
+  using: composite
+  steps:
+    - name: Read version and validate release tag
+      id: info
+      shell: bash
+      env:
+        CHANNEL: ${{ inputs.channel }}
+      run: |
+        version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')
+        build=$(grep 'BUILD_NUMBER' version.txt | sed 's/.*= *//')
+        if [[ "$CHANNEL" == release && "$GITHUB_REF_NAME" != "v$version" ]]; then
+          echo "::error::Tag '$GITHUB_REF_NAME' does not match version.txt version 'v$version'"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+
+    - name: Install git-cliff
+      uses: kenji-miyake/setup-git-cliff@2778609c643a39a2576c4bae2e493b855eb4aee8 # v2.0.1
+
+    - name: Generate changelog and store notes
+      shell: bash
+      env:
+        CHANNEL: ${{ inputs.channel }}
+        PREVIOUS_SHA: ${{ inputs.previous-sha }}
+      run: |
+        case "$CHANNEL" in
+          dev)
+            label="Dev ${GITHUB_SHA:0:7}"
+            range=--unreleased
+            if [[ -n "$PREVIOUS_SHA" ]] && git merge-base --is-ancestor "$PREVIOUS_SHA" HEAD; then
+              range="$PREVIOUS_SHA..HEAD"
+            fi
+            ;;
+          beta) range=--unreleased; label="Beta ${GITHUB_SHA:0:7}" ;;
+          release) range=--current; label="Release $GITHUB_REF_NAME" ;;
+          *) echo "::error::Unknown channel $CHANNEL"; exit 1 ;;
+        esac
+        git cliff "$range" --strip header | ruby scripts/ci/write-release-notes.rb "$label"
+
+    - name: Upload changelog
+      uses: actions/upload-artifact@v7
+      with:
+        name: changelog
+        path: build/release-notes
+        # App Store approval can take 30 days within a 35-day run.
+        retention-days: 35
+        overwrite: true
+        if-no-files-found: error
