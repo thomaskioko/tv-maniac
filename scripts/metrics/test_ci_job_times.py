@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +18,12 @@ class CiJobTimesTest(unittest.TestCase):
         rerun = dict(first, attempt=3, startedAt="2026-12-27T14:00:00Z", completedAt="2026-12-27T14:10:50Z")
         other = dict(first, runId=12)
         self.assertEqual(times.executions([first, repeated, rerun, other]), [first, rerun, other])
+
+    def test_should_recognize_the_wait_step_given_the_current_snapshot_workflow(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+        after_job_name = workflow.split(f"    {times.SNAPSHOT_JOB}:", 1)[1]
+        snapshot_job = re.split(r"\n    \S", after_job_name, maxsplit=1)[0]
+        self.assertRegex(snapshot_job, rf"(?m)^ +-\s*name: .*{times.BUNDLE_WAIT}$")
 
     def test_should_cache_the_bundle_wait_given_a_successful_push_on_main(self):
         attempt = dict(runId=42, attempt=2, event="push", headBranch="main", headSha="sha", conclusion="success",
