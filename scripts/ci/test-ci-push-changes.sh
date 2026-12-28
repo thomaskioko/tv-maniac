@@ -5,7 +5,8 @@ script="$(cd "$(dirname "$0")" && pwd)/ci-push-changes.sh"; repo=$(mktemp -d); t
 commit() {
   mkdir -p "$(dirname "$1")"
   echo "$RANDOM" >> "$1"
-  git add . && git -c user.name=Fixture -c user.email=fixture@example.com commit -qm "$1"
+  git add -- "$1"
+  git commit -qm "$1"
 }
 
 expect() {
@@ -27,6 +28,8 @@ expect() {
 
 git init -q
 git config commit.gpgsign false
+git config user.name Fixture
+git config user.email fixture@example.com
 commit README.md
 start=$(git rev-parse HEAD)
 commit scripts/ci/write-bazel-xcode-config.sh
