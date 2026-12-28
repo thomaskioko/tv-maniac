@@ -25,12 +25,14 @@ fi
 
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
 
+set -- :ios-framework:embedAndSignAppleFrameworkForXcode
+# Only the UI test bundle imports the standalone test tags framework.
+if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] || [ "${PLATFORM_NAME:-}" != iphoneos ]; then
+  set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
+fi
+
 SECONDS=0
-./gradlew \
-  :ios-framework:embedAndSignAppleFrameworkForXcode \
-  :core:test-tags:embedAndSignAppleFrameworkForXcode \
-  -Papp.enableIos=true \
-  --console=plain < /dev/null
+./gradlew "$@" -Papp.enableIos=true --console=plain < /dev/null
 if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   echo "- Kotlin framework preparation: ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
 fi

@@ -10,6 +10,9 @@ from unittest.mock import patch
 from resolve_ios_packages import PACKAGES, RESOLVED, resolve
 
 
+SCRIPTS = Path(__file__).resolve().parent
+
+
 class WeeklyIosTest(unittest.TestCase):
     def setUp(self):
         # Failed attempts in these tests must not annotate the CI run as failed.
@@ -70,6 +73,26 @@ echo '{{}}' > {RESOLVED}
     def test_rejects_missing_pins(self):
         self.command("xcodebuild", "exit 0")
         self.assertNotEqual(resolve(), 0)
+
+    def test_framework_preparation(self):
+        Path("scripts").mkdir()
+        hook = Path("scripts/build-kmp-framework.sh")
+        hook.write_bytes((SCRIPTS.parent / hook.name).read_bytes())
+        self.command("gradlew", 'echo "$@"')
+        for archive, config, platform, needs_tags in (
+            ("YES", "Release", "iphoneos", False),
+            ("YES", "Release", "iphonesimulator", True),
+            ("YES", "Debug", "iphoneos", True),
+            ("", "Release", "iphoneos", True),
+            ("", "Debug", "iphonesimulator", True),
+        ):
+            with self.subTest(archive=archive, config=config, platform=platform):
+                env = dict(os.environ, CONFIGURATION=config, PLATFORM_NAME=platform,
+                           ARCHS="arm64", SDK_NAME=platform, BUILT_PRODUCTS_DIR="build",
+                           TVMANIAC_DEVICE_ARCHIVE=archive)
+                args = subprocess.check_output(["bash", hook], text=True, env=env).split()
+                self.assertIn(":ios-framework:embedAndSignAppleFrameworkForXcode", args)
+                self.assertEqual(":core:test-tags:embedAndSignAppleFrameworkForXcode" in args, needs_tags)
 
 
 if __name__ == "__main__":
