@@ -59,6 +59,7 @@ metrics {
             ),
         )
         workflowGroups.put("nightly.json", listOf("nightly.yml", "nightly-integration-tests.yml", "ios-binary-size.yml"))
+        workflowGroups.put("baseline-profile-jobs.json", listOf("baseline-profile.yml"))
     }
     sections.put(
         "size.json",
