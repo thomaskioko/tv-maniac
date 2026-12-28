@@ -45,7 +45,10 @@ if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     if [ -f "$profile" ]; then
       awk -F '[<>]' '
         />:ios-framework:linkReleaseFrameworkIosArm64</ { link = 1; next }
-        link && $3 ~ /^[0-9.hms ]+$/ { print "- Kotlin/Native release link: " $3; exit }
+        link {
+          if ($3 ~ /^[0-9.hms ]+$/) print "- Kotlin/Native release link: " $3
+          exit
+        }
       ' "$profile" >> "$GITHUB_STEP_SUMMARY"
     fi
   fi

@@ -147,7 +147,11 @@ exit 0""")
 mkdir -p build/reports/profile
 cat > build/reports/profile/profile-1.html <<'EOF'
 <td class="indentPath">:ios-framework:linkReleaseFrameworkIosArm64</td>
-<td class="numeric">1m12.050s</td>
+<td class="numeric">${LINK_TIME:-1m12.050s}</td>
+</tr>
+<tr>
+<td class="indentPath">:another:task</td>
+<td class="numeric">2m4s</td>
 <td>private metadata</td>
 EOF
 """)
@@ -158,6 +162,9 @@ EOF
         report = Path("summary").read_text()
         self.assertIn("Kotlin/Native release link: 1m12.050s", report)
         self.assertNotIn("private metadata", report)
+        Path("summary").write_text("")
+        subprocess.run(["bash", hook], env=dict(env, LINK_TIME="N/A"), check=True)
+        self.assertNotIn("release link", Path("summary").read_text())
 
     def delivery(self, body):
         self.command("gh", body)
