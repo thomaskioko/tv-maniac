@@ -18,6 +18,397 @@ env:
     XCODE_VERSION: 27.2
 
 jobs:
+    bazel-build-files-check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 55
+        outputs:
+            module: ${{ steps.pins.outputs.module }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+
+            -   name: Check whether Renovate changed the Bazel module or version
+                if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
+                id: pins
+                run: |
+                    changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- MODULE.bazel .bazelversion)
+                    if [[ -n "$changed" ]]; then echo "module=true" >> "$GITHUB_OUTPUT"; fi
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+            -   name: 🔗 Resolve the Bazel modules
+                run: bazel mod deps --config=ci
+
+            -   name: 🔍 Check generated Kotlin and Swift BUILD files
+                run: ./scripts/ci/check-bazel-build-files.sh
+
+            -   name: Check Android models, libraries and generated sources
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
+
+            -   name: Check the benchmark APK
+                if: github.ref == 'refs/heads/main'
+                run: |
+                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
+                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
+
+    bazel-pins-update:
+        needs: bazel-build-files-check
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.bazel-build-files-check.outputs.module == 'true') }}
+        permissions:
+            contents: read
+        runs-on: xcode-27
+        timeout-minutes: 30
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    persist-credentials: false
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
+                run: ./scripts/ci/update-bazel-pins.sh
+
+            -   name: 📦 Pack the pins and the lockfile
+                run: tar -cf bazel-pins.tar bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
+
+            -   name: 📤 Upload the pins
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-pins
+                    path: bazel-pins.tar
+                    retention-days: 1
+
+    bazel-pins-commit:
+        needs: bazel-pins-update
+        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   name: 🚚 Checkout the commit of the pull request
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    token: ${{ secrets.GH_COMMIT_PAT }}
+
+            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
+            -   name: 📥 Download the pins
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-pins
+                    path: ${{ runner.temp }}/bazel-pins
+
+            -   name: 🛡️ Refuse a file that the pins do not need
+                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
+
+            -   name: 📝 Commit and push the pins
+                env:
+                    HEAD_REF: ${{ github.head_ref }}
+                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                run: |
+                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
+                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
+                    git diff --cached --quiet && exit 0
+                    git config user.name "tvmaniac-bazel-pins"
+                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
+                    git commit -m "chore(deps): Update the Bazel pins"
+                    status=0
+                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
+                    [ "$status" = 1 ] && exit 0
+                    [ "$status" = 0 ] || exit "$status"
+                    git push origin "HEAD:refs/heads/${HEAD_REF}"
+
+    snapshot-changes:
+        runs-on: ubuntu-latest
+        outputs:
+            android: ${{ steps.files.outputs.android }}
+            ios: ${{ steps.files.outputs.ios }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+                    sparse-checkout: scripts/ci
+
+            -   name: Select Android screenshots and iOS snapshots
+                id: files
+                run: bash scripts/ci/snapshot-changes.sh >> "$GITHUB_OUTPUT"
+
+    android-screenshot-test:
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.android == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 40
+        permissions:
+            actions: read
+            contents: write
+            pull-requests: write
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0
+
+            -   name: Restore the baseline of the base commit
+                id: baseline
+                if: github.event_name == 'pull_request'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
+
+            -   name: Setup Gradle Environment
+                uses: ./.github/actions/setup-gradle
+                with:
+                    app-properties: ${{ secrets.APP_PROPERTIES }}
+
+            -   name: Record missing baseline from the base revision
+                if: github.event_name == 'pull_request' && steps.baseline.outputs.found != 'true'
+                env:
+                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                run: |
+                    base_checkout="$RUNNER_TEMP/screenshot-base"
+                    git worktree add --detach "$base_checkout" "$BASE_SHA"
+                    if [[ -f local.properties ]]; then
+                      cp local.properties "$base_checkout/local.properties"
+                    fi
+                    bash scripts/ci/record-screenshot-baseline.sh "$base_checkout"
+                    git worktree remove --force "$base_checkout"
+
+            -   name: Record the screenshot baseline
+                if: github.event_name != 'pull_request'
+                run: bash scripts/ci/record-screenshot-baseline.sh .
+
+            -   name: Store the screenshot baseline
+                if: github.event_name != 'pull_request'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: screenshot
+                    path: ${{ runner.temp }}/screenshot-goldens
+                    if-no-files-found: error
+                    overwrite: true
+                    retention-days: 30
+
+            -   name: Upload the baseline reports
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+                with:
+                    name: screenshot-reports
+                    overwrite: true
+                    path: |
+                        **/build/reports
+                    retention-days: 30
+
+            -   name: Upload the baseline test results
+                uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+                with:
+                    name: screenshot-test-results
+                    overwrite: true
+                    path: |
+                        **/build/test-results
+                    retention-days: 30
+
+            -   name: Compare screenshot test
+                if: github.event_name == 'pull_request'
+                run: |
+                    find . -type f -path '*/src/test/screenshots/*.png' -delete
+                    rsync -a "$RUNNER_TEMP/screenshot-goldens/" ./
+                    bash scripts/ci/gradle.sh compareRoborazziDebug --stacktrace
+
+            -   name: Check for screenshot diffs
+                if: github.event_name == 'pull_request'
+                id: check-diffs
+                run: |
+                    if [[ -n "$(find . -type f -name '*_compare.png' -print -quit)" ]]; then
+                      echo "has_diffs=true" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "has_diffs=false" >> "$GITHUB_OUTPUT"
+                    fi
+
+            -   name: Upload screenshot diff
+                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: screenshot-diff
+                    path: '**/build/outputs/roborazzi'
+                    retention-days: 30
+
+            -   name: Upload diff reports
+                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: screenshot-diff-reports
+                    path: '**/build/reports'
+                    retention-days: 30
+
+            -   name: Upload diff test results
+                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: screenshot-diff-test-results
+                    path: '**/build/test-results'
+                    retention-days: 30
+
+            -   name: Push diffs to companion branch
+                id: push-screenshot-diff
+                if: steps.check-diffs.outputs.has_diffs == 'true'
+                env:
+                    BRANCH_NAME: companion_${{ github.head_ref }}
+                run: |
+                    git branch -D "$BRANCH_NAME" || true
+                    git checkout --orphan "$BRANCH_NAME"
+                    git rm -rf .
+
+                    files_to_add=$(find . -type f -name "*_compare.png")
+                    for file in $files_to_add; do
+                      if [[ "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+                        git add "$file"
+                      fi
+                    done
+
+                    git config --global user.name ScreenshotBot
+                    git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
+                    git commit -m "Add screenshot diff"
+                    git push origin HEAD:"$BRANCH_NAME" -f
+
+            -   name: Generate diff report
+                id: generate-diff-reports
+                if: steps.check-diffs.outputs.has_diffs == 'true'
+                env:
+                    BRANCH_NAME: companion_${{ github.head_ref }}
+                    BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+                shell: bash
+                run: |
+                    files=$(find . -type f -name "*_compare.png" | grep "roborazzi/" | grep -E "^[a-zA-Z0-9_./-]+$")
+                    delimiter="$(openssl rand -hex 8)"
+                    {
+                      echo "reports<<${delimiter}"
+                      echo "## Roborazzi Screenshot Diff Report"
+                      echo "Comparing against base branch: $BASE_BRANCH"
+                      echo ""
+                      echo "| File name | Image |"
+                      echo "|-------|-------|"
+                    } >> "$GITHUB_OUTPUT"
+
+                    for file in $files; do
+                      fileName=$(basename "$file" | sed -r 's/(.{20})/\1<br>/g')
+                      echo "| [$fileName](https://github.com/${{ github.repository }}/blob/$BRANCH_NAME/$file) | ![](https://github.com/${{ github.repository }}/blob/$BRANCH_NAME/$file?raw=true) |" >> "$GITHUB_OUTPUT"
+                    done
+                    echo "${delimiter}" >> "$GITHUB_OUTPUT"
+
+            -   name: Find existing comment
+                uses: peter-evans/find-comment@v4
+                id: fc
+                if: steps.generate-diff-reports.outputs.reports != ''
+                with:
+                    issue-number: ${{ github.event.pull_request.number }}
+                    comment-author: 'github-actions[bot]'
+                    body-includes: Roborazzi Screenshot Diff Report
+
+            -   name: Add or update comment on PR
+                uses: peter-evans/create-or-update-comment@v5
+                if: steps.generate-diff-reports.outputs.reports != ''
+                with:
+                    comment-id: ${{ steps.fc.outputs.comment-id }}
+                    issue-number: ${{ github.event.pull_request.number }}
+                    body: ${{ steps.generate-diff-reports.outputs.reports }}
+                    edit-mode: replace
+
+            -   name: Cleanup outdated companion branches
+                if: steps.check-diffs.outputs.has_diffs == 'true'
+                run: |
+                    git fetch origin
+                    git branch -r --format="%(refname:lstrip=3)" | grep companion_ | while read -r branch; do
+                      last_commit_date_timestamp=$(git log -1 --format=%ct "origin/$branch")
+                      now_timestamp=$(date +%s)
+                      if [ $((now_timestamp - last_commit_date_timestamp)) -gt 2592000 ]; then
+                        echo "Deleting outdated branch: $branch"
+                        git push origin --delete "$branch"
+                      fi
+                    done
+
+            -   name: Restore workspace for post steps
+                if: always() && steps.check-diffs.outputs.has_diffs == 'true'
+                run: git checkout -f ${{ github.sha }}
+
+    # Boot the simulator while bazel-build-ios builds the bundle.
+    bazel-ios-snapshot-test:
+        needs: snapshot-changes
+        if: needs.snapshot-changes.outputs.ios == 'true'
+        runs-on: xcode-27
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 📱 Boot the test simulator
+                run: ./scripts/ci/boot-test-simulator.sh
+
+            -   name: ⏳ Wait for the simulator
+                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+            -   name: ⏳ Wait for the snapshot test bundle
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
+
+            -   name: 📥 Download the snapshot test bundle
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-snapshot-test-bundles
+                    path: snapshot-test-bundles
+
+            # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
+            # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
+            # that does not match to snapshot-failures.
+            -   name: 📸 Run Snapshot Tests
+                run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
+
+            -   name: Upload the failed snapshots
+                uses: actions/upload-artifact@v7
+                if: ${{ failure() }}
+                with:
+                    name: bazel-snapshot-failures
+                    path: snapshot-failures
+                    if-no-files-found: ignore
+
     spotless:
         timeout-minutes: 20
         runs-on: ubuntu-latest
@@ -446,394 +837,3 @@ jobs:
 
             -   name: 🧪 Test the Kotlin upgrade script
                 run: bash scripts/test-update-bazel-kotlin.sh
-
-    bazel-build-files-check:
-        runs-on: ubuntu-latest
-        timeout-minutes: 55
-        outputs:
-            module: ${{ steps.pins.outputs.module }}
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-
-            -   name: Check whether Renovate changed the Bazel module or version
-                if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
-                id: pins
-                run: |
-                    changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- MODULE.bazel .bazelversion)
-                    if [[ -n "$changed" ]]; then echo "module=true" >> "$GITHUB_OUTPUT"; fi
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-
-            -   name: 🔗 Resolve the Bazel modules
-                run: bazel mod deps --config=ci
-
-            -   name: 🔍 Check generated Kotlin and Swift BUILD files
-                run: ./scripts/ci/check-bazel-build-files.sh
-
-            -   name: Check Android models, libraries and generated sources
-                run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
-                    bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
-
-            -   name: Check the benchmark APK
-                if: github.ref == 'refs/heads/main'
-                run: |
-                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
-
-    bazel-pins-update:
-        needs: bazel-build-files-check
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository && (needs.bazel-build-files-check.result == 'failure' || needs.bazel-build-files-check.outputs.module == 'true') }}
-        permissions:
-            contents: read
-        runs-on: xcode-27
-        timeout-minutes: 30
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    persist-credentials: false
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 🐘 Setup Gradle
-                uses: ./.github/actions/setup-gradle
-
-            -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
-                with:
-                    bazelisk-cache: true
-                    repository-cache: true
-                    cache-save: false
-
-            -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
-                run: ./scripts/ci/update-bazel-pins.sh
-
-            -   name: 📦 Pack the pins and the lockfile
-                run: tar -cf bazel-pins.tar bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
-
-            -   name: 📤 Upload the pins
-                uses: actions/upload-artifact@v7
-                with:
-                    name: bazel-pins
-                    path: bazel-pins.tar
-                    retention-days: 1
-
-    bazel-pins-commit:
-        needs: bazel-pins-update
-        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
-        permissions:
-            contents: read
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        steps:
-            -   name: 🚚 Checkout the commit of the pull request
-                uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.pull_request.head.sha }}
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-
-            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
-            -   name: 📥 Download the pins
-                uses: actions/download-artifact@v8
-                with:
-                    name: bazel-pins
-                    path: ${{ runner.temp }}/bazel-pins
-
-            -   name: 🛡️ Refuse a file that the pins do not need
-                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
-
-            -   name: 📝 Commit and push the pins
-                env:
-                    HEAD_REF: ${{ github.head_ref }}
-                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-                run: |
-                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
-                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
-                    git diff --cached --quiet && exit 0
-                    git config user.name "tvmaniac-bazel-pins"
-                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
-                    git commit -m "chore(deps): Update the Bazel pins"
-                    status=0
-                    ./scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
-                    [ "$status" = 1 ] && exit 0
-                    [ "$status" = 0 ] || exit "$status"
-                    git push origin "HEAD:refs/heads/${HEAD_REF}"
-
-    snapshot-changes:
-        runs-on: ubuntu-latest
-        outputs:
-            android: ${{ steps.files.outputs.android }}
-            ios: ${{ steps.files.outputs.ios }}
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    fetch-depth: 2
-                    sparse-checkout: scripts/ci
-
-            -   name: Select Android screenshots and iOS snapshots
-                id: files
-                run: bash scripts/ci/snapshot-changes.sh >> "$GITHUB_OUTPUT"
-
-    android-screenshot-test:
-        needs: snapshot-changes
-        if: needs.snapshot-changes.outputs.android == 'true'
-        runs-on: ubuntu-latest
-        timeout-minutes: 40
-        permissions:
-            actions: read
-            contents: write
-            pull-requests: write
-        steps:
-            -   name: Checkout
-                uses: actions/checkout@v7
-                with:
-                    fetch-depth: 0
-
-            -   name: Restore the baseline of the base commit
-                id: baseline
-                if: github.event_name == 'pull_request'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
-
-            -   name: Setup Gradle Environment
-                uses: ./.github/actions/setup-gradle
-                with:
-                    app-properties: ${{ secrets.APP_PROPERTIES }}
-
-            -   name: Record missing baseline from the base revision
-                if: github.event_name == 'pull_request' && steps.baseline.outputs.found != 'true'
-                env:
-                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                run: |
-                    base_checkout="$RUNNER_TEMP/screenshot-base"
-                    git worktree add --detach "$base_checkout" "$BASE_SHA"
-                    if [[ -f local.properties ]]; then
-                      cp local.properties "$base_checkout/local.properties"
-                    fi
-                    bash scripts/ci/record-screenshot-baseline.sh "$base_checkout"
-                    git worktree remove --force "$base_checkout"
-
-            -   name: Record the screenshot baseline
-                if: github.event_name != 'pull_request'
-                run: bash scripts/ci/record-screenshot-baseline.sh .
-
-            -   name: Store the screenshot baseline
-                if: github.event_name != 'pull_request'
-                uses: actions/upload-artifact@v7
-                with:
-                    name: screenshot
-                    path: ${{ runner.temp }}/screenshot-goldens
-                    if-no-files-found: error
-                    overwrite: true
-                    retention-days: 30
-
-            -   name: Upload the baseline reports
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-                with:
-                    name: screenshot-reports
-                    overwrite: true
-                    path: |
-                        **/build/reports
-                    retention-days: 30
-
-            -   name: Upload the baseline test results
-                uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-                with:
-                    name: screenshot-test-results
-                    overwrite: true
-                    path: |
-                        **/build/test-results
-                    retention-days: 30
-
-            -   name: Compare screenshot test
-                if: github.event_name == 'pull_request'
-                run: |
-                    find . -type f -path '*/src/test/screenshots/*.png' -delete
-                    rsync -a "$RUNNER_TEMP/screenshot-goldens/" ./
-                    bash scripts/ci/gradle.sh compareRoborazziDebug --stacktrace
-
-            -   name: Check for screenshot diffs
-                if: github.event_name == 'pull_request'
-                id: check-diffs
-                run: |
-                    if [[ -n "$(find . -type f -name '*_compare.png' -print -quit)" ]]; then
-                      echo "has_diffs=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "has_diffs=false" >> "$GITHUB_OUTPUT"
-                    fi
-
-            -   name: Upload screenshot diff
-                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: screenshot-diff
-                    path: '**/build/outputs/roborazzi'
-                    retention-days: 30
-
-            -   name: Upload diff reports
-                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: screenshot-diff-reports
-                    path: '**/build/reports'
-                    retention-days: 30
-
-            -   name: Upload diff test results
-                if: ${{ !cancelled() && steps.check-diffs.outputs.has_diffs == 'true' }}
-                uses: actions/upload-artifact@v7
-                with:
-                    name: screenshot-diff-test-results
-                    path: '**/build/test-results'
-                    retention-days: 30
-
-            -   name: Push diffs to companion branch
-                id: push-screenshot-diff
-                if: steps.check-diffs.outputs.has_diffs == 'true'
-                env:
-                    BRANCH_NAME: companion_${{ github.head_ref }}
-                run: |
-                    git branch -D "$BRANCH_NAME" || true
-                    git checkout --orphan "$BRANCH_NAME"
-                    git rm -rf .
-
-                    files_to_add=$(find . -type f -name "*_compare.png")
-                    for file in $files_to_add; do
-                      if [[ "$file" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
-                        git add "$file"
-                      fi
-                    done
-
-                    git config --global user.name ScreenshotBot
-                    git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
-                    git commit -m "Add screenshot diff"
-                    git push origin HEAD:"$BRANCH_NAME" -f
-
-            -   name: Generate diff report
-                id: generate-diff-reports
-                if: steps.check-diffs.outputs.has_diffs == 'true'
-                env:
-                    BRANCH_NAME: companion_${{ github.head_ref }}
-                    BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
-                shell: bash
-                run: |
-                    files=$(find . -type f -name "*_compare.png" | grep "roborazzi/" | grep -E "^[a-zA-Z0-9_./-]+$")
-                    delimiter="$(openssl rand -hex 8)"
-                    {
-                      echo "reports<<${delimiter}"
-                      echo "## Roborazzi Screenshot Diff Report"
-                      echo "Comparing against base branch: $BASE_BRANCH"
-                      echo ""
-                      echo "| File name | Image |"
-                      echo "|-------|-------|"
-                    } >> "$GITHUB_OUTPUT"
-
-                    for file in $files; do
-                      fileName=$(basename "$file" | sed -r 's/(.{20})/\1<br>/g')
-                      echo "| [$fileName](https://github.com/${{ github.repository }}/blob/$BRANCH_NAME/$file) | ![](https://github.com/${{ github.repository }}/blob/$BRANCH_NAME/$file?raw=true) |" >> "$GITHUB_OUTPUT"
-                    done
-                    echo "${delimiter}" >> "$GITHUB_OUTPUT"
-
-            -   name: Find existing comment
-                uses: peter-evans/find-comment@v4
-                id: fc
-                if: steps.generate-diff-reports.outputs.reports != ''
-                with:
-                    issue-number: ${{ github.event.pull_request.number }}
-                    comment-author: 'github-actions[bot]'
-                    body-includes: Roborazzi Screenshot Diff Report
-
-            -   name: Add or update comment on PR
-                uses: peter-evans/create-or-update-comment@v5
-                if: steps.generate-diff-reports.outputs.reports != ''
-                with:
-                    comment-id: ${{ steps.fc.outputs.comment-id }}
-                    issue-number: ${{ github.event.pull_request.number }}
-                    body: ${{ steps.generate-diff-reports.outputs.reports }}
-                    edit-mode: replace
-
-            -   name: Cleanup outdated companion branches
-                if: steps.check-diffs.outputs.has_diffs == 'true'
-                run: |
-                    git fetch origin
-                    git branch -r --format="%(refname:lstrip=3)" | grep companion_ | while read -r branch; do
-                      last_commit_date_timestamp=$(git log -1 --format=%ct "origin/$branch")
-                      now_timestamp=$(date +%s)
-                      if [ $((now_timestamp - last_commit_date_timestamp)) -gt 2592000 ]; then
-                        echo "Deleting outdated branch: $branch"
-                        git push origin --delete "$branch"
-                      fi
-                    done
-
-            -   name: Restore workspace for post steps
-                if: always() && steps.check-diffs.outputs.has_diffs == 'true'
-                run: git checkout -f ${{ github.sha }}
-
-    # Boot the simulator while bazel-build-ios builds the bundle.
-    bazel-ios-snapshot-test:
-        needs: snapshot-changes
-        if: needs.snapshot-changes.outputs.ios == 'true'
-        runs-on: xcode-27
-        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 120 || 90 }}
-        permissions:
-            contents: read
-            actions: read
-        steps:
-            -   name: 🚚 Checkout project
-                uses: actions/checkout@v7
-
-            -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
-                with:
-                    xcode-version: ${{ env.XCODE_VERSION }}
-
-            -   name: 📱 Boot the test simulator
-                run: ./scripts/ci/boot-test-simulator.sh
-
-            -   name: ⏳ Wait for the simulator
-                run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-
-            -   name: ⏳ Wait for the snapshot test bundle
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/wait-for-artifact.sh bazel-snapshot-test-bundles bazel-build-ios
-
-            -   name: 📥 Download the snapshot test bundle
-                uses: actions/download-artifact@v8
-                with:
-                    name: bazel-snapshot-test-bundles
-                    path: snapshot-test-bundles
-
-            # One bundle with the tests of every package. 3 bundles at once on one simulator made the first test of
-            # a bundle hang until the timeout. A retry runs only the failed tests. SnapshotTesting writes each image
-            # that does not match to snapshot-failures.
-            -   name: 📸 Run Snapshot Tests
-                run: ./scripts/ci/run-bazel-snapshot-tests.sh snapshot-test-bundles snapshot-failures
-
-            -   name: Upload the failed snapshots
-                uses: actions/upload-artifact@v7
-                if: ${{ failure() }}
-                with:
-                    name: bazel-snapshot-failures
-                    path: snapshot-failures
-                    if-no-files-found: ignore
