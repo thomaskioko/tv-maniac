@@ -1,0 +1,6 @@
+# Gradle selects the platform variants. The benchmark does not share the app's runtime classpath.
+android_maven = use_repo_rule("@app_bazel_rules//bazel/tools:android_maven.bzl", "android_maven")
+android_maven(
+    name = "android_maven",
+    lock = "//bazel:android_maven_lock.json",
+)
