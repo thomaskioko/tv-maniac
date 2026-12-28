@@ -16,10 +16,10 @@ fi
 
 found="$(awk -v ref="refs/heads/${branch}" '$2 == ref { print $1 }' <<< "$listing")"
 if [ -z "$found" ]; then
-  echo "::notice::The branch ${branch} is gone from origin, so the pins were not pushed."
+  echo "::notice::The branch ${branch} is gone from origin."
   exit 1
 fi
 if [ "$found" != "$expected" ]; then
-  echo "::notice::The branch ${branch} is at ${found}, not at ${expected}, so the pins were not pushed."
+  echo "::notice::The branch ${branch} moved to ${found}. This run expected ${expected}."
   exit 1
 fi
