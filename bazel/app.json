@@ -13,5 +13,8 @@
     },
     "snapshot_bundle": "SnapshotTests",
     "sentry": true
+  },
+  "android": {
+    "test_tags_project": ":core:test-tags"
   }
 }

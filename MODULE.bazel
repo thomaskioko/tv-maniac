@@ -74,6 +74,7 @@ bazel_dep(name = "rules_shell", version = "0.10.0", dev_dependency = True)
 # The Maven artifacts, the compiler plugin jars and the BuildConfig repositories of the modules that the iOS
 # frameworks compile. scripts/ci/check-bazel-build-files.sh keeps the file equal to the Gradle model.
 include("//bazel:generated.MODULE.bazel")
+include("//bazel:android.MODULE.bazel")
 
 swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
 swift_deps.from_package(
