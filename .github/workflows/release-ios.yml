@@ -74,9 +74,17 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane ios build_ipa
+        run: bundle exec fastlane ios build_ipa skip_symbols:true
+
+      - name: Upload dSYM artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-release-dsyms
+          path: build/tv-maniac.app.dSYM.zip
+          retention-days: 5
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
@@ -86,6 +94,12 @@ jobs:
           retention-days: 5
           overwrite: true
           if-no-files-found: error
+
+      - name: Upload dSYMs to Crashlytics and Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane ios upload_symbols
 
       - name: Upload build logs
         uses: actions/upload-artifact@v7

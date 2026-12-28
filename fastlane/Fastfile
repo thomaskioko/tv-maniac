@@ -203,7 +203,7 @@ platform :ios do
 
   desc "Build signed release IPA"
   lane :build_ipa do |options|
-    build_signed_app(build_type: options[:build_type])
+    build_signed_app(build_type: options[:build_type], skip_symbols: options[:skip_symbols])
   end
 
   desc "Upload built IPA to TestFlight"
@@ -348,6 +348,12 @@ platform :ios do
       end
     end
 
+    upload_symbols unless options[:skip_symbols]
+    api_key
+  end
+
+  desc "Upload the signed build's dSYMs to Crashlytics and Sentry"
+  lane :upload_symbols do
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
       gsp_path: "ios/ios/Firebase/Release/GoogleService-Info.plist",
@@ -360,8 +366,6 @@ platform :ios do
       include_sources: true,
       project_slug: "tvmaniac-ios",
     )
-
-    api_key
   end
 
   desc "Attach an uploaded build to its App Store version and submit it for review"

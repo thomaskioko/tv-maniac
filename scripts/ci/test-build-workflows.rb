@@ -10,6 +10,18 @@ def position(steps, command)
   steps.index { |step| step["run"]&.include?(command) } or raise "Missing #{command}"
 end
 
+def artifact_position(steps, name, path)
+  index = steps.index do |step|
+    step["uses"]&.start_with?("actions/upload-artifact@") && step.dig("with", "name") == name
+  end
+  raise "Missing #{name}" unless index
+  inputs = steps[index].fetch("with")
+  raise "Unexpected path for #{name}" unless inputs["path"] == path
+  raise "#{name} must exist" unless inputs["if-no-files-found"] == "error"
+  raise "#{name} should last five days" unless inputs["retention-days"] == 5
+  index
+end
+
 %w[weekly-dev-build-ios beta-release release-ios].each do |workflow|
   job = workflow == "beta-release" ? "build-ios" : "build"
   steps = jobs(workflow).fetch(job).fetch("steps")
@@ -18,6 +30,13 @@ end
   sign = position(steps, "fastlane ios build_ipa")
   raise "#{workflow} must resolve before caching and signing" unless save && resolve < save && save < sign
   raise "#{workflow} needs a package time limit" unless steps[resolve]["timeout-minutes"] == 14
+  next if workflow == "weekly-dev-build-ios"
+
+  channel = workflow == "beta-release" ? "beta" : "release"
+  symbols = artifact_position(steps, "ios-#{channel}-dsyms", "build/tv-maniac.app.dSYM.zip")
+  upload = position(steps, "fastlane ios upload_symbols")
+  raise "#{workflow} must defer crash reporting" unless steps[sign]["run"].include?("skip_symbols:true")
+  raise "#{workflow} must save dSYMs before crash reporting" unless sign < symbols && symbols < upload
 end
 
 %w[weekly-dev-build-android beta-release release-android].zip(%w[dev beta release]).each do |workflow, channel|
@@ -26,6 +45,10 @@ end
   build = position(steps, "build-android-release.sh #{channel}")
   upload = position(steps, "fastlane android upload_sentry_mapping")
   raise "#{workflow} must validate packages before uploading" unless build < upload
+  next if channel == "dev"
+
+  apk = artifact_position(steps, "android-#{channel}-apk", "app/build/outputs/apk/release/app-release.apk")
+  raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
 
 nightly = jobs("nightly")

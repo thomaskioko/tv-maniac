@@ -57,11 +57,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: bash scripts/ci/build-android-release.sh beta
 
-      - name: Upload mapping to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane android upload_sentry_mapping
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-beta-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 5
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
@@ -72,14 +75,11 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-beta-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          retention-days: 5
-          overwrite: true
-          if-no-files-found: error
+      - name: Upload mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane android upload_sentry_mapping
 
   deploy-play-beta:
     needs: build-android
@@ -202,9 +202,17 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane ios build_ipa build_type:beta
+        run: bundle exec fastlane ios build_ipa build_type:beta skip_symbols:true
+
+      - name: Upload dSYM artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-beta-dsyms
+          path: build/tv-maniac.app.dSYM.zip
+          retention-days: 5
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
@@ -214,6 +222,12 @@ jobs:
           retention-days: 5
           overwrite: true
           if-no-files-found: error
+
+      - name: Upload dSYMs to Crashlytics and Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane ios upload_symbols
 
       - name: Upload build logs
         uses: actions/upload-artifact@v7

@@ -78,11 +78,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: bash scripts/ci/build-android-release.sh release
 
-      - name: Upload mapping to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane android upload_sentry_mapping
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 5
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
@@ -93,14 +96,11 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          retention-days: 5
-          overwrite: true
-          if-no-files-found: error
+      - name: Upload mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane android upload_sentry_mapping
 
   deploy-play-store:
     needs: [prepare, build]
