@@ -125,8 +125,8 @@ test('should show 26 Dec times only on the Bazel UI test chart given cancelled r
 
 test('should keep real 27 Dec times and never copy a different day given missing 26 Dec results', () => {
   const attempts = [attempt('2026-12-25', 1, 100), attempt('2026-12-27', 2, 5, 'cancelled')];
-  assert.equal(jobModel(attempts).chart.at(-1).median, null);
-  const passed = jobModel([attempt('2026-12-26', 1, 100), attempt('2026-12-27', 2, 300)]).chart.at(-1);
+  assert.equal(jobModel(attempts).chart.find((d) => d.date === '2026-12-27').median, null);
+  const passed = jobModel([attempt('2026-12-26', 1, 100), attempt('2026-12-27', 2, 300)]).chart.find((d) => d.date === '2026-12-27');
   assert.equal(passed.median, 300);
   assert.equal(passed.carriedFrom, undefined);
 });
@@ -164,6 +164,64 @@ test('should use readable job titles and keep the original selection and links',
     assert.equal(model.selected, name);
     assert.equal(model.rows[0].name, name);
   }
+});
+
+test('should carry earlier times into the range and through the last day without runs', () => {
+  const { chart, rows, tiles } = jobModel([
+    attempt('2026-12-26', 1, 60),
+    attempt('2026-12-26', 2, 120),
+    attempt('2026-12-28', 3, 180),
+    attempt('2026-12-29', 4, null, 'skipped'),
+  ], 'ios-ui-test', 3);
+  assert.deepEqual(chart.map((d) => [d.date, d.runs, d.median, d.p90, d.carriedFrom]), [
+    ['2026-12-27', 0, 90, 120, '2026-12-26'],
+    ['2026-12-28', 1, 180, 180, undefined],
+    ['2026-12-29', 0, 180, 180, '2026-12-28'],
+  ]);
+  assert.ok(chart.every((d) => !d.noSuccess));
+  assert.equal(chart[2].rolling.median, 135);
+  assert.equal(rows[0].runs, 1);
+  assert.equal(tiles[0].points.length, 1);
+});
+
+test('should keep a failed day separate from a later day with no runs', () => {
+  const { chart } = jobModel([
+    attempt('2026-12-27', 1, 90),
+    attempt('2026-12-28', 2, 120, 'failure'),
+    attempt('2026-12-28', 3, 180, 'timed_out'),
+  ], 'ios-ui-test');
+  assert.deepEqual(chart.map((d) => [d.runs, d.median, d.noSuccess, d.carriedFrom]), [
+    [1, 90, undefined, undefined],
+    [2, null, true, undefined],
+    [0, 90, undefined, '2026-12-27'],
+  ]);
+  assert.equal(chart[1].unsuccessfulMedian, 150);
+  assert.equal(chart[2].unsuccessfulMedian, undefined);
+});
+
+test('should show elapsed time separately when the last Nightly iOS UI test was cancelled', () => {
+  const { chart, rows } = jobModel([
+    attempt('2026-12-28', 1, 4136),
+    attempt('2026-12-29', 2, 4590, 'cancelled'),
+  ], 'ios-ui-test');
+  const day = chart.at(-1);
+  assert.equal(day.unsuccessfulMedian, 4590);
+  assert.equal(day.noSuccess, true);
+  assert.equal(day.carriedFrom, undefined);
+  assert.equal(day.median, null);
+  assert.equal(day.p90, null);
+  assert.equal(day.rolling.median, 4136);
+  assert.equal(rows[0].median, 4136);
+});
+
+test('should keep a linked job when the entire range has no runs', () => {
+  const { selected, chart, rows } = jobModel([attempt('2026-12-26', 1, 95)], 'ios-ui-test', 2);
+  assert.equal(selected, 'ios-ui-test');
+  assert.deepEqual(chart.map((d) => [d.date, d.median, d.runs, d.carriedFrom]), [
+    ['2026-12-28', 95, 0, '2026-12-26'],
+    ['2026-12-29', 95, 0, '2026-12-26'],
+  ]);
+  assert.equal(rows[0].median, null);
 });
 
 test('should chart the job with the longest median given no selection', () => {

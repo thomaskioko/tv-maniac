@@ -112,6 +112,7 @@ a.tile { display: block; text-decoration: none; }
 .dots-c circle { fill: var(--violet); stroke: none; }
 .dots-bazel circle { fill: var(--bazel); stroke: none; }
 .no-success line { stroke: var(--up); stroke-width: 2; stroke-dasharray: 4 4; }
+.no-success circle { fill: var(--up); stroke: var(--surface); stroke-width: 2; }
 .guide { stroke: var(--axis); }
 .dot-a { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .dot-b { fill: var(--orange); stroke: var(--surface); stroke-width: 2; }
