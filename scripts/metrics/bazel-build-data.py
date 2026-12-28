@@ -56,7 +56,7 @@ def step_values(step, metrics):
     }
 
 
-def profile_actions(path):
+def profile_actions(path, mnemonics=PROFILE_MNEMONICS):
     # Action processing also includes cache hits. A local/worker spawn acquires resources
     # within its action-processing span. Count the outer action once, not nested worker
     # spans, and sum its elapsed time (concurrent actions can overlap).
@@ -75,7 +75,7 @@ def profile_actions(path):
     actions = []
     for event in events:
         mnemonic = event.get("args", {}).get("mnemonic")
-        if event.get("cat") != "action processing" or event.get("ph") != "X" or mnemonic not in PROFILE_MNEMONICS:
+        if event.get("cat") != "action processing" or event.get("ph") != "X" or mnemonic not in mnemonics:
             continue
         times = acquired.get((event["pid"], event["tid"]), [])
         start = event["ts"]

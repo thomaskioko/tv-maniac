@@ -1,3 +1,4 @@
+import gzip
 import importlib.util
 import json
 import os
@@ -16,6 +17,7 @@ def load_script(name):
 
 
 benchmark = load_script("benchmark-apk")
+profiles = load_script("android-profile-data")
 trial = load_script("check-profile-trial")
 BADGING = """package: name='com.thomaskioko.tvmaniac.benchmark' compileSdkVersion='37'
 sdkVersion:'29'
@@ -23,6 +25,49 @@ targetSdkVersion:'37'
 uses-permission: name='android.permission.QUERY_ALL_PACKAGES'
 native-code: 'x86_64'
 """
+
+
+class AndroidBuildProfileTest(unittest.TestCase):
+    def test_should_count_individual_gradle_tasks_without_project_totals_or_names(self):
+        html = """
+        <td>:private</td><td class="numeric">1m5.2s</td>
+        <td class="indentPath">:private:compileReleaseKotlin</td><td class="numeric">1m2.2s</td>
+        <td class="indentPath">:private:compileAndroidMain</td><td class="numeric">3s</td>
+        <td class="indentPath">:app:kspReleaseKotlin</td><td class="numeric">0.5s</td>
+        """
+        self.assertEqual(profiles.gradle_profile(html), {"work": {
+            "Kotlin compilation": {"count": 2, "seconds": 65.2},
+            "KSP": {"count": 1, "seconds": 0.5},
+        }})
+        with self.assertRaises(ValueError):
+            profiles.gradle_profile("<table></table>")
+
+    @patch.dict(os.environ, WORKER_MEMORY_MB="6144")
+    def test_should_exclude_cached_actions_and_private_labels_and_count_worker_evictions(self):
+        pools = [{"mnemonic": "KotlinCompile", "createdCount": "1", "aliveCount": "1"}]
+        metrics = {"workerPoolMetrics": {"workerPoolStats": pools},
+                   "actionSummary": {"actionData": [{"mnemonic": "KotlinCompile"}]}}
+        action = dict(cat="action processing", name="private path", args={"mnemonic": "KotlinCompile"},
+                      ph="X", ts=0, dur=2000000, pid=1, tid=1)
+        acquired = dict(cat="action count (local)", name="Resources acquired", ph="X", ts=1, pid=1, tid=1)
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "bazel.json").write_text(json.dumps({"buildMetrics": metrics}))
+            (folder / "bazel.log").write_text(
+                "INFO: Created new non-sandboxed singleplex KotlinCompile worker (id 1, key hash 11)\n"
+                "INFO: Destroying KotlinCompile worker (id 1, key hash 11) with cause: PENDING_KILL_DUE_TO_MEMORY_PRESSURE\n"
+                "INFO: Created new non-sandboxed singleplex KotlinCompile worker (id 2, key hash 11)\n"
+                "INFO: Created new non-sandboxed multiplex DexBuilder multiplex-worker (id 3, key hash 22)\n"
+                "INFO: Destroying DexBuilder multiplex-worker (id 3, key hash 22) with cause: INTERRUPTED\n"
+            )
+            with gzip.open(folder / "benchmark.json.gz", "wt") as handle:
+                json.dump({"traceEvents": [action, acquired, dict(action, tid=2)]}, handle)
+            self.assertEqual(profiles.bazel_profile(folder), {
+                "work": {"Kotlin compilation": {"count": 1, "seconds": 2}},
+                "workers": {"Kotlin compilation": {"created": 2, "evicted": 1},
+                            "DEX and desugaring": {"created": 1, "evicted": 0}},
+                "workerMemoryMB": 6144,
+            })
 
 
 class BenchmarkTest(unittest.TestCase):
@@ -89,6 +134,33 @@ class BenchmarkTest(unittest.TestCase):
         for invalid in ("x86_64", "QUERY_ALL_PACKAGES", "targetSdkVersion", "tvmaniac"):
             with self.assertRaises(ValueError):
                 benchmark.check_apk(BADGING.replace(invalid, "other"))
+
+    def test_should_require_the_release_app_and_shell_profiling(self):
+        app = """package: name='com.thomaskioko.tvmaniac' compileSdkVersion='37'
+sdkVersion:'29'
+targetSdkVersion:'37'
+native-code: 'x86_64'
+uses-permission: name='android.permission.INTERNET'
+launchable-activity: name='com.thomaskioko.tvmaniac.app.MainActivity'"""
+        manifest = """E: profileable (line=52)
+          A: android:enabled(0x0101000e)=(type 0x12)0xffffffff
+          A: android:shell(0x01010594)=(type 0x12)0xffffffff"""
+        self.assertEqual(benchmark.check_app(app, manifest), "android.permission.INTERNET")
+        for wrong in [app + "\napplication-debuggable", app.replace(".app.MainActivity", ".MainActivity"),
+                      app.replace("x86_64", "arm64-v8a"), app.replace("sdkVersion:'29'", "sdkVersion:'23'")]:
+            with self.assertRaises(ValueError):
+                benchmark.check_app(wrong, manifest)
+        for wrong in [manifest.replace("android:shell", "android:other"),
+                      manifest.replace("0xffffffff", "0x0", 1),
+                      manifest.replace("E: profileable", "E: application")]:
+            with self.assertRaises(ValueError):
+                benchmark.check_app(app, wrong)
+
+    def test_should_keep_full_build_and_device_trials_separate_from_the_benchmark(self):
+        for mode, scope in (("profile-apks", "bothApks"), ("profile-device", "profiles"),
+                            ("benchmark-apk", "benchmarkApk")):
+            with patch.dict(os.environ, PROFILE_MODE=mode):
+                self.assertEqual(benchmark.scope(), scope)
 
     @patch.dict(os.environ, GITHUB_SHA="abc", GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="2")
     def test_should_reject_old_measurements_given_a_retry(self):

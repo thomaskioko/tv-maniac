@@ -50,6 +50,24 @@ resource outputs with Gradle. The script stops the Gradle and Bazel servers
 between stages and lets Bazel reclaim idle workers above 6,144 MB. The job
 also checks the benchmark ABI and permissions with aapt2.
 
+## Manual comparisons
+
+Run Weekly Baseline Profile Generation on the trial branch. Choose
+`profile-apks` for a cold build and a second build with the same checkout and
+no source changes. The repeat measures local incremental work. It uses the
+same runner and counts separately from cross-commit cache reuse.
+
+Choose `profile-device` for the two journeys on a Pixel 6 API 34. Each tool
+builds both APKs. A separate Gradle step supplies the installation metadata
+for the managed device. The Bazel job replaces both packages, excludes both
+Gradle packaging tasks and checks the packages again after the run.
+The job totals include that extra metadata step. Only the build step is
+suitable for comparing the two build systems.
+
+Use `-c opt` so the app is non-debuggable. The APK contains the local app
+configuration. Keep these builds off shared caches. Never upload the APKs,
+local properties or compiler output. The trial uploads measurements only.
+
 ## Generating libraries
 
 The generator follows the project's dependencies and only includes a library

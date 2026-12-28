@@ -3,6 +3,23 @@
 Check out the PR branch and push the commit you want to measure. GitHub resolves
 the remote branch once for both runners. Only Gradle publishes weekly profiles.
 
+## Compare both APKs
+
+```sh
+gh workflow run baseline-profile.yml --ref "$(git branch --show-current)" -f mode=profile-apks
+gh workflow run baseline-profile.yml --ref "$(git branch --show-current)" -f mode=profile-device
+```
+
+Run the first command to measure the app and benchmark on fresh runners and
+repeat each build without changes. The summary separates the first build from
+the repeat. The APK comparison uses a 9,216 MB threshold for releasing idle
+Bazel workers. Add `-f worker_memory_mb=6144` to test the lower threshold.
+
+Run the second command for the managed Pixel 6 journeys. Gradle also prepares
+installation metadata for the Bazel APKs. Count that time in the whole job
+and keep it separate when comparing builds. See the [app guide](app/README.md)
+for the local build and generated source checks.
+
 ## Compare the benchmark builds
 
 ```sh

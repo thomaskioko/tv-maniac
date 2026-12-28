@@ -442,7 +442,7 @@ const pairSummaryTable = (pairs) => {
 };
 
 const profileMetrics = {
-  apkBytes: 'APK size', baselineRules: 'Baseline rules', startupRules: 'Startup rules',
+  apkBytes: 'Benchmark APK size', appBytes: 'App APK size', baselineRules: 'Baseline rules', startupRules: 'Startup rules',
   missingRules: 'Missing rules', extraRules: 'Extra rules', cacheHits: 'Disk cache hits', actionCacheHits: 'Action cache hits', actions: 'Executed actions',
   analysisSeconds: 'Analysis', executionSeconds: 'Execution', criticalPathSeconds: 'Critical path', gradleTasks: 'Gradle tasks', gradleFromCache: 'Tasks from cache',
 };
@@ -453,7 +453,7 @@ function profileJob(row) {
     : row.profileCheck === 'failure' ? 'Check failed' : row.status.replaceAll('_', ' ');
   const input = row.inputs;
   const metrics = Object.entries(row.values).map(([key, value]) => {
-    const format = key === 'apkBytes' ? formatMB : key.endsWith('Seconds') ? formatDuration : formatInt;
+    const format = key.endsWith('Bytes') ? formatMB : key.endsWith('Seconds') ? formatDuration : formatInt;
     return `${profileMetrics[key]}: ${format(value)}`;
   });
   return h(
@@ -469,6 +469,8 @@ function profileJob(row) {
     Number.isFinite(row.seedJobSeconds) && h('div', {}, `Cache preparation job: ${formatDuration(row.seedJobSeconds)}`),
     Number.isFinite(row.saveSeconds) && h('div', {}, `Cache upload: ${formatDuration(row.saveSeconds)}`),
     Number.isFinite(row.restoreSeconds) && h('div', {}, `Cache restore: ${formatDuration(row.restoreSeconds)}`),
+    Number.isFinite(row.installMetadataSeconds) && h('div', {}, `Installation metadata ${formatDuration(row.installMetadataSeconds)}`),
+    Number.isFinite(row.repeatSeconds) && h('div', {}, `Unchanged rebuild ${formatDuration(row.repeatSeconds)}`),
     metrics.map((metric) => h('div', {}, metric)),
   );
 }

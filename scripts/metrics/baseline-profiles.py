@@ -20,7 +20,7 @@ GENERATE = "Generate Baseline Profile"
 CHECK = "Check the profile size"
 PUBLISH = "Open a pull request with the new profile"
 MERGE = "Merge the pull request when its checks pass"
-METRICS = ("apkBytes", "baselineRules", "startupRules", "missingRules", "extraRules",
+METRICS = ("apkBytes", "appBytes", "baselineRules", "startupRules", "missingRules", "extraRules",
            "cacheHits", "actionCacheHits", "actions", "criticalPathSeconds", "analysisSeconds", "executionSeconds",
            "gradleTasks", "gradleFromCache")
 
@@ -46,6 +46,8 @@ def measure(job):
     # An error opening the pull request after validation does not invalidate generation.
     checked = scope == "profiles" and all(duration(name) is not None for name in (build, GENERATE, CHECK))
     return {
+        "repeatSeconds": duration("Repeat app and benchmark build"),
+        "installMetadataSeconds": duration("Prepare Gradle installation metadata"),
         "scope": scope, "tool": tool, "headSha": job["head_sha"],
         "jobId": job["id"], "url": job["html_url"], "labels": sorted(job["labels"]),
         "date": (job["started_at"] or job["created_at"])[:10],

@@ -50,9 +50,30 @@ def check_apk(badging):
     return ",".join(permissions)
 
 
+def check_app(badging, manifest):
+    lines = badging.splitlines()
+    app = PACKAGE.removesuffix(".benchmark")
+    if not lines[0].startswith(f"package: name='{app}' ") or "compileSdkVersion='37'" not in lines[0]:
+        raise ValueError("Unexpected application ID or compile SDK")
+    for expected in ("sdkVersion:'29'", "targetSdkVersion:'37'", "native-code: 'x86_64'"):
+        if expected not in lines:
+            raise ValueError(f"Missing {expected} in the app")
+    if "application-debuggable" in lines or f"launchable-activity: name='{app}.app.MainActivity'" not in badging:
+        raise ValueError("Expected the non-debuggable launcher")
+    profile = re.search(r"E: profileable[^\n]*((?:\n[ \t]*A:[^\n]*)+)", manifest)
+    if (not profile or not re.search(r"android:shell[^\n]*0xffffffff", profile[1])
+            or re.search(r"android:enabled[^\n]*\)0x0\b", profile[1])):
+        raise ValueError("The app must allow shell profiling")
+    return ",".join(sorted(re.findall(r"^uses-permission: name='([^']+)'", badging, re.M)))
+
+
+def scope():
+    return {"profile-apks": "bothApks", "profile-device": "profiles"}.get(os.environ.get("PROFILE_MODE"), "benchmarkApk")
+
+
 def identity(tool):
     return {"runId": int(os.environ["GITHUB_RUN_ID"]), "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-            "tool": tool, "scope": "benchmarkApk"}
+            "tool": tool, "scope": scope()}
 
 
 def check_cache(tool, values, apk):
@@ -120,12 +141,39 @@ def measure(tool, cache):
         "jdk": "21", "sdk": "37.0", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
+    if scope() != "benchmarkApk":
+        app = (Path("app/build/intermediates/apk/nonMinifiedRelease/app-nonMinifiedRelease.apk") if tool == "gradle"
+               else Path("bazel-bin/bazel/android/app/profile_app.apk"))
+        subprocess.run([tools / "apksigner", "verify", app], check=True)
+        badging = subprocess.check_output([tools / "aapt", "dump", "badging", app], text=True)
+        manifest = subprocess.check_output([tools / "aapt", "dump", "xmltree", app, "AndroidManifest.xml"], text=True)
+        inputs["appPermissions"] = check_app(badging, manifest)
+        values["appBytes"] = app.stat().st_size
+        if scope() == "profiles":
+            inputs["device"] = "Pixel 6 API 34"
     if cache == "previous":
         inputs.update(json.loads(os.environ["CACHE_SOURCE"]))
     row = {"commit": os.environ["GITHUB_SHA"], "event": os.environ["GITHUB_EVENT_NAME"],
            "metadata": {**identity(tool), "inputs": inputs}, "values": {**values, "apkBytes": apk.stat().st_size}}
     DIRECTORY.mkdir(parents=True, exist_ok=True)
     (DIRECTORY / f"{tool}.json").write_text(json.dumps(row) + "\n")
+
+
+def profiles(tool):
+    path = DIRECTORY / f"{tool}.json"
+    row = json.loads(path.read_text())
+    if scope() != "profiles" or row["commit"] != os.environ["GITHUB_SHA"]:
+        raise ValueError("Expected a device trial on this commit")
+    for name in ("baseline", "startup"):
+        file = Path(f"app/src/main/generated/baselineProfiles/{name}-prof.txt")
+        rules = set(file.read_text().splitlines())
+        if not rules:
+            raise ValueError("Empty profile " + name)
+        row["values"][name + "Rules"] = len(rules)
+        if name == "baseline":
+            previous = set(subprocess.check_output(["git", "show", f"HEAD:{file}"], text=True).splitlines())
+            row["values"].update(missingRules=len(previous - rules), extraRules=len(rules - previous))
+    path.write_text(json.dumps(row) + "\n")
 
 
 def measurements():
@@ -158,12 +206,15 @@ def main():
     build = commands.add_parser("measure")
     build.add_argument("tool", choices=["gradle", "bazel"])
     build.add_argument("--cache", choices=["cold", "restored", "store", "previous"], default="cold")
+    commands.add_parser("profiles").add_argument("tool", choices=["gradle", "bazel"])
     commands.add_parser("source")
     commands.add_parser("combine")
     commands.add_parser("record")
     args = parser.parse_args()
     if args.command == "source":
         source()
+    elif args.command == "profiles":
+        profiles(args.tool)
     elif args.command == "measure":
         measure(args.tool, args.cache)
     elif args.command == "combine":
