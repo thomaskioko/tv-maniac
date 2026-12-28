@@ -15,6 +15,18 @@
     "sentry": true
   },
   "android": {
-    "test_tags_project": ":core:test-tags"
+    "test_tags_project": ":core:test-tags",
+    "app_config_project": ":core:appconfig:implementation",
+    "module_prefix": "tv-maniac",
+    "namespace_prefix": "com.thomaskioko.tvmaniac",
+    "profile_resources": {
+      ":app": [
+        "res/drawable/ic_app_launcher.xml"
+      ],
+      ":android-designsystem": [
+        "res/values/strings.xml"
+      ]
+    },
+    "version_name_suffix": "-debug"
   }
 }

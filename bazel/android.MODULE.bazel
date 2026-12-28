@@ -4,3 +4,8 @@ android_maven(
     name = "android_maven",
     lock = "//bazel:android_maven_lock.json",
 )
+
+android_maven(
+    name = "android_app_maven",
+    lock = "//bazel/android/app:maven_lock.json",
+)
