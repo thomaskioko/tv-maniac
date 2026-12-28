@@ -54,6 +54,8 @@ jobs:
     bazel-android-check:
         runs-on: ubuntu-latest
         timeout-minutes: 55
+        outputs:
+            saved-key: ${{ steps.save.outcome == 'success' && steps.restore.outputs.cache-primary-key || '' }}
         steps:
             -   uses: actions/checkout@v7
 
@@ -65,11 +67,29 @@ jobs:
                 with:
                     bazelisk-cache: true
                     repository-cache: true
+                    disk-cache: false
+                    bazelrc: |
+                        build:android --disk_cache=${{ runner.temp }}/bazel-android
+                        build:android --remote_download_outputs=all
                     cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+            # The key decides when main publishes a new archive. Bazel checks each action on reuse.
+            -   name: Restore Android build outputs
+                id: restore
+                uses: actions/cache/restore@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-android
+                    key: >-
+                        bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
+                        '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
+                        'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
+                    restore-keys: bazel-disk-android-v1-
 
             -   name: Check Android models, libraries and generated sources
                 run: |
                     "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    touch "$RUNNER_TEMP/android-cache-start"
                     bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
 
             -   name: Check the benchmark APK
@@ -79,6 +99,45 @@ jobs:
                     grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
                     grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
                     grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
+
+            -   name: Keep only Android outputs used by this build
+                id: trim
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+                run: |
+                    if ! scripts/ci/check-bazel-branch-head.sh main "$GITHUB_SHA"; then
+                        echo "Skip cache upload because this run could not confirm the current main commit."
+                        exit 0
+                    fi
+                    find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
+                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
+
+            -   name: Save verified Android build outputs
+                id: save
+                if: steps.trim.outputs.save == 'true'
+                uses: actions/cache/save@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-android
+                    key: ${{ steps.restore.outputs.cache-primary-key }}
+
+    bazel-android-cache-cleanup:
+        needs: bazel-android-check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.bazel-android-check.outputs.saved-key != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            actions: write
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+                    sparse-checkout: scripts/ci
+
+            -   name: Remove previous Android caches after the new one is available
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    KEEP: ${{ needs.bazel-android-check.outputs.saved-key }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-android-v1- "$KEEP"
 
     bazel-pins-update:
         needs: [bazel-build-files-check, bazel-android-check]

@@ -22,9 +22,9 @@ def artifact_position(steps, name, path, days: 5)
   index
 end
 
-def bazel_cache_save(steps)
+def bazel_setup(steps)
   setup = steps.find { |step| step["uses"]&.start_with?("bazel-contrib/setup-bazel@") }
-  setup.fetch("with").fetch("cache-save")
+  setup.fetch("with")
 end
 
 ci = jobs("ci")
@@ -42,8 +42,8 @@ raise "Only main builds the release APK and bundle" unless release["if"] == "git
 
 build_files = ci.fetch("bazel-build-files-check").fetch("steps")
 android_checks = ci.fetch("bazel-android-check").fetch("steps")
-raise "BUILD checks must only restore the cache" unless bazel_cache_save(build_files) == false
-raise "Android checks may save the cache only on pushes to main" unless bazel_cache_save(android_checks) ==
+raise "BUILD checks must only restore the cache" unless bazel_setup(build_files).fetch("cache-save") == false
+raise "Android checks may save the cache only on pushes to main" unless bazel_setup(android_checks).fetch("cache-save") ==
   "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
 
 ["bazel mod deps --config=ci", "check-bazel-build-files.sh"].each do |command|
@@ -54,6 +54,46 @@ raise "Check Android on every PR" if profile.key?("if")
 raise "Only main should request a benchmark APK" unless profile["run"].include?("github.ref == 'refs/heads/main' && '--benchmark'")
 inspection = android_checks.fetch(position(android_checks, "benchmark.badging"))
 raise "Only main should inspect the benchmark APK" unless inspection["if"] == "github.ref == 'refs/heads/main'"
+
+android_job = ci.fetch("bazel-android-check")
+restore = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/restore@") }
+save = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/save@") }
+trim = android_checks.fetch(position(android_checks, "check-bazel-disk-cache-size.sh"))
+order = [restore, profile, inspection, trim, save].map { |step| android_checks.index(step) }
+raise "Save only after Android validation and APK inspection" unless order.none?(nil) && order == order.sort
+
+inputs = restore.fetch("with")
+path = inputs.fetch("path")
+setup = bazel_setup(android_checks)
+flags = setup.fetch("bazelrc")
+raise "Use a single Android disk cache" unless setup["disk-cache"] == false &&
+  flags.include?("--disk_cache=#{path}") && save.dig("with", "path") == path
+raise "Restore the generated files Gradle compares" unless flags.include?("--remote_download_outputs=all")
+raise "Build on a cache miss" if inputs["fail-on-cache-miss"]
+prefix = inputs.fetch("restore-keys")
+raise "Refresh the cache for production sources" unless %w[commonMain androidMain main].all? do |source_set|
+  inputs.fetch("key").include?("**/src/#{source_set}/**")
+end
+raise "Refresh the cache for the benchmark manifest" unless inputs.fetch("key").include?("benchmark/AndroidManifest.xml")
+raise "Skip cache uploads for documentation edits" unless inputs.fetch("key").include?("!**/*.md")
+raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &&
+  inputs.fetch("key").start_with?(prefix) && save.dig("with", "key") == "${{ steps.restore.outputs.cache-primary-key }}"
+
+push_to_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+raise "Save only a new, bounded cache from current main" unless
+  trim.fetch("if").include?(push_to_main) && trim["if"].include?("steps.restore.outputs.cache-hit != 'true'") &&
+  trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
+  trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
+  save["if"] == "steps.trim.outputs.save == 'true'"
+cleanup = ci.fetch("bazel-android-cache-cleanup")
+raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
+raise "Clean up only after main saves a replacement" unless
+  android_job.dig("outputs", "saved-key").include?("steps.save.outcome == 'success'") &&
+  cleanup["needs"] == "bazel-android-check" && cleanup.dig("permissions", "actions") == "write" &&
+  cleanup.fetch("if").include?(push_to_main) && cleanup["if"].include?("needs.bazel-android-check.outputs.saved-key != ''")
+raise "Only prune earlier Android caches" unless cleanup.fetch("steps").any? do |step|
+  step["run"]&.include?("delete-old-caches.sh #{prefix} ") && step.dig("env", "KEEP") == "${{ needs.bazel-android-check.outputs.saved-key }}"
+end
 
 pins = ci.fetch("bazel-pins-update")
 condition = pins.fetch("if")
