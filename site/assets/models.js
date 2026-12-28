@@ -376,7 +376,7 @@ export const JOB_PAIRS = [
     title: 'iOS snapshot tests',
     gradle: 'ios-snapshot-test',
     bazel: 'bazel-ios-snapshot-test',
-    note: 'Both jobs run the test bundles of their build job. bazel-ios-snapshot-test runs them one at a time, without Bazel. Each commit is on the day of its Gradle run',
+    note: 'Times include simulator startup. Bazel starts the simulator during the build, so we subtract the time spent waiting for the test bundle. Each commit appears on the day of its Gradle run',
     files: ['ci', 'nightly'],
     events: ['push', 'schedule', 'workflow_dispatch'],
     bazelEvents: ['push'],
@@ -437,7 +437,12 @@ const passedCommits = (attempts) => new Set(attempts.filter((a) => a.headSha && 
 
 function pairedRuns(files, merged, pair, days, until) {
   const gradle = pairAttempts(mergedJobs(pair.files.map((file) => files[file])), pair.gradle, pair.events, days, until);
-  const bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
+  let bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
+  if (pair.id === 'ios-snapshot-test') {
+    bazel = bazel
+      .filter((a) => Number.isFinite(a.bundleWaitSeconds))
+      .map((a) => ({ ...a, durationSeconds: a.durationSeconds - a.bundleWaitSeconds }));
+  }
   const bazelCommits = passedCommits(bazel);
   const commits = new Set([...passedCommits(gradle)].filter((commit) => bazelCommits.has(commit)));
   const paired = (attempts) => attempts.filter((a) => commits.has(a.headSha));
