@@ -136,6 +136,28 @@ exit 0""")
                 self.assertIn(":ios-framework:embedAndSignAppleFrameworkForXcode", args)
                 self.assertEqual(":core:test-tags:embedAndSignAppleFrameworkForXcode" in args, needs_tags)
                 self.assertEqual("--no-scan" in args, verification == "YES")
+                self.assertEqual("--profile" in args, verification == "YES")
+
+    def test_framework_reports_only_link_time(self):
+        Path("scripts").mkdir()
+        hook = Path("scripts/build-kmp-framework.sh")
+        hook.write_bytes((SCRIPTS.parent / hook.name).read_bytes())
+        self.command("gradlew", """
+[[ " $* " == *" --profile "* ]]
+mkdir -p build/reports/profile
+cat > build/reports/profile/profile-1.html <<'EOF'
+<td class="indentPath">:ios-framework:linkReleaseFrameworkIosArm64</td>
+<td class="numeric">1m12.050s</td>
+<td>private metadata</td>
+EOF
+""")
+        env = dict(os.environ, BUILD_TYPE="dev", CONFIGURATION="Release", PLATFORM_NAME="iphoneos",
+                   ARCHS="arm64", SDK_NAME="iphoneos", BUILT_PRODUCTS_DIR="build",
+                   TVMANIAC_DEVICE_ARCHIVE="YES", TVMANIAC_BUILD_ONLY="YES")
+        subprocess.run(["bash", hook], env=env, check=True)
+        report = Path("summary").read_text()
+        self.assertIn("Kotlin/Native release link: 1m12.050s", report)
+        self.assertNotIn("private metadata", report)
 
     def delivery(self, body):
         self.command("gh", body)

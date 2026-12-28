@@ -31,11 +31,22 @@ if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] 
   set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
 fi
 if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
-  set -- "$@" --no-scan
+  set -- "$@" --no-scan --profile
 fi
 
 SECONDS=0
 ./gradlew "$@" -Papp.enableIos=true --console=plain < /dev/null
 if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   echo "- Kotlin framework preparation: ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
+  # Read only the link duration. The full Gradle profile stays on the runner.
+  if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
+    profiles=(build/reports/profile/profile-*.html)
+    profile="${profiles[${#profiles[@]}-1]}"
+    if [ -f "$profile" ]; then
+      awk -F '[<>]' '
+        />:ios-framework:linkReleaseFrameworkIosArm64</ { link = 1; next }
+        link && $3 ~ /^[0-9.hms ]+$/ { print "- Kotlin/Native release link: " $3; exit }
+      ' "$profile" >> "$GITHUB_STEP_SUMMARY"
+    fi
+  fi
 fi
