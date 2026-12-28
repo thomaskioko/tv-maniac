@@ -397,7 +397,7 @@ jobs:
         runs-on: xcode-27
         timeout-minutes: 60
         concurrency:
-            group: metrics
+            group: metrics-ios-framework-size
             cancel-in-progress: false
             queue: max
         permissions:

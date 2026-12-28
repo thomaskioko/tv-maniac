@@ -9,12 +9,13 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("append.py")
 FILE = "size/ios-framework.json"
-REJECT_ONCE_HOOK = """#!/bin/sh
+REJECT_ONCE_HOOK = r"""#!/bin/sh
 [ -e injected ] && exit 0
 touch injected
 other=$(mktemp -d)
 env -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_DIR sh -c '
-  git clone -q "$1" "$2" -b metrics && cd "$2" && echo "[]" > other.json && git add other.json &&
+  git clone -q "$1" "$2" -b metrics && cd "$2" && mkdir -p build-times &&
+  echo "[{\"commit\":\"profile\"}]" > build-times/gradle-profiler.json && git add build-times/gradle-profiler.json &&
   git -c user.name=other -c user.email=other@example.com commit -q -m other && git push -q origin metrics
 ' sh "$PWD" "$other"
 exit 0
@@ -109,11 +110,13 @@ class AppendTest(unittest.TestCase):
         hook.chmod(0o755)
 
         self.record("schedule", "second", "section/__text,120\n")
+        self.append("size/ios-modules.json", "--event", "schedule", "--commit", "second", lines="module/CoreKit,25\n")
 
         self.assertTrue((self.bare / "injected").exists())
-        self.assertEqual(git(self.bare, "rev-list", "--count", "metrics"), "3")
+        self.assertEqual(git(self.bare, "rev-list", "--count", "metrics"), "4")
         self.assertEqual([entry["commit"] for entry in self.branch_file()], ["first", "second"])
-        self.assertEqual(self.branch_file("other.json"), [])
+        self.assertEqual(self.branch_file("size/ios-modules.json")[0]["commit"], "second")
+        self.assertEqual(self.branch_file("build-times/gradle-profiler.json"), [{"commit": "profile"}])
 
     def test_should_write_the_sheet_runs_before_the_existing_entries_given_a_sheet_import(self):
         self.record("schedule", "existing", "section/__text,300\n")
