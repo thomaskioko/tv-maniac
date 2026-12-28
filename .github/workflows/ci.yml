@@ -82,7 +82,8 @@ jobs:
                     key: >-
                         bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
                         '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
-                        'bazel/android/**', 'bazel/*.json', 'bazel/rules/**', 'bazel/*.bazel', 'MODULE.bazel*', '.bazel*') }}
+                        'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
                     restore-keys: bazel-disk-android-v1-
 
             -   name: Check Android models, libraries and generated sources

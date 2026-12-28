@@ -74,6 +74,7 @@ prefix = inputs.fetch("restore-keys")
 raise "Refresh the cache for production sources" unless %w[commonMain androidMain main].all? do |source_set|
   inputs.fetch("key").include?("**/src/#{source_set}/**")
 end
+raise "Refresh the cache for the benchmark manifest" unless inputs.fetch("key").include?("benchmark/AndroidManifest.xml")
 raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &&
   inputs.fetch("key").start_with?(prefix) && save.dig("with", "key") == "${{ steps.restore.outputs.cache-primary-key }}"
 
