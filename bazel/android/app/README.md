@@ -57,6 +57,16 @@ On `main`, CI also passes `--benchmark` to build the benchmark APK in
 the same Bazel invocation and checks its ABI and permissions with aapt2.
 Gradle builds the release APK and bundle for the size and R8 reports.
 
+CI restores the latest Linux Android disk cache from main. Bazel checks
+each action against its inputs and materializes the intermediate files
+that Gradle compares. A cache miss runs the same checks from scratch.
+
+Only pushes to main can save outputs. When the inputs change, CI waits
+for the generated files and the benchmark APK to pass inspection. It
+then drops unused entries and skips the upload if the cache exceeds
+2 GiB. A separate job on main removes older Android caches after the
+new one is available. Pull requests need no cache deletion permissions.
+
 ## Manual comparisons
 
 Run Weekly Baseline Profile Generation on the trial branch. Choose
