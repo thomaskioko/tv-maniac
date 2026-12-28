@@ -259,7 +259,6 @@ jobs:
             android-screenshot-test: ${{ steps.screenshots.outputs.run }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
-            bazel-android: ${{ steps.files.outputs.bazel-android }}
             bazel-config: ${{ steps.files.outputs.bazel-config }}
             bazel-xcode: ${{ steps.files.outputs.bazel-xcode }}
             bazel-module: ${{ steps.files.outputs.bazel-module }}
@@ -548,11 +547,11 @@ jobs:
 
     bazel-build-files-check:
         needs: changes
-        if: ${{ !cancelled() && (needs.changes.outputs.bazel != 'false' || needs.changes.outputs.bazel-android == 'true') }}
+        if: ${{ !cancelled() && needs.changes.outputs.bazel != 'false' }}
         permissions:
             contents: read
         runs-on: ubuntu-latest
-        timeout-minutes: ${{ needs.changes.outputs.bazel-android == 'true' && 55 || 30 }}
+        timeout-minutes: 30
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -573,16 +572,6 @@ jobs:
 
             -   name: 🔍 Check the generated BUILD files
                 run: ./scripts/ci/check-bazel-build-files.sh
-
-            -   name: Check the Android models, generated sources and benchmark APK
-                if: ${{ needs.changes.outputs.bazel-android == 'true' }}
-                run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
-                    bash scripts/ci/check-android-profile.sh
-                    "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging bazel-bin/benchmark/benchmark.apk > "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "native-code: 'x86_64'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.QUERY_ALL_PACKAGES'" "$RUNNER_TEMP/benchmark.badging"
-                    grep -F "uses-permission: name='android.permission.INTERNET'" "$RUNNER_TEMP/benchmark.badging"
 
     bazel-build-ios:
         needs: changes

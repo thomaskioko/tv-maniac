@@ -31,10 +31,3 @@ xcode='scripts/ci/(test-)?write-bazel-xcode-config\.sh'
 echo "bazel-config=$(matches "^($bazel_config|$generator)$" "$builds")"
 echo "bazel-xcode=$(matches "^($ci|$xcode)$" "$builds")"
 echo "bazel-module=$(matches '^(MODULE\.bazel|\.bazelversion)$' "$builds")"
-
-# Check the app's Android integration without starting Apple builds for benchmark changes.
-android="$ci"'|\.bazel(rc|version|ignore)|MODULE\.bazel(\.lock)?|REPO\.bazel|BUILD\.bazel|compose-stability\.conf|version\.txt'
-android+='|bazel/(BUILD\.bazel|android/.*|android\.MODULE\.bazel|android_maven_lock\.json|app\.json|tools/app_rules\.py|generated\.MODULE\.bazel|maven_lock\.json|rules/plugins/.*)'
-android+='|benchmark/.*|core/test-tags/.*|app/src/main/AndroidManifest\.xml|.*/src/(androidMain|main)/BUILD\.bazel'
-android+='|scripts/ci/check-android-profile\.sh|\.github/actions/setup-gradle/.*|gradle/(libs\.versions\.toml|wrapper/.*|gradle-daemon-jvm\.properties)|gradlew|gradle\.properties|settings\.gradle\.kts|(.*/)?build\.gradle\.kts'
-echo "bazel-android=$(matches "^($android)$" "$(grep -vE '\.md$|^docs/' <<< "$files" || true)")"

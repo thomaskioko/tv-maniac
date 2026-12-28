@@ -85,16 +85,6 @@ class AppendTest(unittest.TestCase):
         self.assertEqual(entry["values"], {"build/wall-time": 12.5})
         self.assertEqual(entry["metadata"], json.loads(metadata.read_text()))
 
-    def test_should_record_each_profile_build_only_once_per_attempt_scope_and_tool(self):
-        path = "performance/baseline-profile-builds.json"
-        metadata = self.work / "metadata.json"
-        key = {"runId": 1, "attempt": 1, "scope": "profiles", "tool": "gradle"}
-        for change in ({}, {"runId": "1"}, {"attempt": 2}, {"scope": "benchmarkApk"}, {"tool": "bazel"}, {"runId": 2}):
-            metadata.write_text(json.dumps({**key, **change}))
-            self.append(path, "--event", "schedule", "--commit", "sha", "--metadata-json", str(metadata), lines="apkBytes,200\n")
-        self.assertEqual(len(self.branch_file(path)), 5)
-        self.assertEqual(git(self.bare, "rev-list", "--count", "metrics"), "5")
-
     def test_should_add_the_entry_after_the_existing_ones_given_an_existing_file(self):
         self.record("schedule", "first", "section/__text,100\n")
         self.record("workflow_dispatch", "second", "section/__text,120\n")

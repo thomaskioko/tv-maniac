@@ -1,5 +1,4 @@
 exports_files([
-    "compose-stability.conf",
     "scripts/ci/keep-failed-ui-test.sh",
     "version.txt",
 ])

@@ -13,8 +13,6 @@ BRANCH = "metrics"
 BOT = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 ATTEMPTS = 3
-PROFILE_BUILDS = "performance/baseline-profile-builds.json"
-PROFILE_KEY = ("runId", "attempt", "scope", "tool")
 
 
 def git(*args, cwd=None, check=True):
@@ -101,18 +99,9 @@ def main():
     else:
         parser.error("--event and --commit are required unless --import-sheet-csv is given")
 
-    if args.file == PROFILE_BUILDS:
-        key = added[0].get("metadata", {})
-        if not all(key.get(field) for field in PROFILE_KEY):
-            parser.error("Profile builds require --metadata-json with runId, attempt, scope and tool")
-
     open_checkout(args.remote, args.checkout)
     target = args.checkout / args.file
     existing = json.loads(target.read_text()) if target.exists() else []
-    if args.file == PROFILE_BUILDS:
-        for entry in existing:
-            if all(str(entry.get("metadata", {}).get(field)) == str(key[field]) for field in PROFILE_KEY):
-                return
     if imported:
         known = {(entry["date"], entry["commit"]) for entry in existing}
         added = [entry for entry in added if (entry["date"], entry["commit"]) not in known]

@@ -51,6 +51,7 @@
     "https://bcr.bazel.build/modules/bazel_features/1.36.0/MODULE.bazel": "596cb62090b039caf1cad1d52a8bc35cf188ca9a4e279a828005e7ee49a1bec3",
     "https://bcr.bazel.build/modules/bazel_features/1.4.1/MODULE.bazel": "e45b6bb2350aff3e442ae1111c555e27eac1d915e77775f6fdc4b351b758b5d7",
     "https://bcr.bazel.build/modules/bazel_features/1.42.1/MODULE.bazel": "275a59b5406ff18c01739860aa70ad7ccb3cfb474579411decca11c93b951080",
+    "https://bcr.bazel.build/modules/bazel_features/1.48.1/MODULE.bazel": "8f43b2b90bd70402825ab07a85bf26079935271e2662a1df37fe0de969aa3ecf",
     "https://bcr.bazel.build/modules/bazel_features/1.50.0/MODULE.bazel": "2083ef9c7a469f520890483ccf8e0189d6e71e2117e7752e15e6554433d5ae3e",
     "https://bcr.bazel.build/modules/bazel_features/1.51.0/MODULE.bazel": "8e1310d09db6ee2e4f19f9994e360aca941ddc32083edc8d9bdc19c83c94cee4",
     "https://bcr.bazel.build/modules/bazel_features/1.54.0/MODULE.bazel": "d66f1b55fb577dc6aa0775efdbac1a4561f9968d4fded09c6dbc8f1d4c95cfca",
@@ -165,6 +166,10 @@
     "https://bcr.bazel.build/modules/re2/2024-07-02/MODULE.bazel": "0eadc4395959969297cbcf31a249ff457f2f1d456228c67719480205aa306daa",
     "https://bcr.bazel.build/modules/re2/2025-11-05.bcr.1/MODULE.bazel": "3d9d4995833fc0334fc5c88b56a05288dd25d651544cd7b2233bbd6357bbeba0",
     "https://bcr.bazel.build/modules/re2/2025-11-05.bcr.1/source.json": "7df1394aabda1c9bc188a302f5d54b1c657924edd04ebc57d2be29dbd7efd141",
+    "https://bcr.bazel.build/modules/rules_android/0.1.1/MODULE.bazel": "48809ab0091b07ad0182defb787c4c5328bd3a278938415c00a7b69b50c4d3a8",
+    "https://bcr.bazel.build/modules/rules_android/0.8.0/MODULE.bazel": "92961a7a1218694a31fa748eba164db2721f5c42f2d7ed3325c52b19d00ae2f5",
+    "https://bcr.bazel.build/modules/rules_android/0.8.3/MODULE.bazel": "89c2897b8f35ae8e36396dcbb746d18e680115d26816b52de672d20ae21b75d8",
+    "https://bcr.bazel.build/modules/rules_android/0.8.3/source.json": "bc6ffafa0316335b466031cb25a298de06ea372e4bd68ce17d5fd14973cfb606",
     "https://bcr.bazel.build/modules/rules_apple/3.16.0/MODULE.bazel": "0d1caf0b8375942ce98ea944be754a18874041e4e0459401d925577624d3a54a",
     "https://bcr.bazel.build/modules/rules_apple/4.1.0/MODULE.bazel": "76e10fd4a48038d3fc7c5dc6e63b7063bbf5304a2e3bd42edda6ec660eebea68",
     "https://bcr.bazel.build/modules/rules_apple/4.3.3/MODULE.bazel": "c5c2c4adeeac5f3f2f9b7f16abfa8be7ffefa596171d0d92bed4cae9ade0a498",
@@ -227,6 +232,7 @@
     "https://bcr.bazel.build/modules/rules_java/8.6.0/MODULE.bazel": "9c064c434606d75a086f15ade5edb514308cccd1544c2b2a89bbac4310e41c71",
     "https://bcr.bazel.build/modules/rules_java/8.6.1/MODULE.bazel": "f4808e2ab5b0197f094cabce9f4b006a27766beb6a9975931da07099560ca9c2",
     "https://bcr.bazel.build/modules/rules_java/9.1.0/MODULE.bazel": "ee63f27e36a3fada80342869361182f120a9819c74320e8e65b1e04ba0cd7a9d",
+    "https://bcr.bazel.build/modules/rules_java/9.3.0/MODULE.bazel": "f657c72d65ac449caae9abf2e68e66c0d36f9416848c4c4903d0b3234229e7f2",
     "https://bcr.bazel.build/modules/rules_java/9.9.0/MODULE.bazel": "6b2092957b4849ffcbb84d5c7fe0d5a4582f5e3062bc84d607122ac4ef832e55",
     "https://bcr.bazel.build/modules/rules_jvm_external/4.4.2/MODULE.bazel": "a56b85e418c83eb1839819f0b515c431010160383306d13ec21959ac412d2fe7",
     "https://bcr.bazel.build/modules/rules_jvm_external/5.1/MODULE.bazel": "33f6f999e03183f7d088c9be518a63467dfd0be94a11d0055fe2d210f89aa909",
@@ -1281,168 +1287,6 @@
         "windows_arm64": [
           "go1.23.5.windows-arm64.zip",
           "4f20c2d8a5a387c227e3ef48c5506b22906139d8afd8d66a78ef3de8dda1d1c3"
-        ]
-      },
-      "1.24.12": {
-        "aix_ppc64": [
-          "go1.24.12.aix-ppc64.tar.gz",
-          "6e880cfa431af9d9d90ffdabcdb7dc72206202d82cd250f56887d57f597f06d8"
-        ],
-        "darwin_amd64": [
-          "go1.24.12.darwin-amd64.tar.gz",
-          "4b9cc6771b56645da35a83a5424ae507f3250829b0d227e75f57b73e72da1f76"
-        ],
-        "darwin_arm64": [
-          "go1.24.12.darwin-arm64.tar.gz",
-          "098d0c039357c3652ec6c97d5451bc4dc24f7cf30ed902373ed9a8134aab2d29"
-        ],
-        "dragonfly_amd64": [
-          "go1.24.12.dragonfly-amd64.tar.gz",
-          "34aaec11677be55883bb174b5c90db3b8c8366248c81731e6e494cf8ba7180f7"
-        ],
-        "freebsd_386": [
-          "go1.24.12.freebsd-386.tar.gz",
-          "c452a681f55c89a91d31ac87a50652fe97138c64644d7ae1c2e0dad0b4b627a5"
-        ],
-        "freebsd_amd64": [
-          "go1.24.12.freebsd-amd64.tar.gz",
-          "36fb91fc0bfba62cb6d2aee68014da8ec46ddbc0100ad27ceb0c740abb2f7263"
-        ],
-        "freebsd_arm": [
-          "go1.24.12.freebsd-arm.tar.gz",
-          "9ca023b75bcf4385a00baaebf7e41a4b10dd9a39fbb71f0752986ca93a27766c"
-        ],
-        "freebsd_arm64": [
-          "go1.24.12.freebsd-arm64.tar.gz",
-          "909caf55e7889882b982e3390d82cf93ff2a595831e33851aae5145599c080cf"
-        ],
-        "freebsd_riscv64": [
-          "go1.24.12.freebsd-riscv64.tar.gz",
-          "8802c76867fa1958dda0711993290437006ffe715603586b14ca5e0b0a6aa2d9"
-        ],
-        "illumos_amd64": [
-          "go1.24.12.illumos-amd64.tar.gz",
-          "111d2081dfbacf6ce0225799cd0745d4c8dd39522d97966be27af519ee56c5e5"
-        ],
-        "linux_386": [
-          "go1.24.12.linux-386.tar.gz",
-          "51fe85c095908c992a63aa2126a4d274226da44af6b31ec4df6ee8cbb6acc497"
-        ],
-        "linux_amd64": [
-          "go1.24.12.linux-amd64.tar.gz",
-          "bddf8e653c82429aea7aec2520774e79925d4bb929fe20e67ecc00dd5af44c50"
-        ],
-        "linux_arm64": [
-          "go1.24.12.linux-arm64.tar.gz",
-          "4e02e2979e53b40f3666bba9f7e5ea0b99ea5156e0824b343fd054742c25498d"
-        ],
-        "linux_armv6l": [
-          "go1.24.12.linux-armv6l.tar.gz",
-          "c1a69349f2a511ecfc1344747549cbd6d69fae2f3a236b7dd952dcb1cff4d48c"
-        ],
-        "linux_loong64": [
-          "go1.24.12.linux-loong64.tar.gz",
-          "a8920e41dd1386e18258f630651ed7d92f7495a645fe8a0489125d333f71804d"
-        ],
-        "linux_mips": [
-          "go1.24.12.linux-mips.tar.gz",
-          "a223a506f0c7d0cef906144ca71d01c9f7cab7406c995983db1f7a37caae3476"
-        ],
-        "linux_mips64": [
-          "go1.24.12.linux-mips64.tar.gz",
-          "a3b24fce84507e2d85d0138b2c8beee3f993dda3e8102085c87ddf9d1ae1f4c9"
-        ],
-        "linux_mips64le": [
-          "go1.24.12.linux-mips64le.tar.gz",
-          "85b384891cf6a4c265dcaf1e352ba7edaa952d0159abd03389c4b0cdcd950633"
-        ],
-        "linux_mipsle": [
-          "go1.24.12.linux-mipsle.tar.gz",
-          "0afd63e221dcab28c3997989cb9aeba2b04ca233da247a222672c24c705cf3a0"
-        ],
-        "linux_ppc64": [
-          "go1.24.12.linux-ppc64.tar.gz",
-          "ef47983248a6cc817d7128cf4916998fc9e52c897d1ba30b50c1e2c18488e489"
-        ],
-        "linux_ppc64le": [
-          "go1.24.12.linux-ppc64le.tar.gz",
-          "5db03a5e6318749ebbfd0e5c8ad6b6bd01b025cc8d878c5884991513de8e05a8"
-        ],
-        "linux_riscv64": [
-          "go1.24.12.linux-riscv64.tar.gz",
-          "9d4340f8d8fbf0e89772aab1de79ce7a7d1f128173dcc8f9f0d07e009187b232"
-        ],
-        "linux_s390x": [
-          "go1.24.12.linux-s390x.tar.gz",
-          "f0fb0409aedce5c94ce38c85060f06ae6b3d8ecb6e0556ec0f016f4acb6f616e"
-        ],
-        "netbsd_386": [
-          "go1.24.12.netbsd-386.tar.gz",
-          "5ea6c171581cc042dae691c75c7936a2003be3638cec7563cfafe759a12c6101"
-        ],
-        "netbsd_amd64": [
-          "go1.24.12.netbsd-amd64.tar.gz",
-          "1c3d0f87b0b8ba32032143cebf45b17a41a37ba93c0c3676c537eac2f387f312"
-        ],
-        "netbsd_arm": [
-          "go1.24.12.netbsd-arm.tar.gz",
-          "3c2d9e73fab4b1c5dc0ef591f35eba85268006fbc7350bad1c316fc219340803"
-        ],
-        "netbsd_arm64": [
-          "go1.24.12.netbsd-arm64.tar.gz",
-          "55e9145a94abb3f94285ff640309a2ab00b4cde0cdabbc0b4886d78efc6d2b74"
-        ],
-        "openbsd_386": [
-          "go1.24.12.openbsd-386.tar.gz",
-          "ecf352f1311ae563a1ac798726608282f87edef8561bc7cc28853273388869fe"
-        ],
-        "openbsd_amd64": [
-          "go1.24.12.openbsd-amd64.tar.gz",
-          "08e3769340af048a5287660e6914a5852c82eb3fc86cddb0189e775785752285"
-        ],
-        "openbsd_arm": [
-          "go1.24.12.openbsd-arm.tar.gz",
-          "cc37538cc492a208b20cd864515f091a6d4612dec0d6a22a8c1ec7e6c9008c64"
-        ],
-        "openbsd_arm64": [
-          "go1.24.12.openbsd-arm64.tar.gz",
-          "3a5a35dcf86eb6e6470fb10c0b3a7c0ede0239f0fd6f7c164600e299d72add8c"
-        ],
-        "openbsd_ppc64": [
-          "go1.24.12.openbsd-ppc64.tar.gz",
-          "3b512a3eb3ba6f127fe55d7f1c7a30d518bfac5974eb707c17b55a8834ba1882"
-        ],
-        "openbsd_riscv64": [
-          "go1.24.12.openbsd-riscv64.tar.gz",
-          "b2e8f538b2ddcebfaabe91d811367aaecfd9a655231ddc416c34f47d126f68dd"
-        ],
-        "plan9_386": [
-          "go1.24.12.plan9-386.tar.gz",
-          "711c5975b637d5a9ae6312c4445494d080d6c697ce8a641de24d22aaee4145b5"
-        ],
-        "plan9_amd64": [
-          "go1.24.12.plan9-amd64.tar.gz",
-          "2edb7633edc2623d42b4c1dcd1e02758e579afe40dcdf7946f161cec137ef8bc"
-        ],
-        "plan9_arm": [
-          "go1.24.12.plan9-arm.tar.gz",
-          "62c1c9413d325d9241791a8da548d3a15b36f75a7a6ca38b40950c826200b685"
-        ],
-        "solaris_amd64": [
-          "go1.24.12.solaris-amd64.tar.gz",
-          "39f02e1b8633775056afd31e16b052f92f021132e2d71706dd4fc5fafe39d760"
-        ],
-        "windows_386": [
-          "go1.24.12.windows-386.zip",
-          "bebcc8cb973c0ded09cb3de2524b2cbf85d48f803611424f62eeb53b826d9521"
-        ],
-        "windows_amd64": [
-          "go1.24.12.windows-amd64.zip",
-          "20e4bb6417117150d486181b16eaea4f1a9e7d8a2407a77da65d2b4e28dca53d"
-        ],
-        "windows_arm64": [
-          "go1.24.12.windows-arm64.zip",
-          "752e862a4479c7f5b231c2cdc7b5d33d2e7ac71fbe5d9eab3121b2f991090cbc"
         ]
       },
       "1.25.0": {
