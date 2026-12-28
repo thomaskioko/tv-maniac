@@ -255,8 +255,6 @@ jobs:
     changes:
         runs-on: ubuntu-latest
         outputs:
-            android-screenshots: ${{ steps.screenshots.outputs.changed }}
-            android-screenshot-test: ${{ steps.screenshots.outputs.run }}
             snapshot-test: ${{ steps.files.outputs.snapshot-test }}
             bazel: ${{ steps.files.outputs.bazel }}
             bazel-android: ${{ steps.files.outputs.bazel-android }}
@@ -267,32 +265,6 @@ jobs:
             -   uses: actions/checkout@v7
                 with:
                     fetch-depth: 2
-
-            -   name: 🔎 Detect changes to the Android screenshots
-                id: screenshots
-                env:
-                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-                    EVENT_NAME: ${{ github.event_name }}
-                run: |
-                    if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-                      git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
-                    fi
-                    if git diff --quiet --no-renames --ignore-submodules=none "$BASE_SHA" HEAD -- \
-                        ':(top,glob,exclude)ios/**' ':(top,glob,exclude)docs/**' \
-                        ':(top,glob,exclude)site/**' ':(top,glob,exclude)*.md' \
-                        ':(exclude).github/workflows/build-times.yml' \
-                        ':(exclude)gradle/profiler/build-times.scenarios' \
-                        ':(exclude)scripts/ci/measure-build-times.sh'; then
-                      changed=false
-                    else
-                      changed=true
-                    fi
-                    echo "changed=$changed" >> "$GITHUB_OUTPUT"
-                    if [ "$EVENT_NAME" != "pull_request" ]; then
-                      echo "run=true" >> "$GITHUB_OUTPUT"
-                    else
-                      echo "run=$changed" >> "$GITHUB_OUTPUT"
-                    fi
 
             -   name: 🧪 Test the change filter
                 run: |
@@ -315,6 +287,9 @@ jobs:
                     EVENT_NAME: ${{ github.event_name }}
                 run: |
                     if [ "$EVENT_NAME" != "pull_request" ]; then
+                      if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                        git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+                      fi
                       scripts/ci/ci-push-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
                       exit 0
                     fi
@@ -347,9 +322,28 @@ jobs:
                 if: ${{ steps.files.outputs.bazel-config != 'false' }}
                 run: bash scripts/test-update-bazel-kotlin.sh
 
+    android-ui-changes:
+        runs-on: ubuntu-latest
+        outputs:
+            changed: ${{ steps.ui.outputs.changed }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+                    sparse-checkout: scripts/ci
+
+            -   name: Test the Android UI change filter
+                run: bash scripts/ci/test-android-ui-changes.sh
+
+            -   name: Detect Android UI changes
+                id: ui
+                env:
+                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                run: bash scripts/ci/android-ui-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
     android-screenshot-test:
-        needs: changes
-        if: ${{ !cancelled() && needs.changes.outputs.android-screenshot-test != 'false' }}
+        needs: android-ui-changes
+        if: needs.android-ui-changes.outputs.changed == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 40
         permissions:
@@ -364,14 +358,13 @@ jobs:
 
             -   name: Restore the baseline of the base commit
                 id: baseline
-                if: github.event_name == 'pull_request' || needs.changes.outputs.android-screenshots == 'false'
+                if: github.event_name == 'pull_request'
                 env:
                     GH_TOKEN: ${{ github.token }}
-                    BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
                 run: bash scripts/ci/restore-screenshot-baseline.sh "$BASE_SHA"
 
             -   name: Setup Gradle Environment
-                if: github.event_name == 'pull_request' || steps.baseline.outputs.found != 'true'
                 uses: ./.github/actions/setup-gradle
                 with:
                     app-properties: ${{ secrets.APP_PROPERTIES }}
@@ -390,7 +383,7 @@ jobs:
                     git worktree remove --force "$base_checkout"
 
             -   name: Record the screenshot baseline
-                if: github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true'
+                if: github.event_name != 'pull_request'
                 run: bash scripts/ci/record-screenshot-baseline.sh .
 
             -   name: Store the screenshot baseline
@@ -405,7 +398,7 @@ jobs:
 
             -   name: Upload the baseline reports
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
                 with:
                     name: screenshot-reports
                     overwrite: true
@@ -415,7 +408,7 @@ jobs:
 
             -   name: Upload the baseline test results
                 uses: actions/upload-artifact@v7
-                if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.baseline.outputs.found != 'true' }}
+                if: ${{ !cancelled() && github.event_name != 'pull_request' }}
                 with:
                     name: screenshot-test-results
                     overwrite: true
