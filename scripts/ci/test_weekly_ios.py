@@ -73,6 +73,25 @@ echo '{{"pins":[{{"identity":"swift","state":{{"version":"1","revision":"abc"}}}
         self.command("xcodebuild", f"mkdir -p {RESOLVED.parent}; echo '{{}}' > {RESOLVED}")
         self.assertNotEqual(resolve(), 0)
 
+    def test_malformed_bazel_pins_are_informational(self):
+        self.resolver("echo resolved")
+        reference = Path("bazel/spm/Package.resolved")
+        reference.parent.mkdir(parents=True)
+        for pin in ({"identity": 3, "state": {"revision": "abc"}},
+                    {"identity": "swift", "state": None}):
+            Path("summary").write_text("")
+            reference.write_text(json.dumps({"pins": [pin]}))
+            self.assertEqual(resolve(), 0)
+            self.assertIn("comparison unavailable", Path("summary").read_text())
+
+    def test_retries_null_xcode_revision(self):
+        self.resolver(f"""mkdir -p {RESOLVED.parent}
+echo '{{"pins":[{{"identity":"swift","state":{{"revision":null}}}}]}}' > {RESOLVED}
+exit 0""")
+        self.assertEqual(resolve(), 0)
+        self.assertIn("invalid Package.resolved", Path("summary").read_text())
+        self.assertIn("attempt 2: exit 0", Path("summary").read_text())
+
     def test_retries_failure_with_clean_packages(self):
         self.resolver("exit 74")
         self.assertEqual(resolve(), 0)

@@ -25,8 +25,19 @@ def read_pins(path):
     pins = json.loads(path.read_text())["pins"]
     if not isinstance(pins, list) or not pins:
         raise ValueError("no package pins")
-    return {pin["identity"]: (pin["state"].get("version"), pin["state"]["revision"])
-            for pin in pins}
+    versions = {}
+    for pin in pins:
+        identity = pin["identity"]
+        state = pin["state"]
+        if not isinstance(state, dict):
+            raise ValueError("invalid package state")
+        revision = state["revision"]
+        if not all(isinstance(text, str) and text.strip() for text in (identity, revision)):
+            raise ValueError("missing package identity or revision")
+        if identity in versions:
+            raise ValueError("duplicate package identity")
+        versions[identity] = (state.get("version"), revision)
+    return versions
 
 
 def compare_pins(pins):
