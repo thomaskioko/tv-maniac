@@ -73,6 +73,22 @@ class BazelBuildDataTest(unittest.TestCase):
             ],
         )
 
+    def test_summary_omits_cache_keys_and_preserves_csv(self):
+        self.write("build.json", metrics_event("12.3s", 9, 6, [(WORKER_RUNNER, 3)]))
+        self.write("test.json", metrics_event("1s", 2, 1))
+        report = self.folder / "summary.md"
+        report.write_text("Previous step\n")
+        args = ("--restored-key", "private-key")
+        result = run(self.folder, *args, "--summary-file", str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, run(self.folder, *args).stdout)
+        text = report.read_text()
+        self.assertTrue(text.startswith("Previous step"))
+        self.assertIn("Bazel build took 90.0s, with 12.3s on the critical path", text)
+        self.assertIn("6 disk cache hits and 3 local or worker actions", text)
+        self.assertIn("Bazel test took", text)
+        self.assertNotIn("private-key", text)
+
     def test_should_print_no_restore_given_an_empty_restored_key(self):
         self.write("app.json", metrics_event("1s", 1, 1))
 
