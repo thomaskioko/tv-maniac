@@ -9,8 +9,8 @@ commit() {
 }
 
 expect() {
-  local name=$1 enabled=$2 base=$3 key want="snapshot-test=true bazel=true " got
-  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode bazel-android; do
+  local name=$1 enabled=$2 base=$3 key want="snapshot-test=true bazel-ios=true " got
+  for key in bazel-scripts bazel-benchmark bazel-metrics bazel-build-files bazel-config bazel-xcode bazel-android; do
     if [[ " $enabled " == *" $key "* ]]; then
       want+="$key=true "
     else
@@ -26,6 +26,7 @@ expect() {
 }
 
 git init -q
+git config commit.gpgsign false
 commit README.md
 start=$(git rev-parse HEAD)
 commit scripts/ci/write-bazel-xcode-config.sh
@@ -37,7 +38,7 @@ expect "checks the Xcode script from an earlier commit in the push" "bazel-xcode
 
 sources=$(git rev-parse HEAD)
 commit bazel/tools/generate_build_files.py
-expect "checks module resolution for a generator change" "bazel-config" "$sources"
+expect "checks module resolution for a generator change" "bazel-build-files bazel-config" "$sources"
 
 tools=$(git rev-parse HEAD)
 commit scripts/ci/test-check-bazel-pins-artifact.sh
@@ -50,7 +51,16 @@ commit benchmark/BUILD.bazel
 commit README.md
 expect "checks the benchmark from an earlier commit in the push" "bazel-android" "$android"
 
-all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-config bazel-xcode bazel-android"
+commit core/shows/src/commonMain/kotlin/Show.kt
+expect "checks added source directories" "bazel-build-files" HEAD^
+commit core/shows/src/commonMain/kotlin/Show.kt
+expect "skips generation after an ordinary edit" "" HEAD^
+git mv core/shows/src/commonMain/kotlin/Show.kt Show.kt
+git commit -qm "Move the source out of the module"
+commit README.md
+expect "checks a removed directory across a multi-commit push" "bazel-build-files" HEAD~2
+
+all_tests="bazel-scripts bazel-benchmark bazel-metrics bazel-build-files bazel-config bazel-xcode bazel-android"
 commit .github/workflows/ci.yml
 expect "runs all suites when CI changes" "$all_tests" HEAD^
 expect "runs all suites when the old commit is missing" "$all_tests" 0000000000000000000000000000000000000000

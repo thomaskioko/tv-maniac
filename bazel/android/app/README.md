@@ -42,9 +42,11 @@ APK or reads BuildConfig secret values.
 
 ## App integration in CI
 
-When Android build inputs change, the Linux `bazel-build-files-check` job
-runs `bash scripts/ci/check-android-profile.sh` after the shared Kotlin and
-Swift checks. It exports both Android models, checks the generated targets
+The `bazel-changes` job selects builds from the file diff. The Linux
+`bazel-build-files-check` job can start alongside `ci-script-tests`.
+It checks generated Kotlin and Swift files when their inputs change.
+Android inputs independently select `bash scripts/ci/check-android-profile.sh`.
+The script exports both Android models, checks the generated targets
 and locks, builds the benchmark and app libraries, then compares KSP and
 resource outputs with Gradle. The script stops the Gradle and Bazel servers
 between stages and lets Bazel reclaim idle workers above 6,144 MB. The job
