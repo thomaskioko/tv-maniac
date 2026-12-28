@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.dedupe.outputs.should_run }}
+      last_sha: ${{ steps.dedupe.outputs.last_sha }}
     steps:
       - name: Skip when nothing new since the last dev build
         id: dedupe
@@ -29,7 +30,8 @@ jobs:
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          last=$(gh run list --repo "${{ github.repository }}" --workflow weekly-dev-build-android.yml --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          last=$(gh run list --repo "${{ github.repository }}" --workflow weekly-dev-build-android.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "last_sha=$last" >> "$GITHUB_OUTPUT"
           if [ "$last" = "${{ github.sha }}" ]; then
             echo "No new commits since the last successful dev build — skipping."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
@@ -37,10 +39,27 @@ jobs:
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
-  build:
-    name: Build Android App
+  changelog:
+    name: Generate Changelog
     needs: check
     if: needs.check.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Generate and upload changelog
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: dev
+          previous-sha: ${{ needs.check.outputs.last_sha }}
+
+  build:
+    name: Build Android App
+    needs: changelog
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -73,11 +92,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: bash scripts/ci/build-android-release.sh dev
 
-      - name: Upload mapping to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane android upload_sentry_mapping
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-dev-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 5
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
@@ -88,14 +110,11 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-dev-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          retention-days: 5
-          overwrite: true
-          if-no-files-found: error
+      - name: Upload mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane android upload_sentry_mapping
 
   deploy-play-store:
     needs: build
@@ -120,6 +139,8 @@ jobs:
         with:
           name: android-dev-aab
           path: app/build/outputs/bundle/release
+
+      - uses: ./.github/actions/download-release-notes
 
       - name: Deploy to Play Store internal track
         run: |
@@ -152,6 +173,8 @@ jobs:
           name: android-dev-apk
           path: app/build/outputs/apk/release
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Distribute to Firebase App Distribution
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
@@ -166,7 +189,7 @@ jobs:
 
   report:
     name: "Post Report"
-    needs: [ check, build, deploy-play-store, deploy-firebase ]
+    needs: [ check, changelog, build, deploy-play-store, deploy-firebase ]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

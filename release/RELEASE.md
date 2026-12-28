@@ -101,9 +101,10 @@ gh workflow run weekly-dev-build-ios.yml
 **What happens:**
 
 1. **Check**: Scheduled runs skip when `main` has no new commits since the last successful dev build. Manual runs always build.
-2. **Version**: `scripts/ci/write-build-number.sh` sets the build number to the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
-3. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
-4. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
+2. **Generate Changelog** uses the last successful weekly build on the branch. Manual runs and first builds use unreleased changes.
+3. **Version**: `scripts/ci/write-build-number.sh` sets the build number to the highest store build + 1 (TestFlight builds of the version, Play internal, alpha, beta and production tracks), and writes it to `version.txt` in the runner's workspace only — nothing is committed or pushed.
+4. **Build**: One job builds the signed artifacts with a `-dev` suffix (Android AAB and APK, iOS IPA) and uploads them as workflow artifacts.
+5. **Deploy**: Separate jobs download the artifacts and publish them — Android to the Play Store internal track and Firebase App Distribution in parallel, iOS to TestFlight. GitHub Releases are cut by the production release workflow only.
 
 Build and deploy are separate jobs, so a failed upload retries without rebuilding:
 
@@ -229,7 +230,7 @@ Examples: `feat(discover): add trending carousel`, `fix(auth): handle token refr
 
 Release commits (prefixed with `release:`) are automatically excluded.
 
-Beta and tagged runs upload a [changelog artifact](../docs/ci-builds.md#beta-and-release-downloads) with the notes for each service. To preview the beta notes locally, run the following commands from the repository root.
+The **Generate Changelog** job uploads a [changelog artifact](../docs/ci-builds.md#weekly-beta-and-release-downloads) for weekly, beta and tagged builds. To preview the beta notes locally, run the following commands from the repository root.
 
 ```bash
 git cliff --unreleased --strip header | ruby scripts/ci/write-release-notes.rb "Beta $(git rev-parse --short HEAD)"

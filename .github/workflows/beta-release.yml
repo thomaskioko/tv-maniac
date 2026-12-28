@@ -23,13 +23,23 @@ env:
   XCODE_VERSION: 27.2
 
 jobs:
-  prepare:
-    uses: ./.github/workflows/release-notes.yml
-    with:
-      channel: beta
+  changelog:
+    name: Generate Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Generate and upload changelog
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: beta
 
   build-android:
-    needs: prepare
+    needs: changelog
     if: ${{ !inputs.skip_android }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -159,7 +169,7 @@ jobs:
           echo "Published **${{ needs.build-android.outputs.version }}-beta** build \`${{ needs.build-android.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
 
   build-ios:
-    needs: prepare
+    needs: changelog
     if: ${{ !inputs.skip_ios }}
     runs-on: xcode-27
     timeout-minutes: 60

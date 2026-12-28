@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.dedupe.outputs.should_run }}
+      last_sha: ${{ steps.dedupe.outputs.last_sha }}
     steps:
       - name: Skip when nothing new since the last dev build
         id: dedupe
@@ -32,7 +33,8 @@ jobs:
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          last=$(gh run list --repo "${{ github.repository }}" --workflow weekly-dev-build-ios.yml --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          last=$(gh run list --repo "${{ github.repository }}" --workflow weekly-dev-build-ios.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "last_sha=$last" >> "$GITHUB_OUTPUT"
           if [ "$last" = "${{ github.sha }}" ]; then
             echo "No new commits since the last successful dev build — skipping."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
@@ -40,10 +42,27 @@ jobs:
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
-  build:
-    name: Build iOS App
+  changelog:
+    name: Generate Changelog
     needs: check
     if: needs.check.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Generate and upload changelog
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: dev
+          previous-sha: ${{ needs.check.outputs.last_sha }}
+
+  build:
+    name: Build iOS App
+    needs: changelog
     runs-on: xcode-27
     timeout-minutes: 60
     outputs:
@@ -96,9 +115,17 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
-        run: bundle exec fastlane ios build_ipa build_type:dev
+        run: bundle exec fastlane ios build_ipa build_type:dev skip_symbols:true
+
+      - name: Upload dSYM artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-dev-dsyms
+          path: build/tv-maniac.app.dSYM.zip
+          retention-days: 5
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
@@ -108,6 +135,12 @@ jobs:
           retention-days: 5
           overwrite: true
           if-no-files-found: error
+
+      - name: Upload dSYMs to Crashlytics and Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG_SLUG: ${{ secrets.SENTRY_ORG_SLUG }}
+        run: bundle exec fastlane ios upload_symbols
 
       - name: Upload build logs
         uses: actions/upload-artifact@v7
@@ -152,13 +185,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 10
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+
+      - uses: ./.github/actions/download-release-notes
 
       - name: Add build to TestFlight groups
         env:
@@ -171,7 +204,7 @@ jobs:
 
   report:
     name: "Post Report"
-    needs: [ check, build, deploy-testflight, distribute-testflight ]
+    needs: [ check, changelog, build, deploy-testflight, distribute-testflight ]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

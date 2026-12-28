@@ -16,14 +16,28 @@ env:
   XCODE_VERSION: 27.2
 
 jobs:
-  prepare:
-    uses: ./.github/workflows/release-notes.yml
-    with:
-      channel: release
+  changelog:
+    name: Generate Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+      build: ${{ steps.notes.outputs.build }}
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Generate and upload changelog
+        id: notes
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: release
 
   build:
     name: Build iOS App
-    needs: prepare
+    needs: changelog
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -98,7 +112,7 @@ jobs:
           overwrite: true
 
   deploy-testflight:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: xcode-27
     timeout-minutes: 15
     steps:
@@ -123,10 +137,10 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
           bundle exec fastlane ios upload_testflight
-          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to TestFlight" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to TestFlight" >> "$GITHUB_STEP_SUMMARY"
 
   distribute-testflight:
-    needs: [prepare, build, deploy-testflight]
+    needs: [changelog, build, deploy-testflight]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -146,11 +160,11 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
-          bundle exec fastlane ios distribute_testflight version:"${{ needs.prepare.outputs.version }}" build:"${{ needs.prepare.outputs.build }}"
-          echo "Added **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to the internal TestFlight groups" >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane ios distribute_testflight version:"${{ needs.changelog.outputs.version }}" build:"${{ needs.changelog.outputs.build }}"
+          echo "Added **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to the internal TestFlight groups" >> "$GITHUB_STEP_SUMMARY"
 
   submit-app-store:
-    needs: [prepare, build, deploy-testflight]
+    needs: [changelog, build, deploy-testflight]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
@@ -172,5 +186,5 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           IOS_SUBMIT_FOR_REVIEW: "true"
         run: |
-          bundle exec fastlane ios deploy_app_store version:"${{ needs.prepare.outputs.version }}" build:"${{ needs.prepare.outputs.build }}"
-          echo "Submitted **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` for App Store review (phased release)" >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane ios deploy_app_store version:"${{ needs.changelog.outputs.version }}" build:"${{ needs.changelog.outputs.build }}"
+          echo "Submitted **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` for App Store review (phased release)" >> "$GITHUB_STEP_SUMMARY"

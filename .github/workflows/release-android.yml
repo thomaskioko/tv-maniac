@@ -13,14 +13,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    uses: ./.github/workflows/release-notes.yml
-    with:
-      channel: release
+  changelog:
+    name: Generate Changelog
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+      build: ${{ steps.notes.outputs.build }}
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Generate and upload changelog
+        id: notes
+        uses: ./.github/actions/generate-changelog
+        with:
+          channel: release
 
   build:
     name: Build Android App
-    needs: prepare
+    needs: changelog
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -67,7 +83,7 @@ jobs:
         run: bundle exec fastlane android upload_sentry_mapping
 
   deploy-play-store:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -97,10 +113,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android deploy_production rollout:0.001
-          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to Play Store production at 0.1%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to Play Store production at 0.1%" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-firebase:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -135,10 +151,10 @@ jobs:
           fi
           export FIREBASE_APP_DISTRIBUTION_SA=release/firebase-sa.json
           bundle exec fastlane android distribute_firebase
-          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.changelog.outputs.version }}** build \`${{ needs.changelog.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
 
   github-release:
-    needs: [prepare, build]
+    needs: [changelog, build]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -157,13 +173,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            --title "Release ${{ needs.prepare.outputs.version }}" \
+            --title "Release ${{ needs.changelog.outputs.version }}" \
             --notes-file build/release-notes/CHANGELOG.md \
             --draft \
             artifacts/app-release.apk
 
   promote-1:
-    needs: [prepare, deploy-play-store]
+    needs: [changelog, deploy-play-store]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -186,10 +202,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.01
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-10:
-    needs: [prepare, promote-1]
+    needs: [changelog, promote-1]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -212,10 +228,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.1
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-50:
-    needs: [prepare, promote-10]
+    needs: [changelog, promote-10]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -238,10 +254,10 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:0.5
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-100:
-    needs: [prepare, promote-50]
+    needs: [changelog, promote-50]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -264,4 +280,4 @@ jobs:
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
           bundle exec fastlane android promote from:production to:production rollout:1.0
-          echo "Rollout of **${{ needs.prepare.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollout of **${{ needs.changelog.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"
