@@ -45,13 +45,29 @@ jobs:
           echo "build=$(grep 'BUILD_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
 
       - name: Setup iOS Release
+        timeout-minutes: 10
+        id: setup
         uses: ./.github/actions/setup-ios-release
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
           xcode-version: ${{ env.XCODE_VERSION }}
           google-service-info-plist: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_RELEASE }}
 
+      - name: Resolve Swift packages
+        timeout-minutes: 14
+        run: python3 scripts/ci/resolve_ios_packages.py
+
+      - name: Save resolved Swift packages
+        timeout-minutes: 5
+        continue-on-error: true
+        if: steps.setup.outputs.spm-save-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ios/SourcePackages
+          key: ${{ steps.setup.outputs.spm-save-key }}
+
       - name: Build signed IPA
+        timeout-minutes: 50
         env:
           MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
