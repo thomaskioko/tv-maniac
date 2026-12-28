@@ -14,45 +14,9 @@ concurrency:
 
 jobs:
   prepare:
-    name: Prepare Release Notes
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.info.outputs.version }}
-      build: ${{ steps.info.outputs.build }}
-      changelog: ${{ steps.changelog.outputs.body }}
-    steps:
-      - name: Checkout tag
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Validate tag matches version.txt
-        run: |
-          tag="${{ github.ref_name }}"
-          version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')
-          if [ "$tag" != "v${version}" ]; then
-            echo "::error::Tag '$tag' does not match version.txt version 'v${version}'"
-            exit 1
-          fi
-
-      - name: Read version info
-        id: info
-        run: |
-          echo "version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
-          echo "build=$(grep 'BUILD_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
-
-      - name: Install git-cliff
-        uses: kenji-miyake/setup-git-cliff@2778609c643a39a2576c4bae2e493b855eb4aee8 # v2.0.1
-
-      - name: Generate release notes
-        id: changelog
-        run: |
-          body=$(git cliff --current --strip header 2>/dev/null || echo "Release ${{ github.ref_name }}")
-          {
-            echo 'body<<CHANGELOG_EOF'
-            echo "$body"
-            echo 'CHANGELOG_EOF'
-          } >> "$GITHUB_OUTPUT"
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      channel: release
 
   build:
     name: Build Android App
@@ -126,12 +90,7 @@ jobs:
           name: android-release-aab
           path: app/build/outputs/bundle/release
 
-      - name: Write release notes
-        env:
-          RELEASE_CHANGELOG: ${{ needs.prepare.outputs.changelog }}
-        run: |
-          mkdir -p fastlane/metadata/android/en-US/changelogs
-          echo "$RELEASE_CHANGELOG" > fastlane/metadata/android/en-US/changelogs/default.txt
+      - uses: ./.github/actions/download-release-notes
 
       - name: Deploy to Play Store production at 0.1%
         run: |
@@ -164,6 +123,8 @@ jobs:
           name: android-release-apk
           path: app/build/outputs/apk/release
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Distribute to Firebase App Distribution
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
@@ -189,14 +150,15 @@ jobs:
           name: android-release-apk
           path: artifacts
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_CHANGELOG: ${{ needs.prepare.outputs.changelog }}
         run: |
           gh release create "${{ github.ref_name }}" \
             --title "Release ${{ needs.prepare.outputs.version }}" \
-            --notes "$RELEASE_CHANGELOG" \
+            --notes-file build/release-notes/CHANGELOG.md \
             --draft \
             artifacts/app-release.apk
 

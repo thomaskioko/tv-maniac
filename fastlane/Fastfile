@@ -268,7 +268,7 @@ platform :ios do
       groups: (manual_groups + external_groups).map(&:id),
       distribute_external: external,
       submit_beta_review: external,
-      changelog: changelog_from_git_commits(
+      changelog: workflow_release_notes || changelog_from_git_commits(
         commits_count: 10,
         pretty: "- %s",
         merge_commit_filtering: "exclude_merges",
@@ -379,7 +379,7 @@ platform :ios do
 
     version = options.fetch(:version)
     build = options.fetch(:build)
-    release_notes = ENV.fetch("RELEASE_NOTES")[0, 4000]
+    release_notes = workflow_release_notes || ENV.fetch("RELEASE_NOTES")[0, 4000]
 
     app = Spaceship::ConnectAPI::App.find(PACKAGE_NAME)
     locales = app.get_latest_app_store_version.get_app_store_version_localizations.map(&:locale)
@@ -519,7 +519,7 @@ platform :android do
       android_artifact_path: "app/build/outputs/apk/release/app-release.apk",
       service_credentials_file: ENV["FIREBASE_APP_DISTRIBUTION_SA"],
       groups: groups,
-      release_notes: changelog_from_git_commits(
+      release_notes: workflow_release_notes || changelog_from_git_commits(
         commits_count: 10,
         merge_commit_filtering: "exclude_merges",
       ),
@@ -553,6 +553,11 @@ platform :android do
       end
     end
   end
+end
+
+def workflow_release_notes
+  path = ENV["RELEASE_NOTES_FILE"]
+  File.read(path, encoding: "UTF-8") if path
 end
 
 def version_from_file

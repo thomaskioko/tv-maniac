@@ -227,6 +227,14 @@ Examples: `feat(discover): add trending carousel`, `fix(auth): handle token refr
 
 Release commits (prefixed with `release:`) are automatically excluded.
 
+Beta and tagged runs upload a [changelog artifact](../docs/ci-builds.md#beta-and-release-downloads) with the notes for each service. To preview the beta notes locally, run the following commands from the repository root.
+
+```bash
+git cliff --unreleased --strip header | ruby scripts/ci/write-release-notes.rb "Beta $(git rev-parse --short HEAD)"
+cat build/release-notes/notes.txt
+cat build/release-notes/play/en-US/changelogs/default.txt
+```
+
 ---
 
 ## Signing & Secrets

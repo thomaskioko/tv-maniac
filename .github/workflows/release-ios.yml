@@ -16,33 +16,21 @@ env:
   XCODE_VERSION: 27.2
 
 jobs:
+  prepare:
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      channel: release
+
   build:
     name: Build iOS App
+    needs: prepare
     runs-on: xcode-27
     timeout-minutes: 60
-    outputs:
-      version: ${{ steps.info.outputs.version }}
-      build: ${{ steps.info.outputs.build }}
     env:
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: 60
     steps:
       - name: Checkout tag
         uses: actions/checkout@v7
-
-      - name: Validate tag matches version.txt
-        run: |
-          tag="${{ github.ref_name }}"
-          version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')
-          if [ "$tag" != "v${version}" ]; then
-            echo "::error::Tag '$tag' does not match version.txt version 'v${version}'"
-            exit 1
-          fi
-
-      - name: Read version info
-        id: info
-        run: |
-          echo "version=$(grep 'VERSION_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
-          echo "build=$(grep 'BUILD_NUMBER' version.txt | sed 's/.*= *//')" >> "$GITHUB_OUTPUT"
 
       - name: Setup iOS Release
         timeout-minutes: 10
@@ -110,7 +98,7 @@ jobs:
           overwrite: true
 
   deploy-testflight:
-    needs: build
+    needs: [prepare, build]
     runs-on: xcode-27
     timeout-minutes: 15
     steps:
@@ -135,22 +123,22 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
           bundle exec fastlane ios upload_testflight
-          echo "Published **${{ needs.build.outputs.version }}** build \`${{ needs.build.outputs.build }}\` to TestFlight" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to TestFlight" >> "$GITHUB_STEP_SUMMARY"
 
   distribute-testflight:
-    needs: [build, deploy-testflight]
+    needs: [prepare, build, deploy-testflight]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 10
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+
+      - uses: ./.github/actions/download-release-notes
 
       - name: Add build to TestFlight groups
         env:
@@ -158,27 +146,24 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
-          bundle exec fastlane ios distribute_testflight version:"${{ needs.build.outputs.version }}" build:"${{ needs.build.outputs.build }}"
-          echo "Added **${{ needs.build.outputs.version }}** build \`${{ needs.build.outputs.build }}\` to the internal TestFlight groups" >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane ios distribute_testflight version:"${{ needs.prepare.outputs.version }}" build:"${{ needs.prepare.outputs.build }}"
+          echo "Added **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` to the internal TestFlight groups" >> "$GITHUB_STEP_SUMMARY"
 
   submit-app-store:
-    needs: [build, deploy-testflight]
+    needs: [prepare, build, deploy-testflight]
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
 
-      - name: Install git-cliff
-        uses: kenji-miyake/setup-git-cliff@2778609c643a39a2576c4bae2e493b855eb4aee8 # v2.0.1
+      - uses: ./.github/actions/download-release-notes
 
       - name: Submit to App Store review
         env:
@@ -187,7 +172,5 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           IOS_SUBMIT_FOR_REVIEW: "true"
         run: |
-          RELEASE_NOTES=$(git cliff --current --strip header)
-          export RELEASE_NOTES
-          bundle exec fastlane ios deploy_app_store version:"${{ needs.build.outputs.version }}" build:"${{ needs.build.outputs.build }}"
-          echo "Submitted **${{ needs.build.outputs.version }}** build \`${{ needs.build.outputs.build }}\` for App Store review (phased release)" >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane ios deploy_app_store version:"${{ needs.prepare.outputs.version }}" build:"${{ needs.prepare.outputs.build }}"
+          echo "Submitted **${{ needs.prepare.outputs.version }}** build \`${{ needs.prepare.outputs.build }}\` for App Store review (phased release)" >> "$GITHUB_STEP_SUMMARY"

@@ -14,6 +14,28 @@ no store credentials and never upload an app.
 | Gradle checks | Compare elapsed time, tasks restored from the build cache and tasks already up to date. The setup cache policy describes access to the runner cache. |
 | Bazel build or test | Compare wall time, critical path, local or worker actions and disk cache reuse. The CI build keeps detailed events and profiles in its artifact. Nightly jobs discard temporary events after reporting. |
 
+## Beta and release downloads
+
+Open the run in GitHub Actions and select **Artifacts**. Anyone signed in to
+GitHub can download them from this public repository. APKs and dSYMs expire
+after five days. The changelog stays available for 35 days so the App Store
+approval can take up to 30 days.
+
+| Run | Android APK | iOS debug symbols |
+| --- | --- | --- |
+| Beta Release | `android-beta-apk` | `ios-beta-dsyms` |
+| Release Android | `android-release-apk` | |
+| Release iOS | | `ios-release-dsyms` |
+
+Only the selected beta platforms build. Each build saves its files before it
+uploads the mapping or symbols. A failed symbol upload still stops distribution.
+
+Download `changelog` for the full Markdown, the plain text for testers and the
+App Store, and the shorter Google Play notes. Each section lists the newest changes first.
+Beta uses the changes since the
+last version tag. A tagged build uses the changes for that tag. If no entry
+matches `cliff.toml`, the notes identify the beta commit or release tag.
+
 ## Investigating a timeout
 
 Swift package resolution has two six-minute attempts inside a 14-minute step.
@@ -42,6 +64,7 @@ Run these from the repository root. The shell tests use temporary fixtures.
 ```bash
 actionlint
 ruby scripts/ci/test-build-workflows.rb
+ruby scripts/ci/test-release-notes.rb
 python3 -B scripts/ci/test_weekly_ios.py
 bash scripts/ci/test-gradle.sh
 bash scripts/ci/test-bazel-ios-benchmark.sh

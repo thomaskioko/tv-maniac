@@ -23,7 +23,14 @@ env:
   XCODE_VERSION: 27.2
 
 jobs:
+  prepare:
+    if: ${{ !inputs.skip_android || !inputs.skip_ios }}
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      channel: beta
+
   build-android:
+    needs: prepare
     if: ${{ !inputs.skip_android }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -105,6 +112,8 @@ jobs:
           name: android-beta-aab
           path: app/build/outputs/bundle/release
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Deploy to Play Store open testing track
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
@@ -136,6 +145,8 @@ jobs:
           name: android-beta-apk
           path: app/build/outputs/apk/release
 
+      - uses: ./.github/actions/download-release-notes
+
       - name: Distribute to Firebase App Distribution
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
@@ -149,6 +160,7 @@ jobs:
           echo "Published **${{ needs.build-android.outputs.version }}-beta** build \`${{ needs.build-android.outputs.build }}\` to Firebase App Distribution" >> "$GITHUB_STEP_SUMMARY"
 
   build-ios:
+    needs: prepare
     if: ${{ !inputs.skip_ios }}
     runs-on: xcode-27
     timeout-minutes: 60
@@ -272,13 +284,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 10
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+
+      - uses: ./.github/actions/download-release-notes
 
       - name: Add build to TestFlight groups
         env:

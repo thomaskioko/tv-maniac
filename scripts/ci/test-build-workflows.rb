@@ -10,7 +10,7 @@ def position(steps, command)
   steps.index { |step| step["run"]&.include?(command) } or raise "Missing #{command}"
 end
 
-def artifact_position(steps, name, path)
+def artifact_position(steps, name, path, days: 5)
   index = steps.index do |step|
     step["uses"]&.start_with?("actions/upload-artifact@") && step.dig("with", "name") == name
   end
@@ -18,7 +18,7 @@ def artifact_position(steps, name, path)
   inputs = steps[index].fetch("with")
   raise "Unexpected path for #{name}" unless inputs["path"] == path
   raise "#{name} must exist" unless inputs["if-no-files-found"] == "error"
-  raise "#{name} should last five days" unless inputs["retention-days"] == 5
+  raise "#{name} should last #{days} days" unless inputs["retention-days"] == days
   index
 end
 
@@ -70,3 +70,31 @@ raise "The shared iOS build products are missing" unless shared
   raise "#{name} must reuse the shared build" unless download && download < unpack && unpack < position(steps, "prebuilt:true")
   raise "#{name} rebuilds the app" if steps.any? { |step| step["run"]&.include?("build_tvmaniac") }
 end
+
+%w[beta-release release-android release-ios].each do |workflow|
+  pipeline = jobs(workflow)
+  channel = workflow == "beta-release" ? "beta" : "release"
+  prepare = pipeline.fetch("prepare")
+  raise "#{workflow} needs the shared changelog" unless prepare["uses"] == "./.github/workflows/release-notes.yml"
+  raise "Wrong notes for #{workflow}" unless prepare.dig("with", "channel") == channel
+
+  builds = channel == "beta" ? %w[build-android build-ios] : %w[build]
+  builds.each do |name|
+    raise "#{workflow} must prepare notes before #{name}" unless Array(pipeline.fetch(name)["needs"]).include?("prepare")
+  end
+
+  consumers = case workflow
+              when "beta-release" then %w[deploy-play-beta deploy-firebase distribute-testflight]
+              when "release-android" then %w[deploy-play-store deploy-firebase github-release]
+              when "release-ios" then %w[distribute-testflight submit-app-store]
+              end
+  consumers.each do |name|
+    steps = pipeline.fetch(name).fetch("steps")
+    download = steps.index { |step| step["uses"] == "./.github/actions/download-release-notes" }
+    publish = position(steps, name == "github-release" ? "gh release create" : "bundle exec fastlane")
+    raise "#{workflow} must download notes before #{name}" unless download && download < publish
+  end
+end
+
+prepare = jobs("release-notes").fetch("notes").fetch("steps")
+artifact_position(prepare, "changelog", "build/release-notes", days: 35)
