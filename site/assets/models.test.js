@@ -107,7 +107,10 @@ test('should show 26 Dec times only on the Bazel UI test chart given cancelled r
     attempt('2026-12-27', 3, 5535, 'cancelled'),
     attempt('2026-12-28', 4, 300),
   ];
-  const { chart, rows, tiles } = jobModel(attempts);
+  const { chart, rows, tiles, title, selected } = jobModel(attempts);
+  assert.equal(selected, bazelUiJob);
+  assert.equal(title, 'Bazel iOS UI Tests');
+  assert.equal(tiles[0].label, 'Bazel iOS UI Tests, median');
   const day = chart[1];
   assert.deepEqual([day.date, day.median, day.p90, day.carriedFrom], ['2026-12-27', 150, 200, '2026-12-26']);
   assert.deepEqual([day.runs, day.passed, day.failed], [1, 0, 1]);
@@ -147,6 +150,7 @@ test('should mark only days with no successful runs from 28 Dec given mixed, mis
 
 test('should chart the job with the longest median given no selection', () => {
   assert.equal(ciModel(ci, 84, null).selected, 'lint');
+  assert.equal(ciModel(ci, 84, 'spotless').title, 'spotless');
   assert.equal(ciModel(ci, 84, 'spotless').selected, 'spotless');
 });
 

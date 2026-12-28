@@ -58,7 +58,7 @@ export const PAGES = {
   bazel: {
     file: 'bazel.html',
     title: 'Bazel jobs',
-    subtitle: 'CI on main, nightly iOS jobs, and weekly Android profiles',
+    subtitle: 'CI on main · Nightly iOS · Weekly Android profiles',
     files: ['ci.json', 'nightly.json', 'size.json', 'bazel-build-data.json', 'baseline-profiles.json'],
   },
   buildTimes: {
@@ -264,8 +264,9 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
   const runCount = new Set(inRange.map((a) => a.runId)).size;
   const dailyPoints = (key) => (selected ? selected.daily.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: d[key] })) : []);
-  const medianTile = tile(selected ? `${selected.name}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
-  const p90Tile = tile(selected ? `${selected.name}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
+  const title = selected?.name === 'bazel-ios-ui-test' ? 'Bazel iOS UI Tests' : selected?.name;
+  const medianTile = tile(selected ? `${title}, median` : 'Median', dailyPoints('median'), () => formatDuration(selected?.median));
+  const p90Tile = tile(selected ? `${title}, P90` : 'P90', dailyPoints('p90'), () => formatDuration(selected?.p90));
   const tiles = [
     medianTile,
     p90Tile,
@@ -280,7 +281,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     },
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
-  return { rows, selected: selected?.name ?? null, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, title, chart: jobChartDays(selected, jobs), tiles, empty: rows.length === 0 };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';

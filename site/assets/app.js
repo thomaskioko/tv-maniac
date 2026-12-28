@@ -393,7 +393,7 @@ const releasesPage = (files) =>
 const nightlyPage = (files) =>
   jobsPage(PAGES.nightly, ciModel(nightlyJobs(files.nightly), state.range.days, state.job, { allJobs: true }), 'No nightly runs in this range.', 'Jobs that ran in range');
 const bazelPage = (files) => [
-  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
+  ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
   baselineProfileTables(baselineProfilesModel(files['baseline-profiles'], state.range.days)),
   buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
@@ -435,8 +435,8 @@ const pairRow = (title, pair) =>
 const pairSummaryTable = (pairs) => {
   const leftOut = pairs
     .filter((pair) => pair.leftOut)
-    .map((pair) => `. ${pair.title}: ${pairCount(pair.leftOut)} in neither case, with no ran actions in the build data`);
-  const note = 'Successful runs on main in range, of the commits that both jobs passed. Saved is the Gradle median less the Bazel median';
+    .map((pair) => ` ${pair.title} breakdown omits ${pairCount(pair.leftOut)} without action counts.`);
+  const note = 'Both jobs passed on the same commit on main. Saved = Gradle median − Bazel median.';
   return tableSection(
     'Gradle and Bazel pairs',
     `${note}${leftOut.join('')}`,
@@ -492,8 +492,8 @@ function baselineProfileTables(groups) {
       `Android · ${group.title}`,
       [
         h('div', {}, stats.length ? stats.join(' / ') : 'No comparable pairs yet.'),
-        h('div', {}, `Saved compares Gradle minus Bazel ${profiles ? 'from build through the profile check' : 'for the build'}. Expand a job for details.`),
-        h('div', {}, `First attempt failures: ${group.firstFailures} · Retries: ${group.retries} · Timeouts: ${group.timeouts} · PR failures: ${group.publicationFailures}`),
+        h('div', {}, profiles ? 'Time saved through the profile check = Gradle − Bazel.' : 'Build time saved = Gradle − Bazel.'),
+        h('div', {}, `Failed first attempts ${group.firstFailures} · Retries ${group.retries} · Timeouts ${group.timeouts} · PR failures ${group.publicationFailures}`),
       ],
       'cols-profiles',
       ['Date / try', 'Job', 'Queue', 'Build', ...(profiles ? ['Generation', 'Through check'] : []), 'Job time', 'Saved'],
@@ -516,12 +516,15 @@ const STEP_TRACKS = 'grid-template-columns:1.2fr repeat(7, 100px)';
 const formatCount = (value) => (value === null ? '–' : formatInt(value));
 
 const buildDataTable = (model) => {
-  const found = `The disk cache restore found an entry on ${model.restoresFound} of ${model.restores} runs on main`;
+  const found = `Disk cache restored on ${model.restoresFound} of ${model.restores} runs on main`;
   const restores = model.restoreShare === null ? 'No build data in range' : `${found} (${model.restoreShare.toFixed(0)}%)`;
-  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : `. Release framework: Gradle ${formatMB(model.framework.gradle)}, Bazel ${formatMB(model.framework.bazel)}`;
+  const framework = model.framework.gradle === null || model.framework.bazel === null ? '' : ` · Release framework · Gradle ${formatMB(model.framework.gradle)} · Bazel ${formatMB(model.framework.bazel)}`;
   return tableSection(
     'Build iOS with Bazel',
-    `Steps of bazel-build-ios. Each value is of the latest run on main, except the median. Minimum time is the critical path of Bazel: the time the build would take with no limit on CPUs. ${restores}${framework}`,
+    [
+      h('div', {}, 'Latest build on main. Medians cover the selected dates. Minimum time follows the critical path.'),
+      h('div', {}, restores, framework),
+    ],
     'cols-steps',
     ['Step', 'Total time', 'Analysis', 'Minimum time', 'Minimum, median', 'Actions', 'Actions run', 'From cache'],
     model.steps.map((row) =>
@@ -545,7 +548,7 @@ const buildDataTable = (model) => {
 function jobDayNote(day) {
   if (day.noSuccess) return NO_SUCCESS;
   if (day.carriedFrom) return `${day.runs ? '' : 'No runs. '}Times from ${shortDate(new Date(day.carriedFrom))}.`;
-  if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} successful runs: P90 is the slowest of them.`;
+  if (day.lowSample) return `Fewer than ${LOW_SAMPLE_RUNS} passes. P90 is the slowest run.`;
   return null;
 }
 
@@ -568,12 +571,8 @@ function jobsPage(page, model, emptyText, tableNote) {
           h(
             'section',
             { class: 'card panel chart' },
-            h('h2', {}, model.selected),
-            h(
-              'div',
-              { class: 'muted' },
-              'Successful runs, by day',
-            ),
+            h('h2', {}, model.title),
+            h('div', { class: 'muted' }, 'Successful runs by day'),
             lineChart({
               rows,
               a: { label: 'Median', field: 'median', value: (r) => (r.median === null ? null : r.median / 60), format: (r) => formatDuration(r.median) },
@@ -581,7 +580,7 @@ function jobsPage(page, model, emptyText, tableNote) {
               yLabel: 'Run time (min)',
               yFormat: (v) => v.toFixed(1),
               zero: true,
-              label: `${model.selected} run time over time`,
+              label: `${model.title} daily run times`,
             }),
           ),
           h(
