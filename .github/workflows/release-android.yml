@@ -64,6 +64,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Android Release
+        timeout-minutes: 10
         uses: ./.github/actions/setup-android-release
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
@@ -71,18 +72,11 @@ jobs:
           signing-encrypt-key: ${{ secrets.SIGNING_ENCRYPT_KEY }}
 
       - name: Build release AAB and APK
+        timeout-minutes: 35
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          ./gradlew :app:bundleRelease :app:assembleRelease \
-            -Pandroidx.baselineprofile.skipgeneration=true \
-            -Papp.debugOnly=false \
-            -Papp.versionSuffix= \
-            -PreleaseStoreFile=release/app-release.jks \
-            -PreleaseStorePassword="$SIGNING_STORE_PASSWORD" \
-            -PreleaseKeyAlias=tvmaniac \
-            -PreleaseKeyPassword="$SIGNING_KEY_PASSWORD"
+        run: bash scripts/ci/build-android-release.sh release
 
       - name: Upload mapping to Sentry
         env:
