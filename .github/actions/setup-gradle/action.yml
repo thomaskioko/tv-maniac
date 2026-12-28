@@ -18,6 +18,11 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Start setup timer
+      id: setup-start
+      shell: bash
+      run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
+
     - name: 🔑 Write the app keys to local.properties
       if: inputs.app-properties != ''
       shell: bash
@@ -58,4 +63,11 @@ runs:
           echo "org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+UseG1GC -XX:SoftRefLRUPolicyMSPerMB=1 -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=2g -Xmx5g"
           echo "kotlin.daemon.jvmargs=-Xmx3g"
         } >> "$GRADLE_HOME_DIR/gradle.properties"
-        cat "$GRADLE_HOME_DIR/gradle.properties"
+
+    - name: Report Gradle setup
+      if: always() && steps.setup-start.outcome == 'success'
+      shell: bash
+      env:
+        START: ${{ steps.setup-start.outputs.time }}
+        CACHE_MODE: ${{ inputs.gradle-cache-disabled == 'true' && 'disabled' || inputs.gradle-cache-read-only == 'false' && 'read and write' || 'read only' }}
+      run: echo "- Gradle setup took $(($(date +%s) - START))s with the cache set to $CACHE_MODE." >> "$GITHUB_STEP_SUMMARY"

@@ -33,6 +33,11 @@ outputs:
 runs:
   using: 'composite'
   steps:
+    - name: Start setup timer
+      id: setup-start
+      shell: bash
+      run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
+
     - name: 📀 Setup Xcode version
       uses: maxim-lobanov/setup-xcode@v1
       with:
@@ -89,6 +94,7 @@ runs:
         echo "- Swift package cache: $result in $(($(date +%s) - START))s" >> "$GITHUB_STEP_SUMMARY"
 
     - name: Restore and save SPM dependencies
+      id: packages
       if: github.event_name != 'pull_request' && inputs.device-archive != 'true'
       uses: actions/cache@v6
       with:
@@ -139,4 +145,16 @@ runs:
           echo "kotlin.daemon.jvmargs=-Xmx1g"
           echo "org.gradle.console=plain"
         } >> "$GRADLE_HOME_DIR/gradle.properties"
-        cat "$GRADLE_HOME_DIR/gradle.properties"
+
+    - name: Report iOS setup
+      if: always() && steps.setup-start.outcome == 'success'
+      shell: bash
+      env:
+        START: ${{ steps.setup-start.outputs.time }}
+        ARCHIVE: ${{ inputs.device-archive }}
+        MATCH: ${{ steps.restore.outputs.cache-hit || steps.packages.outputs.cache-hit }}
+      run: |
+        echo "- iOS setup took $(($(date +%s) - START))s including any Gradle setup." >> "$GITHUB_STEP_SUMMARY"
+        if [[ "$ARCHIVE" != true ]]; then
+          echo "- Exact Swift package cache match: ${MATCH:-no}" >> "$GITHUB_STEP_SUMMARY"
+        fi
