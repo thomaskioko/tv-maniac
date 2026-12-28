@@ -221,7 +221,17 @@ test('should keep a linked job when the entire range has no runs', () => {
     ['2026-12-28', 95, 0, '2026-12-26'],
     ['2026-12-29', 95, 0, '2026-12-26'],
   ]);
-  assert.equal(rows[0].median, null);
+  assert.deepEqual(rows, []);
+});
+
+test('should keep linked historical jobs out of filtered job tables', () => {
+  for (const [days, allJobs] of [[7, true], [84, false]]) {
+    const model = ciModel(ci, days, 'removed-job', { allJobs });
+    assert.equal(model.selected, 'removed-job');
+    assert.equal(model.empty, false);
+    assert.equal(model.chart.at(-1).carriedFrom, '2026-11-30');
+    assert.deepEqual(model.rows.map((row) => row.name), ['lint', 'spotless']);
+  }
 });
 
 test('should chart the job with the longest median given no selection', () => {

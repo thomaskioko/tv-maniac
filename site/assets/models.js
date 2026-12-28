@@ -266,15 +266,13 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
   const until = ci.generated;
   const jobs = allJobs ? ci.jobs.filter((job) => cutRange(job.attempts, days, until).length) : latestRunJobs(ci);
   const linked = ci.jobs.find((job) => job.name === selectedName);
-  if (linked && !jobs.includes(linked)) jobs.push(linked);
-  const rows = jobs
-    .map((job) => {
-      const attempts = cutRange(job.attempts, days, until);
-      const daily = withJobTrend(dailyStats(attempts), dailyStats(job.attempts));
-      return { name: job.name, attempts, daily, ...jobStats(attempts) };
-    })
-    .sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
-  const selected = rows.find((row) => row.name === selectedName) ?? rows[0] ?? null;
+  const jobRow = (job) => {
+    const attempts = cutRange(job.attempts, days, until);
+    const daily = withJobTrend(dailyStats(attempts), dailyStats(job.attempts));
+    return { name: job.name, attempts, daily, ...jobStats(attempts) };
+  };
+  const rows = jobs.map(jobRow).sort((a, b) => (b.median ?? -1) - (a.median ?? -1));
+  const selected = rows.find((row) => row.name === selectedName) ?? (linked ? jobRow(linked) : rows[0]);
   const inRange = ci.jobs.flatMap((job) => cutRange(job.attempts, days, until));
   const done = inRange.filter((a) => a.conclusion && a.conclusion !== 'skipped');
   const successRate = done.length ? (done.filter((a) => a.conclusion === 'success').length / done.length) * 100 : null;
@@ -298,7 +296,7 @@ export function ciModel(ci, days, selectedName, { allJobs = false } = {}) {
     { label: allJobs ? 'Runs' : 'Runs on main', value: String(runCount), change: 0, changeText: 'in range', tone: 'flat', points: [], empty: runCount === 0 },
   ];
   const chart = jobChartDays(linked ?? jobs.find((job) => job.name === selected?.name), days, until);
-  return { rows, selected: selected?.name ?? null, title, chart, tiles, empty: rows.length === 0 };
+  return { rows, selected: selected?.name ?? null, title, chart, tiles, empty: !selected };
 }
 
 const BUILD_TIMES = 'build-times/gradle-profiler.json';
