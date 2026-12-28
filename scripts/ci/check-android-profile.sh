@@ -10,9 +10,14 @@ tools="$(python3 -B bazel/tools/app_rules.py)/bazel/tools"
 python3 -B "$tools/generate_android_benchmark.py" --check
 python3 -B "$tools/generate_android_app.py" --check --report
 
+targets=(//bazel/android/app:dependencies)
+if [[ "${1:-}" == --benchmark ]]; then
+  targets+=(//benchmark:benchmark)
+fi
+
 # Keep the two build systems from holding runner memory at the same time.
 ./gradlew --stop
 bazel build --config=ci --config=android --experimental_total_worker_memory_limit_mb=6144 \
-  //benchmark:benchmark //bazel/android/app:dependencies
+  "${targets[@]}"
 bazel shutdown
 python3 -B "$tools/check_android_codegen.py" --generate
