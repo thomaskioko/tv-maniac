@@ -28,9 +28,11 @@ case "$operation" in
         case "$output" in build|test) ;; *) usage ;; esac
         events=$(mktemp -d)
         trap 'rm -rf "$events"' EXIT
-        "${bazel_cmd[@]}" "$output" "--build_event_json_file=$events/$output.json" "$@"
+        result=0
+        "${bazel_cmd[@]}" "$output" "--build_event_json_file=$events/$output.json" "$@" || result=$?
         python3 "$metrics_dir/bazel-build-data.py" "$events" --summary-file "${GITHUB_STEP_SUMMARY:-}" \
             >/dev/null || echo "::warning::Could not summarize Bazel $output metrics"
+        exit "$result"
         ;;
     build)
         mkdir -p "$output"

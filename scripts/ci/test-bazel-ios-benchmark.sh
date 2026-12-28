@@ -8,6 +8,12 @@ mkdir -p "$temp/tools" "$temp/bin" "$temp/repo"
 cp "$script_dir/bazel-ios-benchmark.sh" "$temp/tools/"
 cat > "$temp/bin/bazel" <<'EOF'
 #!/usr/bin/env bash
+for flag in "$@"; do
+    if [[ "$flag" == --build_event_json_file=* ]]; then
+        echo '{"buildMetrics":{"timingMetrics":{"wallTimeInMs":"7000"}}}' > "${flag#*=}"
+        exit 37
+    fi
+done
 echo "bazel 9.0.0"
 EOF
 cat > "$temp/bin/xcodebuild" <<'EOF'
@@ -47,6 +53,10 @@ export BAZEL_BENCHMARK_BASELINE="$baseline"
 export BAZEL_BENCHMARK_KSP_CLASSPATH=full
 export BENCHMARK_CACHE_KEY=fixture-true
 unset GITHUB_STEP_SUMMARY
+result=0
+GITHUB_STEP_SUMMARY="$temp/summary" bash "$script_dir/bazel-ios-build.sh" measure test //:fixture || result=$?
+test "$result" = 37
+grep -q 'Bazel test took 7.0s' "$temp/summary"
 runner="$temp/tools/bazel-ios-benchmark.sh"
 BAZEL_BENCHMARK_ROOT="$temp/seed" bash "$runner" seed true
 manifest="$temp/seed/bazel-benchmark-cache/benchmark-seed.env"
