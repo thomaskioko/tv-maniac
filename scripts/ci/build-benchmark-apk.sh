@@ -3,7 +3,7 @@
 set -euo pipefail
 
 tool=${1:?Expected gradle or bazel}
-cache=${2:?Expected cold, seed or restored}
+cache=${2:?Expected a benchmark cache mode}
 : "${RUNNER_TEMP:?}"
 
 case "$cache" in
@@ -13,7 +13,7 @@ case "$cache" in
     trap 'rm -f "$file"' EXIT
     printf 'package com.thomaskioko.tvmaniac.benchmark\n\ninternal class BenchmarkCacheSeed\n' > "$file"
     ;;
-  cold|restored) ;;
+  cold|restored|store|previous) ;;
   *) echo "Unknown cache mode $cache" >&2; exit 1 ;;
 esac
 

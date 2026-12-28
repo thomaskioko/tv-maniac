@@ -28,7 +28,9 @@ without APKs, Gradle logs, Bazel build events or app keys. Only benchmark
 comparisons on main save measurements to the metrics branch.
 
 Use `benchmark-apk-cached` to seed the cache with an extra Kotlin source and
-measure reuse on fresh runners.
+measure reuse on fresh runners. To test reuse across commits, first run
+`benchmark-apk-store`. After the branch changes, run `benchmark-apk-reuse`
+with `-f cache_run=RUN_ID` from that successful run on the same branch.
 
 ## Check the journeys
 

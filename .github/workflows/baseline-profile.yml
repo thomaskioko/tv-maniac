@@ -13,7 +13,13 @@ on:
           - generate
           - benchmark-apk
           - benchmark-apk-cached
+          - benchmark-apk-store
+          - benchmark-apk-reuse
           - mixed
+      cache_run:
+        description: Successful benchmark-apk-store run ID on this branch for benchmark-apk-reuse
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -45,7 +51,12 @@ jobs:
 
   benchmark_apk:
     needs: seed
-    if: ${{ !cancelled() && (inputs.mode == 'benchmark-apk' || (inputs.mode == 'benchmark-apk-cached' && needs.seed.result == 'success')) }}
+    if: >-
+      ${{ !cancelled() && (inputs.mode == 'benchmark-apk' || inputs.mode == 'benchmark-apk-store' ||
+          inputs.mode == 'benchmark-apk-reuse' || (inputs.mode == 'benchmark-apk-cached' && needs.seed.result == 'success')) }}
+    permissions:
+      contents: read
+      actions: read
     name: ${{ matrix.job }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -58,29 +69,46 @@ jobs:
           - tool: bazel
             job: bazel-baseline-profile-benchmark-apk
     env:
-      CACHE_MODE: ${{ inputs.mode == 'benchmark-apk-cached' && 'restored' || 'cold' }}
+      CACHE_MODE: >-
+        ${{ inputs.mode == 'benchmark-apk-cached' && 'restored' || inputs.mode == 'benchmark-apk-store' && 'store' ||
+            inputs.mode == 'benchmark-apk-reuse' && 'previous' || 'cold' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Verify the previous run and commit
+        if: env.CACHE_MODE == 'previous'
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_RUN: ${{ inputs.cache_run }}
+        run: python3 scripts/metrics/benchmark-apk.py source
       - uses: ./.github/actions/setup-benchmark
         with:
           tool: ${{ matrix.tool }}
       - name: Restore the benchmark build cache
-        if: env.CACHE_MODE == 'restored'
+        if: env.CACHE_MODE == 'restored' || env.CACHE_MODE == 'previous'
         uses: actions/cache/restore@v6
         id: restore
         with:
-          key: benchmark-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.tool }}
+          key: ${{ steps.source.outputs.key || format('benchmark-{0}-{1}', github.run_id, github.run_attempt) }}-${{ matrix.tool }}
           path: ${{ matrix.tool == 'gradle' && '~/.gradle/caches/build-cache-1' || format('{0}/benchmark-bazel', runner.temp) }}
           fail-on-cache-miss: true
       - name: Check for an exact cache match
-        if: env.CACHE_MODE == 'restored' && steps.restore.outputs.cache-hit != 'true'
+        if: (env.CACHE_MODE == 'restored' || env.CACHE_MODE == 'previous') && steps.restore.outputs.cache-hit != 'true'
         run: exit 1
       - name: Build benchmark APK
         run: bash scripts/ci/build-benchmark-apk.sh ${{ matrix.tool }} "$CACHE_MODE"
       - name: Check the APK and collect build measurements
+        env:
+          CACHE_SOURCE: ${{ steps.source.outputs.inputs }}
         run: python3 scripts/metrics/benchmark-apk.py measure ${{ matrix.tool }} --cache "$CACHE_MODE"
+      - name: Save verified benchmark outputs
+        if: env.CACHE_MODE == 'store'
+        uses: actions/cache/save@v6
+        with:
+          key: benchmark-outputs-v1-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}-${{ matrix.tool }}
+          path: ${{ matrix.tool == 'gradle' && '~/.gradle/caches/build-cache-1' || format('{0}/benchmark-bazel', runner.temp) }}
       - uses: actions/upload-artifact@v7
         with:
           name: benchmark-measurements-${{ github.run_attempt }}-${{ matrix.tool }}
@@ -98,7 +126,7 @@ jobs:
 
   compare:
     needs: benchmark_apk
-    if: ${{ !cancelled() && (inputs.mode == 'benchmark-apk' || inputs.mode == 'benchmark-apk-cached') }}
+    if: ${{ !cancelled() && startsWith(inputs.mode, 'benchmark-apk') }}
     name: Compare benchmark builds
     runs-on: ubuntu-24.04
     permissions:
@@ -133,7 +161,7 @@ jobs:
 
   record:
     needs: compare
-    if: ${{ github.ref == 'refs/heads/main' && (inputs.mode == 'benchmark-apk' || inputs.mode == 'benchmark-apk-cached') }}
+    if: ${{ github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
     name: Record benchmark measurements
     runs-on: ubuntu-24.04
     timeout-minutes: 5

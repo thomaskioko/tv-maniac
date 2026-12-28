@@ -64,6 +64,41 @@ def check_cache(tool, values, apk):
             raise ValueError("Expected the benchmark APK without the cache seed class")
 
 
+def cache_source(api):
+    """Only accept a completed run from this branch, before the checked out commit."""
+    run_id = os.environ["CACHE_RUN"]
+    if not re.fullmatch(r"[1-9][0-9]*", run_id):
+        raise ValueError("Expected the numeric ID of a successful benchmark-apk-store run")
+    run = api(f"actions/runs/{run_id}")
+    commit = run["head_sha"]
+    if (run["path"] != ".github/workflows/baseline-profile.yml"
+            or run["event"] != "workflow_dispatch" or run["conclusion"] != "success"
+            or run["head_repository"]["full_name"] != os.environ["GITHUB_REPOSITORY"]
+            or "refs/heads/" + run["head_branch"] != os.environ["GITHUB_REF"]):
+        raise ValueError("Expected a successful manual baseline workflow on this branch")
+    head = os.environ["GITHUB_SHA"]
+    if commit == head or api(f"compare/{commit}...{head}")["status"] != "ahead":
+        raise ValueError("The cache must come from an earlier commit on this branch")
+    jobs = api(f"actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs")["jobs"]
+    saved = {job["name"] for job in jobs if any(
+        step["name"] == "Save verified benchmark outputs" and step["conclusion"] == "success"
+        for step in job.get("steps", [])
+    )}
+    if not {"baseline-profile-benchmark-apk", "bazel-baseline-profile-benchmark-apk"} <= saved:
+        raise ValueError("Expected both tools to save outputs in the same benchmark-apk-store run")
+    return {"cacheRun": run_id, "cacheAttempt": run["run_attempt"], "cacheCommit": commit}
+
+
+def source():
+    def api(path):
+        return json.loads(subprocess.check_output(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"]))
+
+    origin = cache_source(api)
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+        print("key=benchmark-outputs-v1-{cacheRun}-{cacheAttempt}-{cacheCommit}".format(**origin), file=output)
+        print("inputs=" + json.dumps(origin), file=output)
+
+
 def measure(tool, cache):
     temporary = Path(os.environ["RUNNER_TEMP"])
     if tool == "gradle":
@@ -72,7 +107,7 @@ def measure(tool, cache):
     else:
         apk = BAZEL_APK
         values = bazel_values(temporary / "bazel.json", (temporary / "bazel.log").read_text())
-    if cache == "restored":
+    if cache in ("restored", "previous"):
         check_cache(tool, values, apk)
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     subprocess.run([tools / "apksigner", "verify", apk], check=True)
@@ -85,6 +120,8 @@ def measure(tool, cache):
         "jdk": "21", "sdk": "37.0", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
+    if cache == "previous":
+        inputs.update(json.loads(os.environ["CACHE_SOURCE"]))
     row = {"commit": os.environ["GITHUB_SHA"], "event": os.environ["GITHUB_EVENT_NAME"],
            "metadata": {**identity(tool), "inputs": inputs}, "values": {**values, "apkBytes": apk.stat().st_size}}
     DIRECTORY.mkdir(parents=True, exist_ok=True)
@@ -120,11 +157,14 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("measure")
     build.add_argument("tool", choices=["gradle", "bazel"])
-    build.add_argument("--cache", choices=["cold", "restored"], default="cold")
+    build.add_argument("--cache", choices=["cold", "restored", "store", "previous"], default="cold")
+    commands.add_parser("source")
     commands.add_parser("combine")
     commands.add_parser("record")
     args = parser.parse_args()
-    if args.command == "measure":
+    if args.command == "source":
+        source()
+    elif args.command == "measure":
         measure(args.tool, args.cache)
     elif args.command == "combine":
         Path("build").mkdir(exist_ok=True)

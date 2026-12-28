@@ -95,3 +95,15 @@ test('should separate restored benchmark builds and reject missing restore steps
   assert.equal(groups(...cold, ...restored)[0].summaries.length, 2);
   assert.equal(groups(restored[0], { ...restored[1], restoreSeconds: null })[0].attempts[0].reason, 'Cache state mismatch');
 });
+
+test('should pair previous outputs only when both tools restored the same run and attempt', () => {
+  const origin = { ...inputs, cache: 'previous', cacheRun: '123', cacheAttempt: 2, cacheCommit: 'before' };
+  const [g, b] = [gradle, bazel].map((row) => ({ ...row, inputs: origin, scope: 'benchmarkApk', restoreSeconds: 4 }));
+  assert.equal(groups(g, b)[0].summaries[0].cache, 'previous');
+  for (const change of [{ cacheRun: null }, { cacheAttempt: 1 }, { cacheCommit: 'elsewhere' }]) {
+    assert.deepEqual(groups(g, { ...b, inputs: { ...origin, ...change } })[0].summaries, []);
+  }
+  const store = [g, b].map((row) => ({ ...row, inputs: { ...inputs, cache: 'store' }, restoreSeconds: null }));
+  assert.equal(groups(...store)[0].attempts[0].reason, 'Cache state mismatch');
+  assert.equal(groups(...store.map((row) => ({ ...row, saveSeconds: 2 })))[0].summaries[0].cache, 'store');
+});
