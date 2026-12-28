@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RANGES, highestRunId } from './series.js';
 import { baselineProfilesModel } from './models.js';
-import { PAGES, menuLinks, sizeModel, ciModel, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
+import { PAGES, menuLinks, sizeModel, ciModel, bazelJobs, jobPageModel, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, SCENARIOS, SCENARIO_GROUPS, benchmarksModel, metricModel, METRICS, STARTUP_TABS } from './models.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const siteDir = join(here, '..');
@@ -31,6 +31,13 @@ const clean = (label, model) => {
   for (const bad of ['NaN', 'undefined', 'Infinity']) if (text.includes(bad)) fail(`${label} has ${bad} in its model`);
 };
 
+function checkJobs(page, file, days) {
+  const first = jobPageModel(page, file, days);
+  for (const tab of first.tabs) clean(`${page} ${tab.id}`, jobPageModel(page, file, days, tab.id));
+  for (const row of first.jobs.rows) clean(`${page} ${row.name}`, jobPageModel(page, file, days, 'jobs', row.name));
+  return first;
+}
+
 const views = {
   overview: (files, days) => overviewModel(files, days),
   androidSize: (files, days) => sizeModel(files.size, days).android,
@@ -56,17 +63,8 @@ const views = {
     for (const row of first.rows) clean(`ci ${row.name}`, ciModel(files.ci, days, row.name));
     return first;
   },
-  releases: (files, days) => {
-    const first = ciModel(files.releases, days, null, { allJobs: true });
-    for (const row of first.rows) clean(`releases ${row.name}`, ciModel(files.releases, days, row.name, { allJobs: true }));
-    return first;
-  },
-  nightly: (files, days) => {
-    const nightly = nightlyJobs(files.nightly);
-    const first = ciModel(nightly, days, null, { allJobs: true });
-    for (const row of first.rows) clean(`nightly ${row.name}`, ciModel(nightly, days, row.name, { allJobs: true }));
-    return first;
-  },
+  releases: (files, days) => checkJobs('releases', files.releases, days),
+  nightly: (files, days) => checkJobs('nightly', files.nightly, days),
   bazel: (files, days) => {
     const bazel = bazelJobs(files.ci, files.nightly);
     const first = ciModel(bazel, days, null, { allJobs: true });

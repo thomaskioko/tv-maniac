@@ -46,13 +46,13 @@ export const PAGES = {
   releases: {
     file: 'releases.html',
     title: 'Release jobs',
-    subtitle: 'Release and weekly dev build jobs',
+    subtitle: 'Android and iOS build times by release channel',
     files: ['releases.json'],
   },
   nightly: {
     file: 'nightly.html',
     title: 'Nightly jobs',
-    subtitle: 'nightly.yml jobs, and the old nightly-integration-tests.yml and ios-binary-size.yml',
+    subtitle: 'Scheduled and manual runs of the nightly workflows',
     files: ['nightly.json'],
   },
   bazel: {
@@ -428,7 +428,7 @@ export const JOB_PAIRS = [
     title: 'iOS UI tests',
     gradle: 'ios-ui-test',
     bazel: 'bazel-ios-ui-test',
-    note: 'bazel-ios-ui-test builds the app from the shared Bazel disk cache, and ios-ui-test from the Xcode compilation cache of the night before',
+    note: 'Times include the app build and UI tests. The shared Gradle build also prepares snapshot tests',
     files: ['nightly'],
     events: ['schedule', 'workflow_dispatch'],
     runs: 'scheduled and manual runs',
@@ -464,11 +464,22 @@ function pairAttempts(file, name, events, days, until) {
   return cutRange((job?.attempts ?? []).filter((a) => a.headBranch === 'main' && events.includes(a.event)), days, until);
 }
 
-const passedCommits = (attempts) => new Set(attempts.filter((a) => a.headSha && a.conclusion === 'success').map((a) => a.headSha));
+const validTime = seconds => Number.isFinite(seconds) && seconds >= 0;
+const timedSuccess = a => a.conclusion === 'success' && validTime(a.durationSeconds);
+const passedCommits = attempts => new Set(attempts.filter(a => a.headSha && timedSuccess(a)).map(a => a.headSha));
 
 function pairedRuns(files, merged, pair, days, until) {
-  const gradle = pairAttempts(mergedJobs(pair.files.map((file) => files[file])), pair.gradle, pair.events, days, until);
-  let bazel = pairAttempts(merged, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
+  const source = mergedJobs(pair.files.map(file => files[file]));
+  let gradle = pairAttempts(source, pair.gradle, pair.events, days, until);
+  let bazel = pairAttempts(pair.bazelEvents ? merged : source, pair.bazel, pair.bazelEvents ?? pair.events, days, until);
+  if (pair.id === 'ios-ui-test') {
+    gradle = gradle.map(a => {
+      if (a.conclusion !== 'success') return a;
+      const build = a.additionalBuildSeconds;
+      const total = validTime(build) && validTime(a.durationSeconds) ? a.durationSeconds + build : null;
+      return { ...a, durationSeconds: total };
+    });
+  }
   if (pair.id === 'ios-snapshot-test') {
     bazel = bazel
       .filter((a) => Number.isFinite(a.bundleWaitSeconds))
@@ -476,8 +487,91 @@ function pairedRuns(files, merged, pair, days, until) {
   }
   const bazelCommits = passedCommits(bazel);
   const commits = new Set([...passedCommits(gradle)].filter((commit) => bazelCommits.has(commit)));
-  const paired = (attempts) => attempts.filter((a) => commits.has(a.headSha));
-  return { commits, gradle: paired(gradle), bazel: paired(bazel) };
+  const paired = attempts => attempts.filter(a => commits.has(a.headSha) && (a.conclusion !== 'success' || timedSuccess(a)));
+  return { commits, gradle: paired(gradle), bazel: paired(bazel), allGradle: gradle, allBazel: bazel };
+}
+
+const RELEASE_CHANNELS = [
+  { id: 'production', label: 'Production', workflow: 'Release' },
+  { id: 'weekly', label: 'Weekly dev', workflow: 'Weekly Dev Build' },
+  { id: 'beta', label: 'Beta', workflow: 'Beta Release' },
+];
+
+function releaseBuilds(file, days, channel, platform) {
+  const workflow = `${channel.workflow} ${platform}`;
+  const names = channel.id === 'beta'
+    ? [`Beta Release / build-${platform.toLowerCase()}`]
+    : [`${workflow} / Build ${platform} App`, `${workflow} / build`];
+  const attempts = file.jobs.filter(job => names.includes(job.name)).flatMap(job => job.attempts);
+  return cutRange(attempts, days, file.generated).filter(attempt => {
+    if (channel.id === 'production') return attempt.event === 'push' && /^v\d+\.\d+\.\d+$/.test(attempt.headBranch);
+    return attempt.headBranch === 'main' && ['schedule', 'workflow_dispatch'].includes(attempt.event);
+  });
+}
+
+function missingTime(attempts) {
+  if (!attempts.length) return 'No runs';
+  if (attempts.some(timedSuccess)) return 'No matching commit';
+  if (attempts.some(a => a.conclusion === 'success')) {
+    return attempts.some(a => a.additionalBuildSeconds === null) ? 'Build time unavailable' : 'Time unavailable';
+  }
+  const states = { skipped: 'Skipped', cancelled: 'Cancelled', timed_out: 'Timed out', failure: 'Failed' };
+  return [...new Set(attempts.map(a => a.conclusion ? states[a.conclusion] ?? 'Failed' : 'In progress'))].join(', ');
+}
+
+function comparisonSeries(key, label, attempts, commits) {
+  const measured = attempts.filter(a => timedSuccess(a) && (!commits || commits.has(a.headSha)));
+  const values = measured.map(a => a.durationSeconds);
+  const allByDate = Map.groupBy(attempts, a => a.date);
+  const timedByDate = Map.groupBy(measured, a => a.date);
+  const daily = date => {
+    const samples = timedByDate.get(date) ?? [];
+    return {
+      median: median(samples.map(a => a.durationSeconds)),
+      count: samples.length,
+      reason: samples.length ? null : missingTime(allByDate.get(date) ?? []),
+    };
+  };
+  return { key, label, median: median(values), count: values.length, daily, dates: [...allByDate.keys()] };
+}
+
+export function jobPageModel(page, file, days, requested, job) {
+  const releases = page === 'releases';
+  const jobs = ciModel(releases ? file : nightlyJobs(file), days, job, { allJobs: true });
+  const channels = releases ? RELEASE_CHANNELS.map(channel => ({
+    ...channel,
+    android: releaseBuilds(file, days, channel, 'Android'),
+    ios: releaseBuilds(file, days, channel, 'iOS'),
+  })) : [];
+  const tabs = releases ? channels.map(({ id, label }) => ({ id, label })) : [
+    { id: 'ios-ui-test', label: 'iOS UI tests' },
+    { id: 'ios-framework-size', label: 'iOS framework' },
+  ];
+  tabs.push({ id: 'jobs', label: 'Jobs' });
+  const first = channels.find(c => [...c.android, ...c.ios].some(a => a.conclusion !== 'skipped'));
+  const view = tabs.find(tab => tab.id === requested)?.id ?? (job ? 'jobs' : first?.id ?? tabs[0].id);
+  if (view === 'jobs') return { tabs, view, jobs };
+
+  let title, note, lines;
+  if (releases) {
+    const channel = channels.find(c => c.id === view);
+    title = `${channel.label} builds`;
+    note = view === 'production' ? 'Tagged releases' : 'Builds on main';
+    lines = [comparisonSeries('android', 'Android', channel.android), comparisonSeries('ios', 'iOS', channel.ios)];
+  } else {
+    const pair = JOB_PAIRS.find(p => p.id === view);
+    const runs = pairedRuns({ nightly: file }, bazelJobs(file), pair, days, file.generated);
+    title = pair.title;
+    note = `Matching commits on main. ${pair.note}`;
+    lines = [
+      comparisonSeries('gradle', 'Gradle', runs.allGradle, runs.commits),
+      comparisonSeries('bazel', 'Bazel', runs.allBazel, runs.commits),
+    ];
+  }
+  const dates = [...new Set(lines.flatMap(line => line.dates))].sort();
+  const chart = dates.map(date => ({ date, ...Object.fromEntries(lines.map(line => [line.key, line.daily(date)])) }));
+  const series = lines.map(({ key, label, median, count }) => ({ key, label, median, count }));
+  return { tabs, view, jobs, title, note, series, chart };
 }
 
 function passedDays(attempts) {

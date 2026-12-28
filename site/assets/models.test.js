@@ -966,8 +966,8 @@ test('should chart the UI test pair from scheduled and manual runs on main given
       {
         name: 'Nightly / ios-ui-test',
         attempts: [
-          pushRun('2026-12-20', 1, 1500, { event: 'schedule' }),
-          pushRun('2026-12-21', 2, 1400, { event: 'workflow_dispatch' }),
+          pushRun('2026-12-20', 1, 1500, { event: 'schedule', additionalBuildSeconds: 0 }),
+          pushRun('2026-12-21', 2, 1400, { event: 'workflow_dispatch', additionalBuildSeconds: 0 }),
           pushRun('2026-12-20', 1, 100, { headBranch: 'feature', event: 'workflow_dispatch' }),
         ],
       },
@@ -1019,7 +1019,7 @@ test('should keep the Bazel time of each night of the UI test pair given two nig
   const nightly = {
     generated: '2026-12-30T10:00:00Z',
     jobs: [
-      { name: 'Nightly / ios-ui-test', attempts: [night('2026-12-29', 1, 900), night('2026-12-30', 2, 800)] },
+      { name: 'Nightly / ios-ui-test', attempts: [night('2026-12-29', 1, 900), night('2026-12-30', 2, 800)].map(a => ({ ...a, additionalBuildSeconds: 0 })) },
       { name: 'Nightly / bazel-ios-ui-test', attempts: [night('2026-12-29', 1, 200), night('2026-12-30', 2, 400)] },
     ],
   };
