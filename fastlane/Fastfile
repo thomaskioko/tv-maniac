@@ -318,6 +318,9 @@ platform :ios do
 
     build_only = ENV["IOS_BUILD_ONLY"] == "true"
     args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
+    if options[:build_type] == "dev" && ENV["CI"]
+      args += " #{NO_INDEX_STORE_XCARGS} TVMANIAC_DEVICE_ARCHIVE=YES"
+    end
     args += " TVMANIAC_BUILD_ONLY=YES" if build_only
     started = Time.now
     build_ios_app(

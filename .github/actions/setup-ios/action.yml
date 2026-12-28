@@ -2,6 +2,9 @@ name: 'Setup iOS Environment'
 description: 'Common setup for iOS builds with Xcode, Ruby, SPM cache, and Gradle'
 
 inputs:
+  device-archive:
+    description: 'Build only for physical devices and skip simulator checks.'
+    default: 'false'
   xcode-version:
     description: 'Xcode version to use'
     required: true
@@ -31,6 +34,7 @@ runs:
         xcode-version: ${{ inputs.xcode-version }}
 
     - name: 📱 Verify Simulator Availability
+      if: inputs.device-archive != 'true'
       shell: bash
       run: |
         echo "Xcode: $(xcodebuild -version | head -1)"

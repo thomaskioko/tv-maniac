@@ -25,7 +25,11 @@ fi
 
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
 
-set -- :ios-framework:embedAndSignAppleFrameworkForXcode :core:test-tags:embedAndSignAppleFrameworkForXcode
+set -- :ios-framework:embedAndSignAppleFrameworkForXcode
+# Only the UI test bundle imports the standalone test tags framework.
+if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] || [ "${PLATFORM_NAME:-}" != iphoneos ]; then
+  set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
+fi
 if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
   set -- "$@" --no-scan
 fi

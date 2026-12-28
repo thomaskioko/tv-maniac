@@ -75,6 +75,28 @@ echo '{{}}' > {RESOLVED}
         self.command("xcodebuild", "exit 0")
         self.assertNotEqual(resolve(), 0)
 
+    def test_framework_preparation(self):
+        Path("scripts").mkdir()
+        hook = Path("scripts/build-kmp-framework.sh")
+        hook.write_bytes((SCRIPTS.parent / hook.name).read_bytes())
+        self.command("gradlew", 'echo "$@"')
+        for archive, config, platform, verification, needs_tags in (
+            ("YES", "Release", "iphoneos", "YES", False),
+            ("YES", "Release", "iphoneos", "", False),
+            ("YES", "Release", "iphonesimulator", "", True),
+            ("YES", "Debug", "iphoneos", "", True),
+            ("", "Release", "iphoneos", "", True),
+            ("", "Debug", "iphonesimulator", "", True),
+        ):
+            with self.subTest(archive=archive, config=config, platform=platform, verification=verification):
+                env = dict(os.environ, CONFIGURATION=config, PLATFORM_NAME=platform,
+                           ARCHS="arm64", SDK_NAME=platform, BUILT_PRODUCTS_DIR="build",
+                           TVMANIAC_DEVICE_ARCHIVE=archive, TVMANIAC_BUILD_ONLY=verification)
+                args = subprocess.check_output(["bash", hook], text=True, env=env).split()
+                self.assertIn(":ios-framework:embedAndSignAppleFrameworkForXcode", args)
+                self.assertEqual(":core:test-tags:embedAndSignAppleFrameworkForXcode" in args, needs_tags)
+                self.assertEqual("--no-scan" in args, verification == "YES")
+
     def delivery(self, body):
         self.command("gh", body)
         return subprocess.run(["bash", SCRIPTS / "check-ios-delivery.sh"],

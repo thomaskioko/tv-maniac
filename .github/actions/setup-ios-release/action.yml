@@ -2,6 +2,9 @@ name: 'Setup iOS Release'
 description: 'Common setup for iOS release builds: Xcode, Ruby, SPM cache, Gradle, and GoogleService-Info.plist'
 
 inputs:
+  device-archive:
+    description: 'Build only for physical devices and skip simulator checks.'
+    default: 'false'
   xcode-version:
     description: 'Xcode version to use'
     required: true
@@ -20,6 +23,7 @@ runs:
       uses: ./.github/actions/setup-ios
       with:
         xcode-version: ${{ inputs.xcode-version }}
+        device-archive: ${{ inputs.device-archive }}
         app-properties: ${{ inputs.app-properties }}
 
     - name: Install GoogleService-Info.plist
