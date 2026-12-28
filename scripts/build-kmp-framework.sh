@@ -25,8 +25,13 @@ fi
 
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
 
-./gradlew \
-  :ios-framework:embedAndSignAppleFrameworkForXcode \
-  :core:test-tags:embedAndSignAppleFrameworkForXcode \
-  -Papp.enableIos=true \
-  --console=plain < /dev/null
+set -- :ios-framework:embedAndSignAppleFrameworkForXcode :core:test-tags:embedAndSignAppleFrameworkForXcode
+if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
+  set -- "$@" --no-scan
+fi
+
+SECONDS=0
+./gradlew "$@" -Papp.enableIos=true --console=plain < /dev/null
+if [ "${BUILD_TYPE:-}" = dev ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "- Kotlin framework preparation: ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
+fi

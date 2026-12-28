@@ -316,6 +316,10 @@ platform :ios do
     build = version_file[/BUILD_NUMBER\s*=\s*(.+)/, 1].strip
     UI.message("Building version #{version} (#{build})")
 
+    build_only = ENV["IOS_BUILD_ONLY"] == "true"
+    args = "BUILD_TYPE=#{options[:build_type] || 'release'}"
+    args += " TVMANIAC_BUILD_ONLY=YES" if build_only
+    started = Time.now
     build_ios_app(
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -328,8 +332,22 @@ platform :ios do
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       use_system_scm: true,
-      xcargs: "BUILD_TYPE=#{options[:build_type] || 'release'}",
+      xcargs: args,
     )
+
+    if ENV["GITHUB_STEP_SUMMARY"] && options[:build_type] == "dev"
+      finished = Time.now
+      archive_plist = File.join(lane_context[SharedValues::XCODEBUILD_ARCHIVE], "Info.plist")
+      File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
+        if File.file?(archive_plist)
+          archived = File.mtime(archive_plist)
+          summary.puts "- Settings and archive (including Kotlin): #{(archived - started).round}s"
+          summary.puts "- Export and symbols packaging: #{(finished - archived).round}s"
+        end
+        summary.puts "- Signed IPA: #{(finished - started).round}s"
+      end
+    end
+    next api_key if build_only
 
     upload_symbols_to_crashlytics(
       dsym_path: "build/tv-maniac.app.dSYM.zip",
