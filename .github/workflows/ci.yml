@@ -337,13 +337,14 @@ jobs:
 
             -   name: Detect Android UI changes
                 id: ui
+                if: github.ref != 'refs/heads/main'
                 env:
                     BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
                 run: bash scripts/ci/android-ui-changes.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
 
     android-screenshot-test:
         needs: android-ui-changes
-        if: needs.android-ui-changes.outputs.changed == 'true'
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || needs.android-ui-changes.outputs.changed == 'true') }}
         runs-on: ubuntu-latest
         timeout-minutes: 40
         permissions:
