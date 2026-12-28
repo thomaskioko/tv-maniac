@@ -781,6 +781,9 @@ jobs:
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh
 
+            -   name: Test iOS UI results
+                run: python3 scripts/ci/test_ios_ui_results.py
+
             -   name: Test weekly iOS build scripts
                 run: python3 scripts/ci/test_weekly_ios.py
 

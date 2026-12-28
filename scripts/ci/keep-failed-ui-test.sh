@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# The post action of the rules_apple runner of //ios:tvmaniacUITests, once for each attempt.
+# The rules_apple runner calls this after //ios:tvmaniacUITests finishes.
 set -euo pipefail
 
-if [ "$TEST_EXIT_CODE" -eq 0 ]; then
+# Keep the small test report on every run and diagnostics for every failure, including retries.
+report="$TEST_UNDECLARED_OUTPUTS_DIR/tests.json"
+if xcrun xcresulttool get test-results tests --path "$TEST_XCRESULT_BUNDLE_PATH" --compact > "$report" &&
+  [ "$TEST_EXIT_CODE" -eq 0 ] &&
+  jq -e 'any(.. | objects; .nodeType == "Test Case") and all(.. | objects; .result != "Failed")' "$report" >/dev/null; then
   rm -rf "$TEST_XCRESULT_BUNDLE_PATH"
   exit 0
 fi

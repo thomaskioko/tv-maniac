@@ -198,8 +198,17 @@ bazel_ui = nightly.fetch("bazel-ios-ui-test")
 raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
 ui_steps = bazel_ui.fetch("steps")
 ui_test = ui_steps.fetch(position(ui_steps, "measure test")).fetch("run").split
-raise "Bazel UI tests must allow one retry" unless ui_test.include?("//ios:tvmaniacUITests") &&
-  ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=2"]
+raise "Bazel must run the full UI target once" unless ui_test.include?("//ios:tvmaniacUITests") &&
+  ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=1"]
+raise "Xcode must retry only failed tests once" unless ui_test.grep(/\A--test_arg=/) ==
+  %w[-retry-tests-on-failure -test-iterations 2].map { |arg| "--test_arg=--xcodebuild_args=#{arg}" }
+
+%w[ios-ui-test bazel-ios-ui-test].each do |name|
+  steps = nightly.fetch(name).fetch("steps")
+  report = steps.fetch(position(steps, "ios_ui_results.py"))
+  raise "Report retries even when #{name} fails" unless report["if"] == '${{ !cancelled() }}' &&
+    report["run"].include?("GITHUB_STEP_SUMMARY")
+end
 
 producer = nightly.fetch("build-ios").fetch("steps")
 position(producer, "build_tvmaniac snapshots:true")

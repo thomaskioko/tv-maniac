@@ -18,7 +18,9 @@ extension XCUIApplication {
         app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         app.dismissSystemAlertIfPresent()
-        app.dismissNotificationRationaleIfPresent()
+        if app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] == StubScenario.authenticatedTrakt {
+            app.dismissNotificationRationaleIfPresent()
+        }
         return app
     }
 
