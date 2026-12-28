@@ -1,0 +1,170 @@
+name: Bazel maintenance
+
+on:
+    workflow_run:
+        workflows: [ CI ]
+        types: [ completed ]
+        branches: [ main, 'renovate/**' ]
+
+permissions:
+    contents: read
+
+jobs:
+    bazel-android-cache-cleanup:
+        if: >-
+            github.event.workflow_run.event == 'push' &&
+            github.event.workflow_run.head_branch == 'main' &&
+            github.event.workflow_run.head_repository.full_name == github.repository &&
+            github.event.workflow_run.conclusion != 'cancelled'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            actions: write
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+                    sparse-checkout: scripts/ci
+
+            # A run that did not save a new cache has no matching artifact.
+            -   name: Read the cache key from this CI attempt
+                uses: actions/download-artifact@v8
+                with:
+                    github-token: ${{ github.token }}
+                    run-id: ${{ github.event.workflow_run.id }}
+                    pattern: android-cache-key-${{ github.event.workflow_run.run_attempt }}
+                    merge-multiple: true
+                    path: ${{ runner.temp }}/android-cache
+
+            -   name: Remove previous Android caches
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                run: |
+                    key_file="$RUNNER_TEMP/android-cache/android-cache-key"
+                    [[ -f "$key_file" ]] || exit 0
+                    scripts/ci/check-bazel-branch-head.sh main "$HEAD_SHA" || exit 0
+                    scripts/ci/delete-old-caches.sh bazel-disk-android-v1- "$(cat "$key_file")"
+
+    check-renovate:
+        if: >-
+            github.event.workflow_run.event == 'pull_request' &&
+            startsWith(github.event.workflow_run.head_branch, 'renovate/') &&
+            github.event.workflow_run.head_repository.full_name == github.repository &&
+            github.event.workflow_run.conclusion != 'cancelled'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            actions: read
+            contents: read
+            pull-requests: read
+        outputs:
+            update: ${{ steps.pins.outputs.update }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+                    sparse-checkout: scripts/ci
+
+            -   name: Check Bazel failures and module changes on the current PR
+                id: pins
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                    RUN_ID: ${{ github.event.workflow_run.id }}
+                run: bash scripts/ci/should-update-bazel-pins.sh "$HEAD_REF" "$HEAD_SHA" "$RUN_ID"
+
+    bazel-pins-update:
+        needs: check-renovate
+        if: needs.check-renovate.outputs.update == 'true'
+        permissions:
+            contents: read
+        runs-on: xcode-27
+        timeout-minutes: 30
+        env:
+            XCODE_VERSION: 27.2
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
+                    persist-credentials: false
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
+                run: ./scripts/ci/update-bazel-pins.sh
+
+            -   name: 📦 Pack the pins and the lockfile
+                run: tar -cf bazel-pins.tar bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm/Package.resolved bazel/spm/Package.swift bazel/spm/sentry.MODULE.bazel MODULE.bazel.lock
+
+            -   name: 📤 Upload the pins
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-pins
+                    path: bazel-pins.tar
+                    retention-days: 1
+
+    bazel-pins-commit:
+        needs: bazel-pins-update
+        if: ${{ !cancelled() && needs.bazel-pins-update.result == 'success' }}
+        permissions:
+            contents: read
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            # Read the guards from the default branch, never from the generated checkout.
+            -   uses: actions/checkout@v7
+                with:
+                    persist-credentials: false
+                    sparse-checkout: scripts/ci
+
+            -   name: 🚚 Checkout the commit of the pull request
+                uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
+                    path: branch
+                    token: ${{ secrets.GH_COMMIT_PAT }}
+
+            # The update job runs the Gradle build and the package manifests of the branch, so its artifact stays outside the checkout until the guard accepts it.
+            -   name: 📥 Download the pins
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-pins
+                    path: ${{ runner.temp }}/bazel-pins
+
+            -   name: 🛡️ Refuse a file that the pins do not need
+                run: ./scripts/ci/check-bazel-pins-artifact.sh "$RUNNER_TEMP/bazel-pins"
+
+            -   name: 📝 Commit and push the pins
+                env:
+                    HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                run: |
+                    cd branch
+                    tar -xf "$RUNNER_TEMP/bazel-pins/bazel-pins.tar"
+                    git add -- bazel/generated.MODULE.bazel bazel/maven_lock.json bazel/spm MODULE.bazel.lock
+                    git diff --cached --quiet && exit 0
+                    git config user.name "tvmaniac-bazel-pins"
+                    git config user.email "tvmaniac-bazel-pins@users.noreply.github.com"
+                    git commit -m "chore(deps): Update the Bazel pins"
+                    status=0
+                    ../scripts/ci/check-bazel-branch-head.sh "$HEAD_REF" "$HEAD_SHA" || status=$?
+                    [ "$status" = 1 ] && exit 0
+                    [ "$status" = 0 ] || exit "$status"
+                    git push origin "HEAD:refs/heads/${HEAD_REF}"
