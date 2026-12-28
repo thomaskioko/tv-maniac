@@ -25,6 +25,11 @@ inputs:
     required: false
     default: 'true'
 
+outputs:
+  spm-save-key:
+    description: 'Cache key to save after successful resolution on a device archive miss.'
+    value: ${{ steps.spm.outputs.save-key }}
+
 runs:
   using: 'composite'
   steps:
@@ -48,16 +53,43 @@ runs:
       with:
         bundler-cache: true
 
-    - name: Restore SPM dependencies (pull request, no save)
-      if: github.event_name == 'pull_request'
+    - name: Start timing Swift package restore
+      if: inputs.device-archive == 'true'
+      id: start
+      shell: bash
+      run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore SPM dependencies
+      if: github.event_name == 'pull_request' || inputs.device-archive == 'true'
+      id: restore
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.spm-cache-path }}
         key: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-${{ hashFiles('ios/Packages/**/Package.swift') }}
         restore-keys: ${{ runner.os }}-spm-${{ inputs.xcode-version }}-
 
+    - name: Report Swift package restore
+      if: inputs.device-archive == 'true'
+      id: spm
+      shell: bash
+      env:
+        START: ${{ steps.start.outputs.time }}
+        KEY: ${{ steps.restore.outputs.cache-primary-key }}
+        MATCH: ${{ steps.restore.outputs.cache-matched-key }}
+      run: |
+        if [[ -n "$KEY" && "$KEY" == "$MATCH" ]]; then
+          result="exact hit"
+        else
+          result="miss"
+          if [[ -n "$MATCH" ]]; then result="partial hit"; fi
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "save-key=$KEY" >> "$GITHUB_OUTPUT"
+          fi
+        fi
+        echo "- Swift package cache: $result in $(($(date +%s) - START))s" >> "$GITHUB_STEP_SUMMARY"
+
     - name: Restore and save SPM dependencies
-      if: github.event_name != 'pull_request'
+      if: github.event_name != 'pull_request' && inputs.device-archive != 'true'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}

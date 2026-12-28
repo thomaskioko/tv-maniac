@@ -16,10 +16,16 @@ inputs:
     required: false
     default: ''
 
+outputs:
+  spm-save-key:
+    description: 'Cache key to save after successful resolution on a device archive miss.'
+    value: ${{ steps.setup.outputs.spm-save-key }}
+
 runs:
   using: 'composite'
   steps:
     - name: Setup iOS Environment
+      id: setup
       uses: ./.github/actions/setup-ios
       with:
         xcode-version: ${{ inputs.xcode-version }}
