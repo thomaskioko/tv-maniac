@@ -100,6 +100,14 @@ case "$*" in
   *) exit 2 ;;
 esac"""), "should_run=false")
 
+    def test_skips_after_delivery_even_if_the_report_failed(self):
+        self.assertEqual(self.delivery("""
+case "$*" in
+  *status=completed*) echo 1 ;;
+  */1/jobs*) echo true ;;
+  *) exit 2 ;;
+esac"""), "should_run=false")
+
     def test_does_not_publish_if_delivery_lookup_fails(self):
         with self.assertRaises(subprocess.CalledProcessError):
             self.delivery("exit 1")

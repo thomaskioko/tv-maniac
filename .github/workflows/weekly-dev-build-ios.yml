@@ -15,7 +15,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: weekly-dev-build-ios
+  group: ${{ inputs.build_only && 'weekly-dev-build-ios-check' || 'weekly-dev-build-ios' }}
   cancel-in-progress: false
 
 env:
