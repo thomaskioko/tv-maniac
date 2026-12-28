@@ -713,7 +713,10 @@ function profileExclusion(rows, scope) {
   if (scope === 'profiles') required.push('device');
   if (rows.some((row) => required.some((key) => !row.inputs[key]))) return 'Missing inputs';
   if (scope === 'benchmarkApk' && rows.some((row) =>
-    (row.inputs.cache === 'restored') !== Number.isFinite(row.restoreSeconds))) return 'Cache state mismatch';
+    ['restored', 'previous'].includes(row.inputs.cache) !== Number.isFinite(row.restoreSeconds)
+    || (row.inputs.cache === 'store' && !Number.isFinite(row.saveSeconds)))) return 'Cache state mismatch';
+  if (scope === 'benchmarkApk' && rows.some(({ inputs }) => inputs.cache === 'previous'
+    && (!inputs.cacheRun || !inputs.cacheAttempt || !inputs.cacheCommit))) return 'Missing cache source';
   const fields = new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs)]);
   if (a.labels.join() !== b.labels.join() || [...fields].some((key) => a.inputs[key] !== b.inputs[key])) return 'Different inputs';
   return null;

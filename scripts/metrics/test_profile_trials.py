@@ -26,6 +26,30 @@ native-code: 'x86_64'
 
 
 class BenchmarkTest(unittest.TestCase):
+    @patch.dict(os.environ, CACHE_RUN="123", GITHUB_REPOSITORY="owner/repo",
+                GITHUB_REF="refs/heads/trial", GITHUB_SHA="current")
+    def test_should_only_reuse_outputs_from_a_successful_earlier_run_on_this_branch(self):
+        run = dict(path=".github/workflows/baseline-profile.yml", head_sha="prior", head_branch="trial",
+                   head_repository={"full_name": "owner/repo"}, event="workflow_dispatch", conclusion="success", run_attempt=2)
+        step = dict(name="Save verified benchmark outputs", conclusion="success")
+        jobs = [dict(name=prefix + "baseline-profile-benchmark-apk", steps=[step]) for prefix in ("", "bazel-")]
+        results = {"actions/runs/123": run, "compare/prior...current": {"status": "ahead"},
+                   "actions/runs/123/attempts/2/jobs": {"jobs": jobs}}
+        self.assertEqual(benchmark.cache_source(results.__getitem__),
+                         dict(cacheRun="123", cacheAttempt=2, cacheCommit="prior"))
+        for change in (dict(head_sha="current"), dict(head_branch="other"), dict(event="pull_request"),
+                       dict(conclusion="failure"), dict(head_repository={"full_name": "fork/repo"}), dict(path="other")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                benchmark.cache_source(lambda path: {**run, **change})
+        jobs.pop()
+        with self.assertRaisesRegex(ValueError, "both tools"):
+            benchmark.cache_source(results.__getitem__)
+        results["compare/prior...current"]["status"] = "diverged"
+        with self.assertRaisesRegex(ValueError, "earlier commit"):
+            benchmark.cache_source(results.__getitem__)
+        with patch.dict(os.environ, CACHE_RUN="../42"), self.assertRaisesRegex(ValueError, "numeric"):
+            benchmark.cache_source(results.__getitem__)
+
     def test_should_count_task_outcomes_given_cached_tasks(self):
         log = "> Task :compileKotlin FROM-CACHE\n> Task :packageApk\nBUILD SUCCESSFUL\n"
         self.assertEqual(benchmark.gradle_values(log), {"gradleTasks": 2, "gradleFromCache": 1})

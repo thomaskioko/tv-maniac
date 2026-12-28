@@ -17,7 +17,10 @@ for (const { attempts } of groups) {
 }
 if (!groups.length) console.log('\nNo benchmark job has completed yet.');
 if (jobs.length) {
-  console.log('\nThe preparation job includes the upload. The measured job includes the restore. The app and emulator are excluded.\n');
+  console.log('\nJob times include any cache transfers. The app and emulator are excluded.\n');
+  for (const { inputs, attempt } of jobs.filter((job) => job.tool === 'gradle' && job.inputs.cacheRun)) {
+    console.log(`Attempt ${attempt} used run ${inputs.cacheRun}, attempt ${inputs.cacheAttempt}, commit \`${inputs.cacheCommit}\`.\n`);
+  }
   console.log('| Attempt | Tool | Preparation job | Upload | Restore | Measured job | Build details |');
   console.log('| --- | --- | --- | --- | --- | --- | --- |');
   for (const job of jobs) {

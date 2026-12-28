@@ -52,6 +52,7 @@ def measure(job):
         "status": job["conclusion"] or job["status"],
         "buildSeconds": duration(build),
         "restoreSeconds": duration("Restore the benchmark build cache"),
+        "saveSeconds": duration("Save verified benchmark outputs"),
         "generationSeconds": duration(GENERATE),
         "throughCheckSeconds": elapsed(steps[build]["started_at"], steps[CHECK]["completed_at"]) if checked else None,
         "jobSeconds": elapsed(job["started_at"], job["completed_at"]),
