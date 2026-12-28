@@ -30,9 +30,6 @@ set -- :ios-framework:embedAndSignAppleFrameworkForXcode
 if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] || [ "${PLATFORM_NAME:-}" != iphoneos ]; then
   set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
 fi
-if [ "${TVMANIAC_BUILD_ONLY:-}" = YES ]; then
-  set -- "$@" --no-scan
-fi
 
 SECONDS=0
 ./gradlew "$@" -Papp.enableIos=true --console=plain < /dev/null
