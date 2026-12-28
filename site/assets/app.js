@@ -396,6 +396,7 @@ const ciPage = (files) => jobsPage(PAGES.ci, ciModel(files.ci, state.range.days,
 const isJobPage = pageKey === 'releases' || pageKey === 'nightly';
 
 function selectJobView(view, job = null, fromTable = false) {
+  if (view === state.view && !job) return;
   state.view = view;
   state.job = job;
   render();
