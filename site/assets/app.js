@@ -1,6 +1,7 @@
 import * as Plot from 'https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm';
 import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm';
 import { RANGES, LOW_SAMPLE_RUNS, dateTickCount, tipLeft } from './series.js';
+import { baselineProfilesModel } from './models.js';
 import { PAGES, navGroups, sizeModel, ciModel, bazelJobs, nightlyJobs, pairSummaryModel, bazelBuildDataModel, overviewModel, buildTimesModel, jobPairsModel, benchmarksModel, metricModel, visibleTiles, pageLink, sortJobs, formatMB, formatPercent, formatDuration, formatBuildTime, formatMs, formatInt, ROLLING_DAYS, keepOpen } from './models.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -389,6 +390,7 @@ const nightlyPage = (files) =>
 const bazelPage = (files) => [
   ...jobsPage(PAGES.bazel, ciModel(bazelJobs(files.ci, files.nightly), state.range.days, state.job, { allJobs: true }), 'No Bazel runs in this range.', 'Jobs that ran in range'),
   pairSummaryTable(pairSummaryModel(files, state.range.days)),
+  baselineProfileTables(baselineProfilesModel(files['baseline-profiles'], state.range.days)),
   buildDataTable(bazelBuildDataModel(files['bazel-build-data'], files.size, state.range.days)),
 ];
 
@@ -438,6 +440,72 @@ const pairSummaryTable = (pairs) => {
     pairs.map((pair) => [pairRow(pair.title, pair), (pair.cases ?? []).map((c) => pairRow(`${pair.title}: ${c.title}`, c))]),
   );
 };
+
+const profileMetrics = {
+  apkBytes: 'Benchmark APK size', appBytes: 'App APK size', baselineRules: 'Baseline rules', startupRules: 'Startup rules',
+  missingRules: 'Missing rules', extraRules: 'Extra rules', cacheHits: 'Disk cache hits', actionCacheHits: 'Action cache hits', actions: 'Executed actions',
+  analysisSeconds: 'Analysis', executionSeconds: 'Execution', criticalPathSeconds: 'Critical path', gradleTasks: 'Gradle tasks', gradleFromCache: 'Tasks from cache',
+};
+
+function profileJob(row) {
+  const name = row.tool === 'gradle' ? 'Gradle' : 'Bazel';
+  const result = row.openPr === 'failure' || row.mergePr === 'failure' ? 'PR failed'
+    : row.profileCheck === 'failure' ? 'Check failed' : row.status.replaceAll('_', ' ');
+  const input = row.inputs;
+  const metrics = Object.entries(row.values).map(([key, value]) => {
+    const format = key.endsWith('Bytes') ? formatMB : key.endsWith('Seconds') ? formatDuration : formatInt;
+    return `${profileMetrics[key]}: ${format(value)}`;
+  });
+  return h(
+    'details',
+    { class: 'profile-job' },
+    h('summary', {}, name,
+      row.scope === 'benchmarkApk' && input.cache && ` · ${input.cache} cache`,
+      h('span', { class: row.status === 'failure' ? 'worse' : 'muted' }, ` · ${result}`)),
+    h('a', { href: row.url }, `Job ${row.jobId} ↗`),
+    h('div', { class: 'muted' }, `Commit ${row.headSha.slice(0, 9)}`),
+    row.failedStep && h('div', { class: 'worse' }, `Failed at “${row.failedStep}”`),
+    input.image && h('div', {}, [input.image, `JDK ${input.jdk}`, `SDK ${input.sdk}`, `Kotlin ${input.kotlin}`, input.device, input.cache].filter(Boolean).join(' · ')),
+    Number.isFinite(row.seedJobSeconds) && h('div', {}, `Cache preparation job: ${formatDuration(row.seedJobSeconds)}`),
+    Number.isFinite(row.saveSeconds) && h('div', {}, `Cache upload: ${formatDuration(row.saveSeconds)}`),
+    Number.isFinite(row.restoreSeconds) && h('div', {}, `Cache restore: ${formatDuration(row.restoreSeconds)}`),
+    Number.isFinite(row.installMetadataSeconds) && h('div', {}, `Installation metadata ${formatDuration(row.installMetadataSeconds)}`),
+    Number.isFinite(row.repeatSeconds) && h('div', {}, `Unchanged rebuild ${formatDuration(row.repeatSeconds)}`),
+    metrics.map((metric) => h('div', {}, metric)),
+  );
+}
+
+function baselineProfileTables(groups) {
+  if (!groups.length) return h('section', { class: 'card panel' }, h('h2', {}, 'Android baseline profiles'), h('p', { class: 'muted' }, 'No weekly runs in this range.'));
+  return groups.map((group) => {
+    const profiles = group.scope === 'profiles';
+    const tracks = `grid-template-columns:1.1fr 1.7fr repeat(${profiles ? 5 : 3}, 86px) 146px`;
+    const stats = group.summaries.map(({ cache, pairs, median, p90 }) =>
+      `${cache} cache · ${pairCount(pairs)} · median saved ${savedText(median)}${p90 === null ? '' : ` · P90 ${savedText(p90)}`}`,
+    );
+    return tableSection(
+      `Android · ${group.title}`,
+      [
+        h('div', {}, stats.length ? stats.join(' / ') : 'No comparable pairs yet.'),
+        h('div', {}, `Saved compares Gradle minus Bazel ${profiles ? 'from build through the profile check' : 'for the build'}. Expand a job for details.`),
+        h('div', {}, `First attempt failures: ${group.firstFailures} · Retries: ${group.retries} · Timeouts: ${group.timeouts} · PR failures: ${group.publicationFailures}`),
+      ],
+      'cols-profiles',
+      ['Date / try', 'Job', 'Queue', 'Build', ...(profiles ? ['Generation', 'Through check'] : []), 'Job time', 'Saved'],
+      group.attempts.map((entry) => entry.rows.map((row, index) =>
+        h('div', { class: 'row cols-profiles', style: tracks },
+          h('span', { class: 'num' }, `${row.date} #${row.attempt}`),
+          profileJob(row),
+          [row.queuedSeconds, row.buildSeconds, ...(profiles ? [row.generationSeconds, row.throughCheckSeconds] : []), row.jobSeconds]
+            .map((seconds) => h('span', { class: 'num r' }, formatDuration(seconds))),
+          h('span', { class: `r ${entry.reason ? 'muted' : entry.saved < 0 ? 'worse' : 'better'}` },
+            index ? '' : entry.reason ?? [savedText(entry.saved), profiles && h('div', { class: 'muted' }, `Build ${savedText(entry.buildSaved)}`)]),
+        ),
+      )),
+      { minWidth: profiles ? 1010 : 820, tracks },
+    );
+  });
+}
 
 const STEP_TRACKS = 'grid-template-columns:1.2fr repeat(7, 100px)';
 const formatCount = (value) => (value === null ? '–' : formatInt(value));
