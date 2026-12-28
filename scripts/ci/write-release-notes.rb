@@ -1,10 +1,8 @@
-# Read git-cliff's Markdown from stdin. Keep the full list for the GitHub release.
 require "fileutils"
 
 def fit_notes(notes, limit)
   return notes if notes.length <= limit
 
-  # Keep whole entries unless the first one alone exceeds the limit.
   prefix = notes[0, limit]
   lines = prefix.rpartition("\n").first
   lines.empty? ? prefix : lines

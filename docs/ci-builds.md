@@ -32,9 +32,12 @@ uploads the mapping or symbols. A failed symbol upload still stops distribution.
 
 Download `changelog` for the full Markdown, the plain text for testers and the
 App Store, and the shorter Google Play notes. Each section lists the newest changes first.
-Beta uses the changes since the
-last version tag. A tagged build uses the changes for that tag. If no entry
-matches `cliff.toml`, the notes identify the beta commit or release tag.
+Beta uses the changes since the last version tag. A tagged build uses the changes
+for that tag. If no entry matches `cliff.toml`, the notes identify the beta
+commit or release tag.
+
+To preview the changelog without signing or publishing a build, select both
+**Skip Android build** and **Skip iOS build** in Beta Release.
 
 ## Investigating a timeout
 

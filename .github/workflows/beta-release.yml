@@ -24,7 +24,6 @@ env:
 
 jobs:
   prepare:
-    if: ${{ !inputs.skip_android || !inputs.skip_ios }}
     uses: ./.github/workflows/release-notes.yml
     with:
       channel: beta

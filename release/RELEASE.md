@@ -81,6 +81,8 @@ gh workflow run beta-release.yml -f skip_ios=true
 | skip_android | no       | default: false |
 | skip_ios     | no       | default: false |
 
+For a changelog preview without any build or deployment, set both skip options to true.
+
 **What happens:**
 
 1. **Version**: `scripts/ci/write-build-number.sh` derives the build number and writes `version.txt` in the runner's workspace only.

@@ -98,3 +98,17 @@ end
 
 prepare = jobs("release-notes").fetch("notes").fetch("steps")
 artifact_position(prepare, "changelog", "build/release-notes", days: 35)
+
+beta = jobs("beta-release")
+raise "A beta preview must always generate notes" if beta.fetch("prepare").key?("if")
+%w[android ios].each do |platform|
+  guard = beta.fetch("build-#{platform}").fetch("if")
+  raise "Beta must respect skip_#{platform}" unless guard == "${{ !inputs.skip_#{platform} }}"
+end
+%w[deploy-play-beta deploy-firebase deploy-testflight distribute-testflight].each do |name|
+  job = beta.fetch(name)
+  build = name.end_with?("testflight") ? "build-ios" : "build-android"
+  unless Array(job["needs"]).include?(build) && !job.key?("if")
+    raise "#{name} must wait for a successful #{build}"
+  end
+end
