@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { baselineProfilesModel, PAGES } from './models.js';
 
 const inputs = { cache: 'cold', device: 'pixel6Api34', image: 'ubuntu-24.04', jdk: '21', kotlin: '2.5', sdk: '37' };
@@ -10,6 +15,38 @@ const gradle = {
 };
 const bazel = { ...gradle, tool: 'bazel', jobId: 2, buildSeconds: 80, throughCheckSeconds: 333 };
 const groups = (...jobs) => baselineProfilesModel({ generated: '2026-12-27', jobs }, 7);
+
+function summary(t, mode, jobs) {
+  const dir = mkdtempSync(join(tmpdir(), 'profile-summary-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const file = join(dir, 'profiles.json');
+  writeFileSync(file, JSON.stringify({ generated: gradle.date, jobs }));
+  const script = fileURLToPath(new URL('../../scripts/metrics/benchmark-summary.mjs', import.meta.url));
+  return execFileSync(process.execPath, [script, file], {
+    encoding: 'utf8', env: { ...process.env, PROFILE_MODE: mode },
+  });
+}
+
+test('should show both APK sizes and repeats even when one build stops', (t) => {
+  const pair = [gradle, bazel].map((job) => ({
+    ...job, scope: 'bothApks', repeatSeconds: 5, values: { appBytes: 1000, apkBytes: 500 },
+  }));
+  const report = summary(t, 'profile-apks', pair);
+  assert.equal(report.match(/app 1000 bytes, benchmark 500 bytes, repeat 5s/g).length, 2);
+  assert.match(report, /100 \| 80 \| 20/);
+  const stopped = { ...pair[1], status: 'failure', failedStep: 'Build app and benchmark', buildSeconds: null, repeatSeconds: null, inputs: {}, values: {} };
+  const partial = summary(t, 'profile-apks', [pair[0], stopped]);
+  assert.match(partial, /100 \| — \| Build incomplete/);
+  assert.match(partial, /failure at Build app and benchmark/);
+});
+
+test('should compare only build times in the build column of a device run', (t) => {
+  const report = summary(t, 'profile-device', [gradle, bazel].map((job) => ({
+    ...job, installMetadataSeconds: 12, values: { baselineRules: 100, startupRules: 77 },
+  })));
+  assert.match(report, /100 \| 80 \| 20/);
+  assert.match(report, /installation metadata 12s, generation 200s, baseline 100, startup 77/);
+});
 
 test('should load Gradle durations before the first Bazel profile job', () => {
   assert.ok(PAGES.bazel.files.includes('baseline-profiles.json'));

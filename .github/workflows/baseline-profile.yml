@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Generate profiles, compare benchmark builds, or check both test APKs with the Gradle app
+        description: Generate profiles or compare the benchmark, both APKs, or both device journeys
         type: choice
         default: generate
         options:
@@ -16,6 +16,15 @@ on:
           - benchmark-apk-store
           - benchmark-apk-reuse
           - mixed
+          - profile-apks
+          - profile-device
+      worker_memory_mb:
+        description: Total worker memory in MB before Bazel releases idle workers (profile-apks only)
+        type: choice
+        default: '9216'
+        options:
+          - '9216'
+          - '6144'
       cache_run:
         description: Successful benchmark-apk-store run ID on this branch for benchmark-apk-reuse
         type: string
@@ -124,10 +133,86 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  profile_trial:
+    if: ${{ inputs.mode == 'profile-apks' || inputs.mode == 'profile-device' }}
+    name: ${{ inputs.mode == 'profile-device' && matrix.profiles || matrix.apks }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: ${{ inputs.mode == 'profile-device' && 180 || 75 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: gradle
+            apks: baseline-profile-apks
+            profiles: baseline-profiles
+          - tool: bazel
+            apks: bazel-baseline-profile-apks
+            profiles: bazel-baseline-profiles
+    env:
+      PROFILE_MODE: ${{ inputs.mode }}
+      WORKER_MEMORY_MB: ${{ inputs.mode == 'profile-apks' && inputs.worker_memory_mb || '6144' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        if: inputs.mode == 'profile-device'
+        run: ./scripts/ci/enable-kvm.sh
+      - uses: ./.github/actions/setup-gradle
+        with:
+          app-properties: ${{ secrets.APP_PROPERTIES }}
+          gradle-cache-disabled: 'true'
+      - uses: android-actions/setup-android@v4
+      - name: Install the Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        if: matrix.tool == 'bazel'
+        with:
+          bazelisk-cache: false
+          repository-cache: false
+          cache-save: false
+      - name: Build app and benchmark
+        run: bash scripts/ci/build-benchmark-apk.sh ${{ matrix.tool }} both
+      - name: Check both APKs and collect build measurements
+        run: python3 scripts/metrics/benchmark-apk.py measure ${{ matrix.tool }}
+      - name: Summarize the first build before the repeat replaces its profile
+        if: inputs.mode == 'profile-apks'
+        run: python3 scripts/metrics/android-profile-data.py ${{ matrix.tool }} >> "$GITHUB_STEP_SUMMARY"
+      - name: Repeat app and benchmark build
+        if: inputs.mode == 'profile-apks'
+        run: bash scripts/ci/build-benchmark-apk.sh ${{ matrix.tool }} both
+      - name: Release Bazel workers before Gradle and the emulator start
+        if: inputs.mode == 'profile-device' && matrix.tool == 'bazel'
+        run: bazel shutdown
+      - name: Prepare Gradle installation metadata
+        if: inputs.mode == 'profile-device'
+        run: |
+          ./gradlew :app:assembleNonMinifiedRelease :benchmark:assembleNonMinifiedRelease -Papp.debugOnly=false
+          ./gradlew cleanManagedDevices
+      - name: Generate Baseline Profile
+        if: inputs.mode == 'profile-device'
+        run: bash scripts/ci/test-profile-apk.sh ${{ matrix.tool == 'bazel' && 'both' || 'gradle' }}
+      - name: Check the profile size
+        if: inputs.mode == 'profile-device'
+        run: ./scripts/ci/check-baseline-profile.sh
+      - name: Count the merged rules
+        if: inputs.mode == 'profile-device'
+        run: python3 scripts/metrics/benchmark-apk.py profiles ${{ matrix.tool }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-measurements-${{ github.run_attempt }}-${{ matrix.tool }}
+          path: build/benchmark-measurements/${{ matrix.tool }}.json
+          if-no-files-found: error
+          retention-days: 7
+
   compare:
-    needs: benchmark_apk
-    if: ${{ !cancelled() && startsWith(inputs.mode, 'benchmark-apk') }}
-    name: Compare benchmark builds
+    needs: [benchmark_apk, profile_trial]
+    if: ${{ !cancelled() && (startsWith(inputs.mode, 'benchmark-apk') || inputs.mode == 'profile-apks' || inputs.mode == 'profile-device') }}
+    name: Compare Android builds
+    env:
+      PROFILE_MODE: ${{ inputs.mode }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
