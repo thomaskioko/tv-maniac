@@ -44,14 +44,14 @@ const menuLabels = (page) => navGroups(page).flatMap((g) => g.items.flatMap((i) 
 const dropDowns = (page) => navGroups(page).flatMap((g) => g.items.filter((i) => i.children.length).map((i) => [i.label, i.open]));
 
 test('should list the menu in order given the menu', () => {
-  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Bazel jobs', 'Nightly jobs', 'Release jobs']);
+  assert.deepEqual(menuLabels('overview'), ['Overview', 'Benchmarks', 'Summary', 'Android metrics', 'App size', 'Android size', 'iOS size', 'CI', 'Build times', 'Benchmarks', 'Bazel jobs', 'Nightly jobs', 'Release jobs']);
 });
 
 test('should put Android size and iOS size in the App size drop-down given the menu', () => {
   const groups = navGroups('overview');
   assert.deepEqual(groups.map((g) => g.section), [null, 'App performance', 'Build and CI']);
   assert.deepEqual(groups[1].items.map((i) => [i.label, i.children.map((c) => c.label)]), [['Benchmarks', ['Summary', 'Android metrics']], ['App size', ['Android size', 'iOS size']]]);
-  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Bazel jobs', 0], ['Nightly jobs', 0], ['Release jobs', 0]]);
+  assert.deepEqual(groups[2].items.map((i) => [i.label, i.children.length]), [['CI', 0], ['Build times', 0], ['Benchmarks', 0], ['Bazel jobs', 0], ['Nightly jobs', 0], ['Release jobs', 0]]);
 });
 
 test('should open only the Benchmarks drop-down given the Android metrics page or the Summary page', () => {
@@ -69,6 +69,13 @@ test('should open only the App size drop-down given the iOS size page', () => {
 test('should mark Build and CI active and open no drop-down given the CI page', () => {
   assert.deepEqual(dropDowns('ci'), [['Benchmarks', false], ['App size', false]]);
   assert.deepEqual(navGroups('ci').map((g) => g.active), [false, false, true]);
+});
+
+test('should mark Build and CI active given the build Benchmarks page', () => {
+  const groups = navGroups('buildBenchmarks');
+  assert.deepEqual(groups.map((group) => group.active), [false, false, true]);
+  assert.deepEqual(dropDowns('buildBenchmarks'), [['Benchmarks', false], ['App size', false]]);
+  assert.equal(groups[2].items.find((item) => item.page === 'buildBenchmarks').href, 'build-benchmarks.html');
 });
 
 test('should mark only the group with Overview active given the overview page', () => {
@@ -539,7 +546,8 @@ test('should give a tile for each nightly scenario of the group and mark the one
   ]);
   const android = buildTimesModel(buildTimes, 28, 'android', null).tiles;
   assert.deepEqual(android.map((t) => [t.label, t.value, t.changeText]), [['Clean build', '5.5 min', '+10.0%']]);
-  assert.equal(android[0].href, 'build-times.html?group=android&scenario=clean_build');
+  assert.equal(android[0].href, 'build-benchmarks.html?group=android&scenario=clean_build');
+  assert.equal(pageLink(android[0].href, { preview: true, range: '4w' }), 'build-benchmarks.html?preview=1&range=4w&group=android&scenario=clean_build');
 });
 
 test('should list a scenario run by hand in its group table but give it no tile', () => {
@@ -547,6 +555,12 @@ test('should list a scenario run by hand in its group table but give it no tile'
   const model = buildTimesModel({ ...buildTimes, series: { 'build-times/gradle-profiler.json': series } }, 28, 'android', null);
   assert.deepEqual(model.rows.map((r) => r.id), ['clean_build', 'ui_abi']);
   assert.ok(!model.tiles.some((t) => t.label === 'UI, ABI change'));
+});
+
+test('should select the Android app given a saved clean build link without a group', () => {
+  const model = buildTimesModel(buildTimes, 28, null, 'clean_build');
+  assert.equal(model.group, 'android');
+  assert.equal(model.selected.id, 'clean_build');
 });
 
 test('should chart the chosen scenario given a scenario of the group in the link', () => {
@@ -1024,6 +1038,11 @@ test('should keep the Bazel time of each night of the UI test pair given two nig
     ],
   };
   assert.deepEqual(jobPairsModel({ nightly }, 30).find((p) => p.id === 'ios-ui-test').chart.map((r) => r.bazel), [200, 400]);
+});
+
+test('should load job times and scenario times separately given the Build and CI pages', () => {
+  assert.deepEqual(PAGES.buildTimes.files, ['ci.json', 'nightly.json']);
+  assert.deepEqual(PAGES.buildBenchmarks.files, ['build-times.json']);
 });
 
 test('should load the file of every job pair on the Build times page given the job pairs', () => {
