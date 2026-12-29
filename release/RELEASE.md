@@ -91,7 +91,7 @@ For a changelog preview without any build or deployment, set both skip options t
 
 ## Dev Builds
 
-Dev builds run per platform every Monday at 1:00 AM UTC (3:00 AM Berlin in summer, 2:00 AM in winter), and can also be triggered manually. Each workflow is self-contained, so a failed platform reruns alone.
+Dev builds run per platform every Monday at 1:00 AM UTC (3:00 AM Berlin in summer, 2:00 AM in winter), and can also be triggered manually. The second platform waits for the first. Each workflow is self-contained, so a failed platform reruns alone.
 
 ```bash
 gh workflow run weekly-dev-build-android.yml
@@ -111,6 +111,8 @@ Build and deploy are separate jobs, so a failed upload retries without rebuildin
 ```bash
 gh run rerun <run-id> --failed
 ```
+
+Start a new run instead when another beta or weekly build ran after the failure. That build may have taken the same number.
 
 Each upload uses one of the version's 999 slots; commits use none. The step summary shows how many slots are used. The script fails the run when all are used, which means it is time to cut a release.
 
@@ -173,7 +175,7 @@ bundle exec fastlane ios deploy_app_store
 
 Beta builds let you upload multiple test versions to Play Store and TestFlight without burning version numbers. This is useful for internal testing before a production release.
 
-Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases. Beta and weekly builds wait for each other, so two builds never take the same number.
+Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases. Beta and weekly builds wait for each other, so each one reads the store after the uploads of the one before.
 
 **Example lifecycle:**
 
