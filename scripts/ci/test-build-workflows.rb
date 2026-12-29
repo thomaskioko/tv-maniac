@@ -3,7 +3,7 @@ require "yaml"
 
 def jobs(name)
   file = File.expand_path("../../.github/workflows/#{name}.yml", __dir__)
-  YAML.load_file(file).fetch("jobs")
+  YAML.load_file(file, aliases: true).fetch("jobs")
 end
 
 def position(steps, command)
@@ -236,12 +236,15 @@ end
   raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
 
-# GitHub skips a job when any job earlier in the chain was skipped, unless its condition checks the status.
-record = jobs("baseline-profile").fetch("record")
-raise "Record both benchmark builds when unrelated jobs are skipped" unless record["if"].include?("!cancelled()") &&
-  %w[benchmark_apk compare].all? do |name|
-    Array(record["needs"]).include?(name) && record["if"].include?("needs.#{name}.result == 'success'")
-  end
+profiles = jobs("baseline-profile")
+raise "Record the benchmark builds when unrelated jobs are skipped" unless profiles.fetch("record")["if"].start_with?(
+  "${{ !cancelled() && needs.compare.result == 'success' && "
+)
+raise "Give the device check three hours" unless profiles.fetch("device_check")["timeout-minutes"] == 180
+raise "Let a manual profile update close the failure issue" unless profiles.fetch("report")["if"] ==
+  "${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'generate') }}"
+raise "Report benchmarks that were cancelled" unless
+  Array(jobs("benchmark-trends").fetch("report")["needs"]).sort == %w[journeys record startup]
 
 nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")

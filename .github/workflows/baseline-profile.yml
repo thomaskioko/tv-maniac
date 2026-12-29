@@ -245,9 +245,9 @@ jobs:
           retention-days: 7
 
   record:
-    needs: [benchmark_apk, compare]
+    needs: compare
     # Without a status check, a job skipped earlier in the chain would skip this one.
-    if: ${{ !cancelled() && needs.benchmark_apk.result == 'success' && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
+    if: ${{ !cancelled() && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
     name: Record benchmark measurements
     runs-on: ubuntu-24.04
     timeout-minutes: 5

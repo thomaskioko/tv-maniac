@@ -179,6 +179,17 @@ launchable-activity: name='com.thomaskioko.tvmaniac.app.MainActivity'"""
         with self.assertRaises(ValueError):
             benchmark.record()
 
+    @patch.dict(os.environ, GITHUB_REF="refs/heads/main", GITHUB_EVENT_NAME="workflow_dispatch",
+                GITHUB_SHA="abc", GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="1")
+    def test_should_record_nothing_given_only_one_build_tool(self):
+        with (tempfile.TemporaryDirectory() as directory, patch.object(benchmark, "DIRECTORY", Path(directory)),
+              patch.object(benchmark.subprocess, "run") as append):
+            row = {"commit": "abc", "metadata": benchmark.identity("gradle")}
+            (Path(directory) / "gradle.json").write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "both"):
+                benchmark.record()
+            append.assert_not_called()
+
 
 class ProfileTrialTest(unittest.TestCase):
     def test_should_detect_missing_journeys_given_fresh_reports(self):
