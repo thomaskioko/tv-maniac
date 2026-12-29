@@ -42,6 +42,12 @@ extension XCUIApplication {
             file: file,
             line: line
         )
+        XCTAssertTrue(
+            app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).waitToAppear(timeout: UITestTimeouts.screen),
+            "The link opened show details without the show.",
+            file: file,
+            line: line
+        )
         return app
     }
 
