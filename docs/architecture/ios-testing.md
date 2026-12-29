@@ -78,6 +78,8 @@ The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticate
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
 
+`XCUIApplication.launchShowDetails()` starts the app on show details through the link `tvmaniac://show/1396`. Use it when a test checks show details or a screen that opens from it. Go through Search only when the test checks the route itself, such as the way back.
+
 Wait for an element with `waitToAppear(timeout:)`, `waitToDisappear(timeout:)` or `waitUntilHittable(timeout:)`. They check at once and then after 0.2 seconds, and each pause is longer than the last, up to 1 second. `waitForExistence(timeout:)` and `waitForNonExistence(timeout:)` from XCTest wait about a second before the first check, also when the element is already there. Use the XCTest functions in two cases:
 
 - The test checks that an element does not appear, or does not go away.

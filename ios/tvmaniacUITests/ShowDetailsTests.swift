@@ -29,9 +29,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_ShowsTheDirectorOnTheCrewTab() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails()
 
         let crewChip = app.element(ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
         XCTAssertTrue(
@@ -50,7 +48,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_SearchesTheCastListFromSeeAll() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let app = XCUIApplication.launchShowDetails()
         let sheet = app.openCastList()
         let actor = sheet.element(labelContaining: FixtureData.castName)
         let otherActor = sheet.element(labelContaining: FixtureData.otherCastName)
@@ -103,8 +101,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_ScrollsTheCastListControlsAwayAtAnAccessibilityTextSize() {
-        let app = XCUIApplication.launchTvManiac(
-            scenario: StubScenario.search,
+        let app = XCUIApplication.launchShowDetails(
             arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         )
         let sheet = app.openCastList()
@@ -132,7 +129,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_KeepsTheCursorWhenTheCastQueryIsEditedInTheMiddle() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let app = XCUIApplication.launchShowDetails()
         app.openCastList()
 
         let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
@@ -147,9 +144,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_OpensThePersonSheetFromACastCard() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails()
 
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
 
@@ -163,9 +158,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_OpensThePersonSheetFromTheCastRowAndTheCrewRow() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails()
 
         app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.CAST_LIST_STYLE_BUTTON_TEST_TAG))
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.castName))
@@ -181,7 +174,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_ReplacesTheCastListWithThePersonSheet() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let app = XCUIApplication.launchShowDetails()
         let castList = app.openCastList()
         let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
         field.tap()
@@ -235,7 +228,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_OpensThePersonSheetFromACrewRowOfTheCastList() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
+        let app = XCUIApplication.launchShowDetails()
         let castList = app.openCastList()
         app.element(CastListTestTags.shared.CREW_TAB_CHIP_TEST_TAG).tap()
 
@@ -247,9 +240,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_SeasonDetails_OpensThePersonSheetFromACastCard() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails()
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
         XCTAssertTrue(
             app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
@@ -262,9 +253,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_SeasonDetails_ShowsTheUnairedMessage() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.unairedSeason)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails(scenario: StubScenario.unairedSeason)
         app.buttons["Track"].firstMatch.tap()
         app.dismissNotificationRationaleIfPresent()
         XCTAssertTrue(
@@ -310,9 +299,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_SeasonDetails_ClosesTheImageGallery() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.openShowDetailsFromSearch()
-        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let app = XCUIApplication.launchShowDetails()
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
         let rateButton = app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG)
         XCTAssertTrue(
@@ -383,9 +370,6 @@ private extension XCUIApplication {
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> XCUIElement {
-        openShowDetailsFromSearch(file: file, line: line)
-        awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG, file: file, line: line)
-
         let seeAll = element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
         XCTAssertTrue(
             seeAll.waitToAppear(timeout: UITestTimeouts.screen),

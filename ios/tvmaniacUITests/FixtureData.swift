@@ -1,7 +1,9 @@
+import Foundation
 import TvManiacTestTags
 
 enum FixtureData {
     static let breakingBadId: Int64 = 1396
+    static let breakingBadLink = URL(string: "tvmaniac://show/\(breakingBadId)")
     static let breakingBadSecondEpisodeId: Int64 = 73641
     static let unstartedShowId: Int64 = 555_555
     static let lastFeaturedTitle = "Stranger Things"
