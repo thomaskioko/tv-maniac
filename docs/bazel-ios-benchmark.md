@@ -172,16 +172,16 @@ First copy the benchmark scripts, as step 1 of [Run the benchmark on a Mac](#run
 
    The table has the median and the range of each metric for both settings.
 
-## Swift and KSP nightly benchmark
+## Swift and KSP weekly benchmark
 
 The [Swift and KSP benchmark](../.github/workflows/bazel-ios-swift-benchmark.yml)
-runs nightly at 02:37 UTC on main. It seeds KSP `full` and `header` independently,
+runs on Saturday at 02:37 UTC on main. It seeds KSP `full` and `header` independently,
 keeps native caches enabled, and measures a warm control, a Settings Swift body
 mutation and a private Kotlin API-module implementation mutation. Each measurement
 gets a fresh output base and its own copy of the seed disk cache. The job restores
 the changed source after every measurement. The manual dispatch supports all six
 scenarios (including Components, CoreKit, and exported Kotlin API changes) and
-three repetitions. Nightly observations are smoke samples, not speedup claims.
+three repetitions. Weekly observations are smoke samples, not speedup claims.
 
 On a dedicated clean macOS checkout:
 

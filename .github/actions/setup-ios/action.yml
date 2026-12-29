@@ -32,6 +32,9 @@ outputs:
   spm-save-key:
     description: 'Cache key to save after successful resolution on a device archive miss.'
     value: ${{ steps.spm.outputs.save-key }}
+  spm-cache-hit:
+    description: 'true when the restored Swift packages match the manifests exactly.'
+    value: ${{ steps.restore.outputs.cache-hit }}
 
 runs:
   using: 'composite'

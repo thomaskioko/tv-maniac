@@ -282,7 +282,7 @@ raise "Bazel must run the full UI target once" unless ui_test.include?("//ios:tv
 raise "Xcode must retry only failed tests once" unless ui_test.grep(/\A--test_arg=/) ==
   %w[-retry-tests-on-failure -test-iterations 2].map { |arg| "--test_arg=--xcodebuild_args=#{arg}" }
 
-%w[ios-ui-test bazel-ios-ui-test].each do |name|
+%w[ios-ui-test bazel-ios-ui-test ios-snapshot-test].each do |name|
   steps = nightly.fetch(name).fetch("steps")
   report = steps.fetch(position(steps, "ios_ui_results.py"))
   raise "Report retries even when #{name} fails" unless report["if"] == '${{ !cancelled() }}' &&
@@ -389,6 +389,38 @@ end
     raise "#{name} must wait for a successful #{build}"
   end
 end
+
+snapshot_steps = nightly.fetch("ios-snapshot-test").fetch("steps")
+retries = snapshot_steps.fetch(position(snapshot_steps, "ios_ui_results.py"))
+raise "Read the retries from the snapshot results" unless retries["run"].include?("fastlane/test_output/Snapshots.xcresult") &&
+  position(snapshot_steps, "snapshot_tests prebuilt:true") < snapshot_steps.index(retries)
+raise "Report the restored caches with the Xcode timings" unless timings["env"] == {
+  "COMPILATION_CACHE" => "${{ steps.compilation-cache.outputs.cache-matched-key }}",
+  "SWIFT_PACKAGE_CACHE" => "${{ steps.setup.outputs.spm-cache-hit }}"
+} && producer.any? { |step| step["id"] == "setup" && step["uses"] == "./.github/actions/setup-ios" } &&
+  producer.any? { |step| step["id"] == "compilation-cache" }
+raise "Refresh the metrics site once, after Nightly" if nightly.values.any? do |job|
+  (job["steps"] || []).any? { |step| step["run"].to_s.include?("start-metrics-site.sh") }
+end
+
+swift = YAML.load_file(File.expand_path("../../.github/workflows/bazel-ios-swift-benchmark.yml", __dir__))
+schedule = swift.fetch("on") { swift.fetch(true) }.fetch("schedule").map { |entry| entry["cron"] }
+raise "Run the Swift benchmark once a week" unless schedule.one? && schedule.first.match?(/ \d\z/)
+swift_report = swift["jobs"].fetch("report")
+raise "Report a failed Swift benchmark" unless swift_report["needs"].sort == %w[benchmark compare] &&
+  swift_report["if"] == "${{ always() && github.event_name == 'schedule' }}" &&
+  swift_report.dig("permissions", "issues") == "write" && swift_report["steps"].any? do |step|
+    step["uses"] == "./.github/actions/report-scheduled-run" && step.dig("with", "needs") == "${{ toJSON(needs) }}"
+  end
+
+measure = jobs("build-times").fetch("measure")
+timed = measure["steps"].fetch(position(measure["steps"], "measure-build-times.sh"))
+collect = measure["steps"].find { |step| step.dig("env", "COLLECT") }
+raise "Stop the measurement before the job ends, and keep the finished scenarios" unless
+  timed["timeout-minutes"] + 30 <= measure["timeout-minutes"] &&
+  collect && collect["if"] == "${{ !cancelled() && steps.measure.outcome == 'failure' }}" &&
+  collect["env"].except("COLLECT") == timed["env"] &&
+  measure["steps"].index(collect) < position(measure["steps"], "gradle-profiler-csv.py")
 
 ci_permissions = YAML.load_file(File.expand_path("../../.github/workflows/ci.yml", __dir__))["permissions"]
 raise "Give CI jobs read access by default" unless ci_permissions == { "contents" => "read" }

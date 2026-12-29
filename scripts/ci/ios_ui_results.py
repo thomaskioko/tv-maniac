@@ -1,4 +1,4 @@
-"""Summarize xcresulttool test nodes for one iOS UI test destination."""
+"""Summarize the retries of one iOS UI or snapshot test run."""
 
 import json
 import os
@@ -16,7 +16,7 @@ def test_cases(nodes):
 def summarize(nodes, github_output=None):
     cases = list(test_cases(nodes))
     if not cases:
-        raise ValueError("No iOS UI tests ran")
+        raise ValueError("No iOS tests ran")
 
     retries = recovered = failed = 0
     seconds = retry_seconds = 0.0
@@ -41,7 +41,7 @@ def summarize(nodes, github_output=None):
             print(f"retries={retries}", file=output)
 
     return "\n".join([
-        f"### {os.environ.get('GITHUB_JOB', 'iOS UI tests')}",
+        f"### {os.environ.get('GITHUB_JOB', 'iOS tests')}",
         "",
         "| Tests | Retries | Recovered | Failed | Time in retries | Test time including retries |",
         "| ---: | ---: | ---: | ---: | ---: | ---: |",

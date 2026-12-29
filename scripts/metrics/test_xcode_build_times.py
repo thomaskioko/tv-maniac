@@ -38,6 +38,17 @@ class XcodeBuildTimesTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 times.timings([row], "tv-maniac")
 
+    @patch("builtins.print")
+    def test_should_name_the_restored_caches_in_the_summary(self, output):
+        for key, compilation, swift in (("cas-abc", "restored from cas-abc", "true"), ("", "empty", "false")):
+            with patch.dict(times.os.environ, COMPILATION_CACHE=key, SWIFT_PACKAGE_CACHE=swift):
+                output.reset_mock()
+                times.summary([], times.caches())
+                text = "\n".join(str(call.args[0]) for call in output.call_args_list)
+                self.assertIn(f"Compilation cache: {compilation}.", text)
+                self.assertIn("cache: exact match." if swift == "true" else "cache: no exact match.", text)
+                self.assertEqual(times.caches(), {"compilation": key, "swiftPackages": swift == "true"})
+
     @patch("sys.stderr")
     def test_should_keep_snapshots_given_a_missing_app_timestamp(self, warnings):
         title = "Building project tv-maniac for testing with scheme "

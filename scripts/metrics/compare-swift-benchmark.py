@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare matching nightly/explicit KSP scenarios. A nightly sample is not a decision."""
+"""Compare matching KSP scenarios. One repetition is not a decision."""
 import argparse
 import csv
 import json
@@ -31,7 +31,7 @@ def compare(root, repetitions, suite):
     print("## Swift and KSP classpath benchmark\n")
     print("Median of independent disk-cache restores; action-seconds overlap.\n")
     if repetitions == 1:
-        print("**Nightly smoke sample:** repeat three times before changing defaults.\n")
+        print("**Smoke sample:** repeat three times before changing defaults.\n")
     print("| Scenario | Metric | Full | Header | Delta |")
     print("|---|---|---:|---:|---:|")
     hardware = set()
