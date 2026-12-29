@@ -207,8 +207,8 @@
     "extension": "aar",
     "group": "androidx.compose.animation",
     "module": "animation-android",
-    "sha256": "4a619ca869b9724e9cf6127ead53d8fb7dd8601a931c4006b15caf5bb3bf19f8",
-    "version": "1.12.1"
+    "sha256": "c2e72e00cc93b0896806988712bcbc5b76cafcb7ad1c8649b67453d92efc8300",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -225,8 +225,8 @@
     "extension": "aar",
     "group": "androidx.compose.animation",
     "module": "animation-core-android",
-    "sha256": "29e26959b2c5645c53a42aa8302570bf8cc3644755d6ca97bf1028d08a665b97",
-    "version": "1.12.1"
+    "sha256": "dae3960050695b3f73a9eb685eeacfdcafecf460a85a9c2a8582685411c6eeea",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -241,13 +241,14 @@
       "androidx_compose_ui_ui_util_android",
       "androidx_core_core",
       "androidx_emoji2_emoji2",
+      "androidx_graphics_graphics_shapes_android",
       "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.compose.foundation",
     "module": "foundation-android",
-    "sha256": "444749ea7b5a563e530504b9035c87e47ed0fb62b9f7ba00e90af8aa81e6bfb8",
-    "version": "1.12.1"
+    "sha256": "e591e63ca950ae6d8caa0134e12bf5be76915d3e50fe1adb58aeb001849e49ee",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -265,8 +266,8 @@
     "extension": "aar",
     "group": "androidx.compose.foundation",
     "module": "foundation-layout-android",
-    "sha256": "274370a88621e001417e76c2d862ffad61ebc8ca2d9f151c7b60dd02d65ebe51",
-    "version": "1.12.1"
+    "sha256": "db923ea4ed384175d801a23c796fc31fd9f72821fa3160fe0a308fea3d56dc6f",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -326,8 +327,8 @@
     "extension": "aar",
     "group": "androidx.compose.material",
     "module": "material-ripple-android",
-    "sha256": "795d8742165875ee96383ca64ff4cd8bc12b83efb0918f68472e7c2f9d5826df",
-    "version": "1.12.1"
+    "sha256": "06c56428fbcd7f8bfd1ca2e4667fba374e790143165f66829e0987781fb83c7f",
+    "version": "1.13.1"
   },
   {
     "deps": [
