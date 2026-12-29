@@ -15,7 +15,7 @@ case "$KEEP" in
   *) echo "The key to keep must start with $prefix and name a commit, not '$KEEP'" >&2; exit 1 ;;
 esac
 
-caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 1000 --json id,key)
+caches=$(gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 1000 --json id,key,createdAt)
 
 count=$(jq '[.[] | select(.key == env.KEEP)] | length' <<< "$caches")
 if [ "$count" = 0 ]; then
@@ -23,7 +23,8 @@ if [ "$count" = 0 ]; then
   exit 0
 fi
 
-ids=$(jq -r '.[] | select(.key != env.KEEP) | .id' <<< "$caches")
+# A cleanup can start after a newer run has saved its cache.
+ids=$(jq -r '(map(select(.key == env.KEEP).createdAt) | max) as $kept | .[] | select(.key != env.KEEP and .createdAt < $kept) | .id' <<< "$caches")
 for id in $ids; do
   gh cache delete "$id"
 done

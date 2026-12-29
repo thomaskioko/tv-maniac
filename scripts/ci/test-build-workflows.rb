@@ -363,8 +363,15 @@ end
 
 setup = YAML.load_file(File.expand_path("../../.github/actions/setup-ios/action.yml", __dir__)).dig("runs", "steps")
 packages = setup.select { |step| step.dig("with", "path") == "${{ inputs.spm-cache-path }}" }
-raise "Let only the archive builds save Swift packages" unless
+raise "Restore Swift packages in every build" unless
   packages.map { |step| step["uses"] } == ["actions/cache/restore@v6"] && !packages.first["if"].include?("pull_request")
+writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.select do |file|
+  YAML.load_file(file, aliases: true)["jobs"].values.flat_map { |job| job["steps"] || [] }.any? do |step|
+    step["uses"]&.match?(%r{\Aactions/cache(/save)?@}) && step.dig("with", "path").to_s.include?("SourcePackages")
+  end
+end
+raise "Let only the archive builds save Swift packages" unless
+  writers.map { |file| File.basename(file, ".yml") } == %w[beta-release release-ios weekly-dev-build-ios]
 raise "Build the emulator instead of storing it" if jobs("nightly").values.any? do |job|
   (job["steps"] || []).any? { |step| step.dig("with", "path").to_s.include?(".android/avd") }
 end
