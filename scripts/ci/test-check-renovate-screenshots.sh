@@ -14,7 +14,7 @@ esac
 jq -r "${!#}" <<< "$response"
 STUB
 chmod +x "$bin/gh"
-export PATH="$bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=9
+export PATH="$bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=9 GITHUB_RUN_ATTEMPT=2
 
 fail=0
 event() { printf '{"event":"%s","created_at":"2026-12-29T%s:00Z","label":{"name":"%s"}}' "$1" "$2" "${3:-screenshots-approved}"; }
@@ -25,6 +25,7 @@ expect() {
 }
 expect "an update with no approval fails" "" 1
 expect "an approval after the run started passes" "$(event labeled 11:00)" 0
+GITHUB_RUN_ATTEMPT=1 expect "an approval before the first report fails" "$(event labeled 11:00)" 1
 expect "a re-run after a new push needs a new approval" "$(event labeled 09:00)" 1
 expect "a renewed approval passes" "$(event labeled 09:00),$(event unlabeled 11:00),$(event labeled 11:01)" 0
 expect "a removed approval fails" "$(event labeled 11:00),$(event unlabeled 11:01)" 1

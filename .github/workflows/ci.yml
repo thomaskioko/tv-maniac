@@ -234,6 +234,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff
+                    overwrite: true
                     path: '**/build/outputs/roborazzi'
                     retention-days: 30
 
@@ -242,6 +243,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff-reports
+                    overwrite: true
                     path: '**/build/reports'
                     retention-days: 30
 
@@ -250,6 +252,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff-test-results
+                    overwrite: true
                     path: '**/build/test-results'
                     retention-days: 30
 

@@ -224,6 +224,11 @@ renovate = JSON.parse(File.read(File.expand_path("../../.github/renovate.json", 
 automatic = renovate.fetch("packageRules").select { |rule| rule["automerge"] }
 raise "Automatic merges need a release date" unless automatic.any? &&
   automatic.all? { |rule| rule["minimumReleaseAgeBehaviour"] == "timestamp-required" }
+manual = renovate["packageRules"].select { |rule| rule["automerge"] == false }
+raise "Updates that a person merges need no release date" unless manual.any? &&
+  manual.all? { |rule| rule["minimumReleaseAgeBehaviour"] == "timestamp-optional" }
+uploads = screenshot_steps.select { |step| step["uses"]&.start_with?("actions/upload-artifact@") }
+raise "Let a re-run replace the screenshot artifacts" unless uploads.any? && uploads.all? { |step| step.dig("with", "overwrite") }
 
 %w[weekly-dev-build-ios beta-release release-ios].zip(%w[dev beta release]).each do |workflow, channel|
   job = workflow == "beta-release" ? "build-ios" : "build"
