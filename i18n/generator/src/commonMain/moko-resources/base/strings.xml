@@ -707,6 +707,7 @@
     <string name="label_previous_season">Previous season</string>
     <string name="label_next_season">Next season</string>
     <string name="label_first_watch">First watch</string>
+    <string name="label_watched">Watched</string>
     <string name="label_watched_again">Watched again</string>
     <string name="btn_change_date">Change date</string>
     <string name="btn_remove_from_history">Remove from history</string>

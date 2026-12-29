@@ -708,6 +708,7 @@
     <string name="label_previous_season">Saison précédente</string>
     <string name="label_next_season">Saison suivante</string>
     <string name="label_first_watch">Premier visionnage</string>
+    <string name="label_watched">Vu</string>
     <string name="label_watched_again">Revu</string>
     <string name="btn_change_date">Modifier la date</string>
     <string name="btn_remove_from_history">Retirer de l\'historique</string>
