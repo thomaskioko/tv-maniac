@@ -4,7 +4,7 @@ require "yaml"
 
 def jobs(name)
   file = File.expand_path("../../.github/workflows/#{name}.yml", __dir__)
-  YAML.load_file(file).fetch("jobs")
+  YAML.load_file(file, aliases: true).fetch("jobs")
 end
 
 def position(steps, command)
@@ -254,6 +254,16 @@ end
   apk = artifact_position(steps, "android-#{channel}-apk", "app/build/outputs/apk/release/app-release.apk")
   raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
+
+profiles = jobs("baseline-profile")
+record = profiles.fetch("record")
+raise "Record the benchmark builds when unrelated jobs are skipped" unless record["needs"] == "compare" && record["if"] ==
+  "${{ !cancelled() && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}"
+raise "Give the device check three hours" unless profiles.fetch("device_check")["timeout-minutes"] == 180
+raise "Let a manual profile update close the failure issue" unless profiles.fetch("report")["if"] ==
+  "${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'generate') }}"
+raise "Report benchmarks that were cancelled" unless
+  Array(jobs("benchmark-trends").fetch("report")["needs"]).sort == %w[journeys record startup]
 
 nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")
