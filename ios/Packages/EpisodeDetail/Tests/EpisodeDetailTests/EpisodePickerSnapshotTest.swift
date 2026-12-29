@@ -1,0 +1,51 @@
+@testable import EpisodeDetailUI
+import SnapshotTestingLib
+import SwiftUI
+import XCTest
+
+class EpisodePickerSnapshotTest: SnapshotTestCase {
+    func test_EpisodePicker_Numbers() {
+        assert(.preview(), testName: "EpisodePicker_Numbers")
+    }
+
+    func test_EpisodePicker_Images() {
+        assert(.preview(style: .images), testName: "EpisodePicker_Images")
+    }
+
+    func test_EpisodePicker_SeasonList() {
+        assert(.preview(isChoosingSeason: true), testName: "EpisodePicker_SeasonList")
+    }
+
+    func test_EpisodePicker_Loading() {
+        assert(.preview(episodes: [], isLoading: true), testName: "EpisodePicker_Loading")
+    }
+
+    func test_EpisodePicker_Error() {
+        assert(.preview(episodes: [], error: "Something went wrong. Please try again."), testName: "EpisodePicker_Error")
+    }
+
+    func test_EpisodePicker_LargeText() {
+        sheet(.preview(style: .images, episodes: .preview(count: 4, current: 2)))
+            .environment(\.dynamicTypeSize, .accessibility2)
+            .appPreview()
+            .assertSnapshot(layout: .fixed(width: 390, height: 844), testName: "EpisodePicker_LargeText")
+    }
+
+    private func sheet(_ picker: EpisodePicker) -> EpisodePickerSheet {
+        EpisodePickerSheet(
+            picker: picker,
+            labels: .preview,
+            tags: EpisodeDetailsTags(),
+            selectedEpisodeId: 4,
+            isSelectedWatched: false,
+            isWide: false,
+            onAction: { _ in }
+        )
+    }
+
+    private func assert(_ picker: EpisodePicker, testName: String) {
+        sheet(picker)
+            .appPreview()
+            .assertSnapshot(layout: .fixed(width: 390, height: 500), testName: testName)
+    }
+}

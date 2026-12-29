@@ -16,6 +16,7 @@ public struct EpisodeDetailsScreen: View {
         public let crew: [EpisodeCredit]
         public let seasonLink: String
         public let adjacentSeason: String?
+        public let picker: EpisodePicker?
         public let labels: EpisodeDetailsLabels
 
         public init(
@@ -31,6 +32,7 @@ public struct EpisodeDetailsScreen: View {
             crew: [EpisodeCredit],
             seasonLink: String,
             adjacentSeason: String?,
+            picker: EpisodePicker?,
             labels: EpisodeDetailsLabels
         ) {
             self.isLoading = isLoading
@@ -45,11 +47,16 @@ public struct EpisodeDetailsScreen: View {
             self.crew = crew
             self.seasonLink = seasonLink
             self.adjacentSeason = adjacentSeason
+            self.picker = picker
             self.labels = labels
         }
     }
 
     @Environment(\.appTheme) private var theme
+    @Environment(\.blurImage) private var blurImage
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    @SwiftUI.State private var shownPicker: EpisodePicker?
 
     private let state: State
     private let tags: EpisodeDetailsTags
@@ -78,6 +85,43 @@ public struct EpisodeDetailsScreen: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture { onAction(.back) }
         .toastView(toast: $toast)
+        .onChange(of: state.picker, initial: true) { _, picker in
+            if let picker {
+                shownPicker = picker
+            }
+        }
+        .sheet(isPresented: isPickerShown) { pickerSheet }
+    }
+
+    var isPickerShown: Binding<Bool> {
+        Binding(
+            get: { state.picker != nil },
+            set: { isShown in
+                if !isShown, state.picker != nil {
+                    onAction(.pickerDismissed)
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var pickerSheet: some View {
+        if let picker = state.picker ?? shownPicker {
+            EpisodePickerSheet(
+                picker: picker,
+                labels: state.labels,
+                tags: tags,
+                selectedEpisodeId: state.selectedEpisodeId,
+                isSelectedWatched: state.episode?.isWatched == true,
+                isWide: horizontalSizeClass == .regular,
+                onAction: onAction
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(theme.colors.background)
+            .environment(\.appTheme, theme)
+            .blurImage(blurImage)
+        }
     }
 
     private var topBar: some View {

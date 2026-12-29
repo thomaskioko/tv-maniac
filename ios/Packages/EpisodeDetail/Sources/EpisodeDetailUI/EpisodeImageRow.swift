@@ -68,23 +68,10 @@ struct EpisodeImageRow: View {
     }
 
     private func image(_ page: EpisodePage) -> some View {
-        Color.clear
-            .aspectRatio(ImageDimens.backdropAspect, contentMode: .fit)
-            .overlay {
-                GeometryReader { proxy in
-                    LazyResizableImage(
-                        url: page.imageUrl,
-                        imageType: .backdrop,
-                        size: proxy.size,
-                        aspectRatio: ImageDimens.backdropAspect,
-                        placeholderIcon: "film"
-                    )
-                    .blurEffect(
-                        isWatched: showsImage(pageId: page.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
-                    )
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
+        EpisodeBackdrop(
+            imageUrl: page.imageUrl,
+            isShown: showsImage(pageId: page.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
+        )
     }
 }
 

@@ -58,6 +58,10 @@ class AccessibilityHostTestCase: XCTestCase {
         window.map(nodes) ?? []
     }
 
+    func presentedNodes() -> [NSObject] {
+        window?.rootViewController?.presentedViewController.map { nodes($0.view) } ?? []
+    }
+
     func nodes(labelled label: String) -> [NSObject] {
         nodes().filter { $0.accessibilityLabel == label }
     }

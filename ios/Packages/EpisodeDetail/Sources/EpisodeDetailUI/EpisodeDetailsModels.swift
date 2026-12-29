@@ -89,6 +89,12 @@ public struct EpisodeDetailsLabels: Equatable {
     public let cast: String
     public let crew: String
     public let retry: String
+    public let goToEpisode: String
+    public let chooseSeason: String
+    public let numbers: String
+    public let images: String
+    public let close: String
+    public let seasonUnaired: String
 
     public init(
         back: String,
@@ -103,7 +109,13 @@ public struct EpisodeDetailsLabels: Equatable {
         about: String,
         cast: String,
         crew: String,
-        retry: String
+        retry: String,
+        goToEpisode: String,
+        chooseSeason: String,
+        numbers: String,
+        images: String,
+        close: String,
+        seasonUnaired: String
     ) {
         self.back = back
         self.toggleWatched = toggleWatched
@@ -118,6 +130,12 @@ public struct EpisodeDetailsLabels: Equatable {
         self.cast = cast
         self.crew = crew
         self.retry = retry
+        self.goToEpisode = goToEpisode
+        self.chooseSeason = chooseSeason
+        self.numbers = numbers
+        self.images = images
+        self.close = close
+        self.seasonUnaired = seasonUnaired
     }
 }
 
@@ -128,6 +146,11 @@ public struct EpisodeDetailsTags {
     let title: String?
     let checkButton: String?
     let watchMenuButton: (String) -> String?
+    let pill: String?
+    let pickerClose: String?
+    let pickerSeasonButton: String?
+    let pickerSeason: (Int64) -> String?
+    let pickerEpisode: (Int64) -> String?
 
     public init(
         backButton: String? = nil,
@@ -135,7 +158,12 @@ public struct EpisodeDetailsTags {
         imageRow: String? = nil,
         title: String? = nil,
         checkButton: String? = nil,
-        watchMenuButton: @escaping (String) -> String? = { _ in nil }
+        watchMenuButton: @escaping (String) -> String? = { _ in nil },
+        pill: String? = nil,
+        pickerClose: String? = nil,
+        pickerSeasonButton: String? = nil,
+        pickerSeason: @escaping (Int64) -> String? = { _ in nil },
+        pickerEpisode: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.backButton = backButton
         self.showTitle = showTitle
@@ -143,6 +171,11 @@ public struct EpisodeDetailsTags {
         self.title = title
         self.checkButton = checkButton
         self.watchMenuButton = watchMenuButton
+        self.pill = pill
+        self.pickerClose = pickerClose
+        self.pickerSeasonButton = pickerSeasonButton
+        self.pickerSeason = pickerSeason
+        self.pickerEpisode = pickerEpisode
     }
 }
 
@@ -160,4 +193,11 @@ public enum EpisodeDetailsScreenAction: Equatable {
     case seasonTapped
     case adjacentSeasonTapped
     case retry
+    case pickerOpened
+    case pickerDismissed
+    case seasonListOpened
+    case seasonListClosed
+    case pickerSeasonSelected(Int64)
+    case pickerStyleSelected(EpisodePickerMode)
+    case pickerRetry
 }
