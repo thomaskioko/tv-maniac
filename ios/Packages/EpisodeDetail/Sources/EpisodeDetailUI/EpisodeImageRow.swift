@@ -4,6 +4,7 @@ import SwiftUI
 
 struct EpisodeImageRow: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     private let pages: [EpisodePage]
     private let selectedEpisodeId: Int64
@@ -39,14 +40,23 @@ struct EpisodeImageRow: View {
                 ForEach(pages) { page in
                     image(page)
                         .containerRelativeFrame(.horizontal)
+                        .visualEffect { [spacing = theme.spacing.xSmall, isMirrored = layoutDirection == .rightToLeft] content, proxy in
+                            let distance = proxy.size.width / 2 - (proxy.bounds(of: .scrollView(axis: .horizontal))?.midX ?? 0)
+                            let progress = min(abs(distance) / (proxy.size.width + spacing), 1)
+                            return content.scaleEffect(
+                                1 - (1 - EpisodeLook.sideImageScale) * progress,
+                                anchor: (distance > 0) != isMirrored ? .leading : .trailing
+                            )
+                        }
                 }
             }
             .scrollTargetLayout()
         }
-        .safeAreaPadding(.horizontal, theme.spacing.xLarge + theme.spacing.xSmall)
+        .safeAreaPadding(.horizontal, theme.spacing.large)
         .scrollTargetBehavior(OnePageScrollBehavior(spacing: theme.spacing.xSmall, pageCount: pages.count))
         .scrollPosition(id: $scrolledId, anchor: .center)
         .scrollIndicators(.hidden)
+        .scrollClipDisabled()
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let id = position.rest(on: scrolledId, selected: selectedEpisodeId) {
                 onSelected(id)
@@ -72,6 +82,11 @@ struct EpisodeImageRow: View {
             imageUrl: page.imageUrl,
             isShown: showsImage(pageId: page.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: theme.shapes.medium)
+                .strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1)
+        )
+        .appShadow(theme.shadows.large)
     }
 }
 

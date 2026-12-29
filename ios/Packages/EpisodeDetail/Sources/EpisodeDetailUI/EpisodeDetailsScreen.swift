@@ -56,6 +56,7 @@ public struct EpisodeDetailsScreen: View {
     @Environment(\.blurImage) private var blurImage
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @SwiftUI.State private var shownPicker: EpisodePicker?
 
@@ -81,6 +82,8 @@ public struct EpisodeDetailsScreen: View {
             topBar
             content
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { pageBackground }
         .appScreen()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -123,6 +126,18 @@ public struct EpisodeDetailsScreen: View {
             .environment(\.appTheme, theme)
             .blurImage(blurImage)
         }
+    }
+
+    private var pageBackground: some View {
+        ZStack {
+            TransparentImageBackground(imageUrl: state.episodes.first { $0.id == state.selectedEpisodeId }?.imageUrl)
+                .id(state.selectedEpisodeId)
+                .transition(.opacity)
+        }
+        .overlay(theme.colors.background.opacity(EpisodeLook.pageCover))
+        .animation(episodeTextAnimation(reduceMotion: reduceMotion), value: state.selectedEpisodeId)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 
     private var topBar: some View {

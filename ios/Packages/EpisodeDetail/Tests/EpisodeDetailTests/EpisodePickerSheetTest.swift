@@ -40,6 +40,25 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
         }
     }
 
+    func test_shouldShowNumberCells44PointsHighAndWiderThanHigh() {
+        showCells(style: .numbers)
+
+        for cell in buttons() {
+            XCTAssertEqual(cell.accessibilityFrame.height, 44, accuracy: 0.5)
+            XCTAssertGreaterThan(cell.accessibilityFrame.width, 56)
+        }
+        XCTAssertEqual(buttons().count, 9)
+    }
+
+    func test_shouldShowTheNumberOnTheImageGivenTheImagesStyle() {
+        showCells(style: .images)
+
+        for cell in buttons() {
+            XCTAssertEqual(cell.accessibilityFrame.height, cell.accessibilityFrame.width * 9 / 16, accuracy: 0.5)
+        }
+        XCTAssertEqual(buttons().count, 9)
+    }
+
     func test_shouldShowFiveNumbersAndTwoImagesInARowGivenAPhone() throws {
         for (style, columns) in [(EpisodePickerMode.numbers, 5), (.images, 2)] {
             showGrid(style: style, width: 402)

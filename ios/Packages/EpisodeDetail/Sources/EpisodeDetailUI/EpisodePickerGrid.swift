@@ -52,6 +52,7 @@ private struct GridIdentity: Hashable {
 
 struct EpisodePickerCells: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let episodes: [PickerEpisode]
     let style: EpisodePickerMode
@@ -90,36 +91,63 @@ struct EpisodePickerCells: View {
     }
 
     private func numberCell(_ episode: PickerEpisode) -> some View {
-        RoundedRectangle(cornerRadius: theme.shapes.medium)
-            .fill(theme.colors.surfaceVariant)
-            .aspectRatio(1, contentMode: .fit)
+        let shape = RoundedRectangle(cornerRadius: theme.shapes.medium)
+
+        return Text(episode.number.formatted(.number.grouping(.never)))
+            .textStyle(theme.typography.labelLarge)
+            .foregroundStyle(episode.isCurrent ? theme.colors.accent : theme.colors.onSurface)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(theme.spacing.xxSmall)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(episode.isCurrent ? theme.colors.accent.opacity(EpisodeLook.accentTint) : Color.clear, in: shape)
+            .background(theme.colors.onSurface.opacity(EpisodeLook.faintFill), in: shape)
             .overlay {
-                Text(episode.number.formatted(.number.grouping(.never)))
-                    .textStyle(theme.typography.titleMedium)
-                    .foregroundStyle(episode.isCurrent ? theme.colors.accent : theme.colors.onSurface)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(theme.spacing.xxSmall)
+                if episode.isCurrent {
+                    currentOutline(episode)
+                } else {
+                    shape.strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1)
+                }
             }
-            .overlay { currentOutline(episode) }
             .contentShape(Rectangle())
     }
 
+    @ViewBuilder
     private func imageCell(_ episode: PickerEpisode) -> some View {
-        VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-            EpisodeBackdrop(
-                imageUrl: episode.imageUrl,
-                isShown: showsImage(pageId: episode.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
-            )
-            .overlay { currentOutline(episode) }
+        let image = EpisodeBackdrop(
+            imageUrl: episode.imageUrl,
+            isShown: showsImage(pageId: episode.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
+        )
 
-            Text(episode.label)
-                .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(episode.isCurrent ? theme.colors.accent : theme.colors.onSurface)
-                .multilineTextAlignment(.leading)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
+                image
+                    .overlay { currentOutline(episode) }
+
+                imageLabel(episode, color: episode.isCurrent ? theme.colors.accent : theme.colors.onSurface)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        } else {
+            image
+                .overlay(alignment: .bottom) {
+                    imageLabel(episode, color: theme.colors.onScrim)
+                        .padding([.horizontal, .bottom], theme.spacing.xSmall)
+                        .padding(.top, theme.spacing.large)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(theme.colors.imageGradient())
+                }
+                .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
+                .overlay { currentOutline(episode) }
+                .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+    }
+
+    private func imageLabel(_ episode: PickerEpisode, color: Color) -> some View {
+        Text(episode.label)
+            .textStyle(theme.typography.bodySmall)
+            .foregroundStyle(color)
+            .multilineTextAlignment(.leading)
     }
 
     @ViewBuilder

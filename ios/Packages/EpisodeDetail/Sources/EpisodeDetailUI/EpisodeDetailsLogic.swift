@@ -62,9 +62,8 @@ func crewLines(_ crew: [EpisodeCredit]) -> [String] {
     }
 }
 
-func scoreText(rating: Double, votes: String?, locale: Locale) -> String {
-    let score = rating.formatted(.number.precision(.fractionLength(1)).locale(locale))
-    return votes.map { "\(score) (\($0))" } ?? score
+func scoreText(rating: Double, locale: Locale) -> String {
+    rating.formatted(.number.precision(.fractionLength(1)).locale(locale))
 }
 
 func episodeTextAnimation(reduceMotion: Bool) -> Animation? {

@@ -36,6 +36,7 @@ struct EpisodeDetailsList: View {
                 onSelected: { onAction(.episodeSelected($0)) }
             )
             .id(state.episodes.map(\.id))
+            .padding(.top, theme.spacing.large)
         }
     }
 
@@ -98,7 +99,11 @@ struct EpisodeDetailsList: View {
         if let overview, !overview.isEmpty {
             VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
                 EpisodeSectionTitle(title: state.labels.about)
-                OverviewBoxView(overview: overview, showMoreLabel: "", showLessLabel: "", lineLimit: .max)
+                Text(overview)
+                    .textStyle(theme.typography.bodyMedium)
+                    .foregroundStyle(.appOnSurfaceVariant)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, theme.spacing.medium)
         }

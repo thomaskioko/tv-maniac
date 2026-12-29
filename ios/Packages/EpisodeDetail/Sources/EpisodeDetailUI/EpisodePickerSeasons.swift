@@ -68,7 +68,7 @@ struct EpisodeSeasonLabels: View {
 
     private var title: some View {
         Text(season.title)
-            .textStyle(theme.typography.titleMedium)
+            .textStyle(theme.typography.labelLarge)
             .foregroundStyle(.appOnSurface)
             .multilineTextAlignment(.leading)
     }

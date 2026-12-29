@@ -1,28 +1,35 @@
-import DesignSystem
+import CoreImage
+import Nuke
+import NukeUI
 import SwiftUI
 import UIKit
 
 public struct TransparentImageBackground: View {
-    @Environment(\.appTheme) private var theme
-
-    private let imageUrl: String?
+    private let url: URL?
 
     public init(imageUrl: String?) {
-        self.imageUrl = imageUrl
+        url = ImageConfiguration.transformURL(imageUrl ?? "", imageType: .backdrop)
     }
 
     public var body: some View {
-        LazyResizableImage(
-            url: imageUrl,
-            imageType: .backdrop,
-            size: CGSize(
-                width: UIScreen.main.bounds.width,
-                height: UIScreen.main.bounds.height
-            )
-        )
-        .aspectRatio(contentMode: .fill)
-        .ignoresSafeArea()
-        .padding(.zero)
+        GeometryReader { proxy in
+            LazyImage(url: url) { state in
+                state.image?
+                    .resizable()
+                    .scaledToFill()
+            }
+            .processors([.resize(width: 64, unit: .pixels), Self.blur])
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let blur = ImageProcessors.Anonymous(id: "tvmaniac.background-blur") { image in
+        guard let input = image.cgImage else { return nil }
+        let source = CIImage(cgImage: input)
+        let blurred = source.clampedToExtent().applyingGaussianBlur(sigma: 4)
+        return CIContext().createCGImage(blurred, from: source.extent).map(UIImage.init(cgImage:))
     }
 }
 

@@ -44,13 +44,12 @@ struct EpisodeSummarySection: View {
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
             }
-            .textStyle(theme.typography.labelLarge)
+            .textStyle(theme.typography.titleMedium)
             .foregroundStyle(theme.colors.secondary)
-            .padding(.horizontal, theme.spacing.small)
-            .padding(.vertical, theme.spacing.xxSmall)
-            .background(theme.colors.surfaceVariant, in: Capsule())
+            .padding(.horizontal, theme.spacing.medium)
             .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .background(theme.colors.surfaceVariant, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(description)
@@ -60,16 +59,40 @@ struct EpisodeSummarySection: View {
     @ViewBuilder
     private var score: some View {
         if let rating = episode.rating {
-            HStack(spacing: theme.spacing.xxSmall) {
-                Image(systemName: "star.fill")
-                    .textStyle(theme.typography.bodyMedium)
-                    .foregroundStyle(theme.colors.secondary)
-                    .accessibilityHidden(true)
+            let value = scoreText(rating: rating, locale: locale)
+            let outOfTen = "/\(10.formatted(.number.locale(locale)))"
 
-                Text(scoreText(rating: rating, votes: labels.votes, locale: locale))
-                    .textStyle(theme.typography.bodyMedium)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: theme.spacing.small) { scoreItems(value: value, outOfTen: outOfTen) }
+                VStack(alignment: .leading, spacing: theme.spacing.xxSmall) { scoreItems(value: value, outOfTen: outOfTen) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([value + outOfTen, labels.votes].compactMap(\.self).joined(separator: ", "))
+        }
+    }
+
+    @ViewBuilder
+    private func scoreItems(value: String, outOfTen: String) -> some View {
+        HStack(spacing: theme.spacing.xxSmall) {
+            Image(systemName: "star.fill")
+                .textStyle(theme.typography.titleMedium)
+                .foregroundStyle(theme.colors.secondary)
+
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(value)
+                    .textStyle(theme.typography.titleMedium)
+                    .foregroundStyle(.appOnSurface)
+
+                Text(outOfTen)
+                    .textStyle(theme.typography.bodySmall)
                     .foregroundStyle(.appOnSurfaceVariant)
             }
+        }
+
+        if let votes = labels.votes {
+            Text(votes)
+                .textStyle(theme.typography.bodySmall)
+                .foregroundStyle(.appOnSurfaceVariant)
         }
     }
 
@@ -89,10 +112,17 @@ struct EpisodeSummarySection: View {
         }
 
         if episode.isWatched {
-            Image(systemName: "checkmark.circle.fill")
-                .textStyle(theme.typography.bodyMedium)
-                .foregroundStyle(.appSuccess)
-                .accessibilityLabel(episode.watchedDescription)
+            HStack(spacing: theme.spacing.xSmall) {
+                Image(systemName: "checkmark.circle.fill")
+                    .textStyle(theme.typography.bodyMedium)
+                    .foregroundStyle(.appSuccess)
+
+                Text(labels.watched)
+                    .textStyle(theme.typography.bodySmall)
+                    .foregroundStyle(.appOnSurface)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(episode.watchedDescription)
         }
     }
 
