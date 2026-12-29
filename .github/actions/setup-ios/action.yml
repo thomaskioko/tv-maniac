@@ -20,6 +20,9 @@ inputs:
     description: 'Lines of local.properties with the app keys, from the APP_PROPERTIES secret. Empty skips the step.'
     required: false
     default: ''
+  framework-only:
+    description: 'Skip the simulator, Ruby and Swift packages for a Kotlin framework link.'
+    default: 'false'
   build-tools:
     description: 'Set up Kotlin/Native and Gradle for a build. Set false in a job that only runs tests from built products.'
     required: false
@@ -44,7 +47,7 @@ runs:
         xcode-version: ${{ inputs.xcode-version }}
 
     - name: 📱 Verify Simulator Availability
-      if: inputs.device-archive != 'true'
+      if: inputs.device-archive != 'true' && inputs.framework-only != 'true'
       shell: bash
       run: |
         echo "Xcode: $(xcodebuild -version | head -1)"
@@ -54,6 +57,7 @@ runs:
         xcrun simctl list devices available iPhone
 
     - name: 💎 Set up Ruby
+      if: inputs.framework-only != 'true'
       uses: ruby/setup-ruby@v1
       with:
         bundler-cache: true
@@ -65,7 +69,7 @@ runs:
       run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
 
     - name: Restore SPM dependencies
-      if: github.event_name == 'pull_request' || inputs.device-archive == 'true'
+      if: inputs.framework-only != 'true' && (github.event_name == 'pull_request' || inputs.device-archive == 'true')
       id: restore
       uses: actions/cache/restore@v6
       with:
@@ -95,7 +99,7 @@ runs:
 
     - name: Restore and save SPM dependencies
       id: packages
-      if: github.event_name != 'pull_request' && inputs.device-archive != 'true'
+      if: inputs.framework-only != 'true' && github.event_name != 'pull_request' && inputs.device-archive != 'true'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}
