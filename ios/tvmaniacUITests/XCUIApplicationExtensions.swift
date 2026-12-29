@@ -16,6 +16,7 @@ extension XCUIApplication {
             environment: ProcessInfo.processInfo.environment
         )
         app.launchEnvironment["TVMANIAC_CLEAR_STATE"] = "1"
+        app.launchEnvironment["TVMANIAC_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment.merge(environment) { _, new in new }
         if let url {
             app.open(url)
@@ -31,11 +32,17 @@ extension XCUIApplication {
 
     static func launchShowDetails(
         scenario: String = StubScenario.search,
+        environment: [String: String] = [:],
         arguments: [String] = [],
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> XCUIApplication {
-        let app = launchTvManiac(scenario: scenario, arguments: arguments, url: FixtureData.breakingBadLink)
+        let app = launchTvManiac(
+            scenario: scenario,
+            environment: environment,
+            arguments: arguments,
+            url: FixtureData.breakingBadLink
+        )
         app.awaitScreen(
             ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG,
             timeout: UITestTimeouts.launch,

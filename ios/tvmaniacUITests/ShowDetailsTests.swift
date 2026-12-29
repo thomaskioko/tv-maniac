@@ -174,7 +174,7 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_ReplacesTheCastListWithThePersonSheet() {
-        let app = XCUIApplication.launchShowDetails()
+        let app = XCUIApplication.launchShowDetails(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         let castList = app.openCastList()
         let field = app.element(CastListTestTags.shared.SEARCH_FIELD_TEST_TAG)
         field.tap()

@@ -18,8 +18,13 @@ struct iOSApp: App {
     @State private var toastManager = ToastManager()
     private let screenRegistry = ScreenRegistryBootstrap.makeRegistry()
 
+    private let animationsAreOff = ProcessInfo.processInfo.environment["TVMANIAC_DISABLE_ANIMATIONS"] == "1"
+
     init() {
         SettingsAppStorage.clearStoredValuesIfRequested()
+        if animationsAreOff {
+            UIView.setAnimationsEnabled(false)
+        }
         TvManiacTypographyScheme.configure()
     }
 
@@ -105,6 +110,12 @@ struct iOSApp: App {
                 }
             }
             .dismissLabel(String(.cd_dismiss))
+            .transaction { transaction in
+                if animationsAreOff {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
+            }
             .onOpenURL { url in
                 openDeepLink(url)
             }

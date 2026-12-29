@@ -29,14 +29,14 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
 
         try awaitSettledPage(in: app, expecting: "the page of its title")
     }
 
     func test_Discover_FeaturedCarouselOpensOnTheLastPageAfterARelaunch() throws {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let pager = featuredPager(in: app)
         let firstTitle = try awaitSettledPage(in: app, expecting: "the first page")
@@ -52,7 +52,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselStopsOnAPageEdgeAfterASwipe() throws {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let pager = featuredPager(in: app)
         let titleBeforeSwipe = try awaitSettledPage(in: app, expecting: "the first page")
@@ -63,7 +63,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselKeepsItsPageOnAPageEdgeAfterARotation() throws {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let pager = featuredPager(in: app)
         pager.swipeLeft()
@@ -77,7 +77,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselSettlesOnAPageEdgeAfterAnAutoscroll() throws {
-        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1"])
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1", "TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let savedPageTitle = try awaitSettledPage(in: app, expecting: "the saved page")
 
@@ -87,7 +87,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselRestsOnAPageEdgeAfterTheAppLeavesDuringAnAutoscroll() throws {
-        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1"])
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1", "TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         try awaitSettledPage(in: app, expecting: "the saved page")
 
@@ -106,7 +106,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_FeaturedCarouselOpensOnTheLastPageWhileItScrollsOnItsOwn() throws {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let lastTitle = FixtureData.lastFeaturedTitle
         var title = try awaitSettledPage(in: app, expecting: "the first page")
