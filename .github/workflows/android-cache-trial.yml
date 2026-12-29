@@ -12,12 +12,15 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                archives: [ keep ]
-                repetition: [ 1 ]
+                rules: [ old, new ]
         runs-on: ubuntu-latest
         timeout-minutes: 55
         steps:
             -   uses: actions/checkout@v7
+
+            -   name: Take the rules of main
+                if: matrix.rules == 'old'
+                run: git fetch -q --depth=1 origin main && git checkout FETCH_HEAD -- MODULE.bazel
 
             -   name: 🐘 Setup Gradle
                 uses: ./.github/actions/setup-gradle
@@ -46,7 +49,16 @@ jobs:
                         'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
                     restore-keys: bazel-disk-android-v1-
 
-            -   name: List the largest repositories
+            -   name: Start with no downloads
+                run: rm -rf ~/.cache/bazel-repo
+
+            -   name: Check Android models, libraries and generated sources
                 run: |
-                    cd ~/.cache/bazel-repo; ls; du -sm contents content_addressable
-                    find contents -mindepth 2 -maxdepth 2 -type d -print0 | xargs -0 du -sm | sort -rn | head -25 | while read -r mb d; do echo "SIZE $mb $(find "$d" -mindepth 1 -maxdepth 1 -printf '%f ' | cut -c1-120)"; done
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
+                    touch "$RUNNER_TEMP/android-cache-start"
+                    bash scripts/ci/check-android-profile.sh --benchmark
+
+            -   name: Measure what a save would hold
+                run: |
+                    cd ~/.cache/bazel-repo; du -sm contents content_addressable
+                    echo "CONTENTS_ZST_MB $(( $(tar -cf - contents | zstd -T0 -q | wc -c) / 1048576 ))"
