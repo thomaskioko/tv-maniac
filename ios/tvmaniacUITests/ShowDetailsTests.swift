@@ -220,12 +220,12 @@ final class ShowDetailsTests: XCTestCase {
         app.tapAfterScrolling(otherShow)
 
         XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
-        let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
-        XCTAssertTrue(backButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The other show did not open.")
         XCTAssertTrue(
             app.staticTexts[FixtureData.personOtherShowTitle].waitToAppear(timeout: UITestTimeouts.screen),
             "The show that opened is not \(FixtureData.personOtherShowTitle)."
         )
+        let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
+        XCTAssertTrue(backButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The back button of the other show never became ready.")
         backButton.tap()
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         XCTAssertFalse(

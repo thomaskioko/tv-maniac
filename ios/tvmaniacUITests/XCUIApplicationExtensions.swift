@@ -98,13 +98,27 @@ extension XCUIApplication {
         searchFields.firstMatch
     }
 
-    func openShowDetailsFromSearch(
+    func openSearch(
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-        buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG].tap()
+        let searchButton = buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG]
+        XCTAssertTrue(
+            searchButton.waitUntilHittable(timeout: UITestTimeouts.screen),
+            "Discover never showed its search button.",
+            file: file,
+            line: line
+        )
+        searchButton.tap()
         awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
+    }
+
+    func openShowDetailsFromSearch(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        openSearch(file: file, line: line)
 
         let field = searchField()
         XCTAssertTrue(

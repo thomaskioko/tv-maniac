@@ -9,10 +9,7 @@ final class SearchTests: XCTestCase {
 
     func test_Search_ShowsResultForTheStubbedQuery() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-
-        app.buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG].tap()
-        app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
+        app.openSearch()
 
         let field = app.searchField()
         XCTAssertTrue(field.waitToAppear(timeout: UITestTimeouts.screen))
@@ -28,10 +25,7 @@ final class SearchTests: XCTestCase {
 
     func test_Search_ShowsTheMostWatchedShowsGivenTheCategoryIsChosen() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.search)
-        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-
-        app.buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG].tap()
-        app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
+        app.openSearch()
 
         let filterButton = app.buttons[SearchTestTags.shared.FILTER_BUTTON_TEST_TAG]
         XCTAssertTrue(filterButton.waitToAppear(timeout: UITestTimeouts.screen))
