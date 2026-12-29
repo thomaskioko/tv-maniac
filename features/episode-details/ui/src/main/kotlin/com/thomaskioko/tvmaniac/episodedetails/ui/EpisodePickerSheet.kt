@@ -34,10 +34,11 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,32 +69,47 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
 import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerSeasonModel
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.launch
 
 private val PLACEHOLDER_HEIGHT = 128.dp
 
 @Composable
 internal fun EpisodePickerSheet(
-    picker: EpisodePickerState,
+    picker: EpisodePickerState?,
     labels: EpisodeDetailsLabels,
     selectedEpisodeId: Long,
     isSelectedWatched: Boolean,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
-    val scope = rememberCoroutineScope()
-    var isClosing by remember { mutableStateOf(false) }
+    var lastPicker by remember { mutableStateOf(picker) }
+    val closingPicker = lastPicker
+    val shownPicker = picker ?: closingPicker ?: return
+    val sendWhileOpen: (EpisodeDetailsAction) -> Unit = { action -> if (picker != null) onAction(action) }
     val halfWindowHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
 
+    SideEffect { if (picker != null) lastPicker = picker }
+
+    LaunchedEffect(picker == null) {
+        if (picker != null) {
+            sheetState.show()
+        } else {
+            try {
+                sheetState.hide()
+            } finally {
+                lastPicker = null
+            }
+        }
+    }
+
     ModalBottomSheet(
-        onDismissRequest = { if (!isClosing) onAction(EpisodeDetailsAction.PickerDismissed) },
+        onDismissRequest = { sendWhileOpen(EpisodeDetailsAction.PickerDismissed) },
         sheetState = sheetState,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
     ) {
-        BackHandler(enabled = picker.isChoosingSeason) { onAction(EpisodeDetailsAction.SeasonListClosed) }
+        BackHandler(enabled = picker?.isChoosingSeason == true) { onAction(EpisodeDetailsAction.SeasonListClosed) }
 
         EpisodePickerContent(
-            picker = picker,
+            picker = shownPicker,
             labels = labels,
             selectedEpisodeId = selectedEpisodeId,
             isSelectedWatched = isSelectedWatched,
@@ -102,16 +118,7 @@ internal fun EpisodePickerSheet(
             } else {
                 TvManiacSpacing.none
             },
-            onAction = { action ->
-                if (action is EpisodeDetailsAction.EpisodeSelected || action == EpisodeDetailsAction.PickerDismissed) {
-                    if (!isClosing) {
-                        isClosing = true
-                        scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(action) }
-                    }
-                } else {
-                    onAction(action)
-                }
-            },
+            onAction = sendWhileOpen,
         )
     }
 }

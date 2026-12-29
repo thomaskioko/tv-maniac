@@ -99,21 +99,41 @@ class EpisodePickerSheetTest {
     }
 
     @Test
-    fun `should send only the first choice given another cell is tapped while the sheet closes`() {
+    fun `should send the choice before the sheet closes`() {
         show(previewPicker)
 
-        whileTheSheetCloses { node(EpisodeDetailsTestTags.pickerEpisode(6)).performSemanticsAction(SemanticsActions.OnClick) }
+        composeTestRule.mainClock.autoAdvance = false
+        node(EpisodeDetailsTestTags.pickerEpisode(5)).performClick()
 
         actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
+        node(EpisodeDetailsTestTags.PICKER_TEST_TAG).assertExists()
     }
 
     @Test
-    fun `should send only the first choice given the system back while the sheet closes`() {
+    fun `should send nothing more given the viewer taps or goes back while the sheet closes`() {
+        listOf<() -> Unit>(
+            { node(EpisodeDetailsTestTags.pickerEpisode(6)).performSemanticsAction(SemanticsActions.OnClick) },
+            { node(EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG).performSemanticsAction(SemanticsActions.OnClick) },
+            { pressBack() },
+        ).forEachIndexed { index, act ->
+            if (index == 0) show(previewPicker) else state = state.copy(picker = previewPicker)
+            composeTestRule.waitForIdle()
+            actions.clear()
+
+            whileTheSheetCloses(act)
+
+            actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
+            node(EpisodeDetailsTestTags.PICKER_TEST_TAG).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `should show the picker given it opens again while the sheet closes`() {
         show(previewPicker)
 
-        whileTheSheetCloses { pressBack() }
+        whileTheSheetCloses { state = state.copy(picker = previewPicker) }
 
-        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
+        node(EpisodeDetailsTestTags.pickerEpisode(5)).assertIsDisplayed()
     }
 
     @Test
@@ -306,7 +326,15 @@ class EpisodePickerSheetTest {
     @Composable
     private fun Screen() {
         TvManiacTheme {
-            EpisodeDetailsContent(state = state, onAction = { actions.add(it) })
+            EpisodeDetailsContent(
+                state = state,
+                onAction = {
+                    actions.add(it)
+                    if (it is EpisodeDetailsAction.EpisodeSelected || it == EpisodeDetailsAction.PickerDismissed) {
+                        state = state.copy(picker = null)
+                    }
+                },
+            )
         }
     }
 
@@ -320,7 +348,7 @@ class EpisodePickerSheetTest {
     private fun whileTheSheetCloses(act: () -> Unit) {
         composeTestRule.mainClock.autoAdvance = false
         node(EpisodeDetailsTestTags.pickerEpisode(5)).performClick()
-        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
         act()
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
