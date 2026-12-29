@@ -260,6 +260,13 @@ raise "Xcode must retry only failed tests once" unless ui_test.grep(/\A--test_ar
     report["run"].include?("GITHUB_STEP_SUMMARY")
 end
 
+gradle_ui = nightly.fetch("ios-ui-test").fetch("steps")
+summary = position(gradle_ui, "ios_ui_results.py")
+log = position(gradle_ui, "simctl spawn booted log show")
+raise "Keep simulator logs on failures and retries" unless summary < log &&
+  gradle_ui[summary]["id"] == "ui-results" &&
+  gradle_ui[log]["if"] == "${{ !cancelled() && (failure() || steps.ui-results.outputs.retries != '0') }}"
+
 producer = nightly.fetch("build-ios").fetch("steps")
 position(producer, "build_tvmaniac snapshots:true")
 shared = producer.any? do |step|
