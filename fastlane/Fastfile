@@ -178,7 +178,11 @@ platform :ios do
 
     run_tests(**build, scheme: "tv-maniac", app_name: "tv-maniac", clean: true)
     if options[:snapshots].to_s == "true"
-      run_tests(**build, scheme: "Snapshots", app_name: "Snapshots")
+      # The app just prepared both Kotlin frameworks in the same products directory.
+      run_tests(
+        **build, scheme: "Snapshots", app_name: "Snapshots",
+        xcargs: "#{build[:xcargs]} TVMANIAC_REUSE_TEST_FRAMEWORKS=YES"
+      )
     end
   end
 

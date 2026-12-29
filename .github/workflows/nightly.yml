@@ -226,6 +226,17 @@ jobs:
                     if-no-files-found: ignore
                     retention-days: 7
 
+            -   name: Upload the Gradle profile for the iOS test build
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 1
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-test-framework-profile
+                    path: build/reports/profile/
+                    if-no-files-found: ignore
+                    retention-days: 7
+
     ios-snapshot-test:
         needs: build-ios
         runs-on: xcode-27

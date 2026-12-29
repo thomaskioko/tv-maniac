@@ -112,7 +112,9 @@ bundle exec fastlane ios ui_tests
 bazel test --config=ci //ios:tvmaniacUITests
 ```
 
-Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the scheme pre-action `scripts/build-kmp-framework.sh`.
+The `tv-maniac` and `Snapshots` schemes prepare the Kotlin frameworks through `scripts/build-kmp-framework.sh` inside `xcodebuild`. When `build_tvmaniac snapshots:true` builds both schemes together, the app prepares both frameworks first. Snapshots can then reuse them for the same Debug arm64 simulator SDK. If either framework points elsewhere or lacks a binary, header, module map or property list, the script runs Gradle again. Standalone builds always run Gradle.
+
+Nightly keeps `ios-test-framework-profile` for seven days. Compare its Gradle task times with the pre-action times in `xcode-build-times`. A second Gradle profile indicates that Snapshots needed to prepare the frameworks again.
 
 Every pull request builds the debug simulator app and test bundles in `bazel-build-ios`. Only the snapshot run depends on `snapshot-changes`. The Fastlane jobs run each night on `main` in `nightly.yml`. They build once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build. `bazel-ios-snapshot-test` builds nothing: it starts its simulator while `bazel-build-ios` builds, then downloads the snapshot test bundle from that job, and runs it on the test simulator with `scripts/ci/run-bazel-snapshot-tests.sh`.
 

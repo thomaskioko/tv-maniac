@@ -46,12 +46,16 @@ Dir.mktmpdir do |directory|
   Dir.mkdir("#{directory}/fastlane")
   Dir.chdir("#{directory}/fastlane") { load fastfile }
   @calls = []
+  reuse = "TVMANIAC_REUSE_TEST_FRAMEWORKS=YES"
   @build.call({})
+  raise "Always prepare the app frameworks" if @calls.first[:xcargs].include?(reuse)
   raise "Only build the app by default" unless @calls.map { |call| call[:scheme] } == ["tv-maniac"]
   @calls.clear
   @build.call(snapshots: "true")
   raise "Build the app before snapshots" unless @calls.map { |call| call[:scheme] } == %w[tv-maniac Snapshots]
   raise "Only clean the first build" unless @calls.first[:clean] && !@calls.last[:clean]
+  raise "Prepare the frameworks in the first scheme" if @calls.first[:xcargs].include?(reuse)
+  raise "Reuse them only in the second scheme" unless @calls.last[:xcargs] == "#{@calls.first[:xcargs]} #{reuse}"
   @calls.each do |call|
     raise "Reuse products and package checkouts" unless call[:build_for_testing] &&
       call[:derived_data_path] == DERIVED_DATA_PATH && call[:cloned_source_packages_path] == SOURCE_PACKAGES_PATH
@@ -63,6 +67,7 @@ Dir.mktmpdir do |directory|
   FileUtils.mkdir_p(products)
   @calls.clear
   @snapshots.call({})
+  raise "Standalone snapshots must prepare frameworks" if @calls.first[:xcargs].include?(reuse)
   raise "Local snapshots must build first" unless @calls.length == 2 && @calls.first[:build_for_testing] &&
     @calls.last[:test_without_building] && !@calls.last[:xctestrun]
   expect_manifest_error(@snapshots, 0)

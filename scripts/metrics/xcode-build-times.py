@@ -70,7 +70,7 @@ def builds(parser, directory):
 
 def summary(results):
     print("### Xcode build times\n")
-    print("Target times can overlap. The pre-action prepares Kotlin frameworks.\n")
+    print("Target times can overlap. The pre-action prepares or reuses Kotlin frameworks.\n")
     print("| Scheme | Result | Build | Pre-action | Slowest targets |")
     print("|---|---|---:|---:|---|")
     for build in results:
