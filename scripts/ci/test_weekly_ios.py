@@ -135,6 +135,52 @@ exit 0""")
                 self.assertEqual(":core:test-tags:embedAndSignAppleFrameworkForXcode" in args, needs_tags)
                 self.assertEqual("--profile" in args, not needs_tags)
 
+    def test_paired_snapshot_frameworks(self):
+        Path("scripts").mkdir()
+        hook = Path("scripts/build-kmp-framework.sh")
+        hook.write_bytes((SCRIPTS.parent / hook.name).read_bytes())
+        self.command("gradlew", 'echo "$@"')
+        products = Path("products")
+        products.mkdir()
+        sdk = "iphonesimulator27.2"
+        env = dict(os.environ, CONFIGURATION="Debug", PLATFORM_NAME="iphonesimulator",
+                   ARCHS="arm64", SDK_NAME=sdk, BUILT_PRODUCTS_DIR=str(products.resolve()),
+                   SCHEME_NAME="Snapshots", TVMANIAC_REUSE_TEST_FRAMEWORKS="YES",
+                   GITHUB_JOB="build-ios")
+
+        def prepare(**changes):
+            return subprocess.check_output(["bash", hook], text=True, env={**env, **changes})
+
+        def expect_gradle(**changes):
+            args = prepare(**changes).split()
+            self.assertIn(":ios-framework:embedAndSignAppleFrameworkForXcode", args)
+            self.assertIn(":core:test-tags:embedAndSignAppleFrameworkForXcode", args)
+            return args
+
+        for module, name in (("ios-framework", "TvManiac"), ("core/test-tags", "TvManiacTestTags")):
+            path = Path(module, "build/xcode-frameworks/Debug", sdk, f"{name}.framework")
+            for file in (name, f"Headers/{name}.h", "Modules/module.modulemap", "Info.plist"):
+                (path / file).parent.mkdir(parents=True, exist_ok=True)
+                (path / file).write_text("product")
+            (products / path.name).symlink_to(path.resolve())
+
+        self.assertEqual(prepare().strip(), "Reusing Kotlin frameworks from the app build for Snapshots")
+        self.assertIn("--profile", expect_gradle(SCHEME_NAME="tv-maniac"))
+        self.assertIn("--profile", expect_gradle(TVMANIAC_REUSE_TEST_FRAMEWORKS=""))
+        self.assertNotIn("--profile", expect_gradle(TVMANIAC_REUSE_TEST_FRAMEWORKS="", GITHUB_JOB=""))
+        expect_gradle(CONFIGURATION="Release")
+        expect_gradle(PLATFORM_NAME="iphoneos")
+        expect_gradle(ARCHS="x86_64")
+        expect_gradle(SDK_NAME="iphonesimulator27.1")
+        (products / "TvManiac.framework/TvManiac").write_text("")
+        expect_gradle()
+        (products / "TvManiac.framework/TvManiac").write_text("product")
+        tags = products / "TvManiacTestTags.framework"
+        (tags / "Modules/module.modulemap").unlink()
+        expect_gradle()
+        tags.unlink()
+        expect_gradle()
+
     def test_framework_reports_only_link_time(self):
         Path("scripts").mkdir()
         hook = Path("scripts/build-kmp-framework.sh")

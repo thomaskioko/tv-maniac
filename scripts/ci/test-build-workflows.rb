@@ -279,7 +279,11 @@ upload = producer.find { |step| step.dig("with", "name") == "xcode-build-times" 
 raise "Publish only the Xcode timing summary" unless upload &&
   upload.dig("with", "path") == '${{ runner.temp }}/xcode-build-times.json' &&
   upload.dig("with", "retention-days") == 7 && timings["run"].include?("GITHUB_STEP_SUMMARY")
-[timings, upload].each do |step|
+framework_profile = producer.find { |step| step.dig("with", "name") == "ios-test-framework-profile" }
+raise "Keep the Gradle profile for the shared iOS build" unless framework_profile &&
+  framework_profile.dig("with", "path") == "build/reports/profile/" &&
+  framework_profile.dig("with", "retention-days") == 7
+[timings, upload, framework_profile].each do |step|
   raise "Timing collection must be optional" unless step["continue-on-error"] &&
     step["if"] == '${{ !cancelled() }}' && step["timeout-minutes"]
 end

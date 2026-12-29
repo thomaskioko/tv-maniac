@@ -25,10 +25,27 @@ fi
 
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
 
+framework_ready() {
+  local framework="$BUILT_PRODUCTS_DIR/$1.framework"
+  [[ "$framework" -ef "$2/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/$1.framework" &&
+     -s "$framework/$1" && -s "$framework/Headers/$1.h" &&
+     -s "$framework/Modules/module.modulemap" && -s "$framework/Info.plist" ]]
+}
+
+if [[ "${TVMANIAC_REUSE_TEST_FRAMEWORKS:-}" == YES && "${SCHEME_NAME:-}" == Snapshots &&
+      "$CONFIGURATION" == Debug && "${PLATFORM_NAME:-}" == iphonesimulator && "$ARCHS" == arm64 ]] &&
+   framework_ready TvManiac ios-framework && framework_ready TvManiacTestTags core/test-tags; then
+  echo "Reusing Kotlin frameworks from the app build for Snapshots"
+  exit 0
+fi
+
 set -- :ios-framework:embedAndSignAppleFrameworkForXcode
 # Only the UI test bundle imports the standalone test tags framework.
 if [ "${TVMANIAC_DEVICE_ARCHIVE:-}" != YES ] || [ "$CONFIGURATION" != Release ] || [ "${PLATFORM_NAME:-}" != iphoneos ]; then
   set -- "$@" :core:test-tags:embedAndSignAppleFrameworkForXcode
+  if [[ "${GITHUB_JOB:-}" == build-ios && "${PLATFORM_NAME:-}" == iphonesimulator && "$CONFIGURATION" == Debug ]]; then
+    set -- "$@" --profile
+  fi
 elif [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   set -- "$@" --profile
 fi
