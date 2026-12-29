@@ -1,0 +1,62 @@
+name: Android cache trial
+
+on:
+    push:
+        branches: [ ci/android-bazel-cache-trial ]
+
+permissions:
+    contents: read
+
+jobs:
+    android-cache-trial:
+        strategy:
+            fail-fast: false
+            matrix:
+                archives: [ keep, delete ]
+                repetition: [ 1, 2 ]
+        runs-on: ubuntu-latest
+        timeout-minutes: 55
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    bazelrc: |
+                        build:android --disk_cache=${{ runner.temp }}/bazel-android
+                        build:android --remote_download_outputs=all
+                    cache-save: false
+
+            # The key decides when main publishes a new archive. Bazel checks each action on reuse.
+            -   name: Restore Android build outputs
+                id: restore
+                uses: actions/cache/restore@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-android
+                    key: >-
+                        bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
+                        '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
+                        'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
+                    restore-keys: bazel-disk-android-v1-
+
+            -   name: Measure the repository cache
+                run: |
+                    du -sm ~/.cache/bazel-repo ~/.cache/bazel-repo/* ~/.cache/bazel-repo/contents/* | sort -rn | head -12
+                    if [ "${{ matrix.archives }}" = delete ]; then rm -rf ~/.cache/bazel-repo/content_addressable; fi
+                    du -sm ~/.cache/bazel-repo
+
+            -   name: Check Android models, libraries and generated sources
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
+                    touch "$RUNNER_TEMP/android-cache-start"
+                    bash scripts/ci/check-android-profile.sh --benchmark
+
+            -   name: Measure the repository cache after the check
+                run: du -sm ~/.cache/bazel-repo ~/.cache/bazel-repo/*
