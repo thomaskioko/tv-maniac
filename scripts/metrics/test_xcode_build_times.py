@@ -38,7 +38,20 @@ class XcodeBuildTimesTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 times.timings([row], "tv-maniac")
 
-    def test_should_keep_the_other_scheme_given_a_broken_log_and_ignore_clean_and_older_logs(self):
+    @patch("sys.stderr")
+    def test_should_keep_snapshots_given_a_missing_app_timestamp(self, warnings):
+        title = "Building project tv-maniac for testing with scheme "
+        logs = {"app": dict(title=title + "tv-maniac", fileName="app.xcactivitylog"),
+                "tests": dict(title=title + "Snapshots", fileName="tests.xcactivitylog", timeStartedRecording=1)}
+        with tempfile.TemporaryDirectory() as directory, patch.object(times, "parse_log") as parse:
+            root = Path(directory)
+            (root / "LogStoreManifest.plist").write_bytes(plistlib.dumps({"logs": logs}))
+            parse.return_value = {"scheme": "Snapshots"}
+            self.assertEqual([{"scheme": "Snapshots"}], times.builds("parser", root))
+            warnings.write.assert_any_call("::warning::Could not read build timings for tv-maniac")
+
+    @patch("sys.stderr")
+    def test_should_keep_the_other_scheme_given_a_broken_log_and_ignore_clean_and_older_logs(self, warnings):
         title = "Building project tv-maniac for testing with scheme "
         logs = {str(start): dict(title=name, fileName=f"{start}.xcactivitylog", timeStartedRecording=start)
                 for start, name in enumerate(["Cleaning project tv-maniac", title + "tv-maniac",
@@ -49,6 +62,7 @@ class XcodeBuildTimesTest(unittest.TestCase):
             (root / "LogStoreManifest.plist").write_bytes(plistlib.dumps({"logs": logs}))
             parse.side_effect = [subprocess.TimeoutExpired("parser", 30), {"scheme": "Snapshots"}]
             self.assertEqual([{"scheme": "Snapshots"}], times.builds("parser", root))
+            warnings.write.assert_any_call("::warning::No Xcode build log manifest")
             self.assertEqual(["3.xcactivitylog", "2.xcactivitylog"],
                              [call.args[1].name for call in parse.call_args_list])
 

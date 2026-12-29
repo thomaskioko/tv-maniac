@@ -60,8 +60,8 @@ def builds(parser, directory):
         if not matches:
             print(f"::warning::No build log for {scheme}", file=sys.stderr)
             continue
-        latest = max(matches, key=lambda log: log["timeStartedRecording"])
         try:
+            latest = max(matches, key=lambda log: log["timeStartedRecording"])
             results.append(parse_log(parser, directory / Path(latest["fileName"]).name, scheme))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
             print(f"::warning::Could not read build timings for {scheme}", file=sys.stderr)
