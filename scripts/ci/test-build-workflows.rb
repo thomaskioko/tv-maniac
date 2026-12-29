@@ -27,6 +27,29 @@ def bazel_setup(steps)
   setup.fetch("with")
 end
 
+guard = jobs("dependency-guard")
+generate = guard.fetch("dependency-guard")
+publish = guard.fetch("publish-renovate-baselines")
+raise "Generate baselines without a Renovate push credential" unless
+  generate.dig("permissions", "contents") == "read" &&
+  generate["steps"].first.dig("with", "persist-credentials") == false &&
+  generate["steps"].select { |step| step.to_s.include?("GH_COMMIT_PAT") }.all? { |step| step["if"].start_with?("github.ref == 'refs/heads/main'") }
+paths = %w[app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt]
+upload = artifact_position(generate["steps"], "renovate-baselines", paths.join("\n"), days: 1)
+raise "Only upload changed PR baselines" unless generate["steps"][upload]["if"] == "steps.baselines.outputs.changed == 'true'"
+raise "Only publish same-repository Renovate updates" unless
+  publish["needs"] == "dependency-guard" &&
+  ["needs.dependency-guard.outputs.changed == 'true'", "github.event.pull_request.head.repo.full_name == github.repository",
+   "github.event.pull_request.user.login == 'renovate[bot]'", "startsWith(github.head_ref, 'renovate/')"].all? { |guard| publish["if"].include?(guard) }
+steps = publish.fetch("steps")
+raise "Run only trusted scripts in the publisher" unless
+  steps.first.dig("with", "ref") == "${{ github.event.repository.default_branch }}" &&
+  steps.first.dig("with", "token") == "${{ secrets.GH_COMMIT_PAT }}" &&
+  steps.none? { |step| step.to_s.include?("gradle") || step["uses"]&.start_with?("./") }
+raise "Publish only the checked head" unless
+  publish.dig("env", "HEAD_SHA") == "${{ github.event.pull_request.head.sha }}" &&
+  steps.last["run"].include?("publish-renovate-baselines.sh")
+
 ci = jobs("ci")
 %w[build-android bazel-build-ios bazel-build-files-check bazel-android-check ci-script-tests].each do |name|
   job = ci.fetch(name)
