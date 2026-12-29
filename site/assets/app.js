@@ -978,7 +978,7 @@ function metricPage(files) {
     render();
   };
   return [
-    h('a', { class: 'back', href: link('benchmarks.html') }, '‹ Benchmarks'),
+    h('a', { class: 'back', href: link(PAGES.benchmarks.file) }, `‹ ${PAGES.benchmarks.title}`),
     heading(model.metric.label, model.metric.description),
     h(
       'div',

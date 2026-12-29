@@ -75,7 +75,7 @@ export const PAGES = {
   },
   benchmarks: {
     file: 'benchmarks.html',
-    title: 'Benchmarks',
+    title: 'Vitals',
     subtitle: 'Nightly Macrobenchmark',
     files: ['benchmarks.json'],
   },
@@ -91,7 +91,7 @@ const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
   { section: 'App performance', icon: 'pulse' },
   {
-    label: 'Benchmarks',
+    label: PAGES.benchmarks.title,
     children: [
       { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
       { label: 'Android metrics', href: 'metric.html', page: 'metric' },
@@ -107,7 +107,7 @@ const MENU = [
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
-  { label: 'Benchmarks', href: PAGES.buildBenchmarks.file, page: 'buildBenchmarks' },
+  { label: PAGES.buildBenchmarks.title, href: PAGES.buildBenchmarks.file, page: 'buildBenchmarks' },
   { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
   { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
