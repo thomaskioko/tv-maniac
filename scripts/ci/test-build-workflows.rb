@@ -124,9 +124,9 @@ raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &
   inputs.fetch("key").start_with?(prefix) && save.dig("with", "key") == "${{ steps.restore.outputs.cache-primary-key }}"
 
 push_to_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-raise "Save only a new, bounded cache from current main" unless
+raise "Save each new, bounded cache from main" unless
   trim.fetch("if").include?(push_to_main) && trim["if"].include?("steps.restore.outputs.cache-hit != 'true'") &&
-  trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
+  !trim["run"].include?("check-bazel-branch-head.sh") &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
 raise "Only the snapshot suites should wait on another CI job" unless
@@ -162,8 +162,8 @@ raise "Only read the triggering attempt's key" unless
   download.dig("with", "run-id") == "${{ github.event.workflow_run.id }}" &&
   download.dig("with", "pattern") == 'android-cache-key-${{ github.event.workflow_run.run_attempt }}'
 prune = cleanup["steps"].fetch(position(cleanup["steps"], "delete-old-caches.sh #{prefix} "))
-raise "Skip stale replacements" unless prune["run"].include?('check-bazel-branch-head.sh main "$HEAD_SHA"') &&
-  prune["run"].include?('$(cat "$key_file")')
+raise "Replace the old cache also when main has moved" if prune["run"].include?("check-bazel-branch-head.sh")
+raise "Keep the cache of this run" unless prune["run"].include?('$(cat "$key_file")')
 
 raise "Only check Renovate PRs" unless selector["if"].include?("event == 'pull_request'") &&
   selector["if"].include?("startsWith(github.event.workflow_run.head_branch, 'renovate/')")
@@ -388,6 +388,22 @@ end
   unless Array(job["needs"]).include?(build) && !job.key?("if")
     raise "#{name} must wait for a successful #{build}"
   end
+end
+
+setup = YAML.load_file(File.expand_path("../../.github/actions/setup-ios/action.yml", __dir__)).dig("runs", "steps")
+packages = setup.select { |step| step.dig("with", "path") == "${{ inputs.spm-cache-path }}" }
+raise "Restore Swift packages in every build" unless
+  packages.map { |step| step["uses"] } == ["actions/cache/restore@v6"] &&
+  packages.first["if"] == "inputs.build-tools == 'true' && inputs.framework-only != 'true'"
+writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.select do |file|
+  YAML.load_file(file, aliases: true)["jobs"].values.flat_map { |job| job["steps"] || [] }.any? do |step|
+    step["uses"]&.match?(%r{\Aactions/cache(/save)?@}) && step.dig("with", "path").to_s.include?("SourcePackages")
+  end
+end
+raise "Let only the archive builds save Swift packages" unless
+  writers.map { |file| File.basename(file, ".yml") } == %w[beta-release release-ios weekly-dev-build-ios]
+raise "Build the emulator instead of storing it" if jobs("nightly").values.any? do |job|
+  (job["steps"] || []).any? { |step| step.dig("with", "path").to_s.include?(".android/avd") }
 end
 
 %w[beta-release weekly-dev-build-android weekly-dev-build-ios].each do |name|

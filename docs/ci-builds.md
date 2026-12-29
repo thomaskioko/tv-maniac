@@ -59,7 +59,7 @@ Xcode picks another version, the step stops the build and names the packages. Ru
 
 Device archives reuse the resolved packages and skip simulator setup. The package
 cache uses the Xcode version and Swift manifests. Only a successful resolution
-on a miss or partial match can save a new entry. Pull requests restore existing
+on a miss or partial match can save a new entry. Every other build only restores
 entries. Keep publishing separate from retries and keep signing credentials,
 app binaries and compiler outputs from signed builds out of shared caches.
 
