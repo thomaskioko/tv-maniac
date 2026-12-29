@@ -275,13 +275,14 @@ jobs:
                 run: bundle exec fastlane ui_tests prebuilt:true
 
             -   name: 📋 Summarize UI tests and retries
+                id: ui-results
                 if: ${{ !cancelled() }}
                 run: |
                     xcrun xcresulttool get test-results tests --path fastlane/test_output/tv-maniac.xcresult --compact |
                         python3 scripts/ci/ios_ui_results.py >> "$GITHUB_STEP_SUMMARY"
 
             -   name: 📋 Save the simulator log of the app
-                if: ${{ !cancelled() }}
+                if: ${{ !cancelled() && (failure() || steps.ui-results.outputs.retries != '0') }}
                 run: |
                     mkdir -p fastlane/logs
                     xcrun simctl spawn booted log show --last 90m --style compact --predicate 'process == "tv-maniac"' > fastlane/logs/simulator.log
