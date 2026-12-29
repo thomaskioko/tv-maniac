@@ -96,6 +96,10 @@ end
 profile = android_checks.fetch(position(android_checks, "check-android-profile.sh"))
 raise "Check Android on every PR" if profile.key?("if")
 raise "Only main should request a benchmark APK" unless profile["run"].include?("github.ref == 'refs/heads/main' && '--benchmark'")
+app_inspection = android_checks.fetch(position(android_checks, "benchmark-apk.py check-app"))
+raise "Check the app APK on every PR" if app_inspection.key?("if")
+raise "Build the app that the check reads" unless
+  File.read(File.expand_path("check-android-profile.sh", __dir__)).match?(%r{^targets=.*//bazel/android/app:profile_app})
 inspection = android_checks.fetch(position(android_checks, "benchmark.badging"))
 raise "Only main should inspect the benchmark APK" unless inspection["if"] == "github.ref == 'refs/heads/main'"
 
@@ -103,7 +107,7 @@ android_job = ci.fetch("bazel-android-check")
 restore = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/restore@") }
 save = android_checks.find { |step| step["uses"]&.start_with?("actions/cache/save@") }
 trim = android_checks.fetch(position(android_checks, "check-bazel-disk-cache-size.sh"))
-order = [restore, profile, inspection, trim, save].map { |step| android_checks.index(step) }
+order = [restore, profile, app_inspection, inspection, trim, save].map { |step| android_checks.index(step) }
 raise "Save only after Android validation and APK inspection" unless order.none?(nil) && order == order.sort
 
 inputs = restore.fetch("with")
@@ -118,6 +122,7 @@ prefix = inputs.fetch("restore-keys")
 raise "Refresh the cache for production sources" unless %w[commonMain androidMain main].all? do |source_set|
   inputs.fetch("key").include?("**/src/#{source_set}/**")
 end
+raise "Refresh the cache when the build flags change" unless inputs.fetch("key").include?("scripts/ci/check-android-profile.sh")
 raise "Refresh the cache for the benchmark manifest" unless inputs.fetch("key").include?("benchmark/AndroidManifest.xml")
 raise "Skip cache uploads for documentation edits" unless inputs.fetch("key").include?("!**/*.md")
 raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &&
@@ -127,7 +132,7 @@ push_to_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 raise "Save each new, bounded cache from main" unless
   trim.fetch("if").include?(push_to_main) && trim["if"].include?("steps.restore.outputs.cache-hit != 'true'") &&
   !trim["run"].include?("check-bazel-branch-head.sh") &&
-  trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
+  trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 3145728') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
 raise "Only the snapshot suites and the build data should wait on another CI job" unless
   ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data bazel-ios-snapshot-test]

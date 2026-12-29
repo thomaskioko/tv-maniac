@@ -135,6 +135,61 @@ class BenchmarkTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 benchmark.check_apk(BADGING.replace(invalid, "other"))
 
+    def test_should_read_the_versions_of_each_build_system(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, text in {
+                "gradle/gradle-daemon-jvm.properties": "#generated\ntoolchainVendor=AZUL\ntoolchainVersion=21\n",
+                "gradle/libs.versions.toml": 'android-compile = "37"\nkotlin = "2.5.0"\nkotlinx = "9"\n',
+                "gradle/android-compile-sdk.gradle": "release.minorApiLevel = 1\n",
+                ".bazelrc": "# common --tool_java_runtime_version=remotejdk_11\n# build:android --@androidsdk//:api_level=36.1\n"
+                            "common --java_runtime_version=remotejdk_17\ncommon --tool_java_runtime_version=remotejdk_25\n"
+                            "build:android --@androidsdk//:api_level=37.2\n",
+                "bazel/android_maven_lock.json": '[{"module": "kotlin-stdlib", "version": "2.5.1"}]',
+            }.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            self.assertEqual(benchmark.versions("gradle", root), {"jdk": "21", "sdk": "37.1", "kotlin": "2.5.0"})
+            self.assertEqual(benchmark.versions("bazel", root), {"jdk": "25", "sdk": "37.2", "kotlin": "2.5.1"})
+            (root / ".bazelrc").write_text("")
+            with self.assertRaisesRegex(ValueError, "jdk"):
+                benchmark.versions("bazel", root)
+
+    def test_should_read_the_versions_of_this_repository(self):
+        root = Path(__file__).parents[2]
+        for tool in ("gradle", "bazel"):
+            self.assertRegex(benchmark.versions(tool, root)["sdk"], r"^\d+\.\d+$")
+
+    @patch.dict(os.environ, ANDROID_HOME="/sdk", ImageOS="ubuntu", ImageVersion="1", GITHUB_SHA="abc", PROFILE_MODE="",
+                GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="1")
+    def test_should_record_the_versions_that_each_build_system_reports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("app.apk", "gradle.log", "bazel.log"):
+                (root / name).write_text("")
+            with patch.dict(os.environ, RUNNER_TEMP=directory), patch.multiple(
+                    benchmark, DIRECTORY=root, GRADLE_APK=root / "app.apk", BAZEL_APK=root / "app.apk",
+                    gradle_values=lambda log: {}, bazel_values=lambda path, log: {},
+                    versions=lambda tool: {"jdk": tool, "sdk": tool, "kotlin": tool}
+            ), patch.object(benchmark.subprocess, "run"), patch.object(
+                    benchmark.subprocess, "check_output", return_value=BADGING):
+                for tool in ("gradle", "bazel"):
+                    benchmark.measure(tool, "cold")
+                    inputs = json.loads((root / f"{tool}.json").read_text())["metadata"]["inputs"]
+                    self.assertEqual(inputs, {
+                        "image": "ubuntu-1", "jdk": tool, "sdk": tool, "kotlin": tool, "cache": "cold", "abi": "x86_64",
+                        "permissions": "android.permission.QUERY_ALL_PACKAGES",
+                    })
+
+    @patch.dict(os.environ, ANDROID_HOME="/sdk")
+    def test_should_reject_the_app_given_an_invalid_signature(self):
+        error = benchmark.subprocess.CalledProcessError(1, "apksigner")
+        with patch.object(benchmark.subprocess, "run", side_effect=error) as verify, \
+                patch.object(benchmark.subprocess, "check_output", return_value=""), \
+                self.assertRaises(benchmark.subprocess.CalledProcessError):
+            benchmark.app_permissions(Path("app.apk"))
+        verify.assert_called_once_with([Path("/sdk/build-tools/36.1.0/apksigner"), "verify", Path("app.apk")], check=True)
+
     def test_should_require_the_release_app_and_shell_profiling(self):
         app = """package: name='com.thomaskioko.tvmaniac' compileSdkVersion='37'
 sdkVersion:'29'

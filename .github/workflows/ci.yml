@@ -70,7 +70,8 @@ jobs:
                         bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
                         '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
                         'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
-                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', 'scripts/ci/check-android-profile.sh',
+                        '!**/*.md') }}
                     restore-keys: bazel-disk-android-v1-
 
             -   name: Check Android models, libraries and generated sources
@@ -78,6 +79,9 @@ jobs:
                     "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
                     touch "$RUNNER_TEMP/android-cache-start"
                     bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
+
+            -   name: Check the app APK
+                run: python3 scripts/metrics/benchmark-apk.py check-app
 
             -   name: Check the benchmark APK
                 if: github.ref == 'refs/heads/main'
@@ -94,7 +98,7 @@ jobs:
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
                 run: |
                     find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
-                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
+                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 3145728
                     echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
 
             -   name: Save verified Android build outputs

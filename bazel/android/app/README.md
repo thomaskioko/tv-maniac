@@ -49,9 +49,11 @@ jobs start alongside it.
   Kotlin and Swift BUILD files.
 - `bazel-android-check` runs `bash scripts/ci/check-android-profile.sh`.
   It exports the Android app and benchmark models, checks generated targets
-  and locks, compiles the Android libraries and compares KSP and resource
-  outputs with Gradle. It stops the Gradle and Bazel servers between stages
+  and locks, builds the Android libraries and the app APK, and compares KSP and
+  resource outputs with Gradle. It stops the Gradle and Bazel servers between stages
   and lets Bazel reclaim idle workers above 6,144 MB.
+  The next step checks the signature, SDK, ABI, launcher and profiling access
+  of the APK.
 
 On `main`, CI also passes `--benchmark` to build the benchmark APK in
 the same Bazel invocation and checks its ABI and permissions with aapt2.
@@ -64,7 +66,7 @@ that Gradle compares. A cache miss runs the same checks from scratch.
 Only runs on main can save outputs. CI skips the upload on
 an exact hit. CI always checks generated files and inspects the benchmark
 APK on main. Before saving, it drops unused entries and skips the
-upload if the cache exceeds 2 GiB. A separate job on main removes older
+upload if the cache exceeds 3 GiB. A separate job on main removes older
 Android caches after the new one is available. Pull requests need no
 cache deletion permissions.
 

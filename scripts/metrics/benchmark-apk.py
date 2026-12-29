@@ -12,6 +12,7 @@ from pathlib import Path
 DIRECTORY = Path("build/benchmark-measurements")
 GRADLE_APK = Path("benchmark/build/intermediates/apk/nonMinifiedRelease/benchmark-nonMinifiedRelease.apk")
 BAZEL_APK = Path("bazel-bin/benchmark/benchmark.apk")
+BAZEL_APP = Path("bazel-bin/bazel/android/app/profile_app.apk")
 PACKAGE = "com.thomaskioko.tvmaniac.benchmark"
 
 
@@ -65,6 +66,35 @@ def check_app(badging, manifest):
             or re.search(r"android:enabled[^\n]*\)0x0\b", profile[1])):
         raise ValueError("The app must allow shell profiling")
     return ",".join(sorted(re.findall(r"^uses-permission: name='([^']+)'", badging, re.M)))
+
+
+def versions(tool, root=Path(".")):
+    """Read what each build system is configured to use, because an APK holds only the major SDK version."""
+    def read(name, path, pattern):
+        match = re.search(pattern, (root / path).read_text(), re.M)
+        if not match:
+            raise ValueError(f"Could not read the {name} version of {tool} from {path}")
+        return match[1]
+
+    if tool == "gradle":
+        major = read("sdk", "gradle/libs.versions.toml", r'^android-compile = "(\d+)"$')
+        minor = read("sdk", "gradle/android-compile-sdk.gradle", r"minorApiLevel = (\d+)$")
+        return {"jdk": read("jdk", "gradle/gradle-daemon-jvm.properties", r"^toolchainVersion=(\d+)$"),
+                "sdk": f"{major}.{minor}",
+                "kotlin": read("kotlin", "gradle/libs.versions.toml", r'^kotlin = "([^"]+)"$')}
+    # Bazel stops when the locked standard library differs from its compiler.
+    return {"jdk": read("jdk", ".bazelrc", r"^common --tool_java_runtime_version=remotejdk_(\d+)$"),
+            "sdk": read("sdk", ".bazelrc", r"^build:android --@androidsdk//:api_level=([\d.]+)$"),
+            "kotlin": read("kotlin", "bazel/android_maven_lock.json",
+                           r'"module": "kotlin-stdlib",[^}]*"version": "([^"]+)"')}
+
+
+def app_permissions(app):
+    tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
+    subprocess.run([tools / "apksigner", "verify", app], check=True)
+    badging = subprocess.check_output([tools / "aapt", "dump", "badging", app], text=True)
+    manifest = subprocess.check_output([tools / "aapt", "dump", "xmltree", app, "AndroidManifest.xml"], text=True)
+    return check_app(badging, manifest)
 
 
 def scope():
@@ -133,21 +163,15 @@ def measure(tool, cache):
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     subprocess.run([tools / "apksigner", "verify", apk], check=True)
     permissions = check_apk(subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True))
-    libraries = json.loads(Path("bazel/android_maven_lock.json").read_text())
-    kotlin = next(item["version"] for item in libraries
-                  if item["group"] == "org.jetbrains.kotlin" and item["module"] == "kotlin-stdlib")
     inputs = {
         "image": os.environ["ImageOS"] + "-" + os.environ["ImageVersion"],
-        "jdk": "21", "sdk": "37.1", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
+        **versions(tool), "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
     if scope() != "benchmarkApk":
         app = (Path("app/build/intermediates/apk/nonMinifiedRelease/app-nonMinifiedRelease.apk") if tool == "gradle"
-               else Path("bazel-bin/bazel/android/app/profile_app.apk"))
-        subprocess.run([tools / "apksigner", "verify", app], check=True)
-        badging = subprocess.check_output([tools / "aapt", "dump", "badging", app], text=True)
-        manifest = subprocess.check_output([tools / "aapt", "dump", "xmltree", app, "AndroidManifest.xml"], text=True)
-        inputs["appPermissions"] = check_app(badging, manifest)
+               else BAZEL_APP)
+        inputs["appPermissions"] = app_permissions(app)
         values["appBytes"] = app.stat().st_size
         if scope() == "profiles":
             inputs["device"] = "Pixel 6 API 34"
@@ -210,12 +234,15 @@ def main():
     build.add_argument("tool", choices=["gradle", "bazel"])
     build.add_argument("--cache", choices=["cold", "restored", "store", "previous"], default="cold")
     commands.add_parser("profiles").add_argument("tool", choices=["gradle", "bazel"])
+    commands.add_parser("check-app")
     commands.add_parser("source")
     commands.add_parser("combine")
     commands.add_parser("record")
     args = parser.parse_args()
     if args.command == "source":
         source()
+    elif args.command == "check-app":
+        print("Permissions: " + app_permissions(BAZEL_APP))
     elif args.command == "profiles":
         profiles(args.tool)
     elif args.command == "measure":

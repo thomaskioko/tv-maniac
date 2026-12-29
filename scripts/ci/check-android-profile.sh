@@ -10,14 +10,16 @@ tools="$(python3 -B bazel/tools/app_rules.py)/bazel/tools"
 python3 -B "$tools/generate_android_benchmark.py" --check
 python3 -B "$tools/generate_android_app.py" --check --report
 
-targets=(//bazel/android/app:dependencies)
+targets=(//bazel/android/app:dependencies //bazel/android/app:profile_app)
 if [[ "${1:-}" == --benchmark ]]; then
   targets+=(//benchmark:benchmark)
 fi
 
 # Keep the two build systems from holding runner memory at the same time.
 ./gradlew --stop
-bazel build --config=ci --config=android --experimental_total_worker_memory_limit_mb=6144 \
+# Only opt keeps aapt from marking the app debuggable.
+bazel build --config=ci --config=android -c opt --experimental_total_worker_memory_limit_mb=6144 \
+  --worker_max_instances=1 --worker_max_instances=KotlinCompile=2 --worker_max_multiplex_instances=2 \
   "${targets[@]}"
 bazel shutdown
 python3 -B "$tools/check_android_codegen.py" --generate
