@@ -1,0 +1,138 @@
+name: Bazel cache trial
+
+on:
+    push:
+        branches: [ ci/android-bazel-cache-trial ]
+
+permissions:
+    contents: read
+
+env:
+    XCODE_VERSION: 27.2
+
+jobs:
+    bazel-android-check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 55
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: 🐘 Setup Gradle
+                uses: ./.github/actions/setup-gradle
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    bazelrc: |
+                        build:android --disk_cache=${{ runner.temp }}/bazel-android
+                        build:android --remote_download_outputs=all
+                    cache-save: false
+
+            # The key decides when main publishes a new archive. Bazel checks each action on reuse.
+            -   name: Restore Android build outputs
+                id: restore
+                uses: actions/cache/restore@v6
+                with:
+                    path: ${{ runner.temp }}/bazel-android
+                    key: >-
+                        bazel-disk-android-v1-${{ hashFiles('**/src/main/**', '**/src/commonMain/**',
+                        '**/src/androidMain/**', '**/src/jvm*Main/**', '**/BUILD.bazel',
+                        'benchmark/AndroidManifest.xml', 'bazel/android/**', 'bazel/*.json', 'bazel/rules/**',
+                        'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
+                    restore-keys: bazel-disk-android-v1-
+
+            -   name: Check Android models, libraries and generated sources
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
+                    touch "$RUNNER_TEMP/android-cache-start"
+                    bash scripts/ci/check-android-profile.sh --benchmark
+
+            -   name: Trim, then build again
+                run: |
+                    cd "$GITHUB_WORKSPACE"
+                    size() { echo "$1_MB $(du -sm ~/.cache/bazel-repo/contents | cut -f1) entries $(find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | wc -l)"; }
+                    size BEFORE
+                    scripts/ci/trim-bazel-repository-cache.sh ~/.cache/bazel-repo "$RUNNER_TEMP/android-cache-start"
+                    size TRIMMED
+                    find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | sort > "$RUNNER_TEMP/kept"
+                    bazel clean --expunge
+                    bash scripts/ci/check-android-profile.sh --benchmark
+                    size AGAIN
+                    find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | sort | comm -13 "$RUNNER_TEMP/kept" - | wc -l | sed 's/^/DOWNLOADED_AGAIN /'
+
+    bazel-build-ios:
+        runs-on: xcode-27
+        timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   name: 🖥️ Runner
+                run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📀 Setup Xcode version
+                uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: ${{ env.XCODE_VERSION }}
+
+            -   name: 🌿 Setup Bazel
+                uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+                    bazelrc: |
+                        common --show_timestamps
+                        build --disk_cache=/Users/runner/.cache/bazel-disk
+
+            -   name: 🧪 Test the Xcode description script
+                run: bash scripts/ci/test-write-bazel-xcode-config.sh
+
+            -   name: 🔎 Describe the selected Xcode to Bazel
+                run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
+            # Keyed by commit: a commit that changes only sources would never save a new cache under a
+            # key of the BUILD files.
+            -   name: 🗂️ Restore the Bazel disk cache
+                id: disk-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: ~/.cache/bazel-disk
+                    key: bazel-disk-ios-${{ github.sha }}
+                    restore-keys: |
+                        bazel-disk-ios-
+
+            # Bazel trims the disk cache only while its server is idle, which a job never reaches.
+            -   name: 📌 Mark the start of the run
+                run: touch "$RUNNER_TEMP/bazel-disk-cache-marker"
+
+            # One call, so that Bazel analyses the graph once and each Kotlin module compiles once, in the
+            # configuration of the app. A framework built at the top is a second configuration.
+            # rules_apple has no build-for-testing mode, so the snapshot bundle goes to bazel-ios-snapshot-test as an
+            # artifact, as build-ios of nightly.yml hands its products to ios-snapshot-test. SnapshotTests holds the tests of every
+            # package, so the static frameworks are linked and uploaded once, not once for each package.
+            # For an action it takes from the cache, Bazel writes only the files of the top targets, so the regex
+            # names the framework files that the header copy reads.
+            # The profile has the time of each action, which the build events lack.
+            -   name: 📱 Build the app, the UI test bundle and the snapshot test bundle
+                run: scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/bazel-build-events"
+
+            -   name: Trim, then build again
+                run: |
+                    cd "$GITHUB_WORKSPACE"
+                    size() { echo "$1_MB $(du -sm ~/.cache/bazel-repo/contents | cut -f1) entries $(find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | wc -l)"; }
+                    size BEFORE
+                    scripts/ci/trim-bazel-repository-cache.sh ~/.cache/bazel-repo "$RUNNER_TEMP/bazel-disk-cache-marker"
+                    size TRIMMED
+                    find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | sort > "$RUNNER_TEMP/kept"
+                    bazel clean --expunge
+                    scripts/ci/bazel-ios-build.sh build "$RUNNER_TEMP/again"
+                    size AGAIN
+                    find ~/.cache/bazel-repo/contents -maxdepth 2 -name '*.recorded_inputs' | sort | comm -13 "$RUNNER_TEMP/kept" - | wc -l | sed 's/^/DOWNLOADED_AGAIN /'
