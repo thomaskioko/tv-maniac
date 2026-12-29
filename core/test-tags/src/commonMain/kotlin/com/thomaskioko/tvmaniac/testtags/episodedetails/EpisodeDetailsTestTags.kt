@@ -24,6 +24,7 @@ public object EpisodeDetailsTestTags {
     public const val PICKER_CLOSE_BUTTON_TEST_TAG: String = "episode_details_picker_close"
     public const val PICKER_BACK_BUTTON_TEST_TAG: String = "episode_details_picker_back"
     public const val PICKER_SEASON_BUTTON_TEST_TAG: String = "episode_details_picker_season_button"
+    public const val PICKER_STYLE_SWITCH_TEST_TAG: String = "episode_details_picker_style_switch"
     public const val PICKER_NUMBERS_TEST_TAG: String = "episode_details_picker_numbers"
     public const val PICKER_IMAGES_TEST_TAG: String = "episode_details_picker_images"
     public const val PICKER_GRID_TEST_TAG: String = "episode_details_picker_grid"

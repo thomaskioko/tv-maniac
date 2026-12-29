@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
@@ -179,6 +180,30 @@ class EpisodePickerSheetTest {
         tap(EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG)
 
         actions.shouldContainExactly(EpisodeDetailsAction.PickerStyleSelected(EpisodePickerStyle.IMAGES))
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style on each side`() {
+        show(previewPicker)
+
+        gapsAroundChosenStyle().let { (start, top) -> top shouldBe start.plusOrMinus(1f) }
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style given large text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show(previewPicker)
+
+        gapsAroundChosenStyle().let { (start, top) -> top shouldBe start.plusOrMinus(1f) }
+    }
+
+    @Test
+    fun `should give each style a touch area of 48dp`() {
+        show(previewPicker)
+
+        val height = node(EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG).fetchSemanticsNode().touchBoundsInRoot.height
+
+        (height / composeTestRule.density.density).toInt() shouldBeGreaterThanOrEqual 48
     }
 
     @Test
@@ -439,6 +464,16 @@ class EpisodePickerSheetTest {
     private fun pressBack() {
         composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
+    }
+
+    private fun gapsAroundChosenStyle(): Pair<Float, Float> {
+        val pixels = node(EpisodeDetailsTestTags.PICKER_STYLE_SWITCH_TEST_TAG).captureToImage().toPixelMap()
+        val column = pixels.width / 4
+        val textFreeRow = (0 until pixels.height).first { pixels[column, it] == pixels[column, it + 1] && it > pixels.height / 8 }
+        val fill = pixels[column, textFreeRow]
+        val top = (0 until pixels.height).first { pixels[column, it] == fill }
+        val start = (0 until pixels.width).first { pixels[it, pixels.height / 2] == fill }
+        return start.toFloat() to top.toFloat()
     }
 
     private fun cellTop(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId)).fetchSemanticsNode().positionInRoot.y

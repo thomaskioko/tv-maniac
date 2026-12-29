@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
@@ -36,6 +37,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -275,33 +277,36 @@ private fun StyleSwitch(
     labels: EpisodeDetailsLabels,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall)
-            .background(cardColor, CircleShape)
-            .border(faintBorder, CircleShape)
-            .padding(TvManiacSpacing.xxxSmall),
-        space = TvManiacSpacing.none,
-    ) {
-        EpisodePickerStyle.entries.forEach { entry ->
-            val (label, icon, tag) = entry.segment(labels)
-            SegmentedButton(
-                selected = entry == style,
-                onClick = { onAction(EpisodeDetailsAction.PickerStyleSelected(entry)) },
-                shape = CircleShape,
-                modifier = Modifier.testTag(tag),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = TvManiacTheme.colorScheme.accent.copy(alpha = ACCENT_TINT_ALPHA),
-                    activeContentColor = TvManiacTheme.colorScheme.accent,
-                    activeBorderColor = Color.Transparent,
-                    inactiveContainerColor = Color.Transparent,
-                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    inactiveBorderColor = Color.Transparent,
-                ),
-                icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) },
-                label = { Text(text = label) },
-            )
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall)
+                .testTag(EpisodeDetailsTestTags.PICKER_STYLE_SWITCH_TEST_TAG)
+                .background(cardColor, CircleShape)
+                .border(faintBorder, CircleShape)
+                .padding(TvManiacSpacing.xxSmall),
+            space = TvManiacSpacing.none,
+        ) {
+            EpisodePickerStyle.entries.forEach { entry ->
+                val (label, icon, tag) = entry.segment(labels)
+                SegmentedButton(
+                    selected = entry == style,
+                    onClick = { onAction(EpisodeDetailsAction.PickerStyleSelected(entry)) },
+                    shape = CircleShape,
+                    modifier = Modifier.testTag(tag),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = TvManiacTheme.colorScheme.accent.copy(alpha = ACCENT_TINT_ALPHA),
+                        activeContentColor = TvManiacTheme.colorScheme.accent,
+                        activeBorderColor = Color.Transparent,
+                        inactiveContainerColor = Color.Transparent,
+                        inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        inactiveBorderColor = Color.Transparent,
+                    ),
+                    icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) },
+                    label = { Text(text = label) },
+                )
+            }
         }
     }
 }
