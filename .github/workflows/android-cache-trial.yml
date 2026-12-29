@@ -12,8 +12,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                archives: [ keep, delete ]
-                repetition: [ 1, 2 ]
+                archives: [ keep ]
+                repetition: [ 1 ]
         runs-on: ubuntu-latest
         timeout-minutes: 55
         steps:
@@ -46,17 +46,7 @@ jobs:
                         'bazel/*.bazel', 'MODULE.bazel*', '.bazel*', '!**/*.md') }}
                     restore-keys: bazel-disk-android-v1-
 
-            -   name: Measure the repository cache
+            -   name: List the largest repositories
                 run: |
-                    du -sm ~/.cache/bazel-repo ~/.cache/bazel-repo/* ~/.cache/bazel-repo/contents/* | sort -rn | head -12
-                    if [ "${{ matrix.archives }}" = delete ]; then rm -rf ~/.cache/bazel-repo/content_addressable; fi
-                    du -sm ~/.cache/bazel-repo
-
-            -   name: Check Android models, libraries and generated sources
-                run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
-                    touch "$RUNNER_TEMP/android-cache-start"
-                    bash scripts/ci/check-android-profile.sh --benchmark
-
-            -   name: Measure the repository cache after the check
-                run: du -sm ~/.cache/bazel-repo ~/.cache/bazel-repo/*
+                    cd ~/.cache/bazel-repo; ls; du -sm contents content_addressable
+                    find contents -mindepth 2 -maxdepth 2 -type d -print0 | xargs -0 du -sm | sort -rn | head -25 | while read -r mb d; do echo "SIZE $mb $(find "$d" -mindepth 1 -maxdepth 1 -printf '%f ' | cut -c1-120)"; done
