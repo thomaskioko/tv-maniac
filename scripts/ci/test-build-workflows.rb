@@ -140,7 +140,7 @@ raise "Only share the key saved by this attempt" unless
   receipt.dig("with", "path") == "${{ runner.temp }}/android-cache-key" &&
   android_checks.index(receipt) > android_checks.index(save)
 
-workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-maintenance.yml", __dir__))
+workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-dependency-updates.yml", __dir__))
 trigger = workflow.fetch("on") { workflow.fetch(true) }.fetch("workflow_run")
 raise "Only follow CI on main and Renovate branches" unless
   trigger == { "workflows" => ["CI"], "types" => ["completed"], "branches" => %w[main renovate/**] }
@@ -240,6 +240,13 @@ nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")
 raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
 ui_steps = bazel_ui.fetch("steps")
+profiles = ui_steps.find { |step| step.dig("with", "name") == "bazel-ui-profiles" }
+raise "Keep both Bazel UI profiles after failures" unless profiles &&
+  profiles["if"] == '${{ !cancelled() }}' && profiles.dig("with", "path") == '${{ runner.temp }}/bazel-ui-*.profile.gz'
+%w[build test].each do |phase|
+  command = ui_steps.fetch(position(ui_steps, "measure #{phase}")).fetch("run")
+  raise "Missing Bazel UI #{phase} profile" unless command.include?(%Q(--profile="$RUNNER_TEMP/bazel-ui-#{phase}.profile.gz"))
+end
 ui_test = ui_steps.fetch(position(ui_steps, "measure test")).fetch("run").split
 raise "Bazel must run the full UI target once" unless ui_test.include?("//ios:tvmaniacUITests") &&
   ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=1"]
@@ -253,6 +260,13 @@ raise "Xcode must retry only failed tests once" unless ui_test.grep(/\A--test_ar
     report["run"].include?("GITHUB_STEP_SUMMARY")
 end
 
+gradle_ui = nightly.fetch("ios-ui-test").fetch("steps")
+summary = position(gradle_ui, "ios_ui_results.py")
+log = position(gradle_ui, "simctl spawn booted log show")
+raise "Keep simulator logs on failures and retries" unless summary < log &&
+  gradle_ui[summary]["id"] == "ui-results" &&
+  gradle_ui[log]["if"] == "${{ !cancelled() && (failure() || steps.ui-results.outputs.retries != '0') }}"
+
 producer = nightly.fetch("build-ios").fetch("steps")
 position(producer, "build_tvmaniac snapshots:true")
 shared = producer.any? do |step|
@@ -260,6 +274,19 @@ shared = producer.any? do |step|
     step.dig("with", "name") == "ios-build-products" && step.dig("with", "path") == "ios-build-products.tar"
 end
 raise "The shared iOS build products are missing" unless shared
+timings = producer.fetch(position(producer, "xcode-build-times.py"))
+upload = producer.find { |step| step.dig("with", "name") == "xcode-build-times" }
+raise "Publish only the Xcode timing summary" unless upload &&
+  upload.dig("with", "path") == '${{ runner.temp }}/xcode-build-times.json' &&
+  upload.dig("with", "retention-days") == 7 && timings["run"].include?("GITHUB_STEP_SUMMARY")
+framework_profile = producer.find { |step| step.dig("with", "name") == "ios-test-framework-profile" }
+raise "Keep the Gradle profile for the shared iOS build" unless framework_profile &&
+  framework_profile.dig("with", "path") == "build/reports/profile/" &&
+  framework_profile.dig("with", "retention-days") == 7
+[timings, upload, framework_profile].each do |step|
+  raise "Timing collection must be optional" unless step["continue-on-error"] &&
+    step["if"] == '${{ !cancelled() }}' && step["timeout-minutes"]
+end
 %w[ios-ui-test ios-snapshot-test].each do |name|
   job = nightly.fetch(name)
   raise "#{name} must wait for the shared build" unless Array(job["needs"]).include?("build-ios")

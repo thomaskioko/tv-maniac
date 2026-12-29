@@ -107,7 +107,9 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 
 ## The Kotlin framework in Xcode
 
-The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. The script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
+The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. On a standalone build or the first scheme of a shared build, the script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
+
+In [the shared test build](architecture/ios-testing.md), Snapshots reuses both frameworks from the app build for the same Debug arm64 simulator SDK. If either framework is missing, incomplete or points to a different build, the script runs Gradle again.
 
 Build and test iOS code through the `tv-maniac` and `Snapshots` schemes.
 

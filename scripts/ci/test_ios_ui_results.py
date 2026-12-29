@@ -26,14 +26,21 @@ class ResultsTest(unittest.TestCase):
             case("Track", "Failed", "Failed"),
         ]}
         report = summarize([suite])
-        self.assertIn("| 3 | 2 | 1 | 1 | 15.0 s |", report)
+        self.assertIn("| 3 | 2 | 1 | 1 | 4.0 s | 15.0 s |", report)
         self.assertIn("Recovered `Search`", report)
         self.assertIn("Failed `Track`", report)
 
     def test_does_not_count_failure_messages_as_retries(self):
         failed = case("Launch", "Failed")
         failed["children"] = [{"nodeType": "Failure Message"}]
-        self.assertIn("| 1 | 0 | 0 | 1 | 3.0 s |", summarize([failed]))
+        self.assertIn("| 1 | 0 | 0 | 1 | 0.0 s | 3.0 s |", summarize([failed]))
+
+    def test_reports_extra_attempts_for_the_simulator_log_step(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            summarize([case("Launch", "Passed")], output)
+            summarize([case("Launch", "Failed", "Passed")], output)
+            self.assertEqual(output.read_text().splitlines(), ["retries=0", "retries=1"])
 
     def test_bazel_keeps_diagnostics_after_a_successful_retry(self):
         hook = Path(__file__).with_name("keep-failed-ui-test.sh")
