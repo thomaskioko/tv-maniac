@@ -132,7 +132,7 @@ The rollout lives inside the `Release Android` run as a chain of approval-gated 
 
 Approve each stage on your own schedule — a pending gate waits up to 30 days. Rejecting a gate stops the chain; ship a fixed patch release instead. On iOS, the single gate submits the TestFlight build for App Store review with phased release enabled; Apple then ramps automatically (1% > 2% > 5% > 10% > 20% > 50% > 100% over 7 days).
 
-The gates pause because the `production` environment in **Settings > Environments** requires your review. To jump to a different percentage outside the chain, use the local promote lane below.
+The gates pause because the `production` environment in **Settings > Environments** requires your review. To jump to a different percentage outside the chain, use the local promote lane below. Reject the remaining gates after a local jump to 100%, because no rollout is left to raise.
 
 ---
 

@@ -539,7 +539,7 @@ platform :android do
     to_track = options[:to] || "beta"
     rollout = options[:rollout] || "1.0"
 
-    options = {
+    supply_options = {
       package_name: PACKAGE_NAME,
       track: from_track,
       rollout: rollout,
@@ -551,8 +551,10 @@ platform :android do
       skip_upload_screenshots: true,
     }
     # With a target track, supply only finds completed releases and misses the one that is rolling out.
-    options[:track_promote_to] = to_track unless from_track == to_track
-    supply(**options)
+    supply_options[:track_promote_to] = to_track unless from_track == to_track
+    # Without a build, supply raises whichever release is rolling out, also a newer one.
+    supply_options[:version_code] = options[:build].to_i if options[:build]
+    supply(**supply_options)
   end
 end
 
