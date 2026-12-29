@@ -42,10 +42,10 @@ const views = {
   overview: (files, days) => overviewModel(files, days),
   androidSize: (files, days) => sizeModel(files.size, days).android,
   iosSize: (files, days) => sizeModel(files.size, days),
-  buildTimes: (files, days) => {
-    for (const scenario of SCENARIOS) clean(`buildTimes ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
-    for (const group of SCENARIO_GROUPS) clean(`buildTimes ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
-    for (const pair of jobPairsModel(files, days)) clean(`buildTimes ${pair.id}`, pair);
+  buildTimes: jobPairsModel,
+  buildBenchmarks: (files, days) => {
+    for (const scenario of SCENARIOS) clean(`buildBenchmarks ${scenario.id}`, buildTimesModel(files['build-times'], days, scenario.group, scenario.id));
+    for (const group of SCENARIO_GROUPS) clean(`buildBenchmarks ${group.id}`, buildTimesModel(files['build-times'], days, group.id, null));
     return buildTimesModel(files['build-times'], days, null, null);
   },
   benchmarks: (files, days) => {

@@ -1,0 +1,14 @@
+// The published conventions read only the major SDK from the catalog.
+gradle.lifecycle.beforeProject { project ->
+    ['com.android.application', 'com.android.library', 'com.android.test', 'com.android.kotlin.multiplatform.library'].each { plugin ->
+        project.pluginManager.withPlugin(plugin) {
+            project.androidComponents.finalizeDsl { android ->
+                android.compileSdk { sdk ->
+                    sdk.version = sdk.release(android.compileSdk) { release ->
+                        release.minorApiLevel = 1
+                    }
+                }
+            }
+        }
+    }
+}

@@ -64,12 +64,18 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
-    files: ['build-times.json', 'ci.json', 'nightly.json'],
+    subtitle: 'Gradle and Bazel job times for iOS in CI and nightly runs',
+    files: ['ci.json', 'nightly.json'],
+  },
+  buildBenchmarks: {
+    file: 'build-benchmarks.html',
+    title: 'Benchmarks',
+    subtitle: 'gradle-profiler · Android on Ubuntu · iOS on macOS',
+    files: ['build-times.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
-    title: 'Benchmarks',
+    title: 'Vitals',
     subtitle: 'Nightly Macrobenchmark',
     files: ['benchmarks.json'],
   },
@@ -85,7 +91,7 @@ const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
   { section: 'App performance', icon: 'pulse' },
   {
-    label: 'Benchmarks',
+    label: PAGES.benchmarks.title,
     children: [
       { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
       { label: 'Android metrics', href: 'metric.html', page: 'metric' },
@@ -101,6 +107,7 @@ const MENU = [
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
+  { label: PAGES.buildBenchmarks.title, href: PAGES.buildBenchmarks.file, page: 'buildBenchmarks' },
   { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
   { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
@@ -247,18 +254,28 @@ function withJobTrend(daily, history) {
   return daily.map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
 }
 
+const UI_TEST_SOURCE = '2026-12-26';
+const UI_TEST_GAPS = ['2026-12-27', '2026-12-28'];
+
+function useDecember26Times(job, day) {
+  if (job.name === 'bazel-ios-ui-test') return day.date === '2026-12-27' && !day.passed;
+  if (job.name !== 'ios-ui-test' || !UI_TEST_GAPS.includes(day.date)) return false;
+  // A feature branch passed on Dec 27, but both attempts on main failed.
+  const main = job.attempts.filter(a => a.date === day.date && a.headBranch === 'main');
+  return main.length > 0 && !main.some(timedSuccess);
+}
+
 function jobChartDays(job, days, until) {
   if (!job) return [];
   // Fill days before cutting the range so the first day can use an earlier result.
   const history = dailyStats(job.attempts, until);
+  const source = history.find(d => d.date === UI_TEST_SOURCE && d.passed);
   return withJobTrend(cutRange(history, days, until), history).map((day) => {
-    if (!day.runs || day.passed) return day;
-    if (day.date >= '2026-12-28') return { ...day, noSuccess: true };
-    if (job.name !== 'bazel-ios-ui-test' || day.date !== '2026-12-27') return day;
-
-    // Nightly timed out on 27 Dec. Use the preceding day's times only for this chart.
-    const source = history.find((d) => d.date === '2026-12-26' && d.passed);
-    return source ? { ...day, median: source.median, p90: source.p90, carriedFrom: source.date } : day;
+    if (!day.runs) return day;
+    if (source && useDecember26Times(job, day)) {
+      return { ...day, median: source.median, p90: source.p90, carriedFrom: source.date };
+    }
+    return !day.passed && day.date >= '2026-12-28' ? { ...day, noSuccess: true } : day;
   });
 }
 
@@ -356,7 +373,8 @@ function differenceFromReference(points, reference) {
 export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const until = buildTimes.generated;
   const series = buildTimes.series[BUILD_TIMES] ?? {};
-  const group = (SCENARIO_GROUPS.find((g) => g.id === groupId) ?? SCENARIO_GROUPS[0]).id;
+  const requestedGroup = groupId ?? SCENARIOS.find((scenario) => scenario.id === selectedId)?.group;
+  const group = (SCENARIO_GROUPS.find((g) => g.id === requestedGroup) ?? SCENARIO_GROUPS[0]).id;
   const scenarios = SCENARIOS.filter((scenario) => scenario.group === group);
   const rows = scenarios.map((scenario) => {
     const median = metricPoints(series, `${scenario.id}/median`, days, until);
@@ -384,7 +402,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
   const tiles = scenarios.filter((scenario) => scenario.nightly).map((scenario) => {
     const row = rows.find((r) => r.id === scenario.id);
-    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?group=${group}&scenario=${scenario.id}` });
+    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `${PAGES.buildBenchmarks.file}?group=${group}&scenario=${scenario.id}` });
   });
   const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
   return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
@@ -535,6 +553,21 @@ function comparisonSeries(key, label, attempts, commits) {
   return { key, label, median: median(values), count: values.length, daily, dates: [...allByDate.keys()] };
 }
 
+function backfillUiTestPairs(chart, file) {
+  const gaps = chart.filter(day => UI_TEST_GAPS.includes(day.date) && !day.gradle.count && !day.bazel.count);
+  if (!gaps.length) return false;
+
+  // Read just Dec 26, even when it falls outside the selected range.
+  const pair = JOB_PAIRS.find(p => p.id === 'ios-ui-test');
+  const source = pairedRuns({ nightly: file }, bazelJobs(file), pair, 0, UI_TEST_SOURCE);
+  if (!source.commits.size) return false;
+  for (const key of ['gradle', 'bazel']) {
+    const time = median(source[key].filter(timedSuccess).map(a => a.durationSeconds));
+    for (const day of gaps) day[key] = { ...day[key], median: time, carriedFrom: UI_TEST_SOURCE };
+  }
+  return true;
+}
+
 export function jobPageModel(page, file, days, requested, job) {
   const releases = page === 'releases';
   const jobs = ciModel(releases ? file : nightlyJobs(file), days, job, { allJobs: true });
@@ -570,6 +603,9 @@ export function jobPageModel(page, file, days, requested, job) {
   }
   const dates = [...new Set(lines.flatMap(line => line.dates))].sort();
   const chart = dates.map(date => ({ date, ...Object.fromEntries(lines.map(line => [line.key, line.daily(date)])) }));
+  if (view === 'ios-ui-test' && backfillUiTestPairs(chart, file)) {
+    note += '. Missing pairs on Dec 27 and 28 use Dec 26 times. Only measured runs count toward the medians';
+  }
   const series = lines.map(({ key, label, median, count }) => ({ key, label, median, count }));
   return { tabs, view, jobs, title, note, series, chart };
 }
