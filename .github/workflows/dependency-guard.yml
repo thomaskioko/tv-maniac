@@ -60,7 +60,9 @@ jobs:
                 uses: peter-evans/create-pull-request@v8
                 with:
                     token: ${{ secrets.GH_COMMIT_PAT }}
-                    add-paths: '**/dependencies/*.txt'
+                    add-paths: |-
+                        app/dependencies/releaseRuntimeClasspath.txt
+                        ios-framework/dependencies/iosArm64CompileKlibraries.txt
                     branch: dependency-guard-update
                     delete-branch: true
                     commit-message: Update dependency guard baselines

@@ -36,6 +36,8 @@ raise "Generate baselines without a Renovate push credential" unless
   generate["steps"].first.dig("with", "persist-credentials") == false &&
   generate["steps"].select { |step| step.to_s.include?("GH_COMMIT_PAT") }.all? { |step| step["if"].start_with?("github.ref == 'refs/heads/main'") }
 paths = %w[app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt]
+main_paths = generate["steps"].find { |step| step["id"] == "baselines-pr" }.dig("with", "add-paths")
+raise "Restrict the main PR to the same baselines" unless main_paths.lines.map(&:strip) == paths
 upload = artifact_position(generate["steps"], "renovate-baselines-${{ github.run_attempt }}", paths.join("\n"), days: 1)
 raise "Only upload changed PR baselines" unless generate["steps"][upload]["if"] == "steps.baselines.outputs.changed == 'true'"
 publish_file = YAML.load_file(File.expand_path("../../.github/workflows/renovate-baselines.yml", __dir__))

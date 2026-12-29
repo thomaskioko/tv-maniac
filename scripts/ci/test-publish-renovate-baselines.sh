@@ -14,6 +14,7 @@ set -eu
 if [[ -f "$RUNNER_TEMP/closed" ]]; then
     echo '[]'
 else
+    if [[ -e "$RUNNER_TEMP/close-while-generating" ]]; then touch "$RUNNER_TEMP/closed"; fi
     printf '[{"number":71,"user":{"login":"renovate[bot]"},"head":{"ref":"renovate/work","repo":{"full_name":"org/app"},"sha":"%s"}}]\n' "$HEAD_SHA"
 fi
 EOF
@@ -57,6 +58,10 @@ touch "$temp/closed"
 publish
 [[ "$(head_sha)" == "$HEAD_SHA" ]]
 rm "$temp/closed"
+touch "$temp/close-while-generating"
+publish
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+rm "$temp/closed" "$temp/close-while-generating"
 
 publish
 updated=$(head_sha)
@@ -84,11 +89,17 @@ cat > "$temp/git" <<'EOF'
 #!/usr/bin/env bash
 set -eu
 if [[ "$1" == push ]]; then
+    if [[ -f "$RUNNER_TEMP/denied" ]]; then exit 17; fi
     "$REAL_GIT" --git-dir="$RUNNER_TEMP/remote" update-ref -d "refs/heads/$HEAD_REF"
 fi
 exec "$REAL_GIT" "$@"
 EOF
 chmod +x "$temp/git"
-if publish; then echo "Recreated a deleted branch" >&2; exit 1; fi
+touch "$temp/denied"
+status=0
+publish || status=$?
+[[ "$status" == 17 && "$(head_sha)" == "$HEAD_SHA" ]]
+rm "$temp/denied"
+publish
 [[ -z "$(git ls-remote origin "refs/heads/$HEAD_REF")" ]]
 echo "Renovate baseline checks passed for Android, iOS, unchanged, malformed, closed, stale and deleted branches"

@@ -27,11 +27,14 @@ commit=$(git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit-tree "$tree" -p "$HEAD_SHA" -m 'Update dependency guard baselines')
 
+# Git can condition the update on the branch tip. Check the PR immediately before that update.
 pr=$(bash "$scripts/current-renovate-pr.sh" "$HEAD_REF" "$HEAD_SHA")
 [[ -n "$pr" ]] || exit 0
-status=0
-bash "$scripts/check-bazel-branch-head.sh" "$HEAD_REF" "$HEAD_SHA" || status=$?
-[[ "$status" != 1 ]] || exit 0
-[[ "$status" == 0 ]] || exit "$status"
-# The new commit is a direct child of HEAD_SHA. Refuse a deleted or moved branch atomically.
-git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "$commit:refs/heads/$HEAD_REF"
+# The new commit has HEAD_SHA as its only parent. Never recreate a deleted branch.
+git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "$commit:refs/heads/$HEAD_REF" || {
+    failure=$?
+    status=0
+    bash "$scripts/check-bazel-branch-head.sh" "$HEAD_REF" "$HEAD_SHA" || status=$?
+    [[ "$status" == 1 ]] && exit 0
+    exit "$failure"
+}
