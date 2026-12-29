@@ -97,35 +97,68 @@ test('should include the shared build once given a manual Nightly run on main', 
   assert.equal(model.jobs.rows.find(row => row.name === 'ios-ui-test').median, 1740);
 });
 
-test('should label the December 27 time given cancelled Gradle runs on December 28', () => {
-  const source = run(4136, { date: '2026-12-27', headBranch: 'ci/gradle-ios-jobs-nightly',
-    event: 'workflow_dispatch', runId: 52041946708 });
-  const cancelled = run(4590, { conclusion: 'cancelled' });
-  const nightly = { generated, jobs: [
-    job('Nightly / ios-ui-test', source, cancelled, { ...cancelled, attempt: 2, durationSeconds: 4583 }),
-    job('Nightly / bazel-ios-ui-test', run(4416)),
-  ] };
-  const model = jobPageModel('nightly', nightly, 28, 'ios-ui-test');
-  const [day] = model.chart;
-  assert.equal(day.date, '2026-12-28');
-  assert.equal(day.gradle.median, 4136);
-  assert.equal(day.gradle.carriedFrom, '2026-12-27');
-  assert.equal(day.gradle.reason, 'Cancelled');
-  assert.equal(day.gradle.count, 0);
-  assert.equal(day.bazel.median, null);
-  assert.match(model.note, /Dec 27 Gradle time from a feature branch/);
+const dec26 = { date: '2026-12-26', headSha: 'paired', runId: 26 };
+const dec27 = { date: '2026-12-27', headSha: 'failed', runId: 27 };
+const feature = { headBranch: 'feature', event: 'workflow_dispatch' };
+const timeouts = { generated, jobs: [
+  job('Nightly / ios-ui-test',
+    run(2240, { ...dec26, additionalBuildSeconds: 0 }), run(3924, { ...dec26, ...feature, runId: 10 }),
+    run(4238, { ...dec27, conclusion: 'failure' }), run(4136, { ...dec27, ...feature, runId: 52041946708 }),
+    run(4590, { conclusion: 'cancelled' }), run(4583, { attempt: 2, conclusion: 'cancelled' })),
+  job('Nightly / bazel-ios-ui-test', run(1771, dec26), run(5535, { ...dec27, conclusion: 'cancelled' }), run(4416)),
+] };
+
+test('should show the December 26 pair given no matching iOS UI times on December 27 and 28', () => {
+  const model = jobPageModel('nightly', timeouts, 28, 'ios-ui-test');
+  const gaps = model.chart.slice(1);
+  assert.deepEqual(gaps.map(day => [day.date, day.gradle.median, day.bazel.median]), [
+    ['2026-12-27', 2240, 1771], ['2026-12-28', 2240, 1771],
+  ]);
+  assert.deepEqual(gaps.map(day => [day.gradle.reason, day.bazel.reason]), [
+    ['Failed', 'Cancelled'], ['Cancelled', 'No matching commit'],
+  ]);
+  for (const point of gaps.flatMap(day => [day.gradle, day.bazel])) {
+    assert.equal(point.carriedFrom, dec26.date);
+    assert.equal(point.count, 0);
+  }
+  assert.deepEqual(model.series.map(s => [s.median, s.count]), [[2240, 1], [1771, 1]]);
+  assert.equal(pairSummaryModel({ nightly: timeouts }, 28).at(-1).pairs, 1);
+});
+
+test('should keep December 26 outside the totals given a range starting on December 27', () => {
+  const nightly = { ...timeouts, generated: '2027-01-02T12:00:00Z' };
+  const model = jobPageModel('nightly', nightly, 7, 'ios-ui-test');
+  assert.deepEqual(model.chart.map(day => [day.date, day.gradle.median, day.bazel.median]), [
+    ['2026-12-27', 2240, 1771], ['2026-12-28', 2240, 1771],
+  ]);
   assert.deepEqual(model.series.map(s => [s.median, s.count]), [[null, 0], [null, 0]]);
-  assert.equal(pairSummaryModel({ nightly }, 28).at(-1).pairs, 0);
+  const { jobs } = jobPageModel('nightly', nightly, 7, 'jobs', 'ios-ui-test');
+  assert.deepEqual(jobs.chart.slice(0, 2).map(day => day.carriedFrom), [dec26.date, dec26.date]);
+});
+
+test('should show December 26 median and P90 given only a feature branch passed on December 27', () => {
+  const { jobs } = jobPageModel('nightly', timeouts, 28, 'jobs', 'ios-ui-test');
+  const [source, ...gaps] = jobs.chart;
+  assert.deepEqual(gaps.map(day => [day.date, day.median, day.p90, day.carriedFrom]), [
+    ['2026-12-27', 3082, 3924, source.date], ['2026-12-28', 3082, 3924, source.date],
+  ]);
+  assert.ok(gaps.every(day => !day.noSuccess));
+  assert.deepEqual(gaps.map(day => [day.runs, day.passed, day.failed]), [[2, 1, 1], [2, 0, 2]]);
+  const row = jobs.rows.find(row => row.name === 'ios-ui-test');
+  assert.deepEqual(row.daily.map(day => day.median), [3082, 4136, null]);
+  assert.equal(row.median, 3924);
 });
 
 test('should keep the measured December 28 pair given a successful Gradle retry', () => {
   const nightly = { generated, jobs: [
     job('Nightly / ios-ui-test',
-      run(4136, { date: '2026-12-27', headBranch: 'feature', event: 'workflow_dispatch', runId: 52041946708 }),
+      run(2240, { ...dec26, additionalBuildSeconds: 0 }),
       run(4590, { conclusion: 'cancelled' }), run(1800, { attempt: 2, additionalBuildSeconds: 0 })),
-    job('Nightly / bazel-ios-ui-test', run(4416)),
+    job('Nightly / bazel-ios-ui-test', run(1771, dec26), run(4416)),
   ] };
   const model = jobPageModel('nightly', nightly, 28, 'ios-ui-test');
-  assert.deepEqual(model.chart[0].gradle, { median: 1800, count: 1, reason: null });
-  assert.doesNotMatch(model.note, /Dec 27/);
+  assert.deepEqual(model.chart.at(-1).gradle, { median: 1800, count: 1, reason: null });
+  const { jobs } = jobPageModel('nightly', nightly, 28, 'jobs', 'ios-ui-test');
+  assert.equal(jobs.chart.at(-1).median, 1800);
+  assert.equal(jobs.chart.at(-1).carriedFrom, undefined);
 });
