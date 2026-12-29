@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from resolve_ios_packages import PACKAGES, RESOLVED, resolve
+from resolve_ios_packages import PACKAGES, PINS, RESOLVED, resolve
 
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -26,6 +26,11 @@ class WeeklyIosTest(unittest.TestCase):
                          GITHUB_STEP_SUMMARY="summary")
         env.start()
         self.addCleanup(env.stop)
+        PINS.parent.mkdir(parents=True)
+        self.pin()
+
+    def pin(self, revision="abc", version="1"):
+        PINS.write_text(json.dumps({"pins": [{"identity": "swift", "state": {"revision": revision, "version": version}}]}))
 
     def command(self, name, body):
         path = Path(name)
@@ -52,36 +57,49 @@ echo '{{"pins":[{{"identity":"swift","state":{{"version":"1","revision":"abc"}}}
         self.assertEqual(len(Path("calls").read_text().splitlines()), 1)
         self.assertIn("resolved", Path("fastlane/logs/swift-packages-1.log").read_text())
 
-    def test_reports_drift_without_rewriting_pins(self):
+    def test_starts_each_attempt_from_the_committed_pins(self):
+        self.command("xcodebuild", f"""
+cat {RESOLVED} >> seen
+echo changed > {RESOLVED}
+[ "$(wc -l < seen)" -eq 2 ] || exit 74
+cp {PINS} {RESOLVED}
+""")
+        PINS.write_text(PINS.read_text() + "\n")
+        self.assertEqual(resolve(), 0)
+        self.assertEqual(Path("seen").read_text(), PINS.read_text() * 2)
+
+    def test_rejects_packages_that_differ_from_the_pins(self):
         self.resolver("echo resolved")
-        reference = Path("bazel/spm/Package.resolved")
-        reference.parent.mkdir(parents=True)
-        for revision, version, message in (
-            ("abc", "1", "match Bazel"),
-            ("def", "1", "differences from Bazel: swift"),
-            ("abc", "2", "differences from Bazel: swift"),
-        ):
+        for revision, version in (("def", "1"), ("abc", "2")):
             Path("summary").write_text("")
-            data = json.dumps({"pins": [{"identity": "swift", "state": {"revision": revision, "version": version}}]})
-            reference.write_text(data)
-            self.assertEqual(resolve(), 0)
-            self.assertIn(message, Path("summary").read_text())
-            self.assertEqual(reference.read_text(), data)
+            Path("calls").write_text("")
+            self.pin(revision, version)
+            before = PINS.read_text()
+            self.assertNotEqual(resolve(), 0)
+            self.assertIn("differ from the committed pins: swift", Path("summary").read_text())
+            self.assertEqual(len(Path("calls").read_text().splitlines()), 1)
+            self.assertEqual(PINS.read_text(), before)
+
+    def test_rejects_a_package_that_only_one_side_has(self):
+        self.resolver("echo resolved")
+        pins = json.loads(PINS.read_text())["pins"]
+        extra = {"identity": "extra", "state": {"revision": "abc", "version": "1"}}
+        PINS.write_text(json.dumps({"pins": pins + [extra]}))
+        self.assertNotEqual(resolve(), 0)
+        self.assertIn("differ from the committed pins: extra", Path("summary").read_text())
+        PINS.write_text(json.dumps({"pins": [extra]}))
+        self.assertNotEqual(resolve(), 0)
+        self.assertIn("differ from the committed pins: extra, swift", Path("summary").read_text())
 
     def test_rejects_invalid_xcode_pins(self):
         self.command("xcodebuild", f"mkdir -p {RESOLVED.parent}; echo '{{}}' > {RESOLVED}")
         self.assertNotEqual(resolve(), 0)
 
-    def test_malformed_bazel_pins_are_informational(self):
+    def test_rejects_invalid_committed_pins(self):
         self.resolver("echo resolved")
-        reference = Path("bazel/spm/Package.resolved")
-        reference.parent.mkdir(parents=True)
-        for pin in ({"identity": 3, "state": {"revision": "abc"}},
-                    {"identity": "swift", "state": None}):
-            Path("summary").write_text("")
-            reference.write_text(json.dumps({"pins": [pin]}))
-            self.assertEqual(resolve(), 0)
-            self.assertIn("comparison unavailable", Path("summary").read_text())
+        PINS.write_text('{"pins": []}')
+        with self.assertRaises(ValueError):
+            resolve()
 
     def test_retries_null_xcode_revision(self):
         self.resolver(f"""mkdir -p {RESOLVED.parent}
@@ -111,7 +129,7 @@ exit 0""")
         self.assertTrue(Path("fastlane/logs/swift-packages-2.log").is_file())
 
     def test_rejects_missing_pins(self):
-        self.command("xcodebuild", "exit 0")
+        self.command("xcodebuild", f"rm {RESOLVED}")
         self.assertNotEqual(resolve(), 0)
 
     def test_framework_preparation(self):
