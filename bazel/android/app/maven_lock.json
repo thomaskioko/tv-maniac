@@ -2682,8 +2682,8 @@
     "extension": "jar",
     "group": "org.jetbrains.kotlinx",
     "module": "kotlinx-datetime-jvm",
-    "sha256": "c764cb4882bb30a5b4279e07324ef60ed4f82f23a7bb420ee62550266d0f6162",
-    "version": "0.8.0-0.6.x-compat"
+    "sha256": "73e0fe81219e6ce7b044cd628dd92b27146da72e80f1951ba93499114b256eb2",
+    "version": "0.9.1-0.6.x-compat"
   },
   {
     "deps": [
