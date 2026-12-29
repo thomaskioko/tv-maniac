@@ -85,6 +85,26 @@
             ]
         },
         {
+            "groupName": "Shared Kotlin libraries",
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "matchCurrentVersion": "!/^0/",
+            "matchPackageNames": [
+                "androidx.datastore:*",
+                "androidx.paging:*",
+                "app.cash.sqldelight:*",
+                "co.touchlab:kermit*",
+                "com.arkivanov.*:*",
+                "com.russhwolf:*",
+                "dev.zacsweers.metro:*",
+                "io.ktor:*",
+                "org.jetbrains.kotlinx:*",
+                "org.mobilenativefoundation.store:*"
+            ]
+        },
+        {
             "groupName": "Robolectric",
             "matchPackageNames": [
                 "/org.robolectric/"
