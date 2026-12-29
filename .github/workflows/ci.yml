@@ -109,9 +109,9 @@ jobs:
                     path: ${{ runner.temp }}/bazel-android
                     key: ${{ steps.restore.outputs.cache-primary-key }}
 
-            -   name: 🗜️ Remove the archives from the Bazel repository cache
+            -   name: 🗜️ Trim the Bazel repository cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                run: rm -rf ~/.cache/bazel-repo/content_addressable
+                run: scripts/ci/trim-bazel-repository-cache.sh ~/.cache/bazel-repo "$RUNNER_TEMP/android-cache-start"
 
             -   name: Share the saved key with cache cleanup
                 if: steps.save.outcome == 'success'
@@ -697,11 +697,9 @@ jobs:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
-            # The cache holds each external repository twice: its archive, and the unpacked copy that Bazel reads.
-            # Without the archives, each job restores half as much.
-            -   name: 🗜️ Remove the archives from the Bazel repository cache
+            -   name: 🗜️ Trim the Bazel repository cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                run: rm -rf ~/.cache/bazel-repo/content_addressable
+                run: scripts/ci/trim-bazel-repository-cache.sh ~/.cache/bazel-repo "$RUNNER_TEMP/bazel-disk-cache-marker"
 
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
@@ -801,6 +799,7 @@ jobs:
             -   name: 🧪 Test the cache, framework compare and pins scripts
                 run: |
                     bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-trim-bazel-repository-cache.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
                     bash scripts/ci/test-copy-framework-headers.sh
                     bash scripts/ci/test-compare-bazel-gradle-frameworks.sh
