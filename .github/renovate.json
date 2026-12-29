@@ -54,6 +54,29 @@
             ]
         },
         {
+            "matchManagers": [
+                "gradle",
+                "swift"
+            ],
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "matchCurrentVersion": "!/^0/",
+            "automerge": true
+        },
+        {
+            "groupName": "AndroidX libraries",
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "matchCurrentVersion": "!/^0/",
+            "matchPackageNames": [
+                "androidx.*:*"
+            ]
+        },
+        {
             "groupName": "Compose",
             "matchPackageNames": [
                 "/androidx.compose.runtime/",
@@ -68,8 +91,10 @@
                 "/org.jetbrains.compose.foundation/",
                 "/org.jetbrains.compose.animation/",
                 "/org.jetbrains.compose.material/",
-                "/org.jetbrains.compose.material3/"
-            ]
+                "/org.jetbrains.compose.material3/",
+                "androidx.compose:compose-bom"
+            ],
+            "automerge": false
         },
         {
             "groupName": "Firebase",
@@ -82,7 +107,15 @@
             "groupName": "Kotlin",
             "matchPackageNames": [
                 "/^org\\.jetbrains\\.kotlin[.:]/"
-            ]
+            ],
+            "automerge": false
+        },
+        {
+            "matchPackageNames": [
+                "com.android.**",
+                "com.google.devtools.ksp**"
+            ],
+            "automerge": false
         },
         {
             "groupName": "Shared Kotlin libraries",
@@ -102,7 +135,8 @@
                 "io.ktor:*",
                 "org.jetbrains.kotlinx:*",
                 "org.mobilenativefoundation.store:*"
-            ]
+            ],
+            "automerge": false
         },
         {
             "groupName": "Robolectric",
@@ -117,6 +151,33 @@
             ]
         },
         {
+            "groupName": "Test libraries",
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "matchCurrentVersion": "!/^0/",
+            "matchPackageNames": [
+                "androidx.test**",
+                "app.cash.turbine:*",
+                "io.github.takahirom.roborazzi**",
+                "io.kotest:*",
+                "junit:*",
+                "org.robolectric:*"
+            ]
+        },
+        {
+            "groupName": "Bazel rules",
+            "matchManagers": [
+                "bazel-module"
+            ],
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "matchCurrentVersion": "!/^0/"
+        },
+        {
             "groupName": "SwiftLint",
             "matchPackageNames": [
                 "/swiftlint/i"
@@ -124,8 +185,10 @@
         }
     ],
     "timezone": "Europe/Berlin",
-    "prConcurrentLimit": 3,
-    "prHourlyLimit": 1,
+    "prConcurrentLimit": 6,
+    "prHourlyLimit": 2,
+    "minimumReleaseAge": "3 days",
+    "minimumReleaseAgeBehaviour": "timestamp-optional",
     "dependencyDashboard": {
         "enabled": true
     },
