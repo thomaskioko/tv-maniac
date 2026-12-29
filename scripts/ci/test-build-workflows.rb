@@ -220,6 +220,11 @@ raise "The shared iOS build products are missing" unless shared
   raise "#{name} rebuilds the app" if steps.any? { |step| step["run"]&.include?("build_tvmaniac") }
 end
 
+size_queue = nightly.fetch("ios-framework-size").fetch("concurrency")
+raise "Queue framework size runs separately from profiling" unless size_queue == {
+  "group" => "metrics-ios-framework-size", "cancel-in-progress" => false, "queue" => "max"
+}
+
 pipelines = {
   "beta-release" => ["beta", %w[deploy-play-beta deploy-firebase distribute-testflight]],
   "release-android" => ["release", %w[deploy-play-store deploy-firebase github-release]],
