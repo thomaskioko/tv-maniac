@@ -885,15 +885,15 @@
    "sha256": "f6a5988e7ace4b3da50dfbe64db3862f0df1a2aaf0399036877d4be3b1afd568",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-io-core-iossimulatorarm64/0.9.1/kotlinx-io-core-iossimulatorarm64-0.9.1.klib"
   },
-  "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0:kotlinx-serialization-core-iosArm64Main-1.11.0.klib": {
-   "file": "kotlinx-serialization-core-iosArm64Main-1.11.0.klib",
-   "sha256": "c4231813a585384c493947756ee1ffbbd4d3e0b76ac98d2ed8335909aa1316a2",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iosarm64/1.11.0/kotlinx-serialization-core-iosarm64-1.11.0.klib"
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.13.0:kotlinx-serialization-core-iosArm64Main-1.13.0.klib": {
+   "file": "kotlinx-serialization-core-iosArm64Main-1.13.0.klib",
+   "sha256": "99925d6d6964f27800451d781c647e28d8acb02085cba3d433c32697f33f0e4d",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iosarm64/1.13.0/kotlinx-serialization-core-iosarm64-1.13.0.klib"
   },
-  "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib": {
-   "file": "kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib",
-   "sha256": "6f4dbb2d2b56a25b8ec0fe620d2f0f6f5c88510d81d8361cf9fc1807c83e57a5",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iossimulatorarm64/1.11.0/kotlinx-serialization-core-iossimulatorarm64-1.11.0.klib"
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.13.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.13.0.klib": {
+   "file": "kotlinx-serialization-core-iosSimulatorArm64Main-1.13.0.klib",
+   "sha256": "61ab4ec165cd8c36e8d17d64aa0caad3a40999c1ee8059d47a14a4f0fd416c92",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-iossimulatorarm64/1.13.0/kotlinx-serialization-core-iossimulatorarm64-1.13.0.klib"
   },
   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.6.1:kotlinx-serialization-core-jvm-1.6.1.jar": {
    "file": "kotlinx-serialization-core-jvm-1.6.1.jar",
@@ -910,15 +910,15 @@
    "sha256": "f8f6cf24dae9a2ae208f60349914cfe67c607d049626251e6c1c600f207b53b7",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-io-iossimulatorarm64/1.11.0/kotlinx-serialization-json-io-iossimulatorarm64-1.11.0.klib"
   },
-  "org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.11.0:kotlinx-serialization-json-iosArm64Main-1.11.0.klib": {
-   "file": "kotlinx-serialization-json-iosArm64Main-1.11.0.klib",
-   "sha256": "b6bdde447bac2dc90e9d73a107aedb130cc4bd873227d87ce3009659434f9903",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iosarm64/1.11.0/kotlinx-serialization-json-iosarm64-1.11.0.klib"
+  "org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.13.0:kotlinx-serialization-json-iosArm64Main-1.13.0.klib": {
+   "file": "kotlinx-serialization-json-iosArm64Main-1.13.0.klib",
+   "sha256": "1fd6d76de4e014a149714bc935b1bb840ce7a98994a9d2d0f8ab6b9bae2ae525",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iosarm64/1.13.0/kotlinx-serialization-json-iosarm64-1.13.0.klib"
   },
-  "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.11.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib": {
-   "file": "kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib",
-   "sha256": "4083d68d4c3f31b9c30972c3bf5b02a6dc274f3fcafb1637182fa9b6db09bd73",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iossimulatorarm64/1.11.0/kotlinx-serialization-json-iossimulatorarm64-1.11.0.klib"
+  "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.13.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.13.0.klib": {
+   "file": "kotlinx-serialization-json-iosSimulatorArm64Main-1.13.0.klib",
+   "sha256": "f91fd0ac74bd703fae4aa940dd7997c486342a9a26aaad39b1a3e6273e6e1026",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-iossimulatorarm64/1.13.0/kotlinx-serialization-json-iossimulatorarm64-1.13.0.klib"
   },
   "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.6.1:kotlinx-serialization-json-jvm-1.6.1.jar": {
    "file": "kotlinx-serialization-json-jvm-1.6.1.jar",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "4ab41ef900c1c5c866f9bacff4790cc2bf6290f39d7199761913b51c181e03fe",
+ "inputs_sha256": "adc08558cd92fadaac64899d57700930520e7ae4c159ba91934f93267a777261",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -2149,17 +2149,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0:kotlinx-serialization-core-iosArm64Main-1.11.0.klib"
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.13.0:kotlinx-serialization-core-iosArm64Main-1.13.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-json": {
     "deps": [
@@ -2167,7 +2167,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-json-io": {
     "deps": [
@@ -2196,10 +2196,10 @@
      "org.jetbrains.kotlinx:kotlinx-serialization-core"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.11.0:kotlinx-serialization-json-iosArm64Main-1.11.0.klib"
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.13.0:kotlinx-serialization-json-iosArm64Main-1.13.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-protobuf": {
     "deps": [
@@ -3462,17 +3462,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.11.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.11.0.klib"
+     "org.jetbrains.kotlinx:kotlinx-serialization-core-iossimulatorarm64:1.13.0:kotlinx-serialization-core-iosSimulatorArm64Main-1.13.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-json": {
     "deps": [
@@ -3480,7 +3480,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-json-io": {
     "deps": [
@@ -3509,10 +3509,10 @@
      "org.jetbrains.kotlinx:kotlinx-serialization-core"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.11.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.11.0.klib"
+     "org.jetbrains.kotlinx:kotlinx-serialization-json-iossimulatorarm64:1.13.0:kotlinx-serialization-json-iosSimulatorArm64Main-1.13.0.klib"
     ],
     "runtime_deps": [],
-    "version": "1.11.0"
+    "version": "1.13.0"
    },
    "org.jetbrains.kotlinx:kotlinx-serialization-protobuf": {
     "deps": [

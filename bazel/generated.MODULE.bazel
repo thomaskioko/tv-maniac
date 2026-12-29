@@ -45,8 +45,8 @@ maven.artifact(coordinates = "org.jetbrains.kotlinx:atomicfu:0.33.0", platforms 
 maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2", platforms = ["ios_simulator_arm64", "ios_arm64"])
 maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
 maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat", platforms = ["ios_simulator_arm64", "ios_arm64"])
-maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
-maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
+maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
+maven.artifact(coordinates = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0", platforms = ["ios_simulator_arm64", "ios_arm64"])
 maven.artifact(coordinates = "org.mobilenativefoundation.store:store5:5.1.0-beta01", platforms = ["ios_simulator_arm64", "ios_arm64"])
 
 use_repo(maven, "maven")
