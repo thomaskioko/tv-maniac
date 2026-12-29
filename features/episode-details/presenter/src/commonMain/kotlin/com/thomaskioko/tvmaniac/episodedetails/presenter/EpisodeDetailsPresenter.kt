@@ -132,7 +132,9 @@ public class EpisodeDetailsPresenter internal constructor(
     private val flags = MutableStateFlow(EpisodeDetailsFlags())
     private val picker = MutableStateFlow(
         PickerSelection(
-            style = stateKeeper.consume(PICKER_STYLE_KEY, String.serializer())?.let(EpisodePickerStyle::valueOf) ?: EpisodePickerStyle.NUMBERS,
+            style = stateKeeper.consume(PICKER_STYLE_KEY, String.serializer())
+                ?.let { saved -> EpisodePickerStyle.entries.firstOrNull { it.name == saved } }
+                ?: EpisodePickerStyle.NUMBERS,
         ),
     )
     private val pickerRetries = MutableStateFlow(0)
