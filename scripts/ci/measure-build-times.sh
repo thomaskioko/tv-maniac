@@ -106,23 +106,27 @@ if [ -z "${COLLECT:-}" ]; then
 fi
 
 results="$output/results.csv"
+# A timeout can cut the last row of a file.
+rows() { if [ -f "$1" ]; then grep -E ',[0-9.]+,[0-9]+$' "$1" || true; fi; }
 {
-  if [ -f "$output/benchmark.csv" ]; then cat "$output/benchmark.csv"; else echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count"; fi
-  if [ -f "$output/bazel-clean.csv" ]; then cat "$output/bazel-clean.csv"; fi
-  if [ -f "$output/bazel/benchmark.csv" ]; then sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv"; fi
-  if [ -f "$output/reference/benchmark.csv" ]; then sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv"; fi
+  echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count"
+  rows "$output/benchmark.csv"
+  rows "$output/bazel-clean.csv"
+  rows "$output/bazel/benchmark.csv" | sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p'
+  rows "$output/reference/benchmark.csv" | sed -n "s/^$configuration,/${configuration}_reference,/p"
 } > "$results"
 
-head -1 "$results" > "$output/complete.csv"
+head -1 "$results" > "$output/partial.csv"
 for scenario in "${scenarios[@]}"; do
   measured=$(grep -c "^$scenario,.*,MEASURE,.*,total execution time," "$results" || true)
   if [ "$measured" -eq "$iterations" ]; then
-    grep "^$scenario," "$results" >> "$output/complete.csv"
+    grep "^$scenario," "$results" >> "$output/partial.csv"
   else
     echo "$scenario has $measured of $iterations measured builds and is left out; see the profile.log files under $output" >&2
     failed=1
   fi
 done
+mv "$output/partial.csv" "$output/complete.csv"
 
 times=$(python3 scripts/metrics/gradle-profiler-csv.py "$output/complete.csv")
 echo "$times"

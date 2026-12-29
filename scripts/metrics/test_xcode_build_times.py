@@ -46,7 +46,8 @@ class XcodeBuildTimesTest(unittest.TestCase):
                 times.summary([], times.caches())
                 text = "\n".join(str(call.args[0]) for call in output.call_args_list)
                 self.assertIn(f"Compilation cache: {compilation}.", text)
-                self.assertIn("exact match" if swift == "true" else "no exact match", text)
+                self.assertIn("cache: exact match." if swift == "true" else "cache: no exact match.", text)
+                self.assertEqual(times.caches(), {"compilation": key, "swiftPackages": swift == "true"})
 
     @patch("sys.stderr")
     def test_should_keep_snapshots_given_a_missing_app_timestamp(self, warnings):

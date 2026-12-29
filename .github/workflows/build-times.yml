@@ -82,6 +82,7 @@ jobs:
                 env:
                     COLLECT: true
                     GROUP: ${{ matrix.group }}
+                    WARMUPS: ${{ matrix.group == 'ios-scheduled' && 1 || 2 }}
                     ITERATIONS: ${{ matrix.group == 'ios-scheduled' && 3 || 10 }}
                 run: '[ -f "$RUNNER_TEMP/build-times/complete.csv" ] || ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"'
 
