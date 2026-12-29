@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.episodedetails.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.TextAutoSize
@@ -33,20 +35,28 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -65,9 +75,14 @@ import com.thomaskioko.tvmaniac.compose.components.rememberReduceMotionEnabled
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsLabels
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsPresenter
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeInfoModel
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_unwatched
+import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_watched
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 
@@ -100,7 +115,7 @@ internal fun EpisodeDetailsContent(
             .background(MaterialTheme.colorScheme.background),
     ) {
         EpisodeBackdrop(
-            page = state.episodes.firstOrNull { it.id == state.selectedEpisodeId }
+            page = state.episodes.firstOrNull { it.id == state.selectedEpisodeId }?.copy(info = null)
                 ?: state.loadError?.let { EpisodePageModel(id = state.selectedEpisodeId, imageUrl = null) },
         )
 
@@ -274,64 +289,172 @@ private fun EpisodeText(
     val isLoadingText = state.episode == null && state.loadError == null
     val keptHeight = with(LocalDensity.current) { if (isLoadingText) textHeight.toDp() else 0.dp }
     val shownEpisodeId by rememberUpdatedState(state.selectedEpisodeId)
+    val selectedPage by rememberUpdatedState(state.selectedPage)
+    val pagesInView by remember { derivedStateOf { imagePager()?.pagesInView().orEmpty() } }
 
-    AnimatedContent(
-        targetState = state,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = keptHeight)
-            .onSizeChanged { if (state.episode != null) textHeight = it.height },
-        contentAlignment = Alignment.TopStart,
-        contentKey = { target -> target.selectedEpisodeId.takeIf { target.episode != null } },
-        transitionSpec = {
-            if (isReduceMotion) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS))
+    Box(modifier = Modifier.fillMaxWidth()) {
+        AnimatedContent(
+            targetState = state,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = keptHeight)
+                .onSizeChanged { if (state.episode != null) textHeight = it.height },
+            contentAlignment = Alignment.TopStart,
+            contentKey = { target -> target.selectedEpisodeId.takeIf { target.summary != null } },
+            transitionSpec = {
+                val isAlreadyOnScreen = initialState.selectedEpisodeId != targetState.selectedEpisodeId &&
+                    Snapshot.withoutReadObservation { targetState.isTextUnderTheFinger(imagePager()) }
+
+                if (isReduceMotion || isAlreadyOnScreen) {
+                    EnterTransition.None togetherWith ExitTransition.None using null
+                } else {
+                    fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS))
+                }
+            },
+            label = "EpisodeText",
+        ) { target ->
+            val onShownAction: (EpisodeDetailsAction) -> Unit = { action ->
+                val isRowOnSelection = imagePager()?.isOn(selectedPage) != false
+                if (target.selectedEpisodeId == shownEpisodeId && isRowOnSelection) onAction(action)
             }
-        },
-        label = "EpisodeText",
-    ) { target ->
-        val onShownAction: (EpisodeDetailsAction) -> Unit = { action ->
-            if (target.selectedEpisodeId == shownEpisodeId) onAction(action)
-        }
 
-        target.episode?.let { episode ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fadedByDistance(
+            target.summary?.let { summary ->
+                val isLoaded = target.episode != null
+                val isArrival = remember { !isLoaded || Snapshot.withoutReadObservation { target.isTextUnderTheFinger(imagePager()) } }
+                val fadesLateSections = isLoaded && isArrival && !isReduceMotion
+                val hasHistory = target.watchHistory.isNotEmpty() || target.canWatchAgain
+                val overview = summary.overview.takeIf { isLoaded || !summary.isWatched }
+
+                EpisodeTextColumn(
+                    summary = summary,
+                    labels = if (isLoaded) target.labels else target.labels.of(summary),
+                    overview = overview,
+                    onAction = onShownAction,
+                    modifier = Modifier.fadedByDistance(
                         pagerState = imagePager,
                         page = state.episodes.indexOfFirst { it.id == target.selectedEpisodeId },
+                        episodes = state.episodes,
                         isReduceMotion = isReduceMotion,
                     ),
-                verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
-            ) {
-                EpisodeSummarySection(episode = episode, labels = target.labels, onAction = onShownAction)
-
-                WatchHistorySection(
-                    watchHistory = target.watchHistory,
-                    canWatchAgain = target.canWatchAgain,
-                    isActive = target.selectedEpisodeId == state.selectedEpisodeId,
-                    labels = target.labels,
-                    onAction = onShownAction,
+                    aboutModifier = Modifier.fadedInWhenLate(
+                        isPresent = overview != null,
+                        isLate = fadesLateSections && target.pageInfo?.isWatched == true,
+                    ),
+                    watchHistory = {
+                        if (hasHistory) {
+                            WatchHistorySection(
+                                watchHistory = target.watchHistory,
+                                canWatchAgain = target.canWatchAgain,
+                                isActive = target.selectedEpisodeId == state.selectedEpisodeId,
+                                labels = target.labels,
+                                onAction = onShownAction,
+                                modifier = Modifier.fadedInWhenLate(isPresent = true, isLate = fadesLateSections),
+                            )
+                        }
+                    },
+                    credits = {
+                        EpisodeCreditsSection(
+                            cast = target.cast,
+                            crew = target.crew,
+                            labels = target.labels,
+                            onAction = onShownAction,
+                            modifier = Modifier.fadedInWhenLate(
+                                isPresent = target.cast.isNotEmpty() || target.crew.isNotEmpty(),
+                                isLate = fadesLateSections,
+                            ),
+                        )
+                    },
                 )
+            }
+        }
 
-                episode.overview?.let { EpisodeAbout(title = target.labels.about, overview = it) }
+        pagesInView.forEach { index ->
+            val page = state.episodes.getOrNull(index)?.takeIf { it.id != state.selectedEpisodeId } ?: return@forEach
+            val info = page.info ?: return@forEach
 
-                EpisodeCreditsSection(cast = target.cast, crew = target.crew, labels = target.labels, onAction = onShownAction)
+            key(page.id) {
+                EpisodeTextColumn(
+                    summary = info,
+                    labels = state.labels.of(info),
+                    overview = info.overview.takeIf { !info.isWatched },
+                    onAction = {},
+                    modifier = Modifier
+                        .matchParentSize()
+                        .fadedByDistance(imagePager, index, state.episodes, isReduceMotion)
+                        .clipToBounds()
+                        .testTag(EpisodeDetailsTestTags.pageText(page.id))
+                        .clearAndSetSemantics {}
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true),
+                )
             }
         }
     }
 }
 
 @Composable
+private fun EpisodeTextColumn(
+    summary: EpisodeInfoModel,
+    labels: EpisodeDetailsLabels,
+    overview: String?,
+    onAction: (EpisodeDetailsAction) -> Unit,
+    modifier: Modifier = Modifier,
+    aboutModifier: Modifier = Modifier,
+    watchHistory: @Composable () -> Unit = {},
+    credits: @Composable () -> Unit = {},
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
+    ) {
+        EpisodeSummarySection(episode = summary, labels = labels, onAction = onAction)
+
+        watchHistory()
+
+        overview?.let { EpisodeAbout(title = labels.about, overview = it, modifier = aboutModifier) }
+
+        credits()
+    }
+}
+
+@Composable
+private fun Modifier.fadedInWhenLate(isPresent: Boolean, isLate: Boolean): Modifier {
+    val alpha = remember(isPresent) { Animatable(if (isPresent && isLate) 0f else 1f) }
+    LaunchedEffect(alpha) { alpha.animateTo(1f, tween(FADE_MILLIS)) }
+
+    return graphicsLayer { this.alpha = alpha.value }
+}
+
+@Composable
+private fun EpisodeDetailsLabels.of(episode: EpisodeInfoModel): EpisodeDetailsLabels = copy(
+    toggleWatched = stringResource(
+        if (episode.isWatched) {
+            MR.strings.label_episode_action_mark_unwatched.resourceId
+        } else {
+            MR.strings.label_episode_action_mark_watched.resourceId
+        },
+    ),
+)
+
+private val EpisodeDetailsState.selectedPage: Int
+    get() = episodes.indexOfFirst { it.id == selectedEpisodeId }
+
+private val EpisodeDetailsState.pageInfo: EpisodeInfoModel?
+    get() = episodes.getOrNull(selectedPage)?.info
+
+private val EpisodeDetailsState.summary: EpisodeInfoModel?
+    get() = episode ?: pageInfo?.takeIf { loadError == null }
+
+private fun EpisodeDetailsState.isTextUnderTheFinger(pager: PagerState?): Boolean =
+    pageInfo != null && pager?.isOn(selectedPage) == true
+
+@Composable
 private fun EpisodeAbout(
     title: String,
     overview: String,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = TvManiacSpacing.medium),
+        modifier = modifier.padding(horizontal = TvManiacSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
         EpisodeSectionTitle(title = title)

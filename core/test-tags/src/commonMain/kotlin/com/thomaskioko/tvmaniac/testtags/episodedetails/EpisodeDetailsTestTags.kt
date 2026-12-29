@@ -32,6 +32,7 @@ public object EpisodeDetailsTestTags {
 
     public fun episodePage(episodeId: Long): String = "episode_details_page_$episodeId"
     public fun backdrop(episodeId: Long): String = "episode_details_backdrop_$episodeId"
+    public fun pageText(episodeId: Long): String = "episode_details_page_text_$episodeId"
     public fun watchMenuButton(watchId: String): String = "episode_details_watch_menu_$watchId"
     public fun castCard(personId: Long): String = "episode_details_cast_$personId"
     public fun pickerSeason(seasonNumber: Long): String = "episode_details_picker_season_$seasonNumber"

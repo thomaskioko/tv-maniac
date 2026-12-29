@@ -32,6 +32,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -104,6 +105,7 @@ import java.io.IOException
 import kotlin.math.abs
 
 private const val SCREEN = "w412dp-h2000dp-420dpi"
+private const val LONG_TITLE = "A much longer title of the other page"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = SCREEN)
@@ -1378,6 +1380,250 @@ class EpisodeDetailsContentTest {
         backdrop(3).assertDoesNotExist()
     }
 
+    @Test
+    fun `should show both texts at their strength given the image row is between two pages`() {
+        show(crossFadeState())
+        val rect = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val watched = watchedBounds()
+        val rightOfTitle = DpRect(rect.right + 16.dp, rect.top, 396.dp, rect.bottom)
+        val selectedAtRest = ink(watched)
+        val fullInk = ink(rect)
+
+        dragByPages(0.25f)
+
+        (ink(watched) / selectedAtRest) shouldBe (0.75f plusOrMinus 0.06f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0.25f plusOrMinus 0.06f)
+
+        pager().performTouchInput { moveBy(Offset(-(width - 40.dp.toPx()) * 0.25f, 0f)) }
+        composeTestRule.waitForIdle()
+
+        (ink(watched) / selectedAtRest) shouldBe (0.5f plusOrMinus 0.06f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0.5f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should show the text of the page under the finger given quick swipes with no new selection`() {
+        val state = previewState.copy(episodes = pagesWithInfo(1, 2, 3, 4, 5, title = { if (it == 4L) LONG_TITLE else "Up" }))
+        show(state.copy(episode = previewEpisode.copy(title = "Up")))
+        val title = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val rightOfTitle = DpRect(title.right + 16.dp, title.top, 396.dp, title.bottom)
+        val fullInk = ink(title)
+
+        dragByPages(2f)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(4)).assertExists()
+        (ink(rightOfTitle) / fullInk) shouldBe (1f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should not move or fade the text given the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val area = DpRect(0.dp, bounds(EpisodeDetailsTestTags.PILL_TEST_TAG).top, 412.dp, bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG).bottom)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        val beforeSelection = pixels(area)
+
+        changeWithoutFinishingAnimations {
+            it.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        }
+
+        pixels(area) shouldMatch beforeSelection
+
+        changeWithoutFinishingAnimations { it.copy(episode = pageInfo(3, "Page 3")) }
+
+        pixels(area) shouldMatch beforeSelection
+    }
+
+    @Test
+    fun `should not fade the overview given the new episode is read as soon as the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val buttons = bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG)
+        val area = DpRect(0.dp, bounds(EpisodeDetailsTestTags.PILL_TEST_TAG).top, 412.dp, buttons.bottom + 100.dp)
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        val beforeSelection = pixels(area)
+
+        changeWithoutFinishingAnimations {
+            it.copy(selectedEpisodeId = 3, episode = pageInfo(3, "Page 3"), cast = persistentListOf(), crew = persistentListOf())
+        }
+
+        pixels(area) shouldMatch beforeSelection
+    }
+
+    @Test
+    fun `should fade in the text given the selection arrives at a page with no text`() {
+        show(previewState)
+        val fullInk = titleInk()
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 3, episode = previewEpisode) }
+
+        (titleInk() / fullInk) shouldBeLessThan 0.6f
+    }
+
+    @Test
+    fun `should keep the text of the page given the new episode is still loading`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Page 3").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Overview of Page 3").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Watch history").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should say the watched state of the page given the new episode is still loading`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })))
+
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Mark unwatched").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Overview of Page 3").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should leave out the overview given the next page is watched`() {
+        val watched = previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" }))
+        show(watched)
+        val buttons = bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG)
+        val below = DpRect(0.dp, buttons.bottom + 8.dp, 412.dp, buttons.bottom + 120.dp)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3)).assertExists()
+        ink(below) shouldBe (0f plusOrMinus 0.02f)
+
+        state = watched.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" }))
+        composeTestRule.waitForIdle()
+
+        ink(below) shouldBeGreaterThan 0.3f
+    }
+
+    @Test
+    fun `should send nothing given the buttons of the next page are tapped`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val targets = listOf(
+            EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.PILL_TEST_TAG,
+        ).map { bounds(it) }
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        actions.clear()
+
+        targets.forEach { target ->
+            composeTestRule.onRoot().performTouchInput {
+                click(Offset((target.left + target.right).toPx() / 2, (target.top + target.bottom).toPx() / 2))
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should read each text one time to a screen reader given the image row is between two pages`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+
+        dragByPages(0.5f)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3)).assertExists()
+        composeTestRule.onNodeWithText("Page 3").assertDoesNotExist()
+        titles().assertCountEquals(1)
+    }
+
+    @Test
+    fun `should compose the text of the next page only while the image row moves`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val next = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3))
+
+        next.assertDoesNotExist()
+        dragByPages(0.25f)
+        next.assertExists()
+
+        pager().performTouchInput {
+            moveBy(Offset((width - 40.dp.toPx()) * 0.25f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        next.assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the height of the page given the next text is longer than the selected one`() {
+        val long = previewState.copy(
+            episodes = pagesWithInfo(1, 2, 3, overview = "A line of the overview. ".repeat(20), title = { "Page $it" }),
+            episode = previewEpisode.copy(overview = null),
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+        )
+        show(long)
+        val top = seasonLinkTop()
+
+        dragByPages(0.5f)
+
+        seasonLinkTop() shouldBe top
+    }
+
+    @Test
+    fun `should change to the next text at the middle given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(crossFadeState())
+        val title = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val watched = watchedBounds()
+        val rightOfTitle = DpRect(title.right + 16.dp, title.top, 396.dp, title.bottom)
+        val selectedAtRest = ink(watched)
+        val fullInk = ink(title)
+
+        dragByPages(0.25f)
+
+        (ink(watched) / selectedAtRest) shouldBe (1f plusOrMinus 0.02f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0f plusOrMinus 0.02f)
+
+        pager().performTouchInput { moveBy(Offset(-(width - 40.dp.toPx()) * 0.5f, 0f)) }
+        composeTestRule.waitForIdle()
+
+        (ink(watched) / selectedAtRest) shouldBe (0f plusOrMinus 0.02f)
+        (ink(rightOfTitle) / fullInk) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should fade in the watch history given the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })))
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations {
+            it.copy(episode = pageInfo(3, "Page 3", isWatched = true), watchHistory = previewWatchedState.watchHistory)
+        }
+        val heading = composeTestRule.onNodeWithText("Watch history").fetchSemanticsNode().boundsInRoot
+        val area = with(composeTestRule.density) { DpRect(heading.left.toDp(), heading.top.toDp(), heading.right.toDp(), heading.bottom.toDp()) }
+        val whileFading = ink(area)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        whileFading shouldBeLessThan ink(area) / 2
+    }
+
+    @Test
+    fun `should not fade the image behind the page given only the text of the pages changes`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations { it.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })) }
+
+        composeTestRule.onAllNodesWithTag(EpisodeDetailsTestTags.backdrop(2), useUnmergedTree = true).assertCountEquals(1)
+    }
+
     private val confirmation = RemoveWatchConfirmation(
         title = "Remove watch?",
         message = "This removes every watch.",
@@ -1495,6 +1741,54 @@ class EpisodeDetailsContentTest {
         }
 
         return ink
+    }
+
+    private fun pageInfo(id: Long, title: String, isWatched: Boolean = false, overview: String = "Overview of Page $id") =
+        previewEpisode.copy(code = "S02E0$id", title = title, overview = overview, isWatched = isWatched)
+
+    private fun pagesWithInfo(
+        vararg ids: Long,
+        isWatched: Boolean = false,
+        overview: String? = null,
+        title: (Long) -> String,
+    ) = ids
+        .map { id ->
+            val info = pageInfo(id, title(id), isWatched)
+            EpisodePageModel(id = id, imageUrl = "/$id.jpg", info = info.copy(overview = overview ?: info.overview))
+        }
+        .toImmutableList()
+
+    private fun crossFadeState() = previewState.copy(
+        episodes = pagesWithInfo(1, 2, 3, title = { if (it == 3L) LONG_TITLE else "Up" }),
+        episode = previewEpisode.copy(title = "Up", isWatched = true),
+        labels = previewLabels.copy(toggleWatched = "Mark unwatched"),
+    )
+
+    private fun watchedBounds(): DpRect {
+        val bounds = composeTestRule.onNodeWithText("Watched").fetchSemanticsNode().boundsInRoot
+
+        return with(composeTestRule.density) { DpRect(bounds.left.toDp(), bounds.top.toDp(), bounds.right.toDp(), bounds.bottom.toDp()) }
+    }
+
+    private fun pixels(area: DpRect): List<Float> {
+        val screen = composeTestRule.onRoot().captureToImage().toPixelMap()
+
+        return with(composeTestRule.density) {
+            (area.top.roundToPx() until area.bottom.roundToPx()).flatMap { y ->
+                (area.left.roundToPx() until minOf(area.right.roundToPx(), screen.width)).map { x -> screen[x, y].red }
+            }
+        }
+    }
+
+    private infix fun List<Float>.shouldMatch(expected: List<Float>) {
+        size shouldBe expected.size
+        indices.count { abs(this[it] - expected[it]) > 0.05f } shouldBe 0
+    }
+
+    private fun ink(area: DpRect): Float {
+        val page = pageMargin().red
+
+        return pixels(area).maxOf { abs(it - page) }
     }
 
     private fun backdrop(episodeId: Long) =

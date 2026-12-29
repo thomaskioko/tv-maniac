@@ -65,7 +65,7 @@ import kotlin.math.roundToInt
 
 private const val RESTING_OFFSET = 0.01f
 private const val SIDE_PAGE_SCALE = 0.88f
-private const val MIDDLE_OF_A_PAGE = 0.5f
+private const val FADE_OUT_BY_THE_MIDDLE = 2f
 private val MINIMUM_SWIPE_SPEED = 400.dp
 
 internal fun isPageBlurred(
@@ -165,16 +165,32 @@ internal fun EpisodeImagePager(
     }
 }
 
-internal fun Modifier.fadedByDistance(pagerState: () -> PagerState?, page: Int, isReduceMotion: Boolean): Modifier = graphicsLayer {
+internal fun Modifier.fadedByDistance(
+    pagerState: () -> PagerState?,
+    page: Int,
+    episodes: ImmutableList<EpisodePageModel>,
+    isReduceMotion: Boolean,
+): Modifier = graphicsLayer {
     val pager = pagerState() ?: return@graphicsLayer
-    val distance = (pager.currentPage + pager.currentPageOffsetFraction - page).absoluteValue
+    val position = pager.position
 
-    alpha = when {
-        !isReduceMotion -> (1f - 2f * distance).coerceAtLeast(0f)
-        distance > MIDDLE_OF_A_PAGE -> 0f
-        else -> 1f
+    alpha = if (isReduceMotion) {
+        if (pager.isOn(page)) 1f else 0f
+    } else {
+        val otherPage = if (position > page) page + 1 else page - 1
+        val fadeRate = if (episodes.getOrNull(otherPage)?.info != null) 1f else FADE_OUT_BY_THE_MIDDLE
+
+        (1f - (position - page).absoluteValue * fadeRate).coerceAtLeast(0f)
     }
 }
+
+internal fun PagerState.isOn(page: Int): Boolean = position.roundToInt() == page
+
+internal fun PagerState.pagesInView(): List<Int> =
+    listOf(floor(position + RESTING_OFFSET).toInt(), ceil(position - RESTING_OFFSET).toInt()).distinct()
+
+private val PagerState.position: Float
+    get() = currentPage + currentPageOffsetFraction
 
 private class OnePageFling(
     private val pagerState: PagerState,
@@ -186,7 +202,7 @@ private class OnePageFling(
         initialVelocity: Float,
         onRemainingDistanceUpdated: (Float) -> Unit,
     ): Float {
-        val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+        val position = pagerState.position
         val page = when {
             initialVelocity > minimumVelocity -> floor(position).toInt() + 1
             initialVelocity < -minimumVelocity -> ceil(position).toInt() - 1
@@ -213,7 +229,7 @@ private class OnePageFling(
 }
 
 private fun Modifier.scaledByDistance(pagerState: PagerState, page: Int, layoutDirection: LayoutDirection): Modifier = graphicsLayer {
-    val distance = page - pagerState.currentPage - pagerState.currentPageOffsetFraction
+    val distance = page - pagerState.position
     val isToTheRight = (distance > 0) == (layoutDirection == LayoutDirection.Ltr)
     val scale = lerp(1f, SIDE_PAGE_SCALE, distance.absoluteValue.coerceAtMost(1f))
 
