@@ -15,6 +15,7 @@ end
 
 def lane(name, &body)
   @ui_tests = body if name == :ui_tests
+  @build = body if name == :build_tvmaniac
 end
 
 def is_ci
@@ -22,6 +23,7 @@ def is_ci
 end
 
 def run_tests(**options)
+  @calls << options
   options
 end
 
@@ -42,6 +44,20 @@ fastfile = File.expand_path("../../fastlane/Fastfile", __dir__)
 Dir.mktmpdir do |directory|
   Dir.mkdir("#{directory}/fastlane")
   Dir.chdir("#{directory}/fastlane") { load fastfile }
+  @calls = []
+  @build.call({})
+  raise "Only build the app by default" unless @calls.map { |call| call[:scheme] } == ["tv-maniac"]
+  @calls.clear
+  @build.call(snapshots: "true")
+  raise "Build the app before snapshots" unless @calls.map { |call| call[:scheme] } == %w[tv-maniac Snapshots]
+  raise "Only clean the first build" unless @calls.first[:clean] && !@calls.last[:clean]
+  @calls.each do |call|
+    raise "Reuse products and package checkouts" unless call[:build_for_testing] &&
+      call[:derived_data_path] == DERIVED_DATA_PATH && call[:cloned_source_packages_path] == SOURCE_PACKAGES_PATH
+    raise "Avoid separate package and settings lookups" unless call[:skip_package_dependencies_resolution] &&
+      call[:disallow_xcodebuild_settings_lookup] && call[:app_name] && call[:deployment_target_version] && call[:devices]
+  end
+
   products = "#{File.realpath(directory)}/derived_data/Build/Products"
   FileUtils.mkdir_p(products)
   FileUtils.touch("#{products}/Snapshots_Snapshots_iphonesimulator27.2.xctestrun")
