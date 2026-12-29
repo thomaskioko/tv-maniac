@@ -170,8 +170,13 @@ extension XCUIApplication {
         let sheet = element(NotificationRationaleTestTags.shared.BOTTOM_SHEET)
         guard sheet.waitToAppear(timeout: 5) else { return }
 
-        sheet.swipeDown(velocity: .fast)
-        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The notification sheet stayed open.")
+        for _ in 1 ... 3 where sheet.exists {
+            sheet.swipeDown(velocity: .fast)
+            if sheet.waitToDisappear(timeout: UITestTimeouts.screen / 3) {
+                return
+            }
+        }
+        XCTAssertFalse(sheet.exists, "The notification sheet stayed open.")
     }
 }
 
