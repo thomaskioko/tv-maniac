@@ -173,6 +173,7 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
 .cols-journeys { grid-template-columns: 1.4fr 110px 100px 110px 90px 130px; }
 .cols-runs { grid-template-columns: 1.2fr 100px 100px 100px 90px; }
 .tile-link { color: inherit; text-decoration: none; display: block; }
+[data-page="buildBenchmarks"] .tile-link { display: grid; }
 .tile-link:hover { text-decoration: none; }
 .tile-link:hover .tile { background: var(--hover); }
 .back { display: inline-block; margin-bottom: 12px; }
@@ -185,6 +186,7 @@ button.row[aria-pressed="true"] { background: var(--accentSoft); }
   main { padding: 16px 12px 48px; }
   .head .range { width: 100%; }
   .head .seg { flex: 1; padding: 0 4px; font-size: 12px; }
+  [data-page="buildBenchmarks"] .tabs .seg { padding: 0 7px; font-size: 12px; }
   .tiles.comparison-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .comparison-tiles .tile { padding: 12px; }
   .comparison-tiles .tile .value { font-size: 22px; }

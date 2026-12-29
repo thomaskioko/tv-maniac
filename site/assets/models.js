@@ -64,12 +64,18 @@ export const PAGES = {
   buildTimes: {
     file: 'build-times.html',
     title: 'Build times',
-    subtitle: 'gradle-profiler, Android on Ubuntu, iOS on macOS, and the iOS CI and nightly jobs of Gradle and Bazel',
-    files: ['build-times.json', 'ci.json', 'nightly.json'],
+    subtitle: 'Gradle and Bazel job times for iOS in CI and nightly runs',
+    files: ['ci.json', 'nightly.json'],
+  },
+  buildBenchmarks: {
+    file: 'build-benchmarks.html',
+    title: 'Benchmarks',
+    subtitle: 'gradle-profiler · Android on Ubuntu · iOS on macOS',
+    files: ['build-times.json'],
   },
   benchmarks: {
     file: 'benchmarks.html',
-    title: 'Benchmarks',
+    title: 'Vitals',
     subtitle: 'Nightly Macrobenchmark',
     files: ['benchmarks.json'],
   },
@@ -85,7 +91,7 @@ const MENU = [
   { label: 'Overview', href: 'index.html', page: 'overview', icon: 'home' },
   { section: 'App performance', icon: 'pulse' },
   {
-    label: 'Benchmarks',
+    label: PAGES.benchmarks.title,
     children: [
       { label: 'Summary', href: 'benchmarks.html', page: 'benchmarks' },
       { label: 'Android metrics', href: 'metric.html', page: 'metric' },
@@ -101,6 +107,7 @@ const MENU = [
   { section: 'Build and CI', icon: 'wrench' },
   { label: 'CI', href: 'ci.html', page: 'ci' },
   { label: 'Build times', href: 'build-times.html', page: 'buildTimes' },
+  { label: PAGES.buildBenchmarks.title, href: PAGES.buildBenchmarks.file, page: 'buildBenchmarks' },
   { label: 'Bazel jobs', href: 'bazel.html', page: 'bazel' },
   { label: 'Nightly jobs', href: 'nightly.html', page: 'nightly' },
   { label: 'Release jobs', href: 'releases.html', page: 'releases' },
@@ -356,7 +363,8 @@ function differenceFromReference(points, reference) {
 export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const until = buildTimes.generated;
   const series = buildTimes.series[BUILD_TIMES] ?? {};
-  const group = (SCENARIO_GROUPS.find((g) => g.id === groupId) ?? SCENARIO_GROUPS[0]).id;
+  const requestedGroup = groupId ?? SCENARIOS.find((scenario) => scenario.id === selectedId)?.group;
+  const group = (SCENARIO_GROUPS.find((g) => g.id === requestedGroup) ?? SCENARIO_GROUPS[0]).id;
   const scenarios = SCENARIOS.filter((scenario) => scenario.group === group);
   const rows = scenarios.map((scenario) => {
     const median = metricPoints(series, `${scenario.id}/median`, days, until);
@@ -384,7 +392,7 @@ export function buildTimesModel(buildTimes, days, groupId, selectedId) {
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
   const tiles = scenarios.filter((scenario) => scenario.nightly).map((scenario) => {
     const row = rows.find((r) => r.id === scenario.id);
-    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `build-times.html?group=${group}&scenario=${scenario.id}` });
+    return tile(scenario.label, row?.points ?? [], formatBuildTime, { href: `${PAGES.buildBenchmarks.file}?group=${group}&scenario=${scenario.id}` });
   });
   const groups = SCENARIO_GROUPS.map((g) => ({ ...g, selected: g.id === group }));
   return { groups, group, rows, selected, tiles, empty: rows.length === 0 };
