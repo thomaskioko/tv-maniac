@@ -134,8 +134,8 @@ raise "Save each new, bounded cache from main" unless
   !trim["run"].include?("check-bazel-branch-head.sh") &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 3145728') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
-raise "Only the snapshot suites and the build data should wait on another CI job" unless
-  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data bazel-ios-snapshot-test]
+raise "Only the snapshot suites, the build data and the cache cleanup should wait on another CI job" unless
+  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data bazel-ios-snapshot-test gradle-cache-cleanup]
 
 raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
 receipt = android_checks.find { |step| step.dig("with", "name") == 'android-cache-key-${{ github.run_attempt }}' }
@@ -430,7 +430,12 @@ raise "Stop the measurement before the job ends, and keep the finished scenarios
 ci_permissions = YAML.load_file(File.expand_path("../../.github/workflows/ci.yml", __dir__))["permissions"]
 raise "Give CI jobs read access by default" unless ci_permissions == { "contents" => "read" }
 raise "Only these CI jobs can write" unless
-  ci.select { |_, job| job.fetch("permissions", {}).value?("write") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data]
+  ci.select { |_, job| job.fetch("permissions", {}).value?("write") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data gradle-cache-cleanup]
+gradle_cleanup = ci.fetch("gradle-cache-cleanup")
+raise "Delete old Gradle caches on main, after linux-test has saved the new ones" unless gradle_cleanup["needs"] == "linux-test" &&
+  gradle_cleanup["if"] == "${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}" &&
+  gradle_cleanup["permissions"] == { "contents" => "read", "actions" => "write" }
+position(gradle_cleanup["steps"], "delete-old-gradle-caches.sh")
 {
   "android-build-data" => ["build-android", "android-release-outputs", %w[record-r8-scores.sh record-android-size.sh]],
   "bazel-ios-build-data" => ["bazel-build-ios", "bazel-build-events", ["bazel-ios-build.sh record", "delete-old-caches.sh bazel-disk-ios-"]]
@@ -475,6 +480,13 @@ writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.s
 end
 raise "Let only the archive builds save Swift packages" unless
   writers.map { |file| File.basename(file, ".yml") } == %w[beta-release release-ios weekly-dev-build-ios]
+gradle_writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.flat_map do |file|
+  YAML.load_file(file, aliases: true)["jobs"].select do |_, job|
+    (job["steps"] || []).any? { |step| !["true", nil].include?(step.dig("with", "gradle-cache-read-only")&.to_s) }
+  end.keys
+end
+raise "The Gradle cache cleanup keeps one cache of each kind, so let one job for each system save them" unless
+  gradle_writers == %w[linux-test build-ios]
 raise "Build the emulator instead of storing it" if jobs("nightly").values.any? do |job|
   (job["steps"] || []).any? { |step| step.dig("with", "path").to_s.include?(".android/avd") }
 end

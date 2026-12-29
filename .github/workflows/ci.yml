@@ -794,6 +794,24 @@ jobs:
                     name: linux-test-report
                     path: '**/build/reports/*'
 
+    # setup-gradle saves its caches after the last step of linux-test, so the cleanup needs its own job.
+    gradle-cache-cleanup:
+        needs: linux-test
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: write
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 🧹 Delete the older Gradle caches
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-gradle-caches.sh
+
     integration-test:
         timeout-minutes: 40
         runs-on: ubuntu-latest
@@ -856,6 +874,7 @@ jobs:
             -   name: 🧪 Test the cache, framework compare and pins scripts
                 run: |
                     bash scripts/ci/test-delete-old-caches.sh
+                    bash scripts/ci/test-delete-old-gradle-caches.sh
                     bash scripts/ci/test-trim-bazel-repository-cache.sh
                     bash scripts/ci/test-check-bazel-disk-cache-size.sh
                     bash scripts/ci/test-copy-framework-headers.sh
