@@ -65,8 +65,36 @@ jobs:
 
             -   name: 🤖 Run Integration Tests on Emulator
                 run: |
-                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest \
+                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest --profile \
                         -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+
+            -   name: Summarize device test time
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                shell: python
+                run: |
+                    import os
+                    from pathlib import Path
+                    from xml.etree import ElementTree
+
+                    reports = Path("app/build/outputs/androidTest-results/managedDevice/debug/pixel6Api34")
+                    for report in reports.glob("TEST-*.xml"):
+                        suite = ElementTree.parse(report).getroot()
+                        # The managed device reports zero for the suite even when individual cases have timings.
+                        cases = [case for case in suite.iter("testcase") if case.get("time")]
+                        seconds = sum(float(case.attrib["time"]) for case in cases)
+                        if not cases:
+                            continue
+                        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                            print(f"- {len(cases)} timed Android test cases took {seconds:.1f}s in total.", file=summary)
+
+            -   name: Upload the Android device build profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-device-profile
+                    path: build/reports/profile/
+                    retention-days: 7
 
             -   name: 📊 Upload Test Reports
                 if: ${{ always() }}
