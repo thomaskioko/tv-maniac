@@ -44,6 +44,24 @@ internal class ShowFixturesTest {
         }
     }
 
+    @Test
+    fun `should give the title of the show given tmdb details of a stubbed show`() = runTest {
+        val handler = MockEngineHandler()
+        val client = HttpClient(MockEngine { request -> handler.handle(this, request) })
+        val shows = listOf(
+            Endpoints.Trakt.UsersMeWatchlistShows.successFixture,
+            Endpoints.Trakt.SyncWatchedShows.successFixture,
+            Endpoints.Trakt.SyncProgressUpNextNitro.successFixture,
+        ).flatMap { showFixtures(FixtureLoader.load(it)) }
+        shows.forEach { handler.stubShow(it) }
+
+        shows.forEach { show ->
+            val body = client.get("https://api.themoviedb.org/3/tv/${show.tmdbId}").bodyAsText()
+
+            Json.parseToJsonElement(body).jsonObject.getValue("name").jsonPrimitive.content shouldBe show.title
+        }
+    }
+
     private fun canonicalEpisodeIds(): List<Int> = listOf(
         Endpoints.Tmdb.SeasonDetailsS1.successFixture,
         Endpoints.Tmdb.SeasonDetailsS2.successFixture,
