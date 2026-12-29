@@ -20,7 +20,7 @@ common:ci --@rules_kmp//config:native_caches=false
 build:ci --strategy=KotlinNativeLink=sandboxed
 
 # Only the Android builds select the Android SDK.
-build:android --@androidsdk//:api_level=37.0
+build:android --@androidsdk//:api_level=37.1
 # Keep the AndroidX runner and benchmark permissions from their AARs.
 build:android --merge_android_manifest_permissions
 # Reuse the Android tools' JVMs for jars and resource sets in the same build.

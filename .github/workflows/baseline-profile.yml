@@ -166,7 +166,7 @@ jobs:
           gradle-cache-disabled: 'true'
       - uses: android-actions/setup-android@v4
       - name: Install the Android SDK
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+        run: sdkmanager "platforms;android-37.1" "build-tools;36.1.0"
       - uses: bazel-contrib/setup-bazel@0.19.2
         if: matrix.tool == 'bazel'
         with:
@@ -303,7 +303,7 @@ jobs:
       - name: Build the Bazel test APK
         if: matrix.tool == 'bazel'
         run: |
-          sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+          sdkmanager "platforms;android-37.1" "build-tools;36.1.0"
           bazel build --config=ci --config=android //benchmark:benchmark
       - name: Generate Baseline Profile
         run: bash scripts/ci/test-profile-apk.sh ${{ matrix.tool }}

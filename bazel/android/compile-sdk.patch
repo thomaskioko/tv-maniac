@@ -1,0 +1,5 @@
+--- bazel/rules/android/defs.bzl
++++ bazel/rules/android/defs.bzl
+@@ -8,1 +8,1 @@
+-ANDROID_JAR = Label("@androidsdk//:platforms/android-37.0/android.jar")
++ANDROID_JAR = Label("@androidsdk//:platforms/android-37.1/android.jar")

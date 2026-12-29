@@ -75,7 +75,7 @@ jobs:
 
             -   name: Check Android models, libraries and generated sources
                 run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
                     touch "$RUNNER_TEMP/android-cache-start"
                     bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
 
