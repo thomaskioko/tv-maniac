@@ -1,4 +1,5 @@
 # Check PR builds, release ordering and reuse of test products without signing or publishing.
+require "json"
 require "yaml"
 
 def jobs(name)
@@ -210,6 +211,19 @@ raise "Validate the pins with trusted scripts before pushing" unless
   raise "Wrong snapshot selection for #{name}" unless job["needs"] == "snapshot-changes" &&
     job["if"] == "needs.snapshot-changes.outputs.#{platform} == 'true'"
 end
+
+screenshot_steps = ci.fetch("android-screenshot-test").fetch("steps")
+gate = position(screenshot_steps, "check-renovate-screenshots.sh")
+raise "Only stop Renovate updates that change screenshots" unless screenshot_steps[gate]["if"] ==
+  "steps.check-diffs.outputs.has_diffs == 'true' && github.event.pull_request.user.login == 'renovate[bot]'"
+report = screenshot_steps.index { |step| step["uses"]&.start_with?("peter-evans/create-or-update-comment@") }
+raise "Post the screenshot report before stopping the update" unless report && report < gate &&
+  position(screenshot_steps, "git checkout -f") < gate
+
+renovate = JSON.parse(File.read(File.expand_path("../../.github/renovate.json", __dir__)))
+automatic = renovate.fetch("packageRules").select { |rule| rule["automerge"] }
+raise "Automatic merges need a release date" unless automatic.any? &&
+  automatic.all? { |rule| rule["minimumReleaseAgeBehaviour"] == "timestamp-required" }
 
 %w[weekly-dev-build-ios beta-release release-ios].zip(%w[dev beta release]).each do |workflow, channel|
   job = workflow == "beta-release" ? "build-ios" : "build"

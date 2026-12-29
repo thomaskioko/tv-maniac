@@ -95,6 +95,7 @@
                 "/org.jetbrains.compose.material3/",
                 "androidx.compose:compose-bom"
             ],
+            "minimumReleaseAgeBehaviour": "timestamp-optional",
             "automerge": false
         },
         {
@@ -109,6 +110,7 @@
             "matchPackageNames": [
                 "/^org\\.jetbrains\\.kotlin[.:]/"
             ],
+            "minimumReleaseAgeBehaviour": "timestamp-optional",
             "automerge": false
         },
         {
@@ -116,6 +118,7 @@
                 "com.android.**",
                 "com.google.devtools.ksp**"
             ],
+            "minimumReleaseAgeBehaviour": "timestamp-optional",
             "automerge": false
         },
         {
@@ -137,6 +140,7 @@
                 "org.jetbrains.kotlinx:*",
                 "org.mobilenativefoundation.store:*"
             ],
+            "minimumReleaseAgeBehaviour": "timestamp-optional",
             "automerge": false
         },
         {
