@@ -274,6 +274,15 @@ shared = producer.any? do |step|
     step.dig("with", "name") == "ios-build-products" && step.dig("with", "path") == "ios-build-products.tar"
 end
 raise "The shared iOS build products are missing" unless shared
+timings = producer.fetch(position(producer, "xcode-build-times.py"))
+upload = producer.find { |step| step.dig("with", "name") == "xcode-build-times" }
+raise "Publish only the Xcode timing summary" unless upload &&
+  upload.dig("with", "path") == '${{ runner.temp }}/xcode-build-times.json' &&
+  upload.dig("with", "retention-days") == 7 && timings["run"].include?("GITHUB_STEP_SUMMARY")
+[timings, upload].each do |step|
+  raise "Timing collection must be optional" unless step["continue-on-error"] &&
+    step["if"] == '${{ !cancelled() }}' && step["timeout-minutes"]
+end
 %w[ios-ui-test ios-snapshot-test].each do |name|
   job = nightly.fetch(name)
   raise "#{name} must wait for the shared build" unless Array(job["needs"]).include?("build-ios")
