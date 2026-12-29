@@ -30,8 +30,6 @@ import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.DEEP_LINK_DEBUG_MENU
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_DEEP_LINK
-import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_FROM_NOTIFICATION
-import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_SHOW_ID
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 
 public class MainActivity : ComponentActivity() {
@@ -131,11 +129,7 @@ public class MainActivity : ComponentActivity() {
             return
         }
 
-        if (intent?.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false) != true) return
-        val showId = intent.getLongExtra(EXTRA_SHOW_ID, -1L)
-        if (showId != -1L) {
-            graph.rootPresenter.onDeepLink(DeepLink.ShowDetails(showId = showId))
-        }
+        intent?.notificationDeepLink()?.let(graph.rootPresenter::onDeepLink)
     }
 }
 
