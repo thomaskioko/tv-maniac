@@ -24,6 +24,14 @@ class EpisodePickerSnapshotTest: SnapshotTestCase {
         assert(.preview(episodes: [], error: "Something went wrong. Please try again."), testName: "EpisodePicker_Error")
     }
 
+    func test_EpisodePicker_Unaired() {
+        assert(.preview(episodes: []), testName: "EpisodePicker_Unaired")
+    }
+
+    func test_EpisodePicker_OtherSeason() {
+        assert(.preview(episodes: .preview(current: 0)), testName: "EpisodePicker_OtherSeason")
+    }
+
     func test_EpisodePicker_LargeText() {
         sheet(.preview(style: .images, episodes: .preview(count: 4, current: 2)))
             .environment(\.dynamicTypeSize, .accessibility2)

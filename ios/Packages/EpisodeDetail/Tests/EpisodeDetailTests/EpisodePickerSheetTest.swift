@@ -138,7 +138,7 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
     func test_shouldListTheSeasonsAndMarkTheSelectedOne() throws {
         host(EpisodePickerSeasonRows(seasons: .preview, tags: EpisodeDetailsTags(), onAction: { [unowned self] in sent.append($0) }))
 
-        XCTAssertEqual(buttonLabels(), ["Season 1, 9 episodes", "Season 2, 9 episodes", "Specials, 24 episodes"])
+        XCTAssertEqual(buttonLabels(), ["Specials, 24 episodes", "Season 1, 9 episodes", "Season 2, 9 episodes"])
         XCTAssertEqual(selectedLabels(), ["Season 2, 9 episodes"])
         buttons().forEach { assertTarget($0) }
         XCTAssertTrue(try node("Specials, 24 episodes").accessibilityActivate())

@@ -62,9 +62,9 @@
 
     extension [PickerSeason] {
         static let preview = [
+            PickerSeason(number: 0, title: "Specials", episodeCount: "24 episodes", isSelected: false),
             PickerSeason(number: 1, title: "Season 1", episodeCount: "9 episodes", isSelected: false),
             PickerSeason(number: 2, title: "Season 2", episodeCount: "9 episodes", isSelected: true),
-            PickerSeason(number: 0, title: "Specials", episodeCount: "24 episodes", isSelected: false),
         ]
     }
 
