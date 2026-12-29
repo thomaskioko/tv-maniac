@@ -364,7 +364,8 @@ end
 setup = YAML.load_file(File.expand_path("../../.github/actions/setup-ios/action.yml", __dir__)).dig("runs", "steps")
 packages = setup.select { |step| step.dig("with", "path") == "${{ inputs.spm-cache-path }}" }
 raise "Restore Swift packages in every build" unless
-  packages.map { |step| step["uses"] } == ["actions/cache/restore@v6"] && !packages.first["if"].include?("pull_request")
+  packages.map { |step| step["uses"] } == ["actions/cache/restore@v6"] &&
+  packages.first["if"] == "inputs.build-tools == 'true' && inputs.framework-only != 'true'"
 writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.select do |file|
   YAML.load_file(file, aliases: true)["jobs"].values.flat_map { |job| job["steps"] || [] }.any? do |step|
     step["uses"]&.match?(%r{\Aactions/cache(/save)?@}) && step.dig("with", "path").to_s.include?("SourcePackages")
