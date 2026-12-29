@@ -7,6 +7,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
@@ -86,6 +87,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -1866,6 +1868,30 @@ internal class EpisodeDetailsPresenterTest {
     }
 
     @Test
+    fun `should show the saved episodes given the read from before the load does not update`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = seasonFetching(2L) { givenSavedEpisodes(season = 2L, episodeCount = 2) },
+            pickerSeasonRepository = object : SeasonDetailsRepository by seasonDetailsRepository {
+                override fun observeSeasonDetails(param: SeasonDetailsParam): Flow<SeasonDetailsWithEpisodes> = flow {
+                    emit(seasonDetailsRepository.observeSeasonDetails(param).first())
+                    awaitCancellation()
+                }
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+
+            settled().picker?.episodes?.map { it.id } shouldBe listOf(21L, 22L)
+        }
+    }
+
+    @Test
     fun `should load no season given the picked season is saved`() = runTest {
         givenSeasons(1L to 3, 2L to 2)
         val presenter = createPresenter(episodeId = 12L)
@@ -2182,6 +2208,23 @@ internal class EpisodeDetailsPresenterTest {
     }
 
     @Test
+    fun `should keep the style given the screen is restored`() = runTest {
+        givenSeasons(1L to 3)
+        val stateKeeper = StateKeeperDispatcher()
+        createPresenter(episodeId = 12L, stateKeeper = stateKeeper)
+            .dispatch(EpisodeDetailsAction.PickerStyleSelected(EpisodePickerStyle.IMAGES))
+
+        val restored = createPresenter(episodeId = 12L, stateKeeper = StateKeeperDispatcher(stateKeeper.save()))
+
+        restored.state.test {
+            settled()
+            restored.dispatch(EpisodeDetailsAction.PickerOpened)
+
+            settled().picker?.style shouldBe EpisodePickerStyle.IMAGES
+        }
+    }
+
+    @Test
     fun `should keep the picked season given the season list is opened and closed`() = runTest {
         givenSeasons(1L to 3, 2L to 2)
         val presenter = createPresenter(episodeId = 12L)
@@ -2202,6 +2245,21 @@ internal class EpisodeDetailsPresenterTest {
             val closed = settled().picker.shouldNotBeNull()
 
             closed shouldBe choosing.copy(isChoosingSeason = false)
+        }
+    }
+
+    @Test
+    fun `should close the picker given another screen covers the episode`() = runTest {
+        givenSeasons(1L to 3)
+        val presenter = createPresenter(episodeId = 12L)
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled().picker.shouldNotBeNull()
+            lifecycle.stop()
+
+            settled().picker.shouldBeNull()
         }
     }
 

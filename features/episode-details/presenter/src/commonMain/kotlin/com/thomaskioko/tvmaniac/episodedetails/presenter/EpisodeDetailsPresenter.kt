@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.episodedetails.presenter
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.lifecycle.doOnStop
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.coroutines.AppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
@@ -85,6 +86,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val SELECTED_EPISODE_KEY = "SelectedEpisode"
+private const val PICKER_STYLE_KEY = "PickerStyle"
 private const val LOG_TAG = "EpisodeDetailsPresenter"
 
 @NavDestination(
@@ -128,7 +130,11 @@ public class EpisodeDetailsPresenter internal constructor(
     )
     private val lookups = MutableStateFlow(0)
     private val flags = MutableStateFlow(EpisodeDetailsFlags())
-    private val picker = MutableStateFlow(PickerSelection())
+    private val picker = MutableStateFlow(
+        PickerSelection(
+            style = stateKeeper.consume(PICKER_STYLE_KEY, String.serializer())?.let(EpisodePickerStyle::valueOf) ?: EpisodePickerStyle.NUMBERS,
+        ),
+    )
     private val pickerRetries = MutableStateFlow(0)
 
     private val episodeData: StateFlow<EpisodeData?> = combine(selectedEpisodeId, lookups) { episodeId, _ -> episodeId }
@@ -173,7 +179,9 @@ public class EpisodeDetailsPresenter internal constructor(
     public val stateValue: Value<EpisodeDetailsState> = state.asValue(coroutineScope)
 
     init {
+        lifecycle.doOnStop { closePicker() }
         stateKeeper.register(SELECTED_EPISODE_KEY, Long.serializer()) { selectedEpisodeId.value }
+        stateKeeper.register(PICKER_STYLE_KEY, String.serializer()) { picker.value.style.name }
         coroutineScope.launch {
             episodeData.mapNotNull { it?.season?.param }.distinctUntilChanged().collect { launch { loadSeason(it) } }
         }
@@ -431,13 +439,15 @@ public class EpisodeDetailsPresenter internal constructor(
         }
 
         emitAll(
-            combine(episodes, load) { saved, status ->
-                PickerSeason(
-                    param = season,
-                    episodes = saved,
-                    isLoading = saved.isEmpty() && status == InvokeStarted,
-                    error = (status as? InvokeError)?.takeIf { saved.isEmpty() }?.let { loadSeasonMessage(it.throwable) },
-                )
+            load.flatMapLatest { status ->
+                episodes.map { saved ->
+                    PickerSeason(
+                        param = season,
+                        episodes = saved,
+                        isLoading = saved.isEmpty() && status == InvokeStarted,
+                        error = (status as? InvokeError)?.takeIf { saved.isEmpty() }?.let { loadSeasonMessage(it.throwable) },
+                    )
+                }
             },
         )
     }.catch { error ->
