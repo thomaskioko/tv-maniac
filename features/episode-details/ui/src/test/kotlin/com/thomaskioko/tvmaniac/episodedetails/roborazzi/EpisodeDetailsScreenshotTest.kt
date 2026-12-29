@@ -37,6 +37,7 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewLastEpisodeState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewNoCreditsState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewOtherSeasonPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPickerEpisodes
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
@@ -167,6 +168,11 @@ class EpisodeDetailsScreenshotTest {
     @Test
     fun episodePickerUnaired() {
         capturePicker("EpisodePickerUnaired", previewUnairedPicker)
+    }
+
+    @Test
+    fun episodePickerOtherSeason() {
+        capturePicker("EpisodePickerOtherSeason", previewOtherSeasonPicker)
     }
 
     @Config(qualifiers = LARGE_TEXT_TALL_PHONE)

@@ -164,6 +164,11 @@ internal val previewImagesPicker = previewPicker.copy(style = EpisodePickerStyle
 
 internal val previewSeasonListPicker = previewPicker.copy(isChoosingSeason = true)
 
+internal val previewOtherSeasonPicker = previewPicker.copy(
+    seasons = previewPicker.seasons.map { it.copy(isSelected = it.seasonNumber == 1L) }.toImmutableList(),
+    episodes = previewPickerEpisodes(count = 9, current = 0),
+)
+
 internal val previewLoadingPicker = previewPicker.copy(episodes = persistentListOf(), isLoading = true)
 
 internal val previewErrorPicker = previewPicker.copy(episodes = persistentListOf(), error = "Something went wrong. Please try again.")

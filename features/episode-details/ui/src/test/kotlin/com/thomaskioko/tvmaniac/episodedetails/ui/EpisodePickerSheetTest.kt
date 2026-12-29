@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
@@ -92,6 +94,24 @@ class EpisodePickerSheetTest {
         show(previewPicker)
 
         tap(EpisodeDetailsTestTags.pickerEpisode(5))
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
+    }
+
+    @Test
+    fun `should send only the first choice given another cell is tapped while the sheet closes`() {
+        show(previewPicker)
+
+        whileTheSheetCloses { node(EpisodeDetailsTestTags.pickerEpisode(6)).performSemanticsAction(SemanticsActions.OnClick) }
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
+    }
+
+    @Test
+    fun `should send only the first choice given the system back while the sheet closes`() {
+        show(previewPicker)
+
+        whileTheSheetCloses { pressBack() }
 
         actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(5))
     }
@@ -294,6 +314,15 @@ class EpisodePickerSheetTest {
 
     private fun tap(tag: String) {
         node(tag).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun whileTheSheetCloses(act: () -> Unit) {
+        composeTestRule.mainClock.autoAdvance = false
+        node(EpisodeDetailsTestTags.pickerEpisode(5)).performClick()
+        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+        act()
+        composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
     }
 

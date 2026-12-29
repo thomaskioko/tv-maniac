@@ -34,7 +34,11 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,10 +82,11 @@ internal fun EpisodePickerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
+    var isClosing by remember { mutableStateOf(false) }
     val halfWindowHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
 
     ModalBottomSheet(
-        onDismissRequest = { onAction(EpisodeDetailsAction.PickerDismissed) },
+        onDismissRequest = { if (!isClosing) onAction(EpisodeDetailsAction.PickerDismissed) },
         sheetState = sheetState,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
     ) {
@@ -99,7 +104,10 @@ internal fun EpisodePickerSheet(
             },
             onAction = { action ->
                 if (action is EpisodeDetailsAction.EpisodeSelected || action == EpisodeDetailsAction.PickerDismissed) {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(action) }
+                    if (!isClosing) {
+                        isClosing = true
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(action) }
+                    }
                 } else {
                     onAction(action)
                 }
