@@ -1575,18 +1575,19 @@
     "extension": "aar",
     "group": "androidx.work",
     "module": "work-runtime",
-    "sha256": "7ed55d308f72d274bad72b224d568f70ae82b968de40aea31465688fb5c08d5c",
-    "version": "2.11.2"
+    "sha256": "a967c776d2c2ff9a7a541679d2fb51cefdc78d4010fcf68f3fdd4c57c29e89dc",
+    "version": "2.12.0"
   },
   {
     "deps": [
-      "androidx_work_work_runtime"
+      "androidx_work_work_runtime",
+      "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.work",
     "module": "work-runtime-ktx",
-    "sha256": "1f4908483508d780d19ddb6ff345c75672327388499d7ddbb7dd0dd6b588a753",
-    "version": "2.11.2"
+    "sha256": "3289cd418c15179fd0a4e61c4985a691dd9004e3394baba39969f808ae362d78",
+    "version": "2.12.0"
   },
   {
     "deps": [
