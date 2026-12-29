@@ -432,7 +432,11 @@ function comparisonPanel(model) {
     label,
     style: key === 'bazel' ? 'bazel' : undefined,
     value: row => row[key].median === null ? null : row[key].median / 60,
-    format: row => row[key].reason ?? `${formatDuration(row[key].median)} · ${samples(row[key].count)}`,
+    format: row => {
+      const point = row[key];
+      if (point.carriedFrom) return `${formatDuration(point.median)} from ${shortDate(new Date(point.carriedFrom))} · ${point.reason}`;
+      return point.reason ?? `${formatDuration(point.median)} · ${samples(point.count)}`;
+    },
   }));
   const tiles = model.series.map(({ label, median, count }, index) =>
     h('div', { class: 'card tile' },
@@ -442,7 +446,7 @@ function comparisonPanel(model) {
   const rows = model.chart.map(row => ({
     ...row, gap: lines.every(line => line.value(row) === null),
   }));
-  const chart = model.series.some(line => line.count)
+  const chart = rows.some(row => !row.gap)
     ? lineChart({ rows, lines, allowSingle: true, yLabel: 'Run time (min)', yFormat: v => v.toFixed(1), zero: true, label: `${model.title} daily medians` })
     : h('div', { class: 'empty' }, rows.length
         ? rows.map(row => h('p', {}, [formatDate(new Date(row.date)), ...lines.map(line => `${line.label} · ${line.format(row)}`)].join(' | ')))
@@ -737,11 +741,19 @@ const jobPairChart = (pair) =>
   );
 
 function buildTimesPage(files) {
-  const model = buildTimesModel(files['build-times'], state.range.days, state.group, state.scenario);
-  const selected = model.selected;
   return [
     heading(PAGES.buildTimes.title, PAGES.buildTimes.subtitle),
     jobPairsModel(files, state.range.days).map(jobPairChart),
+  ];
+}
+
+const benchmarkTile = (t) => (t.href ? h('a', { class: 'tile-link', href: link(t.href) }, tileCard(t)) : tileCard(t));
+
+function buildBenchmarksPage(files) {
+  const model = buildTimesModel(files['build-times'], state.range.days, state.group, state.scenario);
+  const selected = model.selected;
+  return [
+    heading(PAGES.buildBenchmarks.title, PAGES.buildBenchmarks.subtitle),
     h(
       'div',
       { class: 'range tabs', role: 'group', 'aria-label': 'Scenario group' },
@@ -762,7 +774,7 @@ function buildTimesPage(files) {
         ),
       ),
     ),
-    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(tileCard)),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(benchmarkTile)),
     model.empty
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No build times for this group yet.')
       : [
@@ -845,11 +857,7 @@ function benchmarksPage(files) {
   const chartRows = model.chart;
   return [
     heading(PAGES.benchmarks.title, PAGES.benchmarks.subtitle),
-    h(
-      'div',
-      { class: 'tiles' },
-      visibleTiles(model.tiles, preview).map((t) => (t.href ? h('a', { class: 'tile-link', href: link(t.href) }, tileCard(t)) : tileCard(t))),
-    ),
+    h('div', { class: 'tiles' }, visibleTiles(model.tiles, preview).map(benchmarkTile)),
     model.empty
       ? h('div', { class: 'card empty', style: 'margin-top:24px' }, 'No benchmark results yet. The nightly run adds the first ones.')
       : [
@@ -974,7 +982,7 @@ function metricPage(files) {
     render();
   };
   return [
-    h('a', { class: 'back', href: link('benchmarks.html') }, '‹ Benchmarks'),
+    h('a', { class: 'back', href: link(PAGES.benchmarks.file) }, `‹ ${PAGES.benchmarks.title}`),
     heading(model.metric.label, model.metric.description),
     h(
       'div',
@@ -1047,7 +1055,7 @@ function metricPage(files) {
   ];
 }
 
-const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: comparisonPage, nightly: comparisonPage, bazel: bazelPage, buildTimes: buildTimesPage, benchmarks: benchmarksPage, metric: metricPage };
+const PAGE_VIEWS = { overview: overviewPage, androidSize: androidSizePage, iosSize: iosSizePage, ci: ciPage, releases: comparisonPage, nightly: comparisonPage, bazel: bazelPage, buildTimes: buildTimesPage, buildBenchmarks: buildBenchmarksPage, benchmarks: benchmarksPage, metric: metricPage };
 
 const themeButton = h('button', { class: 'icon' });
 
@@ -1130,7 +1138,12 @@ async function load() {
   return Object.fromEntries(loaded);
 }
 
-try {
+async function showPage() {
+  if (pageKey === 'buildTimes' && (params.has('group') || params.has('scenario'))) {
+    location.replace(`${PAGES.buildBenchmarks.file}${location.search}${location.hash}`);
+    return;
+  }
+
   files = await load();
   if (isJobPage) window.addEventListener('hashchange', () => {
     state.view = location.hash.slice(1);
@@ -1138,6 +1151,10 @@ try {
     render();
   });
   render();
+}
+
+try {
+  await showPage();
 } catch (error) {
   document.getElementById('app').replaceChildren(shell(h('p', { class: 'failure' }, `The metrics did not load. ${error.message}`)));
 }

@@ -289,8 +289,8 @@
     "extension": "aar",
     "group": "androidx.compose.material",
     "module": "material-android",
-    "sha256": "d87d3a37c4a6d0d4cf62396276cd95a212632dc5df55567cea53703ffbc482cb",
-    "version": "1.12.1"
+    "sha256": "b2eb82fc8452806d7a44ab5ca4e16562145a2308424358b958da24fcb567bc53",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -338,19 +338,38 @@
       "androidx_compose_animation_animation_core_android",
       "androidx_compose_foundation_foundation_android",
       "androidx_compose_foundation_foundation_layout_android",
+      "androidx_compose_material3_material3_ripple_android",
       "androidx_compose_material_material_ripple_android",
       "androidx_compose_runtime_runtime_android",
       "androidx_compose_ui_ui_android",
       "androidx_compose_ui_ui_text_android",
       "androidx_compose_ui_ui_util_android",
+      "androidx_graphics_graphics_shapes_android",
       "androidx_lifecycle_lifecycle_common_java8",
+      "androidx_lifecycle_lifecycle_runtime_android",
       "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.compose.material3",
     "module": "material3-android",
-    "sha256": "3a37e8b36df3822fe1e6059f0f9fafda8800388860477624ac1b9422c418a36e",
-    "version": "1.4.0"
+    "sha256": "dd17540643810cd13007f64c85091fd98c6f7e7619437d2fd18e0c2e41155ee1",
+    "version": "1.5.0"
+  },
+  {
+    "deps": [
+      "androidx_collection_collection_jvm",
+      "androidx_compose_animation_animation_android",
+      "androidx_compose_foundation_foundation_android",
+      "androidx_compose_runtime_runtime_android",
+      "androidx_compose_ui_ui_util_android",
+      "androidx_lifecycle_lifecycle_runtime_android",
+      "org_jetbrains_kotlin_kotlin_stdlib"
+    ],
+    "extension": "aar",
+    "group": "androidx.compose.material3",
+    "module": "material3-ripple-android",
+    "sha256": "8d947b02b21f6af335dbb92332a09d3029955cc5f62d8e3116b4474b04f30848",
+    "version": "1.5.0"
   },
   {
     "deps": [
@@ -359,14 +378,15 @@
       "androidx_compose_ui_ui_android",
       "androidx_compose_ui_ui_unit_android",
       "androidx_compose_ui_ui_util_android",
+      "androidx_lifecycle_lifecycle_runtime_android",
       "androidx_window_window",
       "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.compose.material3",
     "module": "material3-window-size-class-android",
-    "sha256": "97b32a3a7d09c68ccb729ec5dc5b780e4c0f4f5e81d82c64557c6daec2aceb35",
-    "version": "1.4.0"
+    "sha256": "0b26ccd3c634de6a8d418adef4affb22a025033cc0061821719be4b842c372e2",
+    "version": "1.5.0"
   },
   {
     "deps": [
@@ -380,8 +400,8 @@
     "extension": "aar",
     "group": "androidx.compose.runtime",
     "module": "runtime-android",
-    "sha256": "1701a61d06d2f6144f2cd8b015abbc5ad6952eacb70c24c208cdfd2bb188dde7",
-    "version": "1.12.1"
+    "sha256": "245e70e0f13d63b590cbe165704cc8158d241ee726525844bc2277bffa9b4c99",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -390,8 +410,8 @@
     "extension": "aar",
     "group": "androidx.compose.runtime",
     "module": "runtime-annotation-android",
-    "sha256": "071d6200f5f34ffb5ce69cc19ee8db577c188832bb472779213d4633eca26565",
-    "version": "1.12.1"
+    "sha256": "3084d96cdbf2f1f6d7783bc12c38928cca55328ef4045e9bee6f9ea5409f94a0",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -403,8 +423,8 @@
     "extension": "aar",
     "group": "androidx.compose.runtime",
     "module": "runtime-retain-android",
-    "sha256": "6e32111eed0f67ef2ae70c2d9c83cb6bfb54095fe2fb2fdc800febd14d0d7a61",
-    "version": "1.12.1"
+    "sha256": "aaa94e4f3edc8152cc78b95dababefab433c21bbd0e76db52f7a8a2d2910fe7d",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -418,8 +438,8 @@
     "extension": "aar",
     "group": "androidx.compose.runtime",
     "module": "runtime-saveable-android",
-    "sha256": "0c83d47820fbc8ffb6e3e49311ccd4755676d6f94bb8c6d8564ab4c799df8779",
-    "version": "1.12.1"
+    "sha256": "ed6bab1da36afa5b3d0937a33a3129727c4e9d53a8df0031f8db24a24b486af5",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -442,6 +462,7 @@
       "androidx_lifecycle_lifecycle_runtime_compose_android",
       "androidx_lifecycle_lifecycle_viewmodel",
       "androidx_lifecycle_lifecycle_viewmodel_ktx",
+      "androidx_navigationevent_navigationevent_android",
       "androidx_profileinstaller_profileinstaller",
       "androidx_savedstate_savedstate_compose_android",
       "androidx_savedstate_savedstate_ktx",
@@ -454,8 +475,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-android",
-    "sha256": "3f1ae17e237d9dc0a2a0f42cb04b85b8de6e12f67adc5f5c12173fe31e501cb2",
-    "version": "1.12.1"
+    "sha256": "f8794175155520e06cbdff2e16d6bbe7a36e91710dd58f67ffb4cb1db30e2929",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -467,8 +488,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-geometry-android",
-    "sha256": "09a23c76f5d52ea5ec61d4a78d4876940f0f033c975e5c604246f89a63532754",
-    "version": "1.12.1"
+    "sha256": "1037ce0bf6112e29adb024fd45a448362d13d7a71f5bd17e7ae1f7cadc64ab39",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -485,8 +506,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-graphics-android",
-    "sha256": "1e6451f05ad569e306e7022b3c41d16aa75080bb2c99b59c4d67e7dbf6f428e7",
-    "version": "1.12.1"
+    "sha256": "9e08311527120c308670e422b291fe034be8ff282958cef4414bdbb36072ad4c",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -506,8 +527,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-text-android",
-    "sha256": "e710a5776966537df09a2e5c4ca1dacc14ca11d7b20a6af16c0e992ddd3aecd3",
-    "version": "1.12.1"
+    "sha256": "95c7bf8dfbf5863c8c5d8afa82ad3228fc08e17fa65e353c12ea28a50138b406",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -520,17 +541,20 @@
       "androidx_compose_ui_ui_tooling_data_android",
       "androidx_compose_ui_ui_tooling_preview_android",
       "androidx_lifecycle_lifecycle_common_jvm",
+      "androidx_navigationevent_navigationevent_android",
+      "androidx_navigationevent_navigationevent_compose_android",
       "androidx_savedstate_savedstate_ktx",
       "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-tooling-android",
-    "sha256": "49584245c4dcba25b0edad0b770c193a6e8fe79da15c2f5be653db5552969bc5",
-    "version": "1.12.1"
+    "sha256": "1a558208eaa653ddd7cdd17995c2be38752ec5a6e0606b33b72cbce7659780df",
+    "version": "1.13.1"
   },
   {
     "deps": [
+      "androidx_collection_collection_jvm",
       "androidx_compose_runtime_runtime_android",
       "androidx_compose_ui_ui_android",
       "org_jetbrains_kotlin_kotlin_stdlib"
@@ -538,8 +562,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-tooling-data-android",
-    "sha256": "2b664eb063aedc3c07af2bdd912c8afa097abe323d4b43ee7f03657cd1ca5d22",
-    "version": "1.12.1"
+    "sha256": "bf9d270c9723c1488266d8e7f9c4b60c6e9065e0bf2cd3bdda4a997028f10b1a",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -550,8 +574,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-tooling-preview-android",
-    "sha256": "e5d8e697fcfda732734e01168296682682d31e085b77ec8245e72badbc673686",
-    "version": "1.12.1"
+    "sha256": "0c8bb8179553ad827225c1ce0d71532e19600d28e810e272373ac61c2cdd9de8",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -567,8 +591,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-unit-android",
-    "sha256": "97d2bf062395d981435bc8d571b1d5d75587a7f26f3444671b2287f233e18ae7",
-    "version": "1.12.1"
+    "sha256": "10fbc628a400dd2b2a29a416b34a73c9e40c20fd345ec1cff7715c164d7ed798",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -580,8 +604,8 @@
     "extension": "aar",
     "group": "androidx.compose.ui",
     "module": "ui-util-android",
-    "sha256": "cd47f06626c19a06086e16823a32e49e0a0c7d903451668da2f777d063507aa5",
-    "version": "1.12.1"
+    "sha256": "130b04cb44767a1565e7adaf622733530dc7ca56ffae13d8bf30212c22325d9f",
+    "version": "1.13.1"
   },
   {
     "deps": [
@@ -840,25 +864,29 @@
       "androidx_collection_collection_jvm",
       "androidx_core_core",
       "androidx_lifecycle_lifecycle_process",
-      "androidx_startup_startup_runtime"
+      "androidx_startup_startup_runtime",
+      "org_jetbrains_kotlin_kotlin_stdlib",
+      "org_jspecify_jspecify"
     ],
     "extension": "aar",
     "group": "androidx.emoji2",
     "module": "emoji2",
-    "sha256": "433febd3434a45667176c76a64f3f205ca6335a6b544c5b5d57f25a38a375242",
-    "version": "1.4.0"
+    "sha256": "121738bd60060c7bb3742f10c034edc93f2a38b6de8ca8648bc799eda65b1bbf",
+    "version": "1.7.0"
   },
   {
     "deps": [
       "androidx_collection_collection_jvm",
       "androidx_core_core",
-      "androidx_emoji2_emoji2"
+      "androidx_emoji2_emoji2",
+      "org_jetbrains_kotlin_kotlin_stdlib",
+      "org_jspecify_jspecify"
     ],
     "extension": "aar",
     "group": "androidx.emoji2",
     "module": "emoji2-views-helper",
-    "sha256": "ed5d3ed772a5fbf0d570f7526f585cd61a180e60f9372584c328a68e2cff3375",
-    "version": "1.4.0"
+    "sha256": "351637d4ac71ddb3efb9ff25fe2017169311e10aeb3c73148883e132a57841cc",
+    "version": "1.7.0"
   },
   {
     "deps": [
@@ -993,13 +1021,28 @@
   },
   {
     "deps": [
+      "androidx_collection_collection_jvm",
       "androidx_core_core",
       "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.graphics",
     "module": "graphics-path",
-    "sha256": "8ca4032b6d79b351f0b59ad4b580eddbb9423e1652f7c958830687f1eee2ec03",
+    "sha256": "d031370d45ba4129a175fe9de913328a512b01a3c267e0eaf6b9b759f35842ae",
+    "version": "1.1.0"
+  },
+  {
+    "deps": [
+      "androidx_annotation_annotation_experimental",
+      "androidx_annotation_annotation_jvm",
+      "androidx_collection_collection_jvm",
+      "androidx_core_core_ktx",
+      "org_jetbrains_kotlin_kotlin_stdlib"
+    ],
+    "extension": "aar",
+    "group": "androidx.graphics",
+    "module": "graphics-shapes-android",
+    "sha256": "7171269a4122feabb071768df46d10b362e47ac75fd0aa8dbcafa1f44f61b40c",
     "version": "1.0.1"
   },
   {
@@ -1220,6 +1263,7 @@
   {
     "deps": [
       "androidx_annotation_annotation_jvm",
+      "androidx_collection_collection_jvm",
       "androidx_compose_runtime_runtime_annotation_android",
       "androidx_core_core_viewtree",
       "org_jetbrains_kotlin_kotlin_stdlib",
@@ -1229,8 +1273,8 @@
     "extension": "aar",
     "group": "androidx.navigationevent",
     "module": "navigationevent-android",
-    "sha256": "cda4bb83d1c892a208732e99c2d59e4f247ab5c23a1d2524fc004db2e4e9a780",
-    "version": "1.0.0"
+    "sha256": "4d6c49832f7d92cf6c0b8d8f12ff7fc2fc59b9d09862667b89bb867dbc19760d",
+    "version": "1.1.1"
   },
   {
     "deps": [
@@ -1243,8 +1287,8 @@
     "extension": "aar",
     "group": "androidx.navigationevent",
     "module": "navigationevent-compose-android",
-    "sha256": "5cee018dbe130b538d2c43cc6f383a109a98f19ba9c8d7a6dda8ca90a2034671",
-    "version": "1.0.0"
+    "sha256": "4c978461881d0506dd8d38deb25f84f56ea28756a14e583f2561c0ee98dff2d6",
+    "version": "1.1.1"
   },
   {
     "deps": [
@@ -1532,18 +1576,19 @@
     "extension": "aar",
     "group": "androidx.work",
     "module": "work-runtime",
-    "sha256": "7ed55d308f72d274bad72b224d568f70ae82b968de40aea31465688fb5c08d5c",
-    "version": "2.11.2"
+    "sha256": "a967c776d2c2ff9a7a541679d2fb51cefdc78d4010fcf68f3fdd4c57c29e89dc",
+    "version": "2.12.0"
   },
   {
     "deps": [
-      "androidx_work_work_runtime"
+      "androidx_work_work_runtime",
+      "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "androidx.work",
     "module": "work-runtime-ktx",
-    "sha256": "1f4908483508d780d19ddb6ff345c75672327388499d7ddbb7dd0dd6b588a753",
-    "version": "2.11.2"
+    "sha256": "3289cd418c15179fd0a4e61c4985a691dd9004e3394baba39969f808ae362d78",
+    "version": "2.12.0"
   },
   {
     "deps": [

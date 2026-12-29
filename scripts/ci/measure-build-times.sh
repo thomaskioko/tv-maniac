@@ -6,7 +6,7 @@ warmups="${WARMUPS:-2}"
 iterations="${ITERATIONS:-10}"
 group="${GROUP:-scheduled}"
 # The configuration time of this commit, measured on the same runner, shows how fast the runner is.
-# A new commit here starts the difference on the build times page from a new base.
+# Changing this commit resets the baseline for the difference chart on Benchmarks.
 reference_commit="${REFERENCE_COMMIT:-326b899dd18ea1fc343afb66d93f6f07b7b7b178}"
 
 read -r -a scenarios <<< "$(sed -n "s/^ *$group = \[\(.*\)\]/\1/p" gradle/profiler/build-times.scenarios | tr -d '"' | tr ',' ' ')"

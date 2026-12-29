@@ -1,4 +1,4 @@
-name: Bazel maintenance
+name: Bazel Dependency Updates
 
 on:
     workflow_run:
@@ -148,7 +148,7 @@ jobs:
             -   name: Regenerate the Android app lock from the Gradle model
                 id: lock
                 run: |
-                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.1.0"
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
                     # Older Renovate branches have the model exporter but no lock repair script.
                     tools="$(python3 -B bazel/tools/app_rules.py)/bazel/tools"
                     ./gradlew -I "$tools/export_android_app_model.init.gradle" :app:bazelAndroidAppModel \

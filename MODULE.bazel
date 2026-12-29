@@ -5,6 +5,8 @@ archive_override(
     module_name = "app_bazel_rules",
     urls = ["https://github.com/thomaskioko/app-bazel-rules/releases/download/v0.0.3/app_bazel_rules-0.0.3.tar.gz"],
     strip_prefix = "app_bazel_rules-0.0.3",
+    # v0.0.3 names the Kotlin compiler's platform jar separately from the Android toolchain.
+    patches = ["//bazel:android/compile-sdk.patch"],
     sha256 = "dc6d9d923159808edee4c064c41dc29a433c37e8da0d8ca65f4b6cc63b4d9e44",
 )
 

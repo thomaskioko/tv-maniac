@@ -27,6 +27,49 @@ def bazel_setup(steps)
   setup.fetch("with")
 end
 
+pages = YAML.load_file(File.expand_path("../../.github/workflows/metrics-site.yml", __dir__))
+refresh = pages.fetch("on") { pages.fetch(true) }.fetch("workflow_run")
+raise "Refresh Pages after CI and Nightly finish on main" unless
+  refresh["workflows"] == %w[CI Nightly] && refresh["types"] == ["completed"] && refresh["branches"] == ["main"]
+condition = pages.dig("jobs", "build", "if")
+raise "Allow Nightly completions and keep the CI push filter" unless
+  condition.include?("github.event.workflow_run.name == 'Nightly'") &&
+  condition.include?("github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled'")
+
+guard = jobs("dependency-guard")
+generate = guard.fetch("dependency-guard")
+raise "Keep the main branch checkout for baseline pull requests" unless
+  generate["steps"].first.dig("with", "ref") == "${{ github.event.pull_request.head.sha || '' }}"
+raise "Generate baselines without a Renovate push credential" unless
+  generate.dig("permissions", "contents") == "read" &&
+  generate["steps"].first.dig("with", "persist-credentials") == false &&
+  generate["steps"].select { |step| step.to_s.include?("GH_COMMIT_PAT") }.all? { |step| step["if"].start_with?("github.ref == 'refs/heads/main'") }
+paths = %w[app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt]
+main_paths = generate["steps"].find { |step| step["id"] == "baselines-pr" }.dig("with", "add-paths")
+raise "Restrict the main PR to the same baselines" unless main_paths.lines.map(&:strip) == paths
+upload = artifact_position(generate["steps"], "renovate-baselines-${{ github.run_attempt }}", paths.join("\n"), days: 1)
+raise "Only upload changed PR baselines" unless generate["steps"][upload]["if"] == "steps.baselines.outputs.changed == 'true'"
+publish_file = YAML.load_file(File.expand_path("../../.github/workflows/renovate-baselines.yml", __dir__))
+event = publish_file.fetch("on") { publish_file.fetch(true) }.fetch("workflow_run")
+raise "Only publish after Dependency Guard on Renovate branches" unless
+  event == { "workflows" => ["Dependency Guard"], "types" => ["completed"], "branches" => ["renovate/**"] }
+publish = publish_file.fetch("jobs").fetch("publish-renovate-baselines")
+raise "Only publish successful same-repository PRs" unless
+  ["event == 'pull_request'", "conclusion == 'success'", "head_repository.full_name == github.repository"].all? do |condition|
+    publish["if"].include?("github.event.workflow_run.#{condition}")
+  end
+steps = publish.fetch("steps")
+download = steps.first.fetch("with")
+raise "Download the triggering attempt's baselines" unless
+  download["run-id"] == "${{ github.event.workflow_run.id }}" &&
+  download["pattern"] == "renovate-baselines-${{ github.event.workflow_run.run_attempt }}"
+checkout = steps.find { |step| step["uses"]&.start_with?("actions/checkout@") }
+raise "Run only trusted scripts in the publisher" unless
+  !checkout.fetch("with").key?("ref") && checkout.dig("with", "token") == "${{ secrets.GH_COMMIT_PAT }}" &&
+  checkout["if"] == "steps.baselines.outputs.changed == 'true'" && steps.last["if"] == checkout["if"] &&
+  steps.last.dig("env", "HEAD_SHA") == "${{ github.event.workflow_run.head_sha }}" &&
+  steps.last["run"].include?("publish-renovate-baselines.sh")
+
 ci = jobs("ci")
 %w[build-android bazel-build-ios bazel-build-files-check bazel-android-check ci-script-tests].each do |name|
   job = ci.fetch(name)

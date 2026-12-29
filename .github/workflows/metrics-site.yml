@@ -3,7 +3,7 @@ name: Deploy GitHub Pages
 on:
     workflow_dispatch:
     workflow_run:
-        workflows: [ CI ]
+        workflows: [ CI, Nightly ]
         types: [ completed ]
         branches: [ main ]
     push:
@@ -23,7 +23,10 @@ concurrency:
 jobs:
     build:
         name: Build Metrics Site
-        if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
+        if: >-
+            github.event_name != 'workflow_run' ||
+            github.event.workflow_run.name == 'Nightly' ||
+            (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
