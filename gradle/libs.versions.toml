@@ -25,7 +25,7 @@ androidx-datastore = "1.3.0"
 androidx-material = "1.12.1"
 androidx-material-icons = "1.7.8"
 androidx-material3 = "1.4.0"
-androidx-palette = "1.0.0"
+androidx-palette = "1.1.0"
 androidx-paging = "3.5.3"
 androidx-savedstate = "1.5.0"
 androidx-security-crypto = "1.1.0"
@@ -51,6 +51,7 @@ firebase-crashlytics-plugin = "3.0.8"
 essenty = "2.6.0"
 desugar = "2.1.5"
 jdbcDriver = "2.3.2"
+jspecify = "1.0.0"
 junit = "1.3.0"
 junit4 = "4.13.2"
 kenburns = "1.0.7"
@@ -168,6 +169,7 @@ firebase-config = { module = "com.google.firebase:firebase-config", version = "2
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version = "20.1.1" }
 
 
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 junit4 = { module = "junit:junit", version.ref = "junit4" }
 
 kenburns = { module = "com.flaviofaria:kenburnsview", version.ref = "kenburns" }

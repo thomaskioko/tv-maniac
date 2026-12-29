@@ -824,16 +824,6 @@
   },
   {
     "deps": [
-      "androidx_annotation_annotation_jvm"
-    ],
-    "extension": "aar",
-    "group": "androidx.documentfile",
-    "module": "documentfile",
-    "sha256": "865a061ef2fad16522f8433536b8d47208c46ff7c7745197dfa1eeb481869487",
-    "version": "1.0.0"
-  },
-  {
-    "deps": [
       "androidx_annotation_annotation_jvm",
       "androidx_core_core",
       "androidx_customview_customview"
@@ -1020,21 +1010,6 @@
     "group": "androidx.interpolator",
     "module": "interpolator",
     "sha256": "33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a",
-    "version": "1.0.0"
-  },
-  {
-    "deps": [
-      "androidx_annotation_annotation_jvm",
-      "androidx_core_core",
-      "androidx_documentfile_documentfile",
-      "androidx_loader_loader",
-      "androidx_localbroadcastmanager_localbroadcastmanager",
-      "androidx_print_print"
-    ],
-    "extension": "aar",
-    "group": "androidx.legacy",
-    "module": "legacy-support-core-utils",
-    "sha256": "a7edcf01d5b52b3034073027bc4775b78a4764bb6202bb91d61c829add8dd1c7",
     "version": "1.0.0"
   },
   {
@@ -1244,16 +1219,6 @@
   },
   {
     "deps": [
-      "androidx_annotation_annotation_jvm"
-    ],
-    "extension": "aar",
-    "group": "androidx.localbroadcastmanager",
-    "module": "localbroadcastmanager",
-    "sha256": "e71c328ceef5c4a7d76f2d86df1b65d65fe2acf868b1a4efd84a3f34336186d8",
-    "version": "1.0.0"
-  },
-  {
-    "deps": [
       "androidx_annotation_annotation_jvm",
       "androidx_compose_runtime_runtime_annotation_android",
       "androidx_core_core_viewtree",
@@ -1310,24 +1275,16 @@
   },
   {
     "deps": [
+      "androidx_collection_collection_jvm",
       "androidx_core_core",
-      "androidx_legacy_legacy_support_core_utils"
+      "org_jetbrains_kotlin_kotlin_stdlib",
+      "org_jspecify_jspecify"
     ],
     "extension": "aar",
     "group": "androidx.palette",
     "module": "palette",
-    "sha256": "6054ee0184ba0ffd66dc825e060e8c9bf2f6c2ea54336cf3bef15c575037a743",
-    "version": "1.0.0"
-  },
-  {
-    "deps": [
-      "androidx_annotation_annotation_jvm"
-    ],
-    "extension": "aar",
-    "group": "androidx.print",
-    "module": "print",
-    "sha256": "1d5c7f3135a1bba661fc373fd72e11eb0a4adbb3396787826dd8e4190d5d9edd",
-    "version": "1.0.0"
+    "sha256": "32d84b5c82902ce051e14fc2870686548414260a46fab3642bca68a97e8b19ec",
+    "version": "1.1.0"
   },
   {
     "deps": [
