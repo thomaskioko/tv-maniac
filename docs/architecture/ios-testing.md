@@ -64,7 +64,7 @@ After a record run, check on disk that each image exists. A test that crashes do
 
 `ios/tvmaniacUITests` drives the app through XCUITest.
 
-`XCUIApplication.launchTvManiac(scenario:environment:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
+`XCUIApplication.launchTvManiac(scenario:environment:arguments:url:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
 Under `TVMANIAC_CLEAR_STATE=1`, three Kotlin stores delete their file when Metro first creates them, before anything opens the file:
 
@@ -77,6 +77,8 @@ Under `TVMANIAC_CLEAR_STATE=1`, three Kotlin stores delete their file when Metro
 The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticatedTrakt`, `IosAuthStore` returns stub credentials for Trakt instead of reading them from the keychain. Other providers, such as Simkl, still read the keychain.
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
+
+`XCUIApplication.launchShowDetails()` starts the app on show details through the link `tvmaniac://show/1396`. Use it when a test checks show details or a screen that opens from it. Go through Search only when the test checks the route itself, such as the way back.
 
 Wait for an element with `waitToAppear(timeout:)`, `waitToDisappear(timeout:)` or `waitUntilHittable(timeout:)`. They check at once and then after 0.2 seconds, and each pause is longer than the last, up to 1 second. `waitForExistence(timeout:)` and `waitForNonExistence(timeout:)` from XCTest wait about a second before the first check, also when the element is already there. Use the XCTest functions in two cases:
 

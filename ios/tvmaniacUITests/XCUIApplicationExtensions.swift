@@ -5,7 +5,8 @@ extension XCUIApplication {
     static func launchTvManiac(
         scenario: String = StubScenario.unauthenticated,
         environment: [String: String] = [:],
-        arguments: [String] = []
+        arguments: [String] = [],
+        url: URL? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += arguments
@@ -16,11 +17,37 @@ extension XCUIApplication {
         )
         app.launchEnvironment["TVMANIAC_CLEAR_STATE"] = "1"
         app.launchEnvironment.merge(environment) { _, new in new }
-        app.launch()
+        if let url {
+            app.open(url)
+        } else {
+            app.launch()
+        }
         app.dismissSystemAlertIfPresent()
         if app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] == StubScenario.authenticatedTrakt {
             app.dismissNotificationRationaleIfPresent()
         }
+        return app
+    }
+
+    static func launchShowDetails(
+        scenario: String = StubScenario.search,
+        arguments: [String] = [],
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIApplication {
+        let app = launchTvManiac(scenario: scenario, arguments: arguments, url: FixtureData.breakingBadLink)
+        app.awaitScreen(
+            ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG,
+            timeout: UITestTimeouts.launch,
+            file: file,
+            line: line
+        )
+        XCTAssertTrue(
+            app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).waitToAppear(timeout: UITestTimeouts.screen),
+            "The link opened show details without the show.",
+            file: file,
+            line: line
+        )
         return app
     }
 
