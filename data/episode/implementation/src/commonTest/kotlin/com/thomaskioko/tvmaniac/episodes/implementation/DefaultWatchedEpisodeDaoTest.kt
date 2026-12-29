@@ -132,6 +132,26 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should return the episode id given the recently watched episode is saved`() = runTest {
+        watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 102L, SEASON_1_NUMBER, 2L, includeSpecials = false)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            awaitItem().single().episodeId shouldBe 102L
+        }
+    }
+
+    @Test
+    fun `should return no episode id given the recently watched episode is not saved`() = runTest {
+        watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 88888L, SEASON_1_NUMBER, 99L, includeSpecials = false)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            val item = awaitItem().single()
+            item.episodeNumber shouldBe 99L
+            item.episodeId shouldBe null
+        }
+    }
+
+    @Test
     fun `should keep the latest episode per show even when an earlier episode is watched more recently`() = runTest {
         fakeDateTimeProvider.setCurrentTimeMillis(1_000L)
         watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 102L, SEASON_1_NUMBER, 2L, includeSpecials = false)
@@ -1780,6 +1800,15 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
 
     private fun setShowRuntime(runtime: Long) {
         database.tvShowQueries.updateRuntime(runtime = runtime, tmdbId = Id<TmdbId>(TEST_SHOW_ID))
+    }
+
+    @Test
+    fun `should return the episode id given the watch arrived before the episode was saved`() = runTest {
+        markWatchedRow(episodeNumber = 2L, watchedAt = 1_000L)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            awaitItem().single().episodeId shouldBe 102L
+        }
     }
 
     private fun markWatchedRow(
