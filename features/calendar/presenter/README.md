@@ -50,9 +50,9 @@ graph TB
     direction TB
     :features:calendar:presenter[presenter]:::multiplatform
   end
-  subgraph :features:episode-sheet
+  subgraph :features:episode-details
     direction TB
-    :features:episode-sheet:nav[nav]:::multiplatform
+    :features:episode-details:nav[nav]:::multiplatform
   end
   subgraph :features:episode-tracking
     direction TB
@@ -91,13 +91,13 @@ graph TB
   :features:calendar:presenter -.-> :data:calendar:api
   :features:calendar:presenter --> :data:subscription:api
   :features:calendar:presenter --> :domain:calendar
-  :features:calendar:presenter -.-> :features:episode-sheet:nav
+  :features:calendar:presenter -.-> :features:episode-details:nav
   :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
-  :features:episode-sheet:nav --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:progress:nav --> :navigation:api

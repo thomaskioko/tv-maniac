@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.showdetails.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,6 +16,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ContinueTrackingEpisodeClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
@@ -59,6 +62,35 @@ class ContinueTrackingRowMenuTest {
         )
     }
 
+    @Test
+    fun `should open the episode given the card is tapped`() {
+        showSection()
+
+        row().performClick()
+
+        actions.shouldContainExactly(ContinueTrackingEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
+    fun `should open the episode given the image of the card is tapped`() {
+        showSection()
+
+        row().performTouchInput { click(Offset(IMAGE_X, height / 2f)) }
+
+        actions.shouldContainExactly(ContinueTrackingEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
+    fun `should name the tap given a screen reader focuses the card`() {
+        showSection()
+
+        row().assert(
+            SemanticsMatcher("has a tap named Go to episode") { node ->
+                node.config.getOrNull(SemanticsActions.OnClick)?.label == "Go to episode"
+            },
+        )
+    }
+
     private fun row() = composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(EPISODE_ID))
 
     private fun showSection() {
@@ -90,5 +122,6 @@ class ContinueTrackingRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val IMAGE_X = 40f
     }
 }

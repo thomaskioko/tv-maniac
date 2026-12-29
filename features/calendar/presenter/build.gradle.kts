@@ -23,7 +23,7 @@ kotlin {
                 api(libs.kotlinx.collections)
 
                 implementation(projects.data.calendar.api)
-                implementation(projects.features.episodeSheet.nav)
+                implementation(projects.features.episodeDetails.nav)
             }
         }
 

@@ -46,7 +46,7 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 internal fun UpNextListItem(
     item: UpNextEpisodeUiModel,
-    onItemClicked: (Long) -> Unit,
+    onItemClicked: () -> Unit,
     onShowTitleClicked: (Long) -> Unit,
     onMarkWatched: () -> Unit,
     onMenuItemClick: (EpisodeMenuItem) -> Unit,
@@ -62,7 +62,7 @@ internal fun UpNextListItem(
         episodeId = item.episodeId,
         items = menuItems,
         modifier = modifier,
-        onClick = { onItemClicked(item.showId) },
+        onClick = onItemClicked,
     ) { gestures, openMenu ->
         WatchedRowOverlay(
             watchedLabel = item.watchedLabel,
@@ -85,7 +85,7 @@ internal fun UpNextListItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PosterCard(
                         imageUrl = item.imageUrl,
-                        onClick = { onItemClicked(item.showId) },
+                        onClick = onItemClicked,
                         onLongClick = openMenu,
                         title = item.showName,
                         imageWidth = Layout.posterWidthFixed,

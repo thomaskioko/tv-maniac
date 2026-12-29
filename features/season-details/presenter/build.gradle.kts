@@ -27,7 +27,7 @@ kotlin {
 
                 api(libs.kotlinx.collections)
 
-                implementation(projects.features.episodeSheet.nav)
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.personSheet.nav)
             }
         }

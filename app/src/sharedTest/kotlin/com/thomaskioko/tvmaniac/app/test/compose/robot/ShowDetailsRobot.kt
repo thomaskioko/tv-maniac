@@ -78,6 +78,11 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         click(tag)
     }
 
+    fun clickContinueTrackingCard(episodeId: Long) = apply {
+        assertContinueTrackingEpisodeDisplayed(episodeId)
+        click(ShowDetailsTestTags.continueTrackingCard(episodeId))
+    }
+
     fun assertContinueTrackingEpisodeDisplayed(episodeId: Long) = apply {
         val tag = ShowDetailsTestTags.continueTrackingMarkWatchedButton(episodeId)
         scrollDownUntilTag(

@@ -13,7 +13,7 @@ kmp_module(
         "//data/calendar/api",
         "//data/subscription/api",
         "//domain/calendar",
-        "//features/episode-sheet/nav",
+        "//features/episode-details/nav",
         "//features/episode-tracking/nav",
         "//features/progress/nav",
         "//i18n/api",

@@ -57,9 +57,9 @@ graph TB
     :features:calendar:presenter[presenter]:::multiplatform
     :features:calendar:ui[ui]:::android-library
   end
-  subgraph :features:episode-sheet
+  subgraph :features:episode-details
     direction TB
-    :features:episode-sheet:nav[nav]:::multiplatform
+    :features:episode-details:nav[nav]:::multiplatform
   end
   subgraph :features:episode-tracking
     direction TB
@@ -107,7 +107,7 @@ graph TB
   :features:calendar:presenter -.-> :data:calendar:api
   :features:calendar:presenter --> :data:subscription:api
   :features:calendar:presenter --> :domain:calendar
-  :features:calendar:presenter -.-> :features:episode-sheet:nav
+  :features:calendar:presenter -.-> :features:episode-details:nav
   :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
   :features:calendar:presenter --> :i18n:api
@@ -123,7 +123,7 @@ graph TB
   :features:calendar:ui -.-> :i18n:generator
   :features:calendar:ui --> :navigation:api
   :features:calendar:ui --> :navigation:ui
-  :features:episode-sheet:nav --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api

@@ -4,6 +4,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
+import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
+import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.Endpoint
 import com.thomaskioko.tvmaniac.testing.integration.Endpoints
@@ -21,25 +24,27 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
     private val pilotEpisodeTraktId = 73640L
+    private val secondEpisodeTraktId = 73641L
     private val pilotSeasonNumber = 1L
     private val ratedScoreValue = 8
     private val droppedRequestsTimeoutMillis = 15_000L
 
     @Test
-    fun givenAuthenticatedUser_whenUpNextCardClicked_thenOpensEpisodeSheet() = runAppFlowTest {
+    fun givenAuthenticatedUser_whenUpNextCardClicked_thenOpensTheEpisodeScreen() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
-        openEpisodeSheetFromUpNextCard()
+        openDiscoverWithUpNextCard()
 
-        episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
+        discoverRobot
+            .clickUpNextCard(breakingBadTmdbId)
+            .assertEpisodeDetailsDisplayed()
     }
 
     @Test
     fun givenEpisodeSheet_whenOpened_thenShowsAllActionItems() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
-        openEpisodeSheetFromUpNextCard()
+        openEpisodeSheetFromDiscover()
 
         episodeSheetRobot
             .assertActionItemDisplayed(EpisodeSheetActionItem.MARK_WATCHED)
@@ -52,7 +57,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
     fun givenEpisodeSheet_whenOpenShowClicked_thenNavigatesToShowDetails() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
-        openEpisodeSheetFromUpNextCard()
+        openEpisodeSheetFromDiscover()
 
         episodeSheetRobot
             .clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)
@@ -65,7 +70,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
     fun givenEpisodeSheet_whenOpenSeasonClicked_thenNavigatesToSeasonDetails() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
-        openEpisodeSheetFromUpNextCard()
+        openEpisodeSheetFromDiscover()
 
         episodeSheetRobot
             .clickActionItem(EpisodeSheetActionItem.OPEN_SEASON)
@@ -81,7 +86,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
         scenarios.settings.enableCustomWatchDate()
         scenarios.stubAuthenticatedSync()
 
-        openEpisodeSheetFromUpNextCard()
+        openEpisodeSheetFromDiscover()
 
         episodeSheetRobot
             .clickActionItem(EpisodeSheetActionItem.MARK_WATCHED)
@@ -109,9 +114,9 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
         openSeasonDetails()
 
-        seasonDetailsRobot.clickEpisodeRow(pilotEpisodeTraktId)
+        openEpisodeSheet(episodeId = pilotEpisodeTraktId, source = ScreenSource.SEASON_DETAILS)
+
         episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
             .assertPlayCountDoesNotExist()
             .clickActionItem(EpisodeSheetActionItem.MARK_WATCHED)
 
@@ -122,10 +127,10 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
-            .clickEpisodeRow(pilotEpisodeTraktId)
+
+        openEpisodeSheet(episodeId = pilotEpisodeTraktId, source = ScreenSource.SEASON_DETAILS)
 
         episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
             .assertPlayCountDisplayed(count = 2)
     }
 
@@ -134,7 +139,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
         scenarios.stubTmdb()
         scenarios.stubActiveProvider(SyncProviderSource.TRAKT)
 
-        openEpisodeSheetFromUpNextCard()
+        openEpisodeSheetFromDiscover()
 
         episodeSheetRobot
             .clickRateAction()
@@ -158,7 +163,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
             MockEngineHandler.handler.stubEndpoint(Endpoints.Trakt.SyncWatchlistRemove, method = HttpMethod.Post)
             scenarios.stubAuthenticatedSync()
 
-            openEpisodeSheetFromUpNextCard()
+            openEpisodeSheetFromDiscover()
 
             episodeSheetRobot
                 .clickActionItem(EpisodeSheetActionItem.UNFOLLOW)
@@ -205,7 +210,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
             .assertEpisodeRowDisplayed(pilotEpisodeTraktId)
     }
 
-    private fun AppFlowScope.openEpisodeSheetFromUpNextCard() {
+    private fun AppFlowScope.openDiscoverWithUpNextCard() {
         rootRobot.dismissNotificationRationale()
 
         discoverRobot.assertDiscoverScreenDisplayed()
@@ -233,7 +238,19 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
         discoverRobot
             .assertFeaturedPagerDisplayed()
-            .clickUpNextCard(breakingBadTmdbId)
+            .assertUpNextCardDisplayed(breakingBadTmdbId)
+    }
+
+    private fun AppFlowScope.openEpisodeSheetFromDiscover() {
+        openDiscoverWithUpNextCard()
+
+        openEpisodeSheet(episodeId = secondEpisodeTraktId, source = ScreenSource.DISCOVER)
+    }
+
+    private fun AppFlowScope.openEpisodeSheet(episodeId: Long, source: ScreenSource) {
+        composeUi.runOnUiThread {
+            activityGraph.navigator.navigateTo(EpisodeSheetRoute(EpisodeSheetParam(episodeId = episodeId, source = source)))
+        }
 
         episodeSheetRobot
             .assertEpisodeSheetDisplayed()
