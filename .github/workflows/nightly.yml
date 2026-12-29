@@ -441,9 +441,10 @@ jobs:
                 with:
                     app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    framework-only: 'true'
 
             -   name: 🧱 Link release framework
-                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true --profile
 
             -   name: 📏 Measure framework size
                 shell: bash
@@ -469,6 +470,14 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/start-metrics-site.sh
+
+            -   name: Upload the Gradle framework profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: gradle-framework-profile
+                    path: build/reports/profile/
+                    retention-days: 7
 
     bazel-ios-framework-size:
         runs-on: xcode-27
@@ -508,7 +517,11 @@ jobs:
                         bazel-disk-ios-
 
             -   name: 🧱 Link release framework
-                run: scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+                run: >-
+                    scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt
+                    --profile="$RUNNER_TEMP/bazel-framework.profile.gz"
+                    --experimental_profile_include_target_label
+                    //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
                 id: measure
@@ -539,6 +552,15 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/start-metrics-site.sh
+
+            -   name: Upload the Bazel framework profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-framework-profile
+                    path: ${{ runner.temp }}/bazel-framework.profile.gz
+                    retention-days: 7
+                    compression-level: 0
 
     report:
         name: "Post Report"
