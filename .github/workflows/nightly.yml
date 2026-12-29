@@ -274,6 +274,12 @@ jobs:
             -   name: 🧭 Run UI Tests
                 run: bundle exec fastlane ui_tests prebuilt:true
 
+            -   name: 📋 Summarize UI tests and retries
+                if: ${{ !cancelled() }}
+                run: |
+                    xcrun xcresulttool get test-results tests --path fastlane/test_output/tv-maniac.xcresult --compact |
+                        python3 scripts/ci/ios_ui_results.py >> "$GITHUB_STEP_SUMMARY"
+
             -   name: 📋 Save the simulator log of the app
                 if: ${{ !cancelled() }}
                 run: |
@@ -351,11 +357,19 @@ jobs:
                 run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
             -   name: 🧭 Run UI Tests
-                run: scripts/ci/bazel-ios-build.sh measure test --config=ci --flaky_test_attempts=2 --test_output=errors //ios:tvmaniacUITests
+                run: >-
+                    scripts/ci/bazel-ios-build.sh measure test --config=ci
+                    --flaky_test_attempts=1 --nozip_undeclared_test_outputs
+                    --test_arg=--xcodebuild_args=-retry-tests-on-failure
+                    --test_arg=--xcodebuild_args=-test-iterations
+                    --test_arg=--xcodebuild_args=2
+                    --test_output=errors //ios:tvmaniacUITests
 
-            -   name: 📋 Print the test summary
-                if: ${{ always() }}
-                run: grep -h "Executed [0-9]* tests" bazel-testlogs/ios/tvmaniacUITests/test.log | tail -1 || true
+            -   name: 📋 Summarize UI tests and retries
+                if: ${{ !cancelled() }}
+                run: >-
+                    python3 scripts/ci/ios_ui_results.py
+                    < bazel-testlogs/ios/tvmaniacUITests/test.outputs/tests.json >> "$GITHUB_STEP_SUMMARY"
 
             -   name: 📋 Copy the test logs
                 if: ${{ always() }}

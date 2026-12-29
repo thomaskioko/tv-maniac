@@ -777,9 +777,13 @@ jobs:
                     ruby -c fastlane/Fastfile
                     ruby scripts/ci/test-build-workflows.rb
                     ruby scripts/ci/test-release-notes.rb
+                    ruby scripts/ci/test-ui-lane.rb
 
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh
+
+            -   name: Test iOS UI results
+                run: python3 scripts/ci/test_ios_ui_results.py
 
             -   name: Test weekly iOS build scripts
                 run: python3 scripts/ci/test_weekly_ios.py

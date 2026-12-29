@@ -116,11 +116,13 @@ Both Fastlane lanes build the KMP framework inside `xcodebuild`, through the sch
 
 Every pull request builds the debug simulator app and test bundles in `bazel-build-ios`. Only the snapshot run depends on `snapshot-changes`. The Fastlane jobs run each night on `main` in `nightly.yml`. They build once, in `build-ios`, which runs `build_tvmaniac snapshots:true` to build the `tv-maniac` and `Snapshots` schemes for testing into the same `derived_data`. It builds with fake keys and no `GoogleService-Info.plist`, and uploads `derived_data/Build/Products` as the `ios-build-products` artifact. `ios-snapshot-test` downloads that artifact and runs `fastlane ios snapshot_tests prebuilt:true`, which skips the framework and the app build. `bazel-ios-snapshot-test` builds nothing: it starts its simulator while `bazel-build-ios` builds, then downloads the snapshot test bundle from that job, and runs it on the test simulator with `scripts/ci/run-bazel-snapshot-tests.sh`.
 
-The `ios-ui-test` job in `nightly.yml` downloads the app and tests from `build-ios`. It runs `fastlane ios ui_tests prebuilt:true` with fake keys.
+The `ios-ui-test` job in `nightly.yml` runs `fastlane ios ui_tests prebuilt:true` with fake keys. Fastlane uses the `tv-maniac` simulator `.xctestrun` from `build-ios` and skips package resolution. It stops if the archive contains no matching manifest or more than one.
 
-`bazel-ios-ui-test` builds the app and UI test bundle without keys. It runs `bazel test --config=ci --flaky_test_attempts=2 --test_output=errors //ios:tvmaniacUITests`. The 90-minute job allows one retry of the full suite. A third attempt can leave too little time to upload the test results.
+`bazel-ios-ui-test` builds the app and UI test bundle without keys. It runs `//ios:tvmaniacUITests` once with `--flaky_test_attempts=1`. Both jobs run the full suite on one simulator each. Xcode retries each failed test once. A second failure fails the job.
 
-For failed tests, both jobs upload the result bundle, screen recording and simulator log. When a scheduled run fails, `Post Report` opens an issue. The next passing run closes it.
+The launch helper checks for the notification sheet only when the Trakt fixture starts signed in. The test that tracks a show checks for the sheet after tapping Track. When `TVMANIAC_STUB_SCENARIO` is set, the app skips system notification cancellation. The simulator can otherwise block the main thread when a test marks an episode watched.
+
+Each job summary lists the number of tests, retries, recoveries, failures and total test time across all attempts. It names tests that recovered or still failed. Both jobs keep the result bundle and simulator log when a test fails, even if it passes on retry. When a scheduled run fails, `Post Report` opens an issue. The next passing run closes it.
 
 ### Swift / Kotlin dependency boundary
 

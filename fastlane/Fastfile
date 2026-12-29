@@ -79,6 +79,13 @@ platform :ios do
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
+    if prebuilt
+      manifests = Dir.glob("#{DERIVED_DATA_PATH}/Build/Products/tv-maniac_*iphonesimulator*.xctestrun")
+      unless manifests.one?
+        UI.user_error!("Expected one tv-maniac simulator .xctestrun in the build products, found #{manifests.size}")
+      end
+    end
+
     boot_before_scan = prebuilt && is_ci
     destination = TEST_DESTINATION
     if boot_before_scan
@@ -92,7 +99,9 @@ platform :ios do
 
     run_tests(
       test_without_building: prebuilt,
-      cloned_source_packages_path: SOURCE_PACKAGES_PATH,
+      xctestrun: prebuilt ? manifests.first : nil,
+      skip_package_dependencies_resolution: prebuilt,
+      cloned_source_packages_path: prebuilt ? nil : SOURCE_PACKAGES_PATH,
       deployment_target_version: IOS_DEPLOYMENT_TARGET,
       project: "ios/tv-maniac.xcodeproj",
       scheme: "tv-maniac",
@@ -110,7 +119,7 @@ platform :ios do
               "-test-timeouts-enabled YES " \
               "-default-test-execution-time-allowance #{UI_TEST_ALLOWANCE_SECONDS} " \
               "-maximum-test-execution-time-allowance #{UI_TEST_ALLOWANCE_SECONDS}",
-      number_of_retries: 2,
+      number_of_retries: 1,
       fail_build: true,
       derived_data_path: DERIVED_DATA_PATH
     )

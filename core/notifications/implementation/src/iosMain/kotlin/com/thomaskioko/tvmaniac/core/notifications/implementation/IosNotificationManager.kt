@@ -11,6 +11,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSDate
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
@@ -24,6 +25,14 @@ import platform.UserNotifications.UNNotificationTrigger
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
+
+// Stubbed episodes have no system alerts. Removing one can block the main thread on the simulator.
+internal inline fun cancelSystemNotifications(
+    environment: Map<*, *> = NSProcessInfo.processInfo.environment,
+    cancel: () -> Unit,
+) {
+    if (environment["TVMANIAC_STUB_SCENARIO"] == null) cancel()
+}
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -110,14 +119,14 @@ public class IosNotificationManager(
         }
     }
 
-    override suspend fun cancelNotification(notificationId: Long) {
+    override suspend fun cancelNotification(notificationId: Long): Unit = cancelSystemNotifications {
         notificationCenter.removePendingNotificationRequestsWithIdentifiers(
             listOf(notificationId.toString()),
         )
         logger.debug(TAG, "Cancelled notification $notificationId")
     }
 
-    override suspend fun cancelNotificationsForShow(showId: Long) {
+    override suspend fun cancelNotificationsForShow(showId: Long): Unit = cancelSystemNotifications {
         val pendingNotifications = getPendingNotifications()
         val idsToCancel = pendingNotifications
             .filter { it.showId == showId }
@@ -129,14 +138,14 @@ public class IosNotificationManager(
         logger.debug(TAG, "Cancelled notifications for show $showId")
     }
 
-    override suspend fun cancelAllNotifications() {
+    override suspend fun cancelAllNotifications(): Unit = cancelSystemNotifications {
         notificationCenter.removeAllPendingNotificationRequests()
         logger.debug(TAG, "Cancelled all notifications")
     }
 
-    override suspend fun clearStaleNotifications() {
+    override suspend fun clearStaleNotifications(): Unit = cancelSystemNotifications {
         val prefs = NSUserDefaults.standardUserDefaults
-        if (prefs.boolForKey(KEY_STALE_MIGRATION_CLEARED)) return
+        if (prefs.boolForKey(KEY_STALE_MIGRATION_CLEARED)) return@cancelSystemNotifications
         notificationCenter.removeAllPendingNotificationRequests()
         notificationCenter.removeAllDeliveredNotifications()
         prefs.setBool(true, forKey = KEY_STALE_MIGRATION_CLEARED)
