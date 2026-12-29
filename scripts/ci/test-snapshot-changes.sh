@@ -36,7 +36,7 @@ git commit -qm "Empty" --allow-empty
 expect "skip an empty diff" false false
 GITHUB_EVENT_NAME=push expect "run both suites on main even for an empty diff" true true
 
-commit scripts/ci/snapshot-changes.sh gradle/libs.versions.toml \
+commit scripts/ci/snapshot-changes.sh gradle/wrapper/gradle-wrapper.properties \
   features/home/ui/build.gradle.kts features/home/ui/src/main/BUILD.bazel android-designsystem/README.md \
   ios/Packages/README.md fastlane/Fastfile Gemfile.lock .github/actions/setup-ios/action.yml
 expect "skip docs, build metadata and nightly scripts" false false
@@ -55,6 +55,7 @@ git commit -qm "Move the screen out of the UI module"
 expect "include the old path of a renamed screen" true false
 
 for file in \
+  gradle/libs.versions.toml \
   features/home/ui/src/main/java/Home.kt \
   features/home/ui/src/test/kotlin/HomeScreenTest.kt \
   features/home/ui/src/test/screenshots/home.png \
@@ -77,7 +78,7 @@ for file in .github/workflows/ci.yml MODULE.bazel bazel/app.json bazel/rules/swi
   expect "skip snapshots for $file" false false
 done
 
-for file in ios/HomeView.swift ios/Packages/Home/BUILD.bazel ios/Packages/Home/Tests/reference.png \
+for file in ios/HomeView.swift ios/Packages/Home/Package.swift bazel/spm/Package.resolved ios/Packages/Home/BUILD.bazel ios/Packages/Home/Tests/reference.png \
   scripts/ci/boot-test-simulator.sh scripts/ci/run-bazel-snapshot-tests.sh scripts/ci/wait-for-artifact.sh; do
   commit "$file"
   expect "run for $file" false true
