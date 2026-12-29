@@ -64,8 +64,8 @@ private const val MAX_SHOW_ID_IN_STUBBED_EPISODE_ID = 200_000L
  *   with each season's `ids.trakt` rewritten to a per-show value so seasons don't collide on the
  *   shared PRIMARY KEY when multiple shows are synced from the same fixture.
  * - TMDB `/3/tv/{tmdbId}` returns the canonical `Endpoints.Tmdb.ShowDetails` body with the root
- *   `id` rewritten. The `seasons` array is kept so each show's metadata sync fetches its own
- *   season-episode bodies.
+ *   `id` and `name` rewritten. The `seasons` array is kept so each show's metadata sync fetches
+ *   its own season-episode bodies.
  * - TMDB `/3/tv/{tmdbId}/season/{1,2}` (non-canonical shows only) returns the canonical season
  *   bodies with the season `id` and every `episodes[].id` rewritten to per-show values, so seasons
  *   and episodes don't collide on the shared PRIMARY KEY when multiple shows sync from the same
@@ -108,7 +108,7 @@ public fun MockEngineHandler.stubShow(show: ShowFixture) {
         body = if (show.traktId == CANONICAL_SHOW_TRAKT_ID) {
             rewriteRootId(tmdbDetailsTemplate, show.tmdbId)
         } else {
-            rewriteTmdbShowSeasonIds(tmdbDetailsTemplate, show)
+            rewriteTmdbShowDetails(tmdbDetailsTemplate, show)
         },
     )
     stub(
@@ -237,8 +237,10 @@ private fun rewriteRootId(template: String, id: Long): String {
     return Json.encodeToString(JsonObject.serializer(), updated)
 }
 
-private fun rewriteTmdbShowSeasonIds(template: String, show: ShowFixture): String =
-    rewriteTmdbSeasonIdsFor(template, show.tmdbId)
+private fun rewriteTmdbShowDetails(template: String, show: ShowFixture): String {
+    val obj = Json.parseToJsonElement(rewriteTmdbSeasonIdsFor(template, show.tmdbId)).jsonObject
+    return Json.encodeToString(JsonObject.serializer(), JsonObject(obj + ("name" to JsonPrimitive(show.title))))
+}
 
 private fun rewriteTmdbSeasonDetailIds(template: String, show: ShowFixture): String {
     val obj = Json.parseToJsonElement(template).jsonObject
