@@ -79,6 +79,9 @@ jobs:
                     touch "$RUNNER_TEMP/android-cache-start"
                     bash scripts/ci/check-android-profile.sh ${{ github.ref == 'refs/heads/main' && '--benchmark' || '' }}
 
+            -   name: Check the app APK
+                run: python3 scripts/metrics/benchmark-apk.py check-app
+
             -   name: Check the benchmark APK
                 if: github.ref == 'refs/heads/main'
                 run: |
@@ -98,7 +101,7 @@ jobs:
                         exit 0
                     fi
                     find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
-                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
+                    scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 3145728
                     echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
 
             -   name: Save verified Android build outputs

@@ -135,6 +135,31 @@ class BenchmarkTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 benchmark.check_apk(BADGING.replace(invalid, "other"))
 
+    def test_should_read_the_versions_of_each_build_system(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, text in {
+                "gradle/gradle-daemon-jvm.properties": "#generated\ntoolchainVendor=AZUL\ntoolchainVersion=21\n",
+                "app/dependencies/releaseRuntimeClasspath.txt":
+                    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.4.9\norg.jetbrains.kotlin:kotlin-stdlib:2.5.0\n",
+                ".bazelrc": "common --java_language_version=17\ncommon --java_runtime_version=remotejdk_25\n",
+                "bazel/android_maven_lock.json":
+                    '[{"group": "org.jetbrains.kotlin", "module": "kotlin-stdlib", "version": "2.5.1"}]',
+            }.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            sdk = BADGING.replace("compileSdkVersion='37'", "compileSdkVersion='38'")
+            self.assertEqual(benchmark.versions("gradle", BADGING, root), {"jdk": "21", "sdk": "37", "kotlin": "2.5.0"})
+            self.assertEqual(benchmark.versions("bazel", sdk, root), {"jdk": "25", "sdk": "38", "kotlin": "2.5.1"})
+            (root / ".bazelrc").write_text("")
+            with self.assertRaisesRegex(ValueError, "jdk"):
+                benchmark.versions("bazel", BADGING, root)
+
+    def test_should_read_the_versions_of_this_repository(self):
+        root = Path(__file__).parents[2]
+        for tool in ("gradle", "bazel"):
+            self.assertTrue(all(benchmark.versions(tool, BADGING, root).values()))
+
     def test_should_require_the_release_app_and_shell_profiling(self):
         app = """package: name='com.thomaskioko.tvmaniac' compileSdkVersion='37'
 sdkVersion:'29'
