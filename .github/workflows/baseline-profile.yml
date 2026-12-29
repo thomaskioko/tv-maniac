@@ -245,8 +245,9 @@ jobs:
           retention-days: 7
 
   record:
-    needs: compare
-    if: ${{ github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
+    needs: [benchmark_apk, compare]
+    # Without a status check, a job skipped earlier in the chain would skip this one.
+    if: ${{ !cancelled() && needs.benchmark_apk.result == 'success' && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
     name: Record benchmark measurements
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -273,7 +274,7 @@ jobs:
     if: ${{ inputs.mode == 'mixed' || (inputs.mode == 'generate' && github.ref != 'refs/heads/main') }}
     name: Check the ${{ matrix.tool }} benchmark with the Gradle app
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -426,7 +427,7 @@ jobs:
   report:
     name: "Post Report"
     needs: [ baseline_profiles ]
-    if: ${{ always() && github.event_name == 'schedule' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'generate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

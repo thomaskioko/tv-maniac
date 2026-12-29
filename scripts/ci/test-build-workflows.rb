@@ -236,6 +236,13 @@ end
   raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
 
+# GitHub skips a job when any job earlier in the chain was skipped, unless its condition checks the status.
+record = jobs("baseline-profile").fetch("record")
+raise "Record both benchmark builds when unrelated jobs are skipped" unless record["if"].include?("!cancelled()") &&
+  %w[benchmark_apk compare].all? do |name|
+    Array(record["needs"]).include?(name) && record["if"].include?("needs.#{name}.result == 'success'")
+  end
+
 nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")
 raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
