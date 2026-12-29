@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Exercise the publish step against a local remote with the same sparse checkout as CI.
+set -euo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export RUNNER_TEMP="$temp" GITHUB_REPOSITORY=org/app GITHUB_REPOSITORY_OWNER=org HEAD_REF=renovate/work
+export PATH="$temp:$PATH"
+cat > "$temp/gh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+[[ "$1" == api ]]
+if [[ -f "$RUNNER_TEMP/closed" ]]; then
+    echo '[]'
+else
+    if [[ -e "$RUNNER_TEMP/close-while-generating" ]]; then touch "$RUNNER_TEMP/closed"; fi
+    printf '[{"number":71,"user":{"login":"renovate[bot]"},"head":{"ref":"renovate/work","repo":{"full_name":"org/app"},"sha":"%s"}}]\n' "$HEAD_SHA"
+fi
+EOF
+chmod +x "$temp/gh"
+android=app/dependencies/releaseRuntimeClasspath.txt
+ios="ios-framework/dependencies/iosArm64CompileKlibraries.txt"
+git init -q --bare -b main "$temp/remote"
+git init -q -b main "$temp/source"
+cd "$temp/source"
+git remote add origin "$temp/remote"
+mkdir -p app/dependencies ios-framework/dependencies scripts/ci
+echo 'org:android:1' > "$android"
+echo 'org:ios:1' > "$ios"
+echo main > scripts/ci/marker
+git add "$android" "$ios" scripts/ci/marker
+git -c user.name=test -c user.email=test@example.org commit -qm main
+git push -q origin main
+git switch -qc "$HEAD_REF"
+echo branch > scripts/ci/marker
+git -c user.name=test -c user.email=test@example.org commit -qam branch
+git push -q origin "$HEAD_REF"
+HEAD_SHA=$(git rev-parse HEAD)
+export HEAD_SHA
+cp -R app ios-framework "$temp"
+git clone -q --sparse --depth=1 "file://$temp/remote" "$temp/publisher"
+cd "$temp/publisher"
+git sparse-checkout set scripts/ci
+publish() {
+    bash "$scripts/publish-renovate-baselines.sh" "$temp"
+}
+head_sha() {
+    git --git-dir="$temp/remote" rev-parse "refs/heads/$HEAD_REF"
+}
+
+publish
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+echo invalid > "$temp/$android"
+if publish; then echo "Accepted a malformed file" >&2; exit 1; fi
+echo 'org:android:2' > "$temp/$android"
+touch "$temp/closed"
+publish
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+rm "$temp/closed"
+touch "$temp/close-while-generating"
+publish
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+rm "$temp/closed" "$temp/close-while-generating"
+
+publish
+updated=$(head_sha)
+[[ "$updated" != "$HEAD_SHA" && "$(git rev-parse "$updated^")" == "$HEAD_SHA" ]]
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$android" ]]
+[[ "$(git show "$updated:$android")" == org:android:2 ]]
+[[ "$(cat scripts/ci/marker)" == main && "$(git show "$updated:scripts/ci/marker")" == branch ]]
+echo 'org:ios:2' > "$temp/$ios"
+publish
+[[ "$(head_sha)" == "$updated" ]]
+HEAD_SHA=$updated
+publish
+updated=$(head_sha)
+[[ "$(git rev-parse "$updated^")" == "$HEAD_SHA" ]]
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$ios" ]]
+[[ "$(git show "$updated:$ios")" == org:ios:2 ]]
+
+# Delete the branch after the last head check. A normal push would recreate it.
+HEAD_SHA=$updated
+git --git-dir="$temp/remote" update-ref refs/heads/backup "$HEAD_SHA"
+echo 'org:android:3' > "$temp/$android"
+export REAL_GIT
+REAL_GIT=$(command -v git)
+cat > "$temp/git" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+if [[ "$1" == push ]]; then
+    if [[ -f "$RUNNER_TEMP/denied" ]]; then exit 17; fi
+    "$REAL_GIT" --git-dir="$RUNNER_TEMP/remote" update-ref -d "refs/heads/$HEAD_REF"
+fi
+exec "$REAL_GIT" "$@"
+EOF
+chmod +x "$temp/git"
+touch "$temp/denied"
+status=0
+publish || status=$?
+[[ "$status" == 17 && "$(head_sha)" == "$HEAD_SHA" ]]
+rm "$temp/denied"
+publish
+[[ -z "$(git ls-remote origin "refs/heads/$HEAD_REF")" ]]
+echo "Renovate baseline checks passed for Android, iOS, unchanged, malformed, closed, stale and deleted branches"

@@ -803,6 +803,7 @@ jobs:
                     bash scripts/ci/test-check-bazel-pins-artifact.sh
                     bash scripts/ci/test-check-bazel-branch-head.sh
                     bash scripts/ci/test-should-update-bazel-pins.sh
+                    bash scripts/ci/test-publish-renovate-baselines.sh
                     bash scripts/ci/test-run-bazel-snapshot-tests.sh
                     bash scripts/ci/test-wait-for-artifact.sh
 
