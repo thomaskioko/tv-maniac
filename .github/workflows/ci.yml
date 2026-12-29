@@ -109,6 +109,10 @@ jobs:
                     path: ${{ runner.temp }}/bazel-android
                     key: ${{ steps.restore.outputs.cache-primary-key }}
 
+            -   name: 🗜️ Remove the archives from the Bazel repository cache
+                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                run: rm -rf ~/.cache/bazel-repo/content_addressable
+
             -   name: Share the saved key with cache cleanup
                 if: steps.save.outcome == 'success'
                 uses: actions/upload-artifact@v7
