@@ -80,6 +80,17 @@ cp {PINS} {RESOLVED}
             self.assertEqual(len(Path("calls").read_text().splitlines()), 1)
             self.assertEqual(PINS.read_text(), before)
 
+    def test_rejects_a_package_that_only_one_side_has(self):
+        self.resolver("echo resolved")
+        pins = json.loads(PINS.read_text())["pins"]
+        extra = {"identity": "extra", "state": {"revision": "abc", "version": "1"}}
+        PINS.write_text(json.dumps({"pins": pins + [extra]}))
+        self.assertNotEqual(resolve(), 0)
+        self.assertIn("differ from the committed pins: extra", Path("summary").read_text())
+        PINS.write_text(json.dumps({"pins": [extra]}))
+        self.assertNotEqual(resolve(), 0)
+        self.assertIn("differ from the committed pins: extra, swift", Path("summary").read_text())
+
     def test_rejects_invalid_xcode_pins(self):
         self.command("xcodebuild", f"mkdir -p {RESOLVED.parent}; echo '{{}}' > {RESOLVED}")
         self.assertNotEqual(resolve(), 0)
