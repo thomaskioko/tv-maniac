@@ -780,6 +780,7 @@ jobs:
                     ruby scripts/ci/test-build-workflows.rb
                     ruby scripts/ci/test-release-notes.rb
                     ruby scripts/ci/test-ui-lane.rb
+                    ruby scripts/ci/test-rollout-lane.rb
 
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh

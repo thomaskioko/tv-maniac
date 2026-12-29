@@ -150,7 +150,7 @@ bundle exec fastlane android promote from:production to:production rollout:1.0
 **iOS:**
 
 ```bash
-bundle exec fastlane ios deploy_app_store
+RELEASE_NOTES="Fixes and improvements" bundle exec fastlane ios deploy_app_store version:1.2.3 build:10203000
 ```
 
 ---
