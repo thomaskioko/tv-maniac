@@ -16,9 +16,9 @@ bazel_dep(name = "rules_kmp")
 bazel_dep(name = "rules_android", version = "0.8.3")
 archive_override(
     module_name = "rules_kmp",
-    urls = ["https://github.com/thomaskioko/rules_kmp/archive/5f53618a5c3b020f56a402a13d6753ca0bc2082a.tar.gz"],
-    strip_prefix = "rules_kmp-5f53618a5c3b020f56a402a13d6753ca0bc2082a",
-    sha256 = "0de38679a863b04e0df41a3b6b0f962a4b99dd8c9f0c8b66d53e45d266104c2f",
+    urls = ["https://github.com/thomaskioko/rules_kmp/archive/6002fbd95e71b274f55b35ed4ca2f1de6d7cb0e8.tar.gz"],
+    strip_prefix = "rules_kmp-6002fbd95e71b274f55b35ed4ca2f1de6d7cb0e8",
+    sha256 = "b5759849849280dd070d532afacc454a59af2887ae98f39302d977104497f249",
     remote_patches = {
         "https://raw.githubusercontent.com/thomaskioko/app-bazel-rules/v0.0.3/bazel/android/compiler-inputs.patch": "sha256-sheLg2ftsMMQgEHK0RrdyLDcx7m/rS7q+GNFdmHeQOo=",
     },
