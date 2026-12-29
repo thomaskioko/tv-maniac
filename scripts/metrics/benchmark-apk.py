@@ -68,20 +68,25 @@ def check_app(badging, manifest):
     return ",".join(sorted(re.findall(r"^uses-permission: name='([^']+)'", badging, re.M)))
 
 
-def versions(tool, badging, root=Path(".")):
-    if tool == "gradle":
-        jdk = re.search(r"^toolchainVersion=(\d+)$", (root / "gradle/gradle-daemon-jvm.properties").read_text(), re.M)
-        classpath = (root / "app/dependencies/releaseRuntimeClasspath.txt").read_text()
-        kotlin = re.search(r"^org\.jetbrains\.kotlin:kotlin-stdlib:(\S+)$", classpath, re.M)
-    else:
-        jdk = re.search(r"--java_runtime_version=remotejdk_(\d+)$", (root / ".bazelrc").read_text(), re.M)
-        lock = (root / "bazel/android_maven_lock.json").read_text()
-        kotlin = re.search(r'"module": "kotlin-stdlib",[^}]*"version": "([^"]+)"', lock)
-    found = {"jdk": jdk, "sdk": re.search(r"compileSdkVersion='(\d+)'", badging), "kotlin": kotlin}
-    for name, match in found.items():
+def versions(tool, root=Path(".")):
+    """Read what each build system is configured to use, because an APK holds only the major SDK version."""
+    def read(name, path, pattern):
+        match = re.search(pattern, (root / path).read_text(), re.M)
         if not match:
-            raise ValueError(f"Could not read the {name} version of {tool}")
-    return {name: match[1] for name, match in found.items()}
+            raise ValueError(f"Could not read the {name} version of {tool} from {path}")
+        return match[1]
+
+    if tool == "gradle":
+        major = read("sdk", "gradle/libs.versions.toml", r'^android-compile = "(\d+)"$')
+        minor = read("sdk", "gradle/android-compile-sdk.gradle", r"minorApiLevel = (\d+)$")
+        return {"jdk": read("jdk", "gradle/gradle-daemon-jvm.properties", r"^toolchainVersion=(\d+)$"),
+                "sdk": f"{major}.{minor}",
+                "kotlin": read("kotlin", "gradle/libs.versions.toml", r'^kotlin = "([^"]+)"$')}
+    # Bazel stops when the locked standard library differs from its compiler.
+    return {"jdk": read("jdk", ".bazelrc", r"--tool_java_runtime_version=remotejdk_(\d+)$"),
+            "sdk": read("sdk", ".bazelrc", r"api_level=([\d.]+)$"),
+            "kotlin": read("kotlin", "bazel/android_maven_lock.json",
+                           r'"module": "kotlin-stdlib",[^}]*"version": "([^"]+)"')}
 
 
 def app_permissions(app):
@@ -157,11 +162,10 @@ def measure(tool, cache):
         check_cache(tool, values, apk)
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     subprocess.run([tools / "apksigner", "verify", apk], check=True)
-    badging = subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-    permissions = check_apk(badging)
+    permissions = check_apk(subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True))
     inputs = {
         "image": os.environ["ImageOS"] + "-" + os.environ["ImageVersion"],
-        **versions(tool, badging), "cache": cache,
+        **versions(tool), "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
     if scope() != "benchmarkApk":

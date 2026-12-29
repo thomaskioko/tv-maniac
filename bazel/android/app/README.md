@@ -50,9 +50,10 @@ jobs start alongside it.
 - `bazel-android-check` runs `bash scripts/ci/check-android-profile.sh`.
   It exports the Android app and benchmark models, checks generated targets
   and locks, builds the Android libraries and the app APK, and compares KSP and
-  resource outputs with Gradle. The next step checks the signature, SDK, ABI,
-  launcher and profiling access of the APK. The script stops the Gradle and Bazel servers between stages
+  resource outputs with Gradle. It stops the Gradle and Bazel servers between stages
   and lets Bazel reclaim idle workers above 6,144 MB.
+  The next step checks the signature, SDK, ABI, launcher and profiling access
+  of the APK.
 
 On `main`, CI also passes `--benchmark` to build the benchmark APK in
 the same Bazel invocation and checks its ABI and permissions with aapt2.
