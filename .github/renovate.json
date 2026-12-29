@@ -67,6 +67,16 @@
             "automerge": true
         },
         {
+            "description": "The build runs on JDK 21.",
+            "matchDepNames": [
+                "java-jdk"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "enabled": false
+        },
+        {
             "groupName": "AndroidX libraries",
             "matchUpdateTypes": [
                 "minor",

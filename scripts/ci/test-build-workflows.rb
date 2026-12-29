@@ -129,8 +129,8 @@ raise "Save each new, bounded cache from main" unless
   !trim["run"].include?("check-bazel-branch-head.sh") &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
-raise "Only the snapshot suites should wait on another CI job" unless
-  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-screenshot-test bazel-ios-snapshot-test]
+raise "Only the snapshot suites and the build data should wait on another CI job" unless
+  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data bazel-ios-snapshot-test]
 
 raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
 receipt = android_checks.find { |step| step.dig("with", "name") == 'android-cache-key-${{ github.run_attempt }}' }
@@ -387,6 +387,42 @@ end
   build = name.end_with?("testflight") ? "build-ios" : "build-android"
   unless Array(job["needs"]).include?(build) && !job.key?("if")
     raise "#{name} must wait for a successful #{build}"
+  end
+end
+
+ci_permissions = YAML.load_file(File.expand_path("../../.github/workflows/ci.yml", __dir__))["permissions"]
+raise "Give CI jobs read access by default" unless ci_permissions == { "contents" => "read" }
+raise "Only these CI jobs can write" unless
+  ci.select { |_, job| job.fetch("permissions", {}).value?("write") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data]
+{
+  "android-build-data" => ["build-android", "android-release-outputs", %w[record-r8-scores.sh record-android-size.sh]],
+  "bazel-ios-build-data" => ["bazel-build-ios", "bazel-build-events", ["bazel-ios-build.sh record", "delete-old-caches.sh bazel-disk-ios-"]]
+}.each do |name, (producer, artifact, commands)|
+  job = ci.fetch(name)
+  raise "Run #{name} only on main, after #{producer}" unless job["needs"] == producer &&
+    job["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+  artifact_name = ->(step, action) { step["uses"]&.start_with?("actions/#{action}@") && step.dig("with", "name") == artifact }
+  raise "#{name} must read the files of #{producer}" unless
+    ci.fetch(producer)["steps"].any? { |step| artifact_name.call(step, "upload-artifact") } &&
+    job["steps"].any? { |step| artifact_name.call(step, "download-artifact") }
+  commands.each { |command| position(job["steps"], command) }
+end
+
+android_release = YAML.load_file(File.expand_path("../../.github/workflows/release-android.yml", __dir__))
+raise "Only the job that creates the GitHub release can write" unless
+  android_release["permissions"] == { "contents" => "read" } &&
+  android_release["jobs"].select { |_, job| job.fetch("permissions", {}).value?("write") }.transform_values { |job| job["permissions"] } ==
+    { "github-release" => { "contents" => "write" } }
+
+files = Dir[File.expand_path("../../.github/{workflows,actions}/**/*.yml", __dir__)]
+unpinned = files.flat_map { |file| File.read(file).scan(/uses: +(\S+)/).flatten }.uniq.reject do |action|
+  action.start_with?("actions/", "./") || action.match?(/@(\h{40}|sha256:\h{64})\z/)
+end
+raise "Pin these actions to a commit: #{unpinned.join(", ")}" if unpinned.any?
+
+files.grep(/workflows/).each do |file|
+  YAML.load_file(file, aliases: true)["jobs"].each do |name, job|
+    raise "Give #{name} in #{File.basename(file)} a time limit" unless job["uses"] || job["timeout-minutes"]
   end
 end
 

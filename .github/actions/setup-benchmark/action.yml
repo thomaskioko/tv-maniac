@@ -14,7 +14,7 @@ runs:
         gradle-cache-disabled: 'true'
     - name: Set up Bazel
       if: inputs.tool == 'bazel'
-      uses: bazel-contrib/setup-bazel@0.19.2
+      uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
       with:
         bazelisk-cache: false
         repository-cache: false
