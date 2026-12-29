@@ -23,8 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
 import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
@@ -53,7 +54,6 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
 import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerEpisodeModel
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.first
 
 private const val PHONE_NUMBER_COLUMNS = 5
 private const val PHONE_IMAGE_COLUMNS = 2
@@ -74,6 +74,16 @@ private class PickerCells(
     }
 }
 
+private class GridPadding(private val hiddenHeight: () -> Dp) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = TvManiacSpacing.medium
+
+    override fun calculateTopPadding(): Dp = TvManiacSpacing.xSmall
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = TvManiacSpacing.medium
+
+    override fun calculateBottomPadding(): Dp = TvManiacSpacing.xSmall + hiddenHeight()
+}
+
 @Composable
 internal fun EpisodePickerGrid(
     episodes: ImmutableList<PickerEpisodeModel>,
@@ -83,18 +93,18 @@ internal fun EpisodePickerGrid(
     isSelectedWatched: Boolean,
     onEpisodeSelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    hiddenHeight: Dp = TvManiacSpacing.none,
+    hiddenHeight: () -> Dp = { TvManiacSpacing.none },
 ) {
     val isPhone = LocalWindowWidthSizeClass.current == WindowWidthSizeClass.Compact
     val hideSpoilers = LocalBlurUnwatchedEnabled.current
-    val isHalfHeight by rememberUpdatedState(hiddenHeight > TvManiacSpacing.none)
+    val currentHiddenHeight by rememberUpdatedState(hiddenHeight)
+    val contentPadding = remember { GridPadding(hiddenHeight = { currentHiddenHeight() }) }
 
     key(seasonNumber, style) {
         val currentIndex = episodes.indexOfFirst { it.isCurrent }.coerceAtLeast(0)
         val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = currentIndex)
 
         LaunchedEffect(gridState) {
-            snapshotFlow { isHalfHeight }.first { it }
             gridState.scrollToItem(currentIndex)
         }
 
@@ -107,12 +117,7 @@ internal fun EpisodePickerGrid(
             modifier = modifier
                 .fillMaxWidth()
                 .testTag(EpisodeDetailsTestTags.PICKER_GRID_TEST_TAG),
-            contentPadding = PaddingValues(
-                start = TvManiacSpacing.medium,
-                top = TvManiacSpacing.xSmall,
-                end = TvManiacSpacing.medium,
-                bottom = TvManiacSpacing.xSmall + hiddenHeight,
-            ),
+            contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
             verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
         ) {

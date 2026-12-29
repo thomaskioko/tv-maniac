@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -85,7 +85,8 @@ internal fun EpisodePickerSheet(
     val closingPicker = lastPicker
     val shownPicker = picker ?: closingPicker ?: return
     val sendWhileOpen: (EpisodeDetailsAction) -> Unit = { action -> if (picker != null) onAction(action) }
-    val halfWindowHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
+    val density = LocalDensity.current
+    val halfWindowHeight = with(density) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
 
     SideEffect { if (picker != null) lastPicker = picker }
 
@@ -113,12 +114,15 @@ internal fun EpisodePickerSheet(
             labels = labels,
             selectedEpisodeId = selectedEpisodeId,
             isSelectedWatched = isSelectedWatched,
-            hiddenHeight = if (sheetState.hasPartiallyExpandedState && sheetState.targetValue != SheetValue.Expanded) {
-                halfWindowHeight
-            } else {
-                TvManiacSpacing.none
-            },
             onAction = sendWhileOpen,
+            modifier = Modifier.fillMaxHeight(),
+            hiddenHeight = {
+                if (sheetState.hasPartiallyExpandedState) {
+                    with(density) { sheetState.requireOffset().toDp() }.coerceIn(TvManiacSpacing.none, halfWindowHeight)
+                } else {
+                    halfWindowHeight
+                }
+            },
         )
     }
 }
@@ -131,7 +135,7 @@ internal fun EpisodePickerContent(
     isSelectedWatched: Boolean,
     onAction: (EpisodeDetailsAction) -> Unit,
     modifier: Modifier = Modifier,
-    hiddenHeight: Dp = TvManiacSpacing.none,
+    hiddenHeight: () -> Dp = { TvManiacSpacing.none },
 ) {
     Column(
         modifier = modifier
@@ -300,7 +304,7 @@ private fun SeasonEpisodes(
     labels: EpisodeDetailsLabels,
     selectedEpisodeId: Long,
     isSelectedWatched: Boolean,
-    hiddenHeight: Dp,
+    hiddenHeight: () -> Dp,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
     val error = picker.error

@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
@@ -35,6 +37,8 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerState
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
@@ -255,6 +259,32 @@ class EpisodePickerSheetTest {
     }
 
     @Test
+    fun `should keep the last episode in place while the sheet is dragged to full height`() {
+        show(previewPicker.copy(episodes = previewPickerEpisodes(count = 150, current = 150)))
+        val before = cellInWindow(150)
+        val title = composeTestRule.onNodeWithText("Go to episode")
+        val halfWindow = composeTestRule.activity.window.decorView.height / 2f
+
+        title.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -viewConfiguration.touchSlop))
+        }
+        repeat(10) {
+            title.performTouchInput { moveBy(Offset(0f, -halfWindow / 10)) }
+            composeTestRule.waitForIdle()
+            val now = cellInWindow(150)
+
+            now.height shouldBe before.height
+            now.top shouldBe before.top.plusOrMinus(8f)
+        }
+        title.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        cellInWindow(150).height shouldBe before.height
+        node(EpisodeDetailsTestTags.PICKER_TEST_TAG).fetchSemanticsNode().boundsInWindow.top shouldBeLessThan halfWindow / 2
+    }
+
+    @Test
     fun `should keep to five number columns given a phone`() {
         show(previewPicker)
 
@@ -360,6 +390,8 @@ class EpisodePickerSheetTest {
     }
 
     private fun cellTop(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId)).fetchSemanticsNode().positionInRoot.y
+
+    private fun cellInWindow(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId)).fetchSemanticsNode().boundsInWindow
 
     private fun cellColor(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId))
         .captureToImage()
