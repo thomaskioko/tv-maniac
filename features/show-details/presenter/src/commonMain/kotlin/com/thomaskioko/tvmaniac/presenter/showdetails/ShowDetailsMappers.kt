@@ -125,11 +125,10 @@ internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(showId: Long
     map { it.toContinueTrackingModel(showId) }.toImmutableList()
 
 internal fun ImmutableList<EpisodeDetails>.toScrollIndex(): Int {
-    val firstUnwatched = indexOfFirst { !it.isWatched }
-    if (firstUnwatched >= 0) return firstUnwatched
-
     val nextAfterLastWatched = indexOfLast { it.isWatched } + 1
-    return if (nextAfterLastWatched < size) nextAfterLastWatched else 0
+    if (nextAfterLastWatched < size) return nextAfterLastWatched
+
+    return indexOfFirst { !it.isWatched }.coerceAtLeast(0)
 }
 
 private fun EpisodeDetails.toContinueTrackingModel(showId: Long): ContinueTrackingEpisodeModel {

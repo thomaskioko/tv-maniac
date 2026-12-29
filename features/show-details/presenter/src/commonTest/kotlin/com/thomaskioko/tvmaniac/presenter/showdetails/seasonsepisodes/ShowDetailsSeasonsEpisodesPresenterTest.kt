@@ -184,6 +184,66 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     }
 
     @Test
+    fun `should scroll to the first episode given none is watched`() = runTest {
+        setWatchedEpisodes()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should scroll to the episode after the last watched one given the first is watched`() = runTest {
+        setWatchedEpisodes(1001L)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 1
+        }
+    }
+
+    @Test
+    fun `should scroll past a skipped episode given a later one is watched`() = runTest {
+        setWatchedEpisodes(1002L)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 2
+        }
+    }
+
+    @Test
+    fun `should scroll to the first unwatched episode given only the last one is watched`() = runTest {
+        setWatchedEpisodes(1003L)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
+        }
+    }
+
+    @Test
+    fun `should scroll to the first episode given all are watched`() = runTest {
+        setWatchedEpisodes(1001L, 1002L, 1003L)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
+        }
+    }
+
+    @Test
     fun `should clear continue tracking episodes given null result`() = runTest {
         seasonDetailsRepository.setContinueTrackingResult(null)
         val presenter = buildPresenter()
@@ -638,6 +698,14 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
             ),
         )
         episodeRepository.setShowWatchProgress(testShowWatchProgress)
+    }
+
+    private fun setWatchedEpisodes(vararg episodeIds: Long) {
+        seasonDetailsRepository.setContinueTrackingResult(
+            testContinueTrackingResult.copy(
+                episodes = testContinueTrackingResult.episodes.map { it.copy(isWatched = it.id in episodeIds) }.toImmutableList(),
+            ),
+        )
     }
 
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =

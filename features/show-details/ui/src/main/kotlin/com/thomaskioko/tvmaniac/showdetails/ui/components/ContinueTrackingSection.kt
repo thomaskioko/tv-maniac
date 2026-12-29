@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.extensions.calculateScrollOffset
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -74,19 +73,10 @@ internal fun ContinueTrackingSection(
                 Spacer(modifier = Modifier.height(TvManiacSpacing.small))
 
                 val lazyListState = rememberLazyListState()
-                val scrollOffsetPx = calculateScrollOffset(
-                    itemWidth = CARD_WIDTH_DP,
-                    itemSpacing = CARD_SPACING_DP,
-                    visibleFraction = PREVIOUS_ITEM_VISIBLE_FRACTION,
-                )
+                val nextEpisodeId = episodes.getOrNull(scrollIndex)?.episodeId
 
-                LaunchedEffect(scrollIndex) {
-                    if (scrollIndex > 0 && scrollIndex < episodes.size) {
-                        lazyListState.animateScrollToItem(
-                            index = scrollIndex - 1,
-                            scrollOffset = scrollOffsetPx,
-                        )
-                    }
+                LaunchedEffect(nextEpisodeId) {
+                    if (nextEpisodeId != null) lazyListState.animateScrollToItem(scrollIndex)
                 }
 
                 LazyRow(
@@ -96,7 +86,7 @@ internal fun ContinueTrackingSection(
                         .testTag(ShowDetailsTestTags.CONTINUE_TRACKING_LIST_TEST_TAG),
                     flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
                     contentPadding = PaddingValues(horizontal = TvManiacSpacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+                    horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
                 ) {
                     itemsIndexed(
                         items = episodes,
@@ -167,7 +157,3 @@ private fun ContinueTrackingSectionPreview() {
         onMenuItemClick = { _, _ -> },
     )
 }
-
-private val CARD_WIDTH_DP = 300.dp
-private val CARD_SPACING_DP = TvManiacSpacing.small
-private const val PREVIOUS_ITEM_VISIBLE_FRACTION = 0.1f

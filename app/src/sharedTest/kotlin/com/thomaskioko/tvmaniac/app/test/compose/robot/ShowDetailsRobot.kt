@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 
@@ -89,6 +90,16 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = tag,
         )
         assertExists(tag)
+    }
+
+    fun assertContinueTrackingCardAtStart(episodeId: Long) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.continueTrackingCard(episodeId)) and
+                SemanticsMatcher("starts at the left margin") { node ->
+                    val left = with(node.layoutInfo.density) { node.positionInRoot.x.toDp() }
+                    left in 15.dp..17.dp
+                },
+        )
     }
 
     fun clickAddToListButton() = apply {
