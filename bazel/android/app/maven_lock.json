@@ -1751,7 +1751,7 @@
     "group": "com.arkivanov.essenty",
     "module": "lifecycle-android",
     "sha256": "6bb9e7b97b037011a0015856e2ae913abb34182f1110e169a413f962ea5c337e",
-    "version": "2.6.0"
+    "version": "2.7.1"
   },
   {
     "deps": [
@@ -1776,7 +1776,7 @@
     "group": "com.arkivanov.essenty",
     "module": "utils-internal-android",
     "sha256": "4054354e96fa83c072003aee3936fa75cc2275388dcab4a85096a22f7df90c36",
-    "version": "2.6.0"
+    "version": "2.7.1"
   },
   {
     "deps": [],
