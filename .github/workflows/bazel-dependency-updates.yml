@@ -40,11 +40,9 @@ jobs:
             -   name: Remove previous Android caches
                 env:
                     GH_TOKEN: ${{ github.token }}
-                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
                 run: |
                     key_file="$RUNNER_TEMP/android-cache/android-cache-key"
                     [[ -f "$key_file" ]] || exit 0
-                    scripts/ci/check-bazel-branch-head.sh main "$HEAD_SHA" || exit 0
                     scripts/ci/delete-old-caches.sh bazel-disk-android-v1- "$(cat "$key_file")"
 
     check-renovate:

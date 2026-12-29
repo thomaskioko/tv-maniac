@@ -42,17 +42,6 @@ jobs:
             -   name: Accept licenses
                 run: yes | sdkmanager --licenses || true
 
-            -   name: 📦 Cache AVD
-                uses: actions/cache@v6
-                with:
-                    path: |
-                        ~/.android/avd/*
-                        ~/.android/adb*
-                        ~/.android/debug.keystore
-                    key: avd-pixel6Api34-${{ hashFiles('gradle/libs.versions.toml') }}
-                    restore-keys: |
-                        avd-pixel6Api34-
-
             -   name: 🔥 Install google-services.json
                 env:
                     GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}

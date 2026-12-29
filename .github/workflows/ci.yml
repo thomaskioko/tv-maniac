@@ -93,10 +93,6 @@ jobs:
                     CACHE_KEY: ${{ steps.restore.outputs.cache-primary-key }}
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
                 run: |
-                    if ! scripts/ci/check-bazel-branch-head.sh main "$GITHUB_SHA"; then
-                        echo "Skip cache upload because this run could not confirm the current main commit."
-                        exit 0
-                    fi
                     find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
                     echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
