@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.episodedetails.ui
 
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
+import androidx.activity.compose.setContent
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
@@ -45,12 +47,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
 
 private const val PHONE = "w412dp-h915dp-420dpi"
+private const val LANDSCAPE = "w915dp-h412dp-land-420dpi"
 private const val TABLET = "w900dp-h1280dp-320dpi"
 
 @RunWith(RobolectricTestRunner::class)
@@ -285,6 +289,25 @@ class EpisodePickerSheetTest {
     }
 
     @Test
+    fun `should start at the last episode given the phone was turned back while the picker was open`() {
+        val atEnd = previewPicker.copy(episodes = previewPickerEpisodes(count = 22, current = 22))
+        show(atEnd)
+        composeTestRule.waitForIdle()
+        val upright = cellInWindow(22)
+
+        turn(LANDSCAPE)
+        state = state.copy(picker = atEnd)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Go to episode").performTouchInput { swipeUp(endY = -2_000f) }
+        composeTestRule.waitForIdle()
+        turn(PHONE)
+        state = state.copy(picker = atEnd)
+        composeTestRule.waitForIdle()
+
+        cellInWindow(22).bottom shouldBe upright.bottom.plusOrMinus(2f)
+    }
+
+    @Test
     fun `should keep to five number columns given a phone`() {
         show(previewPicker)
 
@@ -366,6 +389,14 @@ class EpisodePickerSheetTest {
                 },
             )
         }
+    }
+
+    private fun turn(qualifiers: String) {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        state = state.copy(picker = null)
+        composeTestRule.activityRule.scenario.recreate()
+        composeTestRule.activityRule.scenario.onActivity { it.setContent { Screen() } }
+        composeTestRule.waitForIdle()
     }
 
     private fun node(tag: String) = composeTestRule.onNodeWithTag(tag)

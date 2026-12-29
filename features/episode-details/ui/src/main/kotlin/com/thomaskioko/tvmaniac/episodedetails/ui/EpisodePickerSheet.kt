@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +70,7 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
 import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerSeasonModel
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.first
 
 private val PLACEHOLDER_HEIGHT = 128.dp
 
@@ -92,6 +94,7 @@ internal fun EpisodePickerSheet(
 
     LaunchedEffect(picker == null) {
         if (picker != null) {
+            snapshotFlow { sheetState.hasExpandedState }.first { it }
             sheetState.show()
         } else {
             try {
