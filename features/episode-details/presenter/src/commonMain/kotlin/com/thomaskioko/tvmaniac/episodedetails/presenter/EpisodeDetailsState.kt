@@ -119,4 +119,5 @@ public data class EpisodeDetailsLabels(
     val images: String = "",
     val close: String = "",
     val seasonUnaired: String = "",
+    val watched: String = "",
 )

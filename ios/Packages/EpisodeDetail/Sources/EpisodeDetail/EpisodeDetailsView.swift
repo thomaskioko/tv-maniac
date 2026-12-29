@@ -94,7 +94,8 @@ public struct EpisodeDetailsView: View {
                 numbers: state.labels.numbers,
                 images: state.labels.images,
                 close: state.labels.close,
-                seasonUnaired: state.labels.seasonUnaired
+                seasonUnaired: state.labels.seasonUnaired,
+                watched: state.labels.watched
             )
         )
     }

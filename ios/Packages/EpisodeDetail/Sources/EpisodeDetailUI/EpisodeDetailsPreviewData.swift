@@ -22,7 +22,8 @@
                 numbers: "Numbers",
                 images: "Images",
                 close: "Dismiss",
-                seasonUnaired: "This season has not aired yet."
+                seasonUnaired: "This season has not aired yet.",
+                watched: "Watched"
             )
         }
     }

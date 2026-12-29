@@ -38,6 +38,7 @@ internal val previewLabels = EpisodeDetailsLabels(
     images = "Images",
     close = "Dismiss",
     seasonUnaired = "This season hasn't aired yet. Episodes will appear here once they're announced.",
+    watched = "Watched",
 )
 
 internal val previewPages = persistentListOf(

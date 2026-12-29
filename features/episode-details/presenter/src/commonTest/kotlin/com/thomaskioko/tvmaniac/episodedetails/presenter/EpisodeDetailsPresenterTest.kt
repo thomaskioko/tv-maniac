@@ -520,6 +520,7 @@ internal class EpisodeDetailsPresenterTest {
                 images = "Images",
                 close = "Dismiss",
                 seasonUnaired = "This season hasn't aired yet. Episodes will appear here once they're announced.",
+                watched = "Watched",
             )
         }
     }

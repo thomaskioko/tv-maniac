@@ -196,6 +196,7 @@ internal class EpisodeDetailsStateMapper(
         images = localizer.getString(StringResourceKey.LabelPickerImages),
         close = localizer.getString(StringResourceKey.CdDismiss),
         seasonUnaired = localizer.getString(StringResourceKey.LabelSeasonUnaired),
+        watched = localizer.getString(StringResourceKey.LabelWatched),
     )
 
     private fun seasonLink(seasonNumber: Long): String = if (seasonNumber == 0L) {

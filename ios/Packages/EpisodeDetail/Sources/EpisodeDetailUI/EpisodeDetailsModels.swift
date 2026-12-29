@@ -95,6 +95,7 @@ public struct EpisodeDetailsLabels: Equatable {
     public let images: String
     public let close: String
     public let seasonUnaired: String
+    public let watched: String
 
     public init(
         back: String,
@@ -115,7 +116,8 @@ public struct EpisodeDetailsLabels: Equatable {
         numbers: String,
         images: String,
         close: String,
-        seasonUnaired: String
+        seasonUnaired: String,
+        watched: String
     ) {
         self.back = back
         self.toggleWatched = toggleWatched
@@ -136,6 +138,7 @@ public struct EpisodeDetailsLabels: Equatable {
         self.images = images
         self.close = close
         self.seasonUnaired = seasonUnaired
+        self.watched = watched
     }
 }
 
