@@ -12,7 +12,6 @@ final class AppLaunchTests: XCTestCase {
 
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG, timeout: UITestTimeouts.launch)
 
-        // During the splash transition the tab bar can expose extra buttons.
         let buttons = app.tabBar.buttons
         let expectedCount = TabIndex.allCases.count
         let tabsReady = XCTNSPredicateExpectation(
