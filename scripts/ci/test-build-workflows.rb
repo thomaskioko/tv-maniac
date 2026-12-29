@@ -361,21 +361,33 @@ end
   end
 end
 
-%w[build-android bazel-build-ios].each do |name|
-  raise "Build pull requests with read access in #{name}" if ci.fetch(name).fetch("permissions", {}).value?("write")
-end
-%w[android-build-data bazel-ios-build-data].each do |name|
-  raise "Run #{name} only on main" unless ci.fetch(name)["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+ci_permissions = YAML.load_file(File.expand_path("../../.github/workflows/ci.yml", __dir__))["permissions"]
+raise "Give CI jobs read access by default" unless ci_permissions == { "contents" => "read" }
+raise "Only these CI jobs can write" unless
+  ci.select { |_, job| job.fetch("permissions", {}).value?("write") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data]
+{
+  "android-build-data" => ["build-android", "android-release-outputs", %w[record-r8-scores.sh record-android-size.sh]],
+  "bazel-ios-build-data" => ["bazel-build-ios", "bazel-build-events", ["bazel-ios-build.sh record", "delete-old-caches.sh bazel-disk-ios-"]]
+}.each do |name, (producer, artifact, commands)|
+  job = ci.fetch(name)
+  raise "Run #{name} only on main, after #{producer}" unless job["needs"] == producer &&
+    job["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+  artifact_name = ->(step, action) { step["uses"]&.start_with?("actions/#{action}@") && step.dig("with", "name") == artifact }
+  raise "#{name} must read the files of #{producer}" unless
+    ci.fetch(producer)["steps"].any? { |step| artifact_name.call(step, "upload-artifact") } &&
+    job["steps"].any? { |step| artifact_name.call(step, "download-artifact") }
+  commands.each { |command| position(job["steps"], command) }
 end
 
 android_release = YAML.load_file(File.expand_path("../../.github/workflows/release-android.yml", __dir__))
 raise "Only the job that creates the GitHub release can write" unless
   android_release["permissions"] == { "contents" => "read" } &&
-  android_release["jobs"].select { |_, job| job.fetch("permissions", {}).value?("write") }.keys == %w[github-release]
+  android_release["jobs"].select { |_, job| job.fetch("permissions", {}).value?("write") }.transform_values { |job| job["permissions"] } ==
+    { "github-release" => { "contents" => "write" } }
 
 files = Dir[File.expand_path("../../.github/{workflows,actions}/**/*.yml", __dir__)]
-unpinned = files.flat_map { |file| File.read(file).scan(/uses: +([\w.-]+\/\S+)/).flatten }.uniq.reject do |action|
-  action.start_with?("actions/", "./") || action.match?(/@\h{40}\z/)
+unpinned = files.flat_map { |file| File.read(file).scan(/uses: +(\S+)/).flatten }.uniq.reject do |action|
+  action.start_with?("actions/", "./") || action.match?(/@(\h{40}|sha256:\h{64})\z/)
 end
 raise "Pin these actions to a commit: #{unpinned.join(", ")}" if unpinned.any?
 

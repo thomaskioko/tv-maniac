@@ -505,7 +505,7 @@ jobs:
             -   uses: actions/checkout@v7
 
             -   name: 🔍 Run SwiftLint (pinned)
-                uses: docker://ghcr.io/realm/swiftlint:0.65.1
+                uses: docker://ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057
                 with:
                     args: --config .swiftlint.yml
 
