@@ -83,6 +83,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -1903,6 +1904,94 @@ internal class EpisodeDetailsPresenterTest {
             state.message.shouldBeNull()
             state.loadError.shouldBeNull()
             state.isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show an error in the picker alone given the next season still loads for the season card`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val load = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            episodeId = 13L,
+            seasonFetchRepository = seasonFetching(2L) {
+                load.await()
+                error("No connection")
+            },
+        )
+
+        presenter.state.test {
+            running()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            running()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            running().picker?.isLoading shouldBe true
+            load.complete(Unit)
+            val state = settled()
+
+            state.picker?.error shouldBe "No connection"
+            state.message.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should show the error and then the episodes given the season of the selected episode is not saved`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        episodeRepository.setEpisodeById(21L, episode(season = 2L, number = 1L))
+        var isConnected = false
+        val presenter = createPresenter(
+            episodeId = 21L,
+            seasonFetchRepository = seasonFetching(2L) {
+                check(isConnected) { "No connection" }
+                givenSavedEpisodes(season = 2L, episodeCount = 2)
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled().picker?.error shouldBe "No connection"
+            isConnected = true
+            presenter.dispatch(EpisodeDetailsAction.PickerRetryClicked)
+            val picker = settled().picker.shouldNotBeNull()
+
+            picker.error.shouldBeNull()
+            picker.episodes.map { it.id to it.isCurrent } shouldContainExactly listOf(21L to true, 22L to false)
+        }
+    }
+
+    @Test
+    fun `should keep loading given another season loads first`() = runTest {
+        givenSeasons(1L to 3, 2L to 0, 3L to 0)
+        val load = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            episodeId = 12L,
+            seasonFetchRepository = object : SeasonDetailsRepository by seasonDetailsRepository {
+                override suspend fun fetchSeasonDetails(param: SeasonDetailsParam, forceRefresh: Boolean) {
+                    when (param.seasonNumber) {
+                        2L -> {
+                            load.await()
+                            givenSavedEpisodes(season = 2L, episodeCount = 2)
+                        }
+                        3L -> awaitCancellation()
+                    }
+                }
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            running()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(3L))
+            val picker = running().picker.shouldNotBeNull()
+            load.complete(Unit)
+            testScheduler.runCurrent()
+
+            expectNoEvents()
+            picker.isLoading shouldBe true
+            picker.episodes.shouldBeEmpty()
         }
     }
 

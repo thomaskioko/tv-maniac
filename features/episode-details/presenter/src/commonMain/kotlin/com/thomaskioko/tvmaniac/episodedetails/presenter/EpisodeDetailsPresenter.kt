@@ -470,7 +470,7 @@ public class EpisodeDetailsPresenter internal constructor(
             .onEachStatus(loadingState, logger)
             .filterIsInstance<InvokeError>()
             .collect { error ->
-                if (currentData()?.adjacentSeason()?.param != season) return@collect
+                if (currentData()?.adjacentSeason()?.param != season || picker.value.season == season) return@collect
                 uiMessageManager.emitMessageIfAbsent(UiMessage(errorToStringMapper.mapError(error.throwable, ErrorAction.LoadSeason)))
             }
     }
