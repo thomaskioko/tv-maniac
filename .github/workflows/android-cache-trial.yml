@@ -2,7 +2,7 @@ name: Bazel cache trial
 
 on:
     push:
-        branches: [ ci/android-bazel-cache-trial ]
+        branches: [ ci/trim-bazel-downloads-trial ]
 
 permissions:
     contents: read
@@ -66,9 +66,6 @@ jobs:
     bazel-build-ios:
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
-        permissions:
-            contents: write
-            actions: write
         steps:
             -   name: 🖥️ Runner
                 run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
