@@ -205,6 +205,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
 
         discoverRobot
             .assertFeaturedPagerDisplayed()
+            .assertUpNextCardDisplayed(breakingBadTmdbId)
             .clickShowCard(breakingBadTmdbId)
 
         showDetailsRobot
@@ -222,6 +223,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
 
         discoverRobot
             .assertFeaturedPagerDisplayed()
+            .assertUpNextCardDisplayed(breakingBadTmdbId)
             .clickShowCard(breakingBadTmdbId)
 
         showDetailsRobot
