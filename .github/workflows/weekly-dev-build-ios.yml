@@ -9,9 +9,11 @@ permissions:
   contents: read
   actions: read
 
+# Beta and weekly builds take the next free build number, so only one of them runs at a time.
 concurrency:
-  group: weekly-dev-build-ios
+  group: store-builds
   cancel-in-progress: false
+  queue: max
 
 env:
   XCODE_VERSION: 27.2
