@@ -10,16 +10,23 @@ final class AppLaunchTests: XCTestCase {
     func test_EachTab_ShowsItsScreenAfterColdLaunch() {
         let app = XCUIApplication.launchTvManiac()
 
-        XCTAssertTrue(
-            app.tabBar.waitForExistence(timeout: UITestTimeouts.launch),
-            "Tab bar never appeared, so the app did not finish launching."
-        )
-        XCTAssertEqual(app.tabBar.buttons.count, TabIndex.allCases.count)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG, timeout: UITestTimeouts.launch)
 
-        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        // During the splash transition the tab bar can expose extra buttons.
+        let buttons = app.tabBar.buttons
+        let expectedCount = TabIndex.allCases.count
+        let tabsReady = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "count == %ld", expectedCount),
+            object: buttons
+        )
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [tabsReady], timeout: UITestTimeouts.screen),
+            .completed,
+            "Expected \(expectedCount) tab buttons after launch, found \(buttons.count)."
+        )
 
         for tab in TabIndex.allCases {
-            app.tabBar.buttons.element(boundBy: tab.rawValue).tap()
+            buttons.element(boundBy: tab.rawValue).tap()
             app.awaitScreen(tab.screenTag)
         }
     }
