@@ -2,7 +2,8 @@
 set -euo pipefail
 
 needs="${1:?usage: report-scheduled-run.sh <the needs context as JSON>}"
-result=$(jq -r '[.[].result] | if index("failure") then "failure" elif index("cancelled") then "cancelled" else "success" end' <<< "$needs")
+# GitHub cancels a job that reaches its time limit.
+result=$(jq -r 'if any(.[]; .result == "failure" or .result == "cancelled") then "failure" else "success" end' <<< "$needs")
 label="scheduled-failure"
 title="Scheduled run failing: $GITHUB_WORKFLOW"
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -23,10 +24,10 @@ open_issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state 
 case "$result" in
   failure)
     failed_jobs=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
-      --jq '.jobs[] | select(.conclusion == "failure") | "- [\(.name)](\(.url))"')
+      --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "- [\(.name)](\(.url)): \(.conclusion)"')
     body="The scheduled run of $(date -u +%Y-%m-%d) failed: $run_url
 
-Failed jobs:
+Failed or cancelled jobs. A job that reaches its time limit is cancelled:
 ${failed_jobs:-- none reported}"
     if [ -n "$open_issue" ]; then
       gh issue comment "$open_issue" --repo "$GITHUB_REPOSITORY" --body "$body"
@@ -40,8 +41,5 @@ ${failed_jobs:-- none reported}"
     if [ -n "$open_issue" ]; then
       gh issue close "$open_issue" --repo "$GITHUB_REPOSITORY" --comment "$recovery: $run_url"
     fi
-    ;;
-  *)
-    echo "Scheduled run ended with $result; no report."
     ;;
 esac

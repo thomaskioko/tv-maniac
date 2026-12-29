@@ -31,7 +31,7 @@ jobs:
           gradle-cache-disabled: 'true'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Accept licenses
         run: yes | sdkmanager --licenses || true
@@ -140,7 +140,7 @@ jobs:
 
   report:
     name: "Post Report"
-    needs: [ record ]
+    needs: [ startup, journeys, record ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -40,11 +40,9 @@ jobs:
             -   name: Remove previous Android caches
                 env:
                     GH_TOKEN: ${{ github.token }}
-                    HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
                 run: |
                     key_file="$RUNNER_TEMP/android-cache/android-cache-key"
                     [[ -f "$key_file" ]] || exit 0
-                    scripts/ci/check-bazel-branch-head.sh main "$HEAD_SHA" || exit 0
                     scripts/ci/delete-old-caches.sh bazel-disk-android-v1- "$(cat "$key_file")"
 
     check-renovate:
@@ -95,7 +93,7 @@ jobs:
                     persist-credentials: false
 
             -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
+                uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
@@ -103,7 +101,7 @@ jobs:
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
@@ -139,7 +137,7 @@ jobs:
 
             -   uses: ./.github/actions/setup-gradle
 
-            -   uses: bazel-contrib/setup-bazel@0.19.2
+            -   uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true

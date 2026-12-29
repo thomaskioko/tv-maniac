@@ -6,7 +6,7 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-android-${{ github.ref }}
@@ -91,7 +91,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -124,7 +124,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -156,6 +156,9 @@ jobs:
   github-release:
     needs: [changelog, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -188,7 +191,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -201,7 +204,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.01
+          bundle exec fastlane android promote from:production to:production rollout:0.01 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-10:
@@ -214,7 +217,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -227,7 +230,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.1
+          bundle exec fastlane android promote from:production to:production rollout:0.1 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-50:
@@ -240,7 +243,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -253,7 +256,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.5
+          bundle exec fastlane android promote from:production to:production rollout:0.5 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-100:
@@ -266,7 +269,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -279,5 +282,5 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:1.0
+          bundle exec fastlane android promote from:production to:production rollout:1.0 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"

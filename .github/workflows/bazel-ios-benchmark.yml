@@ -69,12 +69,12 @@ jobs:
                     persist-credentials: false
 
             -   name: Setup Xcode
-                uses: maxim-lobanov/setup-xcode@v1
+                uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
@@ -139,12 +139,12 @@ jobs:
                     persist-credentials: false
 
             -   name: Setup Xcode
-                uses: maxim-lobanov/setup-xcode@v1
+                uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
