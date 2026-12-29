@@ -360,3 +360,11 @@ end
     raise "#{name} must wait for a successful #{build}"
   end
 end
+
+# These workflows take the next free build number from the stores and claim it with their upload.
+%w[beta-release weekly-dev-build-android weekly-dev-build-ios].each do |name|
+  workflow = YAML.load_file(File.expand_path("../../.github/workflows/#{name}.yml", __dir__))
+  raise "#{name} must wait for other store builds" unless workflow["concurrency"] == {
+    "group" => "store-builds", "cancel-in-progress" => false, "queue" => "max"
+  }
+end

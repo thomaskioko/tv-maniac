@@ -173,7 +173,7 @@ bundle exec fastlane ios deploy_app_store
 
 Beta builds let you upload multiple test versions to Play Store and TestFlight without burning version numbers. This is useful for internal testing before a production release.
 
-Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases.
+Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases. Beta and weekly builds wait for each other, so two builds never take the same number.
 
 **Example lifecycle:**
 
