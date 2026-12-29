@@ -24,6 +24,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
@@ -33,7 +34,9 @@ import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -46,12 +49,17 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import coil.Coil
 import coil.EventListener
 import coil.ImageLoader
+import coil.intercept.Interceptor
 import coil.request.ImageRequest
+import coil.size.Size
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.core.view.UiMessage
@@ -536,13 +544,13 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
-    fun `should show 32dp of the image on each side of the selected one`() {
+    fun `should show 16dp of the image on each side of the selected one`() {
         show(previewState)
 
         val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
 
-        page(1).getUnclippedBoundsInRoot().right.value shouldBe (32f plusOrMinus 0.5f)
-        (screenWidth - page(3).getUnclippedBoundsInRoot().left).value shouldBe (32f plusOrMinus 0.5f)
+        bounds(EpisodeDetailsTestTags.episodePage(1)).right.value shouldBe (16f plusOrMinus 0.5f)
+        (screenWidth - bounds(EpisodeDetailsTestTags.episodePage(3)).left).value shouldBe (16f plusOrMinus 0.5f)
     }
 
     @Test
@@ -967,7 +975,8 @@ class EpisodeDetailsContentTest {
     fun `should show the score with the separator of the device`() {
         show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
 
-        composeTestRule.onNodeWithText("8.4 (37780 votes)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("8.4/10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("37780 votes").assertIsDisplayed()
     }
 
     @Config(qualifiers = "de-$SCREEN")
@@ -975,7 +984,8 @@ class EpisodeDetailsContentTest {
     fun `should show the score with a comma given a German device`() {
         show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
 
-        composeTestRule.onNodeWithText("8,4 (37780 votes)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("8,4/10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("37780 votes").assertIsDisplayed()
     }
 
     @Test
@@ -997,6 +1007,153 @@ class EpisodeDetailsContentTest {
         show(previewState)
 
         composeTestRule.onNodeWithContentDescription("Watched S02E02").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should leave 32dp between the back button and the image`() {
+        show(previewState)
+
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG)
+            .fetchSemanticsNode()
+            .touchBoundsInRoot
+        val buttonBottom = with(composeTestRule.density) { button.bottom.toDp() }
+
+        (bounds(EpisodeDetailsTestTags.episodePage(2)).top - buttonBottom).value shouldBe (32f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should give the selected image all of the width but 24dp at each side`() {
+        show(previewState)
+
+        val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
+        val selected = bounds(EpisodeDetailsTestTags.episodePage(2))
+
+        selected.left.value shouldBe (24f plusOrMinus 0.5f)
+        (screenWidth - selected.right).value shouldBe (24f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should show smaller images beside the selected one`() {
+        show(previewState)
+
+        val selected = bounds(EpisodeDetailsTestTags.episodePage(2))
+
+        assertScale(episodeId = 1, scale = 0.88f, fullHeight = selected.height)
+        assertScale(episodeId = 3, scale = 0.88f, fullHeight = selected.height)
+        assertGap(left = 1, right = 2)
+        assertGap(left = 2, right = 3)
+    }
+
+    @Test
+    fun `should resize both images with the finger given a swipe is half way`() {
+        show(previewState)
+        val fullHeight = bounds(EpisodeDetailsTestTags.episodePage(2)).height
+
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-(viewConfiguration.touchSlop + (width - 40.dp.toPx()) / 2), 0f))
+        }
+        composeTestRule.waitForIdle()
+
+        assertScale(episodeId = 2, scale = 0.94f, fullHeight = fullHeight)
+        assertScale(episodeId = 3, scale = 0.94f, fullHeight = fullHeight)
+        assertGap(left = 2, right = 3)
+    }
+
+    @Test
+    fun `should shrink the images toward the selected one given a right to left layout`() {
+        show(previewState, layoutDirection = LayoutDirection.Rtl)
+
+        assertGap(left = 3, right = 2)
+        assertGap(left = 2, right = 1)
+    }
+
+    @Test
+    fun `should draw the episode pill at least 44dp high`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.PILL_SHAPE_TEST_TAG, useUnmergedTree = true)
+            .assertHeightIsAtLeast(44.dp)
+    }
+
+    @Test
+    fun `should show the watched text once given the episode is watched`() {
+        show(previewWatchedState)
+
+        composeTestRule.onAllNodesWithText("Watched").assertCountEquals(1)
+        composeTestRule.onNodeWithText("Watched").assertContentDescriptionEquals("Watched S02E02")
+        composeTestRule.onAllNodesWithContentDescription("Watched S02E02").assertCountEquals(1)
+    }
+
+    @Test
+    fun `should show no watched text given the episode is not watched`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithText("Watched").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show the page through the top bar`() {
+        show(previewState)
+
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val x = pixels.width - 4
+        val belowBar = button.bottom + with(composeTestRule.density) { 16.dp.toPx() }
+
+        pixels[x, button.center.y.toInt()] shouldBe pixels[x, belowBar.toInt()]
+    }
+
+    @Test
+    fun `should show the selected image behind the page`() {
+        show(previewState)
+
+        backdrop(2).assertExists()
+    }
+
+    @Test
+    fun `should fade the image behind the page given another episode is selected`() {
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        backdrop(2).assertExists()
+        backdrop(3).assertExists()
+    }
+
+    @Test
+    fun `should change the image behind the page at once given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertExists()
+    }
+
+    @Test
+    fun `should read a small image for the page behind`() {
+        val sizes = mutableListOf<Size>()
+        val recorder = Interceptor { chain ->
+            sizes.add(chain.size)
+            chain.proceed(chain.request)
+        }
+        Coil.setImageLoader(ImageLoader.Builder(composeTestRule.activity).components { add(recorder) }.build())
+
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        sizes shouldContain Size(48, 48)
+        Coil.reset()
+    }
+
+    @Config(sdk = [29])
+    @Test
+    fun `should show a flat page given Android cannot blur an image`() {
+        show(previewState)
+
+        backdrop(2).assertDoesNotExist()
     }
 
     private val confirmation = RemoveWatchConfirmation(
@@ -1063,8 +1220,27 @@ class EpisodeDetailsContentTest {
     private fun tap(tag: String) = composeTestRule.onNodeWithTag(tag).performClick()
 
     private fun assertCentered(episodeId: Long) {
-        page(episodeId).assertLeftPositionInRootIsEqualTo(40.dp)
+        page(episodeId).assertLeftPositionInRootIsEqualTo(24.dp)
     }
+
+    private fun bounds(tag: String): DpRect {
+        val bounds = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        return with(composeTestRule.density) { DpRect(bounds.left.toDp(), bounds.top.toDp(), bounds.right.toDp(), bounds.bottom.toDp()) }
+    }
+
+    private fun assertScale(episodeId: Long, scale: Float, fullHeight: Dp) {
+        bounds(EpisodeDetailsTestTags.episodePage(episodeId)).height / fullHeight shouldBe (scale plusOrMinus 0.005f)
+    }
+
+    private fun assertGap(left: Long, right: Long) {
+        val gap = bounds(EpisodeDetailsTestTags.episodePage(right)).left - bounds(EpisodeDetailsTestTags.episodePage(left)).right
+
+        gap.value shouldBe (8f plusOrMinus 0.5f)
+    }
+
+    private fun backdrop(episodeId: Long) =
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.backdrop(episodeId), useUnmergedTree = true)
 
     private fun customActions(): List<String> = pager().fetchSemanticsNode().config
         .getOrNull(SemanticsActions.CustomActions)

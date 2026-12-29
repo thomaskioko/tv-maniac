@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.episodedetails.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -200,7 +202,7 @@ private fun PickerHeader(
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
 
@@ -223,12 +225,13 @@ private fun SeasonButton(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall)
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(CircleShape)
+            .background(cardColor)
+            .border(faintBorder, CircleShape)
             .clickable(onClickLabel = chooseLabel, role = Role.Button, onClick = onClick)
             .testTag(EpisodeDetailsTestTags.PICKER_SEASON_BUTTON_TEST_TAG)
             .heightIn(min = TvManiacSpacing.xxLarge)
-            .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
+            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
@@ -255,7 +258,7 @@ private fun SeasonLabels(
         Text(
             text = season.title,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -275,19 +278,26 @@ private fun StyleSwitch(
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall),
+            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall)
+            .background(cardColor, CircleShape)
+            .border(faintBorder, CircleShape)
+            .padding(TvManiacSpacing.xxxSmall),
+        space = TvManiacSpacing.none,
     ) {
         EpisodePickerStyle.entries.forEach { entry ->
             val (label, icon, tag) = entry.segment(labels)
             SegmentedButton(
                 selected = entry == style,
                 onClick = { onAction(EpisodeDetailsAction.PickerStyleSelected(entry)) },
-                shape = SegmentedButtonDefaults.itemShape(index = entry.ordinal, count = EpisodePickerStyle.entries.size),
+                shape = CircleShape,
                 modifier = Modifier.testTag(tag),
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.secondary,
-                    activeContentColor = MaterialTheme.colorScheme.onSecondary,
+                    activeContainerColor = TvManiacTheme.colorScheme.accent.copy(alpha = ACCENT_TINT_ALPHA),
+                    activeContentColor = TvManiacTheme.colorScheme.accent,
+                    activeBorderColor = Color.Transparent,
                     inactiveContainerColor = Color.Transparent,
+                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    inactiveBorderColor = Color.Transparent,
                 ),
                 icon = { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize)) },
                 label = { Text(text = label) },
@@ -364,7 +374,7 @@ private fun SeasonList(
                     .clip(MaterialTheme.shapes.medium)
                     .background(
                         if (season.isSelected) {
-                            TvManiacTheme.colorScheme.accent.copy(alpha = 0.16f)
+                            TvManiacTheme.colorScheme.accent.copy(alpha = ACCENT_TINT_ALPHA)
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
                         },

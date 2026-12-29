@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
@@ -326,6 +329,24 @@ class EpisodePickerSheetTest {
         }
 
         cellTop(6) shouldBe cellTop(1)
+    }
+
+    @Test
+    fun `should make a number cell 44dp high and wider than high`() {
+        show(previewPicker)
+
+        val cell = node(EpisodeDetailsTestTags.pickerEpisode(1))
+        cell.assertHeightIsEqualTo(44.dp)
+        cell.assertWidthIsAtLeast(56.dp)
+    }
+
+    @Test
+    fun `should put the label of an image cell on its image`() {
+        show(previewImagesPicker)
+
+        val cell = node(EpisodeDetailsTestTags.pickerEpisode(1)).fetchSemanticsNode().size
+
+        cell.height.toFloat() shouldBe (cell.width * 9f / 16f).plusOrMinus(1f)
     }
 
     @Test

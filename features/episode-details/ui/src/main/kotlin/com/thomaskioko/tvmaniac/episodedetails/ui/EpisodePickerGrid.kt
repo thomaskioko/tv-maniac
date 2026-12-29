@@ -1,15 +1,16 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -28,7 +29,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -60,6 +62,10 @@ private const val PHONE_IMAGE_COLUMNS = 2
 private val SMALLEST_NUMBER_CELL = 56.dp
 private val SMALLEST_IMAGE_CELL = 160.dp
 private val CURRENT_OUTLINE_WIDTH = 2.dp
+private val NUMBER_CELL_HEIGHT = 44.dp
+private const val LABEL_FADE_STOP = 0.4f
+private const val LABEL_FADE_ALPHA = 0.6f
+private const val LABEL_BOTTOM_ALPHA = 0.8f
 
 private class PickerCells(
     private val phoneColumns: Int,
@@ -148,13 +154,15 @@ private fun NumberCell(
     onClick: () -> Unit,
 ) {
     val shape = MaterialTheme.shapes.medium
+    val style = MaterialTheme.typography.labelLarge
+    val accent = TvManiacTheme.colorScheme.accent
 
     Box(
         modifier = Modifier
-            .aspectRatio(1f)
+            .heightIn(min = NUMBER_CELL_HEIGHT)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .currentOutline(isCurrent = episode.isCurrent, shape = shape)
+            .background(if (episode.isCurrent) accent.copy(alpha = ACCENT_TINT_ALPHA) else cardColor)
+            .border(if (episode.isCurrent) BorderStroke(CURRENT_OUTLINE_WIDTH, accent) else faintBorder, shape)
             .episodeChoice(episode = episode, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -163,11 +171,11 @@ private fun NumberCell(
             modifier = Modifier
                 .padding(TvManiacSpacing.xxSmall)
                 .clearAndSetSemantics {},
-            style = MaterialTheme.typography.titleMedium,
-            color = if (episode.isCurrent) TvManiacTheme.colorScheme.accent else MaterialTheme.colorScheme.onSurface,
+            style = style,
+            color = if (episode.isCurrent) accent else MaterialTheme.colorScheme.onSurface,
             autoSize = TextAutoSize.StepBased(
                 minFontSize = MaterialTheme.typography.labelSmall.fontSize,
-                maxFontSize = MaterialTheme.typography.titleMedium.fontSize,
+                maxFontSize = style.fontSize,
             ),
             maxLines = 1,
         )
@@ -181,45 +189,49 @@ private fun ImageCell(
     onClick: () -> Unit,
 ) {
     val shape = MaterialTheme.shapes.medium
+    val scrim = TvManiacTheme.colorScheme.scrim
+    val accent = TvManiacTheme.colorScheme.accent
 
-    Column(
+    Box(
         modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(ImageDimens.BackdropAspect)
             .clip(shape)
+            .then(if (episode.isCurrent) Modifier.border(CURRENT_OUTLINE_WIDTH, accent, shape) else Modifier)
             .episodeChoice(episode = episode, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(ImageDimens.BackdropAspect)
-                .clip(shape)
-                .currentOutline(isCurrent = episode.isCurrent, shape = shape),
-        ) {
-            PosterPlaceholder(modifier = Modifier.fillMaxSize())
+        PosterPlaceholder(modifier = Modifier.fillMaxSize())
 
-            episode.imageUrl?.let {
-                AsyncImageComposable(
-                    model = it,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    blurContent = isBlurred,
-                )
-            }
+        episode.imageUrl?.let {
+            AsyncImageComposable(
+                model = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                blurContent = isBlurred,
+            )
         }
 
         Text(
             text = episode.label,
-            modifier = Modifier.clearAndSetSemantics {},
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        LABEL_FADE_STOP to scrim.copy(alpha = LABEL_FADE_ALPHA),
+                        1f to scrim.copy(alpha = LABEL_BOTTOM_ALPHA),
+                    ),
+                )
+                .padding(start = TvManiacSpacing.xSmall, end = TvManiacSpacing.xSmall, top = TvManiacSpacing.xLarge)
+                .padding(bottom = TvManiacSpacing.xSmall)
+                .clearAndSetSemantics {},
             style = MaterialTheme.typography.bodySmall,
-            color = if (episode.isCurrent) TvManiacTheme.colorScheme.accent else MaterialTheme.colorScheme.onSurface,
+            color = TvManiacTheme.colorScheme.onScrim,
         )
     }
 }
-
-@Composable
-private fun Modifier.currentOutline(isCurrent: Boolean, shape: Shape): Modifier =
-    if (isCurrent) border(CURRENT_OUTLINE_WIDTH, TvManiacTheme.colorScheme.accent, shape) else this
 
 private fun Modifier.episodeChoice(episode: PickerEpisodeModel, onClick: () -> Unit): Modifier = this
     .clickable(role = Role.Button, onClick = onClick)

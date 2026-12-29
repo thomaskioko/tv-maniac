@@ -1,5 +1,11 @@
 package com.thomaskioko.tvmaniac.episodedetails.roborazzi
 
+import android.content.res.Resources
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Surface
@@ -9,12 +15,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.ImageResult
+import coil.request.SuccessResult
+import coil.size.pxOrElse
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziOptions.CompareOptions
 import com.github.takahirom.roborazzi.RoborazziOptions.RecordOptions
@@ -47,6 +61,8 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewUnairedPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewWatchedState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +74,7 @@ import org.robolectric.annotation.LooperMode
 private const val TALL_PHONE = "w412dp-h1500dp-420dpi"
 private const val LARGE_TEXT_TALL_PHONE = "w412dp-h2000dp-420dpi"
 private const val SETTLE_MILLIS = 600L
+private const val PAINTED_WIDTH = 640
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = TALL_PHONE)
@@ -67,6 +84,16 @@ class EpisodeDetailsScreenshotTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun showPaintedImages() {
+        Coil.setImageLoader(ImageLoader.Builder(composeTestRule.activity).components { add(PaintedImages) }.build())
+    }
+
+    @After
+    fun resetImages() {
+        Coil.reset()
+    }
 
     @Test
     fun episodeDetailsLoading() {
@@ -232,7 +259,7 @@ class EpisodeDetailsScreenshotTest {
         var appTheme by mutableStateOf(Theme.DARK_THEME)
         composeTestRule.setContent {
             val density = Density(LocalDensity.current.density, fontScale)
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalDensity provides density) {
+            CompositionLocalProvider(LocalDensity provides density) {
                 TvManiacTheme(appTheme = appTheme, content = content)
             }
         }
@@ -249,5 +276,36 @@ class EpisodeDetailsScreenshotTest {
                 ),
             )
         }
+    }
+}
+
+private object PaintedImages : Interceptor {
+    override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+        val width = chain.size.width.pxOrElse { PAINTED_WIDTH }.coerceAtMost(PAINTED_WIDTH)
+        val height = width * 9 / 16
+        val bitmap = createBitmap(width, height)
+        val hue = chain.request.data.hashCode().mod(360).toFloat()
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        paint.shader = LinearGradient(
+            0f,
+            0f,
+            width.toFloat(),
+            height.toFloat(),
+            Color.HSVToColor(floatArrayOf(hue, 0.3f, 0.95f)),
+            Color.HSVToColor(floatArrayOf((hue + 90f) % 360f, 0.7f, 0.35f)),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+        paint.color = Color.HSVToColor(floatArrayOf((hue + 180f) % 360f, 0.6f, 0.7f))
+        canvas.drawCircle(width * 0.6f, height * 0.45f, height * 0.3f, paint)
+
+        return SuccessResult(
+            drawable = bitmap.toDrawable(Resources.getSystem()),
+            request = chain.request,
+            dataSource = DataSource.MEMORY,
+        )
     }
 }
