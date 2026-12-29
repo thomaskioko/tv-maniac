@@ -157,11 +157,13 @@ exit 0""")
             self.assertIn(":core:test-tags:embedAndSignAppleFrameworkForXcode", args)
             return args
 
+        required_files = []
         for module, name in (("ios-framework", "TvManiac"), ("core/test-tags", "TvManiacTestTags")):
             path = Path(module, "build/xcode-frameworks/Debug", sdk, f"{name}.framework")
             for file in (name, f"Headers/{name}.h", "Modules/module.modulemap", "Info.plist"):
                 (path / file).parent.mkdir(parents=True, exist_ok=True)
                 (path / file).write_text("product")
+                required_files.append(path / file)
             (products / path.name).symlink_to(path.resolve())
 
         self.assertEqual(prepare().strip(), "Reusing Kotlin frameworks from the app build for Snapshots")
@@ -172,13 +174,18 @@ exit 0""")
         expect_gradle(PLATFORM_NAME="iphoneos")
         expect_gradle(ARCHS="x86_64")
         expect_gradle(SDK_NAME="iphonesimulator27.1")
-        (products / "TvManiac.framework/TvManiac").write_text("")
-        expect_gradle()
-        (products / "TvManiac.framework/TvManiac").write_text("product")
-        tags = products / "TvManiacTestTags.framework"
-        (tags / "Modules/module.modulemap").unlink()
-        expect_gradle()
-        tags.unlink()
+        for file in required_files:
+            with self.subTest(file=file):
+                file.unlink()
+                expect_gradle()
+                file.touch()
+                expect_gradle()
+                file.unlink()
+                file.mkdir()
+                expect_gradle()
+                file.rmdir()
+                file.write_text("product")
+        (products / "TvManiacTestTags.framework").unlink()
         expect_gradle()
 
     def test_framework_reports_only_link_time(self):

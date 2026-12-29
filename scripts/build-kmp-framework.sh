@@ -26,10 +26,11 @@ fi
 export FRAMEWORKS_FOLDER_PATH="${FRAMEWORKS_FOLDER_PATH:-Frameworks}"
 
 framework_ready() {
-  local framework="$BUILT_PRODUCTS_DIR/$1.framework"
-  [[ "$framework" -ef "$2/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/$1.framework" &&
-     -s "$framework/$1" && -s "$framework/Headers/$1.h" &&
-     -s "$framework/Modules/module.modulemap" && -s "$framework/Info.plist" ]]
+  local framework="$BUILT_PRODUCTS_DIR/$1.framework" file
+  [[ "$framework" -ef "$2/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/$1.framework" ]] || return 1
+  for file in "$1" "Headers/$1.h" Modules/module.modulemap Info.plist; do
+    [[ -f "$framework/$file" && -s "$framework/$file" ]] || return 1
+  done
 }
 
 if [[ "${TVMANIAC_REUSE_TEST_FRAMEWORKS:-}" == YES && "${SCHEME_NAME:-}" == Snapshots &&
