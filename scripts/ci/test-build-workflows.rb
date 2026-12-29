@@ -29,25 +29,34 @@ end
 
 guard = jobs("dependency-guard")
 generate = guard.fetch("dependency-guard")
-publish = guard.fetch("publish-renovate-baselines")
+raise "Keep the main branch checkout for baseline pull requests" unless
+  generate["steps"].first.dig("with", "ref") == "${{ github.event.pull_request.head.sha || '' }}"
 raise "Generate baselines without a Renovate push credential" unless
   generate.dig("permissions", "contents") == "read" &&
   generate["steps"].first.dig("with", "persist-credentials") == false &&
   generate["steps"].select { |step| step.to_s.include?("GH_COMMIT_PAT") }.all? { |step| step["if"].start_with?("github.ref == 'refs/heads/main'") }
 paths = %w[app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt]
-upload = artifact_position(generate["steps"], "renovate-baselines", paths.join("\n"), days: 1)
+upload = artifact_position(generate["steps"], "renovate-baselines-${{ github.run_attempt }}", paths.join("\n"), days: 1)
 raise "Only upload changed PR baselines" unless generate["steps"][upload]["if"] == "steps.baselines.outputs.changed == 'true'"
-raise "Only publish same-repository Renovate updates" unless
-  publish["needs"] == "dependency-guard" &&
-  ["needs.dependency-guard.outputs.changed == 'true'", "github.event.pull_request.head.repo.full_name == github.repository",
-   "github.event.pull_request.user.login == 'renovate[bot]'", "startsWith(github.head_ref, 'renovate/')"].all? { |guard| publish["if"].include?(guard) }
+publish_file = YAML.load_file(File.expand_path("../../.github/workflows/renovate-baselines.yml", __dir__))
+event = publish_file.fetch("on") { publish_file.fetch(true) }.fetch("workflow_run")
+raise "Only publish after Dependency Guard on Renovate branches" unless
+  event == { "workflows" => ["Dependency Guard"], "types" => ["completed"], "branches" => ["renovate/**"] }
+publish = publish_file.fetch("jobs").fetch("publish-renovate-baselines")
+raise "Only publish successful same-repository PRs" unless
+  ["event == 'pull_request'", "conclusion == 'success'", "head_repository.full_name == github.repository"].all? do |condition|
+    publish["if"].include?("github.event.workflow_run.#{condition}")
+  end
 steps = publish.fetch("steps")
+download = steps.first.fetch("with")
+raise "Download the triggering attempt's baselines" unless
+  download["run-id"] == "${{ github.event.workflow_run.id }}" &&
+  download["pattern"] == "renovate-baselines-${{ github.event.workflow_run.run_attempt }}"
+checkout = steps.find { |step| step["uses"]&.start_with?("actions/checkout@") }
 raise "Run only trusted scripts in the publisher" unless
-  steps.first.dig("with", "ref") == "${{ github.event.repository.default_branch }}" &&
-  steps.first.dig("with", "token") == "${{ secrets.GH_COMMIT_PAT }}" &&
-  steps.none? { |step| step.to_s.include?("gradle") || step["uses"]&.start_with?("./") }
-raise "Publish only the checked head" unless
-  publish.dig("env", "HEAD_SHA") == "${{ github.event.pull_request.head.sha }}" &&
+  !checkout.fetch("with").key?("ref") && checkout.dig("with", "token") == "${{ secrets.GH_COMMIT_PAT }}" &&
+  checkout["if"] == "steps.baselines.outputs.changed == 'true'" && steps.last["if"] == checkout["if"] &&
+  steps.last.dig("env", "HEAD_SHA") == "${{ github.event.workflow_run.head_sha }}" &&
   steps.last["run"].include?("publish-renovate-baselines.sh")
 
 ci = jobs("ci")

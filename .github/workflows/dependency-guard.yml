@@ -21,12 +21,10 @@ jobs:
         timeout-minutes: 30
         permissions:
             contents: read
-        outputs:
-            changed: ${{ steps.baselines.outputs.changed }}
         steps:
             -   uses: actions/checkout@v7
                 with:
-                    ref: ${{ github.event.pull_request.head.sha || github.sha }}
+                    ref: ${{ github.event.pull_request.head.sha || '' }}
                     persist-credentials: false
 
             -   name: 🐘 Setup Gradle Environment
@@ -49,7 +47,7 @@ jobs:
                 if: steps.baselines.outputs.changed == 'true'
                 uses: actions/upload-artifact@v7
                 with:
-                    name: renovate-baselines
+                    name: renovate-baselines-${{ github.run_attempt }}
                     path: |-
                         app/dependencies/releaseRuntimeClasspath.txt
                         ios-framework/dependencies/iosArm64CompileKlibraries.txt
@@ -76,36 +74,3 @@ jobs:
                 run: gh pr merge "${{ steps.baselines-pr.outputs.pull-request-number }}" --auto --squash
                 env:
                     GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
-
-    # A push with GITHUB_TOKEN leaves the next PR checks waiting for approval.
-    publish-renovate-baselines:
-        needs: dependency-guard
-        if: >-
-            needs.dependency-guard.outputs.changed == 'true' &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            github.event.pull_request.user.login == 'renovate[bot]' &&
-            startsWith(github.head_ref, 'renovate/')
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
-        permissions:
-            contents: read
-            pull-requests: read
-        env:
-            HEAD_REF: ${{ github.head_ref }}
-            HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.repository.default_branch }}
-                    token: ${{ secrets.GH_COMMIT_PAT }}
-                    sparse-checkout: scripts/ci
-
-            -   uses: actions/download-artifact@v8
-                with:
-                    name: renovate-baselines
-                    path: ${{ runner.temp }}/renovate-baselines
-
-            -   name: Commit baselines for the current Renovate PR
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: bash scripts/ci/publish-renovate-baselines.sh "$RUNNER_TEMP/renovate-baselines"

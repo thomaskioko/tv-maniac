@@ -4,6 +4,7 @@ set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export RUNNER_TEMP="$temp" GITHUB_REPOSITORY=org/app GITHUB_REPOSITORY_OWNER=org HEAD_REF=renovate/work
 export PATH="$temp:$PATH"
 cat > "$temp/gh" <<'EOF'
@@ -66,4 +67,28 @@ updated=$(head_sha)
 echo 'org:ios:2' > "$temp/$ios"
 publish
 [[ "$(head_sha)" == "$updated" ]]
-echo "Renovate baselines passed unchanged, malformed, closed, changed and stale PR checks"
+HEAD_SHA=$updated
+publish
+updated=$(head_sha)
+[[ "$(git rev-parse "$updated^")" == "$HEAD_SHA" ]]
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$ios" ]]
+[[ "$(git show "$updated:$ios")" == org:ios:2 ]]
+
+# Delete the branch after the last head check. A normal push would recreate it.
+HEAD_SHA=$updated
+git --git-dir="$temp/remote" update-ref refs/heads/backup "$HEAD_SHA"
+echo 'org:android:3' > "$temp/$android"
+export REAL_GIT
+REAL_GIT=$(command -v git)
+cat > "$temp/git" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+if [[ "$1" == push ]]; then
+    "$REAL_GIT" --git-dir="$RUNNER_TEMP/remote" update-ref -d "refs/heads/$HEAD_REF"
+fi
+exec "$REAL_GIT" "$@"
+EOF
+chmod +x "$temp/git"
+if publish; then echo "Recreated a deleted branch" >&2; exit 1; fi
+[[ -z "$(git ls-remote origin "refs/heads/$HEAD_REF")" ]]
+echo "Renovate baseline checks passed for Android, iOS, unchanged, malformed, closed, stale and deleted branches"

@@ -33,4 +33,5 @@ status=0
 bash "$scripts/check-bazel-branch-head.sh" "$HEAD_REF" "$HEAD_SHA" || status=$?
 [[ "$status" != 1 ]] || exit 0
 [[ "$status" == 0 ]] || exit "$status"
-git push origin "$commit:refs/heads/$HEAD_REF"
+# The new commit is a direct child of HEAD_SHA. Refuse a deleted or moved branch atomically.
+git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "$commit:refs/heads/$HEAD_REF"
