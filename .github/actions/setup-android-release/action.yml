@@ -22,7 +22,7 @@ runs:
         app-properties: ${{ inputs.app-properties }}
 
     - name: Setup Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
       with:
         bundler-cache: true
 

@@ -128,8 +128,8 @@ raise "Save only a new, bounded cache from current main" unless
   trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
-raise "Only the snapshot suites should wait on another CI job" unless
-  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-screenshot-test bazel-ios-snapshot-test]
+raise "Only the snapshot suites and the build data should wait on another CI job" unless
+  ci.select { |_, job| job.key?("needs") }.keys.sort == %w[android-build-data android-screenshot-test bazel-ios-build-data bazel-ios-snapshot-test]
 
 raise "Keep deletion permissions off the Android build" if android_job.fetch("permissions", {}).value?("write")
 receipt = android_checks.find { |step| step.dig("with", "name") == 'android-cache-key-${{ github.run_attempt }}' }
@@ -358,5 +358,29 @@ end
   build = name.end_with?("testflight") ? "build-ios" : "build-android"
   unless Array(job["needs"]).include?(build) && !job.key?("if")
     raise "#{name} must wait for a successful #{build}"
+  end
+end
+
+%w[build-android bazel-build-ios].each do |name|
+  raise "Build pull requests with read access in #{name}" if ci.fetch(name).fetch("permissions", {}).value?("write")
+end
+%w[android-build-data bazel-ios-build-data].each do |name|
+  raise "Run #{name} only on main" unless ci.fetch(name)["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+end
+
+android_release = YAML.load_file(File.expand_path("../../.github/workflows/release-android.yml", __dir__))
+raise "Only the job that creates the GitHub release can write" unless
+  android_release["permissions"] == { "contents" => "read" } &&
+  android_release["jobs"].select { |_, job| job.fetch("permissions", {}).value?("write") }.keys == %w[github-release]
+
+files = Dir[File.expand_path("../../.github/{workflows,actions}/**/*.yml", __dir__)]
+unpinned = files.flat_map { |file| File.read(file).scan(/uses: +([\w.-]+\/\S+)/).flatten }.uniq.reject do |action|
+  action.start_with?("actions/", "./") || action.match?(/@\h{40}\z/)
+end
+raise "Pin these actions to a commit: #{unpinned.join(", ")}" if unpinned.any?
+
+files.grep(/workflows/).each do |file|
+  YAML.load_file(file, aliases: true)["jobs"].each do |name, job|
+    raise "Give #{name} in #{File.basename(file)} a time limit" unless job["uses"] || job["timeout-minutes"]
   end
 end

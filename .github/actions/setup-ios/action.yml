@@ -42,7 +42,7 @@ runs:
       run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
 
     - name: 📀 Setup Xcode version
-      uses: maxim-lobanov/setup-xcode@v1
+      uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
       with:
         xcode-version: ${{ inputs.xcode-version }}
 
@@ -58,7 +58,7 @@ runs:
 
     - name: 💎 Set up Ruby
       if: inputs.framework-only != 'true'
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
       with:
         bundler-cache: true
 

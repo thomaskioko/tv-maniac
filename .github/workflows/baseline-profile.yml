@@ -164,10 +164,10 @@ jobs:
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
           gradle-cache-disabled: 'true'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install the Android SDK
         run: sdkmanager "platforms;android-37.1" "build-tools;36.1.0"
-      - uses: bazel-contrib/setup-bazel@0.19.2
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         if: matrix.tool == 'bazel'
         with:
           bazelisk-cache: false
@@ -288,14 +288,14 @@ jobs:
         with:
           app-properties: ${{ secrets.APP_PROPERTIES }}
           gradle-cache-disabled: 'true'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Build the app and prepare Gradle test metadata
         run: |
           ./gradlew :app:assembleNonMinifiedRelease :benchmark:assembleNonMinifiedRelease -Papp.debugOnly=false
           ./gradlew cleanManagedDevices
       - name: Set up Bazel
         if: matrix.tool == 'bazel'
-        uses: bazel-contrib/setup-bazel@0.19.2
+        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           bazelisk-cache: false
           repository-cache: false
@@ -355,7 +355,7 @@ jobs:
           gradle-cache-disabled: 'true'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Accept licenses
         run: yes | sdkmanager --licenses || true
@@ -405,7 +405,7 @@ jobs:
       - name: Open a pull request with the new profile
         id: profile-pr
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ secrets.GH_COMMIT_PAT }}
           add-paths: app/src/main/generated/baselineProfiles

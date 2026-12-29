@@ -28,7 +28,7 @@ jobs:
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
@@ -50,7 +50,7 @@ jobs:
                 uses: ./.github/actions/setup-gradle
 
             -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
@@ -124,6 +124,7 @@ jobs:
 
     snapshot-changes:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         outputs:
             android: ${{ steps.files.outputs.android }}
             ios: ${{ steps.files.outputs.ios }}
@@ -301,7 +302,7 @@ jobs:
                     echo "${delimiter}" >> "$GITHUB_OUTPUT"
 
             -   name: Find existing comment
-                uses: peter-evans/find-comment@v4
+                uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
                 id: fc
                 if: steps.generate-diff-reports.outputs.reports != ''
                 with:
@@ -310,7 +311,7 @@ jobs:
                     body-includes: Roborazzi Screenshot Diff Report
 
             -   name: Add or update comment on PR
-                uses: peter-evans/create-or-update-comment@v5
+                uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
                 if: steps.generate-diff-reports.outputs.reports != ''
                 with:
                     comment-id: ${{ steps.fc.outputs.comment-id }}
@@ -349,7 +350,7 @@ jobs:
                 uses: actions/checkout@v7
 
             -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
+                uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
@@ -490,6 +491,7 @@ jobs:
 
     localization-check:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             -   uses: actions/checkout@v7
 
@@ -498,6 +500,7 @@ jobs:
 
     swift-lint:
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         steps:
             -   uses: actions/checkout@v7
 
@@ -509,9 +512,6 @@ jobs:
     build-android:
         timeout-minutes: 50
         runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            issues: write
         env:
             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -552,18 +552,17 @@ jobs:
                       -Pcompose.enableCompilerReports=true \
                       -Papp.debugOnly=false
 
-            -   name: Record the R8 scores on the metrics branch
+            -   name: Upload the release outputs
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/record-r8-scores.sh
-
-            -   name: Record the Android app size on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                run: ./scripts/ci/record-android-size.sh
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-release-outputs
+                    path: |
+                        app/build/outputs/mapping/release/configanalyzer.html
+                        app/build/outputs/apk/release/app-release.apk
+                        app/build/outputs/bundle/release/app-release.aab
+                    retention-days: 1
+                    if-no-files-found: error
 
             -   name: Upload Compose Compiler Metrics
                 if: ${{ !cancelled() }}
@@ -575,12 +574,40 @@ jobs:
                         **/build/compose-reports/
                         **/build/reports/compose/
 
+    # Pull requests run the Android build, so the steps that need write access run here.
+    android-build-data:
+        needs: build-android
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            issues: write
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📥 Download the release outputs
+                uses: actions/download-artifact@v8
+                with:
+                    name: android-release-outputs
+                    path: app/build/outputs
+
+            -   name: Record the R8 scores on the metrics branch
+                env:
+                    EVENT: ${{ github.event_name }}
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/record-r8-scores.sh
+
+            -   name: Record the Android app size on the metrics branch
+                if: ${{ !cancelled() }}
+                env:
+                    EVENT: ${{ github.event_name }}
+                run: ./scripts/ci/record-android-size.sh
+
     bazel-build-ios:
         runs-on: xcode-27
         timeout-minutes: ${{ github.ref == 'refs/heads/main' && 90 || 60 }}
-        permissions:
-            contents: write
-            actions: write
         steps:
             -   name: 🖥️ Runner
                 run: echo "CPUs $(sysctl -n hw.ncpu), memory $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
@@ -589,12 +616,12 @@ jobs:
                 uses: actions/checkout@v7
 
             -   name: 📀 Setup Xcode version
-                uses: maxim-lobanov/setup-xcode@v1
+                uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
 
             -   name: 🌿 Setup Bazel
-                uses: bazel-contrib/setup-bazel@0.19.2
+                uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
                     repository-cache: true
@@ -670,12 +697,6 @@ jobs:
             -   name: 🔍 Check Swift dependency boundaries
                 run: scripts/ci/check-bazel-swift-boundaries.sh
 
-            -   name: 📈 Record the build data on the metrics branch
-                if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-                env:
-                    EVENT: ${{ github.event_name }}
-                run: scripts/ci/bazel-ios-build.sh record "$RUNNER_TEMP/bazel-build-events" "$EVENT" "$GITHUB_SHA"
-
             -   name: ✂️ Trim the Bazel disk cache
                 id: trim-disk-cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.disk-cache.outputs.cache-hit != 'true'
@@ -684,18 +705,11 @@ jobs:
                     scripts/ci/check-bazel-disk-cache-size.sh ~/.cache/bazel-disk 6291456
 
             -   name: 🗂️ Save the Bazel disk cache
-                id: save-disk-cache
                 if: steps.trim-disk-cache.outputs.save == 'true'
                 uses: actions/cache/save@v6
                 with:
                     path: ~/.cache/bazel-disk
                     key: bazel-disk-ios-${{ github.sha }}
-
-            -   name: 🧹 Delete the older Bazel disk caches
-                if: steps.save-disk-cache.outcome == 'success'
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
             -   name: 🗜️ Trim the Bazel repository cache
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -704,6 +718,34 @@ jobs:
             -   name: 📏 Cache sizes
                 if: ${{ !cancelled() }}
                 run: du -sh ~/.cache/bazel-disk ~/.cache/bazel-repo || true
+
+    # Pull requests run the iOS build, so the steps that need write access run here.
+    bazel-ios-build-data:
+        needs: bazel-build-ios
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            actions: write
+        steps:
+            -   name: 🚚 Checkout project
+                uses: actions/checkout@v7
+
+            -   name: 📥 Download the build events
+                uses: actions/download-artifact@v8
+                with:
+                    name: bazel-build-events
+                    path: bazel-build-events
+
+            -   name: 📈 Record the build data on the metrics branch
+                run: scripts/ci/bazel-ios-build.sh record bazel-build-events "$GITHUB_EVENT_NAME" "$GITHUB_SHA"
+
+            -   name: 🧹 Delete the older Bazel disk caches
+                if: ${{ !cancelled() }}
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: ./scripts/ci/delete-old-caches.sh bazel-disk-ios- bazel-disk-ios-${{ github.sha }}
 
     linux-test:
         timeout-minutes: 50
@@ -765,6 +807,7 @@ jobs:
 
     ci-script-tests:
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             -   uses: actions/checkout@v7
 
