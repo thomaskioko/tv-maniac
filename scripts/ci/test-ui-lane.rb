@@ -15,6 +15,7 @@ end
 
 def lane(name, &body)
   @ui_tests = body if name == :ui_tests
+  @snapshots = body if name == :snapshot_tests
   @build = body if name == :build_tvmaniac
 end
 
@@ -33,9 +34,9 @@ module UI
   end
 end
 
-def expect_manifest_error(count)
-  @ui_tests.call(prebuilt: true)
-  raise "Accepted #{count} UI test manifests"
+def expect_manifest_error(lane, count)
+  lane.call(prebuilt: true)
+  raise "Accepted #{count} test manifests"
 rescue ArgumentError => error
   raise unless error.message.include?("found #{count}")
 end
@@ -60,10 +61,16 @@ Dir.mktmpdir do |directory|
 
   products = "#{File.realpath(directory)}/derived_data/Build/Products"
   FileUtils.mkdir_p(products)
-  FileUtils.touch("#{products}/Snapshots_Snapshots_iphonesimulator27.2.xctestrun")
+  @calls.clear
+  @snapshots.call({})
+  raise "Local snapshots must build first" unless @calls.length == 2 && @calls.first[:build_for_testing] &&
+    @calls.last[:test_without_building] && !@calls.last[:xctestrun]
+  expect_manifest_error(@snapshots, 0)
+  snapshots = "#{products}/Snapshots_Snapshots_iphonesimulator27.2.xctestrun"
+  FileUtils.touch(snapshots)
   local = @ui_tests.call({})
   raise "Local UI tests must build" if local[:test_without_building] || local[:xctestrun]
-  expect_manifest_error(0)
+  expect_manifest_error(@ui_tests, 0)
 
   manifest = "#{products}/tv-maniac_tv-maniac_iphonesimulator27.2-arm64.xctestrun"
   FileUtils.touch(manifest)
@@ -73,5 +80,15 @@ Dir.mktmpdir do |directory|
   raise "Retry failed tests once" unless options[:number_of_retries] == 1
 
   FileUtils.touch("#{products}/tv-maniac_tv-maniac_iphonesimulator27.1-arm64.xctestrun")
-  expect_manifest_error(2)
+  expect_manifest_error(@ui_tests, 2)
+
+  @calls.clear
+  options = @snapshots.call(prebuilt: "true")
+  raise "Use only the snapshot manifest" unless @calls.one? && options[:xctestrun] == snapshots &&
+    options[:test_without_building] && options[:skip_package_dependencies_resolution] &&
+    options[:disallow_xcodebuild_settings_lookup] && !options[:cloned_source_packages_path]
+  raise "Keep snapshot workers and reports" unless options[:concurrent_workers] == 2 &&
+    options[:parallel_testing] && options[:result_bundle] && options[:number_of_retries] == 2
+  FileUtils.touch("#{products}/Snapshots_Snapshots_iphonesimulator27.1.xctestrun")
+  expect_manifest_error(@snapshots, 2)
 end

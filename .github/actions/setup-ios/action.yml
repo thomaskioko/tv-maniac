@@ -69,7 +69,7 @@ runs:
       run: echo "time=$(date +%s)" >> "$GITHUB_OUTPUT"
 
     - name: Restore SPM dependencies
-      if: inputs.framework-only != 'true' && (github.event_name == 'pull_request' || inputs.device-archive == 'true')
+      if: inputs.build-tools == 'true' && inputs.framework-only != 'true' && (github.event_name == 'pull_request' || inputs.device-archive == 'true')
       id: restore
       uses: actions/cache/restore@v6
       with:
@@ -99,7 +99,7 @@ runs:
 
     - name: Restore and save SPM dependencies
       id: packages
-      if: inputs.framework-only != 'true' && github.event_name != 'pull_request' && inputs.device-archive != 'true'
+      if: inputs.build-tools == 'true' && inputs.framework-only != 'true' && github.event_name != 'pull_request' && inputs.device-archive != 'true'
       uses: actions/cache@v6
       with:
         path: ${{ inputs.spm-cache-path }}
