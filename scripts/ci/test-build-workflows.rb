@@ -360,3 +360,26 @@ end
     raise "#{name} must wait for a successful #{build}"
   end
 end
+
+snapshot_steps = nightly.fetch("ios-snapshot-test").fetch("steps")
+retries = snapshot_steps.fetch(position(snapshot_steps, "ios_ui_results.py"))
+raise "Show the retries also when snapshots fail" unless retries["if"] == "${{ !cancelled() }}" &&
+  retries["run"].include?("fastlane/test_output/Snapshots.xcresult")
+raise "Refresh the metrics site once, after Nightly" if nightly.values.any? do |job|
+  (job["steps"] || []).any? { |step| step["run"].to_s.include?("start-metrics-site.sh") }
+end
+
+swift = YAML.load_file(File.expand_path("../../.github/workflows/bazel-ios-swift-benchmark.yml", __dir__))
+schedule = swift.fetch("on") { swift.fetch(true) }.fetch("schedule").map { |entry| entry["cron"] }
+raise "Run the Swift benchmark once a week" unless schedule.one? && schedule.first.match?(/ \d\z/)
+swift_report = swift["jobs"].fetch("report")
+raise "Report a failed Swift benchmark" unless swift_report["needs"].sort == %w[benchmark compare] &&
+  swift_report["if"] == "${{ always() && github.event_name == 'schedule' }}"
+
+measure = jobs("build-times").fetch("measure")
+timed = measure["steps"].fetch(position(measure["steps"], "measure-build-times.sh"))
+collect = measure["steps"].find { |step| step.dig("env", "COLLECT") }
+raise "Stop the measurement before the job ends, and keep the finished scenarios" unless
+  timed["timeout-minutes"] + 30 <= measure["timeout-minutes"] &&
+  collect && collect["if"] == "${{ !cancelled() && steps.measure.outcome == 'failure' }}" &&
+  measure["steps"].index(collect) < position(measure["steps"], "gradle-profiler-csv.py")

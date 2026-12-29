@@ -27,7 +27,7 @@ jobs:
             matrix:
                 group: ${{ fromJSON(github.event_name == 'schedule' && '["scheduled", "ios-scheduled"]' || format('["{0}"]', inputs.group)) }}
         runs-on: ${{ startsWith(matrix.group, 'ios') && 'xcode-27' || 'ubuntu-latest' }}
-        timeout-minutes: 240
+        timeout-minutes: 270
         concurrency:
             group: metrics
             cancel-in-progress: false
@@ -69,11 +69,21 @@ jobs:
 
             -   name: ⏱️ Measure the build times
                 id: measure
+                timeout-minutes: 240
                 env:
                     GROUP: ${{ matrix.group }}
                     WARMUPS: ${{ matrix.group == 'ios-scheduled' && 1 || 2 }}
                     ITERATIONS: ${{ matrix.group == 'ios-scheduled' && 3 || 10 }}
                 run: ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"
+
+            # A timeout stops the script before it writes the results.
+            -   name: Keep the finished scenarios
+                if: ${{ !cancelled() && steps.measure.outcome == 'failure' }}
+                env:
+                    COLLECT: true
+                    GROUP: ${{ matrix.group }}
+                    ITERATIONS: ${{ matrix.group == 'ios-scheduled' && 3 || 10 }}
+                run: '[ -f "$RUNNER_TEMP/build-times/complete.csv" ] || ./scripts/ci/measure-build-times.sh "$RUNNER_TEMP/build-times"'
 
             -   name: Upload the gradle-profiler results
                 if: ${{ !cancelled() }}
@@ -81,7 +91,7 @@ jobs:
                 with:
                     name: build-times-${{ matrix.group }}
                     path: |
-                        ${{ runner.temp }}/build-times/benchmark.csv
+                        ${{ runner.temp }}/build-times/results.csv
                         ${{ runner.temp }}/build-times/benchmark.html
                         ${{ runner.temp }}/build-times/profile.log
                         ${{ runner.temp }}/build-times/bazel/profile.log

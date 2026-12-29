@@ -68,8 +68,16 @@ def builds(parser, directory):
     return results
 
 
-def summary(results):
+def caches():
+    return {"compilation": os.environ.get("COMPILATION_CACHE", ""),
+            "swiftPackages": os.environ.get("SWIFT_PACKAGE_CACHE") == "true"}
+
+
+def summary(results, cache):
     print("### Xcode build times\n")
+    compilation = f"restored from {cache['compilation']}" if cache["compilation"] else "empty"
+    packages = "exact match" if cache["swiftPackages"] else "no exact match"
+    print(f"Compilation cache: {compilation}. Swift package cache: {packages}.\n")
     print("Target times can overlap. The pre-action prepares or reuses Kotlin frameworks.\n")
     print("| Scheme | Result | Build | Pre-action | Slowest targets |")
     print("|---|---|---:|---:|---|")
@@ -87,6 +95,6 @@ if __name__ == "__main__":
     if results:
         report = {"revision": os.environ["GITHUB_SHA"], "runId": os.environ["GITHUB_RUN_ID"],
                   "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "xcode": os.environ["XCODE_VERSION"],
-                  "builds": results}
+                  "caches": caches(), "builds": results}
         Path(output).write_text(json.dumps(report, indent=2) + "\n")
-        summary(results)
+        summary(results, report["caches"])

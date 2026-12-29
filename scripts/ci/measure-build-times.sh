@@ -25,22 +25,28 @@ if [[ "$group" == ios* ]]; then
   export TARGET_BUILD_DIR="${TARGET_BUILD_DIR:-$BUILT_PRODUCTS_DIR}"
 fi
 
-rm -f "$output/benchmark.csv" "$output/bazel/benchmark.csv" "$output/reference/benchmark.csv" "$output/complete.csv"
-
+rm -f "$output/complete.csv"
 failed=0
-gradle-profiler --benchmark \
-  --project-dir . \
-  --gradle-user-home "$HOME/.gradle" \
-  --scenario-file gradle/profiler/build-times.scenarios \
-  --output-dir "$output" \
-  --csv-format long \
-  --warmups "$warmups" \
-  --iterations "$iterations" \
-  --group "$group" || failed=1
-mkdir -p "$output"
-if [ ! -f "$output/benchmark.csv" ]; then
-  echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count" > "$output/benchmark.csv"
+configuration=""
+for scenario in "${scenarios[@]}"; do
+  if [[ "$scenario" == *configuration_time ]]; then configuration=$scenario; fi
+done
+if [ "$group" = ios-scheduled ]; then
+  scenarios+=(ios_clean_build_bazel ios_data_api_abi_bazel ios_data_api_non_abi_bazel)
 fi
+if [ -n "$configuration" ]; then scenarios+=("${configuration}_reference"); fi
+
+measure_gradle() {
+  gradle-profiler --benchmark \
+    --project-dir . \
+    --gradle-user-home "$HOME/.gradle" \
+    --scenario-file gradle/profiler/build-times.scenarios \
+    --output-dir "$output" \
+    --csv-format long \
+    --warmups "$warmups" \
+    --iterations "$iterations" \
+    --group "$group"
+}
 
 measure_bazel() (
   set -e
@@ -53,7 +59,7 @@ measure_bazel() (
     start=$(python3 -c 'import time; print(time.time_ns())')
     "${bazel_build[@]}"
     end=$(python3 -c 'import time; print(time.time_ns())')
-    echo "ios_clean_build_bazel,bazel,${bazel_build[*]:1},MEASURE,$iteration,total execution time,$(( (end - start) / 1000000 )),1" >> "$output/benchmark.csv"
+    echo "ios_clean_build_bazel,bazel,${bazel_build[*]:1},MEASURE,$iteration,total execution time,$(( (end - start) / 1000000 )),1" >> "$output/bazel-clean.csv"
   done
   gradle-profiler --benchmark --bazel \
     --project-dir . \
@@ -65,21 +71,6 @@ measure_bazel() (
     --group ios-bazel
 )
 
-if [ "$group" = ios-scheduled ]; then
-  scenarios+=(ios_clean_build_bazel ios_data_api_abi_bazel ios_data_api_non_abi_bazel)
-  set +e
-  measure_bazel
-  failed=$((failed | $?))
-  set -e
-  if [ -f "$output/bazel/benchmark.csv" ]; then
-    sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv" >> "$output/benchmark.csv"
-  fi
-fi
-
-configuration=""
-for scenario in "${scenarios[@]}"; do
-  if [[ "$scenario" == *configuration_time ]]; then configuration=$scenario; fi
-done
 measure_reference() (
   set -e
   reference="$output/reference-checkout"
@@ -97,22 +88,36 @@ measure_reference() (
     "$configuration"
 )
 
-if [ -n "$configuration" ]; then
-  scenarios+=("${configuration}_reference")
+# After a timeout, COLLECT=true keeps the finished scenarios without another build.
+if [ -z "${COLLECT:-}" ]; then
+  rm -f "$output/benchmark.csv" "$output/bazel-clean.csv" "$output/bazel/benchmark.csv" "$output/reference/benchmark.csv"
+  measure_gradle || failed=1
+  mkdir -p "$output"
   set +e
-  measure_reference
-  failed=$((failed | $?))
-  set -e
-  if [ -f "$output/reference/benchmark.csv" ]; then
-    sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv" >> "$output/benchmark.csv"
+  if [ "$group" = ios-scheduled ]; then
+    measure_bazel
+    failed=$((failed | $?))
   fi
+  if [ -n "$configuration" ]; then
+    measure_reference
+    failed=$((failed | $?))
+  fi
+  set -e
 fi
 
-head -1 "$output/benchmark.csv" > "$output/complete.csv"
+results="$output/results.csv"
+{
+  if [ -f "$output/benchmark.csv" ]; then cat "$output/benchmark.csv"; else echo "Scenario,Tool,Tasks,Phase,Iteration,Sample,Duration,Count"; fi
+  if [ -f "$output/bazel-clean.csv" ]; then cat "$output/bazel-clean.csv"; fi
+  if [ -f "$output/bazel/benchmark.csv" ]; then sed -n 's/^\(ios_[a-z_]*\),/\1_bazel,/p' "$output/bazel/benchmark.csv"; fi
+  if [ -f "$output/reference/benchmark.csv" ]; then sed -n "s/^$configuration,/${configuration}_reference,/p" "$output/reference/benchmark.csv"; fi
+} > "$results"
+
+head -1 "$results" > "$output/complete.csv"
 for scenario in "${scenarios[@]}"; do
-  measured=$(grep -c "^$scenario,.*,MEASURE,.*,total execution time," "$output/benchmark.csv" || true)
+  measured=$(grep -c "^$scenario,.*,MEASURE,.*,total execution time," "$results" || true)
   if [ "$measured" -eq "$iterations" ]; then
-    grep "^$scenario," "$output/benchmark.csv" >> "$output/complete.csv"
+    grep "^$scenario," "$results" >> "$output/complete.csv"
   else
     echo "$scenario has $measured of $iterations measured builds and is left out; see the profile.log files under $output" >&2
     failed=1

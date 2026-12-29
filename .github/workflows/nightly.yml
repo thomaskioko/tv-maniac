@@ -131,6 +131,7 @@ jobs:
                 uses: actions/checkout@v7
 
             -   name: 📱 Setup iOS Environment
+                id: setup
                 uses: ./.github/actions/setup-ios
                 with:
                     xcode-version: ${{ env.XCODE_VERSION }}
@@ -202,6 +203,9 @@ jobs:
                 if: ${{ !cancelled() }}
                 continue-on-error: true
                 timeout-minutes: 2
+                env:
+                    COMPILATION_CACHE: ${{ steps.compilation-cache.outputs.cache-matched-key }}
+                    SWIFT_PACKAGE_CACHE: ${{ steps.setup.outputs.spm-cache-hit }}
                 run: |
                     set -euo pipefail
                     tools=$(mktemp -d)
@@ -276,6 +280,12 @@ jobs:
             -   name: 📸 Run Snapshot Tests
                 id: snapshot-tests
                 run: bundle exec fastlane snapshot_tests prebuilt:true
+
+            -   name: 📋 Summarize snapshot tests and retries
+                if: ${{ !cancelled() }}
+                run: |
+                    xcrun xcresulttool get test-results tests --path fastlane/test_output/Snapshots.xcresult --compact |
+                        python3 scripts/ci/ios_ui_results.py >> "$GITHUB_STEP_SUMMARY"
 
             -   name: Upload test results
                 uses: actions/upload-artifact@v7
@@ -498,7 +508,6 @@ jobs:
             queue: max
         permissions:
             contents: write
-            actions: write
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -524,19 +533,11 @@ jobs:
                     path: framework-size.txt
 
             -   name: 📈 Record the size on the metrics branch
-                id: record
                 if: ${{ github.event_name == 'schedule' || inputs.publish }}
                 shell: bash
                 env:
                     EVENT: ${{ github.event_name }}
                 run: ./scripts/ci/record-ios-framework-size.sh
-
-            -   name: 🌐 Start the metrics site build
-                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
-                shell: bash
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/start-metrics-site.sh
 
             -   name: Upload the Gradle framework profile
                 if: ${{ !cancelled() }}
@@ -551,7 +552,6 @@ jobs:
         timeout-minutes: 60
         permissions:
             contents: write
-            actions: write
         steps:
             -   name: 🚚 Checkout project
                 uses: actions/checkout@v7
@@ -605,20 +605,12 @@ jobs:
                     path: bazel-framework-size.txt
 
             -   name: 📈 Record the size on the metrics branch
-                id: record
                 if: ${{ github.event_name == 'schedule' || inputs.publish }}
                 shell: bash
                 env:
                     EVENT: ${{ github.event_name }}
                     BINARY: ${{ steps.measure.outputs.binary }}
                 run: ./scripts/ios-framework-size.sh --csv "$BINARY" | python3 scripts/metrics/append.py size/ios-framework-bazel.json --event "$EVENT" --commit "$GITHUB_SHA"
-
-            -   name: 🌐 Start the metrics site build
-                if: ${{ !cancelled() && steps.record.outcome == 'success' }}
-                shell: bash
-                env:
-                    GH_TOKEN: ${{ github.token }}
-                run: ./scripts/ci/start-metrics-site.sh
 
             -   name: Upload the Bazel framework profile
                 if: ${{ !cancelled() }}
