@@ -1934,7 +1934,35 @@ internal class EpisodeDetailsPresenterTest {
     }
 
     @Test
-    fun `should show the error and then the episodes given the season of the selected episode is not saved`() = runTest {
+    fun `should show a message given the next season fails while the season list is open`() = runTest {
+        givenSeasons(1L to 3, 2L to 0)
+        val load = CompletableDeferred<Unit>()
+        val presenter = createPresenter(
+            episodeId = 13L,
+            seasonFetchRepository = seasonFetching(2L) {
+                load.await()
+                error("No connection")
+            },
+        )
+
+        presenter.state.test {
+            running()
+            presenter.dispatch(EpisodeDetailsAction.PickerOpened)
+            running()
+            presenter.dispatch(EpisodeDetailsAction.PickerSeasonSelected(2L))
+            running()
+            presenter.dispatch(EpisodeDetailsAction.SeasonListOpened)
+            running()
+            load.complete(Unit)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.PickerDismissed)
+
+            settled().message?.message shouldBe "No connection"
+        }
+    }
+
+    @Test
+    fun `should show the error and then the episodes given the season of the selected episode is not saved and retry is clicked`() = runTest {
         givenSeasons(1L to 3, 2L to 0)
         episodeRepository.setEpisodeById(21L, episode(season = 2L, number = 1L))
         var isConnected = false
