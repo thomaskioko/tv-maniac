@@ -27,6 +27,15 @@ def bazel_setup(steps)
   setup.fetch("with")
 end
 
+pages = YAML.load_file(File.expand_path("../../.github/workflows/metrics-site.yml", __dir__))
+refresh = pages.fetch("on") { pages.fetch(true) }.fetch("workflow_run")
+raise "Refresh Pages after CI and Nightly finish on main" unless
+  refresh["workflows"] == %w[CI Nightly] && refresh["types"] == ["completed"] && refresh["branches"] == ["main"]
+condition = pages.dig("jobs", "build", "if")
+raise "Allow Nightly completions and keep the CI push filter" unless
+  condition.include?("github.event.workflow_run.name == 'Nightly'") &&
+  condition.include?("github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled'")
+
 guard = jobs("dependency-guard")
 generate = guard.fetch("dependency-guard")
 raise "Keep the main branch checkout for baseline pull requests" unless

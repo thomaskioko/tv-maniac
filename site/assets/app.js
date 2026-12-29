@@ -432,7 +432,11 @@ function comparisonPanel(model) {
     label,
     style: key === 'bazel' ? 'bazel' : undefined,
     value: row => row[key].median === null ? null : row[key].median / 60,
-    format: row => row[key].reason ?? `${formatDuration(row[key].median)} · ${samples(row[key].count)}`,
+    format: row => {
+      const point = row[key];
+      if (point.carriedFrom) return `${formatDuration(point.median)} from ${shortDate(new Date(point.carriedFrom))} · ${point.reason}`;
+      return point.reason ?? `${formatDuration(point.median)} · ${samples(point.count)}`;
+    },
   }));
   const tiles = model.series.map(({ label, median, count }, index) =>
     h('div', { class: 'card tile' },
@@ -442,7 +446,7 @@ function comparisonPanel(model) {
   const rows = model.chart.map(row => ({
     ...row, gap: lines.every(line => line.value(row) === null),
   }));
-  const chart = model.series.some(line => line.count)
+  const chart = rows.some(row => !row.gap)
     ? lineChart({ rows, lines, allowSingle: true, yLabel: 'Run time (min)', yFormat: v => v.toFixed(1), zero: true, label: `${model.title} daily medians` })
     : h('div', { class: 'empty' }, rows.length
         ? rows.map(row => h('p', {}, [formatDate(new Date(row.date)), ...lines.map(line => `${line.label} · ${line.format(row)}`)].join(' | ')))
