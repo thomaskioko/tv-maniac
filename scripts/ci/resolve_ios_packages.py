@@ -12,6 +12,7 @@ import time
 
 PROJECT = Path("ios/tv-maniac.xcodeproj")
 PACKAGES = Path("ios/SourcePackages")
+PINS = Path("bazel/spm/Package.resolved")
 RESOLVED = PROJECT / "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
 
@@ -40,18 +41,6 @@ def read_pins(path):
     return versions
 
 
-def compare_pins(pins):
-    # Xcode and Bazel resolve independently. Drift is informational.
-    try:
-        reference = read_pins(Path("bazel/spm/Package.resolved"))
-    except (OSError, KeyError, TypeError, ValueError):
-        return "Bazel package comparison unavailable"
-    changed = sorted(key for key in pins.keys() | reference.keys() if pins.get(key) != reference.get(key))
-    if changed:
-        return "Swift package differences from Bazel: " + ", ".join(changed)
-    return f"All {len(pins)} Swift package versions and revisions match Bazel"
-
-
 def report(message):
     print(message, flush=True)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -60,6 +49,7 @@ def report(message):
 
 
 def resolve(timeout=360):
+    expected = read_pins(PINS)
     logs = Path("fastlane/logs")
     logs.mkdir(parents=True, exist_ok=True)
     command = [
@@ -69,6 +59,8 @@ def resolve(timeout=360):
         "-clonedSourcePackagesDirPath", str(PACKAGES.absolute()), "-scmProvider", "system",
     ]
     for attempt in (1, 2):
+        RESOLVED.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PINS, RESOLVED)
         log = logs / f"swift-packages-{attempt}.log"
         start = time.monotonic()
         print(f"Resolving Swift packages (attempt {attempt}/2, limit {timeout}s)", flush=True)
@@ -96,7 +88,13 @@ def resolve(timeout=360):
         print(log.read_text(errors="replace"), flush=True)
         report(f"Swift packages, attempt {attempt}: {result} in {elapsed}s")
         if status == 0:
-            report(compare_pins(pins))
+            # Xcode replaces a pin that does not meet the requirements of the packages.
+            changed = sorted(name for name in pins.keys() | expected.keys() if pins.get(name) != expected.get(name))
+            if changed:
+                report(f"Swift packages differ from the committed pins: {', '.join(changed)}")
+                print(f"::error::Update {PINS} so that it matches the packages of the app.")
+                return 1
+            report(f"All {len(pins)} Swift packages match the committed pins")
             return 0
         if attempt == 1:
             print("::warning::Retrying Swift package resolution with a clean checkout")

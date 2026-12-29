@@ -140,7 +140,7 @@ jobs:
 
   report:
     name: "Post Report"
-    needs: [ record ]
+    needs: [ startup, journeys, record ]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

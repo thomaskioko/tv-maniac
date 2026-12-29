@@ -93,10 +93,6 @@ jobs:
                     CACHE_KEY: ${{ steps.restore.outputs.cache-primary-key }}
                 if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
                 run: |
-                    if ! scripts/ci/check-bazel-branch-head.sh main "$GITHUB_SHA"; then
-                        echo "Skip cache upload because this run could not confirm the current main commit."
-                        exit 0
-                    fi
                     find "$RUNNER_TEMP/bazel-android" -type f ! -newer "$RUNNER_TEMP/android-cache-start" -delete
                     scripts/ci/check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152
                     echo "$CACHE_KEY" > "$RUNNER_TEMP/android-cache-key"
@@ -235,6 +231,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff
+                    overwrite: true
                     path: '**/build/outputs/roborazzi'
                     retention-days: 30
 
@@ -243,6 +240,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff-reports
+                    overwrite: true
                     path: '**/build/reports'
                     retention-days: 30
 
@@ -251,6 +249,7 @@ jobs:
                 uses: actions/upload-artifact@v7
                 with:
                     name: screenshot-diff-test-results
+                    overwrite: true
                     path: '**/build/test-results'
                     retention-days: 30
 
@@ -335,6 +334,13 @@ jobs:
             -   name: Restore workspace for post steps
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
+
+            # Renovate merges its own pull requests, so nobody would read the comment first.
+            -   name: Stop a Renovate update that changes screenshots
+                if: steps.check-diffs.outputs.has_diffs == 'true' && github.event.pull_request.user.login == 'renovate[bot]'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: bash scripts/ci/check-renovate-screenshots.sh "${{ github.event.pull_request.number }}"
 
     # Boot the simulator while bazel-build-ios builds the bundle.
     bazel-ios-snapshot-test:
@@ -814,6 +820,9 @@ jobs:
             -   name: Test snapshot selection
                 run: bash scripts/ci/test-snapshot-changes.sh
 
+            -   name: Test the approval of Renovate screenshots
+                run: bash scripts/ci/test-check-renovate-screenshots.sh
+
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
@@ -823,6 +832,7 @@ jobs:
                     ruby scripts/ci/test-build-workflows.rb
                     ruby scripts/ci/test-release-notes.rb
                     ruby scripts/ci/test-ui-lane.rb
+                    ruby scripts/ci/test-rollout-lane.rb
 
             -   name: Test Gradle reporting
                 run: bash scripts/ci/test-gradle.sh

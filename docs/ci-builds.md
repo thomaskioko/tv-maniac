@@ -51,13 +51,15 @@ To preview the changelog without signing or publishing a build, select both
 Swift package resolution has two six-minute attempts inside a 14-minute step.
 After the first failure, the resolver stops its child processes and discards only
 the Xcode package checkout. A second failure stops the build before signing.
-The failure artifact includes a log per attempt. A difference from Bazel's package
-pins is informational. Compare identities, versions and revisions before changing
-either dependency graph.
+The failure artifact includes a log per attempt.
+
+Each attempt starts from the committed pins in `bazel/spm/Package.resolved`. When
+Xcode picks another version, the step stops the build and names the packages. Run
+`./scripts/ci/update-bazel-pins.sh` and commit the updated pins.
 
 Device archives reuse the resolved packages and skip simulator setup. The package
 cache uses the Xcode version and Swift manifests. Only a successful resolution
-on a miss or partial match can save a new entry. Pull requests restore existing
+on a miss or partial match can save a new entry. Every other build only restores
 entries. Keep publishing separate from retries and keep signing credentials,
 app binaries and compiler outputs from signed builds out of shared caches.
 

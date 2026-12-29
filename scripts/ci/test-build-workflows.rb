@@ -1,9 +1,10 @@
 # Check PR builds, release ordering and reuse of test products without signing or publishing.
+require "json"
 require "yaml"
 
 def jobs(name)
   file = File.expand_path("../../.github/workflows/#{name}.yml", __dir__)
-  YAML.load_file(file).fetch("jobs")
+  YAML.load_file(file, aliases: true).fetch("jobs")
 end
 
 def position(steps, command)
@@ -123,9 +124,9 @@ raise "Keep Android caches separate" unless prefix == "bazel-disk-android-v1-" &
   inputs.fetch("key").start_with?(prefix) && save.dig("with", "key") == "${{ steps.restore.outputs.cache-primary-key }}"
 
 push_to_main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-raise "Save only a new, bounded cache from current main" unless
+raise "Save each new, bounded cache from main" unless
   trim.fetch("if").include?(push_to_main) && trim["if"].include?("steps.restore.outputs.cache-hit != 'true'") &&
-  trim["run"].include?('check-bazel-branch-head.sh main "$GITHUB_SHA"') &&
+  !trim["run"].include?("check-bazel-branch-head.sh") &&
   trim["run"].include?('check-bazel-disk-cache-size.sh "$RUNNER_TEMP/bazel-android" 2097152') &&
   save["if"] == "steps.trim.outputs.save == 'true'"
 raise "Only the snapshot suites and the build data should wait on another CI job" unless
@@ -161,8 +162,8 @@ raise "Only read the triggering attempt's key" unless
   download.dig("with", "run-id") == "${{ github.event.workflow_run.id }}" &&
   download.dig("with", "pattern") == 'android-cache-key-${{ github.event.workflow_run.run_attempt }}'
 prune = cleanup["steps"].fetch(position(cleanup["steps"], "delete-old-caches.sh #{prefix} "))
-raise "Skip stale replacements" unless prune["run"].include?('check-bazel-branch-head.sh main "$HEAD_SHA"') &&
-  prune["run"].include?('$(cat "$key_file")')
+raise "Replace the old cache also when main has moved" if prune["run"].include?("check-bazel-branch-head.sh")
+raise "Keep the cache of this run" unless prune["run"].include?('$(cat "$key_file")')
 
 raise "Only check Renovate PRs" unless selector["if"].include?("event == 'pull_request'") &&
   selector["if"].include?("startsWith(github.event.workflow_run.head_branch, 'renovate/')")
@@ -211,6 +212,24 @@ raise "Validate the pins with trusted scripts before pushing" unless
     job["if"] == "needs.snapshot-changes.outputs.#{platform} == 'true'"
 end
 
+screenshot_steps = ci.fetch("android-screenshot-test").fetch("steps")
+gate = position(screenshot_steps, "check-renovate-screenshots.sh")
+raise "Only stop Renovate updates that change screenshots" unless screenshot_steps[gate]["if"] ==
+  "steps.check-diffs.outputs.has_diffs == 'true' && github.event.pull_request.user.login == 'renovate[bot]'"
+report = screenshot_steps.index { |step| step["uses"]&.start_with?("peter-evans/create-or-update-comment@") }
+raise "Post the screenshot report before stopping the update" unless report && report < gate &&
+  position(screenshot_steps, "git checkout -f") < gate
+
+renovate = JSON.parse(File.read(File.expand_path("../../.github/renovate.json", __dir__)))
+automatic = renovate.fetch("packageRules").select { |rule| rule["automerge"] }
+raise "Automatic merges need a release date" unless automatic.any? &&
+  automatic.all? { |rule| rule["minimumReleaseAgeBehaviour"] == "timestamp-required" }
+manual = renovate["packageRules"].select { |rule| rule["automerge"] == false }
+raise "Updates that a person merges need no release date" unless manual.any? &&
+  manual.all? { |rule| rule["minimumReleaseAgeBehaviour"] == "timestamp-optional" }
+uploads = screenshot_steps.select { |step| step["uses"]&.start_with?("actions/upload-artifact@") }
+raise "Let a re-run replace the screenshot artifacts" unless uploads.any? && uploads.all? { |step| step.dig("with", "overwrite") }
+
 %w[weekly-dev-build-ios beta-release release-ios].zip(%w[dev beta release]).each do |workflow, channel|
   job = workflow == "beta-release" ? "build-ios" : "build"
   steps = jobs(workflow).fetch(job).fetch("steps")
@@ -235,6 +254,16 @@ end
   apk = artifact_position(steps, "android-#{channel}-apk", "app/build/outputs/apk/release/app-release.apk")
   raise "#{workflow} must save the validated APK before Sentry" unless build < apk && apk < upload
 end
+
+profiles = jobs("baseline-profile")
+record = profiles.fetch("record")
+raise "Record the benchmark builds when unrelated jobs are skipped" unless record["needs"] == "compare" && record["if"] ==
+  "${{ !cancelled() && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}"
+raise "Give the device check three hours" unless profiles.fetch("device_check")["timeout-minutes"] == 180
+raise "Let a manual profile update close the failure issue" unless profiles.fetch("report")["if"] ==
+  "${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'generate') }}"
+raise "Report benchmarks that were cancelled" unless
+  Array(jobs("benchmark-trends").fetch("report")["needs"]).sort == %w[journeys record startup]
 
 nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")
@@ -395,4 +424,27 @@ files.grep(/workflows/).each do |file|
   YAML.load_file(file, aliases: true)["jobs"].each do |name, job|
     raise "Give #{name} in #{File.basename(file)} a time limit" unless job["uses"] || job["timeout-minutes"]
   end
+end
+
+setup = YAML.load_file(File.expand_path("../../.github/actions/setup-ios/action.yml", __dir__)).dig("runs", "steps")
+packages = setup.select { |step| step.dig("with", "path") == "${{ inputs.spm-cache-path }}" }
+raise "Restore Swift packages in every build" unless
+  packages.map { |step| step["uses"] } == ["actions/cache/restore@v6"] &&
+  packages.first["if"] == "inputs.build-tools == 'true' && inputs.framework-only != 'true'"
+writers = Dir[File.expand_path("../../.github/workflows/*.yml", __dir__)].sort.select do |file|
+  YAML.load_file(file, aliases: true)["jobs"].values.flat_map { |job| job["steps"] || [] }.any? do |step|
+    step["uses"]&.match?(%r{\Aactions/cache(/save)?@}) && step.dig("with", "path").to_s.include?("SourcePackages")
+  end
+end
+raise "Let only the archive builds save Swift packages" unless
+  writers.map { |file| File.basename(file, ".yml") } == %w[beta-release release-ios weekly-dev-build-ios]
+raise "Build the emulator instead of storing it" if jobs("nightly").values.any? do |job|
+  (job["steps"] || []).any? { |step| step.dig("with", "path").to_s.include?(".android/avd") }
+end
+
+%w[beta-release weekly-dev-build-android weekly-dev-build-ios].each do |name|
+  workflow = YAML.load_file(File.expand_path("../../.github/workflows/#{name}.yml", __dir__))
+  raise "#{name} must wait for other store builds" unless workflow["concurrency"] == {
+    "group" => "store-builds", "cancel-in-progress" => false, "queue" => "max"
+  }
 end

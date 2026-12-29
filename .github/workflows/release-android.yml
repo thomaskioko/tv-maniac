@@ -204,7 +204,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.01
+          bundle exec fastlane android promote from:production to:production rollout:0.01 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 1%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-10:
@@ -230,7 +230,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.1
+          bundle exec fastlane android promote from:production to:production rollout:0.1 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 10%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-50:
@@ -256,7 +256,7 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:0.5
+          bundle exec fastlane android promote from:production to:production rollout:0.5 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** increased to 50%" >> "$GITHUB_STEP_SUMMARY"
 
   promote-100:
@@ -282,5 +282,5 @@ jobs:
         run: |
           PLAY_STORE_SERVICE_ACCOUNT_JSON=$(cat release/play-service-account.json)
           export PLAY_STORE_SERVICE_ACCOUNT_JSON
-          bundle exec fastlane android promote from:production to:production rollout:1.0
+          bundle exec fastlane android promote from:production to:production rollout:1.0 build:${{ needs.changelog.outputs.build }}
           echo "Rollout of **${{ needs.changelog.outputs.version }}** completed at 100%" >> "$GITHUB_STEP_SUMMARY"
