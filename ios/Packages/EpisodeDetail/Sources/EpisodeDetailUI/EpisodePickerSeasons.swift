@@ -61,6 +61,7 @@ struct EpisodeSeasonLabels: View {
                 title
                 count
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

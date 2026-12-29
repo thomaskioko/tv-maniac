@@ -55,6 +55,7 @@ public struct EpisodeDetailsScreen: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.blurImage) private var blurImage
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @SwiftUI.State private var shownPicker: EpisodePicker?
 
@@ -116,7 +117,7 @@ public struct EpisodeDetailsScreen: View {
                 isWide: horizontalSizeClass == .regular,
                 onAction: onAction
             )
-            .presentationDetents([.medium, .large])
+            .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
             .presentationDragIndicator(.visible)
             .presentationBackground(theme.colors.background)
             .environment(\.appTheme, theme)

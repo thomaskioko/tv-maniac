@@ -39,6 +39,15 @@ class EpisodePickerSnapshotTest: SnapshotTestCase {
             .assertSnapshot(layout: .fixed(width: 390, height: 844), testName: "EpisodePicker_LargeText")
     }
 
+    func test_EpisodePicker_LargestText() {
+        let season = PickerSeason(number: 21, title: "Wano Country Arc", episodeCount: "197 episodes", isSelected: true)
+
+        sheet(.preview(seasons: [season], episodes: .preview(count: 197, current: 4)))
+            .environment(\.dynamicTypeSize, .accessibility5)
+            .appPreview()
+            .assertSnapshot(layout: .fixed(width: 390, height: 844), testName: "EpisodePicker_LargestText")
+    }
+
     private func sheet(_ picker: EpisodePicker) -> EpisodePickerSheet {
         EpisodePickerSheet(
             picker: picker,

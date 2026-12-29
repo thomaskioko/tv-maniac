@@ -41,6 +41,7 @@ struct EpisodePickerSheet: View {
             Text(picker.isChoosingSeason ? labels.chooseSeason : labels.goToEpisode)
                 .textStyle(theme.typography.titleLarge)
                 .foregroundStyle(.appOnSurface)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
 
@@ -102,6 +103,8 @@ struct EpisodePickerSheet: View {
                     Text(label).lineLimit(1)
                 }
                 Text(label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
             .textStyle(theme.typography.labelLarge)
             .foregroundStyle(isSelected ? theme.colors.onSecondary : theme.colors.onSurface)
