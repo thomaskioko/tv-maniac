@@ -138,7 +138,7 @@ def measure(tool, cache):
                   if item["group"] == "org.jetbrains.kotlin" and item["module"] == "kotlin-stdlib")
     inputs = {
         "image": os.environ["ImageOS"] + "-" + os.environ["ImageVersion"],
-        "jdk": "21", "sdk": "37.0", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
+        "jdk": "21", "sdk": "37.1", "buildTools": "36.1.0", "kotlin": kotlin, "cache": cache,
         "abi": "x86_64", "permissions": permissions,
     }
     if scope() != "benchmarkApk":
