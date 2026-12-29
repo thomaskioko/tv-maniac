@@ -20,7 +20,9 @@ changed() {
   fi
 }
 
+# Dependency updates can change how a screen looks without a change to its source.
 changed android \
+  gradle/libs.versions.toml \
   ':(glob)features/*/ui/src/**' \
   android-designsystem/src navigation/ui/src core/theme/api/src core/screenshot-tests/src \
   i18n/generator/src/commonMain/moko-resources i18n/generator/src/androidMain/kotlin \
@@ -28,7 +30,7 @@ changed android \
   ':(glob,exclude)app/src/*/res/xml/**' ':(glob,exclude)**/BUILD.bazel'
 
 changed ios \
-  ios \
+  ios bazel/spm \
   scripts/ci/boot-test-simulator.sh \
   scripts/ci/run-bazel-snapshot-tests.sh \
   scripts/ci/wait-for-artifact.sh
