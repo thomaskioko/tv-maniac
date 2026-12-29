@@ -237,9 +237,9 @@ end
 end
 
 profiles = jobs("baseline-profile")
-raise "Record the benchmark builds when unrelated jobs are skipped" unless profiles.fetch("record")["if"].start_with?(
-  "${{ !cancelled() && needs.compare.result == 'success' && "
-)
+record = profiles.fetch("record")
+raise "Record the benchmark builds when unrelated jobs are skipped" unless record["needs"] == "compare" && record["if"] ==
+  "${{ !cancelled() && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}"
 raise "Give the device check three hours" unless profiles.fetch("device_check")["timeout-minutes"] == 180
 raise "Let a manual profile update close the failure issue" unless profiles.fetch("report")["if"] ==
   "${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'generate') }}"
