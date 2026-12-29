@@ -14,13 +14,13 @@ final class ShowDetailsTests: XCTestCase {
 
         XCTAssertTrue(
             app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1))
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never listed season 1. The app is not reading the saved responses."
         )
 
         let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
         XCTAssertTrue(
-            backButton.waitForExistence(timeout: UITestTimeouts.screen),
+            backButton.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never showed its back button."
         )
         backButton.tap()
@@ -35,7 +35,7 @@ final class ShowDetailsTests: XCTestCase {
 
         let crewChip = app.element(ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG)
         XCTAssertTrue(
-            crewChip.waitForExistence(timeout: UITestTimeouts.screen),
+            crewChip.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never showed the Crew chip."
         )
         app.tapAfterScrolling(crewChip)
@@ -44,7 +44,7 @@ final class ShowDetailsTests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", FixtureData.directorName))
             .firstMatch
         XCTAssertTrue(
-            director.waitForExistence(timeout: UITestTimeouts.screen),
+            director.waitToAppear(timeout: UITestTimeouts.screen),
             "The Crew tab never listed \(FixtureData.directorName)."
         )
     }
@@ -55,7 +55,7 @@ final class ShowDetailsTests: XCTestCase {
         let actor = sheet.element(labelContaining: FixtureData.castName)
         let otherActor = sheet.element(labelContaining: FixtureData.otherCastName)
         XCTAssertTrue(
-            actor.waitForExistence(timeout: UITestTimeouts.screen),
+            actor.waitToAppear(timeout: UITestTimeouts.screen),
             "The cast list never listed \(FixtureData.castName)."
         )
         XCTAssertTrue(otherActor.exists, "The cast list never listed \(FixtureData.otherCastName).")
@@ -65,7 +65,7 @@ final class ShowDetailsTests: XCTestCase {
         field.typeText(FixtureData.castName)
 
         XCTAssertTrue(
-            otherActor.waitForNonExistence(timeout: UITestTimeouts.screen),
+            otherActor.waitToDisappear(timeout: UITestTimeouts.screen),
             "Searching for \(FixtureData.castName) kept \(FixtureData.otherCastName)."
         )
         XCTAssertTrue(actor.exists, "Searching for \(FixtureData.castName) removed the row.")
@@ -73,7 +73,7 @@ final class ShowDetailsTests: XCTestCase {
 
         app.buttons["Clear Text"].tap()
         XCTAssertTrue(
-            otherActor.waitForExistence(timeout: UITestTimeouts.screen),
+            otherActor.waitToAppear(timeout: UITestTimeouts.screen),
             "Clearing the search did not bring \(FixtureData.otherCastName) back."
         )
 
@@ -86,7 +86,7 @@ final class ShowDetailsTests: XCTestCase {
         app.element(CastListTestTags.shared.CREW_TAB_CHIP_TEST_TAG).tap()
         let firstCrewRow = app.element(CastListTestTags.shared.row(personId: FixtureData.firstCrewId))
         XCTAssertTrue(
-            firstCrewRow.waitForExistence(timeout: UITestTimeouts.screen) && firstCrewRow.isHittable,
+            firstCrewRow.waitToAppear(timeout: UITestTimeouts.screen) && firstCrewRow.isHittable,
             "The Crew tab did not start at its first row."
         )
         XCTAssertTrue(
@@ -95,7 +95,7 @@ final class ShowDetailsTests: XCTestCase {
         )
 
         app.element(CastListTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The sheet stayed open.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The sheet stayed open.")
         XCTAssertTrue(
             app.element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG).isHittable,
             "Show details is not back on screen."
@@ -114,7 +114,7 @@ final class ShowDetailsTests: XCTestCase {
         field.tap()
         field.typeText(String(FixtureData.castName.prefix(1)))
         XCTAssertTrue(
-            close.waitForNonExistence(timeout: UITestTimeouts.shortProbe) || !close.isHittable,
+            close.waitToDisappear(timeout: UITestTimeouts.shortProbe) || !close.isHittable,
             "The search field did not move to the top while typing."
         )
         field.typeText(String(FixtureData.castName.dropFirst()))
@@ -159,7 +159,7 @@ final class ShowDetailsTests: XCTestCase {
         sheet.assertText("label BEGINSWITH 'Born' AND label CONTAINS %@", FixtureData.personBirthPlace)
         sheet.assertText("label CONTAINS %@", FixtureData.personBiography)
         app.element(PersonSheetTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
     }
 
     func test_ShowDetails_OpensThePersonSheetFromTheCastRowAndTheCrewRow() {
@@ -172,7 +172,7 @@ final class ShowDetailsTests: XCTestCase {
 
         let sheet = app.awaitPersonSheet(name: FixtureData.castName)
         app.element(PersonSheetTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
 
         app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.CREW_TAB_CHIP_TEST_TAG))
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.directorName))
@@ -188,19 +188,19 @@ final class ShowDetailsTests: XCTestCase {
         field.typeText(FixtureData.castName)
 
         let row = castList.buttons.matching(NSPredicate(format: "label CONTAINS %@", FixtureData.castName)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "The cast list row is not a button.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "The cast list row is not a button.")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
 
         let sheet = app.awaitPersonSheet(name: FixtureData.castName)
-        XCTAssertTrue(castList.waitForNonExistence(timeout: UITestTimeouts.screen), "The cast list stayed open.")
+        XCTAssertTrue(castList.waitToDisappear(timeout: UITestTimeouts.screen), "The cast list stayed open.")
         XCTAssertTrue(
-            app.keyboards.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen),
+            app.keyboards.firstMatch.waitToDisappear(timeout: UITestTimeouts.screen),
             "The keyboard stayed open."
         )
         XCTAssertFalse(sheet.waitForNonExistence(timeout: 3), "The person sheet closed by itself.")
 
         app.element(PersonSheetTestTags.shared.CLOSE_BUTTON_TEST_TAG).tap()
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
         XCTAssertTrue(
             app.element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG).waitUntilHittable(timeout: UITestTimeouts.screen),
             "Show details is not back on screen."
@@ -215,17 +215,17 @@ final class ShowDetailsTests: XCTestCase {
         let sheet = app.awaitPersonSheet(name: FixtureData.castName)
 
         let otherShow = app.element(PersonSheetTestTags.shared.show(showTmdbId: FixtureData.personOtherShowId))
-        XCTAssertTrue(otherShow.waitForExistence(timeout: UITestTimeouts.screen), "The sheet listed no other show.")
+        XCTAssertTrue(otherShow.waitToAppear(timeout: UITestTimeouts.screen), "The sheet listed no other show.")
         XCTAssertEqual(otherShow.label, "Mad Men, Lane Pryce", "The show card is not read as one element.")
         app.tapAfterScrolling(otherShow)
 
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
-        let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
-        XCTAssertTrue(backButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The other show did not open.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The person sheet stayed open.")
         XCTAssertTrue(
-            app.staticTexts[FixtureData.personOtherShowTitle].waitForExistence(timeout: UITestTimeouts.screen),
+            app.staticTexts[FixtureData.personOtherShowTitle].waitToAppear(timeout: UITestTimeouts.screen),
             "The show that opened is not \(FixtureData.personOtherShowTitle)."
         )
+        let backButton = app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG)
+        XCTAssertTrue(backButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The back button of the other show never became ready.")
         backButton.tap()
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         XCTAssertFalse(
@@ -252,7 +252,7 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
         XCTAssertTrue(
-            app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
             "Season details never opened."
         )
 
@@ -268,7 +268,7 @@ final class ShowDetailsTests: XCTestCase {
         app.buttons["Track"].firstMatch.tap()
         app.dismissNotificationRationaleIfPresent()
         XCTAssertTrue(
-            app.buttons["Stop Tracking"].firstMatch.waitForExistence(timeout: UITestTimeouts.screen),
+            app.buttons["Stop Tracking"].firstMatch.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never showed that the show is tracked."
         )
 
@@ -292,14 +292,14 @@ final class ShowDetailsTests: XCTestCase {
 
         let seasonChip = app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 2))
         XCTAssertTrue(
-            seasonChip.waitForExistence(timeout: UITestTimeouts.screen),
+            seasonChip.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never listed season 2."
         )
         seasonChip.tap()
 
         let unairedMessage = app.element(SeasonDetailsTestTags.shared.UNAIRED_MESSAGE_TEST_TAG)
         XCTAssertTrue(
-            unairedMessage.waitForExistence(timeout: UITestTimeouts.screen),
+            unairedMessage.waitToAppear(timeout: UITestTimeouts.screen),
             "Season details never said that the season has not aired."
         )
         XCTAssertFalse(
@@ -316,20 +316,20 @@ final class ShowDetailsTests: XCTestCase {
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
         let rateButton = app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG)
         XCTAssertTrue(
-            rateButton.waitForExistence(timeout: UITestTimeouts.screen),
+            rateButton.waitToAppear(timeout: UITestTimeouts.screen),
             "Season details never opened."
         )
 
         app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'Images'")).firstMatch.tap()
         let closeButton = app.buttons["Dismiss"]
         XCTAssertTrue(
-            closeButton.waitForExistence(timeout: UITestTimeouts.screen),
+            closeButton.waitToAppear(timeout: UITestTimeouts.screen),
             "The image gallery never showed its close button."
         )
         closeButton.tap()
 
         XCTAssertTrue(
-            closeButton.waitForNonExistence(timeout: UITestTimeouts.screen),
+            closeButton.waitToDisappear(timeout: UITestTimeouts.screen),
             "The image gallery stayed open."
         )
         XCTAssertTrue(rateButton.isHittable, "Season details is not back on screen.")
@@ -346,7 +346,7 @@ private extension XCUIApplication {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        var found = element.exists || element.waitForExistence(timeout: UITestTimeouts.shortProbe)
+        var found = element.exists || element.waitToAppear(timeout: UITestTimeouts.shortProbe)
         var swipes = 0
         while !found || !element.isHittable {
             guard swipes < 10 else {
@@ -369,7 +369,7 @@ private extension XCUIApplication {
         let sheet = awaitScreen(PersonSheetTestTags.shared.SHEET_TEST_TAG, file: file, line: line)
         let name = element(PersonSheetTestTags.shared.NAME_TEST_TAG)
         XCTAssertTrue(
-            name.waitForExistence(timeout: UITestTimeouts.screen),
+            name.waitToAppear(timeout: UITestTimeouts.screen),
             "The person sheet never showed a name.",
             file: file,
             line: line
@@ -388,7 +388,7 @@ private extension XCUIApplication {
 
         let seeAll = element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
         XCTAssertTrue(
-            seeAll.waitForExistence(timeout: UITestTimeouts.screen),
+            seeAll.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never showed the See all button.",
             file: file,
             line: line
@@ -408,7 +408,7 @@ private extension XCUIElement {
     ) {
         let text = staticTexts.matching(NSPredicate(format: format, value)).firstMatch
         XCTAssertTrue(
-            text.waitForExistence(timeout: UITestTimeouts.screen),
+            text.waitToAppear(timeout: UITestTimeouts.screen),
             "No text matched \(format) with \(value).",
             file: file,
             line: line

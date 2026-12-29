@@ -13,7 +13,7 @@ final class StatisticsNavigationTests: XCTestCase {
 
         let statisticsRow = app.element(ProfileTestTags.shared.STATISTICS_ROW_TEST_TAG)
         XCTAssertTrue(
-            statisticsRow.waitForExistence(timeout: UITestTimeouts.screen),
+            statisticsRow.waitToAppear(timeout: UITestTimeouts.screen),
             "Profile never showed its statistics row for a signed in account."
         )
         statisticsRow.tap()
@@ -21,7 +21,7 @@ final class StatisticsNavigationTests: XCTestCase {
 
         XCTAssertTrue(
             app.element(StatisticsTestTags.shared.CONTENT_TEST_TAG)
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "Statistics never showed its content for a signed in account with watch history."
         )
         XCTAssertTrue(

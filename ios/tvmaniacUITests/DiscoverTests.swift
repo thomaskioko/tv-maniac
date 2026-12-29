@@ -22,7 +22,7 @@ final class DiscoverTests: XCTestCase {
                 traktId: FixtureData.breakingBadId
             ))
             XCTAssertTrue(
-                card.waitForExistence(timeout: UITestTimeouts.screen),
+                card.waitToAppear(timeout: UITestTimeouts.screen),
                 "The \(row.key) row never showed the show from the saved responses."
             )
         }

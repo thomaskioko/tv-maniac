@@ -52,7 +52,7 @@ extension XCUIApplication {
     ) -> XCUIElement {
         let screen = element(identifier)
         XCTAssertTrue(
-            screen.waitForExistence(timeout: timeout),
+            screen.waitToAppear(timeout: timeout),
             "Screen \"\(identifier)\" never appeared within \(timeout)s.",
             file: file,
             line: line
@@ -66,7 +66,7 @@ extension XCUIApplication {
         line: UInt = #line
     ) {
         XCTAssertTrue(
-            tabBar.waitForExistence(timeout: UITestTimeouts.launch),
+            tabBar.waitToAppear(timeout: UITestTimeouts.launch),
             "The tab bar never appeared.",
             file: file,
             line: line
@@ -82,7 +82,7 @@ extension XCUIApplication {
     ) {
         let row = element(rowTag)
         XCTAssertTrue(
-            row.waitForExistence(timeout: UITestTimeouts.screen),
+            row.waitToAppear(timeout: UITestTimeouts.screen),
             "Settings never showed the \"\(rowTag)\" row.",
             file: file,
             line: line
@@ -98,17 +98,31 @@ extension XCUIApplication {
         searchFields.firstMatch
     }
 
-    func openShowDetailsFromSearch(
+    func openSearch(
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-        buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG].tap()
+        let searchButton = buttons[DiscoverTestTags.shared.SEARCH_BUTTON_TEST_TAG]
+        XCTAssertTrue(
+            searchButton.waitUntilHittable(timeout: UITestTimeouts.screen),
+            "Discover never showed its search button.",
+            file: file,
+            line: line
+        )
+        searchButton.tap()
         awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
+    }
+
+    func openShowDetailsFromSearch(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        openSearch(file: file, line: line)
 
         let field = searchField()
         XCTAssertTrue(
-            field.waitForExistence(timeout: UITestTimeouts.screen),
+            field.waitToAppear(timeout: UITestTimeouts.screen),
             "The search field never appeared.",
             file: file,
             line: line
@@ -118,7 +132,7 @@ extension XCUIApplication {
 
         let result = element(SearchTestTags.shared.resultItem(traktId: FixtureData.breakingBadId))
         XCTAssertTrue(
-            result.waitForExistence(timeout: UITestTimeouts.screen),
+            result.waitToAppear(timeout: UITestTimeouts.screen),
             "Searching for \(FixtureData.searchQuery) never showed a result to tap.",
             file: file,
             line: line
@@ -154,10 +168,15 @@ extension XCUIApplication {
 
     func dismissNotificationRationaleIfPresent() {
         let sheet = element(NotificationRationaleTestTags.shared.BOTTOM_SHEET)
-        guard sheet.waitForExistence(timeout: 5) else { return }
+        guard sheet.waitToAppear(timeout: 5) else { return }
 
-        sheet.swipeDown(velocity: .fast)
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: UITestTimeouts.screen), "The notification sheet stayed open.")
+        for _ in 1 ... 3 where sheet.exists {
+            sheet.swipeDown(velocity: .fast)
+            if sheet.waitToDisappear(timeout: UITestTimeouts.screen / 3) {
+                return
+            }
+        }
+        XCTAssertFalse(sheet.exists, "The notification sheet stayed open.")
     }
 }
 
@@ -176,9 +195,28 @@ extension XCUIElement {
         return false
     }
 
+    func waitToAppear(timeout: TimeInterval) -> Bool {
+        check(timeout: timeout) { exists }
+    }
+
+    func waitToDisappear(timeout: TimeInterval) -> Bool {
+        check(timeout: timeout) { !exists }
+    }
+
     func waitUntilHittable(timeout: TimeInterval) -> Bool {
-        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
-        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
+        check(timeout: timeout) { exists && isHittable }
+    }
+
+    private func check(timeout: TimeInterval, until condition: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        var pause: TimeInterval = 0.2
+        while !condition() {
+            let remaining = deadline.timeIntervalSinceNow
+            guard remaining > 0 else { return false }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: min(pause, remaining)))
+            pause = min(pause * 1.5, 1)
+        }
+        return true
     }
 }
 

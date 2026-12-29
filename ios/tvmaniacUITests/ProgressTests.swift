@@ -12,7 +12,7 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         XCTAssertTrue(
-            app.scrollViews[UpNextTestTags.shared.EMPTY_STATE_TEST_TAG].waitForExistence(timeout: UITestTimeouts.screen),
+            app.scrollViews[UpNextTestTags.shared.EMPTY_STATE_TEST_TAG].waitToAppear(timeout: UITestTimeouts.screen),
             "The empty Up Next state was not in a scroll view, so pulling it down cannot start a refresh."
         )
     }
@@ -22,7 +22,7 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         XCTAssertTrue(
-            app.element(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            app.element(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
             "Up Next never showed its empty state for a signed out account."
         )
 
@@ -31,7 +31,7 @@ final class ProgressTests: XCTestCase {
 
         XCTAssertTrue(
             app.element(CalendarTestTags.shared.LOGGED_OUT_STATE_TEST_TAG)
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "The calendar never asked a signed out account to log in."
         )
     }
@@ -41,7 +41,7 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
         XCTAssertTrue(row.text(containing: "E02").exists, "Up Next did not start at episode 2.")
         XCTAssertTrue(
             app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
@@ -57,7 +57,7 @@ final class ProgressTests: XCTestCase {
         )
         XCTAssertTrue(watchedRow.pollForExistence(timeout: UITestTimeouts.screen), "The marked row never turned green.")
         XCTAssertTrue(
-            row.text(containing: "E03").waitForExistence(timeout: UITestTimeouts.screen),
+            row.text(containing: "E03").waitToAppear(timeout: UITestTimeouts.screen),
             "Two taps on the check button did not end at episode 3."
         )
     }
@@ -67,7 +67,7 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
         XCTAssertTrue(
             app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
             "The first sync never ended."
@@ -101,17 +101,17 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
         row.press(forDuration: 1.2)
 
         let markSeason = app.buttons["Mark season watched"]
-        XCTAssertTrue(markSeason.waitForExistence(timeout: UITestTimeouts.screen), "Holding the row opened no menu.")
+        XCTAssertTrue(markSeason.waitToAppear(timeout: UITestTimeouts.screen), "Holding the row opened no menu.")
         markSeason.tap()
 
         let message = app.element(EpisodeActionsTestTags.shared.CONFIRMATION_MESSAGE)
-        XCTAssertTrue(message.waitForExistence(timeout: UITestTimeouts.screen), "No confirmation asked before the mark.")
+        XCTAssertTrue(message.waitToAppear(timeout: UITestTimeouts.screen), "No confirmation asked before the mark.")
         XCTAssertTrue(
-            app.staticTexts["Mark 6 episodes as watched?"].waitForExistence(timeout: UITestTimeouts.screen),
+            app.staticTexts["Mark 6 episodes as watched?"].waitToAppear(timeout: UITestTimeouts.screen),
             "The confirmation shows \(message.label), not the count of the unwatched episodes of season 1."
         )
     }

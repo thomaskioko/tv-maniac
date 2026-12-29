@@ -12,7 +12,7 @@ final class UpNextWatchDateTests: XCTestCase {
         app.openTab(.progress)
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
         XCTAssertTrue(row.text(containing: "E02").exists, "Up Next did not start at episode 2.")
 
         let watchedButton = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId))
@@ -20,7 +20,7 @@ final class UpNextWatchDateTests: XCTestCase {
         watchedButton.press(forDuration: 1.2)
 
         let justNow = app.element(WatchDateSelectionTestTags.shared.JUST_NOW)
-        XCTAssertTrue(justNow.waitForExistence(timeout: UITestTimeouts.screen), "Holding the check button opened no date sheet.")
+        XCTAssertTrue(justNow.waitToAppear(timeout: UITestTimeouts.screen), "Holding the check button opened no date sheet.")
         let longAgo = app.element(WatchDateSelectionTestTags.shared.UNKNOWN_DATE)
         XCTAssertTrue(justNow.isSelected, "Just now was not selected when the sheet opened.")
         XCTAssertFalse(longAgo.isSelected, "Very long time ago was selected before a tap.")
@@ -34,24 +34,24 @@ final class UpNextWatchDateTests: XCTestCase {
         let otherDate = app.element(WatchDateSelectionTestTags.shared.OTHER_DATE)
         otherDate.tap()
         let cancel = app.element(WatchDateSelectionTestTags.shared.PICKER_CANCEL)
-        XCTAssertTrue(cancel.waitForExistence(timeout: UITestTimeouts.screen), "The date picker never opened.")
+        XCTAssertTrue(cancel.waitToAppear(timeout: UITestTimeouts.screen), "The date picker never opened.")
         XCTAssertTrue(cancel.isHittable, "The Cancel button of the date picker is off screen.")
         cancel.tap()
-        XCTAssertTrue(longAgo.waitForExistence(timeout: UITestTimeouts.screen), "Cancel did not return to the options.")
+        XCTAssertTrue(longAgo.waitToAppear(timeout: UITestTimeouts.screen), "Cancel did not return to the options.")
         XCTAssertTrue(longAgo.isSelected, "Cancel changed the selected option.")
 
         otherDate.tap()
         let picked = app.element(WatchDateSelectionTestTags.shared.PICKER_CONFIRM)
-        XCTAssertTrue(picked.waitForExistence(timeout: UITestTimeouts.screen), "The date picker never opened again.")
+        XCTAssertTrue(picked.waitToAppear(timeout: UITestTimeouts.screen), "The date picker never opened again.")
         picked.tap()
-        XCTAssertTrue(otherDate.waitForExistence(timeout: UITestTimeouts.screen), "OK did not return to the options.")
+        XCTAssertTrue(otherDate.waitToAppear(timeout: UITestTimeouts.screen), "OK did not return to the options.")
         XCTAssertTrue(otherDate.isSelected, "OK did not select the picked date.")
         longAgo.tap()
 
         app.element(WatchDateSelectionTestTags.shared.CONFIRM).tap()
 
         XCTAssertTrue(
-            row.text(containing: "E03").waitForExistence(timeout: UITestTimeouts.screen),
+            row.text(containing: "E03").waitToAppear(timeout: UITestTimeouts.screen),
             "Up Next never showed the next episode."
         )
     }
@@ -68,13 +68,13 @@ final class UpNextWatchDateTests: XCTestCase {
         watchedButton.press(forDuration: 1.2)
 
         let otherDate = app.element(WatchDateSelectionTestTags.shared.OTHER_DATE)
-        XCTAssertTrue(otherDate.waitForExistence(timeout: UITestTimeouts.screen), "Holding the check button opened no date sheet.")
+        XCTAssertTrue(otherDate.waitToAppear(timeout: UITestTimeouts.screen), "Holding the check button opened no date sheet.")
         otherDate.tap()
         let confirm = app.element(WatchDateSelectionTestTags.shared.PICKER_CONFIRM)
-        XCTAssertTrue(confirm.waitForExistence(timeout: UITestTimeouts.screen), "The date picker never opened.")
+        XCTAssertTrue(confirm.waitToAppear(timeout: UITestTimeouts.screen), "The date picker never opened.")
         confirm.tap()
 
-        XCTAssertTrue(otherDate.waitForExistence(timeout: UITestTimeouts.screen), "OK did not return to the options.")
+        XCTAssertTrue(otherDate.waitToAppear(timeout: UITestTimeouts.screen), "OK did not return to the options.")
         let year = Calendar(identifier: .gregorian).component(.year, from: .now)
         XCTAssertTrue(otherDate.label.contains(" \(year)"), "The row shows \(otherDate.label), not the year \(year).")
     }
