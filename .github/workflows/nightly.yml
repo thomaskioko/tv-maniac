@@ -198,6 +198,34 @@ jobs:
                     name: build-ios-logs
                     path: fastlane/logs
 
+            -   name: 📊 Report Xcode build times
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 2
+                run: |
+                    set -euo pipefail
+                    tools=$(mktemp -d)
+                    (
+                        cd "$tools"
+                        curl --proto '=https' -fsSL --retry 2 --max-time 20 -o xclogparser.zip \
+                            https://github.com/MobileNativeFoundation/XCLogParser/releases/download/v0.2.50/XCLogParser-macOS-x86-64-arm64-v0.2.50.zip
+                        echo '3d52374329506f170db9d2223e07c930101a57a2ffbbfbd15fbddb3d26bded47  xclogparser.zip' | shasum -a 256 -c -
+                        unzip -q xclogparser.zip xclogparser
+                    )
+                    python3 scripts/metrics/xcode-build-times.py "$tools/xclogparser" derived_data/Logs/Build \
+                        "$RUNNER_TEMP/xcode-build-times.json" >> "$GITHUB_STEP_SUMMARY"
+
+            -   name: 📤 Upload Xcode build times
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 1
+                uses: actions/upload-artifact@v7
+                with:
+                    name: xcode-build-times
+                    path: ${{ runner.temp }}/xcode-build-times.json
+                    if-no-files-found: ignore
+                    retention-days: 7
+
     ios-snapshot-test:
         needs: build-ios
         runs-on: xcode-27
