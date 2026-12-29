@@ -15,9 +15,11 @@ on:
 permissions:
   contents: read
 
+# Beta and weekly builds take the next free build number, so only one of them runs at a time.
 concurrency:
-  group: beta-release
+  group: store-builds
   cancel-in-progress: false
+  queue: max
 
 env:
   XCODE_VERSION: 27.2
@@ -106,7 +108,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -139,7 +141,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -267,7 +269,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -295,7 +297,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 

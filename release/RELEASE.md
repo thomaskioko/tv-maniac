@@ -91,7 +91,7 @@ For a changelog preview without any build or deployment, set both skip options t
 
 ## Dev Builds
 
-Dev builds run per platform every Monday at 1:00 AM UTC (3:00 AM Berlin in summer, 2:00 AM in winter), and can also be triggered manually. Each workflow is self-contained, so a failed platform reruns alone.
+Dev builds run per platform every Monday at 1:00 AM UTC (3:00 AM Berlin in summer, 2:00 AM in winter), and can also be triggered manually. The second platform waits for the first. Each workflow is self-contained, so a failed platform reruns alone.
 
 ```bash
 gh workflow run weekly-dev-build-android.yml
@@ -111,6 +111,8 @@ Build and deploy are separate jobs, so a failed upload retries without rebuildin
 ```bash
 gh run rerun <run-id> --failed
 ```
+
+Start a new run instead when another beta or weekly build ran after the failure. That build may have taken the same number.
 
 Each upload uses one of the version's 999 slots; commits use none. The step summary shows how many slots are used. The script fails the run when all are used, which means it is time to cut a release.
 
@@ -132,7 +134,7 @@ The rollout lives inside the `Release Android` run as a chain of approval-gated 
 
 Approve each stage on your own schedule — a pending gate waits up to 30 days. Rejecting a gate stops the chain; ship a fixed patch release instead. On iOS, the single gate submits the TestFlight build for App Store review with phased release enabled; Apple then ramps automatically (1% > 2% > 5% > 10% > 20% > 50% > 100% over 7 days).
 
-The gates pause because the `production` environment in **Settings > Environments** requires your review. To jump to a different percentage outside the chain, use the local promote lane below.
+The gates pause because the `production` environment in **Settings > Environments** requires your review. To jump to a different percentage outside the chain, use the local promote lane below. Reject the remaining gates after a local jump to 100%, because no rollout is left to raise.
 
 ---
 
@@ -150,7 +152,7 @@ bundle exec fastlane android promote from:production to:production rollout:1.0
 **iOS:**
 
 ```bash
-bundle exec fastlane ios deploy_app_store
+RELEASE_NOTES="Fixes and improvements" bundle exec fastlane ios deploy_app_store version:1.2.3 build:10203000
 ```
 
 ---
@@ -173,7 +175,7 @@ bundle exec fastlane ios deploy_app_store
 
 Beta builds let you upload multiple test versions to Play Store and TestFlight without burning version numbers. This is useful for internal testing before a production release.
 
-Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases.
+Beta and dev build numbers are derived, not committed: the highest store build + 1, or the committed `BUILD_NUMBER` + 1 when the store has no higher build. A beta and a dev build of one commit get different numbers. The committed `BUILD_NUMBER` in `version.txt` only changes on production releases. Beta and weekly builds wait for each other, so each one reads the store after the uploads of the one before.
 
 **Example lifecycle:**
 

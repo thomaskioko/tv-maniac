@@ -63,7 +63,7 @@ CI restores the latest Linux Android disk cache from main. Bazel checks
 each action against its inputs and materializes the intermediate files
 that Gradle compares. A cache miss runs the same checks from scratch.
 
-Only the current main commit can save outputs. CI skips the upload on
+Only runs on main can save outputs. CI skips the upload on
 an exact hit. CI always checks generated files and inspects the benchmark
 APK on main. Before saving, it drops unused entries and skips the
 upload if the cache exceeds 3 GiB. A separate job on main removes older

@@ -215,7 +215,10 @@ def measurements():
 def record():
     if os.environ["GITHUB_REF"] != "refs/heads/main" or os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
         raise ValueError("Only manual runs on main can record benchmark measurements")
-    for row in measurements():
+    rows = list(measurements())
+    if len(rows) != 2:
+        raise ValueError("Record both build tools or neither")
+    for row in rows:
         path = Path(os.environ["RUNNER_TEMP"]) / "metadata.json"
         path.write_text(json.dumps(row["metadata"]))
         subprocess.run([
