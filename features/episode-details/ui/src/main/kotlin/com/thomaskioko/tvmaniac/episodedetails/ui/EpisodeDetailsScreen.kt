@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -65,6 +67,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsPresenter
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 
@@ -96,7 +99,10 @@ internal fun EpisodeDetailsContent(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        EpisodeBackdrop(page = state.episodes.firstOrNull { it.id == state.selectedEpisodeId })
+        EpisodeBackdrop(
+            page = state.episodes.firstOrNull { it.id == state.selectedEpisodeId }
+                ?: state.loadError?.let { EpisodePageModel(id = state.selectedEpisodeId, imageUrl = null) },
+        )
 
         Scaffold(
             modifier = Modifier.testTag(EpisodeDetailsTestTags.SCREEN_TEST_TAG),
@@ -206,6 +212,8 @@ private fun EpisodeList(
     contentPadding: PaddingValues,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
+    var imagePager by remember { mutableStateOf<PagerState?>(null) }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -223,6 +231,7 @@ private fun EpisodeList(
                     previousLabel = state.labels.previousEpisode,
                     nextLabel = state.labels.nextEpisode,
                     onEpisodeSelected = { onAction(EpisodeDetailsAction.EpisodeSelected(it)) },
+                    onPagerShown = { imagePager = it },
                     modifier = Modifier.padding(top = TvManiacSpacing.large),
                 )
             }
@@ -242,7 +251,7 @@ private fun EpisodeList(
             }
         }
 
-        item(key = "episode") { EpisodeText(state = state, onAction = onAction) }
+        item(key = "episode") { EpisodeText(state = state, imagePager = { imagePager }, onAction = onAction) }
 
         item(key = "links") {
             EpisodeLinksSection(
@@ -257,6 +266,7 @@ private fun EpisodeList(
 @Composable
 private fun EpisodeText(
     state: EpisodeDetailsState,
+    imagePager: () -> PagerState?,
     onAction: (EpisodeDetailsAction) -> Unit,
 ) {
     val isReduceMotion = rememberReduceMotionEnabled()
@@ -288,7 +298,13 @@ private fun EpisodeText(
 
         target.episode?.let { episode ->
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fadedByDistance(
+                        pagerState = imagePager,
+                        page = state.episodes.indexOfFirst { it.id == target.selectedEpisodeId },
+                        isReduceMotion = isReduceMotion,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
             ) {
                 EpisodeSummarySection(episode = episode, labels = target.labels, onAction = onShownAction)
@@ -322,7 +338,7 @@ private fun EpisodeAbout(
         Text(
             text = overview,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.mutedText,
         )
     }
 }

@@ -1,5 +1,8 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.MotionEvent
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -43,6 +47,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -57,11 +62,15 @@ import androidx.compose.ui.unit.height
 import coil.Coil
 import coil.EventListener
 import coil.ImageLoader
+import coil.decode.DataSource
 import coil.intercept.Interceptor
+import coil.request.ErrorResult
 import coil.request.ImageRequest
+import coil.request.SuccessResult
 import coil.size.Size
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
@@ -73,12 +82,16 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +100,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
+import java.io.IOException
+import kotlin.math.abs
 
 private const val SCREEN = "w412dp-h2000dp-420dpi"
 
@@ -101,6 +116,17 @@ class EpisodeDetailsContentTest {
 
     private val actions = mutableListOf<EpisodeDetailsAction>()
     private var state by mutableStateOf(EpisodeDetailsState())
+    private val heldImage = CompletableDeferred<Unit>()
+
+    @Before
+    fun loadWhiteImages() {
+        loadImages()
+    }
+
+    @After
+    fun resetImages() {
+        Coil.reset()
+    }
 
     @Test
     fun `should select the next episode once given the image row is swiped`() {
@@ -1145,7 +1171,6 @@ class EpisodeDetailsContentTest {
         composeTestRule.waitForIdle()
 
         sizes shouldContain Size(48, 48)
-        Coil.reset()
     }
 
     @Config(sdk = [29])
@@ -1154,6 +1179,203 @@ class EpisodeDetailsContentTest {
         show(previewState)
 
         backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should fade the text with the finger given the image row is dragged a quarter of a page`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.25f)
+
+        (titleInk() / atRest) shouldBe (0.5f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should hide the text given the image row is dragged past the middle`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should show the old text again given the drag returns to the start`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+        pager().performTouchInput {
+            moveBy(Offset((width - 40.dp.toPx()) * 0.75f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should not fade the text with the finger given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.25f)
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should hide the text past the middle given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should hide the text given the image row rests on another episode`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should never show the old text under the new image`() {
+        show(previewState)
+        val oldTitleEnd = 0.8f
+        titleInk(from = oldTitleEnd) shouldBeGreaterThan 0.3f
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 3, episode = previewEpisode.copy(title = "Next")) }
+
+        titleInk(from = oldTitleEnd) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Config(qualifiers = "w412dp-h500dp-420dpi")
+    @Test
+    fun `should show the text given the episode changes while the image row is scrolled away`() {
+        show(previewState)
+        composeTestRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToIndex(1)
+        composeTestRule.waitForIdle()
+        val atRest = titleInk()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should cover the image with black given the dark theme`() {
+        show(previewState, appTheme = Theme.DARK_THEME)
+        composeTestRule.waitForIdle()
+
+        pageMargin().red shouldBe (0.24f plusOrMinus 0.02f)
+        pageMargin().blue shouldBe (0.24f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should show the overview in grey given the dark theme`() {
+        show(previewState, appTheme = Theme.DARK_THEME)
+
+        val pixels = composeTestRule.onNodeWithText(previewEpisode.overview.orEmpty()).captureToImage().toPixelMap()
+        var brightest = 0f
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) brightest = maxOf(brightest, pixels[x, y].red)
+        }
+
+        brightest shouldBeLessThan 0.75f
+    }
+
+    @Test
+    fun `should keep the old image behind the page until the new one is ready`() {
+        loadImages(held = "/third.jpg")
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertExists()
+        backdrop(3).assertDoesNotExist()
+        heldImage.complete(Unit)
+        composeTestRule.waitForIdle()
+
+        backdrop(3).assertExists()
+        backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show a flat page given the selected episode has no image`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(episodes = previewPages.map { if (it.id == 3L) it.copy(imageUrl = null) else it }.toImmutableList())
+        composeTestRule.waitForIdle()
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show the text given another episode of the row or of another season is picked`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        listOf(previewState.copy(selectedEpisodeId = 3), previewState.copy(selectedEpisodeId = 31, episodes = pages(30, 31)))
+            .forEach { picked ->
+                state = picked
+                composeTestRule.waitForIdle()
+
+                (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+            }
+    }
+
+    @Test
+    fun `should keep the old image behind the page given the next episode list is still loading`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 99, episodes = persistentListOf(), episode = null, isLoading = true)
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+
+        backdrop(2).assertExists()
+    }
+
+    @Test
+    fun `should show a flat page given the selected episode fails to load`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 99, episodes = persistentListOf(), episode = null, loadError = "Offline")
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show a flat page given the image of the selected episode cannot load`() {
+        loadImages(broken = "/third.jpg")
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertDoesNotExist()
     }
 
     private val confirmation = RemoveWatchConfirmation(
@@ -1168,21 +1390,22 @@ class EpisodeDetailsContentTest {
         followSelection: Boolean = false,
         fontScale: Float = 1f,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        appTheme: Theme = Theme.SYSTEM_THEME,
     ) {
         state = initial
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                Screen(followSelection = followSelection, fontScale = fontScale)
+                Screen(followSelection = followSelection, fontScale = fontScale, appTheme = appTheme)
             }
         }
     }
 
     @Composable
-    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f) {
+    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f, appTheme: Theme = Theme.SYSTEM_THEME) {
         val density = Density(LocalDensity.current.density, fontScale)
 
         CompositionLocalProvider(LocalDensity provides density) {
-            TvManiacTheme {
+            TvManiacTheme(appTheme = appTheme) {
                 EpisodeDetailsContent(
                     state = state,
                     onAction = { action ->
@@ -1237,6 +1460,41 @@ class EpisodeDetailsContentTest {
         val gap = bounds(EpisodeDetailsTestTags.episodePage(right)).left - bounds(EpisodeDetailsTestTags.episodePage(left)).right
 
         gap.value shouldBe (8f plusOrMinus 0.5f)
+    }
+
+    private fun loadImages(held: String? = null, broken: String? = null) {
+        val images = Interceptor { chain ->
+            if (chain.request.data == held) heldImage.await()
+            val bitmap = Bitmap.createBitmap(48, 27, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+
+            if (chain.request.data == broken) {
+                ErrorResult(null, chain.request, IOException())
+            } else {
+                SuccessResult(BitmapDrawable(Resources.getSystem(), bitmap), chain.request, DataSource.MEMORY)
+            }
+        }
+        Coil.setImageLoader(ImageLoader.Builder(composeTestRule.activity).components { add(images) }.build())
+    }
+
+    private fun dragByPages(pages: Float) {
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-(viewConfiguration.touchSlop + (width - 40.dp.toPx()) * pages), 0f))
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun pageMargin() = composeTestRule.onRoot().captureToImage().toPixelMap().let { it[4, it.height / 2] }
+
+    private fun titleInk(from: Float = 0f): Float {
+        val page = pageMargin()
+        val pixels = titles()[0].captureToImage().toPixelMap()
+        var ink = 0f
+        for (x in (pixels.width * from).toInt() until pixels.width) {
+            for (y in 0 until pixels.height) ink = maxOf(ink, abs(pixels[x, y].red - page.red))
+        }
+
+        return ink
     }
 
     private fun backdrop(episodeId: Long) =

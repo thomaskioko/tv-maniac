@@ -16,12 +16,12 @@ class EpisodeBackdropTest {
     fun `should keep the text readable over a white and a black image in the light and dark themes`() {
         listOf(LightColorScheme, DarkColorScheme).forEach { colors ->
             listOf(Color.White, Color.Black).forEach { image ->
-                val page = colors.background.copy(alpha = BACKDROP_COVER_ALPHA).compositeOver(image)
+                val page = colors.backdropCover.compositeOver(image)
                 val card = colors.surfaceVariant.copy(alpha = CARD_ALPHA).compositeOver(page)
 
-                listOf(colors.onSurface, colors.onSurfaceVariant).forEach { text ->
-                    contrast(text, page) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST
-                    contrast(text, card) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST
+                listOf(colors.onSurface, colors.onSurfaceVariant, colors.mutedText).forEach { text ->
+                    contrast(text.compositeOver(page), page) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST
+                    contrast(text.compositeOver(card), card) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST
                 }
                 contrast(colors.secondary, page) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST
                 contrast(colors.secondary, card) shouldBeGreaterThanOrEqual SMALLEST_TEXT_CONTRAST

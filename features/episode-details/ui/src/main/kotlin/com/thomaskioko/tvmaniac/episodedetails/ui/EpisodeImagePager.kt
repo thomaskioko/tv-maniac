@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -64,6 +65,7 @@ import kotlin.math.roundToInt
 
 private const val RESTING_OFFSET = 0.01f
 private const val SIDE_PAGE_SCALE = 0.88f
+private const val MIDDLE_OF_A_PAGE = 0.5f
 private val MINIMUM_SWIPE_SPEED = 400.dp
 
 internal fun isPageBlurred(
@@ -83,6 +85,7 @@ internal fun EpisodeImagePager(
     nextLabel: String,
     onEpisodeSelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onPagerShown: (PagerState?) -> Unit = {},
 ) {
     val episodeIds = episodes.map { it.id }
 
@@ -93,6 +96,11 @@ internal fun EpisodeImagePager(
         var restedPage by remember(pagerState) { mutableIntStateOf(pagerState.currentPage) }
         val minimumVelocity = with(LocalDensity.current) { MINIMUM_SWIPE_SPEED.toPx() }
         val flingBehavior = remember(pagerState, minimumVelocity) { OnePageFling(pagerState, minimumVelocity) }
+
+        DisposableEffect(pagerState) {
+            onPagerShown(pagerState)
+            onDispose { onPagerShown(null) }
+        }
 
         LaunchedEffect(pagerState, flingBehavior, selectedPage) {
             if (selectedPage < 0) return@LaunchedEffect
@@ -154,6 +162,17 @@ internal fun EpisodeImagePager(
                     .testTag(EpisodeDetailsTestTags.episodePage(episode.id)),
             )
         }
+    }
+}
+
+internal fun Modifier.fadedByDistance(pagerState: () -> PagerState?, page: Int, isReduceMotion: Boolean): Modifier = graphicsLayer {
+    val pager = pagerState() ?: return@graphicsLayer
+    val distance = (pager.currentPage + pager.currentPageOffsetFraction - page).absoluteValue
+
+    alpha = when {
+        !isReduceMotion -> (1f - 2f * distance).coerceAtLeast(0f)
+        distance > MIDDLE_OF_A_PAGE -> 0f
+        else -> 1f
     }
 }
 

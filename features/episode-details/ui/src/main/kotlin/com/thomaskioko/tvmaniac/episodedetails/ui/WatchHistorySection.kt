@@ -112,7 +112,7 @@ private fun WatchRow(
             Text(
                 text = watch.date,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.mutedText,
             )
         }
 

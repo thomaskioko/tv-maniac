@@ -171,7 +171,7 @@ private fun EpisodeScore(
     val outOf = SpanStyle(
         fontSize = MaterialTheme.typography.bodySmall.fontSize,
         fontWeight = MaterialTheme.typography.bodySmall.fontWeight,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.mutedText,
     )
 
     FlowRow(
@@ -199,7 +199,7 @@ private fun EpisodeScore(
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.mutedText,
             )
         }
     }
@@ -218,7 +218,7 @@ private fun EpisodeFacts(
             Text(
                 text = fact,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.mutedText,
             )
         }
 
