@@ -79,7 +79,7 @@ internal fun EpisodeSummarySection(
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        episode.rating?.let { EpisodeScore(rating = it, votes = labels.votes) }
+        episode.rating?.let { EpisodeScore(rating = it, votes = episode.votes) }
 
         EpisodeFacts(episode = episode, watchedLabel = labels.watched)
 

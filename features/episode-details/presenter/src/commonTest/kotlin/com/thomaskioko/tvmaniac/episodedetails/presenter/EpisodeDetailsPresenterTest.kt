@@ -194,7 +194,7 @@ internal class EpisodeDetailsPresenterTest {
                     code = "S01E02",
                     title = "Episode 12",
                     rating = 8.4,
-                    voteCount = 10L,
+                    votes = "10 votes",
                     airDate = "Jan 10, 2008",
                     runtime = "45 minutes",
                     overview = "Overview 12",
@@ -271,12 +271,52 @@ internal class EpisodeDetailsPresenterTest {
         presenter.state.test {
             val state = settled()
 
-            state.episodes shouldContainExactly listOf(
-                EpisodePageModel(id = 21L, imageUrl = "https://image/21.jpg"),
-                EpisodePageModel(id = 22L, imageUrl = "https://image/22.jpg"),
-                EpisodePageModel(id = 23L, imageUrl = "https://image/23.jpg"),
+            state.episodes.map { it.id to it.imageUrl } shouldContainExactly listOf(
+                21L to "https://image/21.jpg",
+                22L to "https://image/22.jpg",
+                23L to "https://image/23.jpg",
             )
             state.adjacentSeason.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should hold the texts of the next episode given it is not selected`() = runTest {
+        givenSeasons(1L to 2)
+        dateTimeProvider.setFormatDisplayDateResult("Jan 10, 2008")
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().episodes.last() shouldBe EpisodePageModel(
+                id = 12L,
+                imageUrl = "https://image/12.jpg",
+                info = EpisodeInfoModel(
+                    code = "S01E02",
+                    title = "Episode 12",
+                    rating = 8.0,
+                    votes = "10 votes",
+                    airDate = "Jan 10, 2008",
+                    runtime = "45 minutes",
+                    overview = null,
+                    isWatched = false,
+                    userRating = null,
+                    isUpdating = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `should hold the texts of three episodes on each side given a long season`() = runTest {
+        givenSeasons(1L to 9)
+        val presenter = createPresenter(episodeId = 15L)
+
+        presenter.state.test {
+            settled().episodes.filter { it.info != null }.map { it.id } shouldContainExactly (12L..18L).toList()
+
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(16L))
+
+            settled().episodes.filter { it.info != null }.map { it.id } shouldContainExactly (13L..19L).toList()
         }
     }
 
@@ -411,7 +451,7 @@ internal class EpisodeDetailsPresenterTest {
                 code = "S01E01",
                 title = "Episode 11",
                 rating = 8.4,
-                voteCount = 10L,
+                votes = "10 votes",
                 airDate = "Jan 10, 2008",
                 runtime = "45 minutes",
                 overview = "Overview 11",
@@ -488,7 +528,7 @@ internal class EpisodeDetailsPresenterTest {
             val state = settled()
 
             state.episode.shouldNotBeNull().rating.shouldBeNull()
-            state.labels.votes.shouldBeNull()
+            state.episode.shouldNotBeNull().votes.shouldBeNull()
         }
     }
 
@@ -502,7 +542,6 @@ internal class EpisodeDetailsPresenterTest {
                 back = "Back",
                 toggleWatched = "Mark watched",
                 rate = "Rate",
-                votes = "10 votes",
                 watchHistory = "Watch history",
                 watchAgain = "Watch again",
                 changeDate = "Change date",
@@ -1678,7 +1717,7 @@ internal class EpisodeDetailsPresenterTest {
             states.forEach { state ->
                 val id = state.selectedEpisodeId
                 state.episode?.let {
-                    listOf(it.title, it.rating, it.voteCount, it.userRating) shouldBe listOf("Episode $id", id - 5.0, id, (id - 10).toInt())
+                    listOf(it.title, it.rating, it.votes, it.userRating) shouldBe listOf("Episode $id", id - 5.0, "$id votes", (id - 10).toInt())
                 }
                 state.watchHistory.forEach { it.id shouldBe "watch-$id" }
                 state.cast.forEach { it.role shouldBe "Guest $id" }

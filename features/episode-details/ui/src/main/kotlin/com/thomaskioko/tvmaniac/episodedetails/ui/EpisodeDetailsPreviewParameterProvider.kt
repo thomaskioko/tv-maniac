@@ -20,7 +20,6 @@ internal val previewLabels = EpisodeDetailsLabels(
     back = "Navigate back",
     toggleWatched = "Mark watched",
     rate = "Rate",
-    votes = "37780 votes",
     watchHistory = "Watch history",
     watchAgain = "Watch again",
     changeDate = "Change date",
@@ -51,7 +50,7 @@ internal val previewEpisode = EpisodeInfoModel(
     code = "S02E02",
     title = "Watch It All Burn",
     rating = 9.0,
-    voteCount = 37780,
+    votes = "37780 votes",
     airDate = "Nov 9, 2024",
     runtime = "40 minutes",
     overview = "With Piltover ready for war, the Undercity weighs its options. " +
@@ -99,10 +98,10 @@ internal val previewNoCreditsState = previewState.copy(
         EpisodePageModel(id = 2, imageUrl = null),
         EpisodePageModel(id = 3, imageUrl = null),
     ),
-    episode = previewEpisode.copy(rating = null, voteCount = 0, overview = null),
+    episode = previewEpisode.copy(rating = null, votes = null, overview = null),
     cast = persistentListOf(),
     crew = persistentListOf(),
-    labels = previewLabels.copy(votes = null),
+    labels = previewLabels,
 )
 
 internal val previewLastEpisodeState = previewState.copy(
