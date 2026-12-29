@@ -63,6 +63,7 @@
                 "patch"
             ],
             "matchCurrentVersion": "!/^0/",
+            "minimumReleaseAgeBehaviour": "timestamp-required",
             "automerge": true
         },
         {

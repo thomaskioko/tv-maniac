@@ -335,6 +335,13 @@ jobs:
                 if: always() && steps.check-diffs.outputs.has_diffs == 'true'
                 run: git checkout -f ${{ github.sha }}
 
+            # Renovate merges its own pull requests, so nobody would read the comment first.
+            -   name: Stop a Renovate update that changes screenshots
+                if: steps.check-diffs.outputs.has_diffs == 'true' && github.event.pull_request.user.login == 'renovate[bot]'
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: bash scripts/ci/check-renovate-screenshots.sh "${{ github.event.pull_request.number }}"
+
     # Boot the simulator while bazel-build-ios builds the bundle.
     bazel-ios-snapshot-test:
         needs: snapshot-changes
@@ -770,6 +777,9 @@ jobs:
 
             -   name: Test snapshot selection
                 run: bash scripts/ci/test-snapshot-changes.sh
+
+            -   name: Check approval of Renovate screenshots
+                run: bash scripts/ci/test-check-renovate-screenshots.sh
 
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
