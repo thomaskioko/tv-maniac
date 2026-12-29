@@ -1,0 +1,28 @@
+[
+  {
+    "date": "2026-12-29T17:14:54Z",
+    "commit": "7596d91b0d1c2999c64c7d4bda0dc0e8a5731825",
+    "event": "workflow_dispatch",
+    "values": {
+      "gradleTasks": 53,
+      "gradleFromCache": 0,
+      "apkBytes": 40769814
+    },
+    "metadata": {
+      "runId": 52571788638,
+      "attempt": 1,
+      "tool": "gradle",
+      "scope": "benchmarkApk",
+      "inputs": {
+        "image": "ubuntu24-20261129.29.1",
+        "jdk": "21",
+        "sdk": "37.1",
+        "buildTools": "36.1.0",
+        "kotlin": "2.5.0",
+        "cache": "cold",
+        "abi": "x86_64",
+        "permissions": "android.permission.INTERNET,android.permission.QUERY_ALL_PACKAGES,android.permission.READ_EXTERNAL_STORAGE,android.permission.REORDER_TASKS,android.permission.WRITE_EXTERNAL_STORAGE,com.thomaskioko.tvmaniac.benchmark.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+      }
+    }
+  }
+]
