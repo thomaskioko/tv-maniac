@@ -63,10 +63,16 @@ platform :ios do
       destination: TEST_DESTINATION,
       skip_detect_devices: true,
       test_without_building: true,
+      xctestrun: prebuilt ? simulator_test_manifest("Snapshots") : nil,
+      skip_package_dependencies_resolution: prebuilt,
+      disallow_xcodebuild_settings_lookup: prebuilt,
+      devices: prebuilt ? ["#{TEST_DEVICE} (#{TEST_OS})"] : nil,
+      deployment_target_version: prebuilt ? IOS_DEPLOYMENT_TARGET : nil,
+      app_name: prebuilt ? "Snapshots" : nil,
       result_bundle: true,
       parallel_testing: true,
       concurrent_workers: 2,
-      cloned_source_packages_path: SOURCE_PACKAGES_PATH,
+      cloned_source_packages_path: prebuilt ? nil : SOURCE_PACKAGES_PATH,
       xcargs: "-retry-tests-on-failure -skipPackagePluginValidation",
       number_of_retries: 2,
       fail_build: true,
@@ -79,13 +85,7 @@ platform :ios do
   lane :ui_tests do |options|
     prebuilt = options[:prebuilt].to_s == "true"
 
-    if prebuilt
-      manifests = Dir.glob("#{DERIVED_DATA_PATH}/Build/Products/tv-maniac_*iphonesimulator*.xctestrun")
-      unless manifests.one?
-        UI.user_error!("Expected one tv-maniac simulator .xctestrun in the build products, found #{manifests.size}")
-      end
-    end
-
+    manifest = simulator_test_manifest("tv-maniac") if prebuilt
     boot_before_scan = prebuilt && is_ci
     destination = TEST_DESTINATION
     if boot_before_scan
@@ -99,7 +99,7 @@ platform :ios do
 
     run_tests(
       test_without_building: prebuilt,
-      xctestrun: prebuilt ? manifests.first : nil,
+      xctestrun: manifest,
       skip_package_dependencies_resolution: prebuilt,
       cloned_source_packages_path: prebuilt ? nil : SOURCE_PACKAGES_PATH,
       deployment_target_version: IOS_DEPLOYMENT_TARGET,
@@ -158,34 +158,32 @@ platform :ios do
   # snapshots:true also builds the Snapshots scheme into the same derived data, for
   # snapshot_tests prebuilt:true.
   lane :build_tvmaniac do |options|
-    run_tests(
+    # Xcode resolves packages during the build. Give scan the values it would
+    # otherwise request with a separate build settings command for each scheme.
+    build = {
       project: "ios/tv-maniac.xcodeproj",
-      scheme: "tv-maniac",
       configuration: "Debug",
       destination: TEST_DESTINATION,
+      devices: ["#{TEST_DEVICE} (#{TEST_OS})"],
+      deployment_target_version: IOS_DEPLOYMENT_TARGET,
       skip_detect_devices: true,
-      build_for_testing: true,
-      derived_data_path: DERIVED_DATA_PATH,
-      cloned_source_packages_path: SOURCE_PACKAGES_PATH,
-      xcargs: "#{BUILD_CACHE_XCARGS} -skipPackagePluginValidation",
-      buildlog_path: "fastlane/logs",
-      clean: true
-    )
-
-    next unless options[:snapshots].to_s == "true"
-
-    run_tests(
-      project: "ios/tv-maniac.xcodeproj",
-      scheme: "Snapshots",
-      configuration: "Debug",
-      destination: TEST_DESTINATION,
-      skip_detect_devices: true,
+      skip_package_dependencies_resolution: true,
+      disallow_xcodebuild_settings_lookup: true,
       build_for_testing: true,
       derived_data_path: DERIVED_DATA_PATH,
       cloned_source_packages_path: SOURCE_PACKAGES_PATH,
       xcargs: "#{BUILD_CACHE_XCARGS} -skipPackagePluginValidation",
       buildlog_path: "fastlane/logs"
-    )
+    }
+
+    run_tests(**build, scheme: "tv-maniac", app_name: "tv-maniac", clean: true)
+    if options[:snapshots].to_s == "true"
+      # The app just prepared both Kotlin frameworks in the same products directory.
+      run_tests(
+        **build, scheme: "Snapshots", app_name: "Snapshots",
+        xcargs: "#{build[:xcargs]} TVMANIAC_REUSE_TEST_FRAMEWORKS=YES"
+      )
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -562,6 +560,14 @@ platform :android do
       end
     end
   end
+end
+
+def simulator_test_manifest(scheme)
+  manifests = Dir.glob("#{DERIVED_DATA_PATH}/Build/Products/#{scheme}_*iphonesimulator*.xctestrun")
+  unless manifests.one?
+    UI.user_error!("Expected one #{scheme} simulator .xctestrun in the build products, found #{manifests.size}")
+  end
+  manifests.first
 end
 
 def workflow_release_notes

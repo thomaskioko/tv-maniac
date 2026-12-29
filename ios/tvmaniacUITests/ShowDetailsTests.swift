@@ -38,10 +38,7 @@ final class ShowDetailsTests: XCTestCase {
             crewChip.waitForExistence(timeout: UITestTimeouts.screen),
             "Show details never showed the Crew chip."
         )
-        for _ in 0 ..< 10 where !crewChip.isHittable {
-            app.swipeUp()
-        }
-        crewChip.tap()
+        app.tapAfterScrolling(crewChip)
 
         let director = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", FixtureData.directorName))
@@ -349,11 +346,17 @@ private extension XCUIApplication {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        _ = element.waitForExistence(timeout: UITestTimeouts.shortProbe)
-        for _ in 0 ..< 10 where !(element.exists && element.isHittable) {
+        var found = element.exists || element.waitForExistence(timeout: UITestTimeouts.shortProbe)
+        var swipes = 0
+        while !found || !element.isHittable {
+            guard swipes < 10 else {
+                XCTFail("\(element) never came on screen.", file: file, line: line)
+                return
+            }
             swipeUp()
+            swipes += 1
+            found = element.exists
         }
-        XCTAssertTrue(element.exists && element.isHittable, "\(element) never came on screen.", file: file, line: line)
         element.tap()
     }
 
@@ -390,10 +393,7 @@ private extension XCUIApplication {
             file: file,
             line: line
         )
-        for _ in 0 ..< 10 where !seeAll.isHittable {
-            swipeUp()
-        }
-        seeAll.tap()
+        tapAfterScrolling(seeAll, file: file, line: line)
 
         return awaitScreen(CastListTestTags.shared.SHEET_TEST_TAG, file: file, line: line)
     }

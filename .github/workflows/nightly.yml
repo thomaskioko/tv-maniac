@@ -65,8 +65,36 @@ jobs:
 
             -   name: 🤖 Run Integration Tests on Emulator
                 run: |
-                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest \
+                    bash scripts/ci/gradle.sh :app:pixel6Api34DebugAndroidTest --profile \
                         -Pandroid.testoptions.manageddevices.emulator.gpu="swiftshader_indirect"
+
+            -   name: Summarize device test time
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                shell: python
+                run: |
+                    import os
+                    from pathlib import Path
+                    from xml.etree import ElementTree
+
+                    reports = Path("app/build/outputs/androidTest-results/managedDevice/debug/pixel6Api34")
+                    for report in reports.glob("TEST-*.xml"):
+                        suite = ElementTree.parse(report).getroot()
+                        # The managed device reports zero for the suite even when individual cases have timings.
+                        cases = [case for case in suite.iter("testcase") if case.get("time")]
+                        seconds = sum(float(case.attrib["time"]) for case in cases)
+                        if not cases:
+                            continue
+                        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                            print(f"- {len(cases)} timed Android test cases took {seconds:.1f}s in total.", file=summary)
+
+            -   name: Upload the Android device build profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: android-device-profile
+                    path: build/reports/profile/
+                    retention-days: 7
 
             -   name: 📊 Upload Test Reports
                 if: ${{ always() }}
@@ -169,6 +197,45 @@ jobs:
                 with:
                     name: build-ios-logs
                     path: fastlane/logs
+
+            -   name: 📊 Report Xcode build times
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 2
+                run: |
+                    set -euo pipefail
+                    tools=$(mktemp -d)
+                    (
+                        cd "$tools"
+                        curl --proto '=https' -fsSL --retry 2 --max-time 20 -o xclogparser.zip \
+                            https://github.com/MobileNativeFoundation/XCLogParser/releases/download/v0.2.50/XCLogParser-macOS-x86-64-arm64-v0.2.50.zip
+                        echo '3d52374329506f170db9d2223e07c930101a57a2ffbbfbd15fbddb3d26bded47  xclogparser.zip' | shasum -a 256 -c -
+                        unzip -q xclogparser.zip xclogparser
+                    )
+                    python3 scripts/metrics/xcode-build-times.py "$tools/xclogparser" derived_data/Logs/Build \
+                        "$RUNNER_TEMP/xcode-build-times.json" >> "$GITHUB_STEP_SUMMARY"
+
+            -   name: 📤 Upload Xcode build times
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 1
+                uses: actions/upload-artifact@v7
+                with:
+                    name: xcode-build-times
+                    path: ${{ runner.temp }}/xcode-build-times.json
+                    if-no-files-found: ignore
+                    retention-days: 7
+
+            -   name: Upload the Gradle profile for the iOS test build
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                timeout-minutes: 1
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ios-test-framework-profile
+                    path: build/reports/profile/
+                    if-no-files-found: ignore
+                    retention-days: 7
 
     ios-snapshot-test:
         needs: build-ios
@@ -275,13 +342,14 @@ jobs:
                 run: bundle exec fastlane ui_tests prebuilt:true
 
             -   name: 📋 Summarize UI tests and retries
+                id: ui-results
                 if: ${{ !cancelled() }}
                 run: |
                     xcrun xcresulttool get test-results tests --path fastlane/test_output/tv-maniac.xcresult --compact |
                         python3 scripts/ci/ios_ui_results.py >> "$GITHUB_STEP_SUMMARY"
 
             -   name: 📋 Save the simulator log of the app
-                if: ${{ !cancelled() }}
+                if: ${{ !cancelled() && (failure() || steps.ui-results.outputs.retries != '0') }}
                 run: |
                     mkdir -p fastlane/logs
                     xcrun simctl spawn booted log show --last 90m --style compact --predicate 'process == "tv-maniac"' > fastlane/logs/simulator.log
@@ -340,7 +408,11 @@ jobs:
                 run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: 🧱 Build the app and the UI tests
-                run: scripts/ci/bazel-ios-build.sh measure build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
+                run: >-
+                    scripts/ci/bazel-ios-build.sh measure build --config=ci
+                    --profile="$RUNNER_TEMP/bazel-ui-build.profile.gz"
+                    --experimental_profile_include_target_label
+                    --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
@@ -359,6 +431,7 @@ jobs:
             -   name: 🧭 Run UI Tests
                 run: >-
                     scripts/ci/bazel-ios-build.sh measure test --config=ci
+                    --profile="$RUNNER_TEMP/bazel-ui-test.profile.gz"
                     --flaky_test_attempts=1 --nozip_undeclared_test_outputs
                     --test_arg=--xcodebuild_args=-retry-tests-on-failure
                     --test_arg=--xcodebuild_args=-test-iterations
@@ -370,6 +443,15 @@ jobs:
                 run: >-
                     python3 scripts/ci/ios_ui_results.py
                     < bazel-testlogs/ios/tvmaniacUITests/test.outputs/tests.json >> "$GITHUB_STEP_SUMMARY"
+
+            -   name: Upload Bazel UI profiles
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ui-profiles
+                    path: ${{ runner.temp }}/bazel-ui-*.profile.gz
+                    retention-days: 7
+                    compression-level: 0
 
             -   name: 📋 Copy the test logs
                 if: ${{ always() }}
@@ -426,9 +508,10 @@ jobs:
                 with:
                     app-properties: ${{ secrets.APP_PROPERTIES }}
                     xcode-version: ${{ env.XCODE_VERSION }}
+                    framework-only: 'true'
 
             -   name: 🧱 Link release framework
-                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true
+                run: bash scripts/ci/gradle.sh :ios-framework:linkReleaseFrameworkIosArm64 -Papp.enableIos=true --profile
 
             -   name: 📏 Measure framework size
                 shell: bash
@@ -454,6 +537,14 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/start-metrics-site.sh
+
+            -   name: Upload the Gradle framework profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: gradle-framework-profile
+                    path: build/reports/profile/
+                    retention-days: 7
 
     bazel-ios-framework-size:
         runs-on: xcode-27
@@ -493,7 +584,11 @@ jobs:
                         bazel-disk-ios-
 
             -   name: 🧱 Link release framework
-                run: scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt //ios-framework:TvManiac_ios_arm64
+                run: >-
+                    scripts/ci/bazel-ios-build.sh measure build --config=ci -c opt
+                    --profile="$RUNNER_TEMP/bazel-framework.profile.gz"
+                    --experimental_profile_include_target_label
+                    //ios-framework:TvManiac_ios_arm64
 
             -   name: 📏 Measure framework size
                 id: measure
@@ -524,6 +619,15 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: ./scripts/ci/start-metrics-site.sh
+
+            -   name: Upload the Bazel framework profile
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-framework-profile
+                    path: ${{ runner.temp }}/bazel-framework.profile.gz
+                    retention-days: 7
+                    compression-level: 0
 
     report:
         name: "Post Report"
