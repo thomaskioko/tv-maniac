@@ -578,6 +578,16 @@ export function jobPageModel(page, file, days, requested, job) {
   }
   const dates = [...new Set(lines.flatMap(line => line.dates))].sort();
   const chart = dates.map(date => ({ date, ...Object.fromEntries(lines.map(line => [line.key, line.daily(date)])) }));
+  if (view === 'ios-ui-test') {
+    const cancelled = chart.find(day => day.date === '2026-12-28' && day.gradle.reason === 'Cancelled');
+    const source = file.jobs.find(job => job.name === 'Nightly / ios-ui-test')?.attempts.find(
+      run => run.runId === 52041946708 && run.date === '2026-12-27' && timedSuccess(run),
+    );
+    if (cancelled && source) {
+      cancelled.gradle = { ...cancelled.gradle, median: source.durationSeconds, carriedFrom: source.date };
+      note += '. Dec 28 shows the Dec 27 Gradle time from a feature branch. It is excluded from the median';
+    }
+  }
   const series = lines.map(({ key, label, median, count }) => ({ key, label, median, count }));
   return { tabs, view, jobs, title, note, series, chart };
 }

@@ -84,3 +84,48 @@ test('should explain gaps without copying prior times given incomplete or unpair
   ]);
   assert.equal(pairSummaryModel({ nightly }, 7).at(-1).pairs, 0);
 });
+
+test('should include the shared build once given a manual Nightly run on main', () => {
+  const manual = { date: '2026-12-29', event: 'workflow_dispatch', runId: 52419362818 };
+  const nightly = { generated: '2026-12-29T02:05:00Z', jobs: [
+    job('Nightly / ios-ui-test', run(1740, { ...manual, additionalBuildSeconds: 2841 })),
+    job('Nightly / bazel-ios-ui-test', run(3021, manual)),
+  ] };
+  const model = jobPageModel('nightly', nightly, 28, 'ios-ui-test');
+  assert.deepEqual(model.series.map(s => [s.median, s.count]), [[4581, 1], [3021, 1]]);
+  assert.equal(model.chart[0].gradle.median, 4581);
+  assert.equal(model.jobs.rows.find(row => row.name === 'ios-ui-test').median, 1740);
+});
+
+test('should label the December 27 time given cancelled Gradle runs on December 28', () => {
+  const source = run(4136, { date: '2026-12-27', headBranch: 'ci/gradle-ios-jobs-nightly',
+    event: 'workflow_dispatch', runId: 52041946708 });
+  const cancelled = run(4590, { conclusion: 'cancelled' });
+  const nightly = { generated, jobs: [
+    job('Nightly / ios-ui-test', source, cancelled, { ...cancelled, attempt: 2, durationSeconds: 4583 }),
+    job('Nightly / bazel-ios-ui-test', run(4416)),
+  ] };
+  const model = jobPageModel('nightly', nightly, 28, 'ios-ui-test');
+  const [day] = model.chart;
+  assert.equal(day.date, '2026-12-28');
+  assert.equal(day.gradle.median, 4136);
+  assert.equal(day.gradle.carriedFrom, '2026-12-27');
+  assert.equal(day.gradle.reason, 'Cancelled');
+  assert.equal(day.gradle.count, 0);
+  assert.equal(day.bazel.median, null);
+  assert.match(model.note, /Dec 27 Gradle time from a feature branch/);
+  assert.deepEqual(model.series.map(s => [s.median, s.count]), [[null, 0], [null, 0]]);
+  assert.equal(pairSummaryModel({ nightly }, 28).at(-1).pairs, 0);
+});
+
+test('should keep the measured December 28 pair given a successful Gradle retry', () => {
+  const nightly = { generated, jobs: [
+    job('Nightly / ios-ui-test',
+      run(4136, { date: '2026-12-27', headBranch: 'feature', event: 'workflow_dispatch', runId: 52041946708 }),
+      run(4590, { conclusion: 'cancelled' }), run(1800, { attempt: 2, additionalBuildSeconds: 0 })),
+    job('Nightly / bazel-ios-ui-test', run(4416)),
+  ] };
+  const model = jobPageModel('nightly', nightly, 28, 'ios-ui-test');
+  assert.deepEqual(model.chart[0].gradle, { median: 1800, count: 1, reason: null });
+  assert.doesNotMatch(model.note, /Dec 27/);
+});
