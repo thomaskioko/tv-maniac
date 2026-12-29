@@ -140,7 +140,7 @@ raise "Only share the key saved by this attempt" unless
   receipt.dig("with", "path") == "${{ runner.temp }}/android-cache-key" &&
   android_checks.index(receipt) > android_checks.index(save)
 
-workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-maintenance.yml", __dir__))
+workflow = YAML.load_file(File.expand_path("../../.github/workflows/bazel-dependency-updates.yml", __dir__))
 trigger = workflow.fetch("on") { workflow.fetch(true) }.fetch("workflow_run")
 raise "Only follow CI on main and Renovate branches" unless
   trigger == { "workflows" => ["CI"], "types" => ["completed"], "branches" => %w[main renovate/**] }
@@ -240,6 +240,13 @@ nightly = jobs("nightly")
 bazel_ui = nightly.fetch("bazel-ios-ui-test")
 raise "Bazel UI tests must finish within 90 minutes" unless bazel_ui["timeout-minutes"] == 90
 ui_steps = bazel_ui.fetch("steps")
+profiles = ui_steps.find { |step| step.dig("with", "name") == "bazel-ui-profiles" }
+raise "Keep both Bazel UI profiles after failures" unless profiles &&
+  profiles["if"] == '${{ !cancelled() }}' && profiles.dig("with", "path") == '${{ runner.temp }}/bazel-ui-*.profile.gz'
+%w[build test].each do |phase|
+  command = ui_steps.fetch(position(ui_steps, "measure #{phase}")).fetch("run")
+  raise "Missing Bazel UI #{phase} profile" unless command.include?(%Q(--profile="$RUNNER_TEMP/bazel-ui-#{phase}.profile.gz"))
+end
 ui_test = ui_steps.fetch(position(ui_steps, "measure test")).fetch("run").split
 raise "Bazel must run the full UI target once" unless ui_test.include?("//ios:tvmaniacUITests") &&
   ui_test.grep(/\A--flaky_test_attempts=/) == ["--flaky_test_attempts=1"]

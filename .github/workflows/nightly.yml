@@ -340,7 +340,11 @@ jobs:
                 run: ./scripts/ci/boot-test-simulator.sh
 
             -   name: 🧱 Build the app and the UI tests
-                run: scripts/ci/bazel-ios-build.sh measure build --config=ci --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
+                run: >-
+                    scripts/ci/bazel-ios-build.sh measure build --config=ci
+                    --profile="$RUNNER_TEMP/bazel-ui-build.profile.gz"
+                    --experimental_profile_include_target_label
+                    --remote_download_regex='.*/(TvManiac|TvManiacTestTags)\.framework/(Info\.plist|Headers/.*|Modules/.*)$' //ios:tvmaniacUITests
 
             -   name: 📤 Copy the framework headers
                 run: scripts/ci/bazel-ios-build.sh headers bazel-ios-framework-headers
@@ -359,6 +363,7 @@ jobs:
             -   name: 🧭 Run UI Tests
                 run: >-
                     scripts/ci/bazel-ios-build.sh measure test --config=ci
+                    --profile="$RUNNER_TEMP/bazel-ui-test.profile.gz"
                     --flaky_test_attempts=1 --nozip_undeclared_test_outputs
                     --test_arg=--xcodebuild_args=-retry-tests-on-failure
                     --test_arg=--xcodebuild_args=-test-iterations
@@ -370,6 +375,15 @@ jobs:
                 run: >-
                     python3 scripts/ci/ios_ui_results.py
                     < bazel-testlogs/ios/tvmaniacUITests/test.outputs/tests.json >> "$GITHUB_STEP_SUMMARY"
+
+            -   name: Upload Bazel UI profiles
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bazel-ui-profiles
+                    path: ${{ runner.temp }}/bazel-ui-*.profile.gz
+                    retention-days: 7
+                    compression-level: 0
 
             -   name: 📋 Copy the test logs
                 if: ${{ always() }}
