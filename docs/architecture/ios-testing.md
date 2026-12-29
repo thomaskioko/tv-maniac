@@ -78,6 +78,11 @@ The keychain keeps saved credentials. Under `TVMANIAC_STUB_SCENARIO=authenticate
 
 `AppLaunchTests` and `SettingsNavigationTests` assert that a screen container exists, which holds in every data state. `DiscoverContentTests` asserts on a show title that only the saved responses contain, and fails when the app reaches the live services instead.
 
+Wait for an element with `waitToAppear(timeout:)`, `waitToDisappear(timeout:)` or `waitUntilHittable(timeout:)`. They check at once and then after 0.2 seconds, and each pause is longer than the last, up to 1 second. `waitForExistence(timeout:)` and `waitForNonExistence(timeout:)` from XCTest wait about a second before the first check, also when the element is already there. Use the XCTest functions in two cases:
+
+- The test checks that an element does not appear, or does not go away.
+- The app has not started the work yet, so an immediate check passes too soon. `ProgressTests` waits this way for the first sync to end.
+
 Locate tabs by index through `app.tabBar.buttons.element(boundBy:)`. SwiftUI discards accessibility identifiers set inside `.tabItem`, so `HomeTestTags` constants do not resolve there.
 
 The UI tests `import TvManiacTestTags` and use its constants, so they read the same tag strings as the app. The `tv-maniac` scheme pre-action runs `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. Xcode puts that folder on the framework search path. The app and each package target that does `import TvManiac` link `TvManiac`, and `tvmaniacUITests` links `TvManiacTestTags`.

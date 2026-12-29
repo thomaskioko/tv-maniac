@@ -12,20 +12,20 @@ final class MyShowsTests: XCTestCase {
         app.openTab(.myShows)
 
         XCTAssertTrue(
-            app.element(MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            app.element(MyShowsTestTags.shared.EMPTY_STATE_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
             "My Shows never showed its empty state for a signed out account."
         )
 
         app.buttons[MyShowsTestTags.shared.START_WATCHING_TAB].tap()
         XCTAssertTrue(
-            app.element(StartWatchingTestTags.shared.EMPTY_STATE).waitForExistence(timeout: UITestTimeouts.screen),
+            app.element(StartWatchingTestTags.shared.EMPTY_STATE).waitToAppear(timeout: UITestTimeouts.screen),
             "Start Watching never showed its empty state for a signed out account."
         )
 
         app.buttons[MyShowsTestTags.shared.CONTINUE_WATCHING_TAB].tap()
         app.buttons[MyShowsTestTags.shared.SORT_BUTTON_TEST_TAG].tap()
         XCTAssertTrue(
-            app.element(MyShowsTestTags.shared.SORT_SHEET_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            app.element(MyShowsTestTags.shared.SORT_SHEET_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
             "Tapping sort never opened the sort options."
         )
     }
@@ -36,14 +36,14 @@ final class MyShowsTests: XCTestCase {
 
         let menuButton = app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG]
         XCTAssertTrue(
-            menuButton.waitForExistence(timeout: UITestTimeouts.screen),
+            menuButton.waitToAppear(timeout: UITestTimeouts.screen),
             "My Shows never showed the layout menu button."
         )
         menuButton.tap()
 
         let gridOption = app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_ITEM_GRID_TEST_TAG]
         XCTAssertTrue(
-            gridOption.waitForExistence(timeout: UITestTimeouts.screen),
+            gridOption.waitToAppear(timeout: UITestTimeouts.screen),
             "Opening the layout menu never showed the Grid option."
         )
         XCTAssertTrue(gridOption.isSelected, "Grid should be the default active layout.")
@@ -63,7 +63,7 @@ final class MyShowsTests: XCTestCase {
         menuButton.tap()
         let reopenedListOption = app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_ITEM_LIST_TEST_TAG]
         XCTAssertTrue(
-            reopenedListOption.waitForExistence(timeout: UITestTimeouts.screen),
+            reopenedListOption.waitToAppear(timeout: UITestTimeouts.screen),
             "Re-opening the layout menu never showed the List option."
         )
         XCTAssertTrue(reopenedListOption.isSelected, "Selecting List never applied the layout.")

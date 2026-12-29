@@ -15,12 +15,12 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 
         let screen = app.awaitScreen(UpNextTestTags.shared.SCREEN_TEST_TAG)
         XCTAssertTrue(
-            app.staticTexts["Up Next"].waitForExistence(timeout: UITestTimeouts.screen),
+            app.staticTexts["Up Next"].waitToAppear(timeout: UITestTimeouts.screen),
             "The Up Next list never showed its title."
         )
         XCTAssertTrue(
             app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "The Up Next list never showed the episode of the show that the account is watching."
         )
 
@@ -28,7 +28,7 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         XCTAssertTrue(
-            screen.waitForNonExistence(timeout: UITestTimeouts.screen),
+            screen.waitToDisappear(timeout: UITestTimeouts.screen),
             "The Up Next list stayed on screen after its back button was tapped."
         )
     }
@@ -42,14 +42,14 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         let screen = app.awaitScreen(UpNextTestTags.shared.SCREEN_TEST_TAG)
         XCTAssertTrue(
             app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "The Up Next list never showed the episode of the show that the account is watching."
         )
         app.pullToRefresh(in: screen)
 
         let toast = app.element(DesignComponentTestTags.shared.SNACKBAR_TEST_TAG)
         XCTAssertTrue(
-            toast.waitForExistence(timeout: UITestTimeouts.screen),
+            toast.waitToAppear(timeout: UITestTimeouts.screen),
             "The Up Next list never showed the error of the refresh that failed."
         )
         XCTAssertTrue(
@@ -67,7 +67,7 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         app.awaitScreen(MoreShowsTestTags.shared.GRID_TEST_TAG)
         XCTAssertTrue(
             app.element(MoreShowsTestTags.shared.showCard(traktId: FixtureData.unstartedShowId))
-                .waitForExistence(timeout: UITestTimeouts.screen),
+                .waitToAppear(timeout: UITestTimeouts.screen),
             "The Start Watching list never showed the show that the account saved and did not start."
         )
     }
@@ -77,7 +77,7 @@ private extension XCUIApplication {
     func tapMore(of rowKey: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = element(DiscoverTestTags.shared.moreButton(rowKey: rowKey))
         for _ in 0 ..< 8 {
-            let found = button.waitForExistence(timeout: UITestTimeouts.shortProbe)
+            let found = button.waitToAppear(timeout: UITestTimeouts.shortProbe)
             if found, button.isHittable {
                 break
             }
