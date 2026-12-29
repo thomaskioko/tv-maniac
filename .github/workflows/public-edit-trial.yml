@@ -1,0 +1,41 @@
+name: Public edit trial
+
+on:
+    push:
+        branches: [ perf/public-edit-trial ]
+
+permissions:
+    contents: read
+
+jobs:
+    trial:
+        strategy:
+            fail-fast: false
+            matrix:
+                order: [ "off,on", "on,off" ]
+        runs-on: xcode-27
+        timeout-minutes: 120
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   uses: maxim-lobanov/setup-xcode@v1
+                with:
+                    xcode-version: 27.2
+
+            -   uses: bazel-contrib/setup-bazel@0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    disk-cache: false
+                    cache-save: false
+
+            -   run: scripts/ci/write-bazel-xcode-config.sh "$RUNNER_TEMP/bazel-xcode" ~/.bazelrc
+
+            -   run: python3 scripts/ci/public-edit-trial.py "$RUNNER_TEMP/trial" "${{ matrix.order }}"
+
+            -   uses: actions/upload-artifact@v7
+                if: ${{ !cancelled() }}
+                with:
+                    name: public-edit-${{ strategy.job-index }}
+                    path: ${{ runner.temp }}/trial
+                    retention-days: 7
