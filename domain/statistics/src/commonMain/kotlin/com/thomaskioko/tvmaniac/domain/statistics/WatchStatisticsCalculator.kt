@@ -169,7 +169,7 @@ public class WatchStatisticsCalculator(
                 .filter { it.date.year == today.year && it.date.month == today.month }
                 .distinctBy { it.date }
                 .size,
-            daysElapsed = today.dayOfMonth,
+            daysElapsed = today.day,
         )
 
     private fun calculateYearlyCounts(watchedDays: List<WatchedDay>): List<YearlyWatchCount> =
