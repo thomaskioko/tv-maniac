@@ -280,15 +280,15 @@
    "sha256": "94bc70801df9d0e54aa0d805265b6ffec08c8a2356ece3a3a2ffc564c3e09870",
    "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/instance-keeper-iossimulatorarm64/2.5.0/instance-keeper-iossimulatorarm64-2.5.0.klib"
   },
-  "com.arkivanov.essenty:lifecycle-iosarm64:2.6.0:lifecycle-iosArm64Main-2.6.0.klib": {
-   "file": "lifecycle-iosArm64Main-2.6.0.klib",
+  "com.arkivanov.essenty:lifecycle-iosarm64:2.7.1:lifecycle-iosArm64Main-2.7.1.klib": {
+   "file": "lifecycle-iosArm64Main-2.7.1.klib",
    "sha256": "4a19bcb93117551bcc1bdad78f19dbf051b97320582e3289a23aeab2203d1643",
-   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/lifecycle-iosarm64/2.6.0/lifecycle-iosarm64-2.6.0.klib"
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/lifecycle-iosarm64/2.7.1/lifecycle-iosarm64-2.7.1.klib"
   },
-  "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.6.0:lifecycle-iosSimulatorArm64Main-2.6.0.klib": {
-   "file": "lifecycle-iosSimulatorArm64Main-2.6.0.klib",
+  "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.7.1:lifecycle-iosSimulatorArm64Main-2.7.1.klib": {
+   "file": "lifecycle-iosSimulatorArm64Main-2.7.1.klib",
    "sha256": "fc1d93a177b8fcb06b838dbe1ab16d11ac34bd8c25d89e956422c84737fb2e5e",
-   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/lifecycle-iossimulatorarm64/2.6.0/lifecycle-iossimulatorarm64-2.6.0.klib"
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/lifecycle-iossimulatorarm64/2.7.1/lifecycle-iossimulatorarm64-2.7.1.klib"
   },
   "com.arkivanov.essenty:state-keeper-iosarm64:2.5.0:state-keeper-iosArm64Main-2.5.0.klib": {
    "file": "state-keeper-iosArm64Main-2.5.0.klib",
@@ -300,15 +300,15 @@
    "sha256": "60fbd7aff6bc7ee173cf979f520648a970c5e95679b0b2339a25129af3441fae",
    "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/state-keeper-iossimulatorarm64/2.5.0/state-keeper-iossimulatorarm64-2.5.0.klib"
   },
-  "com.arkivanov.essenty:utils-internal-iosarm64:2.6.0:utils-internal-iosArm64Main-2.6.0.klib": {
-   "file": "utils-internal-iosArm64Main-2.6.0.klib",
+  "com.arkivanov.essenty:utils-internal-iosarm64:2.7.1:utils-internal-iosArm64Main-2.7.1.klib": {
+   "file": "utils-internal-iosArm64Main-2.7.1.klib",
    "sha256": "1a9160a537794b2f4be63c3a43207ff93da7e0396cee792b8d7c233060e756ed",
-   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/utils-internal-iosarm64/2.6.0/utils-internal-iosarm64-2.6.0.klib"
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/utils-internal-iosarm64/2.7.1/utils-internal-iosarm64-2.7.1.klib"
   },
-  "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.6.0:utils-internal-iosSimulatorArm64Main-2.6.0.klib": {
-   "file": "utils-internal-iosSimulatorArm64Main-2.6.0.klib",
+  "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.7.1:utils-internal-iosSimulatorArm64Main-2.7.1.klib": {
+   "file": "utils-internal-iosSimulatorArm64Main-2.7.1.klib",
    "sha256": "75c16b43e5986b48c20dea6f79e49af995b887acfc5fdcdf036bbd1545c9ed8c",
-   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/utils-internal-iossimulatorarm64/2.6.0/utils-internal-iossimulatorarm64-2.6.0.klib"
+   "url": "https://repo1.maven.org/maven2/com/arkivanov/essenty/utils-internal-iossimulatorarm64/2.7.1/utils-internal-iossimulatorarm64-2.7.1.klib"
   },
   "com.google.code.gson:gson:2.11.0:gson-2.11.0.jar": {
    "file": "gson-2.11.0.jar",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "4ab41ef900c1c5c866f9bacff4790cc2bf6290f39d7199761913b51c181e03fe",
+ "inputs_sha256": "d78e7daf3eb5cc9ca05029a456022c45a86913fb9ac4589a6e619f7f973a44d5",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -1380,7 +1380,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:lifecycle-iosarm64": {
     "deps": [
@@ -1388,10 +1388,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.arkivanov.essenty:lifecycle-iosarm64:2.6.0:lifecycle-iosArm64Main-2.6.0.klib"
+     "com.arkivanov.essenty:lifecycle-iosarm64:2.7.1:lifecycle-iosArm64Main-2.7.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:state-keeper": {
     "deps": [
@@ -1420,17 +1420,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:utils-internal-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.arkivanov.essenty:utils-internal-iosarm64:2.6.0:utils-internal-iosArm64Main-2.6.0.klib"
+     "com.arkivanov.essenty:utils-internal-iosarm64:2.7.1:utils-internal-iosArm64Main-2.7.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.rickclephas.kmp:nsexception-kt-core": {
     "deps": [
@@ -2693,7 +2693,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:lifecycle-iossimulatorarm64": {
     "deps": [
@@ -2701,10 +2701,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.6.0:lifecycle-iosSimulatorArm64Main-2.6.0.klib"
+     "com.arkivanov.essenty:lifecycle-iossimulatorarm64:2.7.1:lifecycle-iosSimulatorArm64Main-2.7.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:state-keeper": {
     "deps": [
@@ -2733,17 +2733,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.arkivanov.essenty:utils-internal-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.6.0:utils-internal-iosSimulatorArm64Main-2.6.0.klib"
+     "com.arkivanov.essenty:utils-internal-iossimulatorarm64:2.7.1:utils-internal-iosSimulatorArm64Main-2.7.1.klib"
     ],
     "runtime_deps": [],
-    "version": "2.6.0"
+    "version": "2.7.1"
    },
    "com.rickclephas.kmp:nsexception-kt-core": {
     "deps": [
