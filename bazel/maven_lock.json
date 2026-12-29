@@ -855,15 +855,15 @@
    "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar"
   },
-  "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosArm64Main-0.8.0-0.6.x-compat.klib": {
-   "file": "kotlinx-datetime-iosArm64Main-0.8.0-0.6.x-compat.klib",
-   "sha256": "2d50c258f888ba199f366b109fbd48a1bd9a4ec698c3d2bd6735155d316378a3",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime-iosarm64/0.8.0-0.6.x-compat/kotlinx-datetime-iosarm64-0.8.0-0.6.x-compat.klib"
+  "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.9.1-0.6.x-compat:kotlinx-datetime-iosArm64Main-0.9.1-0.6.x-compat.klib": {
+   "file": "kotlinx-datetime-iosArm64Main-0.9.1-0.6.x-compat.klib",
+   "sha256": "de389ecb7c33c6e3811ed0a565925cbe3f5d3e70a4e902faed6b8e916cba59c0",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime-iosarm64/0.9.1-0.6.x-compat/kotlinx-datetime-iosarm64-0.9.1-0.6.x-compat.klib"
   },
-  "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib": {
-   "file": "kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib",
-   "sha256": "7b46934843a1bc151c5ee653e1047ee575c6a658dc8618cc3dad2a2cf0b73761",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime-iossimulatorarm64/0.8.0-0.6.x-compat/kotlinx-datetime-iossimulatorarm64-0.8.0-0.6.x-compat.klib"
+  "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.9.1-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.9.1-0.6.x-compat.klib": {
+   "file": "kotlinx-datetime-iosSimulatorArm64Main-0.9.1-0.6.x-compat.klib",
+   "sha256": "d16a54e68880060faf896e0c589f5918b0262fa75c9b6f3af3f1563375169923",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-datetime-iossimulatorarm64/0.9.1-0.6.x-compat/kotlinx-datetime-iossimulatorarm64-0.9.1-0.6.x-compat.klib"
   },
   "org.jetbrains.kotlinx:kotlinx-io-bytestring-iosarm64:0.9.1:kotlinx-io-bytestring-iosArm64Main-0.9.1.klib": {
    "file": "kotlinx-io-bytestring-iosArm64Main-0.9.1.klib",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "b46a61906c5316cfd51ced7ef7126da8bfb3ad9bc6e05e458c97afd3c49d0843",
+ "inputs_sha256": "51987e158dc5d36dae7abdb4865f7852065e68bee0f9e10a642e6578fc7c3ccc",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -2093,7 +2093,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.8.0-0.6.x-compat"
+    "version": "0.9.1-0.6.x-compat"
    },
    "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64": {
     "deps": [
@@ -2101,10 +2101,10 @@
      "org.jetbrains.kotlinx:kotlinx-serialization-core"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosArm64Main-0.8.0-0.6.x-compat.klib"
+     "org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.9.1-0.6.x-compat:kotlinx-datetime-iosArm64Main-0.9.1-0.6.x-compat.klib"
     ],
     "runtime_deps": [],
-    "version": "0.8.0-0.6.x-compat"
+    "version": "0.9.1-0.6.x-compat"
    },
    "org.jetbrains.kotlinx:kotlinx-io-bytestring": {
     "deps": [
@@ -3406,7 +3406,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.8.0-0.6.x-compat"
+    "version": "0.9.1-0.6.x-compat"
    },
    "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64": {
     "deps": [
@@ -3414,10 +3414,10 @@
      "org.jetbrains.kotlinx:kotlinx-serialization-core"
     ],
     "files": [
-     "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.8.0-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.8.0-0.6.x-compat.klib"
+     "org.jetbrains.kotlinx:kotlinx-datetime-iossimulatorarm64:0.9.1-0.6.x-compat:kotlinx-datetime-iosSimulatorArm64Main-0.9.1-0.6.x-compat.klib"
     ],
     "runtime_deps": [],
-    "version": "0.8.0-0.6.x-compat"
+    "version": "0.9.1-0.6.x-compat"
    },
    "org.jetbrains.kotlinx:kotlinx-io-bytestring": {
     "deps": [
