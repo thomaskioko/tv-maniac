@@ -83,8 +83,8 @@ def versions(tool, root=Path(".")):
                 "sdk": f"{major}.{minor}",
                 "kotlin": read("kotlin", "gradle/libs.versions.toml", r'^kotlin = "([^"]+)"$')}
     # Bazel stops when the locked standard library differs from its compiler.
-    return {"jdk": read("jdk", ".bazelrc", r"--tool_java_runtime_version=remotejdk_(\d+)$"),
-            "sdk": read("sdk", ".bazelrc", r"api_level=([\d.]+)$"),
+    return {"jdk": read("jdk", ".bazelrc", r"^common --tool_java_runtime_version=remotejdk_(\d+)$"),
+            "sdk": read("sdk", ".bazelrc", r"^build:android --@androidsdk//:api_level=([\d.]+)$"),
             "kotlin": read("kotlin", "bazel/android_maven_lock.json",
                            r'"module": "kotlin-stdlib",[^}]*"version": "([^"]+)"')}
 

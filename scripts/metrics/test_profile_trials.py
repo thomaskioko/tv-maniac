@@ -142,7 +142,8 @@ class BenchmarkTest(unittest.TestCase):
                 "gradle/gradle-daemon-jvm.properties": "#generated\ntoolchainVendor=AZUL\ntoolchainVersion=21\n",
                 "gradle/libs.versions.toml": 'android-compile = "37"\nkotlin = "2.5.0"\nkotlinx = "9"\n',
                 "gradle/android-compile-sdk.gradle": "release.minorApiLevel = 1\n",
-                ".bazelrc": "common --java_runtime_version=remotejdk_17\ncommon --tool_java_runtime_version=remotejdk_25\n"
+                ".bazelrc": "# common --tool_java_runtime_version=remotejdk_11\n# build:android --@androidsdk//:api_level=36.1\n"
+                            "common --java_runtime_version=remotejdk_17\ncommon --tool_java_runtime_version=remotejdk_25\n"
                             "build:android --@androidsdk//:api_level=37.2\n",
                 "bazel/android_maven_lock.json": '[{"module": "kotlin-stdlib", "version": "2.5.1"}]',
             }.items():
@@ -183,10 +184,11 @@ class BenchmarkTest(unittest.TestCase):
     @patch.dict(os.environ, ANDROID_HOME="/sdk")
     def test_should_reject_the_app_given_an_invalid_signature(self):
         error = benchmark.subprocess.CalledProcessError(1, "apksigner")
-        with patch.object(benchmark.subprocess, "run", side_effect=error), \
+        with patch.object(benchmark.subprocess, "run", side_effect=error) as verify, \
                 patch.object(benchmark.subprocess, "check_output", return_value=""), \
                 self.assertRaises(benchmark.subprocess.CalledProcessError):
             benchmark.app_permissions(Path("app.apk"))
+        verify.assert_called_once_with([Path("/sdk/build-tools/36.1.0/apksigner"), "verify", Path("app.apk")], check=True)
 
     def test_should_require_the_release_app_and_shell_profiling(self):
         app = """package: name='com.thomaskioko.tvmaniac' compileSdkVersion='37'
