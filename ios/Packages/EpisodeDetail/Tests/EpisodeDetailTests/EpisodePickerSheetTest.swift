@@ -223,6 +223,7 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
                 selectedEpisodeId: 1,
                 isSelectedWatched: false,
                 isWide: isWide,
+                header: EmptyView(),
                 onSelected: { _ in }
             )
             .frame(width: width, height: 300)

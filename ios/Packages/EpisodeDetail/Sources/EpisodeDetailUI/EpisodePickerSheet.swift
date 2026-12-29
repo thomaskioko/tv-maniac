@@ -4,6 +4,7 @@ import SwiftUI
 
 struct EpisodePickerSheet: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let picker: EpisodePicker
     let labels: EpisodeDetailsLabels
@@ -21,10 +22,11 @@ struct EpisodePickerSheet: View {
                 ScrollView {
                     EpisodePickerSeasonRows(seasons: picker.seasons, tags: tags, onAction: onAction)
                 }
+            } else if dynamicTypeSize.isAccessibilitySize {
+                episodes(below: controls)
             } else {
-                seasonButton
-                styleSwitch
-                episodes
+                controls
+                episodes(below: EmptyView())
             }
         }
         .padding(.top, theme.spacing.medium)
@@ -50,6 +52,13 @@ struct EpisodePickerSheet: View {
                 .testTag(tags.pickerClose)
         }
         .padding(.horizontal, theme.spacing.medium)
+    }
+
+    private var controls: some View {
+        VStack(spacing: theme.spacing.xSmall) {
+            seasonButton
+            styleSwitch
+        }
     }
 
     @ViewBuilder
@@ -121,11 +130,13 @@ struct EpisodePickerSheet: View {
     }
 
     @ViewBuilder
-    private var episodes: some View {
+    private func episodes(below header: some View) -> some View {
         if picker.isLoading, picker.error == nil {
+            header
             LoadingIndicatorView()
         } else if picker.error != nil || picker.episodes.isEmpty {
             ScrollView {
+                header
                 EpisodePickerStatus(error: picker.error, labels: labels, onRetry: { onAction(.pickerRetry) })
             }
         } else {
@@ -136,6 +147,7 @@ struct EpisodePickerSheet: View {
                 selectedEpisodeId: selectedEpisodeId,
                 isSelectedWatched: isSelectedWatched,
                 isWide: isWide,
+                header: header,
                 onSelected: { onAction(.episodeSelected($0)) }
             )
         }

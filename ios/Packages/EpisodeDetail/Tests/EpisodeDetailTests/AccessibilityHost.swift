@@ -62,6 +62,10 @@ class AccessibilityHostTestCase: XCTestCase {
         window?.rootViewController?.presentedViewController.map { nodes($0.view) } ?? []
     }
 
+    func presentedDetentCount() -> Int? {
+        window?.rootViewController?.presentedViewController?.sheetPresentationController?.detents.count
+    }
+
     func nodes(labelled label: String) -> [NSObject] {
         nodes().filter { $0.accessibilityLabel == label }
     }

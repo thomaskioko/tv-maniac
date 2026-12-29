@@ -48,6 +48,15 @@ class EpisodePickerSnapshotTest: SnapshotTestCase {
             .assertSnapshot(layout: .fixed(width: 390, height: 844), testName: "EpisodePicker_LargestText")
     }
 
+    func test_EpisodePicker_LargestTextOnASmallPhone() {
+        let season = PickerSeason(number: 2, title: "Adventures in the Orange Islands", episodeCount: "36 episodes", isSelected: true)
+
+        sheet(.preview(seasons: [season], episodes: .preview(count: 36, current: 30)))
+            .environment(\.dynamicTypeSize, .accessibility5)
+            .appPreview()
+            .assertSnapshot(layout: .fixed(width: 375, height: 637), testName: "EpisodePicker_LargestTextOnASmallPhone")
+    }
+
     private func sheet(_ picker: EpisodePicker) -> EpisodePickerSheet {
         EpisodePickerSheet(
             picker: picker,

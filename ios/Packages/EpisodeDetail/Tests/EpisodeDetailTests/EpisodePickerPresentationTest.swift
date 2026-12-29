@@ -26,6 +26,17 @@ final class EpisodePickerPresentationTest: AccessibilityHostTestCase {
         XCTAssertTrue(presentedNodes().contains { $0.accessibilityLabel == "Go to episode" })
     }
 
+    func test_shouldOfferOnlyFullHeightGivenTheTextGrowsToAnAccessibilitySize() {
+        let text = TextSize()
+        host(SizedScreen(text: text, screen: screen(.preview(picker: .preview()))), settling: 1.5)
+        XCTAssertEqual(presentedDetentCount(), 2)
+
+        text.size = .accessibility5
+        settle(1)
+
+        XCTAssertEqual(presentedDetentCount(), 1)
+    }
+
     func test_shouldPresentNoSheetGivenThePickerIsClosed() {
         host(screen(.preview()), settling: 1.5)
 
@@ -46,5 +57,18 @@ final class EpisodePickerPresentationTest: AccessibilityHostTestCase {
 
     private func screen(_ state: EpisodeDetailsScreen.State) -> EpisodeDetailsScreen {
         EpisodeDetailsScreen(state: state, toast: .constant(nil), onAction: { [unowned self] in sent.append($0) })
+    }
+}
+
+private final class TextSize: ObservableObject {
+    @Published var size = DynamicTypeSize.large
+}
+
+private struct SizedScreen: View {
+    @ObservedObject var text: TextSize
+    let screen: EpisodeDetailsScreen
+
+    var body: some View {
+        screen.environment(\.dynamicTypeSize, text.size)
     }
 }

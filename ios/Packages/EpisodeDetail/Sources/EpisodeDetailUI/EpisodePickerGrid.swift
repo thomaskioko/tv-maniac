@@ -2,7 +2,7 @@ import Components
 import DesignSystem
 import SwiftUI
 
-struct EpisodePickerGrid: View {
+struct EpisodePickerGrid<Header: View>: View {
     @Environment(\.appTheme) private var theme
 
     let episodes: [PickerEpisode]
@@ -11,17 +11,14 @@ struct EpisodePickerGrid: View {
     let selectedEpisodeId: Int64
     let isSelectedWatched: Bool
     let isWide: Bool
+    let header: Header
     let onSelected: (Int64) -> Void
-
-    private struct GridIdentity: Hashable {
-        let style: EpisodePickerMode
-        let episodeIds: [Int64]
-    }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollViewReader { scroller in
                 ScrollView {
+                    header
                     EpisodePickerCells(
                         episodes: episodes,
                         style: style,
@@ -46,6 +43,11 @@ struct EpisodePickerGrid: View {
         }
         .id(GridIdentity(style: style, episodeIds: episodes.map(\.id)))
     }
+}
+
+private struct GridIdentity: Hashable {
+    let style: EpisodePickerMode
+    let episodeIds: [Int64]
 }
 
 struct EpisodePickerCells: View {
@@ -138,6 +140,7 @@ struct EpisodePickerCells: View {
             selectedEpisodeId: 4,
             isSelectedWatched: false,
             isWide: false,
+            header: EmptyView(),
             onSelected: { _ in }
         )
     }
