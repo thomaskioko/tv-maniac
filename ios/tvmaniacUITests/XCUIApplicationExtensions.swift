@@ -200,6 +200,15 @@ extension XCUIApplication {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
+        scrollUntilHittable(element, file: file, line: line)
+        element.tap()
+    }
+
+    func scrollUntilHittable(
+        _ element: XCUIElement,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         var found = element.exists || element.waitToAppear(timeout: UITestTimeouts.shortProbe)
         var swipes = 0
         while !found || !element.isHittable {
@@ -211,7 +220,6 @@ extension XCUIApplication {
             swipes += 1
             found = element.exists
         }
-        element.tap()
     }
 
     func dismissSystemAlertIfPresent() {

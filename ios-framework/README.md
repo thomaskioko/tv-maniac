@@ -1225,7 +1225,7 @@ graph TB
   :features:discover:presenter --> :domain:start-watching
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-details:nav
-  :features:discover:presenter --> :features:episode-tracking:nav
+  :features:discover:presenter -.-> :features:episode-sheet:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav

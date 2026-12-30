@@ -4,7 +4,6 @@ import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.testtags.calendar.CalendarTestTags
-import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import com.thomaskioko.tvmaniac.testtags.seasondetails.SeasonDetailsTestTags
@@ -102,18 +101,6 @@ internal class EpisodeTrackingFlowTest : BaseAppFlowTest() {
             .holdRow(ShowDetailsTestTags.continueTrackingCard(secondEpisodeTraktId))
             .assertMenuDisplayed()
             .assertMenuItemDisplayed(EpisodeMenuItem.MarkUpToHere)
-    }
-
-    @Test
-    fun givenDiscoverUpNextCard_whenHeld_thenOpensTheMenu() = runAppFlowTest {
-        scenarios.stubAuthenticatedSync()
-        rootRobot.dismissNotificationRationale()
-        discoverRobot.assertUpNextCardDisplayed(breakingBadTmdbId)
-
-        episodeActionsRobot
-            .holdRow(DiscoverTestTags.upNextCard(breakingBadTmdbId))
-            .assertMenuDisplayed()
-            .assertMenuItemDisplayed(EpisodeMenuItem.OpenShow)
     }
 
     @Test

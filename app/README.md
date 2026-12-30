@@ -1497,7 +1497,7 @@ graph TB
   :features:discover:presenter --> :domain:start-watching
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-details:nav
-  :features:discover:presenter --> :features:episode-tracking:nav
+  :features:discover:presenter -.-> :features:episode-sheet:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav
@@ -1511,7 +1511,6 @@ graph TB
   :features:discover:ui -.-> :core:test-tags
   :features:discover:ui -.-> :core:view
   :features:discover:ui --> :features:discover:presenter
-  :features:discover:ui -.-> :features:episode-tracking:nav
   :features:discover:ui -.-> :features:home:nav
   :features:discover:ui -.-> :i18n:generator
   :features:discover:ui --> :navigation:api

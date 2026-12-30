@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.episodedetail.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Check
@@ -15,6 +16,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +27,7 @@ import com.thomaskioko.tvmaniac.compose.components.SheetActionItem
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacAlertDialog
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.util.rememberHapticFeedback
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -59,10 +62,7 @@ public fun EpisodeSheet(
         if (state.isLoading) {
             EpisodeDetailSheetLoadingUi()
         } else {
-            EpisodeDetailSheetContent(
-                episode = state.toEpisodeDetailInfo(),
-                actions = { EpisodeSheetActions(state, presenter::dispatch) },
-            )
+            EpisodeDetailContent(state = state, onAction = presenter::dispatch)
         }
     }
 
@@ -86,11 +86,21 @@ internal fun EpisodeDetailContent(
     modifier: Modifier = Modifier,
     onAction: (EpisodeSheetAction) -> Unit = {},
 ) {
-    EpisodeDetailSheetContent(
-        episode = state.toEpisodeDetailInfo(),
-        modifier = modifier,
-        actions = { EpisodeSheetActions(state, onAction) },
-    )
+    Box(modifier = modifier) {
+        EpisodeDetailSheetContent(
+            episode = state.toEpisodeDetailInfo(),
+            actions = { EpisodeSheetActions(state, onAction) },
+        )
+
+        key(state.message?.id) {
+            TvManiacSnackBarHost(
+                message = state.message?.message,
+                messageId = state.message?.id,
+                modifier = Modifier.matchParentSize(),
+                onDismiss = { state.message?.let { onAction(EpisodeSheetAction.MessageShown(it.id)) } },
+            )
+        }
+    }
 }
 
 @Composable
@@ -224,25 +234,6 @@ private fun EpisodeDetailContentWatchedPreview() {
                 EpisodeSheetActionUi(EpisodeSheetActionItem.OPEN_SHOW, "Open show"),
                 EpisodeSheetActionUi(EpisodeSheetActionItem.OPEN_SEASON, "Open season"),
                 EpisodeSheetActionUi(EpisodeSheetActionItem.UNFOLLOW, "Unfollow show"),
-            ),
-        ),
-    )
-}
-
-@ThemePreviews
-@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
-@Composable
-private fun EpisodeDetailContentSeasonDetailsPreview() {
-    EpisodeDetailContent(
-        state = EpisodeDetailSheetState(
-            isLoading = false,
-            episodeTitle = "House of the Dragon",
-            showName = "House of the Dragon",
-            seasonEpisodeNumber = "S03E01",
-            overview = "King Viserys hosts a tournament to celebrate the birth of his heir.",
-            isWatched = false,
-            availableActions = persistentListOf(
-                EpisodeSheetActionUi(EpisodeSheetActionItem.MARK_WATCHED, "Mark watched"),
             ),
         ),
     )
