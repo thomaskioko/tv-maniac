@@ -13,13 +13,25 @@ struct ThemePage<Theme: ThemeItem>: View {
 
     var body: some View {
         PageLayout {
-            VStack(spacing: theme.spacing.large) {
-                PageHeader(title: labels.themeTitle, description: labels.themeDescription)
+            VStack(spacing: theme.spacing.medium) {
+                PageHeader(
+                    icon: "paintpalette.fill",
+                    title: labels.themeTitle,
+                    description: labels.themeDescription
+                )
                 ThemeSelectorView(
                     themes: themes,
                     selectedTheme: selectedTheme,
+                    themeTag: tags.themeOption,
                     onThemeSelected: { onAction(.themeSelected($0)) }
                 )
+                Divider()
+                    .overlay(theme.colors.onSurface.opacity(0.12))
+                Text(labels.themeFooter)
+                    .textStyle(theme.typography.bodySmall)
+                    .foregroundStyle(.appOnSurfaceVariant)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         } mainButton: {
             MainButton(title: labels.continueButton) { onAction(.themeContinueClicked) }
@@ -31,7 +43,7 @@ struct ThemePage<Theme: ThemeItem>: View {
 #if DEBUG
     #Preview {
         ThemePage(
-            themes: OnboardingPreviewTheme.allCases,
+            themes: OnboardingPreviewSamples.themes,
             selectedTheme: .dark,
             labels: OnboardingPreviewSamples.labels,
             onAction: { _ in }

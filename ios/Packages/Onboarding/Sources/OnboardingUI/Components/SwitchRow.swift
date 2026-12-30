@@ -30,6 +30,7 @@ struct SwitchRow: View {
                 Image(systemName: icon)
                     .textStyle(theme.typography.titleLarge)
                     .foregroundStyle(.appSecondary)
+                    .frame(width: theme.spacing.xLarge)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: theme.spacing.xxxSmall) {
                     Text(title)

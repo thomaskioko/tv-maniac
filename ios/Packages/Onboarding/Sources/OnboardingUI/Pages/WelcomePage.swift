@@ -11,12 +11,13 @@ struct WelcomePage<Theme: ThemeItem>: View {
 
     var body: some View {
         PageLayout {
-            VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
+            PageHeader(title: labels.headline, description: labels.description) {
                 Text(labels.appName)
                     .textStyle(theme.typography.displayMedium)
                     .fontWeight(.heavy)
                     .foregroundStyle(.appSecondary)
-                PageHeader(title: labels.headline, description: labels.description)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
         } mainButton: {
             MainButton(title: labels.getStarted) { onAction(.getStartedClicked) }

@@ -41,6 +41,7 @@ final class PermissionRequestTest: XCTestCase {
         let model = PermissionModel()
         let window = show(PermissionHost(model: model))
         defer { window.isHidden = true }
+        run(seconds: 0.2)
         model.isRequested = true
         run(seconds: 0.2)
 

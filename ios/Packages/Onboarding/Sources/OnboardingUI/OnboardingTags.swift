@@ -5,6 +5,7 @@ public struct OnboardingTags {
     let stepProgress: String?
     let page: (OnboardingScreenPage) -> String?
     let getStartedButton: String?
+    let themeOption: (String) -> String?
     let themeContinueButton: String?
     let enableNotificationsButton: String?
     let skipNotificationsButton: String?
@@ -20,6 +21,7 @@ public struct OnboardingTags {
         stepProgress: String?,
         page: @escaping (OnboardingScreenPage) -> String?,
         getStartedButton: String?,
+        themeOption: @escaping (String) -> String?,
         themeContinueButton: String?,
         enableNotificationsButton: String?,
         skipNotificationsButton: String?,
@@ -34,6 +36,7 @@ public struct OnboardingTags {
         self.stepProgress = stepProgress
         self.page = page
         self.getStartedButton = getStartedButton
+        self.themeOption = themeOption
         self.themeContinueButton = themeContinueButton
         self.enableNotificationsButton = enableNotificationsButton
         self.skipNotificationsButton = skipNotificationsButton
@@ -50,6 +53,7 @@ public struct OnboardingTags {
         stepProgress: nil,
         page: { _ in nil },
         getStartedButton: nil,
+        themeOption: { _ in nil },
         themeContinueButton: nil,
         enableNotificationsButton: nil,
         skipNotificationsButton: nil,

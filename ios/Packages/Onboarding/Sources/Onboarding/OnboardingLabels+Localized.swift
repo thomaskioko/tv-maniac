@@ -11,6 +11,7 @@ extension OnboardingLabels {
             continueButton: String(.btn_onboarding_continue),
             themeTitle: String(.onboarding_theme_title),
             themeDescription: String(.onboarding_theme_description),
+            themeFooter: String(.onboarding_theme_footer),
             notificationsTitle: String(.notification_rationale_title),
             notificationsDescription: String(.notification_rationale_message),
             enableNotifications: String(.notification_rationale_enable),

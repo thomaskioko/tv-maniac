@@ -1,46 +1,49 @@
 import DesignSystem
 import SwiftUI
 
-struct PageHeader: View {
+struct PageHeader<Art: View>: View {
     @Environment(\.appTheme) private var theme
 
-    private let icon: String?
     private let title: String
     private let description: String
+    private let art: Art
 
-    init(icon: String? = nil, title: String, description: String) {
-        self.icon = icon
+    init(title: String, description: String, @ViewBuilder art: () -> Art) {
         self.title = title
         self.description = description
+        self.art = art()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.spacing.small) {
-            if let icon {
-                Image(systemName: icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 48, height: 48)
-                    .foregroundStyle(.appSecondary)
-                    .accessibilityHidden(true)
-            }
+        VStack(spacing: theme.spacing.small) {
+            art
+                .frame(maxWidth: .infinity)
+                .frame(height: AppBadge.size)
+                .padding(.bottom, theme.spacing.xxSmall)
             Text(title)
-                .textStyle(theme.typography.headlineSmall)
+                .textStyle(theme.typography.headlineMedium)
                 .foregroundStyle(.appOnSurface)
                 .accessibilityAddTraits(.isHeader)
             Text(description)
                 .textStyle(theme.typography.bodyLarge)
                 .foregroundStyle(.appOnSurfaceVariant)
         }
+        .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension PageHeader where Art == AppBadge {
+    init(icon: String, title: String, description: String) {
+        self.init(title: title, description: description) { AppBadge(icon: icon) }
     }
 }
 
 #if DEBUG
     #Preview {
         PageHeader(
-            icon: "bell",
+            icon: "bell.fill",
             title: OnboardingPreviewSamples.labels.notificationsTitle,
             description: OnboardingPreviewSamples.labels.notificationsDescription
         )

@@ -6,6 +6,7 @@ public struct OnboardingLabels {
     let continueButton: String
     let themeTitle: String
     let themeDescription: String
+    let themeFooter: String
     let notificationsTitle: String
     let notificationsDescription: String
     let enableNotifications: String
@@ -31,6 +32,7 @@ public struct OnboardingLabels {
         continueButton: String,
         themeTitle: String,
         themeDescription: String,
+        themeFooter: String,
         notificationsTitle: String,
         notificationsDescription: String,
         enableNotifications: String,
@@ -55,6 +57,7 @@ public struct OnboardingLabels {
         self.continueButton = continueButton
         self.themeTitle = themeTitle
         self.themeDescription = themeDescription
+        self.themeFooter = themeFooter
         self.notificationsTitle = notificationsTitle
         self.notificationsDescription = notificationsDescription
         self.enableNotifications = enableNotifications

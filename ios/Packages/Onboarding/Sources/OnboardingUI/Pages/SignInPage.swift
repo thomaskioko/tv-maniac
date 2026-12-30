@@ -14,7 +14,11 @@ struct SignInPage<Theme: ThemeItem>: View {
 
     var body: some View {
         PageLayout {
-            PageHeader(title: labels.signInTitle, description: labels.signInDescription)
+            PageHeader(
+                icon: "person.fill",
+                title: labels.signInTitle,
+                description: labels.signInDescription
+            )
         } mainButton: {
             ForEach(providers) { provider in
                 ProviderButton(title: provider.label, logo: provider.logoName) {

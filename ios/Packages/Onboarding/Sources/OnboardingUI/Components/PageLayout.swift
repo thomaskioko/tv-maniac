@@ -20,32 +20,45 @@ struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View 
 
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: theme.spacing.none) {
-                    Spacer(minLength: theme.spacing.none)
-                    content
-                        .padding(.bottom, theme.spacing.large)
-                    VStack(spacing: theme.spacing.small) {
-                        mainButton
+            VStack(spacing: theme.spacing.none) {
+                ViewThatFits(in: .vertical) {
+                    pageContent(top: geometry.size.height * 0.17)
+                    ScrollView {
+                        pageContent(top: geometry.size.height * 0.17)
                     }
-                    VStack(spacing: theme.spacing.none) {
-                        belowMainButton
-                    }
-                    .frame(maxWidth: .infinity, minHeight: theme.spacing.xxLarge, alignment: .top)
                 }
-                .padding(.horizontal, theme.spacing.large)
-                .padding(.bottom, theme.spacing.medium)
-                .frame(minHeight: geometry.size.height)
+                .frame(maxHeight: .infinity, alignment: .top)
+                buttons
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private func pageContent(top: CGFloat) -> some View {
+        content
+            .padding(.top, top)
+            .padding(.bottom, theme.spacing.small)
+            .padding(.horizontal, theme.spacing.large)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: theme.spacing.none) {
+            VStack(spacing: theme.spacing.small) {
+                mainButton
+            }
+            VStack(spacing: theme.spacing.none) {
+                belowMainButton
+            }
+            .frame(maxWidth: .infinity, minHeight: theme.spacing.xxLarge, alignment: .top)
+        }
+        .padding(.horizontal, theme.spacing.large)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 #if DEBUG
     #Preview {
         PageLayout {
-            PageHeader(title: "Title", description: "A short description.")
+            PageHeader(icon: "paintpalette.fill", title: "Title", description: "A short description.")
         } mainButton: {
             MainButton(title: "Continue", action: {})
         } belowMainButton: {

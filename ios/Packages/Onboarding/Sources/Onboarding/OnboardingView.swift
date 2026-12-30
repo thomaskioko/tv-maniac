@@ -37,9 +37,7 @@ public struct OnboardingView: View {
         case .getStartedClicked:
             presenter.dispatch(action: OnboardingGetStartedClicked.shared)
         case let .themeSelected(theme):
-            if let theme = OnboardingTheme.entries.first(where: { $0.toDeviceAppTheme() == theme }) {
-                presenter.dispatch(action: OnboardingThemeSelected(theme: theme))
-            }
+            presenter.dispatch(action: OnboardingThemeSelected(theme: theme.toThemeModel().theme))
         case .themeContinueClicked:
             presenter.dispatch(action: OnboardingThemeContinueClicked.shared)
         case .enableNotificationsClicked:

@@ -13,6 +13,7 @@ import SwiftUI
 public struct SplashView: View {
     @Environment(\.appTheme) private var theme
     @State private var isActive = false
+    @State private var isLogoTimeOver = false
     @State private var logoScale: CGFloat = 0.6
     @State private var logoOpacity: Double = 0
     private let isFetching: Bool
@@ -44,9 +45,13 @@ public struct SplashView: View {
                     logoOpacity = 1.0
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isActive = true
-                    }
+                    isLogoTimeOver = true
+                }
+            }
+            .onChange(of: isLogoTimeOver && !isFetching) { _, isReady in
+                guard isReady else { return }
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isActive = true
                 }
             }
         }

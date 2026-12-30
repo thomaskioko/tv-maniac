@@ -13,7 +13,11 @@ struct PrivacyPage<Theme: ThemeItem>: View {
     var body: some View {
         PageLayout {
             VStack(spacing: theme.spacing.large) {
-                PageHeader(title: labels.privacyTitle, description: labels.privacyDescription)
+                PageHeader(
+                    icon: "shield.fill",
+                    title: labels.privacyTitle,
+                    description: labels.privacyDescription
+                )
                 switches
             }
         } mainButton: {
@@ -21,7 +25,7 @@ struct PrivacyPage<Theme: ThemeItem>: View {
                 .textStyle(theme.typography.bodySmall)
                 .foregroundStyle(.appOnSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.center)
             MainButton(title: labels.continueButton) { onAction(.privacyContinueClicked) }
                 .testTag(tags.privacyContinueButton)
         } belowMainButton: {

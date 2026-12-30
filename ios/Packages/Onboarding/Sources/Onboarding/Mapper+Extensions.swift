@@ -8,8 +8,8 @@ extension OnboardingState {
         OnboardingScreen<DeviceAppTheme>.State(
             pages: pages.compactMap { ($0 as? OnboardingPage)?.toSwift() },
             currentPage: currentPage.toSwift(),
-            themes: OnboardingTheme.entries.map { $0.toDeviceAppTheme() },
-            selectedTheme: theme?.toDeviceAppTheme() ?? .system,
+            themes: themes.compactMap { ($0 as? TvManiac.Theme)?.toDeviceAppTheme() },
+            selectedTheme: theme.toDeviceAppTheme(),
             crashReportsEnabled: crashReportsEnabled,
             showUsageSharing: showUsageSharing,
             usageSharingEnabled: usageSharingEnabled,
@@ -24,16 +24,6 @@ extension OnboardingState {
             signingInProviderId: signingInProvider?.name,
             message: message.map { OnboardingScreenMessage(id: $0.id, text: $0.message) }
         )
-    }
-}
-
-extension OnboardingTheme {
-    func toDeviceAppTheme() -> DeviceAppTheme {
-        switch self {
-        case .light: .light
-        case .dark: .dark
-        default: .system
-        }
     }
 }
 

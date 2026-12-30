@@ -1,12 +1,13 @@
 import OnboardingUI
 import TvManiac
+import TvManiacKit
 
 extension OnboardingTags {
     static var kotlin: OnboardingTags {
         let tags = OnboardingTestTags.shared
         return OnboardingTags(
             screen: tags.SCREEN_TEST_TAG,
-            stepProgress: tags.STEP_DOTS_TEST_TAG,
+            stepProgress: tags.STEP_PROGRESS_TEST_TAG,
             page: { page in
                 switch page {
                 case .welcome: tags.WELCOME_PAGE_TEST_TAG
@@ -17,6 +18,9 @@ extension OnboardingTags {
                 }
             },
             getStartedButton: tags.GET_STARTED_BUTTON_TEST_TAG,
+            themeOption: { id in
+                DeviceAppTheme(rawValue: id).map { tags.themeOption(name: $0.toThemeModel().theme.name) }
+            },
             themeContinueButton: tags.THEME_CONTINUE_BUTTON_TEST_TAG,
             enableNotificationsButton: tags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
             skipNotificationsButton: tags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG,

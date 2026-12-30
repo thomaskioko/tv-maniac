@@ -5,7 +5,7 @@ import SwiftUI
 
 #if DEBUG
     enum OnboardingPreviewTheme: String, CaseIterable, ThemeItem {
-        case system, light, dark, autumn, aqua, amber, snow, terminal, crimson
+        case system, light, dark, autumn, aqua, amber, snow
 
         var id: String {
             rawValue
@@ -43,13 +43,12 @@ import SwiftUI
             case .aqua: .aqua
             case .amber: .amber
             case .snow: .snow
-            case .terminal: .terminal
-            case .crimson: .crimson
             }
         }
     }
 
     enum OnboardingPreviewSamples {
+        static let themes: [OnboardingPreviewTheme] = [.system, .light, .dark, .autumn, .aqua, .amber]
         static let providers = [
             SwiftAuthProvider(id: "TRAKT", label: "Continue with Trakt", logoName: "TraktMono"),
             SwiftAuthProvider(id: "SIMKL", label: "Continue with Simkl", logoName: "SimklMono"),
@@ -57,26 +56,27 @@ import SwiftUI
 
         static let labels = OnboardingLabels(
             appName: "TvManiac",
-            headline: "Track every show you watch.",
-            description: "Keep your shows, episodes and watch history in one place.",
-            getStarted: "Get started",
+            headline: "Pick up right where you left off.",
+            description: "TvManiac remembers each episode you watch and shows you what comes next.",
+            getStarted: "Set up TvManiac",
             continueButton: "Continue",
-            themeTitle: "Make it yours",
-            themeDescription: "Pick a theme. You can change it later in Settings.",
+            themeTitle: "Choose your theme",
+            themeDescription: "Tap a theme to see the app change.",
+            themeFooter: "Settings has more themes, and you can switch at any time.",
             notificationsTitle: "Never miss new episodes",
             notificationsDescription: "Get notified when episodes from your followed shows are about to air so you never miss a premiere.",
             enableNotifications: "Enable Notifications",
             skipNotifications: "Not Now",
-            privacyTitle: "Help improve TvManiac?",
-            privacyDescription: "Choose what you want to share.",
+            privacyTitle: "You decide what to share",
+            privacyDescription: "Reports never include your username, email address or account id.",
             crashReportsTitle: "Crash reports",
-            crashReportsDescription: "Reports help find and fix crashes. They go to Firebase Crashlytics and Sentry.",
+            crashReportsDescription: "Tell us when the app crashes, so that we can fix it. Sent to Firebase Crashlytics and Sentry.",
             usageSharingTitle: "App usage",
             usageSharingDescription: "Share which features you use, so that we know what to improve.",
             privacyPolicy: "Privacy Policy",
-            privacyFooter: "You can change crash reports later in Settings, under Privacy.",
-            signInTitle: "Sync your shows",
-            signInDescription: "Sign in to keep your shows and history in sync, or continue without an account.",
+            privacyFooter: "The same switch is in Settings, under Privacy.",
+            signInTitle: "Connect an account",
+            signInDescription: "Your shows and history then stay the same on each device. You can also do this later in Settings.",
             skipSignIn: "Continue without an account",
             step: { current, count in "Step \(current) of \(count)" }
         )
@@ -84,7 +84,7 @@ import SwiftUI
         static func state(
             _ page: OnboardingScreenPage,
             pages: [OnboardingScreenPage] = OnboardingScreenPage.allCases,
-            themes: [OnboardingPreviewTheme] = OnboardingPreviewTheme.allCases,
+            themes: [OnboardingPreviewTheme] = themes,
             selectedTheme: OnboardingPreviewTheme = .system,
             showUsageSharing: Bool = false,
             isRequestingPermission: Bool = false,

@@ -12,7 +12,7 @@ struct NotificationsPage<Theme: ThemeItem>: View {
     var body: some View {
         PageLayout {
             PageHeader(
-                icon: "bell",
+                icon: "bell.fill",
                 title: labels.notificationsTitle,
                 description: labels.notificationsDescription
             )

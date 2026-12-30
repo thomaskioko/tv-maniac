@@ -77,6 +77,7 @@ public struct ThemePreviewSwatch: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

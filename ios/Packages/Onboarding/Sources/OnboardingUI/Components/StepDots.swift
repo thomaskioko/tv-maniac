@@ -2,7 +2,7 @@ import Components
 import DesignSystem
 import SwiftUI
 
-struct StepProgress: View {
+struct StepDots: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.onboardingTags) private var tags
 
@@ -24,23 +24,30 @@ struct StepProgress: View {
         ZStack {
             if let currentIndex {
                 let label = stepLabel(currentIndex + 1, steps.count)
-                SegmentedProgressBar(segmentProgress: steps.indices.map { $0 <= currentIndex ? 1 : 0 })
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label)
-                    .testTag(tags.stepProgress)
-                    .onChange(of: label, initial: true) { _, newLabel in
-                        AccessibilityNotification.Announcement(newLabel).post()
+                HStack(spacing: theme.spacing.xSmall) {
+                    ForEach(steps.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(index == currentIndex ? theme.colors.secondary : theme.colors.onSurface.opacity(0.24))
+                            .frame(width: index == currentIndex ? 24 : 8, height: 8)
                     }
+                }
+                .animation(.easeInOut(duration: 0.3), value: currentIndex)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .testTag(tags.stepProgress)
+                .onChange(of: label, initial: true) { _, newLabel in
+                    AccessibilityNotification.Announcement(newLabel).post()
+                }
             }
         }
-        .padding(.horizontal, theme.spacing.large)
+        .frame(maxWidth: .infinity)
         .frame(height: theme.spacing.xxLarge)
     }
 }
 
 #if DEBUG
     #Preview {
-        StepProgress(
+        StepDots(
             pages: OnboardingScreenPage.allCases,
             currentPage: .notifications,
             stepLabel: OnboardingPreviewSamples.labels.step

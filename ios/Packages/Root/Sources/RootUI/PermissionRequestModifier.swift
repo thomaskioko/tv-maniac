@@ -17,18 +17,24 @@ public extension View {
 }
 
 private struct PermissionRequestModifier: ViewModifier {
+    @State private var hasAsked = false
+
     let isRequested: Bool
     let isRationaleShown: Bool
     let onRequest: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isRequested) { _, _ in requestIfNeeded() }
-            .onChange(of: isRationaleShown) { _, _ in requestIfNeeded() }
+            .onChange(of: [isRequested, isRationaleShown], initial: true) { _, _ in requestIfNeeded() }
     }
 
     private func requestIfNeeded() {
-        guard isRequested, !isRationaleShown else { return }
+        guard isRequested else {
+            hasAsked = false
+            return
+        }
+        guard !isRationaleShown, !hasAsked else { return }
+        hasAsked = true
         onRequest()
     }
 }

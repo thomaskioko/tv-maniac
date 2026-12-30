@@ -1,46 +1,327 @@
+import Components
+import DesignSystem
 @testable import OnboardingUI
 import SwiftUI
 import XCTest
 
-@MainActor
-final class OnboardingScreenBehaviorTest: XCTestCase {
-    func test_probe() {
-        let model = ScreenModel(OnboardingPreviewSamples.state(.privacy))
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = UIHostingController(rootView: ScreenHost(model: model))
-        window.makeKeyAndVisible()
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-        dump(window, 0)
-        for y in stride(from: 20, to: 844, by: 60) {
-            print("HIT", y, window.hitTest(CGPoint(x: 195, y: y), with: nil).map { String(describing: type(of: $0)) } ?? "nil")
+private typealias Screen = OnboardingScreen<OnboardingPreviewTheme>
+
+final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
+    private let labels = OnboardingPreviewSamples.labels
+    private let buttonPoint = CGPoint(x: 40, y: 770)
+
+    func test_should_report_each_button_given_a_tap() throws {
+        let cases: [(Screen.State, String, Screen.Action)] = [
+            (OnboardingPreviewSamples.state(.welcome), labels.getStarted, .getStartedClicked),
+            (OnboardingPreviewSamples.state(.theme), "Aqua", .themeSelected(.aqua)),
+            (OnboardingPreviewSamples.state(.theme), labels.continueButton, .themeContinueClicked),
+            (OnboardingPreviewSamples.state(.notifications), labels.enableNotifications, .enableNotificationsClicked),
+            (OnboardingPreviewSamples.state(.notifications), labels.skipNotifications, .skipNotificationsClicked),
+            (OnboardingPreviewSamples.state(.privacy), labels.privacyPolicy, .privacyPolicyClicked),
+            (OnboardingPreviewSamples.state(.privacy), labels.continueButton, .privacyContinueClicked),
+            (OnboardingPreviewSamples.state(.signIn), "Continue with Trakt", .providerClicked(id: "TRAKT")),
+            (OnboardingPreviewSamples.state(.signIn), "Continue with Simkl", .providerClicked(id: "SIMKL")),
+            (OnboardingPreviewSamples.state(.signIn), labels.skipSignIn, .skipSignInClicked),
+        ]
+
+        for (state, label, action) in cases {
+            let model = show(state)
+            try tap(label)
+            XCTAssertEqual(model.actions, [action], "\(label) on \(state.currentPage)")
         }
-        model.state = OnboardingPreviewSamples.state(.signIn)
-        for _ in 0 ..< 12 {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-            print("SLIDE", window.hitTest(CGPoint(x: 195, y: 700), with: nil).map { String(describing: type(of: $0)) } ?? "nil")
-        }
-        dump(window, 0)
     }
 
-    private func dump(_ element: NSObject, _ depth: Int) {
-        let pad = String(repeating: " ", count: depth)
-        print("AX", pad, type(of: element), element.accessibilityLabel ?? "-", (element as? UIAccessibilityIdentification)?.accessibilityIdentifier ?? "-", element.accessibilityFrame, element.accessibilityElements?.count ?? -1)
-        for child in element.accessibilityElements ?? [] {
-            if let child = child as? NSObject {
-                dump(child, depth + 1)
+    func test_should_report_the_new_value_given_a_tap_on_a_switch() {
+        let model = show(OnboardingPreviewSamples.state(.privacy, showUsageSharing: true))
+
+        XCTAssertEqual(switches().map(\.isOn), [true, false])
+        for toggle in switches() {
+            toggle.setOn(!toggle.isOn, animated: false)
+            for target in toggle.allTargets {
+                for action in toggle.actions(forTarget: target, forControlEvent: .valueChanged) ?? [] {
+                    _ = (target as NSObject).perform(Selector(action), with: toggle)
+                }
             }
         }
-        if let view = element as? UIView {
-            view.subviews.forEach { dump($0, depth + 1) }
+        settle(0.05)
+
+        XCTAssertEqual(model.actions, [.crashReportsToggled(false), .usageSharingToggled(true)])
+    }
+
+    func test_should_report_nothing_given_a_sign_in_runs() throws {
+        let model = show(OnboardingPreviewSamples.state(.signIn, signingInProviderId: "TRAKT"))
+
+        for label in ["Continue with Trakt", "Continue with Simkl", labels.skipSignIn] {
+            try XCTAssertTrue(node(label).accessibilityTraits.contains(.notEnabled), label)
+            try tap(label)
         }
+
+        XCTAssertTrue(model.actions.isEmpty)
+    }
+
+    func test_should_report_nothing_given_the_system_asks_for_the_permission() throws {
+        let model = show(OnboardingPreviewSamples.state(.notifications, isRequestingPermission: true))
+
+        try tap(labels.enableNotifications)
+        try tap(labels.skipNotifications)
+
+        XCTAssertTrue(model.actions.isEmpty)
+    }
+
+    func test_should_block_touch_until_the_slide_ends_given_a_new_page() throws {
+        for reduceMotion in [false, true] {
+            let model = show(OnboardingPreviewSamples.state(.welcome), reduceMotion: reduceMotion)
+
+            model.state = OnboardingPreviewSamples.state(.theme)
+            settle(0.02)
+            try tap(labels.continueButton)
+            XCTAssertTrue(model.actions.isEmpty, "Reduce Motion is \(reduceMotion).")
+
+            try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked), "Reduce Motion is \(reduceMotion).")
+        }
+    }
+
+    func test_should_take_no_touch_until_the_slide_ends_given_a_page_that_scrolls() {
+        let model = show(OnboardingPreviewSamples.state(.privacy), height: 480)
+        XCTAssertTrue(isTouchInScrollView())
+
+        model.state = OnboardingPreviewSamples.state(.theme)
+        settle(0.02)
+        XCTAssertFalse(isTouchInScrollView())
+
+        XCTAssertTrue(wait { isTouchInScrollView() })
+    }
+
+    func test_should_move_the_title_and_the_button_together_given_a_slide() throws {
+        let model = show(OnboardingPreviewSamples.state(.welcome))
+
+        model.state = OnboardingPreviewSamples.state(.theme)
+        settle(0.1)
+        let title = try node(labels.themeTitle)
+        let button = try node(labels.continueButton)
+
+        let titleBefore = title.accessibilityFrame.midX
+        let buttonDuring = button.accessibilityFrame.midX
+        let titleAfter = title.accessibilityFrame.midX
+
+        XCTAssertLessThanOrEqual(buttonDuring, titleBefore + 1)
+        XCTAssertGreaterThanOrEqual(buttonDuring, titleAfter - 1)
+    }
+
+    func test_should_open_the_last_page_given_an_interrupted_slide() throws {
+        let model = show(OnboardingPreviewSamples.state(.welcome))
+
+        model.state = OnboardingPreviewSamples.state(.theme)
+        settle(0.1)
+        model.state = OnboardingPreviewSamples.state(.notifications)
+        settle(0.1)
+
+        try XCTAssertTrue(becomesOpen(labels.skipNotifications, model, .skipNotificationsClicked))
+        XCTAssertTrue(nodes(labelled: labels.themeTitle).isEmpty)
+    }
+
+    func test_should_open_the_first_page_given_a_quick_back() throws {
+        let model = show(OnboardingPreviewSamples.state(.theme))
+
+        model.state = OnboardingPreviewSamples.state(.notifications)
+        settle(0.1)
+        model.state = OnboardingPreviewSamples.state(.theme)
+
+        try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+        XCTAssertTrue(nodes(labelled: labels.notificationsTitle).isEmpty)
+    }
+
+    func test_should_open_the_new_page_given_a_change_with_no_animation() throws {
+        let model = show(OnboardingPreviewSamples.state(.welcome))
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { model.state = OnboardingPreviewSamples.state(.theme) }
+
+        try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+    }
+
+    func test_should_hide_only_the_leaving_page_from_voice_over_given_a_slide() {
+        for reduceMotion in [false, true] {
+            let model = show(OnboardingPreviewSamples.state(.welcome), reduceMotion: reduceMotion)
+
+            model.state = OnboardingPreviewSamples.state(.theme)
+            settle(0.05)
+
+            XCTAssertTrue(nodes(labelled: labels.headline).isEmpty, "Reduce Motion is \(reduceMotion).")
+            XCTAssertFalse(nodes(labelled: labels.themeTitle).isEmpty, "Reduce Motion is \(reduceMotion).")
+        }
+    }
+
+    func test_should_show_the_message_only_on_the_sign_in_page() {
+        let message = OnboardingScreenMessage(id: 1, text: "Sign-in failed.")
+        let model = show(OnboardingPreviewSamples.state(.signIn, message: message))
+        XCTAssertFalse(nodes(labelled: message.text).isEmpty)
+
+        model.state = OnboardingPreviewSamples.state(.privacy, message: message)
+        settle(0.02)
+
+        XCTAssertTrue(nodes(labelled: message.text).isEmpty)
+    }
+
+    func test_should_report_the_message_as_shown_given_time_passes() {
+        let message = OnboardingScreenMessage(id: 7, text: "Sign-in failed.")
+        let model = show(OnboardingPreviewSamples.state(.signIn, message: message))
+
+        XCTAssertTrue(wait { !model.actions.isEmpty })
+        XCTAssertEqual(model.actions, [.messageShown(id: 7)])
+    }
+
+    func test_should_show_the_page_without_a_step_given_the_page_is_not_in_the_list() throws {
+        show(OnboardingPreviewSamples.state(.signIn, pages: [.welcome, .theme]))
+
+        _ = try node(labels.signInTitle)
+        XCTAssertTrue(nodes().allSatisfy { $0.accessibilityLabel?.hasPrefix("Step") != true })
+    }
+
+    func test_should_read_the_step_once_given_a_page_after_welcome() {
+        show(OnboardingPreviewSamples.state(.notifications))
+
+        XCTAssertEqual(nodes(labelled: "Step 2 of 4").count, 1)
+    }
+
+    func test_should_select_the_theme_of_the_state() throws {
+        show(OnboardingPreviewSamples.state(.theme, selectedTheme: .dark))
+        XCTAssertEqual(try selectedThemes(), ["Dark"])
+
+        show(OnboardingPreviewSamples.state(.theme, selectedTheme: .snow))
+        XCTAssertEqual(try selectedThemes(), [])
+    }
+
+    func test_should_keep_the_title_at_the_same_height_on_every_page() throws {
+        let titles: [OnboardingScreenPage: String] = [
+            .welcome: labels.headline,
+            .theme: labels.themeTitle,
+            .notifications: labels.notificationsTitle,
+            .privacy: labels.privacyTitle,
+            .signIn: labels.signInTitle,
+        ]
+
+        let tops = try OnboardingScreenPage.allCases.map { page in
+            show(OnboardingPreviewSamples.state(page))
+            return try node(XCTUnwrap(titles[page])).accessibilityFrame.minY
+        }
+
+        for (page, top) in zip(OnboardingScreenPage.allCases, tops) {
+            XCTAssertEqual(top, tops[0], accuracy: 0.5, "\(page)")
+        }
+    }
+
+    func test_should_keep_the_main_button_at_the_same_height_on_every_page() throws {
+        let buttons: [(OnboardingScreenPage, String)] = [
+            (.welcome, labels.getStarted),
+            (.theme, labels.continueButton),
+            (.notifications, labels.enableNotifications),
+            (.privacy, labels.continueButton),
+            (.signIn, "Continue with Simkl"),
+        ]
+
+        let bottoms = try buttons.map { page, label in
+            show(OnboardingPreviewSamples.state(page))
+            return try node(label).accessibilityFrame.maxY
+        }
+
+        for ((page, _), bottom) in zip(buttons, bottoms) {
+            XCTAssertEqual(bottom, bottoms[0], accuracy: 0.5, "\(page)")
+        }
+    }
+
+    func test_should_scroll_the_content_above_the_buttons_given_a_small_screen() throws {
+        for page in OnboardingScreenPage.allCases {
+            show(OnboardingPreviewSamples.state(page))
+            XCTAssertTrue(scrollViews().isEmpty, "\(page)")
+
+            show(OnboardingPreviewSamples.state(page), height: 480)
+            let scrollView = try XCTUnwrap(scrollViews().first, "\(page)")
+            XCTAssertGreaterThan(scrollView.contentSize.height, scrollView.bounds.height, "\(page)")
+            XCTAssertLessThan(scrollView.convert(scrollView.bounds, to: nil).maxY, 480 - 100, "\(page)")
+        }
+    }
+
+    func test_should_keep_the_buttons_on_the_screen_and_scroll_the_rest_given_large_text() throws {
+        let buttons: [(OnboardingScreenPage, String)] = [
+            (.welcome, labels.getStarted),
+            (.theme, labels.continueButton),
+            (.notifications, labels.skipNotifications),
+            (.privacy, labels.privacyPolicy),
+            (.signIn, labels.skipSignIn),
+        ]
+
+        for (page, label) in buttons {
+            let model = ScreenModel(OnboardingPreviewSamples.state(page))
+            host(ScreenHost(model: model).environment(\.dynamicTypeSize, .accessibility5))
+
+            XCTAssertLessThanOrEqual(try node(label).accessibilityFrame.maxY, 874, "\(page)")
+            XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, 200, "\(page)")
+        }
+    }
+
+    func test_should_change_the_colours_at_once_given_reduce_motion() throws {
+        let model = show(OnboardingPreviewSamples.state(.theme, selectedTheme: .light), reduceMotion: true)
+
+        model.state = OnboardingPreviewSamples.state(.theme, selectedTheme: .dark)
+        settle(0.02)
+        let first = try color(at: buttonPoint)
+        settle(0.4)
+
+        XCTAssertEqual(first, try color(at: buttonPoint))
+    }
+
+    func test_should_fade_to_the_new_colours_given_a_new_theme() throws {
+        let points = [CGPoint(x: 5, y: 860), buttonPoint]
+        let model = show(OnboardingPreviewSamples.state(.theme, selectedTheme: .light))
+        let start = try points.map(color)
+
+        model.state = OnboardingPreviewSamples.state(.theme, selectedTheme: .dark)
+        var frames: [[[UInt8]]] = []
+        let end = Date(timeIntervalSinceNow: 0.6)
+        while Date() < end {
+            settle(0.01)
+            try frames.append(points.map(color))
+        }
+
+        let last = try XCTUnwrap(frames.last)
+        XCTAssertNotEqual(start, last)
+        for index in points.indices {
+            XCTAssertTrue(frames.contains { $0[index] != start[index] && $0[index] != last[index] }, "Point \(points[index])")
+        }
+    }
+
+    @discardableResult
+    private func show(_ state: Screen.State, reduceMotion: Bool = false, height: CGFloat = 874) -> ScreenModel {
+        let model = ScreenModel(state)
+        host(ScreenHost(model: model).environment(\._accessibilityReduceMotion, reduceMotion), height: height)
+        return model
+    }
+
+    private func becomesOpen(_ label: String, _ model: ScreenModel, _ action: Screen.Action) throws -> Bool {
+        settle(0.5)
+        try tap(label)
+        return model.actions == [action]
+    }
+
+    private func isTouchInScrollView() -> Bool {
+        let touched = touchedView(at: CGPoint(x: 195, y: 300))
+        return sequence(first: touched, next: { $0?.superview }).prefix { $0 != nil }.contains { $0 is UIScrollView }
+    }
+
+    private func selectedThemes() throws -> [String] {
+        nodes()
+            .filter { $0.accessibilityTraits.contains(.button) && $0.accessibilityTraits.contains(.selected) }
+            .compactMap(\.accessibilityLabel)
     }
 }
 
 private final class ScreenModel: ObservableObject {
-    @Published var state: OnboardingScreen<OnboardingPreviewTheme>.State
-    var actions: [OnboardingScreen<OnboardingPreviewTheme>.Action] = []
+    @Published var state: Screen.State
+    var actions: [Screen.Action] = []
 
-    init(_ state: OnboardingScreen<OnboardingPreviewTheme>.State) {
+    init(_ state: Screen.State) {
         self.state = state
     }
 }
@@ -50,5 +331,6 @@ private struct ScreenHost: View {
 
     var body: some View {
         OnboardingScreen(state: model.state, labels: OnboardingPreviewSamples.labels) { model.actions.append($0) }
+            .appTheme(model.state.selectedTheme == .dark ? DarkTheme() : LightTheme())
     }
 }
