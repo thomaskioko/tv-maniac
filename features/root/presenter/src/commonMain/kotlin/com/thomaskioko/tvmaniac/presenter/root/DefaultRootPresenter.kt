@@ -76,24 +76,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration.Companion.milliseconds
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
-@OptIn(kotlinx.coroutines.FlowPreview::class, ExperimentalObjCRefinement::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class, ExperimentalObjCRefinement::class)
 @HiddenFromObjC
 @AppRoot(parentScope = ActivityScope::class)
 @AssistedInject
@@ -244,7 +249,11 @@ public class DefaultRootPresenter internal constructor(
         onboardingSlot.asValue(coroutineScope)
 
     init {
-        coroutineScope.launch { showOnboardingUntilCompleted() }
+        coroutineScope.launch {
+            observeShouldShowOnboarding().collect { shouldShow ->
+                if (shouldShow) openOnboarding() else closeOnboarding()
+            }
+        }
 
         coroutineScope.launch {
             kotlinx.coroutines.flow.combine(accountManager.isConnected, isHomeVisible) { isConnected, isHomeVisible ->
@@ -258,31 +267,32 @@ public class DefaultRootPresenter internal constructor(
         }
     }
 
-    private suspend fun showOnboardingUntilCompleted() {
-        var shouldShow = false
-        try {
-            shouldShow = shouldShowOnboarding()
-            if (shouldShow) coroutineScope.launch { datastoreRepository.setShowNotificationRationale(false) }.join()
-        } finally {
-            if (shouldShow) onboardingChildSlot.show() else onboardingChildSlot.dismiss()
-            launchCheckEnded.value = true
-        }
-        if (shouldShow) {
-            datastoreRepository.observeOnboardingCompleted().first { it }
-            onboardingChildSlot.dismiss()
-        }
-        heldDeepLink.value?.let { destination ->
-            heldDeepLink.value = null
-            onDeepLink(destination)
-        }
+    private fun observeShouldShowOnboarding(): Flow<Boolean> =
+        onboardingFlag.observe()
+            .map { isEnabled -> flagAtLaunch.updateAndGet { it ?: isEnabled } == true }
+            .distinctUntilChanged()
+            .flatMapLatest { isEnabled -> if (isEnabled) observeOnboardingPending() else flowOf(false) }
+            .catch { error ->
+                emit(false)
+                throw error
+            }
+            .distinctUntilChanged()
+
+    private fun observeOnboardingPending(): Flow<Boolean> =
+        datastoreRepository.observeOnboardingCompleted()
+            .map { isCompleted -> !isCompleted }
+            .onStart { accountManager.awaitStoredLogins() }
+
+    private fun openOnboarding() {
+        onboardingChildSlot.show()
+        launchCheckEnded.value = true
+        coroutineScope.launch { datastoreRepository.setShowNotificationRationale(false) }
     }
 
-    private suspend fun shouldShowOnboarding(): Boolean {
-        val isEnabled = flagAtLaunch.value ?: onboardingFlag.observe().first()
-        flagAtLaunch.value = isEnabled
-        if (!isEnabled) return false
-        accountManager.awaitStoredLogins()
-        return !datastoreRepository.getOnboardingCompleted()
+    private fun closeOnboarding() {
+        onboardingChildSlot.dismiss()
+        launchCheckEnded.value = true
+        heldDeepLink.getAndUpdate { null }?.let(::onDeepLink)
     }
 
     override val appUiState: StateFlow<AppUiState> =
