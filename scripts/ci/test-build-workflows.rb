@@ -28,6 +28,20 @@ def bazel_setup(steps)
   setup.fetch("with")
 end
 
+root = File.expand_path("../..", __dir__)
+modules = ["MODULE.bazel"] + File.read("#{root}/MODULE.bazel").scan(%r{^include\("//(.*):(.*)"\)}).map { |parts| parts.reject(&:empty?).join("/") }
+Dir["#{root}/.github/workflows/*.yml"].each do |file|
+  jobs(File.basename(file, ".yml")).each do |name, job|
+    Array(job["steps"]).select { |step| step["uses"]&.start_with?("bazel-contrib/setup-bazel@") }.each do |step|
+      input = step.dig("with", "repository-cache")
+      next unless input
+      patterns = input == true ? ["MODULE.bazel"] : Array(YAML.load(input))
+      missed = modules.reject { |path| patterns.any? { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME) } }
+      raise "The download cache key of #{File.basename(file)} #{name} must cover #{missed.join(", ")}" unless missed.empty?
+    end
+  end
+end
+
 pages = YAML.load_file(File.expand_path("../../.github/workflows/metrics-site.yml", __dir__))
 refresh = pages.fetch("on") { pages.fetch(true) }.fetch("workflow_run")
 raise "Refresh Pages after CI and Nightly finish on main" unless

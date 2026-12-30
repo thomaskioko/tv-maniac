@@ -104,7 +104,9 @@ jobs:
                 uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
-                    repository-cache: true
+                    repository-cache: |
+                        - MODULE.bazel
+                        - bazel/**/*.MODULE.bazel
                     cache-save: false
 
             -   name: 📌 Update the Maven pins, the Swift package pins and the lockfile
@@ -140,7 +142,9 @@ jobs:
             -   uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
                 with:
                     bazelisk-cache: true
-                    repository-cache: true
+                    repository-cache: |
+                        - MODULE.bazel
+                        - bazel/**/*.MODULE.bazel
                     cache-save: false
 
             -   name: Regenerate the Android app lock from the Gradle model
