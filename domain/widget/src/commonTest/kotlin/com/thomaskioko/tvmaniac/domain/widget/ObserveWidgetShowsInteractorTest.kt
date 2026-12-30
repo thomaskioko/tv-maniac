@@ -47,6 +47,17 @@ class ObserveWidgetShowsInteractorTest {
     }
 
     @Test
+    fun `should list a show given the user has not started it`() = runTest(testDispatcher) {
+        repository.setNextEpisodesForWatchlist(listOf(episode(showId = 1396).copy(isStarted = false)))
+
+        interactor.flow.test {
+            interactor(Unit)
+
+            awaitItem().map { it.tmdbId } shouldBe listOf(1396L)
+        }
+    }
+
+    @Test
     fun `should return at most six entries given more are watched`() = runTest(testDispatcher) {
         repository.setNextEpisodesForWatchlist((1L..10L).map { episode(showId = it) })
 

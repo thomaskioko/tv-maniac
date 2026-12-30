@@ -21,8 +21,8 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 
 | Feature | User flow |
 |---|---|
-| Track a show | In Show Details, tap Track. The action changes to Stop Tracking, and the show appears in My Shows. Its next episode appears in Up Next: the first episode of a new show, or the episode after the last one watched. |
-| Stop tracking a show | In Show Details, tap Stop Tracking. The show leaves Continue Watching and existing episode watch history is kept. |
+| Track a show | In Show Details, tap Track. The action changes to Stop Tracking, and the show appears in My Shows. When an episode has aired, the next one appears in Up Next: the first episode of a new show, or the episode after the last one watched. |
+| Stop tracking a show | In Show Details, tap Stop Tracking. The show leaves Up Next and Continue Watching, and existing episode watch history is kept. |
 | Organize My Shows | Switch between Continue Watching and Start Watching. On Continue Watching, search, sort or change the layout to change which cards appear and how they are arranged. Pull to refresh. |
 | Start a planned show | Open My Shows → Start Watching. Tap a planned title to open its show details. |
 | Advance an episode | Open Progress → Up Next and mark an episode watched. The row turns green with Watched and the episode, then the progress count advances and the next episode appears when available. Continue Watching (list layout) and the continue tracking cards turn green in the same way. A green row takes no tap and no hold. Tap the episode row to open its season. |
