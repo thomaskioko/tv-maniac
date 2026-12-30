@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.domain.episode
 
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent.Failed
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent.Marked
+import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent.Saved
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,6 +28,7 @@ class HoldWhileMarkedTest {
         val shown = show()
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
         advanceTimeBy(799)
         runCurrent()
@@ -44,9 +46,11 @@ class HoldWhileMarkedTest {
         val shown = show()
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
         advanceTimeBy(500)
         episodeMarkEvents.emit(Marked(showId = 2, episodeId = 2))
+        episodeMarkEvents.emit(Saved(showId = 2, episodeId = 2))
         list.value = THIRD_LIST
         advanceTimeBy(799)
         runCurrent()
@@ -78,6 +82,7 @@ class HoldWhileMarkedTest {
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         episodeMarkEvents.emit(Marked(showId = 2, episodeId = 2))
+        episodeMarkEvents.emit(Saved(showId = 2, episodeId = 2))
         list.value = SECOND_LIST
         advanceTimeBy(500)
         episodeMarkEvents.emit(Failed(showId = 1, episodeId = 1))
@@ -117,6 +122,7 @@ class HoldWhileMarkedTest {
         val shown = show()
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
         advanceTimeBy(500)
         episodeMarkEvents.emit(Marked(showId = 9, episodeId = 9))
@@ -184,6 +190,24 @@ class HoldWhileMarkedTest {
 
         list.value = SECOND_LIST
         savingEpisodeIds.value = emptySet()
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        runCurrent()
+
+        shown.value shouldBe MarkedList(SECOND_LIST)
+    }
+
+    @Test
+    fun `should keep the marked row until the save ends given another screen saves the mark`() = runTest {
+        val shown = show()
+
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L))
+
+        list.value = SECOND_LIST
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
         runCurrent()
 
         shown.value shouldBe MarkedList(SECOND_LIST)
