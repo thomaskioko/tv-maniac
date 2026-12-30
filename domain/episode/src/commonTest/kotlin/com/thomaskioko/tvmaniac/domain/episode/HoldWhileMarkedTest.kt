@@ -161,6 +161,26 @@ class HoldWhileMarkedTest {
     }
 
     @Test
+    fun `should not wait for a save from an earlier view given an episode of the new view is saved`() = runTest {
+        val shown = show(viewKey = { it.size })
+
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        list.value = THIRD_LIST
+        runCurrent()
+        episodeMarkEvents.emit(Marked(showId = 4, episodeId = 4))
+        episodeMarkEvents.emit(Saved(showId = 4, episodeId = 4))
+        advanceTimeBy(799)
+        runCurrent()
+
+        shown.value shouldBe MarkedList(THIRD_LIST, setOf(4L))
+
+        advanceTimeBy(1)
+        runCurrent()
+
+        shown.value shouldBe MarkedList(THIRD_LIST)
+    }
+
+    @Test
     fun `should show the newest list without a label given it is collected again`() = runTest {
         val marked = list.holdWhileMarked(episodeMarkEvents.events, MARKED_ROW_DURATION, savingEpisodeIds, episodeIds = { it })
         val first = mutableListOf<MarkedList<List<Long>>>()

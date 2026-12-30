@@ -65,7 +65,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                             wait = launch {
                                 delay(duration)
                                 savingEpisodeIds.first { savingIds -> savingIds.none { it in waitingIds } }
-                                unsavedIds.first { it.isEmpty() }
+                                unsavedIds.first { ids -> ids.none { it in waitingIds } }
                                 withTimeoutOrNull(limitAfterSave ?: Duration.INFINITE) { unshownIds.first { it.isEmpty() } }
                             }
                         }
