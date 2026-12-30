@@ -728,6 +728,7 @@
     <string name="btn_onboarding_continue">Weiter</string>
     <string name="onboarding_theme_title">Wählen Sie Ihr Design</string>
     <string name="onboarding_theme_description">Tippen Sie auf ein Design, um die App darin zu sehen.</string>
+    <string name="onboarding_theme_footer">In den Einstellungen gibt es weitere Designs, und Sie können jederzeit wechseln.</string>
     <string name="onboarding_privacy_title">Sie entscheiden, was Sie teilen</string>
     <string name="onboarding_privacy_description">Berichte enthalten nie Ihren Benutzernamen, Ihre E-Mail-Adresse oder Ihre Konto-ID.</string>
     <string name="label_onboarding_crash_reports">Absturzberichte</string>
