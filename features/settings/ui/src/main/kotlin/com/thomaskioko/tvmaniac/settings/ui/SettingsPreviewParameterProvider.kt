@@ -127,10 +127,10 @@ private val previewLabels = SettingsLabels(
     version = "Version 1.0.0",
     aboutDescription = "TvManiac is a beautifully crafted Kotlin Multiplatform app for discovering and tracking " +
         "your favorite TV shows. Browse trending, popular, and top-rated shows, manage your watchlist, " +
-        "track episodes you've watched, and sync everything with your Trakt account across Android and iOS.",
+        "track episodes you've watched, and sync everything with your Trakt or Simkl account across Android and iOS.",
     sourceCode = "Source Code",
     github = "GitHub",
-    apiDisclaimer = "This product uses the TMDB and Trakt API but is not endorsed or certified by either.",
+    apiDisclaimer = "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
     licensesApp = "App",
     licensesData = "Data & Services",
     tmdbTitle = "The Movie Database (TMDB)",
@@ -138,23 +138,17 @@ private val previewLabels = SettingsLabels(
         "the TMDB API but is not endorsed or certified by TMDB.",
     traktBody = "TvManiac uses Trakt to sync your watch history, watchlist, and episode progress across devices.",
     traktTitle = "Trakt",
-    traktDescription = "Sync your watchlist, watch progress, continue watching, and personal lists with Trakt.",
+    simklTitle = "Simkl",
+    simklBody = "TvManiac uses Simkl to sync your watch history, watchlist, and episode progress across devices.",
     traktAuthentication = "Connect & Sync Your Content",
     connectTitle = "Connect",
     accountSyncDescription = "Save your progress, discover new titles, and sync your content across all devices.",
     traktConnected = "Connected as John Doe",
-    traktConnectedDescription = "Your watch history, watchlist, and episode progress sync with Trakt.",
     logout = "Logout",
     login = "Login",
     switchConfirm = "Switch",
     switchCancel = "Cancel",
     switching = "Switching…",
-)
-
-private val loggedOutAccountLabels = previewLabels.copy(
-    traktConnected = "Connect to Trakt",
-    traktConnectedDescription = "Sign in with Trakt to sync your watch history, watchlist, and episode progress " +
-        "across your devices.",
 )
 
 internal val defaultState = SettingsState(
@@ -407,7 +401,7 @@ internal val accountState = loggedInState.copy(
 internal val accountLoggedOutState = defaultState.copy(
     currentPage = SettingsPage.ACCOUNT,
     currentPageTitle = "Account",
-    labels = loggedOutAccountLabels,
+    labels = previewLabels,
     authProviders = persistentListOf(
         SettingsAuthProvider(SettingsSyncProvider.TRAKT, "Continue with Trakt"),
         SettingsAuthProvider(SettingsSyncProvider.SIMKL, "Continue with Simkl"),

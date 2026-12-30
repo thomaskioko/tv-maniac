@@ -49,7 +49,6 @@
 
     <string name="label_settings_title">Einstellungen</string>
     <string name="label_settings_change_theme">Thema ändern</string>
-    <string name="label_settings_section_trakt_account">Trakt-Konto</string>
     <string name="label_settings_section_app_theme">App-Thema</string>
     <string name="label_settings_section_appearance">Darstellung</string>
     <string name="label_settings_section_behavior">Verhalten</string>
@@ -62,6 +61,8 @@
     <string name="label_settings_licenses_tmdb_title">The Movie Database (TMDB)</string>
     <string name="label_settings_licenses_tmdb_body">TvManiac verwendet die TMDB-API für Serien-Metadaten, Bilder, Trailer und Besetzung. Dieses Produkt verwendet die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.</string>
     <string name="label_settings_licenses_trakt_body">TvManiac verwendet Trakt, um Ihren Wiedergabeverlauf, Ihre Merkliste und Ihren Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
+    <string name="label_settings_licenses_simkl_title">Simkl</string>
+    <string name="label_settings_licenses_simkl_body">TvManiac verwendet Simkl, um Ihren Wiedergabeverlauf, Ihre Merkliste und Ihren Episodenfortschritt geräteübergreifend zu synchronisieren.</string>
     <string name="label_settings_appearance_description">Design und Bildqualität</string>
     <string name="label_settings_behavior_description">Sync, Specials und Trailer</string>
     <string name="label_settings_notifications_description">Benachrichtigungen zu neuen Episoden</string>
@@ -113,11 +114,6 @@
     <string name="label_settings_section_info">Info</string>
     <string name="label_settings_youtube">Trailer</string>
     <string name="label_settings_youtube_description">Trailer in der Youtube-App öffnen</string>
-    <string name="label_settings_trakt_connect">Mit Trakt verbinden</string>
-    <string name="label_settings_trakt_dialog_title">Mit Trakt verbinden</string>
-    <string name="label_settings_trakt_dialog_message">Trakt ist eine Plattform, die viele Dinge tut, aber in erster
-        Linie verfolgt, welche TV-Shows und Filme Sie ansehen.
-    </string>
     <string name="label_settings_trakt_dialog_button_primary">Anmelden</string>
     <string name="label_settings_trakt_dialog_button_secondary">Abbrechen</string>
     <string name="label_settings_about">Über TvManiac</string>
@@ -272,9 +268,6 @@
     <string name="trakt_user_name">Hallo %s!</string>
     <string name="trakt_dialog_login_title">Bei Konto anmelden</string>
     <string name="trakt_dialog_logout_title">Von Konto abmelden</string>
-    <string name="trakt_dialog_login_message">Behalten Sie den Überblick darüber, was Sie ansehen. Die Anmeldung bei
-        Trakt ist kostenlos und einfach
-    </string>
     <string name="trakt_dialog_logout_message">Sind Sie sicher, dass Sie sich abmelden möchten? Keine Sorge, Ihre
         Inhalte werden weiterhin auf Ihrem Gerät gespeichert.
     </string>
@@ -282,22 +275,17 @@
     <string name="settings_theme_description">Wählen Sie zwischen hellen und dunklen Farbpaletten für Hintergründe,
         Überschriften und Text.
     </string>
-    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen Ihrer Lieblingsserien. Durchstöbern Sie trendige, beliebte und bestbewertete Serien, verwalten Sie Ihre Watchlist, verfolgen Sie gesehene Episoden und synchronisieren Sie alles mit Ihrem Trakt-Konto auf Android und iOS.</string>
-    <string name="settings_about_api_disclaimer">Dieses Produkt verwendet die TMDB- und Trakt-API, ist aber weder von TMDB noch von Trakt unterstützt oder zertifiziert.</string>
+    <string name="settings_about_description">TvManiac ist eine wunderschön gestaltete Kotlin Multiplatform App zum Entdecken und Verfolgen Ihrer Lieblingsserien. Durchstöbern Sie trendige, beliebte und bestbewertete Serien, verwalten Sie Ihre Watchlist, verfolgen Sie gesehene Episoden und synchronisieren Sie alles mit Ihrem Trakt- oder Simkl-Konto auf Android und iOS.</string>
+    <string name="settings_about_api_disclaimer">Dieses Produkt verwendet die APIs von TMDB, Trakt und Simkl, wird aber von keinem dieser Dienste unterstützt oder zertifiziert.</string>
     <string name="settings_about_app_name">TvManiac</string>
     <string name="settings_about_version">Version %s</string>
     <string name="settings_about_github">GitHub</string>
     <string name="settings_about_source_code">Quellcode</string>
     <string name="settings_about_website">Webseite</string>
     <string name="settings_about_section_title">Über</string>
-    <string name="trakt_description">Synchronisieren Sie Watchlist, Fortschritt, Weiterschauen und persönliche Listen mit Trakt.</string>
-    <string name="settings_trakt_detail_description">Melden Sie sich bei Trakt an, um Ihren Wiedergabeverlauf, Ihre Merkliste und Ihren Episodenfortschritt geräteübergreifend zu synchronisieren.
-    </string>
 
     <string name="settings_title_ui">Benutzeroberfläche</string>
     <string name="settings_title_account">Konto</string>
-    <string name="settings_title_connect_trakt">Mit Trakt verbinden</string>
-    <string name="settings_title_disconnect_trakt">Von Trakt %s abmelden</string>
     <string name="settings_title_info">Info</string>
     <string name="settings_title_about">Über Tv Maniac</string>
     <string name="settings_title_trakt_app">Trakt</string>
@@ -435,7 +423,7 @@
     <string name="label_debug_upnext_sync_title">UpNext synchronisieren</string>
     <string name="label_debug_upnext_sync_description">UpNext-Daten erzwingen aktualisieren</string>
     <string name="label_debug_never_synced">Nie synchronisiert</string>
-    <string name="label_debug_sync_login_required">Melden Sie sich bei Trakt an, um Daten zu synchronisieren</string>
+    <string name="label_debug_sync_login_required">Melden Sie sich bei Trakt oder Simkl an, um Daten zu synchronisieren</string>
     <string name="label_debug_trigger_crash_title">Testabsturz</string>
     <string name="label_debug_trigger_crash_description">Einen Testabsturz für die Absturzberichterstattung auslösen</string>
     <string name="label_debug_trigger_native_crash_title">Nativer Absturz</string>

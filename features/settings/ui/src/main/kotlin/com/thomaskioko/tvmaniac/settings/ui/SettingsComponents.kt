@@ -27,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -149,6 +151,7 @@ internal fun SettingsLinkRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: Painter? = null,
+    leadingIconTint: Color? = null,
 ) {
     Row(
         modifier = modifier
@@ -166,6 +169,7 @@ internal fun SettingsLinkRow(
                     .padding(top = TvManiacSpacing.xxxSmall)
                     .size(40.dp),
                 contentScale = ContentScale.Fit,
+                colorFilter = leadingIconTint?.let { ColorFilter.tint(it) },
             )
         }
         Column(

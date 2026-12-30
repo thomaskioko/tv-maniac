@@ -106,7 +106,7 @@ public struct CalendarScreen: View {
             state: CalendarScreen.State(
                 screenState: .loginRequired(
                     title: "Nothing to see here",
-                    message: "Login to Trakt to see your calendar"
+                    message: "Sign in to see your calendar"
                 ),
                 weekLabel: "Jan 31, 2026 - Feb 6, 2026",
                 canNavigatePrevious: false,
