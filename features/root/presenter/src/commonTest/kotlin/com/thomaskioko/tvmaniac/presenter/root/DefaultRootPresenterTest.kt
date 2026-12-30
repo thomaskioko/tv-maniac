@@ -1094,6 +1094,17 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
+    fun `should stop fetching without waiting for the stored logins given the user has finished onboarding`() = runTest(testDispatcher) {
+        preferences.setOnboardingCompleted(true)
+        accountManager.setStoredLoginsRead(false)
+
+        val root = createRoot()
+        advanceUntilIdle()
+
+        root.appUiState.value.isFetching shouldBe false
+    }
+
+    @Test
     fun `should stop fetching and report the error given the launch check fails`() = runTest(testDispatcher) {
         val failures = mutableListOf<Throwable>()
         val failure = IllegalStateException("storage cannot be read")
@@ -1288,13 +1299,10 @@ abstract class DefaultRootPresenterTest {
     @Test
     fun `should open a held deep link given the launch check ends without onboarding`() = runTest(testDispatcher) {
         preferences.setOnboardingCompleted(true)
-        accountManager.setStoredLoginsRead(false)
         val root = createRoot()
         root.onDeepLink(DeepLink.DebugMenu)
-        advanceUntilIdle()
         rootNavigator.navigatedRoutes.shouldBeEmpty()
 
-        accountManager.setStoredLoginsRead(true)
         advanceUntilIdle()
 
         rootNavigator.navigatedRoutes shouldContainExactly listOf(DebugRoute)

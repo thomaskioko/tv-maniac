@@ -83,7 +83,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
@@ -262,8 +262,8 @@ public class DefaultRootPresenter internal constructor(
 
     private fun observeShouldShowOnboarding(): Flow<Boolean> =
         datastoreRepository.observeOnboardingCompleted()
+            .onEach { isCompleted -> if (!isCompleted) accountManager.awaitStoredLogins() }
             .map { isCompleted -> !isCompleted }
-            .onStart { accountManager.awaitStoredLogins() }
             .catch { error ->
                 emit(false)
                 throw error

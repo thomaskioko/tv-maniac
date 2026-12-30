@@ -52,18 +52,20 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
     @Test
     fun givenNewInstall_whenWelcomeOpens_thenOnboardingSendsNoPosterRequestOfItsOwn() {
         val sentRequests = CopyOnWriteArrayList<String>()
+        val requestsOfDiscover = listOf("GET /shows/popular", "GET /shows/trending", "GET /shows/trending")
 
         runAppFlowTest(
             onboardingCompleted = false,
             beforeLaunch = {
+                MockEngineHandler.handler.stubRecorded(Endpoints.PublicCatalog.ShowsTrending, sentRequests)
                 MockEngineHandler.handler.stubRecorded(Endpoints.PublicCatalog.ShowsPopular, sentRequests)
             },
         ) {
-            composeUi.waitUntil(timeoutMillis = 15_000L) { sentRequests.isNotEmpty() }
+            composeUi.waitUntil(timeoutMillis = 15_000L) { sentRequests.size >= requestsOfDiscover.size }
             composeUi.waitForIdle()
 
             onboardingRobot.assertWelcomePageDisplayed()
-            sentRequests.size shouldBe 1
+            sentRequests.sorted() shouldBe requestsOfDiscover
         }
     }
 

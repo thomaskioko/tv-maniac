@@ -17,7 +17,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(projects.core.connectivity.api)
-                api(projects.core.featureFlags.api)
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
                 api(projects.core.view)
