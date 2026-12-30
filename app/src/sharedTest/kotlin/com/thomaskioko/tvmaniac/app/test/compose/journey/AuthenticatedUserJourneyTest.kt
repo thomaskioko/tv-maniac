@@ -2,7 +2,6 @@ package com.thomaskioko.tvmaniac.app.test.compose.journey
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
-import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.TEST_PROFILE_SLUG
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTestTags
@@ -148,7 +147,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         watchlistRobot
             .assertMyShowsScreenDisplayed()
 
-        // Open Episode Sheet from Discover UpNext card
+        // Open the episode from a Discover UpNext card, then its show
         homeRobot.clickDiscoverTab()
             .assertTabSelected(HomeTestTags.DISCOVER_TAB)
 
@@ -156,15 +155,17 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertFeaturedPagerDisplayed()
             .assertUpNextCardDisplayed(breakingBadTmdbId)
             .clickUpNextCard(breakingBadTmdbId)
-
-        episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
-            .clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)
+            .assertEpisodeDetailsDisplayed()
+            .clickShowLink()
 
         showDetailsRobot
             .assertStopTrackingButtonDisplayed()
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .pressBack()
+
+        episodeDetailsRobot
+            .assertEpisodeDetailsDisplayed()
+            .clickBackButton()
 
         // UpNext Flow
         homeRobot
@@ -191,12 +192,18 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         progressRobot
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .clickUpNextEpisodeRow(breakingBadTmdbId)
+            .assertEpisodeDetailsDisplayed()
+            .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
+            .clickSeasonLink()
 
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .scrollToMarkUnwatchedButton(pilotEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
+            .clickBackButton()
+
+        episodeDetailsRobot
             .clickBackButton()
 
         // Calendar Flow

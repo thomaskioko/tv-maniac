@@ -7,9 +7,11 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.request.get
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -61,6 +63,26 @@ internal class ShowFixturesTest {
             Json.parseToJsonElement(body).jsonObject.getValue("name").jsonPrimitive.content shouldBe show.title
         }
     }
+
+    @Test
+    fun `should list the same cast in both replies given a show`() = runTest {
+        val handler = MockEngineHandler()
+        val client = HttpClient(MockEngine { request -> handler.handle(this, request) })
+        HttpScenarios(handler).stubBrowseGraph()
+
+        val traktCast = client.get("https://api.trakt.tv/shows/1388/people").castMembers().map { member ->
+            val person = member.getValue("person").jsonObject
+            person.getValue("ids").jsonObject.getValue("tmdb").jsonPrimitive.int to person.getValue("name").jsonPrimitive.content
+        }
+        val tmdbCast = client.get("https://api.themoviedb.org/3/tv/1396/aggregate_credits").castMembers().map { member ->
+            member.getValue("id").jsonPrimitive.int to member.getValue("name").jsonPrimitive.content
+        }
+
+        tmdbCast shouldBe traktCast
+    }
+
+    private suspend fun HttpResponse.castMembers(): List<JsonObject> =
+        Json.parseToJsonElement(bodyAsText()).jsonObject.getValue("cast").jsonArray.map { it.jsonObject }
 
     private fun canonicalEpisodeIds(): List<Int> = listOf(
         Endpoints.Tmdb.SeasonDetailsS1.successFixture,

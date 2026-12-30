@@ -34,7 +34,7 @@ public struct CalendarScreen: View {
     private let moreEpisodesFormat: (Int32) -> String
     private let onPreviousWeek: () -> Void
     private let onNextWeek: () -> Void
-    private let onEpisodeCardClicked: (Int64) -> Void
+    private let onEpisodeCardClicked: (Int64, Int64?) -> Void
 
     public init(
         state: State,
@@ -45,7 +45,7 @@ public struct CalendarScreen: View {
         moreEpisodesFormat: @escaping (Int32) -> String,
         onPreviousWeek: @escaping () -> Void,
         onNextWeek: @escaping () -> Void,
-        onEpisodeCardClicked: @escaping (Int64) -> Void
+        onEpisodeCardClicked: @escaping (Int64, Int64?) -> Void
     ) {
         self.state = state
         self.lockedBadgeText = lockedBadgeText
@@ -93,7 +93,7 @@ public struct CalendarScreen: View {
             moreEpisodesFormat: { "+\($0) episodes" },
             onPreviousWeek: {},
             onNextWeek: {},
-            onEpisodeCardClicked: { _ in }
+            onEpisodeCardClicked: { _, _ in }
         )
     }
     .appPreview()
@@ -116,7 +116,7 @@ public struct CalendarScreen: View {
             moreEpisodesFormat: { "+\($0) episodes" },
             onPreviousWeek: {},
             onNextWeek: {},
-            onEpisodeCardClicked: { _ in }
+            onEpisodeCardClicked: { _, _ in }
         )
     }
     .appPreview()
@@ -139,7 +139,7 @@ public struct CalendarScreen: View {
             moreEpisodesFormat: { "+\($0) episodes" },
             onPreviousWeek: {},
             onNextWeek: {},
-            onEpisodeCardClicked: { _ in }
+            onEpisodeCardClicked: { _, _ in }
         )
     }
     .appPreview()
@@ -181,7 +181,7 @@ public struct CalendarScreen: View {
             moreEpisodesFormat: { "+\($0) episodes" },
             onPreviousWeek: {},
             onNextWeek: {},
-            onEpisodeCardClicked: { _ in }
+            onEpisodeCardClicked: { _, _ in }
         )
     }
     .appPreview()
@@ -230,7 +230,7 @@ public struct CalendarScreen: View {
             moreEpisodesFormat: { "+\($0) episodes" },
             onPreviousWeek: {},
             onNextWeek: {},
-            onEpisodeCardClicked: { _ in }
+            onEpisodeCardClicked: { _, _ in }
         )
     }
     .appPreview()

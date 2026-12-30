@@ -9,6 +9,8 @@ public sealed interface ShowDetailsSeasonsEpisodesAction {
 
 public data class ShowDetailsSeasonClicked(val params: ShowSeasonDetailsParam) : ShowDetailsSeasonsEpisodesAction
 
+public data class ContinueTrackingEpisodeClicked(val episodeId: Long) : ShowDetailsSeasonsEpisodesAction
+
 public data class ShowDetailsMarkEpisodeWatched(
     val showId: Long,
     val episodeId: Long,

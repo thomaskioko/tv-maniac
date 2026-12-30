@@ -28,6 +28,8 @@ import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
@@ -153,6 +155,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                     ),
                 )
             }
+
+            is ContinueTrackingEpisodeClicked ->
+                navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
 
             is ShowDetailsMarkEpisodeWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)

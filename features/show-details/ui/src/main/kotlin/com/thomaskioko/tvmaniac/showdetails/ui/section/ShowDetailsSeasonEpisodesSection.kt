@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ContinueTrackingEpisodeClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsEpisodeWatchedLongPressed
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeUnwatched
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeWatched
@@ -45,6 +46,7 @@ internal fun ShowDetailsSeasonEpisodesSection(
         episodes = state.continueTrackingEpisodes,
         scrollIndex = state.continueTrackingScrollIndex,
         updatingEpisodeIds = state.updatingEpisodeIds,
+        onEpisodeClick = { episode -> onAction(ContinueTrackingEpisodeClicked(episode.episodeId)) },
         onMenuItemClick = { episode, item ->
             onAction(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(episode.episodeId, item))
         },

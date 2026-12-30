@@ -59,6 +59,7 @@ import com.thomaskioko.tvmaniac.compose.components.metadataWithAccentDots
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingAction
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingMessageShown
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingPresenter
@@ -68,7 +69,6 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.MarkUpNextEpisodeWatc
 import com.thomaskioko.tvmaniac.continuewatching.presenter.MarkUpNextEpisodeWatchedLongPressed
 import com.thomaskioko.tvmaniac.continuewatching.presenter.RefreshContinueWatching
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
-import com.thomaskioko.tvmaniac.continuewatching.presenter.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -190,6 +190,7 @@ public fun ContinueWatchingScreen(
                                 staleItems = state.staleItems,
                                 scrollBehavior = scrollBehavior,
                                 onItemClicked = { onAction(ContinueWatchingShowClicked(it)) },
+                                onEpisodeClicked = { onAction(ContinueWatchingEpisodeClicked(it)) },
                             )
                         }
                     }
@@ -210,8 +211,8 @@ public fun ContinueWatchingScreen(
                                 staleEpisodes = state.staleEpisodes,
                                 updatingEpisodeIds = state.updatingEpisodeIds,
                                 scrollBehavior = scrollBehavior,
-                                onEpisodeClicked = { showId, episodeId ->
-                                    onAction(UpNextEpisodeClicked(showId, episodeId))
+                                onEpisodeClicked = { episodeId ->
+                                    onAction(ContinueWatchingEpisodeClicked(episodeId))
                                 },
                                 onShowTitleClicked = { showId ->
                                     onAction(ShowTitleClicked(showId))
@@ -446,6 +447,7 @@ private fun SectionedContinueWatchingDetailedContent(
     staleItems: ImmutableList<ContinueWatchingItem>,
     scrollBehavior: TopAppBarScrollBehavior,
     onItemClicked: (Long) -> Unit,
+    onEpisodeClicked: (Long) -> Unit,
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
@@ -464,6 +466,7 @@ private fun SectionedContinueWatchingDetailedContent(
                 ContinueWatchingDetailedItem(
                     item = show,
                     onItemClicked = onItemClicked,
+                    onEpisodeClicked = onEpisodeClicked,
                     modifier = Modifier.testTag(MyShowsTestTags.showCard(show.showId)),
                 )
             }
@@ -479,6 +482,7 @@ private fun SectionedContinueWatchingDetailedContent(
                 ContinueWatchingDetailedItem(
                     item = show,
                     onItemClicked = onItemClicked,
+                    onEpisodeClicked = onEpisodeClicked,
                     modifier = Modifier.testTag(MyShowsTestTags.showCard(show.showId)),
                 )
             }
@@ -494,6 +498,7 @@ private fun SectionedContinueWatchingDetailedContent(
 private fun ContinueWatchingDetailedItem(
     item: ContinueWatchingItem,
     onItemClicked: (Long) -> Unit,
+    onEpisodeClicked: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DetailedShowCard(
@@ -503,7 +508,7 @@ private fun ContinueWatchingDetailedItem(
         },
         imageUrl = item.posterImageUrl,
         progress = item.watchProgress,
-        onClick = { onItemClicked(item.showId) },
+        onClick = { item.nextEpisode?.let { onEpisodeClicked(it.episodeId) } ?: onItemClicked(item.showId) },
         modifier = modifier,
     )
 }
@@ -525,7 +530,7 @@ private fun SectionedUpNextListContent(
     staleEpisodes: ImmutableList<UpNextEpisodeItem>,
     updatingEpisodeIds: ImmutableSet<Long>,
     scrollBehavior: TopAppBarScrollBehavior,
-    onEpisodeClicked: (Long, Long) -> Unit,
+    onEpisodeClicked: (Long) -> Unit,
     onShowTitleClicked: (Long) -> Unit,
     onMarkWatched: (UpNextEpisodeItem) -> Unit,
     onMenuItemClick: (UpNextEpisodeItem, EpisodeMenuItem) -> Unit,
@@ -553,7 +558,7 @@ private fun SectionedUpNextListContent(
                     item = episode,
                     premiereLabel = premiereLabel,
                     newLabel = newLabel,
-                    onItemClicked = onEpisodeClicked,
+                    onItemClicked = { onEpisodeClicked(episode.episodeId) },
                     onShowTitleClicked = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
@@ -580,7 +585,7 @@ private fun SectionedUpNextListContent(
                     item = episode,
                     premiereLabel = premiereLabel,
                     newLabel = newLabel,
-                    onItemClicked = onEpisodeClicked,
+                    onItemClicked = { onEpisodeClicked(episode.episodeId) },
                     onShowTitleClicked = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },

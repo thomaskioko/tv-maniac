@@ -26,7 +26,14 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .assertUpNextEpisodeMetaDisplayed(breakingBadTmdbId, "S01E02")
             .assertUpNextProgressCountDisplayed(breakingBadTmdbId, "1/9")
             .clickUpNextEpisodeRow(breakingBadTmdbId)
+            .assertEpisodeDetailsDisplayed()
+            .clickSeasonLink()
+
+        seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
+            .clickBackButton()
+
+        episodeDetailsRobot
             .clickBackButton()
 
         // 3. Mark Watched & Verify advancement
@@ -39,6 +46,10 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .assertUpNextProgressCountDisplayed(breakingBadTmdbId, "2/9")
             // 4. Verify in Season Details
             .clickUpNextEpisodeRow(breakingBadTmdbId)
+            .assertEpisodeDetailsDisplayed()
+            .clickSeasonLink()
+
+        seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
     }

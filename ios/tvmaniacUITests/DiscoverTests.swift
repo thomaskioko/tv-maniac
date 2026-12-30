@@ -28,6 +28,70 @@ final class DiscoverTests: XCTestCase {
         }
     }
 
+    func test_Discover_OpensTheEpisodeScreenFromAnUpNextCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        app.tapAfterScrolling(awaitUpNextCard(in: app))
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
+
+    func test_Discover_OpensTheEpisodeSheetAndNoMenuGivenAnUpNextCardIsHeld() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app)
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+
+        card.press(forDuration: 1)
+
+        let sheet = app.awaitScreen(EpisodeSheetTestTags.shared.SHEET_TEST_TAG)
+        XCTAssertFalse(app.buttons["Mark season watched"].exists, "The hold opened the context menu.")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+            .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The sheet never closed.")
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertFalse(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).exists,
+            "The hold also opened the episode screen."
+        )
+    }
+
+    func test_Discover_ScrollsTheUpNextRowGivenASidewaysSwipeStartsOnACard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app)
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        let left = card.frame.minX
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: -150, dy: 0)))
+
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The row never stopped.")
+        XCTAssertLessThan(card.frame.minX, left, "A sideways swipe that started on a card did not move the row.")
+        XCTAssertFalse(
+            app.element(EpisodeSheetTestTags.shared.SHEET_TEST_TAG).waitToAppear(timeout: UITestTimeouts.shortProbe),
+            "The swipe opened the episode sheet."
+        )
+        XCTAssertFalse(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).exists,
+            "The swipe opened the episode screen."
+        )
+    }
+
+    private func awaitUpNextCard(in app: XCUIApplication) -> XCUIElement {
+        let episodeNumber = app.staticTexts.matching(NSPredicate(format: "label == %@", "S1E2")).firstMatch
+        XCTAssertTrue(
+            episodeNumber.waitToAppear(timeout: UITestTimeouts.launch),
+            "Discover never listed the next episode."
+        )
+        return episodeNumber
+    }
+
     func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {
         let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)

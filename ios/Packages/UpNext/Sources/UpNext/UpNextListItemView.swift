@@ -182,6 +182,7 @@ public struct UpNextListItemView: View {
         .buttonStyle(.plain)
         .testTag(watchedButtonTag)
         .disabled(isUpdating)
+        .onTapGesture {}
         .highPriorityGesture(
             LongPressGesture().onEnded { _ in
                 guard let onMarkWatchedLongPress else { return }

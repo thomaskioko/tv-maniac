@@ -12,7 +12,8 @@ public struct NextEpisodesSection: View {
     private let onEpisodeClick: (SwiftNextEpisode) -> Void
     private let onSeeAllClick: () -> Void
     private let moreTag: String?
-    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
+    private let longPressLabel: String
+    private let onEpisodeLongPress: (SwiftNextEpisode) -> Void
 
     public init(
         title: String,
@@ -21,7 +22,8 @@ public struct NextEpisodesSection: View {
         onEpisodeClick: @escaping (SwiftNextEpisode) -> Void,
         onSeeAllClick: @escaping () -> Void = {},
         moreTag: String? = nil,
-        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
+        longPressLabel: String = "",
+        onEpisodeLongPress: @escaping (SwiftNextEpisode) -> Void = { _ in }
     ) {
         self.title = title
         self.episodes = episodes
@@ -29,7 +31,8 @@ public struct NextEpisodesSection: View {
         self.onEpisodeClick = onEpisodeClick
         self.onSeeAllClick = onSeeAllClick
         self.moreTag = moreTag
-        self.episodeMenuItems = episodeMenuItems
+        self.longPressLabel = longPressLabel
+        self.onEpisodeLongPress = onEpisodeLongPress
     }
 
     public var body: some View {
@@ -48,7 +51,8 @@ public struct NextEpisodesSection: View {
                             NextEpisodeCard(
                                 episode: episode,
                                 onEpisodeClick: { onEpisodeClick(episode) },
-                                menuItems: episodeMenuItems(episode.episodeId)
+                                longPressLabel: longPressLabel,
+                                onEpisodeLongPress: { onEpisodeLongPress(episode) }
                             )
                             .padding([.leading, .trailing], theme.spacing.xxSmall + 2)
                             .padding(

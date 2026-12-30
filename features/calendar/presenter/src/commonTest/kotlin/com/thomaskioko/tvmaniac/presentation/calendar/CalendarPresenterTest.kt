@@ -18,17 +18,20 @@ import com.thomaskioko.tvmaniac.domain.calendar.CalendarEpisodeFormatter
 import com.thomaskioko.tvmaniac.domain.calendar.CalendarWeekCalculator
 import com.thomaskioko.tvmaniac.domain.calendar.FetchCalendarInteractor
 import com.thomaskioko.tvmaniac.domain.calendar.ObserveCalendarInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -311,29 +314,39 @@ internal class CalendarPresenterTest {
     }
 
     @Test
-    fun `should activate episode sheet given EpisodeCardClicked is dispatched`() = runTest {
+    fun `should open the episode given a calendar card is clicked`() = runTest {
         val navigator = FakeNavigator()
         val presenter = createPresenter(navigator = navigator)
 
         presenter.state.test { awaitItem() }
 
-        presenter.dispatch(EpisodeCardClicked(episodeId = 42))
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = 42))
 
-        val activated = navigator.lastActivatedOverlay
-        (activated as EpisodeSheetRoute).param.episodeId shouldBe 42
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 42))
     }
 
     @Test
-    fun `should activate episode sheet given EpisodeCardClicked with unknown id`() = runTest {
+    fun `should open the episode given the clicked card is not in the week`() = runTest {
         val navigator = FakeNavigator()
         val presenter = createPresenter(navigator = navigator)
 
         presenter.state.test { awaitItem() }
 
-        presenter.dispatch(EpisodeCardClicked(episodeId = 999))
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = 999))
 
-        val activated = navigator.lastActivatedOverlay
-        (activated as EpisodeSheetRoute).param.episodeId shouldBe 999
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 999))
+    }
+
+    @Test
+    fun `should open the show given the clicked card has no episode id`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = createPresenter(navigator = navigator)
+
+        presenter.state.test { awaitItem() }
+
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = null))
+
+        navigator.lastNavigatedRoute shouldBe ShowDetailsRoute(ShowDetailsParam(showId = 5))
     }
 
     @Test
@@ -448,7 +461,7 @@ internal class CalendarPresenterTest {
 
         presenter.dispatch(NavigateToNextWeek)
         presenter.dispatch(RefreshCalendar)
-        presenter.dispatch(EpisodeCardClicked(episodeId = 42L))
+        presenter.dispatch(EpisodeCardClicked(showId = 5L, episodeId = 42L))
         presenter.dispatch(CalendarUpgradeClicked)
         testDispatcher.scheduler.advanceUntilIdle()
 

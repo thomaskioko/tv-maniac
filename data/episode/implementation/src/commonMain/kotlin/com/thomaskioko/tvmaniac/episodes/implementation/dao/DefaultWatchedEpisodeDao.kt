@@ -88,6 +88,7 @@ public class DefaultWatchedEpisodeDao(
                         posterPath = row.poster_path,
                         seasonNumber = row.season_number,
                         episodeNumber = row.episode_number,
+                        episodeId = row.episode_id?.id,
                         episodeTitle = row.episode_title,
                         watchedAt = row.watched_at.takeUnless { WatchedDate.isUnknown(it) },
                     )

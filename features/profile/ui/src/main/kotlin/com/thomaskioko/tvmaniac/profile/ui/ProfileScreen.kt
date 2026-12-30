@@ -131,6 +131,7 @@ internal fun ProfileScreen(
                     onViewStatistics = { onAction(ProfileAction.StatisticsClicked) },
                     onListClick = { id, name -> onAction(ProfileAction.ListClicked(id, name)) },
                     onShowClick = { onAction(ProfileAction.ShowClicked(it)) },
+                    onEpisodeClick = { onAction(ProfileAction.EpisodeClicked(showId = it.showId, episodeId = it.episodeId)) },
                     onRetry = { onAction(ProfileAction.RefreshProfile) },
                     listState = listState,
                     contentPadding = contentPadding,
@@ -209,6 +210,7 @@ private fun ProfileContent(
     onViewStatistics: () -> Unit,
     onListClick: (Long, String) -> Unit,
     onShowClick: (Long) -> Unit,
+    onEpisodeClick: (ProfileRecentItem) -> Unit,
     onRetry: () -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
@@ -282,7 +284,7 @@ private fun ProfileContent(
                             recentlyWatched = recentlyWatched,
                             title = labels.recentlyWatchedTitle,
                             retryLabel = labels.retry,
-                            onShowClick = onShowClick,
+                            onEpisodeClick = onEpisodeClick,
                             onRetry = onRetry,
                         )
                     }
