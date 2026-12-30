@@ -1,6 +1,5 @@
 package com.thomaskioko.tvmaniac.compose.components
 
-import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -43,6 +42,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Tilted columns of posters that drift up and down and fade out towards the bottom.
@@ -66,15 +67,16 @@ public fun PosterWall(
         val posterWidth = (maxWidth - TvManiacSpacing.xSmall * (COLUMN_COUNT - 1)) / COLUMN_COUNT
         val posterStep = posterWidth / ImageType.Poster.aspect + TvManiacSpacing.xSmall
         val isDrifting = !rememberReduceMotionEnabled() && LocalAutoAdvanceEnabled.current
-        val transition = if (isDrifting) rememberInfiniteTransition(label = "PosterWall") else null
+        val drift = if (isDrifting) rememberDrift() else remember { mutableFloatStateOf(0f) }
+        val scale = tiltScale(aspect = maxWidth / maxHeight)
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     rotationZ = TILT_DEGREES
-                    scaleX = TILT_SCALE
-                    scaleY = TILT_SCALE
+                    scaleX = scale
+                    scaleY = scale
                 },
             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
         ) {
@@ -84,7 +86,7 @@ public fun PosterWall(
                     posterStep = posterStep,
                     wallHeight = this@BoxWithConstraints.maxHeight,
                     column = column,
-                    transition = transition,
+                    drift = drift,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -98,19 +100,18 @@ private fun PosterColumn(
     posterStep: Dp,
     wallHeight: Dp,
     column: Int,
-    transition: InfiniteTransition?,
+    drift: State<Float>,
     modifier: Modifier = Modifier,
 ) {
-    val loopHeight = posterStep * posterUrls.size
-    val progress = transition.driftProgress(loopHeight)
     val posterCount = posterUrls.size + ceil(wallHeight / posterStep).toInt()
 
     Column(
         modifier = modifier
             .wrapContentHeight(align = Alignment.Top, unbounded = true)
             .graphicsLayer {
-                val shift = (progress.value + column * COLUMN_SHIFT) % 1f
-                translationY = -loopHeight.toPx() * if (column % 2 == 0) shift else 1f - shift
+                val step = (size.height + TvManiacSpacing.xSmall.roundToPx()) / posterCount
+                val distance = if (column % 2 == 0) drift.value.dp.toPx() else -drift.value.dp.toPx()
+                translationY = -(column * COLUMN_SHIFT * step + distance).mod(step * posterUrls.size)
             },
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
@@ -134,15 +135,18 @@ private fun PosterColumn(
 }
 
 @Composable
-private fun InfiniteTransition?.driftProgress(loopHeight: Dp): State<Float> =
-    this?.animateFloat(
+private fun rememberDrift(): State<Float> =
+    rememberInfiniteTransition(label = "PosterWall").animateFloat(
         initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(durationMillis = (loopHeight.value / DRIFT_DP_PER_SECOND * 1000).toInt(), easing = LinearEasing),
-        ),
+        targetValue = DRIFT_DP_PER_SECOND * DRIFT_SECONDS,
+        animationSpec = infiniteRepeatable(tween(durationMillis = DRIFT_SECONDS * 1000, easing = LinearEasing)),
         label = "PosterDrift",
-    ) ?: remember { mutableFloatStateOf(0f) }
+    )
+
+private fun tiltScale(aspect: Float): Float {
+    val angle = Math.toRadians(TILT_DEGREES.toDouble()).toFloat()
+    return maxOf(MIN_TILT_SCALE, cos(angle) + sin(angle) * maxOf(aspect, 1 / aspect))
+}
 
 private fun Modifier.fadeToBottom(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -163,10 +167,11 @@ private fun List<String>.forColumn(column: Int): ImmutableList<String> =
     filterIndexed { index, _ -> index % COLUMN_COUNT == column }.ifEmpty { this }.toImmutableList()
 
 private const val COLUMN_COUNT = 4
-private const val COLUMN_SHIFT = 0.3f
+private const val COLUMN_SHIFT = 1.3f
 private const val DRIFT_DP_PER_SECOND = 12f
+private const val DRIFT_SECONDS = 3600
 private const val TILT_DEGREES = 12f
-private const val TILT_SCALE = 1.3f
+private const val MIN_TILT_SCALE = 1.3f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

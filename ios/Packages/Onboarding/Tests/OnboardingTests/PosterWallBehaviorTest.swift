@@ -38,6 +38,22 @@ final class PosterWallBehaviorTest: OnboardingHostTestCase {
         }
     }
 
+    func test_should_keep_each_poster_in_place_given_the_list_grows() throws {
+        let urls = try SamplePosters.urls(count: 40)
+        let model = PageModel(.welcome, posterUrls: Array(urls.prefix(20)))
+        show(model)
+        settle(1)
+        let before = wallColors()
+
+        model.posterUrls = urls
+        settle(0.3)
+
+        let changed = zip(before, wallColors()).filter { old, new in
+            zip(old, new).contains { abs(Int($0) - Int($1)) >= 16 }
+        }
+        XCTAssertLessThanOrEqual(changed.count, 1, "Only a gap may reach one of the points: \(changed)")
+    }
+
     func test_should_add_nothing_for_voice_over_given_posters() throws {
         show(PageModel(.welcome))
         let plain = nodes().count
@@ -89,7 +105,7 @@ final class PosterWallBehaviorTest: OnboardingHostTestCase {
 
 private final class PageModel: ObservableObject {
     @Published var page: OnboardingScreenPage
-    let posterUrls: [String]
+    @Published var posterUrls: [String]
 
     init(_ page: OnboardingScreenPage, posterUrls: [String] = []) {
         self.page = page

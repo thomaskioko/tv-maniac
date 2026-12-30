@@ -9,6 +9,7 @@ import SwiftUI
 public struct PosterWall: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appTheme) private var theme
+    @State private var driftStart = Date.now
 
     private let posterUrls: [String]
 
@@ -44,14 +45,22 @@ public struct PosterWall: View {
                     posterWidth: posterWidth,
                     spacing: spacing,
                     wallHeight: size.height,
-                    motion: motion
+                    motion: motion,
+                    driftStart: driftStart
                 )
                 .id(motion)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
-        .scaleEffect(tiltScale)
+        .scaleEffect(tiltScale(size: size))
         .rotationEffect(.degrees(tiltDegrees))
+    }
+
+    private func tiltScale(size: CGSize) -> CGFloat {
+        guard size.width > 0, size.height > 0 else { return minTiltScale }
+        let angle = tiltDegrees * .pi / 180
+        let aspect = size.width / size.height
+        return max(minTiltScale, cos(angle) + sin(angle) * max(aspect, 1 / aspect))
     }
 
     private func posters(in column: Int) -> [String] {
@@ -75,22 +84,39 @@ public struct PosterWall: View {
 
 private struct PosterColumn: View {
     @State private var isAtLoopEnd = false
+    @State private var start: CGFloat
 
-    let posterUrls: [String]
-    let posterWidth: CGFloat
-    let spacing: CGFloat
-    let wallHeight: CGFloat
-    let motion: ColumnMotion
+    private let posterUrls: [String]
+    private let posterWidth: CGFloat
+    private let spacing: CGFloat
+    private let wallHeight: CGFloat
+    private let motion: ColumnMotion
+
+    init(
+        posterUrls: [String],
+        posterWidth: CGFloat,
+        spacing: CGFloat,
+        wallHeight: CGFloat,
+        motion: ColumnMotion,
+        driftStart: Date
+    ) {
+        self.posterUrls = posterUrls
+        self.posterWidth = posterWidth
+        self.spacing = spacing
+        self.wallHeight = wallHeight
+        self.motion = motion
+        _start = State(initialValue: motion.start(after: Date.now.timeIntervalSince(driftStart)))
+    }
 
     var body: some View {
         VStack(spacing: spacing) {
             ForEach(0 ..< motion.visiblePosterCount(wallHeight: wallHeight), id: \.self) { index in
-                WallPoster(url: posterUrls[(motion.firstPoster + index) % posterUrls.count], width: posterWidth)
+                WallPoster(url: posterUrls[(Int(start) + index) % posterUrls.count], width: posterWidth)
             }
         }
         .transaction(value: isAtLoopEnd) { $0.animation = nil }
         .geometryGroup()
-        .offset(y: motion.offset(isAtLoopEnd: isAtLoopEnd))
+        .offset(y: motion.offset(start: start, isAtLoopEnd: isAtLoopEnd))
         .animation(motion.animation, value: isAtLoopEnd)
         .onAppear { isAtLoopEnd = motion.isDrifting }
     }
@@ -102,10 +128,6 @@ private struct ColumnMotion: Hashable {
     let posterStep: CGFloat
     let isDrifting: Bool
 
-    var firstPoster: Int {
-        Int(start)
-    }
-
     var animation: Animation? {
         isDrifting ? .linear(duration: loopHeight / driftPointsPerSecond).repeatForever(autoreverses: false) : nil
     }
@@ -114,8 +136,16 @@ private struct ColumnMotion: Hashable {
         posterCount + Int((wallHeight / posterStep).rounded(.up)) + 1
     }
 
-    func offset(isAtLoopEnd: Bool) -> CGFloat {
-        let nearOffset = -(start - CGFloat(firstPoster)) * posterStep
+    func start(after elapsed: TimeInterval) -> CGFloat {
+        guard posterStep > 0 else { return 0 }
+        let drift = isDrifting ? CGFloat(elapsed) * driftPointsPerSecond / posterStep : 0
+        let position = CGFloat(column) * columnShift + (movesUp ? drift : -drift)
+        let remainder = position.truncatingRemainder(dividingBy: CGFloat(posterCount))
+        return remainder < 0 ? remainder + CGFloat(posterCount) : remainder
+    }
+
+    func offset(start: CGFloat, isAtLoopEnd: Bool) -> CGFloat {
+        let nearOffset = -start.truncatingRemainder(dividingBy: 1) * posterStep
         return isAtLoopEnd == movesUp ? nearOffset - loopHeight : nearOffset
     }
 
@@ -125,11 +155,6 @@ private struct ColumnMotion: Hashable {
 
     private var loopHeight: CGFloat {
         posterStep * CGFloat(posterCount)
-    }
-
-    private var start: CGFloat {
-        let shift = (CGFloat(column) * columnShift).truncatingRemainder(dividingBy: 1)
-        return CGFloat(posterCount) * (movesUp ? shift : 1 - shift)
     }
 }
 
@@ -160,10 +185,10 @@ private struct WallPoster: View {
 }
 
 private let columnCount = 4
-private let columnShift: CGFloat = 0.3
+private let columnShift: CGFloat = 1.3
 private let driftPointsPerSecond: CGFloat = 12
 private let tiltDegrees = 12.0
-private let tiltScale: CGFloat = 1.3
+private let minTiltScale: CGFloat = 1.3
 
 #if DEBUG
     #Preview("Posters") {
