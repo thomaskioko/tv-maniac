@@ -48,8 +48,8 @@ struct UpNextPageContent: View {
                         ForEach(episodesSwift, id: \.showId) { episode in
                             UpNextListItemView(
                                 episode: episode,
-                                onItemClicked: { showId, _ in
-                                    presenter.dispatch(action: UpNextShowClicked(showId: showId))
+                                onItemClicked: { _, episodeId in
+                                    presenter.dispatch(action: UpNextEpisodeClicked(episodeId: episodeId))
                                 },
                                 onShowTitleClicked: { showId in
                                     presenter.dispatch(action: OpenShow(showId: showId))

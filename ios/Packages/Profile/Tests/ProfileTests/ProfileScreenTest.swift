@@ -307,7 +307,7 @@ class ProfileScreenTest: SnapshotTestCase {
             recentlyWatched: recentlyWatched,
             title: "Recently Watched",
             retryLabel: "Retry",
-            onShowClick: { _ in },
+            onEpisodeClick: { _ in },
             onRetry: {}
         )
         .padding(.vertical)

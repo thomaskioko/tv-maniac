@@ -25,6 +25,10 @@ struct ShowDetailsSeasonEpisodesSection: View {
             scrollIndex: Int(state.continueTrackingScrollIndex),
             dayLabelFormat: { count in String(.day_label, quantity: count) },
             tbdLabel: String(.label_tbd),
+            openHint: String(.title_go_to_episode),
+            onOpen: { episode in
+                presenter.dispatch(action: ContinueTrackingEpisodeClicked(episodeId: episode.episodeId))
+            },
             onMarkWatched: { episode in
                 if episode.isWatched {
                     presenter.dispatch(action: ShowDetailsMarkEpisodeUnwatched(

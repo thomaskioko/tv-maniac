@@ -68,4 +68,17 @@ final class MyShowsTests: XCTestCase {
         )
         XCTAssertTrue(reopenedListOption.isSelected, "Selecting List never applied the layout.")
     }
+
+    func test_MyShows_OpensTheEpisodeScreenFromAContinueWatchingRow() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.myShows)
+        app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_BUTTON_TEST_TAG].tap()
+        app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_ITEM_LIST_TEST_TAG].tap()
+
+        let row = app.button(labelContaining: FixtureData.secondEpisodeTitle)
+        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.launch), "Continue Watching never listed the episode.")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
 }

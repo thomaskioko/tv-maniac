@@ -12,6 +12,8 @@ public struct ContinueTrackingSection: View {
     private let scrollIndex: Int
     private let dayLabelFormat: (_ count: Int) -> String
     private let tbdLabel: String
+    private let openHint: String
+    private let onOpen: (SwiftContinueTrackingEpisode) -> Void
     private let onMarkWatched: (SwiftContinueTrackingEpisode) -> Void
     private let onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)?
     private let updatingEpisodeIds: Set<Int64>
@@ -24,6 +26,8 @@ public struct ContinueTrackingSection: View {
         scrollIndex: Int,
         dayLabelFormat: @escaping (_ count: Int) -> String,
         tbdLabel: String,
+        openHint: String = "",
+        onOpen: @escaping (SwiftContinueTrackingEpisode) -> Void = { _ in },
         onMarkWatched: @escaping (SwiftContinueTrackingEpisode) -> Void,
         onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)? = nil,
         updatingEpisodeIds: Set<Int64> = [],
@@ -35,6 +39,8 @@ public struct ContinueTrackingSection: View {
         self.scrollIndex = scrollIndex
         self.dayLabelFormat = dayLabelFormat
         self.tbdLabel = tbdLabel
+        self.openHint = openHint
+        self.onOpen = onOpen
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.updatingEpisodeIds = updatingEpisodeIds
@@ -58,6 +64,8 @@ public struct ContinueTrackingSection: View {
                                     episode: episode,
                                     dayLabelFormat: dayLabelFormat,
                                     tbdLabel: tbdLabel,
+                                    openHint: openHint,
+                                    onOpen: { onOpen(episode) },
                                     onMarkWatched: { onMarkWatched(episode) },
                                     onMarkWatchedLongPress: onMarkWatchedLongPress.map { longPress in
                                         { longPress(episode) }

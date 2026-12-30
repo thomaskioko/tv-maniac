@@ -28,6 +28,20 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_ShowDetails_OpensTheEpisodeScreenFromAContinueTrackingCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+
+        app.tapAfterScrolling(app.button(labelContaining: FixtureData.secondEpisodeTitle))
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
+
     func test_ShowDetails_ShowsTheDirectorOnTheCrewTab() {
         let app = XCUIApplication.launchShowDetails()
 
@@ -324,29 +338,6 @@ final class ShowDetailsTests: XCTestCase {
 }
 
 private extension XCUIApplication {
-    func button(labelContaining text: String) -> XCUIElement {
-        buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-
-    func tapAfterScrolling(
-        _ element: XCUIElement,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        var found = element.exists || element.waitToAppear(timeout: UITestTimeouts.shortProbe)
-        var swipes = 0
-        while !found || !element.isHittable {
-            guard swipes < 10 else {
-                XCTFail("\(element) never came on screen.", file: file, line: line)
-                return
-            }
-            swipeUp()
-            swipes += 1
-            found = element.exists
-        }
-        element.tap()
-    }
-
     @discardableResult
     func awaitPersonSheet(
         name expectedName: String,

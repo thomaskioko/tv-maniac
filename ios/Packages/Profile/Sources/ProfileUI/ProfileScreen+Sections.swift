@@ -104,7 +104,7 @@ extension ProfileScreen {
                     recentlyWatched: state.recentlyWatched,
                     title: state.recentlyWatchedTitle,
                     retryLabel: state.retryLabel,
-                    onShowClick: onShowClicked,
+                    onEpisodeClick: onRecentEpisodeClicked,
                     onRetry: onRetryProgress
                 )
             }
