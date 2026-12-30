@@ -85,7 +85,6 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.collections.immutable.persistentListOf
@@ -589,7 +588,28 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
-    fun `should show the whole show name on two lines given large text`() {
+    fun `should center the show name given the back button is beside it`() {
+        show(previewState)
+
+        val title = bounds(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+        val screen = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+
+        ((title.left + title.right) / 2).value shouldBe ((screen.right / 2).value plusOrMinus 1f)
+    }
+
+    @Test
+    fun `should draw a circle behind the back button given the page has an image`() {
+        show(previewState)
+
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val aboveArrow = (button.center.y - with(composeTestRule.density) { 15.dp.toPx() }).toInt()
+
+        pixels[button.center.x.toInt(), aboveArrow] shouldNotBe pixels[pixels.width - 4, aboveArrow]
+    }
+
+    @Test
+    fun `should cut the show name on one line given it is too long`() {
         val showName = "The Lord of the Rings: The Rings of Power"
 
         show(previewState.copy(showName = showName), fontScale = 2f)
@@ -600,9 +620,8 @@ class EpisodeDetailsContentTest {
         val layout = layouts.single()
         val node = title.fetchSemanticsNode()
 
-        layout.lineCount shouldBeLessThanOrEqual 2
-        layout.isLineEllipsized(layout.lineCount - 1) shouldBe false
-        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) shouldBe showName.length
+        layout.lineCount shouldBe 1
+        layout.isLineEllipsized(0) shouldBe true
         node.boundsInRoot.height shouldBe node.size.height.toFloat()
     }
 
