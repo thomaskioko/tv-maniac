@@ -173,6 +173,7 @@ graph TB
   subgraph :data:popularshows
     direction TB
     :data:popularshows:api[api]:::multiplatform
+    :data:popularshows:implementation[implementation]:::multiplatform
   end
   subgraph :data:ratings
     direction TB
@@ -255,6 +256,7 @@ graph TB
   subgraph :data:trendingshows
     direction TB
     :data:trendingshows:api[api]:::multiplatform
+    :data:trendingshows:implementation[implementation]:::multiplatform
   end
   subgraph :data:upcomingshows
     direction TB
@@ -458,6 +460,7 @@ graph TB
   :core:integration:infra --> :data:logout:implementation
   :core:integration:infra --> :data:oauth:implementation
   :core:integration:infra --> :data:people:implementation
+  :core:integration:infra --> :data:popularshows:implementation
   :core:integration:infra --> :data:ratings:implementation
   :core:integration:infra --> :data:request-manager:implementation
   :core:integration:infra --> :data:rewatch:implementation
@@ -471,6 +474,7 @@ graph TB
   :core:integration:infra --> :data:subscription:implementation
   :core:integration:infra --> :data:sync-activity:implementation
   :core:integration:infra --> :data:traktauth:implementation
+  :core:integration:infra --> :data:trendingshows:implementation
   :core:integration:infra --> :data:user:api
   :core:integration:infra --> :data:user:implementation
   :core:integration:infra --> :data:watch-status:implementation
@@ -661,6 +665,17 @@ graph TB
   :data:popularshows:api --> :core:base
   :data:popularshows:api --> :data:database:sqldelight
   :data:popularshows:api --> :data:shows:api
+  :data:popularshows:implementation --> :api:tmdb:api
+  :data:popularshows:implementation --> :api:trakt:api
+  :data:popularshows:implementation --> :core:base
+  :data:popularshows:implementation --> :core:logger:api
+  :data:popularshows:implementation -.-> :core:network-util:api
+  :data:popularshows:implementation --> :core:paging
+  :data:popularshows:implementation --> :core:util:api
+  :data:popularshows:implementation --> :data:database:sqldelight
+  :data:popularshows:implementation --> :data:popularshows:api
+  :data:popularshows:implementation --> :data:request-manager:api
+  :data:popularshows:implementation --> :data:shows:api
   :data:ratings:api --> :core:network-util:api
   :data:ratings:api --> :data:account-manager:api
   :data:ratings:api --> :data:database:sqldelight
@@ -775,6 +790,16 @@ graph TB
   :data:trendingshows:api --> :core:base
   :data:trendingshows:api --> :data:database:sqldelight
   :data:trendingshows:api --> :data:shows:api
+  :data:trendingshows:implementation --> :api:tmdb:api
+  :data:trendingshows:implementation --> :api:trakt:api
+  :data:trendingshows:implementation --> :core:base
+  :data:trendingshows:implementation --> :core:logger:api
+  :data:trendingshows:implementation -.-> :core:network-util:api
+  :data:trendingshows:implementation --> :core:paging
+  :data:trendingshows:implementation --> :core:util:api
+  :data:trendingshows:implementation --> :data:database:sqldelight
+  :data:trendingshows:implementation --> :data:request-manager:api
+  :data:trendingshows:implementation --> :data:trendingshows:api
   :data:upcomingshows:api --> :core:base
   :data:upcomingshows:api --> :data:database:sqldelight
   :data:upcomingshows:api --> :data:shows:api
