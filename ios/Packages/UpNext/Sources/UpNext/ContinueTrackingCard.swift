@@ -16,7 +16,6 @@ public struct ContinueTrackingCard: View {
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
-    private let watchedRowTag: String?
     private let watchedButtonTag: String?
 
     public init(
@@ -29,7 +28,6 @@ public struct ContinueTrackingCard: View {
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
-        watchedRowTag: String? = nil,
         watchedButtonTag: String? = nil
     ) {
         self.episode = episode
@@ -41,7 +39,6 @@ public struct ContinueTrackingCard: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.menuItems = menuItems
-        self.watchedRowTag = watchedRowTag
         self.watchedButtonTag = watchedButtonTag
     }
 
@@ -56,7 +53,10 @@ public struct ContinueTrackingCard: View {
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
-        .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
+    }
+
+    private var isSaving: Bool {
+        isUpdating && !episode.isMarkPending
     }
 
     private func card(_ menuArea: some View) -> some View {
@@ -109,7 +109,7 @@ public struct ContinueTrackingCard: View {
                             width: DimensionConstants.checkmarkSize,
                             height: DimensionConstants.checkmarkSize
                         )
-                    if isUpdating {
+                    if isSaving {
                         ProgressView()
                             .progressViewStyle(.circular)
                             .tint(theme.colors.onPrimary)
@@ -124,7 +124,8 @@ public struct ContinueTrackingCard: View {
             }
             .buttonStyle(.plain)
             .testTag(watchedButtonTag)
-            .disabled(isUpdating)
+            .accessibilityAddTraits(episode.isWatched ? .isSelected : [])
+            .disabled(isSaving)
             .onTapGesture {}
             .highPriorityGesture(
                 LongPressGesture().onEnded { _ in

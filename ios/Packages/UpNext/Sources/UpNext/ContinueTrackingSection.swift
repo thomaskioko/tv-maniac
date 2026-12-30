@@ -18,7 +18,6 @@ public struct ContinueTrackingSection: View {
     private let onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)?
     private let updatingEpisodeIds: Set<Int64>
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
-    private let watchedRowTag: (Int64) -> String?
     private let watchedButtonTag: (Int64) -> String?
 
     public init(
@@ -33,7 +32,6 @@ public struct ContinueTrackingSection: View {
         onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)? = nil,
         updatingEpisodeIds: Set<Int64> = [],
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] },
-        watchedRowTag: @escaping (Int64) -> String? = { _ in nil },
         watchedButtonTag: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.title = title
@@ -47,7 +45,6 @@ public struct ContinueTrackingSection: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.updatingEpisodeIds = updatingEpisodeIds
         self.episodeMenuItems = episodeMenuItems
-        self.watchedRowTag = watchedRowTag
         self.watchedButtonTag = watchedButtonTag
     }
 
@@ -75,25 +72,21 @@ public struct ContinueTrackingSection: View {
                                     },
                                     isUpdating: updatingEpisodeIds.contains(episode.episodeId),
                                     menuItems: episodeMenuItems(episode.episodeId),
-                                    watchedRowTag: watchedRowTag(episode.episodeId),
                                     watchedButtonTag: watchedButtonTag(episode.episodeId)
                                 )
                                 .id(episode.id)
                             }
                         }
+                        .scrollTargetLayout()
                     }
                     .contentMargins(.horizontal, theme.spacing.medium, for: .scrollContent)
-                    .task(id: nextEpisodeId) {
-                        guard let nextEpisodeId else { return }
-
-                        try? await Task.sleep(for: .milliseconds(100))
-
-                        guard !Task.isCancelled else { return }
-
-                        await MainActor.run {
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-                                proxy.scrollTo(nextEpisodeId, anchor: .leading)
-                            }
+                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                    .onAppear {
+                        proxy.scrollTo(nextEpisodeId, anchor: .leading)
+                    }
+                    .onChange(of: nextEpisodeId) { _, newId in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                            proxy.scrollTo(newId, anchor: .leading)
                         }
                     }
                 }

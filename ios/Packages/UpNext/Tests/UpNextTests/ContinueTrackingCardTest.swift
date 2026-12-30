@@ -21,14 +21,36 @@ final class ContinueTrackingCardTest: XCTestCase {
         XCTAssertEqual(shown.pngData(), hidden.pngData())
     }
 
+    func test_showsAMarkedCardAsAWatchedOneWhileItsMarkIsSaving() throws {
+        let marked = try render(isWatched: true, isMarkPending: true, isUpdating: true)
+        let watched = try render(isWatched: true)
+        let unwatched = try render(isWatched: false)
+
+        XCTAssertEqual(marked.pngData(), watched.pngData())
+        XCTAssertNotEqual(try pixels(of: marked, in: checkButton), try pixels(of: unwatched, in: checkButton))
+    }
+
+    func test_showsASpinnerGivenASaveWithNoPendingMark() throws {
+        let saving = try render(isWatched: true, isUpdating: true)
+        let watched = try render(isWatched: true)
+
+        XCTAssertNotEqual(try pixels(of: saving, in: checkButton), try pixels(of: watched, in: checkButton))
+    }
+
     private let episodeImage = CGRect(x: 0, y: 0, width: 100, height: 120)
+    private let checkButton = CGRect(x: 230, y: 30, width: 60, height: 60)
     private let episodeText = CGRect(x: 110, y: 0, width: 190, height: 120)
 
     private func pixels(of image: UIImage, in area: CGRect) throws -> Data {
         try XCTUnwrap(UIImage(cgImage: XCTUnwrap(image.cgImage?.cropping(to: area))).pngData())
     }
 
-    private func render(isWatched: Bool, hidesSpoilers: Bool) throws -> UIImage {
+    private func render(
+        isWatched: Bool,
+        hidesSpoilers: Bool = false,
+        isMarkPending: Bool = false,
+        isUpdating: Bool = false
+    ) throws -> UIImage {
         let card = ContinueTrackingCard(
             episode: SwiftContinueTrackingEpisode(
                 episodeId: 1,
@@ -41,15 +63,17 @@ final class ContinueTrackingCardTest: XCTestCase {
                 imageUrl: nil,
                 isWatched: isWatched,
                 daysUntilAir: nil,
-                hasAired: true
+                hasAired: true,
+                isMarkPending: isMarkPending
             ),
             dayLabelFormat: { _ in "days" },
             tbdLabel: "TBD",
-            onMarkWatched: {}
+            onMarkWatched: {},
+            isUpdating: isUpdating
         )
         let image = try XCTUnwrap(ImageRenderer(content: card.appPreview().blurImage(hidesSpoilers)).uiImage)
         let attachment = XCTAttachment(image: image)
-        attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)"
+        attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)-pending-\(isMarkPending)-updating-\(isUpdating)"
         attachment.lifetime = .keepAlways
         add(attachment)
         return image

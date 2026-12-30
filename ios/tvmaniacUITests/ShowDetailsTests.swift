@@ -53,7 +53,10 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_MarksTheEpisodeFromTheCheckButtonOfAContinueTrackingCard() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
+        )
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
             rowKey: DiscoverRow.trending.key,
@@ -67,10 +70,19 @@ final class ShowDetailsTests: XCTestCase {
         XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
         app.tapAfterScrolling(checkButton)
 
-        let markedCard = app.element(
-            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
+        XCTAssertTrue(
+            checkButton.wait(for: \.isSelected, toEqual: true, timeout: UITestTimeouts.screen),
+            "The check button did not mark the episode."
         )
-        XCTAssertTrue(markedCard.pollForExistence(timeout: UITestTimeouts.screen), "The check button did not mark the episode.")
+        let leftTheScreen = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in checkButton.frame.maxX <= 0 },
+            object: nil
+        )
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [leftTheScreen], timeout: UITestTimeouts.screen),
+            .completed,
+            "The cards did not move to the next episode."
+        )
         XCTAssertFalse(
             app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
             "A tap on the check button opened the episode screen."

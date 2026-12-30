@@ -300,8 +300,19 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
             isWatched: isWatched,
             daysUntilAir: daysUntilAir?.int64Value,
             hasAired: hasAired,
-            watchedLabel: watchedLabel
+            badge: badge?.toSwift(),
+            airDate: airDate,
+            overview: overview,
+            runtime: runtime,
+            rating: rating?.doubleValue,
+            isMarkPending: isMarkPending
         )
+    }
+}
+
+public extension TvManiac.EpisodeCardBadge {
+    func toSwift() -> SwiftEpisodeCardBadge {
+        .init(type: type == .watched ? .watched : .upNext, label: label)
     }
 }
 

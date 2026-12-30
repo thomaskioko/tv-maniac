@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -80,6 +81,29 @@ class ContinueTrackingSectionScrollTest {
         composeTestRule.waitForIdle()
 
         card(202L).assertLeftPositionInRootIsEqualTo(16.dp)
+    }
+
+    @Test
+    fun `should show the next episode at the margin given the first frame that shows the row`() {
+        composeTestRule.mainClock.autoAdvance = false
+        scrollIndex = 2
+
+        showSection()
+
+        card(103L).assertLeftPositionInRootIsEqualTo(16.dp)
+    }
+
+    @Test
+    fun `should move the row over several frames given the index moves`() {
+        showSection()
+        composeTestRule.mainClock.autoAdvance = false
+
+        scrollIndex = 1
+        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+
+        card(102L).getUnclippedBoundsInRoot().left.value shouldBeGreaterThan 17f
+        composeTestRule.mainClock.autoAdvance = true
+        card(102L).assertLeftPositionInRootIsEqualTo(16.dp)
     }
 
     private fun card(episodeId: Long) = composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(episodeId))
