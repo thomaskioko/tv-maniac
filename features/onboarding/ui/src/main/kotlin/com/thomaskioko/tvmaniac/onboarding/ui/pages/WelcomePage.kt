@@ -11,13 +11,12 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.i18n.MR
-import com.thomaskioko.tvmaniac.i18n.btn_onboarding_get_started
 import com.thomaskioko.tvmaniac.i18n.onboarding_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_headline
 import com.thomaskioko.tvmaniac.i18n.settings_about_app_name
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingGetStartedClicked
-import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
@@ -31,11 +30,10 @@ internal fun WelcomePage(
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.WELCOME_PAGE_TEST_TAG),
         isContentAboveButtons = true,
-        mainButton = {
-            MainButton(
-                text = stringResource(MR.strings.btn_onboarding_get_started),
-                onClick = { onAction(OnboardingGetStartedClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG),
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingGetStartedClicked) },
+                nextTestTag = OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG,
             )
         },
     ) {

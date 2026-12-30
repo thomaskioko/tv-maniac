@@ -39,7 +39,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificatio
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.ui.components.AppLogoTile
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
-import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
@@ -53,23 +53,22 @@ internal fun NotificationsPage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.NOTIFICATIONS_PAGE_TEST_TAG),
-        mainButton = {
-            ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer))
-            MainButton(
-                text = stringResource(MR.strings.notification_rationale_enable),
-                onClick = { onAction(OnboardingEnableNotificationsClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG),
+        aboveBottomBar = { ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer)) },
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingEnableNotificationsClicked) },
+                nextTestTag = OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
+                nextContentDescription = stringResource(MR.strings.notification_rationale_enable),
                 enabled = !isRequestingPermission,
-            )
-        },
-        belowMainButton = {
-            TextButton(
-                onClick = { onAction(OnboardingSkipNotificationsClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
-                enabled = !isRequestingPermission,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
             ) {
-                Text(text = stringResource(MR.strings.notification_rationale_not_now))
+                TextButton(
+                    onClick = { onAction(OnboardingSkipNotificationsClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
+                    enabled = !isRequestingPermission,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+                ) {
+                    Text(text = stringResource(MR.strings.notification_rationale_not_now))
+                }
             }
         },
     ) {

@@ -20,13 +20,15 @@ struct PrivacyPage<Theme: ThemeItem>: View {
                 )
                 switches
             }
-        } mainButton: {
+        } aboveBottomBar: {
             ButtonFooter(text: labels.privacyFooter)
-            MainButton(title: labels.continueButton) { onAction(.privacyContinueClicked) }
-                .testTag(tags.privacyContinueButton)
-        } belowMainButton: {
-            LinkButton(title: labels.privacyPolicy) { onAction(.privacyPolicyClicked) }
-                .testTag(tags.privacyPolicyLink)
+        } bottomBar: {
+            NextBar(label: labels.next, tag: tags.privacyContinueButton) {
+                onAction(.privacyContinueClicked)
+            } link: {
+                LinkButton(title: labels.privacyPolicy) { onAction(.privacyPolicyClicked) }
+                    .testTag(tags.privacyPolicyLink)
+            }
         }
     }
 

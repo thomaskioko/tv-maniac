@@ -19,7 +19,7 @@ struct SignInPage<Theme: ThemeItem>: View {
                 title: labels.signInTitle,
                 description: labels.signInDescription
             )
-        } mainButton: {
+        } aboveBottomBar: {
             ForEach(providers) { provider in
                 ProviderButton(title: provider.label, logo: provider.logoName) {
                     onAction(.providerClicked(id: provider.id))
@@ -33,7 +33,7 @@ struct SignInPage<Theme: ThemeItem>: View {
                     }
                 }
             }
-        } belowMainButton: {
+        } bottomBar: {
             LinkButton(title: labels.skipSignIn) { onAction(.skipSignInClicked) }
                 .testTag(tags.skipSignInLink)
         }

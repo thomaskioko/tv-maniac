@@ -86,7 +86,7 @@ final class PosterWallBehaviorTest: OnboardingHostTestCase {
     func test_should_keep_the_text_and_the_button_at_the_same_height_given_posters() throws {
         let places = try [[], SamplePosters.urls()].map { urls in
             show(PageModel(.welcome, posterUrls: urls))
-            return try [labels.appName, labels.headline, labels.getStarted].map { try node($0).accessibilityFrame }
+            return try [labels.appName, labels.headline, labels.next].map { try node($0).accessibilityFrame }
         }
 
         XCTAssertEqual(places[0], places[1])

@@ -20,14 +20,13 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.i18n.MR
-import com.thomaskioko.tvmaniac.i18n.btn_onboarding_continue
 import com.thomaskioko.tvmaniac.i18n.onboarding_theme_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_theme_footer
 import com.thomaskioko.tvmaniac.i18n.onboarding_theme_title
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeSelected
-import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.onboarding.ui.themeState
@@ -44,11 +43,10 @@ internal fun ThemePage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.THEME_PAGE_TEST_TAG),
-        mainButton = {
-            MainButton(
-                text = stringResource(MR.strings.btn_onboarding_continue),
-                onClick = { onAction(OnboardingThemeContinueClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG),
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingThemeContinueClicked) },
+                nextTestTag = OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG,
             )
         },
     ) {

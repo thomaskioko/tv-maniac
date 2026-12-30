@@ -1,24 +1,24 @@
 import DesignSystem
 import SwiftUI
 
-struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View {
+struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
     @Environment(\.appTheme) private var theme
 
     private let isContentAboveButtons: Bool
     private let content: Content
-    private let mainButton: MainButton
-    private let belowMainButton: BelowMainButton
+    private let aboveBottomBar: AboveBottomBar
+    private let bottomBar: BottomBar
 
     init(
         isContentAboveButtons: Bool = false,
         @ViewBuilder content: () -> Content,
-        @ViewBuilder mainButton: () -> MainButton,
-        @ViewBuilder belowMainButton: () -> BelowMainButton = { EmptyView() }
+        @ViewBuilder aboveBottomBar: () -> AboveBottomBar = { EmptyView() },
+        @ViewBuilder bottomBar: () -> BottomBar
     ) {
         self.isContentAboveButtons = isContentAboveButtons
         self.content = content()
-        self.mainButton = mainButton()
-        self.belowMainButton = belowMainButton()
+        self.aboveBottomBar = aboveBottomBar()
+        self.bottomBar = bottomBar()
     }
 
     var body: some View {
@@ -48,16 +48,13 @@ struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View 
     }
 
     private var buttons: some View {
-        VStack(spacing: theme.spacing.none) {
-            VStack(spacing: theme.spacing.small) {
-                mainButton
-            }
-            VStack(spacing: theme.spacing.none) {
-                belowMainButton
-            }
-            .frame(maxWidth: .infinity, minHeight: theme.spacing.xxLarge, alignment: .top)
+        VStack(spacing: theme.spacing.small) {
+            aboveBottomBar
+            bottomBar
+                .frame(maxWidth: .infinity, minHeight: NextBar<EmptyView>.height)
         }
         .padding(.horizontal, theme.spacing.large)
+        .padding(.bottom, theme.spacing.small)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -66,10 +63,10 @@ struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View 
     #Preview {
         PageLayout {
             PageHeader(icon: "paintpalette.fill", title: "Title", description: "A short description.")
-        } mainButton: {
-            MainButton(title: "Continue", action: {})
-        } belowMainButton: {
-            LinkButton(title: "Not Now", action: {})
+        } bottomBar: {
+            NextBar(label: "Next", tag: nil, action: {}) {
+                LinkButton(title: "Not Now", action: {})
+            }
         }
         .appPreview()
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,17 +22,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,17 +45,19 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.android.designsystem.R
-import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.cd_onboarding_next
+import dev.icerock.moko.resources.compose.stringResource
 
 @Composable
 internal fun PageLayout(
-    mainButton: @Composable ColumnScope.() -> Unit,
+    bottomBar: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     isContentAboveButtons: Boolean = false,
-    belowMainButton: @Composable ColumnScope.() -> Unit = {},
+    aboveBottomBar: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -84,16 +90,17 @@ internal fun PageLayout(
             if (!areButtonsFixed && !isContentAboveButtons) Spacer(modifier = Modifier.weight(1f))
 
             Column(
+                modifier = Modifier.padding(bottom = TvManiacSpacing.small),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
-                content = mainButton,
+                content = aboveBottomBar,
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = BelowMainButtonMinHeight),
+                    .heightIn(min = BottomBarMinHeight),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                content = belowMainButton,
+                content = bottomBar,
             )
         }
     }
@@ -150,7 +157,6 @@ internal fun PageHeader(
 @Composable
 private fun AppBadge(icon: ImageVector) {
     val accent = MaterialTheme.colorScheme.secondary
-    val background = MaterialTheme.colorScheme.background
 
     Box(modifier = Modifier.size(AppBadgeSize)) {
         Box(
@@ -159,34 +165,35 @@ private fun AppBadge(icon: ImageVector) {
                 .background(accent.copy(alpha = 0.24f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            AppLogoTile(size = 64.dp, modifier = Modifier.rotate(-7f))
-        }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 4.dp, y = 2.dp)
-                .size(38.dp)
-                .background(background, CircleShape)
-                .padding(3.dp)
-                .background(accent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier.size(44.dp),
+                tint = accent,
             )
         }
+        AppLogoTile(
+            size = 32.dp,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 8.dp, y = 4.dp)
+                .background(MaterialTheme.colorScheme.background, CircleShape)
+                .padding(3.dp),
+            shape = CircleShape,
+        )
     }
 }
 
 @Composable
-internal fun AppLogoTile(size: Dp, modifier: Modifier = Modifier) {
+internal fun AppLogoTile(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(size * 0.3125f),
+) {
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.3125f))
+            .clip(shape)
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
@@ -210,38 +217,51 @@ internal fun ButtonFooter(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun MainButton(
-    text: String,
-    onClick: () -> Unit,
+internal fun NextBar(
+    onNextClick: () -> Unit,
+    nextTestTag: String,
     modifier: Modifier = Modifier,
+    nextContentDescription: String = stringResource(MR.strings.cd_onboarding_next),
     enabled: Boolean = true,
+    link: @Composable () -> Unit = {},
 ) {
-    FilledTextButton(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        enabled = enabled,
-        shape = MaterialTheme.shapes.large,
-        buttonColors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary,
-        ),
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = text, style = MaterialTheme.typography.titleMedium)
+        Box(modifier = Modifier.weight(1f, fill = false)) { link() }
+        FilledIconButton(
+            onClick = onNextClick,
+            modifier = Modifier
+                .size(NextButtonSize)
+                .testTag(nextTestTag),
+            enabled = enabled,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = nextContentDescription,
+                modifier = Modifier.size(32.dp),
+            )
+        }
     }
 }
 
 private val AppBadgeSize = 96.dp
+private val NextButtonSize = 64.dp
 private val FixedButtonsMinHeight = 480.dp
 private const val CONTENT_TOP_FRACTION = 0.17f
-private val BelowMainButtonMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
+private val BottomBarMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
 private fun PageLayoutPreview() {
-    PageLayout(mainButton = { MainButton(text = "Continue", onClick = {}) }) {
+    PageLayout(bottomBar = { NextBar(onNextClick = {}, nextTestTag = "") }) {
         PageHeader(title = "Title", description = "A short description.", icon = Icons.Outlined.NotificationsActive)
     }
 }

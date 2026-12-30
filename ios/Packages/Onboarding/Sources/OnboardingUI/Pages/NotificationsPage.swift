@@ -22,13 +22,15 @@ struct NotificationsPage<Theme: ThemeItem>: View {
                     ForEach(labels.sampleNotifications, id: \.self) { SampleNotification(notification: $0) }
                 }
             }
-        } mainButton: {
+        } aboveBottomBar: {
             ButtonFooter(text: labels.notificationsFooter)
-            MainButton(title: labels.enableNotifications) { onAction(.enableNotificationsClicked) }
-                .testTag(tags.enableNotificationsButton)
-        } belowMainButton: {
-            LinkButton(title: labels.skipNotifications) { onAction(.skipNotificationsClicked) }
-                .testTag(tags.skipNotificationsButton)
+        } bottomBar: {
+            NextBar(label: labels.enableNotifications, tag: tags.enableNotificationsButton) {
+                onAction(.enableNotificationsClicked)
+            } link: {
+                LinkButton(title: labels.skipNotifications) { onAction(.skipNotificationsClicked) }
+                    .testTag(tags.skipNotificationsButton)
+            }
         }
         .disabled(isRequestingPermission)
     }
