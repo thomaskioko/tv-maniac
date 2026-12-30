@@ -170,6 +170,7 @@ graph TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:user[user]:::multiplatform
+    :domain:whats-new[whats-new]:::multiplatform
   end
   subgraph :features:debug
     direction TB
@@ -180,6 +181,10 @@ graph TB
     :features:settings:nav[nav]:::multiplatform
     :features:settings:presenter[presenter]:::multiplatform
     :features:settings:ui[ui]:::android-library
+  end
+  subgraph :features:whats-new
+    direction TB
+    :features:whats-new:nav[nav]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -350,6 +355,9 @@ graph TB
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
+  :domain:whats-new --> :core:appconfig:api
+  :domain:whats-new --> :core:base
+  :domain:whats-new --> :data:datastore:api
   :features:debug:nav --> :navigation:api
   :features:settings:nav --> :navigation:api
   :features:settings:presenter --> :core:appconfig:api
@@ -371,8 +379,10 @@ graph TB
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
+  :features:settings:presenter --> :domain:whats-new
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
+  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api
@@ -385,6 +395,7 @@ graph TB
   :features:settings:ui -.-> :i18n:generator
   :features:settings:ui --> :navigation:api
   :features:settings:ui --> :navigation:ui
+  :features:whats-new:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api

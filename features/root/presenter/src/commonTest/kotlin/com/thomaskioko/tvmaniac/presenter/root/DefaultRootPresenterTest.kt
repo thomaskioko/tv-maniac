@@ -22,6 +22,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
+import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
 import com.thomaskioko.tvmaniac.core.base.coroutines.CoroutineCrashUtil
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
@@ -45,6 +46,7 @@ import com.thomaskioko.tvmaniac.debug.nav.DebugRoute
 import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdInteractor
 import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
+import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
@@ -90,6 +92,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -166,6 +169,18 @@ abstract class DefaultRootPresenterTest {
 
             fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
         }
+
+    @Test
+    fun `should save the highlights of the build and open no sheet given the first start`() = runTest(testDispatcher) {
+        val cast = "Meet the cast | Tap a person to see their other shows."
+        val shortcuts = "Episode shortcuts | Hold an episode to see what you can do."
+
+        createRoot(buildHighlights = "$cast\n$shortcuts\n")
+        runCurrent()
+
+        preferences.observeSeenHighlights().first() shouldBe setOf(cast, shortcuts)
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+    }
 
     @Test
     fun `should clear the account data given a sign-in expires with no active provider`() = runTest(testDispatcher) {
@@ -1449,6 +1464,7 @@ abstract class DefaultRootPresenterTest {
         },
         onboardingFactory: OnboardingFactory = OnboardingFactory { object : Onboarding {} },
         datastoreRepository: DatastoreRepository = preferences,
+        buildHighlights: String = "",
     ): RootPresenter {
         val userRepository = FakeUserRepository()
         return DefaultRootPresenter(
@@ -1480,6 +1496,12 @@ abstract class DefaultRootPresenterTest {
             localizer = FakeLocalizer(),
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.toString() },
             internetConnectionChecker = FakeInternetConnectionChecker(),
+            whatsNewInteractor = WhatsNewInteractor(
+                whatsNewConfig = object : WhatsNewConfig {
+                    override val highlights: String = buildHighlights
+                },
+                datastoreRepository = datastoreRepository,
+            ),
         )
     }
 

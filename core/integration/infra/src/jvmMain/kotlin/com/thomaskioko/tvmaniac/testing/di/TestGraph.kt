@@ -49,6 +49,7 @@ public interface TestGraph {
     public val fakeInternetConnectionChecker: FakeInternetConnectionChecker
     public val oAuthRepository: OAuthRepository
     public val fakeTraktAuthRepository: FakeTraktAuthRepository
+    public val fakeWhatsNewConfig: FakeWhatsNewConfig
 
     @IoCoroutineScope
     public val ioCoroutineScope: CoroutineScope

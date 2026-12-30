@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
+import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.testing.FakeBackgroundTaskScheduler
@@ -52,6 +53,7 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.ToggleEpisodeNot
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchSupportInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
+import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -102,6 +104,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
 import com.thomaskioko.tvmaniac.settings.presenter.ThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.UpgradeToPremiumClicked
 import com.thomaskioko.tvmaniac.settings.presenter.VersionClicked
+import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewClicked
 import com.thomaskioko.tvmaniac.settings.presenter.WidgetThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
@@ -112,6 +115,7 @@ import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeAppMetadata
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -149,6 +153,10 @@ class SettingsPresenterTest {
     private val backupRepository = FakeBackupRepository()
     private val autoBackupPreferences = FakeAutoBackupPreferences()
     private val backupLocationPermissions = FakeBackupLocationPermissions()
+    private var buildHighlights = ""
+    private val whatsNewConfig = object : WhatsNewConfig {
+        override val highlights: String get() = buildHighlights
+    }
     private lateinit var presenter: SettingsPresenter
 
     @BeforeTest
@@ -219,6 +227,7 @@ class SettingsPresenterTest {
                 accountManager = accountManager,
                 rewatchRepository = FakeRewatchRepository(),
             ),
+            whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository),
             exportBackupInteractor = ExportBackupInteractor(backupRepository),
             restoreBackupInteractor = RestoreBackupInteractor(backupRepository, FakeBackgroundTaskScheduler()),
             backupNowInteractor = BackupNowInteractor(
@@ -836,6 +845,37 @@ class SettingsPresenterTest {
 
         navigator.lastNavigatedRoute shouldBe null
         datastoreRepository.observeDebugMenuEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should offer the Info row given the build has highlights`() = runTest {
+        buildHighlights = "Meet the cast | Tap a person to see their other shows."
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.whatsNewAvailable shouldBe true
+            state.labels.whatsNewTitle shouldBe localizer.getString(StringResourceKey.LabelWhatsNewTitle)
+        }
+    }
+
+    @Test
+    fun `should hide the Info row given the build has no highlights`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.isLoading shouldBe false
+            state.whatsNewAvailable shouldBe false
+        }
+    }
+
+    @Test
+    fun `should open the sheet with every highlight given the Info row is tapped`() = runTest {
+        presenter.dispatch(WhatsNewClicked)
+
+        navigator.lastActivatedOverlay shouldBe WhatsNewRoute(unseenOnly = false)
     }
 
     @Test

@@ -1,0 +1,122 @@
+package com.thomaskioko.tvmaniac.whatsnew.presenter
+
+import app.cash.turbine.test
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
+import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
+import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.util.testing.FakeAppMetadata
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+private const val NEW_LINE = "Meet the cast | Tap a person to see their other shows."
+private const val SEEN_LINE = "Episode shortcuts | Hold an episode to see what you can do."
+
+internal class WhatsNewPresenterTest : BaseLocalizerTest() {
+
+    private val lifecycle = LifecycleRegistry()
+    private val testDispatcher = StandardTestDispatcher()
+    private val localizer = FakeLocalizer()
+    private val datastoreRepository = FakeDatastoreRepository().apply { setSeenHighlights(setOf(SEEN_LINE)) }
+    private val navigator = FakeNavigator()
+    private val whatsNewConfig = object : WhatsNewConfig {
+        override val highlights: String = "$NEW_LINE\n$SEEN_LINE\n"
+    }
+
+    private val newHighlight = WhatsNewHighlight(title = "Meet the cast", subtitle = "Tap a person to see their other shows.")
+    private val seenHighlight = WhatsNewHighlight(title = "Episode shortcuts", subtitle = "Hold an episode to see what you can do.")
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        lifecycle.resume()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `should show the texts and every highlight of the build given the sheet opens from settings`() = runTest {
+        val presenter = createPresenter(unseenOnly = false)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.title shouldBe localizer.getString(StringResourceKey.LabelWhatsNewTitle)
+            state.version shouldBe localizer.getString(StringResourceKey.SettingsAboutVersion, FakeAppMetadata.DEFAULT.versionName)
+            state.continueLabel shouldBe localizer.getString(StringResourceKey.ButtonWhatsNewContinue)
+            state.settingsHint shouldBe ""
+            state.highlights shouldBe listOf(newHighlight, seenHighlight)
+        }
+    }
+
+    @Test
+    fun `should show only the unseen highlights given the sheet opens after an update`() = runTest {
+        val presenter = createPresenter(unseenOnly = true)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().highlights shouldBe listOf(newHighlight)
+        }
+    }
+
+    @Test
+    fun `should save the highlights and close the sheet given the viewer dismisses it`() = runTest {
+        val presenter = createPresenter(unseenOnly = true)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().highlights shouldBe listOf(newHighlight)
+
+            presenter.dispatch(WhatsNewAction.Dismissed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            datastoreRepository.observeSeenHighlights().first() shouldBe setOf(SEEN_LINE, NEW_LINE)
+            navigator.overlayDismissCount shouldBe 1
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should save the highlights given the sheet is gone before the save ends`() = runTest {
+        val presenter = createPresenter(unseenOnly = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(WhatsNewAction.Dismissed)
+        lifecycle.destroy()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        datastoreRepository.observeSeenHighlights().first() shouldBe setOf(SEEN_LINE, NEW_LINE)
+    }
+
+    private fun createPresenter(unseenOnly: Boolean): WhatsNewPresenter = WhatsNewPresenter(
+        unseenOnly = unseenOnly,
+        componentContext = DefaultComponentContext(lifecycle = lifecycle),
+        whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository),
+        navigator = navigator,
+        appScopeLauncher = FakeAppScopeLauncher(CoroutineScope(testDispatcher)),
+        localizer = localizer,
+        appMetadata = FakeAppMetadata.DEFAULT,
+    )
+}

@@ -2,7 +2,9 @@ package com.thomaskioko.tvmaniac.testing.di
 
 import com.arkivanov.decompose.ComponentContext
 import com.thomaskioko.tvmaniac.appconfig.AppMetadata
+import com.thomaskioko.tvmaniac.appconfig.DefaultWhatsNewConfig
 import com.thomaskioko.tvmaniac.appconfig.Platform
+import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
 import com.thomaskioko.tvmaniac.core.base.ComputationCoroutineScope
 import com.thomaskioko.tvmaniac.core.base.IoCoroutineScope
 import com.thomaskioko.tvmaniac.core.base.IsDebugBuild
@@ -64,6 +66,7 @@ import kotlinx.serialization.Serializable
     AppScope::class,
     replaces = [
         BaseBindingContainer::class,
+        DefaultWhatsNewConfig::class,
         EpisodeNotificationWorker::class,
         LibrarySyncWorker::class,
         PendingUploadsWorker::class,
@@ -116,6 +119,13 @@ public object FakeAppBindingContainer {
             packageName = "com.thomaskioko.tvmaniac.test",
             platform = Platform.ANDROID,
         )
+
+    @Provides
+    @SingleIn(AppScope::class)
+    public fun provideFakeWhatsNewConfig(): FakeWhatsNewConfig = FakeWhatsNewConfig()
+
+    @Provides
+    public fun provideWhatsNewConfig(fake: FakeWhatsNewConfig): WhatsNewConfig = fake
 
     @Provides
     @IsDebugBuild
