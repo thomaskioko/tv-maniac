@@ -21,6 +21,8 @@ import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
@@ -164,7 +166,7 @@ public class ContinueWatchingPresenter internal constructor(
                 rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
             is ContinueWatchingShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             is ContinueWatchingMessageShown -> clearMessage(action.id)
-            is UpNextEpisodeClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
+            is ContinueWatchingEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
             is ShowTitleClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             is MarkUpNextEpisodeWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)

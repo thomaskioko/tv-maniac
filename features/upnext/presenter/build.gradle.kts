@@ -24,6 +24,7 @@ kotlin {
 
                 api(libs.kotlinx.collections)
 
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.seasonDetails.nav)
                 implementation(projects.features.showDetails.nav)
             }

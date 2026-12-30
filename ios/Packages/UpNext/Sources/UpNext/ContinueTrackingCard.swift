@@ -10,38 +10,52 @@ public struct ContinueTrackingCard: View {
     private let episode: SwiftContinueTrackingEpisode
     private let dayLabelFormat: (_ count: Int) -> String
     private let tbdLabel: String
+    private let openHint: String
+    private let onOpen: () -> Void
     private let onMarkWatched: () -> Void
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
     private let watchedRowTag: String?
+    private let watchedButtonTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
         dayLabelFormat: @escaping (_ count: Int) -> String,
         tbdLabel: String,
+        openHint: String = "",
+        onOpen: @escaping () -> Void = {},
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
-        watchedRowTag: String? = nil
+        watchedRowTag: String? = nil,
+        watchedButtonTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
         self.tbdLabel = tbdLabel
+        self.openHint = openHint
+        self.onOpen = onOpen
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.menuItems = menuItems
         self.watchedRowTag = watchedRowTag
+        self.watchedButtonTag = watchedButtonTag
     }
 
     public var body: some View {
         card(
-            menuArea
-                .contentShape(Rectangle())
-                .episodeRowMenu(menuItems) { card(menuArea) }
+            Button(action: onOpen) {
+                menuArea.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(openHint)
+            .episodeRowMenu(menuItems) { card(menuArea) }
         )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
         .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
     }
 
@@ -109,7 +123,9 @@ public struct ContinueTrackingCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .testTag(watchedButtonTag)
             .disabled(isUpdating)
+            .onTapGesture {}
             .highPriorityGesture(
                 LongPressGesture().onEnded { _ in
                     guard let onMarkWatchedLongPress else { return }

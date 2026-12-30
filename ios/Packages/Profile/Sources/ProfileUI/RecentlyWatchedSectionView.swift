@@ -14,20 +14,20 @@ public struct RecentlyWatchedSectionView: View {
     private let recentlyWatched: SwiftSectionState<SwiftProfileRecentShow>
     private let title: String
     private let retryLabel: String
-    private let onShowClick: (Int64) -> Void
+    private let onEpisodeClick: (SwiftProfileRecentShow) -> Void
     private let onRetry: () -> Void
 
     public init(
         recentlyWatched: SwiftSectionState<SwiftProfileRecentShow>,
         title: String,
         retryLabel: String,
-        onShowClick: @escaping (Int64) -> Void,
+        onEpisodeClick: @escaping (SwiftProfileRecentShow) -> Void,
         onRetry: @escaping () -> Void
     ) {
         self.recentlyWatched = recentlyWatched
         self.title = title
         self.retryLabel = retryLabel
-        self.onShowClick = onShowClick
+        self.onEpisodeClick = onEpisodeClick
         self.onRetry = onRetry
     }
 
@@ -70,7 +70,7 @@ public struct RecentlyWatchedSectionView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: theme.spacing.small) {
                     ForEach(shows) { show in
-                        Button(action: { onShowClick(show.showId) }) {
+                        Button(action: { onEpisodeClick(show) }) {
                             episodeCard(show)
                         }
                         .buttonStyle(.plain)
@@ -116,7 +116,7 @@ public struct RecentlyWatchedSectionView: View {
         ]),
         title: "Recently Watched",
         retryLabel: "Retry",
-        onShowClick: { _ in },
+        onEpisodeClick: { _ in },
         onRetry: {}
     )
 }

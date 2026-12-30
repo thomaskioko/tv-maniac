@@ -24,6 +24,8 @@ import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
@@ -277,6 +279,15 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
             expectMostRecentItem().selectedSeasonIndex shouldBe 1
         }
         navigator.lastNavigatedRoute.shouldBeInstanceOf<SeasonDetailsRoute>()
+    }
+
+    @Test
+    fun `should open the episode given a continue tracking card is clicked`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.dispatch(ContinueTrackingEpisodeClicked(episodeId = 2L))
+
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 2L))
     }
 
     @Test

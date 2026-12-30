@@ -174,6 +174,54 @@ extension XCUIApplication {
         result.tap()
     }
 
+    func assertEpisodeScreen(
+        title: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        awaitScreen(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG, file: file, line: line)
+        let heading = element(EpisodeDetailsTestTags.shared.TITLE_TEST_TAG)
+        let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", title), object: heading)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [match], timeout: UITestTimeouts.screen),
+            .completed,
+            "The episode screen never showed \(title). It shows \(heading.exists ? heading.label : "no title").",
+            file: file,
+            line: line
+        )
+    }
+
+    func button(labelContaining text: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func tapAfterScrolling(
+        _ element: XCUIElement,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        scrollUntilHittable(element, file: file, line: line)
+        element.tap()
+    }
+
+    func scrollUntilHittable(
+        _ element: XCUIElement,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        var found = element.exists || element.waitToAppear(timeout: UITestTimeouts.shortProbe)
+        var swipes = 0
+        while !found || !element.isHittable {
+            guard swipes < 10 else {
+                XCTFail("\(element) never came on screen.", file: file, line: line)
+                return
+            }
+            swipeUp()
+            swipes += 1
+            found = element.exists
+        }
+    }
+
     func dismissSystemAlertIfPresent() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let alert = springboard.alerts.firstMatch
@@ -239,6 +287,15 @@ extension XCUIElement {
 
     func waitUntilHittable(timeout: TimeInterval) -> Bool {
         check(timeout: timeout) { exists && isHittable }
+    }
+
+    func waitToStopMoving(timeout: TimeInterval) -> Bool {
+        var lastFrame = CGRect.null
+        return check(timeout: timeout) {
+            guard exists else { return false }
+            defer { lastFrame = frame }
+            return frame == lastFrame
+        }
     }
 
     private func check(timeout: TimeInterval, until condition: () -> Bool) -> Bool {

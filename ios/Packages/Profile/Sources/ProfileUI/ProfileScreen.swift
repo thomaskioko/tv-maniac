@@ -15,6 +15,7 @@ public struct ProfileScreen: View {
     let onListClicked: (Int64, String) -> Void
     let onRetryLists: () -> Void
     let onShowClicked: (Int64) -> Void
+    let onRecentEpisodeClicked: (SwiftProfileRecentShow) -> Void
     let onRetryProgress: () -> Void
     let onViewStatistics: () -> Void
 
@@ -28,6 +29,7 @@ public struct ProfileScreen: View {
         onListClicked: @escaping (Int64, String) -> Void = { _, _ in },
         onRetryLists: @escaping () -> Void = {},
         onShowClicked: @escaping (Int64) -> Void = { _ in },
+        onRecentEpisodeClicked: @escaping (SwiftProfileRecentShow) -> Void = { _ in },
         onRetryProgress: @escaping () -> Void = {},
         onViewStatistics: @escaping () -> Void = {}
     ) {
@@ -40,6 +42,7 @@ public struct ProfileScreen: View {
         self.onListClicked = onListClicked
         self.onRetryLists = onRetryLists
         self.onShowClicked = onShowClicked
+        self.onRecentEpisodeClicked = onRecentEpisodeClicked
         self.onRetryProgress = onRetryProgress
         self.onViewStatistics = onViewStatistics
     }

@@ -252,6 +252,7 @@ SELECT
     tvshow.poster_path,
     watched_episodes.season_number,
     watched_episodes.episode_number,
+    saved_episode.id AS episode_id,
     episode.title AS episode_title,
     watched_episodes.watched_at
 FROM show_progress
@@ -261,6 +262,15 @@ INNER JOIN watched_episodes
     AND (watched_episodes.season_number * 10000 + watched_episodes.episode_number) = show_progress.furthest_key
     AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
 LEFT JOIN episode ON episode.id = watched_episodes.episode_id
+LEFT JOIN episode AS saved_episode ON saved_episode.id = COALESCE(episode.id, (
+    SELECT numbered.id
+    FROM episode AS numbered
+    INNER JOIN season ON numbered.season_id = season.id
+    WHERE numbered.show_id = watched_episodes.show_id
+        AND season.season_number = watched_episodes.season_number
+        AND numbered.episode_number = watched_episodes.episode_number
+    LIMIT 1
+))
 ORDER BY show_progress.last_watched_at DESC
 LIMIT ?;
 

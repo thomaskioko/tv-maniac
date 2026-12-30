@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.presentation.episodedetail
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -24,12 +26,14 @@ import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ShouldPromptForRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveEpisodeRewatchesInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
+import com.thomaskioko.tvmaniac.episodes.api.EpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
@@ -40,6 +44,7 @@ import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionIntent
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionTarget
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -51,6 +56,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -237,10 +244,10 @@ internal class EpisodeSheetPresenterTest {
     }
 
     @Test
-    fun `should show all actions given source is DISCOVER`() = runTest {
+    fun `should show all actions given an unwatched episode`() = runTest {
         episodeRepository.setEpisodeById(testEpisode())
 
-        val presenter = createPresenter(source = ScreenSource.DISCOVER)
+        val presenter = createPresenter()
 
         presenter.state.test {
             awaitItem()
@@ -252,63 +259,6 @@ internal class EpisodeSheetPresenterTest {
                 EpisodeSheetActionItem.OPEN_SHOW,
                 EpisodeSheetActionItem.OPEN_SEASON,
                 EpisodeSheetActionItem.UNFOLLOW,
-            )
-        }
-    }
-
-    @Test
-    fun `should show all actions given source is UP_NEXT`() = runTest {
-        episodeRepository.setEpisodeById(testEpisode())
-
-        val presenter = createPresenter(source = ScreenSource.UP_NEXT)
-
-        presenter.state.test {
-            awaitItem()
-            testDispatcher.scheduler.advanceUntilIdle()
-            val state = awaitItem()
-
-            state.availableActions.map { it.item } shouldContainExactly listOf(
-                EpisodeSheetActionItem.MARK_WATCHED,
-                EpisodeSheetActionItem.OPEN_SHOW,
-                EpisodeSheetActionItem.OPEN_SEASON,
-                EpisodeSheetActionItem.UNFOLLOW,
-            )
-        }
-    }
-
-    @Test
-    fun `should show all actions given source is CALENDAR`() = runTest {
-        episodeRepository.setEpisodeById(testEpisode())
-
-        val presenter = createPresenter(source = ScreenSource.CALENDAR)
-
-        presenter.state.test {
-            awaitItem()
-            testDispatcher.scheduler.advanceUntilIdle()
-            val state = awaitItem()
-
-            state.availableActions.map { it.item } shouldContainExactly listOf(
-                EpisodeSheetActionItem.MARK_WATCHED,
-                EpisodeSheetActionItem.OPEN_SHOW,
-                EpisodeSheetActionItem.OPEN_SEASON,
-                EpisodeSheetActionItem.UNFOLLOW,
-            )
-        }
-    }
-
-    @Test
-    fun `should show only the watched action given source is SEASON_DETAILS`() = runTest {
-        episodeRepository.setEpisodeById(testEpisode())
-
-        val presenter = createPresenter(source = ScreenSource.SEASON_DETAILS)
-
-        presenter.state.test {
-            awaitItem()
-            testDispatcher.scheduler.advanceUntilIdle()
-            val state = awaitItem()
-
-            state.availableActions.map { it.item } shouldContainExactly listOf(
-                EpisodeSheetActionItem.MARK_WATCHED,
             )
         }
     }
@@ -513,9 +463,114 @@ internal class EpisodeSheetPresenterTest {
         }
     }
 
+    @Test
+    fun `should keep the sheet open with the error and allow a retry given marking watched fails`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("Couldn't mark it.") }
+        val presenter = createPresenter()
+        backgroundScope.launch { presenter.state.collect() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeSheetAction.MarkWatched)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message?.message shouldBe "Couldn't mark it."
+        navigator.overlayDismissCount shouldBe 0
+        navigator.activatedOverlays.shouldBeEmpty()
+
+        episodeRepository.setMarkEpisodeWatchedBehavior {}
+        presenter.dispatch(EpisodeSheetAction.MarkWatched)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
+    }
+
+    @Test
+    fun `should ask for a rating given marking watched closes the sheet`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        lifecycle.resume()
+        val presenter = createPresenter(
+            sheetNavigator = object : Navigator by navigator {
+                override fun dismissOverlay() {
+                    navigator.dismissOverlay()
+                    lifecycle.destroy()
+                }
+            },
+        )
+        backgroundScope.launch { presenter.state.collect() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeSheetAction.MarkWatched)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
+    }
+
+    @Test
+    fun `should keep the sheet open with the error and allow a retry given removing the watch fails`() = runTest {
+        var isFailing = true
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        val presenter = createPresenter(
+            episodes = object : EpisodeRepository by episodeRepository {
+                override suspend fun markEpisodeAsUnwatched(showId: Long, episodeId: Long) {
+                    if (isFailing) throw IllegalStateException("Couldn't remove it.")
+                }
+            },
+        )
+        backgroundScope.launch { presenter.state.collect() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message?.message shouldBe "Couldn't remove it."
+        navigator.overlayDismissCount shouldBe 0
+
+        isFailing = false
+        presenter.dispatch(EpisodeSheetAction.RemoveWatchConfirmed)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+    }
+
+    @Test
+    fun `should keep the sheet open with the error and allow a retry given unfollowing fails`() = runTest {
+        var isFailing = true
+        episodeRepository.setEpisodeById(testEpisode())
+        val presenter = createPresenter(
+            followedShows = object : FollowedShowsRepository by followedShowsRepository {
+                override suspend fun removeFollowedShow(showId: Long) {
+                    if (isFailing) throw IllegalStateException("Couldn't stop tracking.")
+                    followedShowsRepository.removeFollowedShow(showId)
+                }
+            },
+        )
+        backgroundScope.launch { presenter.state.collect() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeSheetAction.Unfollow)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.message?.message shouldBe "Couldn't stop tracking."
+        navigator.overlayDismissCount shouldBe 0
+
+        isFailing = false
+        presenter.dispatch(EpisodeSheetAction.Unfollow)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        followedShowsRepository.removedShowIds shouldContainExactly listOf(100L)
+        navigator.overlayDismissCount shouldBe 1
+    }
+
     private fun createPresenter(
-        source: ScreenSource = ScreenSource.DISCOVER,
         appScopeLauncher: FakeAppScopeLauncher = FakeAppScopeLauncher(appCoroutineScope),
+        episodes: EpisodeRepository = episodeRepository,
+        followedShows: FollowedShowsRepository = followedShowsRepository,
+        sheetNavigator: Navigator = navigator,
     ): EpisodeSheetPresenter {
         val dispatchers = AppCoroutineDispatchers(
             main = testDispatcher,
@@ -527,13 +582,13 @@ internal class EpisodeSheetPresenterTest {
 
         return EpisodeSheetPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
-            param = EpisodeSheetParam(episodeId = 1L, source = source),
-            navigator = navigator,
+            param = EpisodeSheetParam(episodeId = 1L),
+            navigator = sheetNavigator,
             observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
-            markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(episodeRepository, rewatchRepository),
+            markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(episodes, rewatchRepository),
             markWatchedAtInteractor = MarkWatchedAtInteractor(
-                episodeRepository = episodeRepository,
+                episodeRepository = episodes,
                 rewatchRepository = rewatchRepository,
                 watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
                 dateTimeProvider = dateTimeProvider,
@@ -548,7 +603,7 @@ internal class EpisodeSheetPresenterTest {
             observeEpisodeRewatchesInteractor = ObserveEpisodeRewatchesInteractor(rewatchRepository),
             datastoreRepository = datastoreRepository,
             unfollowShowInteractor = UnfollowShowInteractor(
-                followedShowsRepository = followedShowsRepository,
+                followedShowsRepository = followedShows,
                 libraryRepository = FakeLibraryRepository(),
                 appScopeLauncher = appScopeLauncher,
             ),
@@ -606,7 +661,7 @@ internal class EpisodeSheetPresenterTest {
     fun `should offer removing a viewing given the episode is watched`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
-        val presenter = createPresenter(source = ScreenSource.SEASON_DETAILS)
+        val presenter = createPresenter()
 
         presenter.state.test {
             awaitItem()
@@ -615,6 +670,9 @@ internal class EpisodeSheetPresenterTest {
             expectMostRecentItem().availableActions.map { it.item } shouldContainExactly listOf(
                 EpisodeSheetActionItem.MARK_WATCHED,
                 EpisodeSheetActionItem.MARK_UNWATCHED,
+                EpisodeSheetActionItem.OPEN_SHOW,
+                EpisodeSheetActionItem.OPEN_SEASON,
+                EpisodeSheetActionItem.UNFOLLOW,
             )
         }
     }
@@ -624,7 +682,7 @@ internal class EpisodeSheetPresenterTest {
         datastoreRepository.saveMultiplePlaysEnabled(false)
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
-        val presenter = createPresenter(source = ScreenSource.SEASON_DETAILS)
+        val presenter = createPresenter()
 
         presenter.state.test {
             awaitItem()
@@ -632,6 +690,9 @@ internal class EpisodeSheetPresenterTest {
 
             expectMostRecentItem().availableActions.map { it.item } shouldContainExactly listOf(
                 EpisodeSheetActionItem.MARK_UNWATCHED,
+                EpisodeSheetActionItem.OPEN_SHOW,
+                EpisodeSheetActionItem.OPEN_SEASON,
+                EpisodeSheetActionItem.UNFOLLOW,
             )
         }
     }

@@ -10,7 +10,7 @@ public data class ContinueWatchingShowClicked(val showId: Long) : ContinueWatchi
 
 public data class ContinueWatchingMessageShown(val id: Long) : ContinueWatchingAction
 
-public data class UpNextEpisodeClicked(val showId: Long, val episodeId: Long) : ContinueWatchingAction
+public data class ContinueWatchingEpisodeClicked(val episodeId: Long) : ContinueWatchingAction
 
 public data class ShowTitleClicked(val showId: Long) : ContinueWatchingAction
 

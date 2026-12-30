@@ -108,7 +108,7 @@ final class EpisodeDetailsTests: XCTestCase {
 
         openFirstWatchMenu()
         XCTAssertTrue(app.buttons["Change date"].waitForExistence(timeout: UITestTimeouts.screen), "One watch offered no Change date.")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
 
         app.buttons["Watch again"].tap()
         let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: watches)

@@ -5,8 +5,8 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_archive(
     name = "sentry_xcframework",
     build_file = "//bazel/spm:sentry.BUILD.bazel",
-    sha256 = "593897dbdee24febeef45208b13960a4b389c5dbd25f64b1b3cb94c30291ed55",
-    urls = ["https://github.com/getsentry/sentry-cocoa/releases/download/9.30.2/Sentry.xcframework.zip"],
+    sha256 = "5a51d17271388c526f151f7e6f7ec488a3675986c6e8913dd6823df62f47e93b",
+    urls = ["https://github.com/getsentry/sentry-cocoa/releases/download/9.38.0/Sentry.xcframework.zip"],
 )
 
 swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")

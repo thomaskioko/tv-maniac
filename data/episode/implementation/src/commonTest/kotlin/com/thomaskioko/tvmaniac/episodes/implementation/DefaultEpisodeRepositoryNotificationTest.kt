@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.episodes.implementation
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.notifications.api.EpisodeNotification
+import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager
 import com.thomaskioko.tvmaniac.core.notifications.testing.FakeNotificationManager
 import com.thomaskioko.tvmaniac.data.calendar.testing.FakeCalendarRemoteDataSource
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -18,8 +19,11 @@ import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -69,6 +73,7 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
             seasonNumber = 1L,
             episodeNumber = 1L,
         )
+        testScheduler.advanceUntilIdle()
 
         notificationManager.getScheduledNotifications() shouldNotContainKey EPISODE_ID
     }
@@ -80,6 +85,7 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
         notificationManager.addPendingNotification(pendingNotification(id = 301, seasonNumber = 2))
 
         repository.markSeasonWatched(showId = SHOW_ID, seasonNumber = 1L)
+        testScheduler.advanceUntilIdle()
 
         val scheduled = notificationManager.getScheduledNotifications()
         scheduled shouldNotContainKey 201L
@@ -94,6 +100,7 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
         notificationManager.addPendingNotification(pendingNotification(id = 401, seasonNumber = 3))
 
         repository.markSeasonAndPreviousSeasonsWatched(showId = SHOW_ID, seasonNumber = 2L)
+        testScheduler.advanceUntilIdle()
 
         val scheduled = notificationManager.getScheduledNotifications()
         scheduled shouldNotContainKey 201L
@@ -109,8 +116,26 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
         notificationManager.addPendingNotification(pendingNotification(id = 401, seasonNumber = 3))
 
         repository.markShowWatched(showId = SHOW_ID)
+        testScheduler.advanceUntilIdle()
 
         notificationManager.getScheduledNotifications().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should finish the mark given the notification service does not answer`() = runTest {
+        val repository = buildRepository(notifications = SilentNotificationManager(), launcherScope = backgroundScope)
+        val marks: List<suspend () -> Unit> = listOf(
+            { repository.markEpisodeAsWatched(SHOW_ID, EPISODE_ID, 1L, 1L) },
+            { repository.markEpisodeAndPreviousEpisodesWatched(SHOW_ID, EPISODE_ID, 1L, 1L) },
+            { repository.markSeasonWatched(SHOW_ID, 1L) },
+            { repository.markSeasonAndPreviousSeasonsWatched(SHOW_ID, 1L) },
+            { repository.markShowWatched(SHOW_ID) },
+        )
+
+        val jobs = marks.map { mark -> launch { mark() } }
+        testScheduler.advanceUntilIdle()
+
+        jobs.map { it.isCompleted } shouldBe marks.map { true }
     }
 
     @Test
@@ -125,7 +150,10 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
             .map { it.episode_id } shouldBe listOf(Id(EPISODE_ID))
     }
 
-    private fun TestScope.buildRepository(): DefaultEpisodeRepository {
+    private fun TestScope.buildRepository(
+        notifications: NotificationManager = notificationManager,
+        launcherScope: CoroutineScope = this,
+    ): DefaultEpisodeRepository {
         val watchedEpisodeDao = DefaultWatchedEpisodeDao(database, showIdResolver, dispatchers, fakeDateTimeProvider)
         val episodesDao = DefaultEpisodesDao(database, showIdResolver, dispatchers, fakeDateTimeProvider)
         val upcomingEpisodesStore = UpcomingEpisodesStore(
@@ -141,9 +169,9 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
             episodesDao = episodesDao,
             dispatchers = dispatchers,
             upcomingEpisodesStore = upcomingEpisodesStore,
-            appScopeLauncher = FakeAppScopeLauncher(scope = this),
+            appScopeLauncher = FakeAppScopeLauncher(scope = launcherScope),
             syncObserver = FakeSyncObserver(),
-            notificationManager = notificationManager,
+            notificationManager = notifications,
         )
     }
 
@@ -199,6 +227,12 @@ internal class DefaultEpisodeRepositoryNotificationTest : BaseDatabaseTest() {
             vote_count = 100L,
             first_aired = null,
         )
+    }
+
+    private class SilentNotificationManager : NotificationManager by FakeNotificationManager() {
+        override suspend fun cancelNotification(notificationId: Long): Unit = awaitCancellation()
+
+        override suspend fun getPendingNotifications(): List<EpisodeNotification> = awaitCancellation()
     }
 
     private companion object {

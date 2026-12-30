@@ -10,6 +10,8 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeError
+import com.thomaskioko.tvmaniac.core.view.InvokeStatus
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
@@ -47,9 +49,11 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -83,7 +87,7 @@ public class EpisodeSheetPresenter internal constructor(
     private val actionLoadingState = ObservableLoadingCounter()
     private val showRemoveWatchConfirmation = MutableStateFlow(false)
     private val currentEpisode = MutableStateFlow<EpisodeById?>(null)
-    private val isMarking = MutableStateFlow(false)
+    private val isWriting = MutableStateFlow(false)
 
     public val state: StateFlow<EpisodeDetailSheetState> = combine(
         observeEpisodeByIdInteractor.flow,
@@ -96,7 +100,6 @@ public class EpisodeSheetPresenter internal constructor(
     ) { episode, message, isTogglingWatched, userRating, rewatches, multiplePlaysEnabled, confirmRemoval ->
         currentEpisode.value = episode
         val current = episode?.toState(
-            source = param.source,
             localizer = localizer,
             multiplePlaysEnabled = multiplePlaysEnabled,
             rewatches = rewatches,
@@ -177,10 +180,10 @@ public class EpisodeSheetPresenter internal constructor(
     }
 
     private fun markWatchedNow(episode: EpisodeById) {
-        if (!isMarking.compareAndSet(expect = false, update = true)) return
+        if (!isWriting.compareAndSet(expect = false, update = true)) return
         val wasWatched = episode.is_watched != 0L
         appScopeLauncher.launch(TAG) {
-            markWatchedAtInteractor(
+            val isMarked = markWatchedAtInteractor(
                 MarkWatchedAtParams(
                     target = WatchedDateTarget.EPISODE,
                     showId = episode.show_id.id,
@@ -188,19 +191,13 @@ public class EpisodeSheetPresenter internal constructor(
                     seasonNumber = episode.season_number,
                     episodeNumber = episode.episode_number,
                 ),
-            ).collectStatus(
-                counter = actionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkWatched,
-            )
-            coroutineScope.launch {
-                navigator.dismissOverlay()
-                if (!wasWatched) {
-                    val shouldPrompt = shouldPromptForRatingInteractor(
+            ).succeeds(ErrorAction.MarkWatched)
+            if (isMarked) {
+                coroutineScope.launch {
+                    val shouldPrompt = !wasWatched && shouldPromptForRatingInteractor(
                         ShouldPromptForRatingInteractor.Param(showId = episode.show_id.id, episodeId = episode.episode_id.id),
                     )
+                    navigator.dismissOverlay()
                     if (shouldPrompt) {
                         navigator.navigateTo(
                             RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = episode.episode_id.id)),
@@ -208,27 +205,21 @@ public class EpisodeSheetPresenter internal constructor(
                     }
                 }
             }
-        }.invokeOnCompletion { isMarking.value = false }
+        }.invokeOnCompletion { isWriting.value = false }
     }
 
     private fun markUnwatched() {
         val episode = currentEpisode.value ?: return
-        if (!isMarking.compareAndSet(expect = false, update = true)) return
+        if (!isWriting.compareAndSet(expect = false, update = true)) return
         appScopeLauncher.launch(TAG) {
-            markEpisodeUnwatchedInteractor(
+            val isUnwatched = markEpisodeUnwatchedInteractor(
                 MarkEpisodeUnwatchedParams(
                     showId = episode.show_id.id,
                     episodeId = episode.episode_id.id,
                 ),
-            ).collectStatus(
-                counter = actionLoadingState,
-                logger = logger,
-                uiMessageManager = uiMessageManager,
-                errorToStringMapper = errorToStringMapper,
-                errorAction = ErrorAction.MarkUnwatched,
-            )
-            coroutineScope.launch { navigator.dismissOverlay() }
-        }.invokeOnCompletion { isMarking.value = false }
+            ).succeeds(ErrorAction.MarkUnwatched)
+            if (isUnwatched) coroutineScope.launch { navigator.dismissOverlay() }
+        }.invokeOnCompletion { isWriting.value = false }
     }
 
     private fun openShow() {
@@ -253,10 +244,24 @@ public class EpisodeSheetPresenter internal constructor(
 
     private fun unfollowShow() {
         val episode = currentEpisode.value ?: return
-        navigator.dismissOverlay()
+        if (!isWriting.compareAndSet(expect = false, update = true)) return
         appScopeLauncher.launch(TAG) {
-            unfollowShowInteractor.executeSync(episode.show_id.id)
-        }
+            val isUnfollowed = unfollowShowInteractor(episode.show_id.id).succeeds(ErrorAction.UpdateLibrary)
+            if (isUnfollowed) coroutineScope.launch { navigator.dismissOverlay() }
+        }.invokeOnCompletion { isWriting.value = false }
+    }
+
+    private suspend fun Flow<InvokeStatus>.succeeds(errorAction: ErrorAction): Boolean {
+        var isSuccess = true
+        onEach { if (it is InvokeError) isSuccess = false }
+            .collectStatus(
+                counter = actionLoadingState,
+                logger = logger,
+                uiMessageManager = uiMessageManager,
+                errorToStringMapper = errorToStringMapper,
+                errorAction = errorAction,
+            )
+        return isSuccess
     }
 
     private fun clearMessage(id: Long) {
