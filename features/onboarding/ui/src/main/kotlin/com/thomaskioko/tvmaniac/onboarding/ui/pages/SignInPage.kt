@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +84,7 @@ internal fun SignInPage(
         },
     ) {
         PageHeader(
+            icon = Icons.Filled.Person,
             title = stringResource(MR.strings.onboarding_sign_in_title),
             description = stringResource(MR.strings.onboarding_sign_in_description),
         )

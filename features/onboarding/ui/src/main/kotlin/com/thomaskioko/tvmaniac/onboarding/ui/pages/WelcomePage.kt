@@ -1,17 +1,15 @@
 package com.thomaskioko.tvmaniac.onboarding.ui.pages
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.btn_onboarding_get_started
 import com.thomaskioko.tvmaniac.i18n.onboarding_description
@@ -40,17 +38,18 @@ internal fun WelcomePage(
             )
         },
     ) {
-        Text(
-            text = stringResource(MR.strings.settings_about_app_name),
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.ExtraBold,
-        )
-        Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
         PageHeader(
             title = stringResource(MR.strings.onboarding_headline),
             description = stringResource(MR.strings.onboarding_description),
-        )
+        ) {
+            Text(
+                text = stringResource(MR.strings.settings_about_app_name),
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

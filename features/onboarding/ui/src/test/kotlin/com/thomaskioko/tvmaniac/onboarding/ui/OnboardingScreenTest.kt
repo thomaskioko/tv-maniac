@@ -60,6 +60,7 @@ import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -228,6 +229,20 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `should keep the title centered at one height given each page`() {
+        showScreen()
+
+        val tops = mainButtons.map { (pageState, _) ->
+            state = pageState
+            val title = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
+            title.center.x shouldBe (screen().fetchSemanticsNode().boundsInRoot.center.x plusOrMinus 1f)
+            title.top
+        }
+
+        tops.distinct() shouldHaveSize 1
+    }
+
+    @Test
     fun `should reach the main button and the page title given a small screen and large text`() {
         showScreen(fontScale = 2f, height = 360.dp)
 
@@ -252,29 +267,29 @@ class OnboardingScreenTest {
     @Test
     fun `should announce the step given each page after the first`() {
         showScreen()
-        stepProgress().assertDoesNotExist()
+        stepDots().assertDoesNotExist()
 
         state = themeState
-        stepProgress().assertContentDescriptionEquals("Step 1 of 4")
+        stepDots().assertContentDescriptionEquals("Step 1 of 4")
 
         state = signInState
-        stepProgress().assertContentDescriptionEquals("Step 4 of 4")
+        stepDots().assertContentDescriptionEquals("Step 4 of 4")
 
         state = privacyState.copy(pages = (OnboardingPage.entries - OnboardingPage.SIGN_IN).toImmutableList())
-        stepProgress().assertContentDescriptionEquals("Step 3 of 3")
+        stepDots().assertContentDescriptionEquals("Step 3 of 3")
     }
 
     @Test
-    fun `should show the page with no step progress given the pages are not decided after a rotation`() {
+    fun `should show the page with no step dots given the pages are not decided after a rotation`() {
         state = privacyState.copy(pages = persistentListOf(OnboardingPage.WELCOME))
         showScreen()
 
         composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG).assertIsDisplayed()
-        stepProgress().assertDoesNotExist()
+        stepDots().assertDoesNotExist()
 
         state = privacyState
 
-        stepProgress().assertContentDescriptionEquals("Step 3 of 4")
+        stepDots().assertContentDescriptionEquals("Step 3 of 4")
     }
 
     @Test
@@ -432,7 +447,7 @@ class OnboardingScreenTest {
 
     private fun screen() = composeTestRule.onNodeWithTag(OnboardingTestTags.SCREEN_TEST_TAG)
 
-    private fun stepProgress() = composeTestRule.onNodeWithTag(OnboardingTestTags.STEP_PROGRESS_TEST_TAG)
+    private fun stepDots() = composeTestRule.onNodeWithTag(OnboardingTestTags.STEP_DOTS_TEST_TAG)
 
     private fun themeOption(theme: Theme) =
         composeTestRule.onNodeWithTag(OnboardingTestTags.themeOption(theme.name))
