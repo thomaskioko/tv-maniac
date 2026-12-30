@@ -976,7 +976,10 @@ internal class SearchShowsPresenterTest {
         searchAndRestart(instanceKeeper, query = "loki")
 
         buildPresenter(instanceKeeper = instanceKeeper).state.test {
-            awaitItem().query shouldBe "loki"
+            val restored = awaitItem()
+            restored.query shouldBe "loki"
+            restored.searchResults shouldBe uiModelList()
+
             advanceUntilIdle()
 
             val state = expectMostRecentItem()
@@ -1006,16 +1009,23 @@ internal class SearchShowsPresenterTest {
     }
 
     @Test
-    fun `should open the show with the new navigator given the activity restarted`() = runTest {
+    fun `should open a new result with the new navigator given the activity restarted`() = runTest {
+        fakeSearchRepository.setSearchResult("severance", listOf(createDiscoverShowList(size = 1).first().copy(showId = 95396)))
         val instanceKeeper = InstanceKeeperDispatcher()
         searchAndRestart(instanceKeeper, query = "loki")
         val newNavigator = TestNavigator()
         val restarted = buildPresenter(instanceKeeper = instanceKeeper, navigator = newNavigator)
 
-        newNavigator.test {
-            restarted.dispatch(SearchShowClicked(84958))
+        restarted.state.test {
+            restarted.dispatch(QueryChanged("severance"))
+            advanceUntilIdle()
+            val result = expectMostRecentItem().searchResults.single()
 
-            awaitNavigateTo(ShowDetailsRoute(ShowDetailsParam(showId = 84958)))
+            newNavigator.test {
+                restarted.dispatch(SearchShowClicked(result.showId))
+
+                awaitNavigateTo(ShowDetailsRoute(ShowDetailsParam(showId = 95396)))
+            }
         }
     }
 
