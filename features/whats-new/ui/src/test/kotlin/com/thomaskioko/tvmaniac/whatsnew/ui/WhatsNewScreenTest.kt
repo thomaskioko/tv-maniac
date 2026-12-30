@@ -31,7 +31,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
@@ -195,6 +198,18 @@ class WhatsNewScreenTest {
     }
 
     @Test
+    fun `should keep the close icon and the hint clear of the system bars given the screen is open`() {
+        showDialog(state = previewFourHighlightsHintState)
+        dispatchSystemBars(statusBarHeight = 50, navigationBarHeight = 40)
+
+        val screen = composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG).getUnclippedBoundsInRoot()
+        val close = composeTestRule.onNodeWithTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
+        val hint = composeTestRule.onNodeWithText(previewFourHighlightsHintState.settingsHint).getUnclippedBoundsInRoot()
+        close.top shouldBeGreaterThanOrEqualTo screen.top + 50.dp
+        screen.bottom - 40.dp shouldBeGreaterThanOrEqualTo hint.bottom + TvManiacSpacing.medium
+    }
+
+    @Test
     fun `should use dark status bar icons given a light theme`() {
         showDialog(appTheme = Theme.LIGHT_THEME)
 
@@ -239,13 +254,28 @@ class WhatsNewScreenTest {
         return WindowCompat.getInsetsController(window, window.decorView)
     }
 
-    private fun showDialog(fontSizePercent: Int = 100, appTheme: Theme = Theme.LIGHT_THEME) {
+    private fun dispatchSystemBars(statusBarHeight: Int, navigationBarHeight: Int) {
+        composeTestRule.runOnIdle {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBarHeight, 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBarHeight))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(checkNotNull(ShadowDialog.getLatestDialog().window).decorView, insets)
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun showDialog(
+        fontSizePercent: Int = 100,
+        appTheme: Theme = Theme.LIGHT_THEME,
+        state: WhatsNewState = previewFourHighlightsState,
+    ) {
         composeTestRule.setContent {
             var isShown by remember { mutableStateOf(true) }
             TvManiacTheme(appTheme = appTheme, fontSizePercent = fontSizePercent) {
                 if (isShown) {
                     WhatsNewDialog(
-                        state = previewFourHighlightsState,
+                        state = state,
                         onAction = {
                             actions.add(it)
                             isShown = false

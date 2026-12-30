@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
+import com.thomaskioko.tvmaniac.screenshottests.captureTablet
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
 import com.thomaskioko.tvmaniac.whatsnew.ui.WhatsNewScreen
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewFourHighlightsHintState
@@ -23,7 +24,6 @@ import org.robolectric.annotation.LooperMode
 
 private const val SMALL_PHONE_DENSITY_SCALE = 1.28f
 private const val LARGEST_FONT_SCALE = 2f
-private const val WIDE_SCREEN_DENSITY_SCALE = 0.5f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -70,12 +70,9 @@ class WhatsNewScreenScreenshotTest {
     }
 
     @Test
-    fun whatsNewScreenWide() {
-        composeTestRule.captureMultiDevice("WhatsNewScreenWide") {
-            val density = LocalDensity.current.density * WIDE_SCREEN_DENSITY_SCALE
-            CompositionLocalProvider(LocalDensity provides Density(density = density)) {
-                WhatsNewScreen(state = previewFourHighlightsHintState, onAction = {})
-            }
+    fun whatsNewScreenTablet() {
+        composeTestRule.captureTablet("WhatsNewScreenTablet") {
+            WhatsNewScreen(state = previewFourHighlightsHintState, onAction = {})
         }
     }
 
