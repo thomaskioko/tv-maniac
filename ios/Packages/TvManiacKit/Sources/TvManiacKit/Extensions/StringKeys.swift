@@ -487,6 +487,7 @@ public enum StringKey: String {
     case onboarding_sign_in_description
     case onboarding_sign_in_title
     case onboarding_theme_description
+    case onboarding_theme_footer
     case onboarding_theme_title
     case onboarding_usage_sharing_description
     case profile_edit_button

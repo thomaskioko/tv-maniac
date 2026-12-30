@@ -27,7 +27,10 @@ public data class OnboardingAuthProvider(val provider: OnboardingSyncProvider, v
 
 public enum class OnboardingSyncProvider { TRAKT, SIMKL }
 
+private const val MAX_THEMES = 6
+
 internal fun availableThemes(hasCustomThemes: Boolean): ImmutableList<Theme> = Theme.entries
     .filter { theme -> hasCustomThemes || !theme.isPremium }
     .sortedBy { theme -> theme.displayOrder }
+    .take(MAX_THEMES)
     .toImmutableList()
