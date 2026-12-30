@@ -3,6 +3,7 @@ import DesignSystem
 import SwiftUI
 
 struct NotificationsPage<Theme: ThemeItem>: View {
+    @Environment(\.appTheme) private var theme
     @Environment(\.onboardingTags) private var tags
 
     let isRequestingPermission: Bool
@@ -11,12 +12,18 @@ struct NotificationsPage<Theme: ThemeItem>: View {
 
     var body: some View {
         PageLayout {
-            PageHeader(
-                icon: "bell.fill",
-                title: labels.notificationsTitle,
-                description: labels.notificationsDescription
-            )
+            VStack(spacing: theme.spacing.large) {
+                PageHeader(
+                    icon: "bell.fill",
+                    title: labels.notificationsTitle,
+                    description: labels.notificationsDescription
+                )
+                VStack(spacing: theme.spacing.xSmall) {
+                    ForEach(labels.sampleNotifications, id: \.self) { SampleNotification(notification: $0) }
+                }
+            }
         } mainButton: {
+            ButtonFooter(text: labels.notificationsFooter)
             MainButton(title: labels.enableNotifications) { onAction(.enableNotificationsClicked) }
                 .testTag(tags.enableNotificationsButton)
         } belowMainButton: {
@@ -24,6 +31,32 @@ struct NotificationsPage<Theme: ThemeItem>: View {
                 .testTag(tags.skipNotificationsButton)
         }
         .disabled(isRequestingPermission)
+    }
+}
+
+private struct SampleNotification: View {
+    @Environment(\.appTheme) private var theme
+
+    let notification: OnboardingSampleNotification
+
+    var body: some View {
+        HStack(spacing: theme.spacing.medium) {
+            AppLogoTile(size: 40)
+            VStack(alignment: .leading, spacing: theme.spacing.xxxSmall) {
+                Text(notification.show)
+                    .textStyle(theme.typography.titleMedium)
+                    .foregroundStyle(.appOnSurface)
+                Text(notification.message)
+                    .textStyle(theme.typography.bodyMedium)
+                    .foregroundStyle(.appOnSurfaceVariant)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: theme.spacing.none)
+        }
+        .padding(.horizontal, theme.spacing.medium)
+        .padding(.vertical, theme.spacing.small)
+        .background(.appSurface, in: RoundedRectangle(cornerRadius: theme.shapes.large))
+        .accessibilityElement(children: .combine)
     }
 }
 

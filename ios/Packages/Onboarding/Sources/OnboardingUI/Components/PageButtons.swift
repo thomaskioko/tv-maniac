@@ -1,6 +1,20 @@
 import DesignSystem
 import SwiftUI
 
+struct ButtonFooter: View {
+    @Environment(\.appTheme) private var theme
+
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .textStyle(theme.typography.bodySmall)
+            .foregroundStyle(.appOnSurfaceVariant)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
+    }
+}
+
 struct MainButton: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled

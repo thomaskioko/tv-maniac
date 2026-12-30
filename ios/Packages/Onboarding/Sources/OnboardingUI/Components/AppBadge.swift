@@ -8,11 +8,7 @@ struct AppBadge: View {
     let icon: String
 
     var body: some View {
-        TvManiacAppIcon.image()
-            .resizable()
-            .scaledToFill()
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+        AppLogoTile(size: 64)
             .rotationEffect(.degrees(-7))
             .frame(width: Self.size, height: Self.size)
             .background(AppColorStyle(\.secondary).opacity(0.24), in: Circle())
@@ -28,6 +24,19 @@ struct AppBadge: View {
                     .background(.appBackground, in: Circle())
                     .offset(x: 4, y: 2)
             }
+            .accessibilityHidden(true)
+    }
+}
+
+struct AppLogoTile: View {
+    let size: CGFloat
+
+    var body: some View {
+        TvManiacAppIcon.image()
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.3125))
             .accessibilityHidden(true)
     }
 }

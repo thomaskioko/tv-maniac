@@ -14,6 +14,17 @@ extension OnboardingLabels {
             themeFooter: String(.onboarding_theme_footer),
             notificationsTitle: String(.notification_rationale_title),
             notificationsDescription: String(.notification_rationale_message),
+            sampleNotifications: [
+                OnboardingSampleNotification(
+                    show: String(.onboarding_notifications_first_show),
+                    message: String(.onboarding_notifications_first_message)
+                ),
+                OnboardingSampleNotification(
+                    show: String(.onboarding_notifications_second_show),
+                    message: String(.onboarding_notifications_second_message)
+                ),
+            ],
+            notificationsFooter: String(.onboarding_notifications_footer),
             enableNotifications: String(.notification_rationale_enable),
             skipNotifications: String(.notification_rationale_not_now),
             privacyTitle: String(.onboarding_privacy_title),

@@ -9,6 +9,8 @@ public struct OnboardingLabels {
     let themeFooter: String
     let notificationsTitle: String
     let notificationsDescription: String
+    let sampleNotifications: [OnboardingSampleNotification]
+    let notificationsFooter: String
     let enableNotifications: String
     let skipNotifications: String
     let privacyTitle: String
@@ -35,6 +37,8 @@ public struct OnboardingLabels {
         themeFooter: String,
         notificationsTitle: String,
         notificationsDescription: String,
+        sampleNotifications: [OnboardingSampleNotification],
+        notificationsFooter: String,
         enableNotifications: String,
         skipNotifications: String,
         privacyTitle: String,
@@ -60,6 +64,8 @@ public struct OnboardingLabels {
         self.themeFooter = themeFooter
         self.notificationsTitle = notificationsTitle
         self.notificationsDescription = notificationsDescription
+        self.sampleNotifications = sampleNotifications
+        self.notificationsFooter = notificationsFooter
         self.enableNotifications = enableNotifications
         self.skipNotifications = skipNotifications
         self.privacyTitle = privacyTitle
@@ -74,5 +80,15 @@ public struct OnboardingLabels {
         self.signInDescription = signInDescription
         self.skipSignIn = skipSignIn
         self.step = step
+    }
+}
+
+public struct OnboardingSampleNotification: Hashable {
+    let show: String
+    let message: String
+
+    public init(show: String, message: String) {
+        self.show = show
+        self.message = message
     }
 }

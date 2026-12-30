@@ -65,6 +65,11 @@ import SwiftUI
             themeFooter: "Settings has more themes, and you can switch at any time.",
             notificationsTitle: "Never miss new episodes",
             notificationsDescription: "Get notified when episodes from your followed shows are about to air so you never miss a premiere.",
+            sampleNotifications: [
+                OnboardingSampleNotification(show: "Severance", message: "New episode: Cold Harbor - S2E10"),
+                OnboardingSampleNotification(show: "The Last of Us", message: "New episode: Convergence - S2E7"),
+            ],
+            notificationsFooter: "You can change this at any time in Settings.",
             enableNotifications: "Enable Notifications",
             skipNotifications: "Not Now",
             privacyTitle: "You decide what to share",
