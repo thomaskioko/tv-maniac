@@ -9,14 +9,19 @@ public struct TransparentImageBackground: View {
         let image: UIImage
     }
 
-    private let url: URL?
+    private struct Source: Equatable {
+        let url: URL?
+        let isPending: Bool
+    }
+
+    private let source: Source
     private let cover: Color
     private let animation: Animation?
 
     @State private var shown: Shown?
 
-    public init(imageUrl: String?, cover: Color, animation: Animation?) {
-        url = ImageConfiguration.transformURL(imageUrl ?? "", imageType: .backdrop)
+    public init(imageUrl: String?, isPending: Bool = false, cover: Color, animation: Animation?) {
+        source = Source(url: ImageConfiguration.transformURL(imageUrl ?? "", imageType: .backdrop), isPending: isPending)
         self.cover = cover
         self.animation = animation
     }
@@ -37,13 +42,14 @@ public struct TransparentImageBackground: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .overlay(cover.opacity(shown == nil ? 0 : 1))
         }
-        .task(id: url) { await load() }
+        .task(id: source) { await load() }
         .accessibilityHidden(true)
     }
 
     private func load() async {
+        guard !source.isPending else { return }
         var next: Shown?
-        if let url {
+        if let url = source.url {
             let request = ImageRequest(url: url, processors: [.resize(width: 64, unit: .pixels), Self.blur])
             next = try? await Shown(url: url, image: ImagePipeline.shared.image(for: request))
         }

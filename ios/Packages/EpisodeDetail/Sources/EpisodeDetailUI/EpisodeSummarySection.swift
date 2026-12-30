@@ -8,7 +8,6 @@ struct EpisodeSummarySection: View {
     @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
 
     let episode: EpisodeDetailsEpisode
-    let toggleWatched: String
     let labels: EpisodeDetailsLabels
     let tags: EpisodeDetailsTags
     let onAction: (EpisodeDetailsScreenAction) -> Void
@@ -152,7 +151,7 @@ struct EpisodeSummarySection: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(toggleWatched)
+                Text(episode.toggleLabel)
                     .foregroundStyle(foreground)
             }
             .textStyle(theme.typography.labelLarge)
@@ -203,8 +202,7 @@ private struct UndimmedButtonStyle: ButtonStyle {
 #if DEBUG
     #Preview {
         EpisodeSummarySection(
-            episode: .preview(isWatched: true, userRating: 8),
-            toggleWatched: "Mark unwatched",
+            episode: .preview(isWatched: true, toggleLabel: "Mark unwatched", userRating: 8),
             labels: .preview,
             tags: EpisodeDetailsTags(),
             onAction: { _ in }

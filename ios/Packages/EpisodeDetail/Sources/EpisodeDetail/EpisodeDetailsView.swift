@@ -51,7 +51,7 @@ public struct EpisodeDetailsView: View {
             loadError: state.loadError,
             showName: state.showName,
             selectedEpisodeId: state.selectedEpisodeId,
-            episodes: state.episodes.map { EpisodePage(id: $0.id, imageUrl: $0.imageUrl, info: $0.info.map(pageInfo)) },
+            episodes: state.episodes.map { EpisodePage(id: $0.id, imageUrl: $0.imageUrl, info: $0.info.map(episode)) },
             episode: state.episode.map(episode),
             watchHistory: state.watchHistory.map {
                 EpisodeWatch(id: $0.id, label: $0.label, date: $0.date, canChangeDate: $0.canChangeDate)
@@ -64,7 +64,6 @@ public struct EpisodeDetailsView: View {
             picker: state.picker.map(picker),
             labels: EpisodeDetailUI.EpisodeDetailsLabels(
                 back: state.labels.back,
-                toggleWatched: state.labels.toggleWatched,
                 rate: state.labels.rate,
                 watchHistory: state.labels.watchHistory,
                 watchAgain: state.labels.watchAgain,
@@ -113,16 +112,10 @@ public struct EpisodeDetailsView: View {
             runtime: model.runtime,
             overview: model.overview,
             isWatched: model.isWatched,
+            toggleLabel: model.toggleLabel,
             userRating: model.userRating as? Int,
             isUpdating: model.isUpdating,
             watchedDescription: String(.label_episode_watched_without_name, parameter: model.code)
-        )
-    }
-
-    private func pageInfo(_ model: EpisodeInfoModel) -> EpisodePageInfo {
-        EpisodePageInfo(
-            episode: episode(model),
-            toggleWatched: String(model.isWatched ? .label_episode_action_mark_unwatched : .label_episode_action_mark_watched)
         )
     }
 

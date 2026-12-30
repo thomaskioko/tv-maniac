@@ -70,11 +70,15 @@ func episodeTextAnimation(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .easeInOut(duration: 0.2)
 }
 
-func episodeTextAlpha(distance: CGFloat, hasPartner: Bool, reduceMotion: Bool) -> Double {
+func pageUnderFinger(_ position: CGFloat) -> Int {
+    Int((position + 0.5).rounded(.down))
+}
+
+func episodeTextAlpha(offset: CGFloat, hasPartner: Bool, reduceMotion: Bool) -> Double {
     if reduceMotion {
-        return distance < 0.5 ? 1 : 0
+        return pageUnderFinger(offset) == 0 ? 1 : 0
     }
-    return max(0, 1 - (hasPartner ? 1 : 2) * Double(distance))
+    return max(0, 1 - (hasPartner ? 1 : 2) * Double(abs(offset)))
 }
 
 func pickerColumns(width: CGFloat, spacing: CGFloat, style: EpisodePickerMode, isWide: Bool) -> Int {

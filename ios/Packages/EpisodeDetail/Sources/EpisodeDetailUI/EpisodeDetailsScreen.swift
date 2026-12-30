@@ -129,8 +129,11 @@ public struct EpisodeDetailsScreen: View {
     }
 
     private var pageBackground: some View {
-        TransparentImageBackground(
-            imageUrl: state.episodes.first { $0.id == state.selectedEpisodeId }?.imageUrl,
+        let page = state.episodes.first { $0.id == state.selectedEpisodeId }
+
+        return TransparentImageBackground(
+            imageUrl: page?.imageUrl,
+            isPending: page == nil && state.loadError == nil,
             cover: EpisodeLook.pageCover(for: theme),
             animation: episodeTextAnimation(reduceMotion: reduceMotion)
         )

@@ -211,6 +211,84 @@ final class EpisodeDetailsLookTest: AccessibilityHostTestCase {
         XCTAssertEqual(colour, Pixels.Colour(red: 0x37, green: 0x37, blue: 0x37))
     }
 
+    func test_shouldKeepTheOldBackgroundGivenTheNextSeasonIsStillLoading() throws {
+        let page = try EpisodePage(id: 1, imageUrl: imageFile(.red))
+        showScreen(.preview(selectedEpisodeId: 1, episodes: [page]))
+
+        model.state = .preview(isLoading: true, selectedEpisodeId: 99, episodes: [], episode: nil)
+        settle(1)
+        var colour = try pixels()[4, 1390]
+        XCTAssertGreaterThan(colour.red, colour.blue + 10, "The old image is gone: \(colour).")
+
+        model.state = .preview(loadError: "Failed", selectedEpisodeId: 99, episodes: [], episode: nil)
+        settle(1)
+        colour = try pixels()[4, 1390]
+        XCTAssertEqual(colour, Pixels.Colour(red: 0x37, green: 0x37, blue: 0x37))
+    }
+
+    func test_shouldSendNothingGivenTheTextOfAnotherEpisodeIsUnderTheFinger() throws {
+        var sent: [EpisodeDetailsScreenAction] = []
+        model.state = crossFadeState(
+            watchHistory: [EpisodeWatch(id: "first", label: "First watch", date: "Nov 16, 2025", canChangeDate: false)],
+            canWatchAgain: true
+        )
+        host(ModelList(model: model) { sent.append($0) }.appScreen())
+
+        try dragRow(pages: 0.8)
+        try useEveryControl()
+        XCTAssertEqual(sent, [])
+
+        try dragRow(pages: -0.6)
+        try useEveryControl()
+        XCTAssertEqual(sent, [.checkTapped, .checkHeld, .rateTapped, .watchAgain])
+    }
+
+    func test_shouldShowExactlyOneTextGivenReduceMotionAndTheRowAtHalfAPage() throws {
+        showText(crossFadeState(), reduceMotion: true)
+        let title = try node(title).accessibilityFrame
+        let selected = try shownText(overview)
+
+        try dragRow(pages: 0.5)
+
+        let alphas = try [alpha(selected), alpha(beyond(title))].sorted()
+        XCTAssertEqual(alphas[0], 0, accuracy: 0.05)
+        XCTAssertEqual(alphas[1], 1, accuracy: 0.05)
+    }
+
+    func test_shouldKeepTheNextTextOffTheSeasonLinkGivenItIsLongerThanTheSelectedOne() throws {
+        showText(crossFadeState(episode: .preview(overview: "Short."), nextOverview: String(repeating: overview + " ", count: 4)))
+        let link = try XCTUnwrap(nodes(labelled: "Season 2 episodes").last).accessibilityFrame
+        let before = try colours(link)
+
+        try dragRow(pages: 0.5)
+
+        XCTAssertEqual(try colours(link), before)
+    }
+
+    func test_shouldShowTheNextTextGivenTheSelectedEpisodeFailedToLoad() throws {
+        var state = crossFadeState()
+        state = .preview(loadError: "Failed", episodes: state.episodes, episode: nil, cast: [], crew: [])
+        showText(state)
+        let resting = try XCTUnwrap(nodes(labelled: "Season 2 episodes").last).accessibilityFrame
+
+        try dragRow(pages: 0.8)
+
+        let link = try XCTUnwrap(nodes(labelled: "Season 2 episodes").last).accessibilityFrame
+        XCTAssertGreaterThan(link.minY, resting.minY + 100, "The next text is on the season link.")
+        let pixels = try pixels()
+        let rows = (Int(resting.minY) ..< Int(link.minY)).filter { y in (16 ..< 200).contains { pixels[$0, y].red > 120 } }
+        XCTAssertGreaterThan(rows.count, 40, "The next text is not shown.")
+    }
+
+    func test_shouldGiveTheSeasonTileTheAccentTint() throws {
+        showText(.preview(adjacentSeason: "Next season"))
+        let row = try node("Next season").accessibilityFrame
+
+        let tile = try pixels()[Int(row.minX) + 6, Int(row.midY) - 14]
+
+        XCTAssertGreaterThan(tile.red, tile.blue + 8, "\(tile)")
+    }
+
     func test_shouldShowBothTextsAtHalfAlphaGivenADragHalfWayToTheNextEpisode() throws {
         showText(crossFadeState())
         let title = try node(title).accessibilityFrame
@@ -261,7 +339,7 @@ final class EpisodeDetailsLookTest: AccessibilityHostTestCase {
         XCTAssertEqual(try colours(shared), before, "While the episode loads.")
         XCTAssertEqual(nodes(labelled: nextTitle).count, 1)
 
-        model.state = crossFadeState(selected: 3, episode: loading.episodes[2].info?.episode, nextOverview: nextOverview)
+        model.state = crossFadeState(selected: 3, episode: loading.episodes[2].info, nextOverview: nextOverview)
         settle(0.05)
         XCTAssertEqual(try colours(shared), before, "As the episode arrives.")
         settle(1)
@@ -306,19 +384,42 @@ final class EpisodeDetailsLookTest: AccessibilityHostTestCase {
         selected: Int64 = 2,
         episode: EpisodeDetailsEpisode? = .preview(),
         longTitlePage: Int = 3,
-        nextOverview: String? = nil
+        nextOverview: String? = nil,
+        watchHistory: [EpisodeWatch] = [],
+        canWatchAgain: Bool = false
     ) -> EpisodeDetailsScreen.State {
         let pages = (1 ... 5).map { id in
             EpisodePage(
                 id: Int64(id),
                 imageUrl: nil,
-                info: EpisodePageInfo(
-                    episode: .preview(code: "S02E0\(id)", title: id == 2 ? title : id == longTitlePage ? nextTitle : "Vi", overview: id == 2 ? overview : nextOverview),
-                    toggleWatched: "Mark watched"
+                info: .preview(
+                    code: "S02E0\(id)",
+                    title: id == 2 ? title : id == longTitlePage ? nextTitle : "Vi",
+                    overview: id == 2 ? overview : nextOverview
                 )
             )
         }
-        return .preview(selectedEpisodeId: selected, episodes: pages, episode: episode, cast: [], crew: [])
+        return .preview(
+            selectedEpisodeId: selected,
+            episodes: pages,
+            episode: episode,
+            watchHistory: watchHistory,
+            canWatchAgain: canWatchAgain,
+            cast: [],
+            crew: []
+        )
+    }
+
+    private func useEveryControl() throws {
+        _ = try node("Mark watched").accessibilityActivate()
+        let hold = try XCTUnwrap(node("Mark watched").accessibilityCustomActions?.first { $0.name == "More" })
+        if let handler = hold.actionHandler {
+            _ = handler(hold)
+        } else {
+            _ = hold.target?.perform(hold.selector, with: hold)
+        }
+        _ = try node("Rate").accessibilityActivate()
+        _ = try node("Watch again").accessibilityActivate()
     }
 
     private func beyond(_ title: CGRect) -> (frame: CGRect, brightness: Int) {

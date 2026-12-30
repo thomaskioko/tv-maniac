@@ -101,6 +101,7 @@ struct EpisodePickerSheet: View {
             }
         }
         .background(theme.colors.onSurface.opacity(EpisodeLook.faintFill), in: capsule)
+        .overlay(capsule.strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1))
         .padding(.horizontal, theme.spacing.medium)
     }
 

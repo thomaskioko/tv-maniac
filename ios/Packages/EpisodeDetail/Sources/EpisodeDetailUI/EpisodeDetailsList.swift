@@ -65,12 +65,16 @@ struct EpisodeDetailsList: View {
                 textHeight = height
             }
         }
+        .clipped()
         .animation(episodeTextAnimation(reduceMotion: reduceMotion), value: state.episode == nil ? nil : state.selectedEpisodeId)
     }
 
+    private var selectedIndex: Int? {
+        state.episodes.firstIndex { $0.id == state.selectedEpisodeId }
+    }
+
     private var textColumns: [Int64] {
-        let selected = state.episodes.firstIndex { $0.id == state.selectedEpisodeId }
-        let isNearCurrent = rowScroll.selectedEpisodeId == state.selectedEpisodeId || selected.map(rowScroll.near.contains) == true
+        let isNearCurrent = rowScroll.selectedEpisodeId == state.selectedEpisodeId || selectedIndex.map(rowScroll.near.contains) == true
         let near = isNearCurrent ? rowScroll.near.filter(state.episodes.indices.contains).map { state.episodes[$0].id } : []
         return near.filter { $0 != state.selectedEpisodeId } + [state.selectedEpisodeId]
     }
@@ -82,14 +86,13 @@ struct EpisodeDetailsList: View {
         let isSelected = episodeId == state.selectedEpisodeId
         let loaded = isSelected ? state.episode : nil
 
-        if let episode = loaded ?? info?.episode {
+        if let episode = loaded ?? info {
             let isLoaded = loaded != nil
             let onShownAction: (EpisodeDetailsScreenAction) -> Void = isLoaded ? actionWhileShown(episodeId) : { _ in }
 
             VStack(spacing: theme.spacing.medium) {
                 EpisodeSummarySection(
                     episode: episode,
-                    toggleWatched: (isLoaded ? nil : info?.toggleWatched) ?? state.labels.toggleWatched,
                     labels: state.labels,
                     tags: tags,
                     onAction: onShownAction
@@ -124,12 +127,12 @@ struct EpisodeDetailsList: View {
                 )
             )
             .fixedSize(horizontal: false, vertical: true)
-            .frame(height: isSelected ? nil : 0, alignment: .top)
+            .frame(height: isSelected || !hasText(at: selectedIndex) ? nil : 0, alignment: .top)
             .transition(.opacity)
         }
     }
 
-    private func standIn(at index: Int?) -> EpisodePageInfo? {
+    private func standIn(at index: Int?) -> EpisodeDetailsEpisode? {
         guard let index, state.episodes.indices.contains(index) else { return nil }
         let page = state.episodes[index]
         return page.id == state.selectedEpisodeId && state.loadError != nil ? nil : page.info
@@ -142,7 +145,7 @@ struct EpisodeDetailsList: View {
 
     private func actionWhileShown(_ episodeId: Int64) -> (EpisodeDetailsScreenAction) -> Void {
         { action in
-            if liveEpisodeId == episodeId {
+            if liveEpisodeId == episodeId, rowScroll.isOn(state.episodes.firstIndex { $0.id == episodeId }) {
                 onAction(action)
             }
         }
@@ -179,6 +182,11 @@ private final class EpisodeRowScroll {
             near = pages
         }
     }
+
+    func isOn(_ index: Int?) -> Bool {
+        guard let page, let index else { return true }
+        return pageUnderFinger(page) == index
+    }
 }
 
 private struct FadeWithImageRow: ViewModifier {
@@ -193,7 +201,7 @@ private struct FadeWithImageRow: ViewModifier {
         let offset = page.flatMap { page in scroll.page.map { $0 - CGFloat(page) } } ?? 0
 
         content.opacity(
-            episodeTextAlpha(distance: abs(offset), hasPartner: offset > 0 ? hasNext : hasPrevious, reduceMotion: reduceMotion)
+            episodeTextAlpha(offset: offset, hasPartner: offset > 0 ? hasNext : hasPrevious, reduceMotion: reduceMotion)
         )
     }
 }

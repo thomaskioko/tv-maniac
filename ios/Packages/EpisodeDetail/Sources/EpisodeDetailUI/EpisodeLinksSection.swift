@@ -31,7 +31,7 @@ struct EpisodeLinksSection: View {
 
     private func adjacentSeasonCard(_ label: String) -> some View {
         row(label, style: theme.typography.labelLarge, action: .adjacentSeasonTapped) {
-            EpisodeIconTile(systemName: "rectangle.stack", fill: theme.colors.onSurface.opacity(EpisodeLook.faintFill))
+            EpisodeIconTile(systemName: "rectangle.stack", fill: theme.colors.accent.opacity(EpisodeLook.accentTint))
         }
         .padding(theme.spacing.small)
         .episodeCard()
