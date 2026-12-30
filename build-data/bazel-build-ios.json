@@ -5228,5 +5228,58 @@
         "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "ed33755c1c77ddee7deb257426491012472a94176c0db3ff8df30738e135c9eb"
       }
     }
+  },
+  {
+    "date": "2026-12-30T01:35:20Z",
+    "commit": "bb4d74669db7f8480c3d1d46f00f029f7db1a046",
+    "event": "push",
+    "values": {
+      "build/critical-path": 315.1,
+      "build/actions": 1396,
+      "build/disk-cache-hits": 914,
+      "build/ran-actions": 26,
+      "build/wall-time": 366.8,
+      "build/analysis-time": 27.9,
+      "build/execution-time": 333.3,
+      "build/KotlinNativeCompile/executed-count": 2,
+      "build/KotlinNativeCompile/action-seconds": 27.6,
+      "build/KotlinNativeCompile/critical-path-action-seconds": 0.0,
+      "build/KotlinNativeCache/executed-count": 0,
+      "build/KotlinNativeCache/action-seconds": 0.0,
+      "build/KotlinNativeCache/critical-path-action-seconds": 0.0,
+      "build/KotlinKsp/executed-count": 1,
+      "build/KotlinKsp/action-seconds": 13.8,
+      "build/KotlinKsp/critical-path-action-seconds": 0.0,
+      "build/KotlinNativeLink/executed-count": 1,
+      "build/KotlinNativeLink/action-seconds": 245.4,
+      "build/KotlinNativeLink/critical-path-action-seconds": 0.0,
+      "build/SwiftCompile/executed-count": 13,
+      "build/SwiftCompile/action-seconds": 355.5,
+      "build/SwiftCompile/critical-path-action-seconds": 296.6,
+      "build/SwiftPrecompileCModule/executed-count": 0,
+      "build/SwiftPrecompileCModule/action-seconds": 0.0,
+      "build/SwiftPrecompileCModule/critical-path-action-seconds": 0.0,
+      "build/ObjcLink/executed-count": 2,
+      "build/ObjcLink/action-seconds": 7.6,
+      "build/ObjcLink/critical-path-action-seconds": 5.3,
+      "build/BundleApp/executed-count": 2,
+      "build/BundleApp/action-seconds": 6.2,
+      "build/BundleApp/critical-path-action-seconds": 4.9,
+      "build/ProcessAndSign/executed-count": 2,
+      "build/ProcessAndSign/action-seconds": 11.0,
+      "build/ProcessAndSign/critical-path-action-seconds": 7.8,
+      "build/Genrule/executed-count": 0,
+      "build/Genrule/action-seconds": 0.0,
+      "build/Genrule/critical-path-action-seconds": 0.0,
+      "build/framework-header-bytes": 1146261,
+      "disk-cache/restored": 1
+    },
+    "metadata": {
+      "restoredCacheKey": "bazel-disk-ios-f95c1f0f6554def68c1f091f5cdaf521012da251",
+      "frameworkHeaderSha256": {
+        "TvManiac.framework/Headers/TvManiac.h": "0d177a348a7086c712c085345131f29a60c050d93051bd43aa192e3007f8a5fe",
+        "TvManiacTestTags.framework/Headers/TvManiacTestTags.h": "ed33755c1c77ddee7deb257426491012472a94176c0db3ff8df30738e135c9eb"
+      }
+    }
   }
 ]
