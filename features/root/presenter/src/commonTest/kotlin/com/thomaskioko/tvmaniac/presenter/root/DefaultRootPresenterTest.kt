@@ -48,8 +48,6 @@ import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
-import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
-import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -122,7 +120,6 @@ abstract class DefaultRootPresenterTest {
     private val lifecycle = LifecycleRegistry()
     private val accountManager = FakeAccountManager()
     private val preferences = FakeDatastoreRepository().apply { setNotificationPermissionAskedNow(false) }
-    private val onboardingFlag = FakeFeatureFlag(true)
     private val rootNavigator = FakeNavigator()
     private val deepLinkParser = FakeDeepLinkParser()
     protected val testDispatcher: TestDispatcher = StandardTestDispatcher()
@@ -136,6 +133,7 @@ abstract class DefaultRootPresenterTest {
     fun before() {
         Dispatchers.setMain(testDispatcher)
         lifecycle.resume()
+        runTest(testDispatcher) { datastoreRepository.setOnboardingCompleted(true) }
 
         val componentContext = DefaultComponentContext(lifecycle = lifecycle)
         presenter = rootPresenterFactory(componentContext)
@@ -1049,7 +1047,7 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should show onboarding given the flag is on and a signed out user has not finished it`() = runTest(testDispatcher) {
+    fun `should show onboarding given a signed out user has not finished it`() = runTest(testDispatcher) {
         val root = createRoot()
         advanceUntilIdle()
 
@@ -1058,23 +1056,13 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should show onboarding given the flag is on and a signed in user has not finished it`() = runTest(testDispatcher) {
+    fun `should show onboarding given a signed in user has not finished it`() = runTest(testDispatcher) {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
         val root = createRoot()
         advanceUntilIdle()
 
         root.onboardingSlot.value.child.shouldNotBeNull()
-    }
-
-    @Test
-    fun `should not show onboarding given the flag is off`() = runTest(testDispatcher) {
-        onboardingFlag.value = false
-
-        val root = createRoot()
-        advanceUntilIdle()
-
-        root.onboardingSlot.value.child.shouldBeNull()
     }
 
     @Test
@@ -1106,25 +1094,14 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should stop fetching without waiting for the stored logins given the flag is off`() = runTest(testDispatcher) {
-        onboardingFlag.value = false
-        accountManager.setStoredLoginsRead(false)
-
-        val root = createRoot()
-        advanceUntilIdle()
-
-        root.appUiState.value.isFetching shouldBe false
-    }
-
-    @Test
     fun `should stop fetching and report the error given the launch check fails`() = runTest(testDispatcher) {
         val failures = mutableListOf<Throwable>()
-        val failure = IllegalStateException("flag cannot be read")
+        val failure = IllegalStateException("storage cannot be read")
         CoroutineCrashUtil.setUncaughtException { failures.add(it) }
         try {
             val root = createRoot(
-                flag = object : FeatureFlag<Boolean> by onboardingFlag {
-                    override fun observe(): Flow<Boolean> = flow { throw failure }
+                datastoreRepository = object : DatastoreRepository by preferences {
+                    override fun observeOnboardingCompleted(): Flow<Boolean> = flow { throw failure }
                 },
             )
             advanceUntilIdle()
@@ -1177,7 +1154,7 @@ abstract class DefaultRootPresenterTest {
 
     @Test
     fun `should open a deep link at once given onboarding does not show`() = runTest(testDispatcher) {
-        onboardingFlag.value = false
+        preferences.setOnboardingCompleted(true)
         val root = createRoot()
         advanceUntilIdle()
 
@@ -1221,9 +1198,9 @@ abstract class DefaultRootPresenterTest {
         }
 
     @Test
-    fun `should show the notification rationale after a delay given a signed in user and the flag is off`() =
+    fun `should show the notification rationale after a delay given a signed in user has finished onboarding`() =
         runTest(testDispatcher) {
-            onboardingFlag.value = false
+            preferences.setOnboardingCompleted(true)
             accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
             val root = createRoot()
@@ -1233,7 +1210,7 @@ abstract class DefaultRootPresenterTest {
 
     @Test
     fun `should not show the notification rationale given a stored permission request is answered`() = runTest(testDispatcher) {
-        onboardingFlag.value = false
+        preferences.setOnboardingCompleted(true)
         preferences.setRequestNotificationPermission(true)
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         val root = createRoot()
@@ -1357,14 +1334,14 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should close a restored onboarding given the flag is off now`() = runTest(testDispatcher) {
+    fun `should close a restored onboarding given the user has finished it`() = runTest(testDispatcher) {
         val stateKeeper = StateKeeperDispatcher()
         val beforeRestart = LifecycleRegistry()
         createRoot(componentContext = rootContext(beforeRestart, stateKeeper = stateKeeper))
         advanceUntilIdle()
         val saved = stateKeeper.save()
         beforeRestart.destroy()
-        onboardingFlag.value = false
+        preferences.setOnboardingCompleted(true)
 
         val restored = createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)))
         advanceUntilIdle()
@@ -1419,22 +1396,6 @@ abstract class DefaultRootPresenterTest {
         }
     }
 
-    @Test
-    fun `should not show onboarding given the flag turns on before the device rotates`() = runTest(testDispatcher) {
-        onboardingFlag.value = false
-        val instanceKeeper = InstanceKeeperDispatcher()
-        val beforeRotation = LifecycleRegistry()
-        createRoot(componentContext = rootContext(beforeRotation, instanceKeeper = instanceKeeper))
-        advanceUntilIdle()
-        onboardingFlag.value = true
-        beforeRotation.destroy()
-
-        val root = createRoot(componentContext = rootContext(instanceKeeper = instanceKeeper))
-        advanceUntilIdle()
-
-        root.onboardingSlot.value.child.shouldBeNull()
-    }
-
     private fun rootContext(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
@@ -1461,7 +1422,6 @@ abstract class DefaultRootPresenterTest {
     }
 
     private fun createRoot(
-        flag: FeatureFlag<Boolean> = onboardingFlag,
         componentContext: ComponentContext = DefaultComponentContext(lifecycle = lifecycle),
         homeTabsFactory: HomeTabsFactory = HomeTabsFactory {
             object : HomeTabs {
@@ -1478,7 +1438,6 @@ abstract class DefaultRootPresenterTest {
             navDestinations = emptySet(),
             homeTabsFactory = homeTabsFactory,
             onboardingFactory = onboardingFactory,
-            onboardingFlag = flag,
             notificationRationale = DefaultNotificationRationale(preferences),
             accountManager = accountManager,
             updateUserProfileData = UpdateUserProfileData(

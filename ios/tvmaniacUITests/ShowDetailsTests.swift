@@ -304,7 +304,6 @@ final class ShowDetailsTests: XCTestCase {
     func test_SeasonDetails_ShowsTheUnairedMessage() {
         let app = XCUIApplication.launchShowDetails(scenario: StubScenario.unairedSeason)
         app.buttons["Track"].firstMatch.tap()
-        app.dismissNotificationRationaleIfPresent()
         XCTAssertTrue(
             app.buttons["Stop Tracking"].firstMatch.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never showed that the show is tracked."

@@ -42,8 +42,6 @@ import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
-import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
-import com.thomaskioko.tvmaniac.featureflags.flags.OnboardingFlagQualifier
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -82,8 +80,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -91,7 +87,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
@@ -108,8 +103,6 @@ public class DefaultRootPresenter internal constructor(
     private val navDestinations: Set<NavDestination<*>>,
     homeTabsFactory: HomeTabsFactory,
     onboardingFactory: OnboardingFactory,
-    @OnboardingFlagQualifier
-    private val onboardingFlag: FeatureFlag<Boolean>,
     private val notificationRationale: NotificationRationale,
     private val accountManager: AccountManager,
     private val updateUserProfileData: UpdateUserProfileData,
@@ -132,7 +125,6 @@ public class DefaultRootPresenter internal constructor(
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
     private val launchCheckEnded = MutableStateFlow(false)
-    private val flagAtLaunch = instanceKeeper.getOrCreateSimple(key = "onboardingFlagAtLaunch") { MutableStateFlow<Boolean?>(null) }
     private val heldDeepLink = instanceKeeper.getOrCreateSimple(key = "heldDeepLink") { MutableStateFlow<DeepLink?>(null) }
 
     init {
@@ -269,20 +261,14 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private fun observeShouldShowOnboarding(): Flow<Boolean> =
-        onboardingFlag.observe()
-            .map { isEnabled -> flagAtLaunch.updateAndGet { it ?: isEnabled } == true }
-            .distinctUntilChanged()
-            .flatMapLatest { isEnabled -> if (isEnabled) observeOnboardingPending() else flowOf(false) }
+        datastoreRepository.observeOnboardingCompleted()
+            .map { isCompleted -> !isCompleted }
+            .onStart { accountManager.awaitStoredLogins() }
             .catch { error ->
                 emit(false)
                 throw error
             }
             .distinctUntilChanged()
-
-    private fun observeOnboardingPending(): Flow<Boolean> =
-        datastoreRepository.observeOnboardingCompleted()
-            .map { isCompleted -> !isCompleted }
-            .onStart { accountManager.awaitStoredLogins() }
 
     private fun openOnboarding() {
         onboardingChildSlot.show()

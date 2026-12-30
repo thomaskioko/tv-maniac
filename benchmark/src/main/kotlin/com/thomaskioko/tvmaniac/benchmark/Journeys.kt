@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
 import com.thomaskioko.tvmaniac.testtags.notifications.NotificationRationaleTestTags
+import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
 import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import com.thomaskioko.tvmaniac.testtags.search.SearchTestTags
@@ -111,7 +112,14 @@ private fun MacrobenchmarkScope.flingTag(tag: String) {
 internal fun MacrobenchmarkScope.startAndWaitForDiscover() {
     device.executeShellCommand("setprop debug.hwui.drawing_enabled true")
     startActivityAndWait()
+    skipOnboardingIfShown()
     waitForTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG)
+}
+
+private fun MacrobenchmarkScope.skipOnboardingIfShown() {
+    val skipTag = OnboardingTestTags.SKIP_ONBOARDING_LINK_TEST_TAG
+    waitForAnyTag(firstTag = DiscoverTestTags.DISCOVER_LIST_TEST_TAG, secondTag = skipTag)
+    if (device.hasObject(By.res(skipTag))) actOnTag(skipTag) { it.click() }
 }
 
 internal fun MacrobenchmarkScope.scrollDiscover() {

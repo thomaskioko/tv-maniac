@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.app.test
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.datastore.preferences.core.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.arkivanov.decompose.ComponentContext
@@ -40,12 +41,14 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
+import com.thomaskioko.tvmaniac.datastore.implementation.DefaultDatastoreRepository
 import com.thomaskioko.tvmaniac.testing.integration.HttpScenarios
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
 import com.thomaskioko.tvmaniac.testing.integration.ui.isRobolectricRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -56,6 +59,7 @@ import org.robolectric.annotation.Config
 internal abstract class BaseAppFlowTest {
 
     protected fun runAppFlowTest(
+        onboardingCompleted: Boolean = true,
         beforeLaunch: TestAppComponent.() -> Unit = {},
         block: AppFlowScope.() -> Unit,
     ) {
@@ -74,6 +78,11 @@ internal abstract class BaseAppFlowTest {
         val testDispatcher = StandardTestDispatcher()
         if (isRobolectricRuntime) Dispatchers.setMain(testDispatcher)
         try {
+            if (onboardingCompleted) {
+                runTest(testDispatcher) {
+                    application.graph.dataStore.edit { it[DefaultDatastoreRepository.KEY_ONBOARDING_COMPLETED] = true }
+                }
+            }
             runAndroidComposeUiTest<TvManiacTestActivity>(effectContext = testDispatcher) {
                 val graph = application.graph
                 graph.traktAuthRepository.logout()

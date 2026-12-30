@@ -3,10 +3,7 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.onboarding
 import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.test.platform.app.InstrumentationRegistry
-import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
-import com.thomaskioko.tvmaniac.app.test.TestAppComponent
-import com.thomaskioko.tvmaniac.app.test.compose.stubs.ONBOARDING_FLAG_KEY
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.stubRecorded
 import com.thomaskioko.tvmaniac.testing.integration.Endpoints
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
@@ -22,13 +19,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 @OptIn(ExperimentalTestApi::class)
 internal class OnboardingFlowTest : BaseAppFlowTest() {
 
-    private val enableOnboarding: TestAppComponent.() -> Unit = {
-        featureFlagsRemoteConfig.setBoolean(ONBOARDING_FLAG_KEY, true)
-    }
-
     @Test
     fun givenSignedOutUser_whenPagesAreSkipped_thenDiscoverOpensNowAndOnNextLaunch() =
-        runAppFlowTest(beforeLaunch = enableOnboarding) {
+        runAppFlowTest(onboardingCompleted = false) {
             onboardingRobot
                 .assertOnboardingDisplayed()
                 .assertDoesNotExist(DiscoverTestTags.SCREEN_TEST_TAG)
@@ -58,14 +51,24 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenNewInstall_whenWelcomeOpens_thenOnboardingSendsNoPosterRequestOfItsOwn() {
-        val requestsWithOnboarding = posterListRequests(enableOnboarding) { onboardingRobot.assertWelcomePageDisplayed() }
-        val requestsWithoutOnboarding = posterListRequests { onboardingRobot.assertOnboardingDoesNotExist() }
+        val sentRequests = CopyOnWriteArrayList<String>()
 
-        requestsWithOnboarding shouldBe requestsWithoutOnboarding
+        runAppFlowTest(
+            onboardingCompleted = false,
+            beforeLaunch = {
+                MockEngineHandler.handler.stubRecorded(Endpoints.PublicCatalog.ShowsPopular, sentRequests)
+            },
+        ) {
+            composeUi.waitUntil(timeoutMillis = 15_000L) { sentRequests.isNotEmpty() }
+            composeUi.waitForIdle()
+
+            onboardingRobot.assertWelcomePageDisplayed()
+            sentRequests.size shouldBe 1
+        }
     }
 
     @Test
-    fun givenWelcomePage_whenSkipped_thenDiscoverOpensNowAndOnNextLaunch() = runAppFlowTest(beforeLaunch = enableOnboarding) {
+    fun givenWelcomePage_whenSkipped_thenDiscoverOpensNowAndOnNextLaunch() = runAppFlowTest(onboardingCompleted = false) {
         onboardingRobot
             .assertWelcomePageDisplayed()
             .clickSkip()
@@ -80,7 +83,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenOpenPage_whenBackIsPressed_thenPreviousPageOpens() = runAppFlowTest(beforeLaunch = enableOnboarding) {
+    fun givenOpenPage_whenBackIsPressed_thenPreviousPageOpens() = runAppFlowTest(onboardingCompleted = false) {
         onboardingRobot
             .clickGetStarted()
             .clickThemeContinue()
@@ -93,7 +96,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenNotificationsPage_whenPermissionIsAnswered_thenPrivacyPageOpens() =
-        runAppFlowTest(beforeLaunch = enableOnboarding) {
+        runAppFlowTest(onboardingCompleted = false) {
             if (isRobolectricRuntime) grantNotificationPermission()
 
             onboardingRobot
@@ -111,7 +114,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
         scenarios.stubAuthenticatedSync()
         rootRobot.dismissNotificationRationale()
         discoverRobot.assertDiscoverScreenDisplayed()
-        scenarios.flags.enableOnboarding()
+        scenarios.settings.resetOnboarding()
 
         relaunchApp()
 
@@ -128,7 +131,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenSignInPage_whenTraktSignInSucceeds_thenDiscoverOpens() = runAppFlowTest(beforeLaunch = enableOnboarding) {
+    fun givenSignInPage_whenTraktSignInSucceeds_thenDiscoverOpens() = runAppFlowTest(onboardingCompleted = false) {
         scenarios.stubAuthenticatedSyncOnSignIn()
 
         onboardingRobot
@@ -137,26 +140,6 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
 
         discoverRobot.assertDiscoverScreenDisplayed()
         onboardingRobot.assertOnboardingDoesNotExist()
-    }
-
-    private fun posterListRequests(
-        beforeLaunch: TestAppComponent.() -> Unit = {},
-        assertScreen: AppFlowScope.() -> Unit,
-    ): List<String> {
-        val sentRequests = CopyOnWriteArrayList<String>()
-        val posterLists = listOf(Endpoints.PublicCatalog.ShowsTrending, Endpoints.PublicCatalog.ShowsPopular)
-
-        runAppFlowTest(
-            beforeLaunch = {
-                beforeLaunch()
-                posterLists.forEach { MockEngineHandler.handler.stubRecorded(it, sentRequests) }
-            },
-        ) {
-            composeUi.waitUntil(timeoutMillis = 15_000L) { sentRequests.distinct().size == posterLists.size }
-            composeUi.waitForIdle()
-            assertScreen()
-        }
-        return sentRequests.sorted()
     }
 
     private fun grantNotificationPermission() {

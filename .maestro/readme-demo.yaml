@@ -4,6 +4,17 @@ name: README demo
 - launchApp
 - extendedWaitUntil:
     visible:
+      id: discover_screen|onboarding_skip_link
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: onboarding_skip_link
+    commands:
+      - tapOn:
+          id: onboarding_skip_link
+- extendedWaitUntil:
+    visible:
       id: discover_screen
     timeout: 30000
 - startRecording: readme-${PLATFORM}
