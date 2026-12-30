@@ -72,8 +72,8 @@ internal class DefaultSeasonDetailsDaoTest : BaseDatabaseTest() {
             pending_action = "NOTHING",
         )
 
-        dao.observeSeasonDetails(SHOW_TMDB_ID, seasonNumber = 1).test {
-            awaitItem().associate { it.episode_id?.id to it.is_watched } shouldBe mapOf(501L to 0L, 502L to 1L)
+        dao.observeEpisodesBySeasonId(SEASON_ID).test {
+            awaitItem().associate { it.episode_id.id to it.is_watched } shouldBe mapOf(501L to 0L, 502L to 1L)
         }
     }
 
