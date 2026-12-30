@@ -4,18 +4,18 @@ require "fileutils"
 require "json"
 require "open3"
 
-LINE_START = /^\s*what'?s[-_ ]?new\s*:/i
+LINE_START = /^\s*what'?s[-_ ]?new(?:\s*:|.*\|)/i
 MAX_TITLE_WORDS = 4
 MAX_SENTENCE_WORDS = 15
 
 def highlight_values(commit)
   (commit["footers"] || []).select { |footer| footer["token"].casecmp?("Whats-New") }.map do |footer|
-    "#{footer["separator"].delete(":").strip}#{footer["value"].strip}"
+    footer["separator"] == ":" ? footer["value"].strip : "Whats-New#{footer["separator"]}#{footer["value"]}"
   end
 end
 
 def parse(value)
-  return if value.include?("\n") || value.start_with?("#")
+  return if value.include?("\n") || value.start_with?("Whats-New #")
 
   title, sentence = value.split(" | ", 2).map(&:strip)
   [title, sentence] unless title.to_s.empty? || sentence.to_s.empty?
@@ -50,7 +50,7 @@ def check(range)
     found = values.fetch(id, [])
     problems = found.flat_map { |value| value_problems(value) }
     if message.to_s.scan(LINE_START).size > found.size
-      problems << "A Whats-New line is not at the end of the message, or the subject has no type such as feat"
+      problems << "A Whats-New line has no colon, is not at the end of the message, or is in a commit that cliff.toml skips"
     end
     problems.map { |problem| "#{id[0, 9]}: #{problem}" }
   end

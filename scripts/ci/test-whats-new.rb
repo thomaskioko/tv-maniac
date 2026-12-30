@@ -95,6 +95,10 @@ Dir.mktmpdir do |directory|
     lines, output = written_lines("HEAD~1..HEAD")
     raise "Leave out a line without a colon: #{lines}" unless lines.empty? && output.include?("::warning::")
 
+    commit("feat: Add a chart\n\nWhats-New: #1 this week | See which show tops the chart.")
+    lines, = written_lines("HEAD~1..HEAD")
+    raise "Keep a title that starts with a number sign: #{lines}" unless lines == "#1 this week | See which show tops the chart.\n"
+
     fifteen_words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
     expect_check("feat: Add nothing to report")
     expect_check("feat: Add a line\n\nWhats-New: One two three four | #{fifteen_words}")
@@ -105,6 +109,8 @@ Dir.mktmpdir do |directory|
     expect_check("feat: Add a line\n\nwhats-new: Title | Tap it.\n\n- More text below", "Title | Sentence")
     expect_check("feat: Add a line\n\nText above\nwhats-new: Title | Tap it.\nText below", "not at the end")
     expect_check("feat: Add a line\n\nWhats-New #Title | Tap it.", "Title | Sentence")
+    expect_check("feat: Add a line\n\nWhats-New: #1 this week | See which show tops the chart.")
+    expect_check("feat: Add a line\n\nWhats-New Top shows | Find popular shows.", "no colon")
     expect_check("feat: Add a line\n\nWhat's New: Title | Tap it.", "not at the end")
     expect_check("Add a line with no type\n\nWhats-New: Title | Tap it.", "not at the end")
 

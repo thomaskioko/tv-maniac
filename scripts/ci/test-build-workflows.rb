@@ -419,7 +419,8 @@ pipelines.each do |workflow, (channel, consumers)|
     steps = pipeline.fetch(name).fetch("steps")
     download = steps.index { |step| step["uses"] == "./.github/actions/download-release-notes" }
     build = position(steps, name == "build-ios" || workflow.end_with?("ios") ? "fastlane ios build_ipa" : "build-android-release.sh")
-    raise "#{workflow} must put the Whats-New lines in the app of #{name}" unless download && download < build
+    raise "#{workflow} must put the Whats-New lines in the app of #{name}" unless
+      download && download < build && !steps[download].key?("if")
   end
 
   consumers.each do |name|
