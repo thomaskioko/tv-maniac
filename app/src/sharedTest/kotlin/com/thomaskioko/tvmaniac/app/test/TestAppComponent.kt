@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlagsRemoteConfig
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.oauth.testing.FakeOAuthLauncher
+import com.thomaskioko.tvmaniac.testing.di.FakeWhatsNewConfig
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
@@ -27,6 +28,7 @@ interface TestAppComponent {
     val dateTimeProvider: DateTimeProvider
     val logger: Logger
     val internetConnectionChecker: FakeInternetConnectionChecker
+    val fakeWhatsNewConfig: FakeWhatsNewConfig
     val initializers: AppInitializers
 
     @AppPreferencesDataStore

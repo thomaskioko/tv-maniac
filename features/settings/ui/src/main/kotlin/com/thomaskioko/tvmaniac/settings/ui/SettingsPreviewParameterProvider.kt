@@ -129,6 +129,7 @@ private val previewLabels = SettingsLabels(
         "your favorite TV shows. Browse trending, popular, and top-rated shows, manage your watchlist, " +
         "track episodes you've watched, and sync everything with your Trakt or Simkl account across Android and iOS.",
     sourceCode = "Source Code",
+    whatsNewTitle = "What's New",
     github = "GitHub",
     apiDisclaimer = "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
     licensesApp = "App",
@@ -390,6 +391,7 @@ internal val backupRestoreSummaryWithSkipsState = backupState.copy(
     ),
 )
 internal val infoState = loggedInState.copy(currentPage = SettingsPage.INFO, currentPageTitle = "Info")
+internal val infoWhatsNewState = infoState.copy(whatsNewAvailable = true)
 internal val licensesState = loggedInState.copy(currentPage = SettingsPage.LICENSES, currentPageTitle = "Licenses & Attribution")
 internal val accountState = loggedInState.copy(
     currentPage = SettingsPage.ACCOUNT,
