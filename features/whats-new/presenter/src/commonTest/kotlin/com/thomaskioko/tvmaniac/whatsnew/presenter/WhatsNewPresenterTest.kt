@@ -27,6 +27,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 private const val NEW_LINE = "Meet the cast | Tap a person to see their other shows."
+private val MORE_NEW_LINES = List(4) { "Highlight $it | Sentence $it." }
 private const val SEEN_LINE = "Episode shortcuts | Hold an episode to see what you can do."
 
 internal class WhatsNewPresenterTest : BaseLocalizerTest() {
@@ -36,9 +37,11 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     private val localizer = FakeLocalizer()
     private val datastoreRepository = FakeDatastoreRepository().apply { setSeenHighlights(setOf(SEEN_LINE)) }
     private val navigator = FakeNavigator()
+    private var buildLines = listOf(NEW_LINE, SEEN_LINE)
     private val whatsNewConfig = object : WhatsNewConfig {
-        override val highlights: String = "$NEW_LINE\n$SEEN_LINE\n"
+        override val highlights: String get() = buildLines.joinToString(separator = "\n")
     }
+    private val whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository)
 
     private val newHighlight = WhatsNewHighlight(title = "Meet the cast", subtitle = "Tap a person to see their other shows.")
     private val seenHighlight = WhatsNewHighlight(title = "Episode shortcuts", subtitle = "Hold an episode to see what you can do.")
@@ -99,6 +102,24 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should save every new highlight only when the viewer dismisses the sheet given five are unseen`() = runTest {
+        buildLines = MORE_NEW_LINES + NEW_LINE
+        val presenter = createPresenter(unseenOnly = true)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().highlights.size shouldBe 4
+            datastoreRepository.seenHighlightsSaveCount shouldBe 0
+
+            presenter.dispatch(WhatsNewAction.Dismissed)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            datastoreRepository.observeSeenHighlights().first() shouldBe setOf(SEEN_LINE, NEW_LINE) + MORE_NEW_LINES
+            whatsNewInteractor.shouldShow() shouldBe false
+        }
+    }
+
+    @Test
     fun `should save the highlights given the sheet is gone before the save ends`() = runTest {
         val presenter = createPresenter(unseenOnly = true)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -113,7 +134,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     private fun createPresenter(unseenOnly: Boolean): WhatsNewPresenter = WhatsNewPresenter(
         unseenOnly = unseenOnly,
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
-        whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository),
+        whatsNewInteractor = whatsNewInteractor,
         navigator = navigator,
         appScopeLauncher = FakeAppScopeLauncher(CoroutineScope(testDispatcher)),
         localizer = localizer,

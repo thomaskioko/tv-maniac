@@ -176,7 +176,7 @@ abstract class DefaultRootPresenterTest {
         val shortcuts = "Episode shortcuts | Hold an episode to see what you can do."
 
         createRoot(buildHighlights = "$cast\n$shortcuts\n")
-        runCurrent()
+        advanceUntilIdle()
 
         preferences.observeSeenHighlights().first() shouldBe setOf(cast, shortcuts)
         rootNavigator.activatedOverlays.shouldBeEmpty()

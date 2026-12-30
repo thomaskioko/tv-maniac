@@ -44,6 +44,7 @@ internal class WhatsNewInteractorTest {
         interactor.shouldShow() shouldBe false
 
         savedHighlights() shouldBe setOf(CAST, SHORTCUTS)
+        datastoreRepository.seenHighlightsSaveCount shouldBe 0
     }
 
     @Test
@@ -54,6 +55,7 @@ internal class WhatsNewInteractorTest {
         interactor.shouldShow() shouldBe true
 
         savedHighlights() shouldBe emptySet()
+        datastoreRepository.seenHighlightsSaveCount shouldBe 0
     }
 
     @Test
@@ -80,7 +82,7 @@ internal class WhatsNewInteractorTest {
     @Test
     fun `should give the four newest highlights given five are unseen`() = runTest {
         datastoreRepository.setSeenHighlights(setOf(BACKUP))
-        val interactor = createInteractor(RATINGS, LISTS, WIDGET, SHORTCUTS, CAST, BACKUP)
+        val interactor = createInteractor(RATINGS, BACKUP, LISTS, WIDGET, SHORTCUTS, CAST)
 
         interactor.highlights(unseenOnly = true).map { it.title } shouldBe
             listOf("Quick ratings", "Your lists", "Home widget", "Episode shortcuts")
