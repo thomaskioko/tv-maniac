@@ -30,7 +30,6 @@ dependencies {
 
     testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
-    testImplementation(libs.androidx.core.ktx)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.coil.compose)
     testImplementation(libs.differ)
