@@ -28,7 +28,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
                 .assertWelcomePageDisplayed()
                 .clickGetStarted()
                 .assertThemePageDisplayed()
-                .selectTheme("TERMINAL_THEME")
+                .selectTheme("AQUA_THEME")
                 .clickThemeContinue()
                 .assertNotificationsPageDisplayed()
                 .clickSkipNotifications()

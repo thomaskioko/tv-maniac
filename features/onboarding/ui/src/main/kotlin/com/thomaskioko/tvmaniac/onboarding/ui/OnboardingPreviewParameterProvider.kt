@@ -36,7 +36,7 @@ internal val welcomeState = OnboardingState(
 
 internal val themeState = welcomeState.copy(
     currentPage = OnboardingPage.THEME,
-    themes = Theme.entries.sortedBy { it.displayOrder }.toImmutableList(),
+    themes = Theme.entries.sortedBy { it.displayOrder }.take(6).toImmutableList(),
     theme = Theme.DARK_THEME,
 )
 

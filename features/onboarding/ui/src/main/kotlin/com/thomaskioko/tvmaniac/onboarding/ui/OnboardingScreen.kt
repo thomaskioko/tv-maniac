@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,8 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -39,6 +36,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPresenter
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.ui.components.StepProgress
+import com.thomaskioko.tvmaniac.onboarding.ui.components.accentGlow
 import com.thomaskioko.tvmaniac.onboarding.ui.components.animatedColorScheme
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.NotificationsPage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.PrivacyPage
@@ -70,22 +68,13 @@ internal fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = rememberReduceMotionEnabled()
-    val washAlpha by animateFloatAsState(
-        targetValue = if (state.currentPage == OnboardingPage.THEME) THEME_PAGE_WASH_ALPHA else WASH_ALPHA,
-        label = "WashAlpha",
-    )
 
     MaterialTheme(colorScheme = animatedColorScheme(reduceMotion)) {
         Box(
             modifier = modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .background(
-                    Brush.verticalGradient(
-                        0f to MaterialTheme.colorScheme.secondary.copy(alpha = washAlpha),
-                        0.6f to Color.Transparent,
-                    ),
-                )
+                .accentGlow(MaterialTheme.colorScheme.secondary)
                 .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
         ) {
             Column(modifier = Modifier.systemBarsPadding()) {
@@ -160,8 +149,6 @@ private fun Modifier.blockInput(isBlocked: Boolean): Modifier = this
     }
 
 private const val PAGE_SLIDE_MILLIS = 300
-private const val WASH_ALPHA = 0.12f
-private const val THEME_PAGE_WASH_ALPHA = 0.4f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

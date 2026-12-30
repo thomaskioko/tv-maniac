@@ -9,6 +9,7 @@ dependencies {
     api(projects.navigation.ui)
 
     api(libs.androidx.compose.foundation)
+    implementation(projects.core.theme.api)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)
     implementation(libs.androidx.annotation)
@@ -21,7 +22,6 @@ dependencies {
     implementation(libs.moko.resources)
     implementation(libs.moko.resources.compose)
 
-    testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.shadows.framework)

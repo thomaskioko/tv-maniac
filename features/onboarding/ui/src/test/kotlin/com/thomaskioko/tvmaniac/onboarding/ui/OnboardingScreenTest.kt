@@ -284,7 +284,7 @@ class OnboardingScreenTest {
 
         val option = isSelectable() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and
             hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
-        composeTestRule.onAllNodes(option).fetchSemanticsNodes() shouldHaveSize Theme.entries.size
+        composeTestRule.onAllNodes(option).fetchSemanticsNodes() shouldHaveSize 6
         themeOption(Theme.DARK_THEME).assertIsSelected()
         themeOption(Theme.SYSTEM_THEME).assertIsNotSelected()
 
