@@ -369,6 +369,21 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should ignore the notification buttons given the user went back`() = runTest {
+        datastoreRepository.setNotificationPermissionAskedNow(false)
+        val presenter = openOnboarding()
+        openNotificationsPage(presenter)
+        pressBack() shouldBe true
+
+        dispatch(presenter, OnboardingSkipNotificationsClicked)
+        dispatch(presenter, OnboardingEnableNotificationsClicked)
+
+        presenter.state.value.currentPage shouldBe THEME
+        datastoreRepository.getNotificationPermissionAsked() shouldBe false
+        datastoreRepository.observeRequestNotificationPermission().first() shouldBe false
+    }
+
+    @Test
     fun `should offer Trakt only given Simkl sign-in is off`() = runTest {
         val presenter = openOnboarding()
 
@@ -447,7 +462,11 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should allow another sign-in given the sign-in fails twice with the same error`() = runTest {
-        traktAuthManager.setOnLaunchWebView { accountManager.setAuthErrorValue(AuthError.NoBrowserAvailable) }
+        var traktLaunches = 0
+        traktAuthManager.setOnLaunchWebView {
+            traktLaunches++
+            accountManager.setAuthErrorValue(AuthError.NoBrowserAvailable)
+        }
         val presenter = openOnboarding()
         openSignInPage(presenter)
         dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
@@ -457,6 +476,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
         presenter.state.value.signingInProvider shouldBe null
         presenter.state.value.message?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorLoginNoBrowser)
+        traktLaunches shouldBe 2
     }
 
     @Test
