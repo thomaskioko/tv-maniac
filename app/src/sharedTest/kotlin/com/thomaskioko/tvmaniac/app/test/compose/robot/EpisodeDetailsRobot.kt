@@ -102,6 +102,10 @@ internal class EpisodeDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<Episode
         click(EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG)
     }
 
+    fun clickShowLink() = apply {
+        click(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+    }
+
     fun clickBackButton() = apply {
         click(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG)
     }

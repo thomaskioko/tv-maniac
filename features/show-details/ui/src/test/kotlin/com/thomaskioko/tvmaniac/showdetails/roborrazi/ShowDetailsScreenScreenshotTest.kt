@@ -317,6 +317,7 @@ private fun WatchedRowSection() {
                 continueTrackingEpisode(number = 2),
             ),
             scrollIndex = 0,
+            onEpisodeClick = {},
             onMarkWatched = {},
             onMenuItemClick = { _, _ -> },
         )

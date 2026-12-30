@@ -6,12 +6,16 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
@@ -188,6 +192,26 @@ class ContinueWatchingPresenterTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.state.value.message.shouldBeNull()
+    }
+
+    @Test
+    fun `should open the episode given an episode row is clicked`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(ContinueWatchingEpisodeClicked(episodeId = 2L))
+
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 2L))
+    }
+
+    @Test
+    fun `should open the show given the show title is clicked`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = showOnScreen(navigator)
+
+        presenter.dispatch(ShowTitleClicked(showId = 1L))
+
+        navigator.lastNavigatedRoute shouldBe ShowDetailsRoute(ShowDetailsParam(showId = 1L))
     }
 
     @Test

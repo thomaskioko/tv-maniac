@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeClicked
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeLongPressed
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextAction
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextPresenter
@@ -43,9 +44,11 @@ internal fun DiscoverUpNextSection(
         title = title,
         nextEpisodes = state.nextEpisodes,
         onEpisodeClick = { episode ->
-            onAction(DiscoverEpisodeLongPressed(showId = episode.showId, episodeId = episode.episodeId))
+            onAction(DiscoverEpisodeClicked(episodeId = episode.episodeId))
         },
-        onMenuItemClick = { episode, item -> onAction(DiscoverUpNextAction.EpisodeMenuItemClicked(episode.episodeId, item)) },
+        onEpisodeLongClick = { episode ->
+            onAction(DiscoverEpisodeLongPressed(episodeId = episode.episodeId))
+        },
         onSeeAllClick = { onAction(UpNextMoreClicked) },
     )
 }

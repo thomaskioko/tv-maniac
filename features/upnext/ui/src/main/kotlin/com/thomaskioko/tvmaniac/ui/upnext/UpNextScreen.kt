@@ -68,9 +68,9 @@ import com.thomaskioko.tvmaniac.presentation.upnext.RefreshUpNext
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextBackClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextChangeSortOption
+import com.thomaskioko.tvmaniac.presentation.upnext.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextMessageShown
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
-import com.thomaskioko.tvmaniac.presentation.upnext.UpNextShowClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
@@ -286,7 +286,7 @@ private fun UpNextLoadedContent(
             UpNextListItem(
                 modifier = Modifier.animateItem(),
                 item = episode,
-                onItemClicked = { onAction(UpNextShowClicked(it)) },
+                onItemClicked = { episode.episodeId?.let { onAction(UpNextEpisodeClicked(it)) } },
                 onShowTitleClicked = { onAction(OpenShow(it)) },
                 onMarkWatched = {
                     onAction(

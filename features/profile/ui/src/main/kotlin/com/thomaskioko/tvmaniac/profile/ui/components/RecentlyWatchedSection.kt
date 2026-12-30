@@ -40,7 +40,7 @@ internal fun RecentlyWatchedSection(
     recentlyWatched: SectionState<ProfileRecentItem>,
     title: String,
     retryLabel: String,
-    onShowClick: (Long) -> Unit,
+    onEpisodeClick: (ProfileRecentItem) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,7 +64,7 @@ internal fun RecentlyWatchedSection(
             is SectionState.Content -> EpisodeRow(
                 items = recentlyWatched.items,
                 posterWidth = posterWidth,
-                onShowClick = onShowClick,
+                onEpisodeClick = onEpisodeClick,
             )
             SectionState.Empty -> Unit
         }
@@ -75,7 +75,7 @@ internal fun RecentlyWatchedSection(
 private fun EpisodeRow(
     items: ImmutableList<ProfileRecentItem>,
     posterWidth: Dp,
-    onShowClick: (Long) -> Unit,
+    onEpisodeClick: (ProfileRecentItem) -> Unit,
 ) {
     LazyRow(
         modifier = Modifier.testTag(ProfileTestTags.RECENTLY_WATCHED_ROW_TEST_TAG),
@@ -86,7 +86,7 @@ private fun EpisodeRow(
             items = items,
             key = { "${it.showId}-${it.episodeLabel}" },
         ) { item ->
-            EpisodeCard(item = item, posterWidth = posterWidth, onShowClick = onShowClick)
+            EpisodeCard(item = item, posterWidth = posterWidth, onEpisodeClick = onEpisodeClick)
         }
     }
 }
@@ -95,7 +95,7 @@ private fun EpisodeRow(
 private fun EpisodeCard(
     item: ProfileRecentItem,
     posterWidth: Dp,
-    onShowClick: (Long) -> Unit,
+    onEpisodeClick: (ProfileRecentItem) -> Unit,
 ) {
     Column(modifier = Modifier.width(posterWidth)) {
         PosterCard(
@@ -103,7 +103,7 @@ private fun EpisodeCard(
             title = item.title,
             imageWidth = posterWidth,
             shape = MaterialTheme.shapes.medium,
-            onClick = { onShowClick(item.showId) },
+            onClick = { onEpisodeClick(item) },
             modifier = Modifier.testTag(ProfileTestTags.showCard(item.showId)),
         )
 
@@ -189,7 +189,7 @@ private fun RecentlyWatchedSectionPreview() {
         ),
         title = "Recently Watched",
         retryLabel = "Retry",
-        onShowClick = {},
+        onEpisodeClick = {},
         onRetry = {},
     )
 }

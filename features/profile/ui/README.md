@@ -145,6 +145,10 @@ graph TB
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:user[user]:::multiplatform
   end
+  subgraph :features:episode-details
+    direction TB
+    :features:episode-details:nav[nav]:::multiplatform
+  end
   subgraph :features:home
     direction TB
     :features:home:nav[nav]:::multiplatform
@@ -303,6 +307,7 @@ graph TB
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
+  :features:episode-details:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:lists:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
@@ -318,6 +323,7 @@ graph TB
   :features:profile:presenter --> :domain:lists
   :features:profile:presenter --> :domain:recently-watched
   :features:profile:presenter --> :domain:user
+  :features:profile:presenter -.-> :features:episode-details:nav
   :features:profile:presenter -.-> :features:home:nav
   :features:profile:presenter -.-> :features:lists:nav
   :features:profile:presenter --> :features:profile:nav

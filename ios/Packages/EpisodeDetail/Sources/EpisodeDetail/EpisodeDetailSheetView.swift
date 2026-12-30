@@ -55,6 +55,7 @@ public struct EpisodeDetailSheetView: View {
                 }
             }
         }
+        .screenTag(EpisodeSheetTestTags.shared.SHEET_TEST_TAG)
         .presentationDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(16)

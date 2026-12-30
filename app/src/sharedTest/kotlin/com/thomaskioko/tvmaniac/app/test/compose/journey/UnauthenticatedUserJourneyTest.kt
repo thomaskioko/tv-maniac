@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.app.test.compose.journey
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
-import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
 import com.thomaskioko.tvmaniac.testing.integration.ui.SystemDialog
 import com.thomaskioko.tvmaniac.testing.integration.ui.dismissSystemDialog
@@ -212,13 +211,17 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .scrollToFeaturedPager()
             .assertUpNextCardDisplayed(breakingBadTmdbId)
             .clickUpNextCard(breakingBadTmdbId)
-            .assertEpisodeSheetDisplayed()
-            .clickActionItem(EpisodeSheetActionItem.OPEN_SHOW)
+            .assertEpisodeDetailsDisplayed()
+            .clickShowLink()
 
         showDetailsRobot
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .assertStopTrackingButtonDisplayed()
             .pressBack()
+
+        episodeDetailsRobot
+            .assertEpisodeDetailsDisplayed()
+            .clickBackButton()
 
         discoverRobot
             .assertDiscoverScreenDisplayed()

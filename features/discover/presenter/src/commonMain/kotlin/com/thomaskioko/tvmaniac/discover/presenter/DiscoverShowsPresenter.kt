@@ -72,7 +72,7 @@ public class DiscoverShowsPresenter internal constructor(
             isLoading = isRefreshing && isEmpty,
             isEmpty = !isRefreshing && isEmpty && loadMessage == null,
             loadError = loadMessage?.message.takeIf { !isRefreshing && isEmpty },
-            message = oldestMessage(loadMessage.takeUnless { isEmpty }, upNext.message),
+            message = loadMessage.takeUnless { isEmpty },
         )
     }.stateIn(
         scope = coroutineScope,
@@ -93,11 +93,9 @@ public class DiscoverShowsPresenter internal constructor(
                 val shown = listOfNotNull(
                     featuredPresenter.state.value.message,
                     catalogPresenter.state.value.message,
-                    upNextPresenter.state.value.message,
                 ).firstOrNull { it.id == action.id }
                 featuredPresenter.clearMessage(action.id, shown)
                 catalogPresenter.clearMessage(action.id, shown)
-                upNextPresenter.clearMessage(action.id, shown)
             }
         }
     }

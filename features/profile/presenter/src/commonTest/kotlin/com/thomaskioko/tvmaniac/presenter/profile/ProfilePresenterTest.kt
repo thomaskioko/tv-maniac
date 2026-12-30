@@ -28,6 +28,8 @@ import com.thomaskioko.tvmaniac.domain.lists.ObserveUserListsInteractor
 import com.thomaskioko.tvmaniac.domain.recentlywatched.ObserveRecentlyWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.user.ObserveUserProfileInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.favorites.api.FavoriteShow
@@ -490,6 +492,7 @@ internal class ProfilePresenterTest {
                     title = "Breaking Bad",
                     posterUrl = "/poster.jpg",
                     episodeLabel = "S1E5",
+                    episodeId = 10L,
                 ),
             )
 
@@ -551,6 +554,28 @@ internal class ProfilePresenterTest {
 
         navigator.test {
             testPresenter.dispatch(ProfileAction.ShowClicked(showId = 5L))
+            awaitNavigateTo(ShowDetailsRoute(ShowDetailsParam(showId = 5L)))
+        }
+    }
+
+    @Test
+    fun `should open the episode given a recently watched row is clicked`() = runTest {
+        val navigator = TestNavigator()
+        val testPresenter = createPresenter(navigator = navigator)
+
+        navigator.test {
+            testPresenter.dispatch(ProfileAction.EpisodeClicked(showId = 5L, episodeId = 10L))
+            awaitNavigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 10L)))
+        }
+    }
+
+    @Test
+    fun `should open the show given a recently watched row has no episode id`() = runTest {
+        val navigator = TestNavigator()
+        val testPresenter = createPresenter(navigator = navigator)
+
+        navigator.test {
+            testPresenter.dispatch(ProfileAction.EpisodeClicked(showId = 5L, episodeId = null))
             awaitNavigateTo(ShowDetailsRoute(ShowDetailsParam(showId = 5L)))
         }
     }
@@ -679,6 +704,7 @@ internal class ProfilePresenterTest {
         posterPath = "/poster.jpg",
         seasonNumber = 1L,
         episodeNumber = 5L,
+        episodeId = 10L,
         episodeTitle = "Gray Matter",
         watchedAt = 1000L,
     )

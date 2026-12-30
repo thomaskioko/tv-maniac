@@ -6,4 +6,5 @@ public data class ProfileRecentItem(
     val title: String,
     val posterUrl: String?,
     val episodeLabel: String,
+    val episodeId: Long? = null,
 )

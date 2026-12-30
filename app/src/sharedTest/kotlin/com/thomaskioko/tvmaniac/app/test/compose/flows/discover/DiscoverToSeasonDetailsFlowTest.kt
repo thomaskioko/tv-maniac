@@ -35,9 +35,9 @@ internal class DiscoverToSeasonDetailsFlowTest : BaseAppFlowTest() {
             .assertEpisodeRowDisplayed(pilotEpisodeTraktId)
             .clickEpisodeRow(pilotEpisodeTraktId)
 
-        episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
-            .pressBack()
+        episodeDetailsRobot
+            .assertEpisodeDetailsDisplayed()
+            .clickBackButton()
 
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
