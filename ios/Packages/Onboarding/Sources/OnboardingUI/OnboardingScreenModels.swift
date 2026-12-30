@@ -62,6 +62,8 @@ public extension OnboardingScreen {
 
     enum Action {
         case getStartedClicked
+        case skipClicked
+        case backClicked
         case themeSelected(Theme)
         case themeContinueClicked
         case enableNotificationsClicked

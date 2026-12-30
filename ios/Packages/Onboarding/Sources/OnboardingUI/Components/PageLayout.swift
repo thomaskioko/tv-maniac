@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let content: Content
     private let aboveBottomBar: AboveBottomBar
@@ -22,9 +23,9 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
         GeometryReader { geometry in
             VStack(spacing: theme.spacing.none) {
                 ViewThatFits(in: .vertical) {
-                    pageContent(top: geometry.size.height * 0.17)
+                    pageContent(top: geometry.size.height * 0.09)
                     ScrollView {
-                        pageContent(top: geometry.size.height * 0.17)
+                        pageContent(top: geometry.size.height * 0.09)
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -34,17 +35,23 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
     }
 
     private func pageContent(top: CGFloat) -> some View {
-        content
-            .padding(.top, top)
-            .padding(.bottom, theme.spacing.small)
-            .padding(.horizontal, theme.spacing.large)
+        VStack(spacing: theme.spacing.large) {
+            content
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: theme.spacing.small) { aboveBottomBar }
+            }
+        }
+        .padding(.top, top)
+        .padding(.bottom, theme.spacing.small)
+        .padding(.horizontal, theme.spacing.large)
     }
 
     private var buttons: some View {
         VStack(spacing: theme.spacing.small) {
-            aboveBottomBar
+            if !dynamicTypeSize.isAccessibilitySize {
+                aboveBottomBar
+            }
             bottomBar
-                .frame(maxWidth: .infinity, minHeight: NextBar<EmptyView>.height)
         }
         .padding(.horizontal, theme.spacing.large)
         .padding(.bottom, theme.spacing.small)
@@ -57,9 +64,7 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
         PageLayout {
             PageHeader(icon: "paintpalette.fill", title: "Title", description: "A short description.")
         } bottomBar: {
-            NextBar(label: "Next", tag: nil, action: {}) {
-                LinkButton(title: "Not Now", action: {})
-            }
+            NextBar(label: "Next", tag: nil, action: {}) { BackButton(label: "Back", action: {}) }
         }
         .appPreview()
     }

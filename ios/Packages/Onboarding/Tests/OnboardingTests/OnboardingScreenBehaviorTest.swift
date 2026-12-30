@@ -13,15 +13,22 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
     func test_should_report_each_button_given_a_tap() throws {
         let cases: [(Screen.State, String, Screen.Action)] = [
             (OnboardingPreviewSamples.state(.welcome), labels.next, .getStartedClicked),
+            (OnboardingPreviewSamples.state(.welcome), labels.skip, .skipClicked),
+            (OnboardingPreviewSamples.state(.theme), labels.back, .backClicked),
+            (OnboardingPreviewSamples.state(.notifications), labels.back, .backClicked),
+            (OnboardingPreviewSamples.state(.privacy), labels.back, .backClicked),
+            (OnboardingPreviewSamples.state(.signIn), labels.back, .backClicked),
             (OnboardingPreviewSamples.state(.theme), "Aqua", .themeSelected(.aqua)),
             (OnboardingPreviewSamples.state(.theme), labels.next, .themeContinueClicked),
             (OnboardingPreviewSamples.state(.notifications), labels.enableNotifications, .enableNotificationsClicked),
             (OnboardingPreviewSamples.state(.notifications), labels.skipNotifications, .skipNotificationsClicked),
+            (OnboardingPreviewSamples.state(.notifications), labels.next, .skipNotificationsClicked),
             (OnboardingPreviewSamples.state(.privacy), labels.privacyPolicy, .privacyPolicyClicked),
             (OnboardingPreviewSamples.state(.privacy), labels.next, .privacyContinueClicked),
             (OnboardingPreviewSamples.state(.signIn), "Continue with Trakt", .providerClicked(id: "TRAKT")),
             (OnboardingPreviewSamples.state(.signIn), "Continue with Simkl", .providerClicked(id: "SIMKL")),
             (OnboardingPreviewSamples.state(.signIn), labels.skipSignIn, .skipSignInClicked),
+            (OnboardingPreviewSamples.state(.signIn), labels.next, .skipSignInClicked),
         ]
 
         for (state, label, action) in cases {
@@ -51,7 +58,7 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
     func test_should_report_nothing_given_a_sign_in_runs() throws {
         let model = show(OnboardingPreviewSamples.state(.signIn, signingInProviderId: "TRAKT"))
 
-        for label in ["Continue with Trakt", "Continue with Simkl", labels.skipSignIn] {
+        for label in ["Continue with Trakt", "Continue with Simkl", labels.skipSignIn, labels.next, labels.back] {
             try XCTAssertTrue(node(label).accessibilityTraits.contains(.notEnabled), label)
             try tap(label)
         }
@@ -64,6 +71,8 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
 
         try tap(labels.enableNotifications)
         try tap(labels.skipNotifications)
+        try tap(labels.next)
+        try tap(labels.back)
 
         XCTAssertTrue(model.actions.isEmpty)
     }
@@ -108,6 +117,20 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
 
         XCTAssertLessThanOrEqual(buttonDuring, titleBefore + 1)
         XCTAssertGreaterThanOrEqual(buttonDuring, titleAfter - 1)
+    }
+
+    func test_should_slide_in_from_the_other_side_given_the_page_before() throws {
+        let model = show(OnboardingPreviewSamples.state(.theme))
+        let center = try node(labels.themeTitle).accessibilityFrame.midX
+
+        model.state = OnboardingPreviewSamples.state(.privacy)
+        settle(0.1)
+        XCTAssertGreaterThan(try node(labels.privacyTitle).accessibilityFrame.midX, center + 20)
+        settle(0.5)
+
+        model.state = OnboardingPreviewSamples.state(.theme)
+        settle(0.1)
+        XCTAssertLessThan(try node(labels.themeTitle).accessibilityFrame.midX, center - 20)
     }
 
     func test_should_open_the_last_page_given_an_interrupted_slide() {
@@ -215,22 +238,38 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         }
     }
 
-    func test_should_keep_the_next_button_at_the_same_height_before_sign_in() throws {
-        let buttons: [(OnboardingScreenPage, String)] = [
-            (.welcome, labels.next),
-            (.theme, labels.next),
-            (.notifications, labels.enableNotifications),
-            (.privacy, labels.next),
-        ]
-
-        let bottoms = try buttons.map { page, label in
+    func test_should_keep_the_next_button_at_the_same_height_on_every_page() throws {
+        let bottoms = try OnboardingScreenPage.allCases.map { page in
             show(OnboardingPreviewSamples.state(page))
-            return try node(label).accessibilityFrame.maxY
+            return try node(labels.next).accessibilityFrame.maxY
         }
 
-        for ((page, _), bottom) in zip(buttons, bottoms) {
+        for (page, bottom) in zip(OnboardingScreenPage.allCases, bottoms) {
             XCTAssertEqual(bottom, bottoms[0], accuracy: 0.5, "\(page)")
         }
+    }
+
+    func test_should_show_the_note_below_the_buttons_on_the_notifications_page() throws {
+        show(OnboardingPreviewSamples.state(.notifications))
+
+        let enable = try node(labels.enableNotifications).accessibilityFrame
+        let skip = try node(labels.skipNotifications).accessibilityFrame
+        let note = try node(labels.notificationsFooter).accessibilityFrame
+
+        XCTAssertLessThanOrEqual(enable.maxY, skip.minY)
+        XCTAssertLessThanOrEqual(skip.maxY, note.minY + 1)
+    }
+
+    func test_should_show_the_privacy_policy_above_the_next_button() throws {
+        show(OnboardingPreviewSamples.state(.privacy))
+
+        XCTAssertLessThan(try node(labels.privacyPolicy).accessibilityFrame.maxY, try node(labels.next).accessibilityFrame.minY)
+    }
+
+    func test_should_not_scroll_given_the_notifications_page_on_an_iphone_13() {
+        show(OnboardingPreviewSamples.state(.notifications), height: 844)
+
+        XCTAssertTrue(scrollViews().isEmpty)
     }
 
     func test_should_scroll_the_content_above_the_buttons_given_a_small_screen() throws {
@@ -245,21 +284,13 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         }
     }
 
-    func test_should_keep_the_buttons_on_the_screen_and_scroll_the_rest_given_large_text() throws {
-        let buttons: [(OnboardingScreenPage, String)] = [
-            (.welcome, labels.next),
-            (.theme, labels.next),
-            (.notifications, labels.skipNotifications),
-            (.privacy, labels.privacyPolicy),
-            (.signIn, labels.skipSignIn),
-        ]
-
+    func test_should_keep_the_next_button_on_the_screen_and_scroll_the_rest_given_large_text() throws {
         for (height, room) in [(CGFloat(874), CGFloat(200)), (667, 100)] {
-            for (page, label) in buttons {
+            for page in OnboardingScreenPage.allCases {
                 let model = ScreenModel(OnboardingPreviewSamples.state(page))
                 host(ScreenHost(model: model).environment(\.dynamicTypeSize, .accessibility5), height: height)
 
-                XCTAssertLessThanOrEqual(try node(label).accessibilityFrame.maxY, height, "\(page)")
+                XCTAssertLessThanOrEqual(try node(labels.next).accessibilityFrame.maxY, height, "\(page)")
                 XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, room, "\(page) \(height)")
             }
         }

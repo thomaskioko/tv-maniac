@@ -22,12 +22,13 @@ struct PrivacyPage<Theme: ThemeItem>: View {
             }
         } aboveBottomBar: {
             ButtonFooter(text: labels.privacyFooter)
+            LinkButton(title: labels.privacyPolicy) { onAction(.privacyPolicyClicked) }
+                .testTag(tags.privacyPolicyLink)
         } bottomBar: {
             NextBar(label: labels.next, tag: tags.privacyContinueButton) {
                 onAction(.privacyContinueClicked)
-            } link: {
-                LinkButton(title: labels.privacyPolicy) { onAction(.privacyPolicyClicked) }
-                    .testTag(tags.privacyPolicyLink)
+            } leading: {
+                BackButton(label: labels.back) { onAction(.backClicked) }
             }
         }
     }

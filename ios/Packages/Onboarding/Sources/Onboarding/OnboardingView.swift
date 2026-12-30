@@ -36,6 +36,10 @@ public struct OnboardingView: View {
         switch action {
         case .getStartedClicked:
             presenter.dispatch(action: OnboardingGetStartedClicked.shared)
+        case .skipClicked:
+            presenter.dispatch(action: OnboardingSkipClicked.shared)
+        case .backClicked:
+            presenter.dispatch(action: OnboardingBackClicked.shared)
         case let .themeSelected(theme):
             presenter.dispatch(action: OnboardingThemeSelected(theme: theme.toThemeModel().theme))
         case .themeContinueClicked:

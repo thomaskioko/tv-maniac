@@ -20,7 +20,12 @@ struct WelcomePage<Theme: ThemeItem>: View {
                     .minimumScaleFactor(0.5)
             }
         } bottomBar: {
-            NextBar(label: labels.next, tag: tags.getStartedButton) { onAction(.getStartedClicked) }
+            NextBar(label: labels.next, tag: tags.getStartedButton) {
+                onAction(.getStartedClicked)
+            } leading: {
+                LinkButton(title: labels.skip) { onAction(.skipClicked) }
+                    .testTag(tags.skipLink)
+            }
         }
     }
 }

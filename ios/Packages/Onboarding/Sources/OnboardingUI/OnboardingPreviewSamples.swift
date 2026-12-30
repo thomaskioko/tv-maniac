@@ -57,8 +57,10 @@ import SwiftUI
         static let labels = OnboardingLabels(
             appName: "TvManiac",
             headline: "Never miss a show",
-            description: "TvManiac is your personal show tracker. Keep up with every episode.",
+            description: "Track your favorite shows, know when new episodes air, and find what to watch next.",
             next: "Next",
+            skip: "Skip",
+            back: "Back",
             themeTitle: "Choose your theme",
             themeDescription: "Customize the style of your app.\nMake it yours.",
             themeFooter: "Settings has more themes, and you can switch at any time.",
