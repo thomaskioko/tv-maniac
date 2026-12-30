@@ -719,4 +719,22 @@
     <string name="label_picker_numbers">Numbers</string>
     <string name="label_picker_images">Images</string>
     <string name="label_episode_number">Episode %d</string>
+    <string name="onboarding_headline">Pick up right where you left off.</string>
+    <string name="onboarding_description">TvManiac remembers each episode you watch and shows you what comes next.</string>
+    <string name="btn_onboarding_get_started">Set up TvManiac</string>
+    <string name="btn_onboarding_continue">Continue</string>
+    <string name="onboarding_theme_title">Choose your theme</string>
+    <string name="onboarding_theme_description">Tap a theme to see the app change.</string>
+    <string name="onboarding_theme_footer">Settings has more themes, and you can switch at any time.</string>
+    <string name="onboarding_privacy_title">You decide what to share</string>
+    <string name="onboarding_privacy_description">Reports never include your username, email address or account id.</string>
+    <string name="label_onboarding_crash_reports">Crash reports</string>
+    <string name="onboarding_crash_reports_description">Tell us when the app crashes, so that we can fix it. Sent to Firebase Crashlytics and Sentry.</string>
+    <string name="label_onboarding_usage_sharing">App usage</string>
+    <string name="onboarding_usage_sharing_description">Share which features you use, so that we know what to improve.</string>
+    <string name="onboarding_privacy_footer">The same switch is in Settings, under Privacy.</string>
+    <string name="onboarding_sign_in_title">Connect an account</string>
+    <string name="onboarding_sign_in_description">Your shows and history then stay the same on each device. You can also do this later in Settings.</string>
+    <string name="label_onboarding_continue_without_account">Continue without an account</string>
+    <string name="cd_onboarding_step">Step %1$d of %2$d</string>
 </resources>

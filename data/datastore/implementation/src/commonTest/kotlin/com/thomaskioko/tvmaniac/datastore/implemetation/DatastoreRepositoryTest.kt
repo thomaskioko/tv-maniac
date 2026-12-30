@@ -156,4 +156,31 @@ internal class DatastoreRepositoryTest {
             awaitItem() shouldBe null
         }
     }
+
+    @Test
+    fun `should report onboarding as not completed given nothing has been saved`() = runTest {
+        repository.getOnboardingCompleted() shouldBe false
+        repository.observeOnboardingCompleted().first() shouldBe false
+    }
+
+    @Test
+    fun `should emit onboarding as completed given it is saved`() = runTest {
+        repository.observeOnboardingCompleted().test {
+            awaitItem() shouldBe false
+
+            repository.setOnboardingCompleted(true)
+            awaitItem() shouldBe true
+        }
+        repository.getOnboardingCompleted() shouldBe true
+    }
+
+    @Test
+    fun `should emit the saved usage sharing choice given the default is off`() = runTest {
+        repository.observeUsageSharingEnabled().test {
+            awaitItem() shouldBe false
+
+            repository.setUsageSharingEnabled(true)
+            awaitItem() shouldBe true
+        }
+    }
 }

@@ -720,4 +720,22 @@
     <string name="label_picker_numbers">Numéros</string>
     <string name="label_picker_images">Images</string>
     <string name="label_episode_number">Épisode %d</string>
+    <string name="onboarding_headline">Reprenez là où vous vous êtes arrêté.</string>
+    <string name="onboarding_description">TvManiac retient chaque épisode que vous regardez et vous montre la suite.</string>
+    <string name="btn_onboarding_get_started">Configurer TvManiac</string>
+    <string name="btn_onboarding_continue">Continuer</string>
+    <string name="onboarding_theme_title">Choisissez votre thème</string>
+    <string name="onboarding_theme_description">Touchez un thème pour voir l\'application changer.</string>
+    <string name="onboarding_theme_footer">D\'autres thèmes se trouvent dans les paramètres, et vous pouvez en changer à tout moment.</string>
+    <string name="onboarding_privacy_title">Vous décidez de ce que vous partagez</string>
+    <string name="onboarding_privacy_description">Les rapports ne contiennent jamais votre nom d\'utilisateur, votre adresse e-mail ni l\'identifiant de votre compte.</string>
+    <string name="label_onboarding_crash_reports">Rapports de plantage</string>
+    <string name="onboarding_crash_reports_description">Signalez-nous les plantages pour que nous puissions les corriger. Envoyé à Firebase Crashlytics et Sentry.</string>
+    <string name="label_onboarding_usage_sharing">Utilisation de l\'application</string>
+    <string name="onboarding_usage_sharing_description">Partagez les fonctionnalités que vous utilisez pour nous aider à savoir quoi améliorer.</string>
+    <string name="onboarding_privacy_footer">Le même réglage se trouve dans les paramètres, section Confidentialité.</string>
+    <string name="onboarding_sign_in_title">Associez un compte</string>
+    <string name="onboarding_sign_in_description">Vos séries et votre historique restent alors identiques sur chaque appareil. Vous pouvez aussi le faire plus tard dans les paramètres.</string>
+    <string name="label_onboarding_continue_without_account">Continuer sans compte</string>
+    <string name="cd_onboarding_step">Étape %1$d sur %2$d</string>
 </resources>
