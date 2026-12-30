@@ -30,6 +30,7 @@ internal fun WelcomePage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.WELCOME_PAGE_TEST_TAG),
+        isContentAboveButtons = true,
         mainButton = {
             MainButton(
                 text = stringResource(MR.strings.btn_onboarding_get_started),

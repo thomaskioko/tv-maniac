@@ -22,7 +22,12 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
 
     public var body: some View {
         VStack(spacing: theme.spacing.none) {
-            StepDots(pages: state.pages, currentPage: state.currentPage, stepLabel: labels.step)
+            StepDots(
+                pages: state.pages,
+                currentPage: state.currentPage,
+                isOverPosters: state.currentPage == .signIn && !state.posterUrls.isEmpty,
+                stepLabel: labels.step
+            )
 
             ZStack {
                 page
@@ -112,9 +117,9 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
 
     private var posterWall: some View {
         GeometryReader { geometry in
-            if state.currentPage == .welcome {
+            if state.currentPage == .welcome || state.currentPage == .signIn {
                 PosterWall(posterUrls: state.posterUrls)
-                    .frame(height: geometry.size.height * 0.42)
+                    .frame(height: geometry.size.height * 0.62)
                     .transition(.opacity)
             }
         }

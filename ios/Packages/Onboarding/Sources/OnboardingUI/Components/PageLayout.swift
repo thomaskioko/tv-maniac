@@ -4,15 +4,18 @@ import SwiftUI
 struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View {
     @Environment(\.appTheme) private var theme
 
+    private let isContentAboveButtons: Bool
     private let content: Content
     private let mainButton: MainButton
     private let belowMainButton: BelowMainButton
 
     init(
+        isContentAboveButtons: Bool = false,
         @ViewBuilder content: () -> Content,
         @ViewBuilder mainButton: () -> MainButton,
         @ViewBuilder belowMainButton: () -> BelowMainButton = { EmptyView() }
     ) {
+        self.isContentAboveButtons = isContentAboveButtons
         self.content = content()
         self.mainButton = mainButton()
         self.belowMainButton = belowMainButton()
@@ -22,21 +25,25 @@ struct PageLayout<Content: View, MainButton: View, BelowMainButton: View>: View 
         GeometryReader { geometry in
             VStack(spacing: theme.spacing.none) {
                 ViewThatFits(in: .vertical) {
-                    pageContent(top: geometry.size.height * 0.17)
+                    pageContent(top: contentTop(height: geometry.size.height))
                     ScrollView {
-                        pageContent(top: geometry.size.height * 0.17)
+                        pageContent(top: contentTop(height: geometry.size.height))
                     }
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
+                .frame(maxHeight: .infinity, alignment: isContentAboveButtons ? .bottom : .top)
                 buttons
             }
         }
     }
 
+    private func contentTop(height: CGFloat) -> CGFloat {
+        isContentAboveButtons ? theme.spacing.none : height * 0.17
+    }
+
     private func pageContent(top: CGFloat) -> some View {
         content
             .padding(.top, top)
-            .padding(.bottom, theme.spacing.small)
+            .padding(.bottom, isContentAboveButtons ? theme.spacing.large : theme.spacing.small)
             .padding(.horizontal, theme.spacing.large)
     }
 

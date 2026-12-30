@@ -13,7 +13,7 @@ struct SignInPage<Theme: ThemeItem>: View {
     let onAction: (OnboardingScreen<Theme>.Action) -> Void
 
     var body: some View {
-        PageLayout {
+        PageLayout(isContentAboveButtons: true) {
             PageHeader(
                 icon: "person.fill",
                 title: labels.signInTitle,

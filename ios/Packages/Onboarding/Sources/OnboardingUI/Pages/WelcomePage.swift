@@ -10,7 +10,7 @@ struct WelcomePage<Theme: ThemeItem>: View {
     let onAction: (OnboardingScreen<Theme>.Action) -> Void
 
     var body: some View {
-        PageLayout {
+        PageLayout(isContentAboveButtons: true) {
             PageHeader(title: labels.headline, description: labels.description) {
                 Text(labels.appName)
                     .textStyle(theme.typography.displayMedium)

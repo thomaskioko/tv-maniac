@@ -6,9 +6,9 @@ import XCTest
 
 final class PosterWallBehaviorTest: OnboardingHostTestCase {
     private let labels = OnboardingPreviewSamples.labels
-    private let wallPoints = [CGPoint(x: 60, y: 60), CGPoint(x: 150, y: 90), CGPoint(x: 240, y: 60), CGPoint(x: 330, y: 90)]
+    private let wallPoints = [CGPoint(x: 20, y: 70), CGPoint(x: 115, y: 70), CGPoint(x: 231, y: 70), CGPoint(x: 347, y: 70)]
 
-    func test_should_show_the_posters_only_on_welcome() throws {
+    func test_should_show_the_posters_only_on_welcome_and_sign_in() throws {
         let plain = colors(of: PageModel(.welcome))
         let model = try PageModel(.welcome, posterUrls: SamplePosters.urls())
         show(model)
@@ -18,6 +18,9 @@ final class PosterWallBehaviorTest: OnboardingHostTestCase {
         settle(1)
 
         XCTAssertEqual(wallColors(), plain)
+
+        model.page = .signIn
+        XCTAssertTrue(wait { zip(plain, wallColors()).allSatisfy { $0 != $1 } })
     }
 
     func test_should_draw_nothing_given_no_posters() {

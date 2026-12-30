@@ -2,7 +2,7 @@ import DesignSystem
 import NukeUI
 import SwiftUI
 
-/// Tilted columns of posters that drift up and down and fade out towards the bottom.
+/// Tilted columns of posters that drift up and down, and fade at the top and towards the bottom.
 ///
 /// The wall is decoration: it draws nothing for an empty list, takes no touch, and VoiceOver skips it.
 /// It stands still when Reduce Motion is on.
@@ -29,7 +29,7 @@ public struct PosterWall: View {
     }
 
     private func wall(size: CGSize) -> some View {
-        let spacing = theme.spacing.xSmall
+        let spacing = theme.spacing.small
         let posterWidth = max(0, (size.width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount))
 
         return HStack(alignment: .top, spacing: spacing) {
@@ -57,10 +57,10 @@ public struct PosterWall: View {
     }
 
     private func tiltScale(size: CGSize) -> CGFloat {
-        guard size.width > 0, size.height > 0 else { return minTiltScale }
-        let angle = tiltDegrees * .pi / 180
+        guard size.width > 0, size.height > 0 else { return 1 }
+        let angle = abs(tiltDegrees) * .pi / 180
         let aspect = size.width / size.height
-        return max(minTiltScale, cos(angle) + sin(angle) * max(aspect, 1 / aspect))
+        return cos(angle) + sin(angle) * max(aspect, 1 / aspect)
     }
 
     private func posters(in column: Int) -> [String] {
@@ -71,9 +71,10 @@ public struct PosterWall: View {
     private var fade: some View {
         LinearGradient(
             stops: [
-                .init(color: .black, location: 0),
-                .init(color: .black.opacity(0.85), location: 0.45),
-                .init(color: .black.opacity(0.12), location: 0.7),
+                .init(color: .black.opacity(0.4), location: 0),
+                .init(color: .black.opacity(0.9), location: 0.2),
+                .init(color: .black.opacity(0.8), location: 0.55),
+                .init(color: .black.opacity(0.12), location: 0.8),
                 .init(color: .clear, location: 1),
             ],
             startPoint: .top,
@@ -187,8 +188,7 @@ private struct WallPoster: View {
 private let columnCount = 4
 private let columnShift: CGFloat = 1.3
 private let driftPointsPerSecond: CGFloat = 12
-private let tiltDegrees = 12.0
-private let minTiltScale: CGFloat = 1.3
+private let tiltDegrees = -6.0
 
 #if DEBUG
     #Preview("Posters") {

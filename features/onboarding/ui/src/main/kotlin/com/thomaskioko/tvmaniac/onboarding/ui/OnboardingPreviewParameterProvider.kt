@@ -22,6 +22,7 @@ internal class OnboardingPreviewParameterProvider : PreviewParameterProvider<Onb
             requestingPermissionState,
             privacyState,
             signInState,
+            signInWithPostersState,
             traktOnlyState,
             signingInState,
             signInErrorState,
@@ -55,6 +56,8 @@ internal val requestingPermissionState = notificationsState.copy(isRequestingPer
 internal val privacyState = welcomeState.copy(currentPage = OnboardingPage.PRIVACY)
 
 internal val signInState = welcomeState.copy(currentPage = OnboardingPage.SIGN_IN)
+
+internal val signInWithPostersState = welcomeWithPostersState.copy(currentPage = OnboardingPage.SIGN_IN)
 
 internal val traktOnlyState = signInState.copy(providers = persistentListOf(traktProvider))
 

@@ -84,7 +84,7 @@ internal fun OnboardingScreen(
                 .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
         ) {
             AnimatedVisibility(
-                visible = state.currentPage == OnboardingPage.WELCOME,
+                visible = state.currentPage == OnboardingPage.WELCOME || state.currentPage == OnboardingPage.SIGN_IN,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
@@ -97,7 +97,11 @@ internal fun OnboardingScreen(
             }
 
             Column(modifier = Modifier.systemBarsPadding()) {
-                StepDots(pages = state.pages, currentPage = state.currentPage)
+                StepDots(
+                    pages = state.pages,
+                    currentPage = state.currentPage,
+                    isOverPosters = state.currentPage == OnboardingPage.SIGN_IN && state.posters.isNotEmpty(),
+                )
 
                 AnimatedContent(
                     targetState = state.currentPage,
@@ -168,7 +172,7 @@ private fun Modifier.blockInput(isBlocked: Boolean): Modifier = this
     }
 
 private const val PAGE_SLIDE_MILLIS = 300
-private const val POSTER_WALL_HEIGHT_FRACTION = 0.42f
+private const val POSTER_WALL_HEIGHT_FRACTION = 0.62f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

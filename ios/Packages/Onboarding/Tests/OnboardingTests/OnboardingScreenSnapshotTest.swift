@@ -18,6 +18,14 @@ class OnboardingScreenSnapshotTest: SnapshotTestCase {
         )
     }
 
+    func test_SignIn_Posters() throws {
+        try assertScreen(
+            OnboardingPreviewSamples.state(.signIn, posterUrls: SamplePosters.urls()),
+            settles: true,
+            testName: "test_SignIn_Posters"
+        )
+    }
+
     func test_Theme() {
         assertScreen(OnboardingPreviewSamples.state(.theme, selectedTheme: .dark), testName: "test_Theme")
     }

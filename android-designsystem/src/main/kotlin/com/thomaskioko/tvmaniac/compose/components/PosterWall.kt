@@ -41,12 +41,13 @@ import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Tilted columns of posters that drift up and down and fade out towards the bottom.
+ * Tilted columns of posters that drift up and down, and fade at the top and towards the bottom.
  *
  * The wall is decoration: it draws nothing for an empty [posterUrls], and screen readers skip it.
  * It stands still when the user disabled animations or when [LocalAutoAdvanceEnabled] is `false`.
@@ -61,11 +62,11 @@ public fun PosterWall(
     BoxWithConstraints(
         modifier = modifier
             .clipToBounds()
-            .fadeToBottom()
+            .fadeEdges()
             .clearAndSetSemantics {},
     ) {
-        val posterWidth = (maxWidth - TvManiacSpacing.xSmall * (COLUMN_COUNT - 1)) / COLUMN_COUNT
-        val posterStep = posterWidth / ImageType.Poster.aspect + TvManiacSpacing.xSmall
+        val posterWidth = (maxWidth - TvManiacSpacing.small * (COLUMN_COUNT - 1)) / COLUMN_COUNT
+        val posterStep = posterWidth / ImageType.Poster.aspect + TvManiacSpacing.small
         val isDrifting = !rememberReduceMotionEnabled() && LocalAutoAdvanceEnabled.current
         val drift = if (isDrifting) rememberDrift() else remember { mutableFloatStateOf(0f) }
         val scale = tiltScale(aspect = maxWidth / maxHeight)
@@ -78,7 +79,7 @@ public fun PosterWall(
                     scaleX = scale
                     scaleY = scale
                 },
-            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
         ) {
             repeat(COLUMN_COUNT) { column ->
                 PosterColumn(
@@ -109,11 +110,11 @@ private fun PosterColumn(
         modifier = modifier
             .wrapContentHeight(align = Alignment.Top, unbounded = true)
             .graphicsLayer {
-                val step = (size.height + TvManiacSpacing.xSmall.roundToPx()) / posterCount
+                val step = (size.height + TvManiacSpacing.small.roundToPx()) / posterCount
                 val distance = if (column % 2 == 0) drift.value.dp.toPx() else -drift.value.dp.toPx()
                 translationY = -(column * COLUMN_SHIFT * step + distance).mod(step * posterUrls.size)
             },
-        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
     ) {
         repeat(posterCount) { index ->
             AsyncImageComposable(
@@ -144,19 +145,20 @@ private fun rememberDrift(): State<Float> =
     )
 
 private fun tiltScale(aspect: Float): Float {
-    val angle = Math.toRadians(TILT_DEGREES.toDouble()).toFloat()
-    return maxOf(MIN_TILT_SCALE, cos(angle) + sin(angle) * maxOf(aspect, 1 / aspect))
+    val angle = Math.toRadians(abs(TILT_DEGREES).toDouble()).toFloat()
+    return cos(angle) + sin(angle) * maxOf(aspect, 1 / aspect)
 }
 
-private fun Modifier.fadeToBottom(): Modifier = this
+private fun Modifier.fadeEdges(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         drawRect(
             brush = Brush.verticalGradient(
-                0f to Color.Black,
-                0.45f to Color.Black.copy(alpha = 0.85f),
-                0.7f to Color.Black.copy(alpha = 0.12f),
+                0f to Color.Black.copy(alpha = 0.4f),
+                0.2f to Color.Black.copy(alpha = 0.9f),
+                0.55f to Color.Black.copy(alpha = 0.8f),
+                0.8f to Color.Black.copy(alpha = 0.12f),
                 1f to Color.Transparent,
             ),
             blendMode = BlendMode.DstIn,
@@ -170,8 +172,7 @@ private const val COLUMN_COUNT = 4
 private const val COLUMN_SHIFT = 1.3f
 private const val DRIFT_DP_PER_SECOND = 12f
 private const val DRIFT_SECONDS = 3600
-private const val TILT_DEGREES = 12f
-private const val MIN_TILT_SCALE = 1.3f
+private const val TILT_DEGREES = -6f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

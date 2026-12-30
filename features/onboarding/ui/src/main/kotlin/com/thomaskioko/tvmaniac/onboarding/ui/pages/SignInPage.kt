@@ -49,6 +49,7 @@ internal fun SignInPage(
 
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.SIGN_IN_PAGE_TEST_TAG),
+        isContentAboveButtons = true,
         mainButton = {
             providers.forEach { option ->
                 Box(contentAlignment = Alignment.CenterEnd) {

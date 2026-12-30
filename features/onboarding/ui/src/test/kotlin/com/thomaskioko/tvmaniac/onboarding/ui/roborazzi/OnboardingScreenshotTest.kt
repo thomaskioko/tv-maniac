@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.onboarding.ui.privacyState
 import com.thomaskioko.tvmaniac.onboarding.ui.requestingPermissionState
 import com.thomaskioko.tvmaniac.onboarding.ui.signInErrorState
 import com.thomaskioko.tvmaniac.onboarding.ui.signInState
+import com.thomaskioko.tvmaniac.onboarding.ui.signInWithPostersState
 import com.thomaskioko.tvmaniac.onboarding.ui.signingInState
 import com.thomaskioko.tvmaniac.onboarding.ui.themeState
 import com.thomaskioko.tvmaniac.onboarding.ui.traktOnlyState
@@ -43,6 +44,9 @@ class OnboardingScreenshotTest {
 
     @Test
     fun onboardingWelcomePageWithPosters() = capture("OnboardingWelcomePageWithPosters", welcomeWithPostersState)
+
+    @Test
+    fun onboardingSignInPageWithPosters() = capture("OnboardingSignInPageWithPosters", signInWithPostersState)
 
     @Test
     fun onboardingThemePage() = capture("OnboardingThemePage", themeState)

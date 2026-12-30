@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ internal fun StepDots(
     pages: ImmutableList<OnboardingPage>,
     currentPage: OnboardingPage,
     modifier: Modifier = Modifier,
+    isOverPosters: Boolean = false,
 ) {
     val steps = pages.filter { it != OnboardingPage.WELCOME }
     val currentStep = steps.indexOf(currentPage)
@@ -50,11 +52,17 @@ internal fun StepDots(
         if (currentStep >= 0) {
             val description = stringResource(MR.strings.cd_onboarding_step, currentStep + 1, steps.size)
             Row(
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = description
-                    liveRegion = LiveRegionMode.Polite
-                    testTag = OnboardingTestTags.STEP_DOTS_TEST_TAG
-                },
+                modifier = Modifier
+                    .clearAndSetSemantics {
+                        contentDescription = description
+                        liveRegion = LiveRegionMode.Polite
+                        testTag = OnboardingTestTags.STEP_DOTS_TEST_TAG
+                    }
+                    .background(
+                        color = MaterialTheme.colorScheme.background.copy(alpha = if (isOverPosters) 0.7f else 0f),
+                        shape = CircleShape,
+                    )
+                    .padding(TvManiacSpacing.xSmall),
                 horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
             ) {
                 steps.forEachIndexed { index, _ -> StepDot(isCurrent = index == currentStep) }
