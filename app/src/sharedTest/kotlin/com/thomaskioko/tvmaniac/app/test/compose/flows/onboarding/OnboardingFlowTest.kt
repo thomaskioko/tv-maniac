@@ -49,6 +49,21 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
         }
 
     @Test
+    fun givenWelcomePage_whenSkipped_thenDiscoverOpensNowAndOnNextLaunch() = runAppFlowTest(beforeLaunch = enableOnboarding) {
+        onboardingRobot
+            .assertWelcomePageDisplayed()
+            .clickSkip()
+
+        discoverRobot.assertDiscoverScreenDisplayed()
+        onboardingRobot.assertOnboardingDoesNotExist()
+
+        relaunchApp()
+
+        discoverRobot.assertDiscoverScreenDisplayed()
+        onboardingRobot.assertOnboardingDoesNotExist()
+    }
+
+    @Test
     fun givenOpenPage_whenBackIsPressed_thenPreviousPageOpens() = runAppFlowTest(beforeLaunch = enableOnboarding) {
         onboardingRobot
             .clickGetStarted()

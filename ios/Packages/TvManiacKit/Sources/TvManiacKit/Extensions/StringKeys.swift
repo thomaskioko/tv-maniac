@@ -11,6 +11,7 @@ public enum StringKey: String {
     case btn_change_date
     case btn_in_list
     case btn_mark_episode_count
+    case btn_onboarding_skip
     case btn_remove_from_history
     case btn_search_clear_recent
     case btn_see_all

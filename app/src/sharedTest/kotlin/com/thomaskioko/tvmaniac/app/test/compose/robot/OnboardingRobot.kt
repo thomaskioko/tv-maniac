@@ -24,6 +24,10 @@ internal class OnboardingRobot(composeUi: ComposeUiTest) : BaseRobot<OnboardingR
         click(OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG)
     }
 
+    fun clickSkip() = apply {
+        click(OnboardingTestTags.SKIP_ONBOARDING_LINK_TEST_TAG)
+    }
+
     fun assertThemePageDisplayed() = apply {
         assertDisplayed(OnboardingTestTags.THEME_PAGE_TEST_TAG)
     }
