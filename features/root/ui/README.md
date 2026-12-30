@@ -107,9 +107,9 @@ graph TB
     direction TB
     :features:debug:nav[nav]:::multiplatform
   end
-  subgraph :features:episode-sheet
+  subgraph :features:episode-details
     direction TB
-    :features:episode-sheet:nav[nav]:::multiplatform
+    :features:episode-details:nav[nav]:::multiplatform
   end
   subgraph :features:home
     direction TB
@@ -205,7 +205,7 @@ graph TB
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
   :features:debug:nav --> :navigation:api
-  :features:episode-sheet:nav --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
@@ -222,7 +222,7 @@ graph TB
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
-  :features:root:presenter -.-> :features:episode-sheet:nav
+  :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav

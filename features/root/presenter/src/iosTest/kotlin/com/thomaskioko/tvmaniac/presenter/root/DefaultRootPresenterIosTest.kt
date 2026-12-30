@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.presenter.root
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeCrashlyticsConfiguration
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeRemoteConfigBridge
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
@@ -39,4 +40,7 @@ internal class DefaultRootPresenterIosTest : DefaultRootPresenterTest() {
 
     override val fakeTraktAuthRepository: FakeTraktAuthRepository
         get() = testGraph.fakeTraktAuthRepository
+
+    override val database: TvManiacDatabase
+        get() = testGraph.database
 }

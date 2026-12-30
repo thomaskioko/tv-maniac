@@ -54,6 +54,31 @@ internal class DefaultSeasonsDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should give the saved episode count of each season given the seasons are saved`() = runTest(testDispatcher) {
+        addShow()
+        val showId = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull()
+        listOf(1L to 10L, 2L to 7L).forEach { (number, episodeCount) ->
+            dao.upsert(
+                Season(
+                    id = Id(SEASON_ID + number),
+                    show_id = showId,
+                    season_number = number,
+                    episode_count = episodeCount,
+                    title = "Season $number",
+                    overview = null,
+                    image_url = null,
+                ),
+            )
+        }
+
+        dao.observeSeasonsByShowId(SHOW_TMDB_ID, includeSpecials = false).test {
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().map { it.season_number to it.episode_count } shouldBe listOf(1L to 10L, 2L to 7L)
+        }
+    }
+
     private fun addShow() {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(SHOW_TMDB_ID),

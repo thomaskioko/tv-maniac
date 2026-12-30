@@ -8,6 +8,7 @@ public struct EmptyStateView: View {
     private let title: String
     private let message: String?
     private let buttonText: String?
+    private let minimumButtonHeight: CGFloat?
     private let action: () -> Void
 
     public init(
@@ -15,12 +16,14 @@ public struct EmptyStateView: View {
         title: String,
         message: String? = nil,
         buttonText: String? = nil,
+        minimumButtonHeight: CGFloat? = nil,
         action: @escaping () -> Void = {}
     ) {
         self.systemName = systemName
         self.title = title
         self.message = message
         self.buttonText = buttonText
+        self.minimumButtonHeight = minimumButtonHeight
         self.action = action
     }
 
@@ -57,6 +60,7 @@ public struct EmptyStateView: View {
                         .foregroundStyle(.appButtonBackground)
                         .padding(.vertical, theme.spacing.xSmall)
                         .padding(.horizontal, theme.spacing.large)
+                        .frame(minHeight: minimumButtonHeight)
                 }
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.shapes.small)

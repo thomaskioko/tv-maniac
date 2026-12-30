@@ -21,6 +21,7 @@ public class ObserveWatchlistSectionsInteractor(
         return upNextRepository.observeNextEpisodesForWatchlist()
             .map { episodes ->
                 episodes
+                    .filter { it.isStarted }
                     .filter { params.isBlank() || it.showName?.contains(params, ignoreCase = true) == true }
                     .map { it.toWatchlistShowInfo() }
                     .filterNot { it.isCompleted() }

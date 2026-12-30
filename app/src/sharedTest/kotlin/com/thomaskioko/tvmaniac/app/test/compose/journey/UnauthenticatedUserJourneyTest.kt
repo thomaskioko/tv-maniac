@@ -169,6 +169,31 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertTrackButtonDisplayed()
             .clickTrackButton()
             .assertStopTrackingButtonDisplayed()
+            .pressBack()
+
+        // A tracked show appears in Up Next before the first watch
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .assertUpNextCardDisplayed(breakingBadTmdbId)
+
+        homeRobot
+            .clickProgressTab()
+            .assertTabSelected(HomeTestTags.PROGRESS_TAB)
+
+        progressRobot
+            .clickUpNextTab()
+            .scrollToUpNextEpisode(breakingBadTmdbId)
+            .assertUpNextEpisodeMetaDisplayed(breakingBadTmdbId, "S01E01")
+
+        homeRobot
+            .clickDiscoverTab()
+            .assertTabSelected(HomeTestTags.DISCOVER_TAB)
+
+        discoverRobot
+            .scrollToFeaturedPager()
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+            .assertStopTrackingButtonDisplayed()
             .clickContinueTrackingMarkWatched(pilotEpisodeTraktId)
             .clickSeasonChip(seasonNumber = 1L)
             .assertSeasonDetailsDisplayed()
@@ -184,6 +209,7 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
 
         discoverRobot
             .assertDiscoverScreenDisplayed()
+            .scrollToFeaturedPager()
             .assertUpNextCardDisplayed(breakingBadTmdbId)
             .clickUpNextCard(breakingBadTmdbId)
             .assertEpisodeSheetDisplayed()

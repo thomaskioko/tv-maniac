@@ -144,6 +144,23 @@ class ObserveWatchlistSectionsInteractorTest {
         }
     }
 
+    @Test
+    fun `should leave out a show given the user has not started it`() = runTest {
+        upNextRepository.setNextEpisodesForWatchlist(
+            listOf(
+                createNextEpisode(showId = 1, showName = "Started"),
+                createNextEpisode(showId = 2, showName = "Followed").copy(isStarted = false),
+            ),
+        )
+
+        interactor("")
+
+        interactor.flow.test {
+            awaitItem().watchNext.map { it.title } shouldBe listOf("Started")
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
     private fun createNextEpisode(
         showId: Long,
         showName: String,

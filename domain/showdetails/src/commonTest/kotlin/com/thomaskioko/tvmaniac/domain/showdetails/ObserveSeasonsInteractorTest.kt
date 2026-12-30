@@ -56,6 +56,7 @@ class ObserveSeasonsInteractorTest {
             season_id = Id<SeasonId>(1L),
             season_title = "Season 1",
             season_number = 1L,
+            episode_count = 10,
         )
         val progress = SeasonWatchProgress(
             showId = 84958L,
@@ -89,6 +90,7 @@ class ObserveSeasonsInteractorTest {
             season_id = Id<SeasonId>(1L),
             season_title = "Season 1",
             season_number = 1L,
+            episode_count = 10,
         )
         seasonsRepository.setSeasonsResult(listOf(season))
         episodeRepository.setAllSeasonsWatchProgress(emptyList())

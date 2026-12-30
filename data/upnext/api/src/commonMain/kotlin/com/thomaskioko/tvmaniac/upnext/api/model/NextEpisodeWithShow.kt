@@ -22,4 +22,5 @@ public data class NextEpisodeWithShow(
     val totalCount: Long = 0,
     val rating: Double? = null,
     val voteCount: Long? = null,
+    val isStarted: Boolean = true,
 )

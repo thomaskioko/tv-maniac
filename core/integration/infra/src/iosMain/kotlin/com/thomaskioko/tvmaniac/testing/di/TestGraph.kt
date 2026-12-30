@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.testing.di
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.logger.CrashlyticsConfiguration
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.RemoteConfigBridge
 import com.thomaskioko.tvmaniac.navigation.NavDestination
@@ -24,6 +25,7 @@ public interface TestGraph {
     public val oAuthLauncher: OAuthLauncher
     public val authStateHolder: AuthStateHolder
     public val navigator: Navigator
+    public val database: TvManiacDatabase
     public val rootPresenterFactory: RootPresenter.Factory
     public val navDestinations: Set<NavDestination<*>>
     public val homeChildGraphFactory: HomeChildGraph.Factory
