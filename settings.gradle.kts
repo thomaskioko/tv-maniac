@@ -383,6 +383,7 @@ include(
     ":features:person-sheet:ui",
     ":features:whats-new:nav",
     ":features:whats-new:presenter",
+    ":features:whats-new:ui",
     ":features:upnext:presenter",
     ":features:my-shows:presenter",
     ":ios-framework",

@@ -1,0 +1,213 @@
+package com.thomaskioko.tvmaniac.whatsnew.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
+import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.testtags.whatsnew.WhatsNewTestTags
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewHighlight
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewPresenter
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
+import io.github.thomaskioko.codegen.annotations.SheetUi
+
+@SheetUi(presenter = WhatsNewPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun WhatsNewSheet(
+    presenter: WhatsNewPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    WhatsNewBottomSheet(state = state, onAction = presenter::dispatch, modifier = modifier)
+}
+
+@Composable
+internal fun WhatsNewBottomSheet(
+    state: WhatsNewState,
+    onAction: (WhatsNewAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ModalBottomSheet(
+        onDismissRequest = { onAction(WhatsNewAction.Dismissed) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier,
+    ) {
+        WhatsNewSheet(state = state, onAction = onAction)
+    }
+}
+
+@Composable
+internal fun WhatsNewSheet(
+    state: WhatsNewState,
+    onAction: (WhatsNewAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(WhatsNewTestTags.SHEET_TEST_TAG),
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = TvManiacSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.large),
+        ) {
+            WhatsNewHeader(title = state.title, version = state.version)
+
+            state.highlights.forEachIndexed { index, highlight ->
+                HighlightRow(
+                    highlight = highlight,
+                    modifier = Modifier.testTag(WhatsNewTestTags.highlight(index)),
+                )
+            }
+        }
+
+        WhatsNewFooter(
+            continueLabel = state.continueLabel,
+            settingsHint = state.settingsHint,
+            onContinueClicked = { onAction(WhatsNewAction.Dismissed) },
+        )
+    }
+}
+
+@Composable
+private fun WhatsNewHeader(
+    title: String,
+    version: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+
+        Text(
+            text = version,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun WhatsNewFooter(
+    continueLabel: String,
+    settingsHint: String,
+    onContinueClicked: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TvManiacSpacing.large)
+            .padding(top = TvManiacSpacing.large, bottom = TvManiacSpacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+    ) {
+        FilledTextButton(
+            onClick = onContinueClicked,
+            shape = MaterialTheme.shapes.medium,
+            buttonColors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = TvManiacSpacing.xxLarge)
+                .testTag(WhatsNewTestTags.CONTINUE_BUTTON_TEST_TAG),
+        ) {
+            Text(text = continueLabel, style = MaterialTheme.typography.labelLarge)
+        }
+
+        if (settingsHint.isNotEmpty()) {
+            Text(
+                text = settingsHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HighlightRow(
+    highlight: WhatsNewHighlight,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxxSmall)) {
+            Text(
+                text = highlight.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Text(
+                text = highlight.subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun WhatsNewSheetPreview(
+    @PreviewParameter(WhatsNewSheetPreviewParameterProvider::class) state: WhatsNewState,
+) {
+    WhatsNewSheet(state = state, onAction = {})
+}
