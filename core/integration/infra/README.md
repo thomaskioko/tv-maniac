@@ -132,10 +132,18 @@ graph TB
     :data:episode:api[api]:::multiplatform
     :data:episode:implementation[implementation]:::multiplatform
   end
+  subgraph :data:featuredshows
+    direction TB
+    :data:featuredshows:api[api]:::multiplatform
+  end
   subgraph :data:followedshows
     direction TB
     :data:followedshows:api[api]:::multiplatform
     :data:followedshows:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:genre
+    direction TB
+    :data:genre:api[api]:::multiplatform
   end
   subgraph :data:library
     direction TB
@@ -161,6 +169,10 @@ graph TB
     direction TB
     :data:people:api[api]:::multiplatform
     :data:people:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:popularshows
+    direction TB
+    :data:popularshows:api[api]:::multiplatform
   end
   subgraph :data:ratings
     direction TB
@@ -228,6 +240,10 @@ graph TB
     :data:sync-activity:api[api]:::multiplatform
     :data:sync-activity:implementation[implementation]:::multiplatform
   end
+  subgraph :data:topratedshows
+    direction TB
+    :data:topratedshows:api[api]:::multiplatform
+  end
   subgraph :data:trailers
     direction TB
     :data:trailers:api[api]:::multiplatform
@@ -235,6 +251,14 @@ graph TB
   subgraph :data:traktauth
     direction TB
     :data:traktauth:implementation[implementation]:::multiplatform
+  end
+  subgraph :data:trendingshows
+    direction TB
+    :data:trendingshows:api[api]:::multiplatform
+  end
+  subgraph :data:upcomingshows
+    direction TB
+    :data:upcomingshows:api[api]:::multiplatform
   end
   subgraph :data:upnext
     direction TB
@@ -260,6 +284,7 @@ graph TB
     :domain:account-switcher[account-switcher]:::multiplatform
     :domain:backup[backup]:::multiplatform
     :domain:continue-watching[continue-watching]:::multiplatform
+    :domain:discover[discover]:::multiplatform
     :domain:episode[episode]:::multiplatform
     :domain:library[library]:::multiplatform
     :domain:logout[logout]:::multiplatform
@@ -564,11 +589,15 @@ graph TB
   :data:episode:implementation --> :data:sync-activity:api
   :data:episode:implementation --> :data:upnext:api
   :data:episode:implementation --> :data:watch-status:api
+  :data:featuredshows:api --> :core:base
+  :data:featuredshows:api --> :data:database:sqldelight
+  :data:featuredshows:api --> :data:shows:api
   :data:followedshows:implementation --> :core:base
   :data:followedshows:implementation --> :core:logger:api
   :data:followedshows:implementation --> :core:util:api
   :data:followedshows:implementation --> :data:database:sqldelight
   :data:followedshows:implementation --> :data:followedshows:api
+  :data:genre:api --> :data:show-model:api
   :data:library:api --> :core:network-util:api
   :data:library:api --> :data:account-manager:api
   :data:library:api --> :data:database:sqldelight
@@ -629,6 +658,9 @@ graph TB
   :data:people:implementation --> :data:people:api
   :data:people:implementation --> :data:request-manager:api
   :data:people:implementation --> :data:shows:api
+  :data:popularshows:api --> :core:base
+  :data:popularshows:api --> :data:database:sqldelight
+  :data:popularshows:api --> :data:shows:api
   :data:ratings:api --> :core:network-util:api
   :data:ratings:api --> :data:account-manager:api
   :data:ratings:api --> :data:database:sqldelight
@@ -730,6 +762,9 @@ graph TB
   :data:sync-activity:implementation --> :data:request-manager:api
   :data:sync-activity:implementation -.-> :data:shows:api
   :data:sync-activity:implementation --> :data:sync-activity:api
+  :data:topratedshows:api --> :core:base
+  :data:topratedshows:api --> :data:database:sqldelight
+  :data:topratedshows:api --> :data:shows:api
   :data:trailers:api --> :data:database:sqldelight
   :data:traktauth:implementation --> :api:trakt:api
   :data:traktauth:implementation --> :core:base
@@ -737,6 +772,12 @@ graph TB
   :data:traktauth:implementation --> :core:tasks:api
   :data:traktauth:implementation --> :data:account-manager:api
   :data:traktauth:implementation --> :data:oauth:api
+  :data:trendingshows:api --> :core:base
+  :data:trendingshows:api --> :data:database:sqldelight
+  :data:trendingshows:api --> :data:shows:api
+  :data:upcomingshows:api --> :core:base
+  :data:upcomingshows:api --> :data:database:sqldelight
+  :data:upcomingshows:api --> :data:shows:api
   :data:user:api --> :core:network-util:api
   :data:user:api --> :data:account-manager:api
   :data:user:api --> :data:database:sqldelight
@@ -795,6 +836,14 @@ graph TB
   :domain:continue-watching --> :domain:episode
   :domain:continue-watching --> :domain:showdetails
   :domain:continue-watching --> :domain:sync-activity
+  :domain:discover --> :core:base
+  :domain:discover --> :data:featuredshows:api
+  :domain:discover --> :data:genre:api
+  :domain:discover --> :data:popularshows:api
+  :domain:discover --> :data:shows:api
+  :domain:discover --> :data:topratedshows:api
+  :domain:discover --> :data:trendingshows:api
+  :domain:discover --> :data:upcomingshows:api
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
   :domain:episode -.-> :core:network-util:api
@@ -895,7 +944,9 @@ graph TB
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api
   :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter -.-> :data:shows:api
   :features:onboarding:presenter --> :data:subscription:api
+  :features:onboarding:presenter --> :domain:discover
   :features:onboarding:presenter -.-> :domain:user
   :features:onboarding:presenter --> :features:onboarding:nav
   :features:onboarding:presenter --> :i18n:api
