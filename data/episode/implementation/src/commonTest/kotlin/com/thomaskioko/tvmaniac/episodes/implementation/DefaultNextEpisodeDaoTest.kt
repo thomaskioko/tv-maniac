@@ -161,8 +161,32 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should exclude followed-only show given no continue-watching row`() = runTest {
+    fun `should return first episode given followed show with no continue-watching row`() = runTest {
         followShowOnly(showId = 1L, followedAt = watchDate)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            val episode = awaitItem().single()
+            episode.showId shouldBe 1L
+            episode.episodeName shouldBe "Episode 1"
+            episode.isStarted shouldBe false
+        }
+    }
+
+    @Test
+    fun `should list a show given the user follows it while the list is open`() = runTest {
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+
+            followShowOnly(showId = 1L, followedAt = watchDate)
+
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
+    fun `should leave out a show given the user unfollows it before starting it`() = runTest {
+        followShowOnly(showId = 1L, followedAt = watchDate)
+        unfollowShow(showId = 1L)
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
             awaitItem().size shouldBe 0
@@ -637,16 +661,16 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should exclude show given followed with watched episodes and not in continue watching`() = runTest {
-        // The Trakt fetcher drops a show from `trakt_continue_watching` once the user catches
-        // up. If the followed_shows row stays (typical, the user did not unfollow), the
-        // watchlist must still hide it. The EXISTS clause uses any watched_episodes row as the
-        // "user has started this show" signal so the rule does not depend on stale local counts.
+    fun `should return the episode after the last watched one given followed show left continue watching`() = runTest {
         followShowOnly(showId = 1L, followedAt = watchDate)
         markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L)
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
-            awaitItem().size shouldBe 0
+            val episode = awaitItem().single()
+            episode.showId shouldBe 1L
+            episode.episodeName shouldBe "Episode 2"
+            episode.watchedCount shouldBe 1L
+            episode.isStarted shouldBe true
         }
     }
 

@@ -16,6 +16,7 @@ public class ObserveWatchlistPreviewInteractor(
         upNextRepository.observeNextEpisodesForWatchlist()
             .map { episodes ->
                 episodes
+                    .filter { it.isStarted }
                     .map { it.toWatchlistShowInfo() }
                     .filterNot { it.isCompleted() }
                     .take(params.limit)
