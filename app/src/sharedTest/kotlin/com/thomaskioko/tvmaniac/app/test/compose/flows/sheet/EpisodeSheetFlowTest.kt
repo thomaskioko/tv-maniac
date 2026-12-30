@@ -243,7 +243,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
     private fun AppFlowScope.openEpisodeSheetFromDiscover() {
         openDiscoverWithUpNextCard()
 
-        episodeActionsRobot.holdRow(DiscoverTestTags.upNextCard(breakingBadTmdbId))
+        episodeActionsRobot.holdWithTouch(DiscoverTestTags.upNextCard(breakingBadTmdbId))
 
         episodeSheetRobot
             .assertEpisodeSheetDisplayed()

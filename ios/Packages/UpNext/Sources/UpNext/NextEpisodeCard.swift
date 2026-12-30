@@ -23,8 +23,8 @@ public struct NextEpisodeCard: View {
     public init(
         episode: SwiftNextEpisode,
         onEpisodeClick: @escaping () -> Void,
-        longPressLabel: String = "",
-        onEpisodeLongPress: @escaping () -> Void = {}
+        longPressLabel: String,
+        onEpisodeLongPress: @escaping () -> Void
     ) {
         self.episode = episode
         self.onEpisodeClick = onEpisodeClick
@@ -130,7 +130,9 @@ private enum DimensionConstants {
                 overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
                 badge: .new
             ),
-            onEpisodeClick: {}
+            onEpisodeClick: {},
+            longPressLabel: "More",
+            onEpisodeLongPress: {}
         )
         .padding()
     }

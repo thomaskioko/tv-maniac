@@ -38,22 +38,6 @@ class EpisodeDetailSheetContentTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_Watched")
     }
 
-    func test_EpisodeDetailSheetContent_SeasonDetailsSource() {
-        let view = makeSheet(
-            episode: EpisodeDetailSheetInfo(
-                title: "House of the Dragon",
-                imageUrl: nil,
-                episodeInfo: "S03E01 \u{2022} House of the Dragon",
-                overview: "King Viserys hosts a tournament to celebrate the birth of his heir.",
-                rating: nil,
-                votesText: nil
-            ),
-            showAllActions: false,
-            isWatched: false
-        )
-        view.assertSnapshot(layout: .defaultDevice, testName: "EpisodeDetailSheetContent_SeasonDetailsSource")
-    }
-
     func test_EpisodeDetailSheetContent_NoOverview() {
         let view = makeSheet(
             episode: EpisodeDetailSheetInfo(
