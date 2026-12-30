@@ -25,6 +25,8 @@ import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.syncactivity.SyncActivityInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
@@ -39,8 +41,6 @@ import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
-import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
-import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
@@ -373,27 +373,12 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should navigate to season details given ShowClicked action is dispatched`() = runTest {
-        val episode = createTestNextEpisode(showId = 999, showName = "Test Show")
-        upNextRepository.setNextEpisodesForWatchlist(listOf(episode))
-
+    fun `should open the episode given an Up Next row is clicked`() = runTest {
         val presenter = createPresenter()
 
-        presenter.state.test {
-            skipItems(1)
-            awaitItem()
+        presenter.dispatch(UpNextEpisodeClicked(episodeId = 9991L))
 
-            presenter.dispatch(UpNextShowClicked(showId = 999L))
-
-            navigator.lastNavigatedRoute shouldBe SeasonDetailsRoute(
-                SeasonDetailsUiParam(
-                    showId = 999L,
-                    seasonId = 9990L,
-                    seasonNumber = 1L,
-                ),
-            )
-            cancelAndIgnoreRemainingEvents()
-        }
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 9991L))
     }
 
     @Test

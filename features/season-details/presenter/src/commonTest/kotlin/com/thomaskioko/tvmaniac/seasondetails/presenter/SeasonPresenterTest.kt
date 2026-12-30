@@ -28,6 +28,8 @@ import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInte
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveSeasonWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObserveUnwatchedInPreviousSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.MarkEpisodeUnwatchedCall
@@ -165,6 +167,14 @@ class SeasonPresenterTest : BaseLocalizerTest() {
         val route = navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
         route.param.ratingType shouldBe RatingSheetType.SEASON
         route.param.id shouldBe 12343L
+    }
+
+    @Test
+    fun `should open the episode given an episode row is clicked`() = runTest {
+        presenter.dispatch(EpisodeClicked(id = 2L))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 2L))
     }
 
     @Test

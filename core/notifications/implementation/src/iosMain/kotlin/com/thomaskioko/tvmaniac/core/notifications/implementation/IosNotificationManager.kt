@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.core.notifications.implementation
 
+import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.notifications.api.EpisodeNotification
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationChannel
@@ -10,8 +11,8 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSDate
-import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
@@ -26,33 +27,23 @@ import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 
-// Stubbed episodes have no system alerts. Removing one can block the main thread on the simulator.
-internal inline fun cancelSystemNotifications(
-    environment: Map<*, *> = NSProcessInfo.processInfo.environment,
-    cancel: () -> Unit,
-) {
-    if (environment["TVMANIAC_STUB_SCENARIO"] == null) cancel()
-}
-
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class IosNotificationManager(
     private val dateTimeProvider: DateTimeProvider,
     private val logger: Logger,
+    private val dispatchers: AppCoroutineDispatchers,
 ) : NotificationManager {
 
-    private val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
-
-    init {
-        registerNotificationCategories()
-    }
+    private val notificationCenter by lazy { UNUserNotificationCenter.currentNotificationCenter() }
 
     @OptIn(ExperimentalForeignApi::class)
-    override suspend fun scheduleNotification(notification: EpisodeNotification) {
+    override suspend fun scheduleNotification(notification: EpisodeNotification): Unit = withContext(dispatchers.io) {
         if (!hasNotificationPermission()) {
             logger.debug(TAG, "Skipping notification scheduling - permission not granted")
-            return
+            return@withContext
         }
+        registerNotificationCategories()
 
         val content = UNMutableNotificationContent().apply {
             setTitle(notification.title)
@@ -119,14 +110,14 @@ public class IosNotificationManager(
         }
     }
 
-    override suspend fun cancelNotification(notificationId: Long): Unit = cancelSystemNotifications {
+    override suspend fun cancelNotification(notificationId: Long): Unit = withContext(dispatchers.io) {
         notificationCenter.removePendingNotificationRequestsWithIdentifiers(
             listOf(notificationId.toString()),
         )
         logger.debug(TAG, "Cancelled notification $notificationId")
     }
 
-    override suspend fun cancelNotificationsForShow(showId: Long): Unit = cancelSystemNotifications {
+    override suspend fun cancelNotificationsForShow(showId: Long): Unit = withContext(dispatchers.io) {
         val pendingNotifications = getPendingNotifications()
         val idsToCancel = pendingNotifications
             .filter { it.showId == showId }
@@ -138,20 +129,20 @@ public class IosNotificationManager(
         logger.debug(TAG, "Cancelled notifications for show $showId")
     }
 
-    override suspend fun cancelAllNotifications(): Unit = cancelSystemNotifications {
+    override suspend fun cancelAllNotifications(): Unit = withContext(dispatchers.io) {
         notificationCenter.removeAllPendingNotificationRequests()
         logger.debug(TAG, "Cancelled all notifications")
     }
 
-    override suspend fun clearStaleNotifications(): Unit = cancelSystemNotifications {
+    override suspend fun clearStaleNotifications(): Unit = withContext(dispatchers.io) {
         val prefs = NSUserDefaults.standardUserDefaults
-        if (prefs.boolForKey(KEY_STALE_MIGRATION_CLEARED)) return@cancelSystemNotifications
+        if (prefs.boolForKey(KEY_STALE_MIGRATION_CLEARED)) return@withContext
         notificationCenter.removeAllPendingNotificationRequests()
         notificationCenter.removeAllDeliveredNotifications()
         prefs.setBool(true, forKey = KEY_STALE_MIGRATION_CLEARED)
     }
 
-    override suspend fun getPendingNotifications(): List<EpisodeNotification> =
+    override suspend fun getPendingNotifications(): List<EpisodeNotification> = withContext(dispatchers.io) {
         suspendCancellableCoroutine { continuation ->
             notificationCenter.getPendingNotificationRequestsWithCompletionHandler { requests ->
                 val notifications = requests?.mapNotNull { request ->
@@ -187,6 +178,7 @@ public class IosNotificationManager(
                 continuation.resume(notifications)
             }
         }
+    }
 
     private suspend fun hasNotificationPermission(): Boolean =
         suspendCancellableCoroutine { continuation ->

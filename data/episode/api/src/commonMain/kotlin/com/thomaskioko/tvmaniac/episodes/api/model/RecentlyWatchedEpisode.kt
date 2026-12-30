@@ -6,6 +6,7 @@ public data class RecentlyWatchedEpisode(
     val posterPath: String?,
     val seasonNumber: Long,
     val episodeNumber: Long,
+    val episodeId: Long?,
     val episodeTitle: String?,
     val watchedAt: Long?,
 )

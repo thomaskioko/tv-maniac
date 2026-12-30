@@ -26,7 +26,6 @@ dependencies {
     api(projects.navigation.ui)
 
     api(libs.androidx.compose.foundation)
-    implementation(projects.features.episodeTracking.nav)
     implementation(projects.features.home.nav)
     implementation(projects.core.view)
     implementation(projects.i18n.generator)

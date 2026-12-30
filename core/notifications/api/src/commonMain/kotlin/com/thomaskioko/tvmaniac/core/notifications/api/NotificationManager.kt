@@ -11,8 +11,8 @@ public interface NotificationManager {
     public companion object {
         public const val EXTRA_FROM_NOTIFICATION: String = "extra_from_notification"
         public const val EXTRA_SHOW_ID: String = "show_id"
-        public const val EXTRA_SEASON_ID: String = "season_id"
         public const val EXTRA_SEASON_NUMBER: String = "season_number"
+        public const val EXTRA_EPISODE_NUMBER: String = "episode_number"
         public const val EXTRA_DEEP_LINK: String = "extra_deep_link"
         public const val DEEP_LINK_DEBUG_MENU: String = "debug_menu"
     }

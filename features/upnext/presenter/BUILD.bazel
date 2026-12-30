@@ -15,6 +15,7 @@ kmp_module(
         "//domain/continue-watching",
         "//domain/episode",
         "//domain/followedshows",
+        "//features/episode-details/nav",
         "//features/episode-tracking/nav",
         "//features/progress/nav",
         "//features/season-details/nav",

@@ -192,6 +192,37 @@ public fun MockEngineHandler.stubTmdbShowDetailsPattern(
     }
 }
 
+/**
+ * Registers the TMDB aggregate credits with the cast of the Trakt people fixture.
+ *
+ * The app reads the cast from Trakt when it knows the Trakt id of the show, and from TMDB when it
+ * does not. A show opened from a link can take either way, so both replies list the same cast.
+ */
+public fun MockEngineHandler.stubTmdbCreditsPattern() {
+    val credits = Json.parseToJsonElement(FixtureLoader.load(Endpoints.Tmdb.Credits.successFixture)).jsonObject
+    val people = Json.parseToJsonElement(FixtureLoader.load(Endpoints.PublicCatalog.ShowPeople.successFixture)).jsonObject
+    val cast = people.getValue("cast").jsonArray.map { tmdbCastMember(it.jsonObject) }
+    stubPattern(
+        pathRegex = Endpoints.Tmdb.Credits.pathRegex,
+        body = Json.encodeToString(JsonObject.serializer(), JsonObject(credits + ("cast" to JsonArray(cast)))),
+        host = Endpoints.Tmdb.Credits.host,
+    )
+}
+
+private fun tmdbCastMember(traktMember: JsonObject): JsonObject {
+    val person = traktMember.getValue("person").jsonObject
+    val episodeCount = traktMember.getValue("episode_count")
+    val role = JsonObject(mapOf("character" to traktMember.getValue("character"), "episode_count" to episodeCount))
+    return JsonObject(
+        mapOf(
+            "id" to person.getValue("ids").jsonObject.getValue("tmdb"),
+            "name" to person.getValue("name"),
+            "total_episode_count" to episodeCount,
+            "roles" to JsonArray(listOf(role)),
+        ),
+    )
+}
+
 private fun rewriteSeasons(template: String, unairedSeasonNumber: Int?, removedSeasonNumber: Int?): String {
     if (unairedSeasonNumber == null && removedSeasonNumber == null) return template
     val obj = Json.parseToJsonElement(template).jsonObject

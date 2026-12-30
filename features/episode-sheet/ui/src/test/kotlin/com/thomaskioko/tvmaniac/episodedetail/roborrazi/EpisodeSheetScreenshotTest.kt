@@ -1,16 +1,20 @@
 package com.thomaskioko.tvmaniac.episodedetail.roborrazi
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailContent
 import com.thomaskioko.tvmaniac.episodedetail.ui.EpisodeDetailSheetLoadingUi
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeDetailSheetState
+import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetAction
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionUi
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import kotlinx.collections.immutable.persistentListOf
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +31,17 @@ class EpisodeSheetScreenshotTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val errorState = EpisodeDetailSheetState(
+        isLoading = false,
+        episodeTitle = "Severance",
+        showName = "Severance",
+        seasonEpisodeNumber = "S02E05",
+        availableActions = persistentListOf(
+            EpisodeSheetActionUi(EpisodeSheetActionItem.MARK_WATCHED, "Mark watched"),
+        ),
+        message = UiMessage(message = "Couldn't mark it.", id = 1),
+    )
 
     @Test
     fun episodeDetailAllActions() {
@@ -100,27 +115,6 @@ class EpisodeSheetScreenshotTest {
                             EpisodeSheetActionUi(EpisodeSheetActionItem.OPEN_SHOW, "Open show"),
                             EpisodeSheetActionUi(EpisodeSheetActionItem.OPEN_SEASON, "Open season"),
                             EpisodeSheetActionUi(EpisodeSheetActionItem.UNFOLLOW, "Unfollow show"),
-                        ),
-                    ),
-                )
-            }
-        }
-    }
-
-    @Test
-    fun episodeDetailSeasonDetailsSource() {
-        composeTestRule.captureMultiDevice("EpisodeDetailSeasonDetailsSource") {
-            TvManiacBackground {
-                EpisodeDetailContent(
-                    state = EpisodeDetailSheetState(
-                        isLoading = false,
-                        episodeTitle = "House of the Dragon",
-                        showName = "House of the Dragon",
-                        seasonEpisodeNumber = "S03E01",
-                        overview = "King Viserys hosts a tournament to celebrate the birth of his heir.",
-                        isWatched = false,
-                        availableActions = persistentListOf(
-                            EpisodeSheetActionUi(EpisodeSheetActionItem.MARK_WATCHED, "Mark watched"),
                         ),
                     ),
                 )
@@ -208,6 +202,32 @@ class EpisodeSheetScreenshotTest {
                         ),
                     ),
                 )
+            }
+        }
+    }
+
+    @Test
+    fun `should show the error and report its id given the error closes`() {
+        val actions = mutableListOf<EpisodeSheetAction>()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            TvManiacBackground {
+                EpisodeDetailContent(state = errorState, onAction = actions::add)
+            }
+        }
+
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.onNodeWithText("Couldn't mark it.").assertIsDisplayed()
+
+        composeTestRule.mainClock.advanceTimeBy(10_000)
+        assertEquals(listOf(EpisodeSheetAction.MessageShown(1)), actions)
+    }
+
+    @Test
+    fun episodeDetailError() {
+        composeTestRule.captureMultiDevice("EpisodeDetailError") {
+            TvManiacBackground {
+                EpisodeDetailContent(state = errorState)
             }
         }
     }

@@ -17,5 +17,7 @@ public sealed interface ProfileAction {
 
     public data class ShowClicked(val showId: Long) : ProfileAction
 
+    public data class EpisodeClicked(val showId: Long, val episodeId: Long?) : ProfileAction
+
     public data class MessageShown(val id: Long) : ProfileAction
 }

@@ -2,6 +2,10 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.component.CollapsibleSectionTestTags
 import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
@@ -75,6 +79,15 @@ internal class ProfileRobot(composeUi: ComposeUiTest) : BaseRobot<ProfileRobot>(
 
     fun assertRecentlyWatchedSectionDisplayed() = apply {
         assertTextDisplayed(text = "Recently Watched", timeoutMillis = 10_000L)
+    }
+
+    fun clickRecentlyWatchedCard(showId: Long) = apply {
+        val card = hasTestTag(ProfileTestTags.showCard(showId)) and
+            hasAnyAncestor(hasTestTag(ProfileTestTags.RECENTLY_WATCHED_ROW_TEST_TAG))
+
+        awaitMatcherAtLeastOne(card)
+        composeUi.onAllNodes(card).onFirst().performClick()
+        composeUi.waitForIdle()
     }
 
     fun scrollToProgressSection(slug: String) = apply {
