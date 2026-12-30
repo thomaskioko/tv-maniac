@@ -229,6 +229,18 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `should keep the main button in one place given a page that is taller than the screen`() {
+        showScreen(height = 640.dp)
+
+        val bottoms = mainButtons.map { (pageState, tag) ->
+            state = pageState
+            composeTestRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom
+        }
+
+        bottoms.distinct() shouldHaveSize 1
+    }
+
+    @Test
     fun `should keep the title centered at one height given each page`() {
         showScreen()
 
