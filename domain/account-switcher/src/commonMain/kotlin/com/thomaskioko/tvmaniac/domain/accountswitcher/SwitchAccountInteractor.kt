@@ -27,8 +27,10 @@ public class SwitchAccountInteractor(
 
     override suspend fun doWork(params: SyncProviderSource) {
         switchMutex.withLock {
-            val previousAccounts = accountManager.accounts.first().filter { it.isConnected && it.provider != params }
-            if (previousAccounts.isEmpty()) return@withLock
+            val (targetAccounts, previousAccounts) = accountManager.accounts.first()
+                .filter { it.isConnected }
+                .partition { it.provider == params }
+            if (targetAccounts.isEmpty() || previousAccounts.isEmpty()) return@withLock
 
             previousAccounts.forEach { accountManager.logout(it.provider) }
             logoutHandler.clearAccountAndTrackingData()

@@ -8,6 +8,8 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.logout.api.LogoutHandler
 import com.thomaskioko.tvmaniac.data.logout.testing.FakeLogoutHandler
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -82,11 +84,14 @@ internal class AccountSwitchInitializerTest {
 
     @Test
     fun `should finish the next switch given an earlier one fails`() = runTest {
+        val clears = MutableStateFlow(0)
         startInitializer(
             object : LogoutHandler {
                 override suspend fun clearAccountData() = Unit
 
-                override suspend fun clearAccountAndTrackingData() = error("The database is locked")
+                override suspend fun clearAccountAndTrackingData() {
+                    check(clears.updateAndGet { it + 1 } > 1) { "The database is locked" }
+                }
             },
         )
 
@@ -94,6 +99,8 @@ internal class AccountSwitchInitializerTest {
         logger.recordedWarnings.size shouldBe 1
 
         signIn(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL)
-        accountManager.lastLogoutProvider shouldBe SyncProviderSource.SIMKL
+        clears.value shouldBe 2
+        logger.recordedWarnings.size shouldBe 1
+        accountManager.getActiveProvider() shouldBe SyncProviderSource.TRAKT
     }
 }

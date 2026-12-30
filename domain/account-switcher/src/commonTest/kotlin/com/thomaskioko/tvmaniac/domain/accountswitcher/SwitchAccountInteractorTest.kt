@@ -39,7 +39,10 @@ internal class SwitchAccountInteractorTest {
     fun `should clear state and set the new provider given the user switches accounts`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         accountManager.setAccounts(
-            listOf(ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true)),
+            listOf(
+                ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true),
+                ConnectedAccount(provider = SyncProviderSource.SIMKL, isConnected = true, isActive = false),
+            ),
         )
 
         buildInteractor(backgroundScope).executeSync(SyncProviderSource.SIMKL)
@@ -53,7 +56,10 @@ internal class SwitchAccountInteractorTest {
     fun `should run every resync interactor given the user switches accounts`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         accountManager.setAccounts(
-            listOf(ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true)),
+            listOf(
+                ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true),
+                ConnectedAccount(provider = SyncProviderSource.SIMKL, isConnected = true, isActive = false),
+            ),
         )
 
         buildInteractor(backgroundScope).executeSync(SyncProviderSource.SIMKL)
@@ -68,7 +74,10 @@ internal class SwitchAccountInteractorTest {
     fun `should log out of the old provider before clearing given one is connected`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         accountManager.setAccounts(
-            listOf(ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true)),
+            listOf(
+                ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true),
+                ConnectedAccount(provider = SyncProviderSource.SIMKL, isConnected = true, isActive = false),
+            ),
         )
 
         buildInteractor(backgroundScope).executeSync(SyncProviderSource.SIMKL)
@@ -88,6 +97,21 @@ internal class SwitchAccountInteractorTest {
         accountManager.lastLogoutProvider shouldBe null
         logoutHandler.accountAndTrackingDataCleared shouldBe false
         resyncLibraryRan shouldBe false
+    }
+
+    @Test
+    fun `should keep the connected account given a late sign-in of a provider that is signed out`() = runTest {
+        accountManager.setAccounts(
+            listOf(
+                ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = false, isActive = false),
+                ConnectedAccount(provider = SyncProviderSource.SIMKL, isConnected = true, isActive = true),
+            ),
+        )
+
+        buildInteractor(backgroundScope).executeSync(SyncProviderSource.TRAKT)
+
+        accountManager.lastLogoutProvider shouldBe null
+        logoutHandler.accountAndTrackingDataCleared shouldBe false
     }
 
     @Test
@@ -130,7 +154,10 @@ internal class SwitchAccountInteractorTest {
     fun `should log out then clear then activate then resync given the user switches accounts`() = runTest {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         accountManager.setAccounts(
-            listOf(ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true)),
+            listOf(
+                ConnectedAccount(provider = SyncProviderSource.TRAKT, isConnected = true, isActive = true),
+                ConnectedAccount(provider = SyncProviderSource.SIMKL, isConnected = true, isActive = false),
+            ),
         )
         val events = mutableListOf<String>()
 
