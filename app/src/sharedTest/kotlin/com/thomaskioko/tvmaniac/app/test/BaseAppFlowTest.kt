@@ -157,7 +157,7 @@ internal class AppFlowScope(
     }
 
     internal fun relaunchApp() {
-        composeUi.runOnUiThread { checkNotNull(composeUi.activity).recreate() }
+        composeUi.runOnUiThread { checkNotNull(composeUi.activity).relaunch() }
         composeUi.waitForIdle()
     }
 

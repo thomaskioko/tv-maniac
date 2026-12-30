@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,7 +68,6 @@ internal fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = rememberReduceMotionEnabled()
-    val signInMessage = state.message?.takeIf { state.currentPage == OnboardingPage.SIGN_IN }
 
     Box(
         modifier = modifier
@@ -90,17 +90,24 @@ internal fun OnboardingScreen(
                 transitionSpec = { pageTransition(reduceMotion) },
                 label = "OnboardingPage",
             ) { page ->
-                Box(modifier = Modifier.blockInput(isBlocked = page != state.currentPage)) {
+                val isLeaving = page != state.currentPage
+                Box(
+                    modifier = Modifier
+                        .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier)
+                        .blockInput(isBlocked = isLeaving || transition.currentState != EnterExitState.Visible),
+                ) {
                     OnboardingPageContent(page = page, state = state, onAction = onAction)
                 }
             }
         }
 
-        TvManiacSnackBarHost(
-            message = signInMessage?.message,
-            messageId = signInMessage?.id,
-            onDismiss = { signInMessage?.let { onAction(OnboardingMessageShown(it.id)) } },
-        )
+        if (state.currentPage == OnboardingPage.SIGN_IN) {
+            TvManiacSnackBarHost(
+                message = state.message?.message,
+                messageId = state.message?.id,
+                onDismiss = { state.message?.let { onAction(OnboardingMessageShown(it.id)) } },
+            )
+        }
     }
 }
 
@@ -135,7 +142,6 @@ private fun AnimatedContentTransitionScope<OnboardingPage>.pageTransition(reduce
 }
 
 private fun Modifier.blockInput(isBlocked: Boolean): Modifier = this
-    .then(if (isBlocked) Modifier.clearAndSetSemantics {} else Modifier)
     .pointerInput(isBlocked) {
         if (!isBlocked) return@pointerInput
         awaitPointerEventScope {

@@ -145,6 +145,36 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `should report no choice given a second tap on a page that slides in`() {
+        state = themeState
+        showScreen()
+        val buttonCenter = centerOf(OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG)
+
+        startTransitionTo(notificationsState)
+        composeTestRule.mainClock.advanceTimeBy(150)
+        screen().performTouchInput { click(buttonCenter) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        actions.shouldBeEmpty()
+
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        screen().performTouchInput { click(buttonCenter) }
+        actions shouldBe listOf(OnboardingEnableNotificationsClicked)
+    }
+
+    @Test
+    fun `should remove the message at once given the sign-in page closes`() {
+        val message = UiMessage(message = "Sign-in failed", id = 1)
+        state = signInState.copy(message = message)
+        showScreen()
+        composeTestRule.onNodeWithText("Sign-in failed").assertIsDisplayed()
+
+        startTransitionTo(privacyState.copy(message = message))
+
+        composeTestRule.onNodeWithText("Sign-in failed").assertDoesNotExist()
+    }
+
+    @Test
     fun `should hide a page from a screen reader given it slides away`() {
         state = privacyState
         showScreen()
