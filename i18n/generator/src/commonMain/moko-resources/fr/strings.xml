@@ -726,6 +726,7 @@
     <string name="btn_onboarding_continue">Continuer</string>
     <string name="onboarding_theme_title">Choisissez votre thème</string>
     <string name="onboarding_theme_description">Touchez un thème pour voir l\'application changer.</string>
+    <string name="onboarding_theme_footer">D\'autres thèmes se trouvent dans les paramètres, et vous pouvez en changer à tout moment.</string>
     <string name="onboarding_privacy_title">Vous décidez de ce que vous partagez</string>
     <string name="onboarding_privacy_description">Les rapports ne contiennent jamais votre nom d\'utilisateur, votre adresse e-mail ni l\'identifiant de votre compte.</string>
     <string name="label_onboarding_crash_reports">Rapports de plantage</string>
