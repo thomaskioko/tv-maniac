@@ -1,0 +1,967 @@
+package com.thomaskioko.tvmaniac.episodedetails.ui
+
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import coil.Coil
+import coil.EventListener
+import coil.ImageLoader
+import coil.request.ImageRequest
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.core.view.UiMessage
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
+import com.thomaskioko.tvmaniac.episodedetails.presenter.RemoveWatchConfirmation
+import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowDialog
+
+private const val SCREEN = "w412dp-h2000dp-420dpi"
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = SCREEN)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+class EpisodeDetailsContentTest {
+
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val actions = mutableListOf<EpisodeDetailsAction>()
+    private var state by mutableStateOf(EpisodeDetailsState())
+
+    @Test
+    fun `should select the next episode once given the image row is swiped`() {
+        show(previewState)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
+    }
+
+    @Test
+    fun `should select the previous episode once given the image row is swiped back`() {
+        show(previewState)
+
+        pager().performTouchInput { swipeRight() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(1))
+    }
+
+    @Test
+    fun `should send one selection given the screen follows each swipe`() {
+        show(previewState, followSelection = true)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
+        assertCentered(3)
+    }
+
+    @Test
+    fun `should select only the last page given two quick swipes`() {
+        show(previewState.copy(selectedEpisodeId = 1), followSelection = true)
+
+        composeTestRule.mainClock.autoAdvance = false
+        pager().performTouchInput { swipeLeft(durationMillis = 100) }
+        composeTestRule.mainClock.advanceTimeBy(32)
+        pager().performTouchInput { swipeLeft(durationMillis = 100) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
+        assertCentered(3)
+    }
+
+    @Test
+    fun `should show the selected page and send nothing given it is not the first`() {
+        show(previewState.copy(selectedEpisodeId = 3))
+
+        composeTestRule.waitForIdle()
+
+        assertCentered(3)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should move to the episode and send nothing given the selection changes outside`() {
+        show(previewState)
+
+        state = state.copy(selectedEpisodeId = 1)
+        composeTestRule.waitForIdle()
+
+        assertCentered(1)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should follow the episode and send nothing given the season changes`() {
+        show(previewState.copy(selectedEpisodeId = 3))
+
+        state = state.copy(selectedEpisodeId = 101, episodes = pages(100, 101, 102))
+        composeTestRule.waitForIdle()
+
+        assertCentered(101)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show the episode and send nothing given the next season loads first`() {
+        show(previewState.copy(selectedEpisodeId = 3))
+
+        state = state.copy(selectedEpisodeId = 101, episodes = persistentListOf(), episode = null, isLoading = true)
+        composeTestRule.waitForIdle()
+        state = previewState.copy(selectedEpisodeId = 101, episodes = pages(100, 101))
+        composeTestRule.waitForIdle()
+
+        assertCentered(101)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should stay on the episode and send nothing given an episode is added before it`() {
+        show(previewState)
+
+        state = state.copy(episodes = pages(9, 1, 2, 3))
+        composeTestRule.waitForIdle()
+
+        assertCentered(2)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show no image row and send nothing given there are no episodes`() {
+        show(previewState.copy(episodes = persistentListOf()))
+
+        composeTestRule.waitForIdle()
+
+        pager().assertDoesNotExist()
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should offer the next and the previous episode to a screen reader`() {
+        show(previewState)
+
+        customActions().shouldContainExactly("Next episode", "Previous episode")
+        runCustomAction("Next episode")
+        runCustomAction("Previous episode")
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3), EpisodeDetailsAction.EpisodeSelected(1))
+    }
+
+    @Test
+    fun `should offer only the next episode given the first one is selected`() {
+        show(previewState.copy(selectedEpisodeId = 1))
+
+        customActions().shouldContainExactly("Next episode")
+    }
+
+    @Test
+    fun `should offer only the previous episode given the last one is selected`() {
+        show(previewState.copy(selectedEpisodeId = 3))
+
+        customActions().shouldContainExactly("Previous episode")
+    }
+
+    @Test
+    fun `should send nothing given the old rate button is tapped while the text fades`() {
+        show(previewWatchedState)
+
+        changeWithoutFinishingAnimations {
+            it.copy(
+                selectedEpisodeId = 3,
+                episode = previewEpisode.copy(title = "A title that is long enough to take a second and a third line on a phone screen"),
+            )
+        }
+        composeTestRule.onNodeWithText("Rate · 8").performClick()
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should send nothing given the old watch again or cast card is tapped while the text fades`() {
+        show(previewWatchedState)
+
+        changeToAnEpisodeWithNoSections()
+        tap(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG)
+        tap(EpisodeDetailsTestTags.castCard(11))
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not open the old watch menu given it is tapped while the text fades`() {
+        show(singleWatchState())
+
+        changeToAnEpisodeWithNoSections()
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        repeat(2) { composeTestRule.mainClock.advanceTimeByFrame() }
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should close the open watch menu given the episode changes`() {
+        show(singleWatchState())
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertIsDisplayed()
+
+        changeToAnEpisodeWithNoSections()
+        composeTestRule.mainClock.advanceTimeBy(130)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the watch menu closed given the first episode returns while its text fades`() {
+        val first = singleWatchState()
+        show(first)
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+
+        changeToAnEpisodeWithNoSections()
+        changeWithoutFinishingAnimations { first }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription("More").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should open the watch menu given the text of the next episode is on screen`() {
+        show(singleWatchState())
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        tap(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchClicked)
+    }
+
+    @Test
+    fun `should select an episode of the new season given the season changes at the same place`() {
+        show(previewState)
+
+        state = state.copy(selectedEpisodeId = 101, episodes = pages(100, 101, 102))
+        composeTestRule.waitForIdle()
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(102))
+    }
+
+    @Test
+    fun `should center the page and send the next swipe given the screen is restored during a drag`() {
+        val restorationTester = StateRestorationTester(composeTestRule)
+        state = previewState
+        restorationTester.setContent { Screen(followSelection = true) }
+
+        dragToTheNextPage(fraction = 0.2f)
+        restorationTester.emulateSavedInstanceStateRestore()
+        pager().performTouchInput { cancel() }
+        composeTestRule.waitForIdle()
+        assertCentered(2)
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        assertCentered(3)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(3))
+    }
+
+    @Test
+    fun `should move to the episode and send nothing given the selection changes outside during a drag`() {
+        show(previewState)
+
+        dragToTheNextPage(fraction = 0.4f)
+        state = state.copy(selectedEpisodeId = 1)
+        composeTestRule.waitForIdle()
+        pager().performTouchInput {
+            moveBy(Offset(-width * 0.3f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertCentered(1)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the drag given the selection catches up with the page it leaves`() {
+        show(previewState.copy(selectedEpisodeId = 1))
+        pager().performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.2f) }
+        composeTestRule.waitForIdle()
+
+        dragToTheNextPage(fraction = 0.6f)
+        state = state.copy(selectedEpisodeId = 2)
+        composeTestRule.waitForIdle()
+        pager().performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertCentered(3)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2), EpisodeDetailsAction.EpisodeSelected(3))
+    }
+
+    @Test
+    fun `should move to the episode without an animation given the selection changes outside`() {
+        show(previewState)
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 1) }
+
+        assertCentered(1)
+    }
+
+    @Test
+    fun `should show the selected page in the first frame given it is not the first`() {
+        val requested = mutableListOf<Any>()
+        Coil.setImageLoader(
+            ImageLoader.Builder(composeTestRule.activity)
+                .eventListener(
+                    object : EventListener {
+                        override fun onStart(request: ImageRequest) {
+                            requested.add(request.data)
+                        }
+                    },
+                )
+                .build(),
+        )
+
+        show(previewState.copy(selectedEpisodeId = 3))
+        composeTestRule.waitForIdle()
+        Coil.reset()
+
+        requested shouldContain "/third.jpg"
+        requested shouldNotContain "/first.jpg"
+    }
+
+    @Test
+    fun `should show 32dp of the image on each side of the selected one`() {
+        show(previewState)
+
+        val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
+
+        page(1).getUnclippedBoundsInRoot().right.value shouldBe (32f plusOrMinus 0.5f)
+        (screenWidth - page(3).getUnclippedBoundsInRoot().left).value shouldBe (32f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should name the image row by its season given the episode is not read yet`() {
+        show(previewState.copy(selectedEpisodeId = 3, episode = null))
+
+        pager().assertContentDescriptionEquals("Season 2 episodes")
+    }
+
+    @Test
+    fun `should show the whole show name on two lines given large text`() {
+        val showName = "The Lord of the Rings: The Rings of Power"
+
+        show(previewState.copy(showName = showName), fontScale = 2f)
+
+        val title = composeTestRule.onNodeWithText(showName, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val node = title.fetchSemanticsNode()
+
+        layout.lineCount shouldBeLessThanOrEqual 2
+        layout.isLineEllipsized(layout.lineCount - 1) shouldBe false
+        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) shouldBe showName.length
+        node.boundsInRoot.height shouldBe node.size.height.toFloat()
+    }
+
+    @Test
+    fun `should keep no empty area given the next episode fails to load`() {
+        show(previewState)
+        val top = seasonLinkTop()
+
+        state = state.copy(
+            selectedEpisodeId = 3,
+            episode = null,
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+            loadError = "Offline",
+        )
+        composeTestRule.waitForIdle()
+
+        seasonLinkTop() shouldBeLessThan top
+    }
+
+    @Test
+    fun `should keep the image row and offer a retry given a load fails before the episode is read`() {
+        show(previewErrorWithoutEpisodeState)
+
+        pager().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Something went wrong. Please try again.").assertIsDisplayed()
+        titles().assertCountEquals(0)
+        tap(EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should keep the episode and offer a retry given a load fails with no image row`() {
+        show(previewErrorWithoutPagesState)
+
+        pager().assertDoesNotExist()
+        composeTestRule.onNodeWithText("Something went wrong. Please try again.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Watch It All Burn").assertIsDisplayed()
+        tap(EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should offer no other watch given the episode cannot be watched again`() {
+        show(previewWatchedState.copy(canWatchAgain = false))
+
+        composeTestRule.onNodeWithText("Watch history").assertIsDisplayed()
+        composeTestRule.onNodeWithText("First watch").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the watch given a tap outside the dialog`() {
+        show(previewWatchedState.copy(removeWatchConfirmation = confirmation))
+
+        composeTestRule.runOnUiThread {
+            val dialog = ShadowDialog.getLatestDialog()
+            val time = SystemClock.uptimeMillis()
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+                val event = MotionEvent.obtain(time, time, action, 1f, 1f, 0)
+                dialog.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchDismissed)
+    }
+
+    @Test
+    fun `should return to the first episode given next and then previous on a screen reader`() {
+        show(previewState.copy(selectedEpisodeId = 1), followSelection = true)
+
+        runCustomAction("Next episode")
+        composeTestRule.waitForIdle()
+        assertCentered(2)
+        runCustomAction("Previous episode")
+        composeTestRule.waitForIdle()
+
+        assertCentered(1)
+        actions.shouldContainExactly(EpisodeDetailsAction.EpisodeSelected(2), EpisodeDetailsAction.EpisodeSelected(1))
+    }
+
+    @Config(sdk = [29])
+    @Test
+    fun `should hide the images of unwatched episodes given Hide Spoilers is on`() {
+        var hideSpoilers by mutableStateOf(false)
+        state = previewState
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalBlurUnwatchedEnabled provides hideSpoilers) { Screen() }
+        }
+        val shown = pageColor(2)
+
+        hideSpoilers = true
+        composeTestRule.waitForIdle()
+
+        pageColor(2) shouldNotBe shown
+    }
+
+    @Test
+    fun `should mark the section titles as headings`() {
+        show(previewWatchedState)
+
+        listOf("Watch history", "About this episode", "Cast", "Crew").forEach { title ->
+            composeTestRule.onNodeWithText(title).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        }
+    }
+
+    @Test
+    fun `should give each control a touch target of 48dp`() {
+        show(previewWatchedState.copy(adjacentSeason = previewLastEpisodeState.adjacentSeason, loadError = "Offline"))
+
+        val tooSmall = listOf(
+            EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG,
+            EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.watchMenuButton("first"),
+            EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.castCard(10),
+            EpisodeDetailsTestTags.castCard(11),
+            EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG,
+            EpisodeDetailsTestTags.ADJACENT_SEASON_TEST_TAG,
+        ).filter { tag ->
+            val layout = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().layoutInfo
+            val minimum = with(layout.density) { 47.5.dp.toPx() }
+
+            layout.width < minimum || layout.height < minimum
+        }
+
+        tooSmall.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should send back given the back button is tapped`() {
+        show(previewState)
+
+        tap(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.BackClicked)
+    }
+
+    @Test
+    fun `should open the show given its name is tapped`() {
+        show(previewState)
+
+        tap(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.ShowClicked)
+    }
+
+    @Test
+    fun `should toggle the watch given the check button is tapped`() {
+        show(previewState)
+
+        tap(EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.CheckClicked)
+    }
+
+    @Test
+    fun `should ask for a date given the check button is held`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG).performTouchInput { longClick() }
+
+        actions.shouldContainExactly(EpisodeDetailsAction.CheckHeld)
+    }
+
+    @Test
+    fun `should disable the check button given the episode is saving`() {
+        show(previewState.copy(episode = previewEpisode.copy(isUpdating = true)))
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `should show progress only while the episode is saving`() {
+        show(previewState)
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertDoesNotExist()
+
+        changeWithoutFinishingAnimations { it.copy(episode = previewEpisode.copy(isUpdating = true)) }
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should open the rating given rate is tapped`() {
+        show(previewState)
+
+        tap(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RatingClicked)
+    }
+
+    @Test
+    fun `should show the rating of the viewer given the episode is rated`() {
+        show(previewWatchedState)
+
+        composeTestRule.onNodeWithText("Rate · 8").assertIsDisplayed()
+    }
+
+    @Test
+    fun `should change the date given the menu item is tapped for a single watch`() {
+        show(singleWatchState())
+
+        tap(EpisodeDetailsTestTags.watchMenuButton("first"))
+        tap(EpisodeDetailsTestTags.CHANGE_DATE_MENU_ITEM_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.ChangeDateClicked)
+    }
+
+    @Test
+    fun `should remove the watch given remove from history is tapped`() {
+        show(singleWatchState())
+
+        tap(EpisodeDetailsTestTags.watchMenuButton("first"))
+        tap(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchClicked)
+    }
+
+    @Test
+    fun `should not offer a date change given the episode has two watches`() {
+        show(previewWatchedState)
+
+        tap(EpisodeDetailsTestTags.watchMenuButton("first"))
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REMOVE_WATCH_MENU_ITEM_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.CHANGE_DATE_MENU_ITEM_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should add a watch given watch again is tapped`() {
+        show(previewWatchedState)
+
+        tap(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.WatchAgainClicked)
+    }
+
+    @Test
+    fun `should show no watch history given there is nothing in it`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithText("Watch history").assertDoesNotExist()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should confirm the removal given yes is tapped`() {
+        show(previewWatchedState.copy(removeWatchConfirmation = confirmation))
+
+        tap(EpisodeDetailsTestTags.REMOVE_WATCH_CONFIRM_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchConfirmed)
+    }
+
+    @Test
+    fun `should keep the watch given no is tapped`() {
+        show(previewWatchedState.copy(removeWatchConfirmation = confirmation))
+
+        tap(EpisodeDetailsTestTags.REMOVE_WATCH_DISMISS_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchDismissed)
+    }
+
+    @Test
+    fun `should keep the watch given the dialog is closed with back`() {
+        show(previewWatchedState.copy(removeWatchConfirmation = confirmation))
+
+        composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.waitForIdle()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RemoveWatchDismissed)
+    }
+
+    @Test
+    fun `should open the person given a cast card is tapped`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithText("Hailee Steinfeld").performClick()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.PersonClicked(10))
+    }
+
+    @Test
+    fun `should list the names of each job on one line given one person has two jobs`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithText("Director: Arnaud Delord, Pascal Charrue").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Writer: Amanda Overton, Pascal Charrue").assertIsDisplayed()
+    }
+
+    @Test
+    fun `should open the season given the season link is tapped`() {
+        show(previewState)
+
+        tap(EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.SeasonClicked)
+    }
+
+    @Test
+    fun `should go to the next season given its card is tapped`() {
+        show(previewLastEpisodeState)
+
+        tap(EpisodeDetailsTestTags.ADJACENT_SEASON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.AdjacentSeasonClicked)
+    }
+
+    @Test
+    fun `should load again given retry is tapped and nothing is saved`() {
+        show(previewErrorState)
+
+        composeTestRule.onNodeWithText("Retry").performClick()
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should keep the image row and offer a retry given a load fails over saved data`() {
+        show(previewInlineErrorState)
+
+        pager().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Watch It All Burn").assertIsDisplayed()
+        tap(EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.RetryClicked)
+    }
+
+    @Test
+    fun `should show the loading indicator given nothing is loaded yet`() {
+        show(previewLoadingState)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.LOADING_TEST_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should report the message as shown given it times out`() {
+        show(previewState.copy(message = UiMessage(message = "Couldn't mark it watched.", id = 7)))
+
+        composeTestRule.mainClock.advanceTimeBy(11_000)
+
+        actions.shouldContainExactly(EpisodeDetailsAction.MessageShown(7))
+    }
+
+    @Test
+    fun `should remove the old text and keep its place given the next episode is loading`() {
+        show(previewState)
+        val top = seasonLinkTop()
+
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Watch It All Burn").assertDoesNotExist()
+        pager().assertIsDisplayed()
+        seasonLinkTop() shouldBe top
+    }
+
+    @Test
+    fun `should fade the text given another episode is shown`() {
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        titles().assertCountEquals(2)
+        composeTestRule.onNodeWithText("Next title").assertExists()
+    }
+
+    @Test
+    fun `should change the text at once given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        titles().assertCountEquals(1)
+        composeTestRule.onNodeWithText("Next title").assertExists()
+    }
+
+    @Test
+    fun `should not fade the text given only the save state changes`() {
+        show(previewState)
+
+        changeWithoutFinishingAnimations { it.copy(episode = previewEpisode.copy(isUpdating = true)) }
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG).assertIsNotEnabled()
+        titles().assertCountEquals(1)
+    }
+
+    @Test
+    fun `should show the score with the separator of the device`() {
+        show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
+
+        composeTestRule.onNodeWithText("8.4 (37780 votes)").assertIsDisplayed()
+    }
+
+    @Config(qualifiers = "de-$SCREEN")
+    @Test
+    fun `should show the score with a comma given a German device`() {
+        show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
+
+        composeTestRule.onNodeWithText("8,4 (37780 votes)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `should show no score row given the episode has no score`() {
+        show(previewNoCreditsState)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.SCORE_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should describe the check icon given the episode is watched`() {
+        show(previewWatchedState)
+
+        composeTestRule.onNodeWithContentDescription("Watched S02E02").assertIsDisplayed()
+    }
+
+    @Test
+    fun `should show no check icon given the episode is not watched`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithContentDescription("Watched S02E02").assertDoesNotExist()
+    }
+
+    private val confirmation = RemoveWatchConfirmation(
+        title = "Remove watch?",
+        message = "This removes every watch.",
+        confirmLabel = "Yes",
+        dismissLabel = "No",
+    )
+
+    private fun show(initial: EpisodeDetailsState, followSelection: Boolean = false, fontScale: Float = 1f) {
+        state = initial
+        composeTestRule.setContent { Screen(followSelection = followSelection, fontScale = fontScale) }
+    }
+
+    @Composable
+    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f) {
+        val density = Density(LocalDensity.current.density, fontScale)
+
+        CompositionLocalProvider(LocalDensity provides density) {
+            TvManiacTheme {
+                EpisodeDetailsContent(
+                    state = state,
+                    onAction = { action ->
+                        actions.add(action)
+                        if (followSelection && action is EpisodeDetailsAction.EpisodeSelected) {
+                            state = state.copy(selectedEpisodeId = action.id)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun dragToTheNextPage(fraction: Float) {
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-width * fraction, 0f))
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun page(episodeId: Long) =
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.episodePage(episodeId), useUnmergedTree = true)
+
+    private fun pageColor(episodeId: Long) = page(episodeId).captureToImage().toPixelMap().let { it[it.width / 4, it.height / 4] }
+
+    private fun singleWatchState() = previewWatchedState.copy(
+        watchHistory = persistentListOf(previewWatchedState.watchHistory.last().copy(canChangeDate = true)),
+    )
+
+    private fun pages(vararg ids: Long) = ids.map { EpisodePageModel(id = it, imageUrl = null) }.toImmutableList()
+
+    private fun pager() = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG)
+
+    private fun tap(tag: String) = composeTestRule.onNodeWithTag(tag).performClick()
+
+    private fun assertCentered(episodeId: Long) {
+        page(episodeId).assertLeftPositionInRootIsEqualTo(40.dp)
+    }
+
+    private fun customActions(): List<String> = pager().fetchSemanticsNode().config
+        .getOrNull(SemanticsActions.CustomActions)
+        .orEmpty()
+        .map { it.label }
+
+    private fun runCustomAction(label: String) {
+        val action = pager().fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
+        composeTestRule.runOnUiThread { action.action() }
+    }
+
+    private fun seasonLinkTop(): Float = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG)
+        .fetchSemanticsNode()
+        .positionInRoot
+        .y
+
+    private fun changeEpisodeWithoutAdvancing() {
+        changeWithoutFinishingAnimations {
+            it.copy(selectedEpisodeId = 3, episode = previewEpisode.copy(code = "S02E03", title = "Next title"))
+        }
+    }
+
+    private fun changeToAnEpisodeWithNoSections() {
+        changeWithoutFinishingAnimations {
+            it.copy(
+                selectedEpisodeId = 3,
+                episode = previewEpisode.copy(overview = null),
+                watchHistory = persistentListOf(),
+                canWatchAgain = false,
+                cast = persistentListOf(),
+                crew = persistentListOf(),
+            )
+        }
+    }
+
+    private fun changeWithoutFinishingAnimations(change: (EpisodeDetailsState) -> EpisodeDetailsState) {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread {
+            state = change(state)
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun titles() = composeTestRule.onAllNodesWithTag(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+}
