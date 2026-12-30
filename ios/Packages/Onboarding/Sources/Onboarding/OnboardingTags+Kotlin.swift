@@ -7,7 +7,7 @@ extension OnboardingTags {
         let tags = OnboardingTestTags.shared
         return OnboardingTags(
             screen: tags.SCREEN_TEST_TAG,
-            stepProgress: tags.STEP_PROGRESS_TEST_TAG,
+            stepDots: tags.STEP_DOTS_TEST_TAG,
             page: { page in
                 switch page {
                 case .welcome: tags.WELCOME_PAGE_TEST_TAG

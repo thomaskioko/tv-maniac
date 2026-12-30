@@ -2,7 +2,7 @@ import SwiftUI
 
 public struct OnboardingTags {
     let screen: String?
-    let stepProgress: String?
+    let stepDots: String?
     let page: (OnboardingScreenPage) -> String?
     let getStartedButton: String?
     let themeOption: (String) -> String?
@@ -18,7 +18,7 @@ public struct OnboardingTags {
 
     public init(
         screen: String?,
-        stepProgress: String?,
+        stepDots: String?,
         page: @escaping (OnboardingScreenPage) -> String?,
         getStartedButton: String?,
         themeOption: @escaping (String) -> String?,
@@ -33,7 +33,7 @@ public struct OnboardingTags {
         skipSignInLink: String?
     ) {
         self.screen = screen
-        self.stepProgress = stepProgress
+        self.stepDots = stepDots
         self.page = page
         self.getStartedButton = getStartedButton
         self.themeOption = themeOption
@@ -50,7 +50,7 @@ public struct OnboardingTags {
 
     static let none = OnboardingTags(
         screen: nil,
-        stepProgress: nil,
+        stepDots: nil,
         page: { _ in nil },
         getStartedButton: nil,
         themeOption: { _ in nil },

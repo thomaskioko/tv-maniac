@@ -4,6 +4,7 @@ import SwiftUI
 
 struct StepDots: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.onboardingTags) private var tags
 
     private let steps: [OnboardingScreenPage]
@@ -31,10 +32,10 @@ struct StepDots: View {
                             .frame(width: index == currentIndex ? 24 : 8, height: 8)
                     }
                 }
-                .animation(.easeInOut(duration: 0.3), value: currentIndex)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: currentIndex)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
-                .testTag(tags.stepProgress)
+                .testTag(tags.stepDots)
                 .onChange(of: label, initial: true) { _, newLabel in
                     AccessibilityNotification.Announcement(newLabel).post()
                 }

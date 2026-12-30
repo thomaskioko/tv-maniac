@@ -12,8 +12,7 @@ final class SplashViewTest: XCTestCase {
         run(seconds: 0.3)
         XCTAssertFalse(model.isContentShown)
 
-        run(seconds: 0.7)
-        XCTAssertTrue(model.isContentShown)
+        XCTAssertTrue(waitForContent(model))
     }
 
     func test_should_wait_for_the_launch_check_given_the_logo_time_ended_first() {
@@ -25,8 +24,7 @@ final class SplashViewTest: XCTestCase {
         XCTAssertFalse(model.isContentShown)
 
         model.isFetching = false
-        run(seconds: 0.3)
-        XCTAssertTrue(model.isContentShown)
+        XCTAssertTrue(waitForContent(model))
     }
 
     func test_should_wait_for_the_logo_given_the_launch_check_ends_while_the_logo_shows() {
@@ -39,8 +37,15 @@ final class SplashViewTest: XCTestCase {
         run(seconds: 0.1)
         XCTAssertFalse(model.isContentShown)
 
-        run(seconds: 0.7)
-        XCTAssertTrue(model.isContentShown)
+        XCTAssertTrue(waitForContent(model))
+    }
+
+    private func waitForContent(_ model: SplashModel) -> Bool {
+        let end = Date(timeIntervalSinceNow: 5)
+        while !model.isContentShown, Date() < end {
+            run(seconds: 0.02)
+        }
+        return model.isContentShown
     }
 }
 

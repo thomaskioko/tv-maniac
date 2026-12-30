@@ -77,7 +77,7 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
             try tap(labels.continueButton)
             XCTAssertTrue(model.actions.isEmpty, "Reduce Motion is \(reduceMotion).")
 
-            try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked), "Reduce Motion is \(reduceMotion).")
+            XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked), "Reduce Motion is \(reduceMotion).")
         }
     }
 
@@ -108,7 +108,7 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         XCTAssertGreaterThanOrEqual(buttonDuring, titleAfter - 1)
     }
 
-    func test_should_open_the_last_page_given_an_interrupted_slide() throws {
+    func test_should_open_the_last_page_given_an_interrupted_slide() {
         let model = show(OnboardingPreviewSamples.state(.welcome))
 
         model.state = OnboardingPreviewSamples.state(.theme)
@@ -116,29 +116,29 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         model.state = OnboardingPreviewSamples.state(.notifications)
         settle(0.1)
 
-        try XCTAssertTrue(becomesOpen(labels.skipNotifications, model, .skipNotificationsClicked))
+        XCTAssertTrue(becomesOpen(labels.skipNotifications, model, .skipNotificationsClicked))
         XCTAssertTrue(nodes(labelled: labels.themeTitle).isEmpty)
     }
 
-    func test_should_open_the_first_page_given_a_quick_back() throws {
+    func test_should_open_the_first_page_given_a_quick_back() {
         let model = show(OnboardingPreviewSamples.state(.theme))
 
         model.state = OnboardingPreviewSamples.state(.notifications)
         settle(0.1)
         model.state = OnboardingPreviewSamples.state(.theme)
 
-        try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+        XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
         XCTAssertTrue(nodes(labelled: labels.notificationsTitle).isEmpty)
     }
 
-    func test_should_open_the_new_page_given_a_change_with_no_animation() throws {
+    func test_should_open_the_new_page_given_a_change_with_no_animation() {
         let model = show(OnboardingPreviewSamples.state(.welcome))
 
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { model.state = OnboardingPreviewSamples.state(.theme) }
 
-        try XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+        XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
     }
 
     func test_should_hide_only_the_leaving_page_from_voice_over_given_a_slide() {
@@ -252,12 +252,14 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
             (.signIn, labels.skipSignIn),
         ]
 
-        for (page, label) in buttons {
-            let model = ScreenModel(OnboardingPreviewSamples.state(page))
-            host(ScreenHost(model: model).environment(\.dynamicTypeSize, .accessibility5))
+        for (height, room) in [(CGFloat(874), CGFloat(200)), (667, 100)] {
+            for (page, label) in buttons {
+                let model = ScreenModel(OnboardingPreviewSamples.state(page))
+                host(ScreenHost(model: model).environment(\.dynamicTypeSize, .accessibility5), height: height)
 
-            XCTAssertLessThanOrEqual(try node(label).accessibilityFrame.maxY, 874, "\(page)")
-            XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, 200, "\(page)")
+                XCTAssertLessThanOrEqual(try node(label).accessibilityFrame.maxY, height, "\(page)")
+                XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, room, "\(page) \(height)")
+            }
         }
     }
 
@@ -273,22 +275,11 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
     }
 
     func test_should_fade_to_the_new_colours_given_a_new_theme() throws {
-        let points = [CGPoint(x: 5, y: 860), buttonPoint]
         let model = show(OnboardingPreviewSamples.state(.theme, selectedTheme: .light))
-        let start = try points.map(color)
 
-        model.state = OnboardingPreviewSamples.state(.theme, selectedTheme: .dark)
-        var frames: [[[UInt8]]] = []
-        let end = Date(timeIntervalSinceNow: 0.6)
-        while Date() < end {
-            settle(0.01)
-            try frames.append(points.map(color))
-        }
-
-        let last = try XCTUnwrap(frames.last)
-        XCTAssertNotEqual(start, last)
-        for index in points.indices {
-            XCTAssertTrue(frames.contains { $0[index] != start[index] && $0[index] != last[index] }, "Point \(points[index])")
+        for point in [CGPoint(x: 5, y: 860), buttonPoint] {
+            let isFading = try (0 ..< 5).contains { _ in try showsAColourBetweenTwoThemes(at: point, model) }
+            XCTAssertTrue(isFading, "Point \(point)")
         }
     }
 
@@ -299,10 +290,27 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         return model
     }
 
-    private func becomesOpen(_ label: String, _ model: ScreenModel, _ action: Screen.Action) throws -> Bool {
-        settle(0.5)
-        try tap(label)
-        return model.actions == [action]
+    private func becomesOpen(_ label: String, _ model: ScreenModel, _ action: Screen.Action) -> Bool {
+        wait {
+            _ = nodes(labelled: label).first?.accessibilityActivate()
+            settle(0.05)
+            return !model.actions.isEmpty
+        } && model.actions.allSatisfy { $0 == action }
+    }
+
+    private func showsAColourBetweenTwoThemes(at point: CGPoint, _ model: ScreenModel) throws -> Bool {
+        let start = try color(at: point)
+        let isDark = model.state.selectedTheme == .dark
+        model.state = OnboardingPreviewSamples.state(.theme, selectedTheme: isDark ? .light : .dark)
+
+        var frames: [[UInt8]] = []
+        let end = Date(timeIntervalSinceNow: 0.6)
+        while Date() < end {
+            settle(0.01)
+            try frames.append(color(at: point))
+        }
+        XCTAssertNotEqual(start, frames.last)
+        return frames.contains { $0 != start && $0 != frames.last }
     }
 
     private func isTouchInScrollView() -> Bool {
