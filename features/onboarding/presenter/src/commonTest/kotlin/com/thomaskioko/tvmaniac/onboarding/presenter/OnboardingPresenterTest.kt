@@ -205,15 +205,34 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should offer every theme given custom themes are available`() = runTest {
+    fun `should offer the free themes and three custom themes given custom themes are available`() = runTest {
         val presenter = openOnboarding()
 
-        presenter.state.value.themes shouldBe Theme.entries.sortedBy { it.displayOrder }
+        presenter.state.value.themes shouldBe listOf(
+            Theme.SYSTEM_THEME,
+            Theme.LIGHT_THEME,
+            Theme.DARK_THEME,
+            Theme.AUTUMN_THEME,
+            Theme.AQUA_THEME,
+            Theme.AMBER_THEME,
+        )
 
-        dispatch(presenter, OnboardingThemeSelected(Theme.TERMINAL_THEME))
+        dispatch(presenter, OnboardingThemeSelected(Theme.AQUA_THEME))
 
-        presenter.state.value.theme shouldBe Theme.TERMINAL_THEME
-        datastoreRepository.observeTheme().first() shouldBe AppTheme.TERMINAL_THEME
+        presenter.state.value.theme shouldBe Theme.AQUA_THEME
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.AQUA_THEME
+    }
+
+    @Test
+    fun `should keep the stored theme given the page does not list it`() = runTest {
+        datastoreRepository.setTheme(AppTheme.CRIMSON_THEME)
+        val presenter = openOnboarding()
+
+        dispatch(presenter, OnboardingGetStartedClicked)
+        dispatch(presenter, OnboardingThemeContinueClicked)
+
+        presenter.state.value.currentPage shouldBe NOTIFICATIONS
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.CRIMSON_THEME
     }
 
     @Test
