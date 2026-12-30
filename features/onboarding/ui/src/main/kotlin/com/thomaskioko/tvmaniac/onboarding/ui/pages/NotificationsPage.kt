@@ -79,7 +79,7 @@ internal fun NotificationsPage(
             description = stringResource(MR.strings.notification_rationale_message),
         )
         Spacer(modifier = Modifier.height(TvManiacSpacing.large))
-        Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall)) {
             SampleNotification(
                 show = stringResource(MR.strings.onboarding_notifications_first_show),
                 message = stringResource(MR.strings.onboarding_notifications_first_message),
@@ -102,7 +102,7 @@ private fun SampleNotification(show: String, message: String) {
         shape = MaterialTheme.shapes.large,
     ) {
         Row(
-            modifier = Modifier.padding(TvManiacSpacing.medium),
+            modifier = Modifier.padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.small),
             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
