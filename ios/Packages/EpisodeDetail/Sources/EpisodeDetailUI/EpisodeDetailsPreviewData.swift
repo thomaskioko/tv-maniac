@@ -7,7 +7,6 @@
                 back: "Navigate back",
                 toggleWatched: toggleWatched,
                 rate: "Rate",
-                votes: "37780 votes",
                 watchHistory: "Watch history",
                 watchAgain: "Watch again",
                 changeDate: "Change date",
@@ -33,6 +32,7 @@
             code: String = "S02E02",
             title: String = "Watch It All Burn",
             rating: Double? = 9.0,
+            votes: String? = "37780 votes",
             overview: String? = "With Piltover ready for war, the Undercity weighs its options. "
                 + "Jinx lies low and plots her next move. A pivotal conversation takes place.",
             isWatched: Bool = false,
@@ -43,6 +43,7 @@
                 code: code,
                 title: title,
                 rating: rating,
+                votes: votes,
                 airDate: "Nov 9, 2024",
                 runtime: "40 minutes",
                 overview: overview,

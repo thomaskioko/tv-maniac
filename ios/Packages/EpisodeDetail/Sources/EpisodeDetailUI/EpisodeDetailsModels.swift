@@ -3,10 +3,22 @@ import Foundation
 public struct EpisodePage: Identifiable, Equatable {
     public let id: Int64
     public let imageUrl: String?
+    public let info: EpisodePageInfo?
 
-    public init(id: Int64, imageUrl: String?) {
+    public init(id: Int64, imageUrl: String?, info: EpisodePageInfo? = nil) {
         self.id = id
         self.imageUrl = imageUrl
+        self.info = info
+    }
+}
+
+public struct EpisodePageInfo: Equatable {
+    public let episode: EpisodeDetailsEpisode
+    public let toggleWatched: String
+
+    public init(episode: EpisodeDetailsEpisode, toggleWatched: String) {
+        self.episode = episode
+        self.toggleWatched = toggleWatched
     }
 }
 
@@ -14,6 +26,7 @@ public struct EpisodeDetailsEpisode: Equatable {
     public let code: String
     public let title: String
     public let rating: Double?
+    public let votes: String?
     public let airDate: String?
     public let runtime: String?
     public let overview: String?
@@ -26,6 +39,7 @@ public struct EpisodeDetailsEpisode: Equatable {
         code: String,
         title: String,
         rating: Double?,
+        votes: String?,
         airDate: String?,
         runtime: String?,
         overview: String?,
@@ -37,6 +51,7 @@ public struct EpisodeDetailsEpisode: Equatable {
         self.code = code
         self.title = title
         self.rating = rating
+        self.votes = votes
         self.airDate = airDate
         self.runtime = runtime
         self.overview = overview
@@ -79,7 +94,6 @@ public struct EpisodeDetailsLabels: Equatable {
     public let back: String
     public let toggleWatched: String
     public let rate: String
-    public let votes: String?
     public let watchHistory: String
     public let watchAgain: String
     public let changeDate: String
@@ -101,7 +115,6 @@ public struct EpisodeDetailsLabels: Equatable {
         back: String,
         toggleWatched: String,
         rate: String,
-        votes: String?,
         watchHistory: String,
         watchAgain: String,
         changeDate: String,
@@ -122,7 +135,6 @@ public struct EpisodeDetailsLabels: Equatable {
         self.back = back
         self.toggleWatched = toggleWatched
         self.rate = rate
-        self.votes = votes
         self.watchHistory = watchHistory
         self.watchAgain = watchAgain
         self.changeDate = changeDate

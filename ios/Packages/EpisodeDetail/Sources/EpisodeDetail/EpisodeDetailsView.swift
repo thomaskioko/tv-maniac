@@ -51,21 +51,8 @@ public struct EpisodeDetailsView: View {
             loadError: state.loadError,
             showName: state.showName,
             selectedEpisodeId: state.selectedEpisodeId,
-            episodes: state.episodes.map { EpisodePage(id: $0.id, imageUrl: $0.imageUrl) },
-            episode: state.episode.map { episode in
-                EpisodeDetailsEpisode(
-                    code: episode.code,
-                    title: episode.title,
-                    rating: episode.rating as? Double,
-                    airDate: episode.airDate,
-                    runtime: episode.runtime,
-                    overview: episode.overview,
-                    isWatched: episode.isWatched,
-                    userRating: episode.userRating as? Int,
-                    isUpdating: episode.isUpdating,
-                    watchedDescription: String(.label_episode_watched_without_name, parameter: episode.code)
-                )
-            },
+            episodes: state.episodes.map { EpisodePage(id: $0.id, imageUrl: $0.imageUrl, info: $0.info.map(pageInfo)) },
+            episode: state.episode.map(episode),
             watchHistory: state.watchHistory.map {
                 EpisodeWatch(id: $0.id, label: $0.label, date: $0.date, canChangeDate: $0.canChangeDate)
             },
@@ -79,7 +66,6 @@ public struct EpisodeDetailsView: View {
                 back: state.labels.back,
                 toggleWatched: state.labels.toggleWatched,
                 rate: state.labels.rate,
-                votes: state.labels.votes,
                 watchHistory: state.labels.watchHistory,
                 watchAgain: state.labels.watchAgain,
                 changeDate: state.labels.changeDate,
@@ -114,6 +100,29 @@ public struct EpisodeDetailsView: View {
             pickerSeasonButton: tags.PICKER_SEASON_BUTTON_TEST_TAG,
             pickerSeason: { tags.pickerSeason(seasonNumber: $0) },
             pickerEpisode: { tags.pickerEpisode(episodeId: $0) }
+        )
+    }
+
+    private func episode(_ model: EpisodeInfoModel) -> EpisodeDetailsEpisode {
+        EpisodeDetailsEpisode(
+            code: model.code,
+            title: model.title,
+            rating: model.rating as? Double,
+            votes: model.votes,
+            airDate: model.airDate,
+            runtime: model.runtime,
+            overview: model.overview,
+            isWatched: model.isWatched,
+            userRating: model.userRating as? Int,
+            isUpdating: model.isUpdating,
+            watchedDescription: String(.label_episode_watched_without_name, parameter: model.code)
+        )
+    }
+
+    private func pageInfo(_ model: EpisodeInfoModel) -> EpisodePageInfo {
+        EpisodePageInfo(
+            episode: episode(model),
+            toggleWatched: String(model.isWatched ? .label_episode_action_mark_unwatched : .label_episode_action_mark_watched)
         )
     }
 

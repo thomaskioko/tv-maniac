@@ -70,6 +70,13 @@ func episodeTextAnimation(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .easeInOut(duration: 0.2)
 }
 
+func episodeTextAlpha(distance: CGFloat, hasPartner: Bool, reduceMotion: Bool) -> Double {
+    if reduceMotion {
+        return distance < 0.5 ? 1 : 0
+    }
+    return max(0, 1 - (hasPartner ? 1 : 2) * Double(distance))
+}
+
 func pickerColumns(width: CGFloat, spacing: CGFloat, style: EpisodePickerMode, isWide: Bool) -> Int {
     let (smallestCell, phoneColumns): (CGFloat, Int) = style == .numbers ? (56, 5) : (160, 2)
     let fitting = max(1, Int((width + spacing) / (smallestCell + spacing)))

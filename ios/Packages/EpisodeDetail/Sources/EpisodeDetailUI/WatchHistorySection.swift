@@ -42,7 +42,7 @@ struct WatchHistorySection: View {
 
                 Text(watch.date)
                     .textStyle(theme.typography.bodySmall)
-                    .foregroundStyle(.appOnSurfaceVariant)
+                    .foregroundStyle(EpisodeLook.mutedText(for: theme))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

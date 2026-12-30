@@ -8,6 +8,7 @@ struct EpisodeSummarySection: View {
     @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
 
     let episode: EpisodeDetailsEpisode
+    let toggleWatched: String
     let labels: EpisodeDetailsLabels
     let tags: EpisodeDetailsTags
     let onAction: (EpisodeDetailsScreenAction) -> Void
@@ -67,7 +68,7 @@ struct EpisodeSummarySection: View {
                 VStack(alignment: .leading, spacing: theme.spacing.xxSmall) { scoreItems(value: value, outOfTen: outOfTen) }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([value + outOfTen, labels.votes].compactMap(\.self).joined(separator: ", "))
+            .accessibilityLabel([value + outOfTen, episode.votes].compactMap(\.self).joined(separator: ", "))
         }
     }
 
@@ -85,14 +86,14 @@ struct EpisodeSummarySection: View {
 
                 Text(outOfTen)
                     .textStyle(theme.typography.bodySmall)
-                    .foregroundStyle(.appOnSurfaceVariant)
+                    .foregroundStyle(EpisodeLook.mutedText(for: theme))
             }
         }
 
-        if let votes = labels.votes {
+        if let votes = episode.votes {
             Text(votes)
                 .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurfaceVariant)
+                .foregroundStyle(EpisodeLook.mutedText(for: theme))
         }
     }
 
@@ -108,7 +109,7 @@ struct EpisodeSummarySection: View {
         ForEach([episode.airDate, episode.runtime].compactMap(\.self), id: \.self) { fact in
             Text(fact)
                 .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurfaceVariant)
+                .foregroundStyle(EpisodeLook.mutedText(for: theme))
         }
 
         if episode.isWatched {
@@ -151,7 +152,7 @@ struct EpisodeSummarySection: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(labels.toggleWatched)
+                Text(toggleWatched)
                     .foregroundStyle(foreground)
             }
             .textStyle(theme.typography.labelLarge)
@@ -203,6 +204,7 @@ private struct UndimmedButtonStyle: ButtonStyle {
     #Preview {
         EpisodeSummarySection(
             episode: .preview(isWatched: true, userRating: 8),
+            toggleWatched: "Mark unwatched",
             labels: .preview,
             tags: EpisodeDetailsTags(),
             onAction: { _ in }

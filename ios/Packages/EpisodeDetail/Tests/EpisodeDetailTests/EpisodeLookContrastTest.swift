@@ -5,36 +5,38 @@ import UIKit
 import XCTest
 
 final class EpisodeLookContrastTest: XCTestCase {
-    private let themes: [(String, TvManiacColorScheme)] = [("light", .light), ("dark", .dark)]
+    private let themes: [(String, TvManiacTheme)] = [("light", LightTheme()), ("dark", DarkTheme())]
 
     func test_shouldKeepTextReadableOnTheBackgroundAndTheCardsGivenAWhiteOrABlackImage() {
-        for (name, colors) in themes {
+        for (name, theme) in themes {
+            let colors = theme.colors
             for image in [Color.white, Color.black] {
-                let background = blend(colors.background, EpisodeLook.pageCover, over: image)
-                let card = blend(colors.surfaceVariant, EpisodeLook.cardFill, over: background)
+                let background = blend(EpisodeLook.pageCover(for: theme), over: image)
+                let card = blend(colors.surfaceVariant.opacity(EpisodeLook.cardFill), over: background)
 
-                for text in [colors.onSurface, colors.onSurfaceVariant, colors.secondary] {
-                    assertReadable(text, on: background, "\(name) background over \(image)")
-                    assertReadable(text, on: card, "\(name) card over \(image)")
+                for text in [colors.onSurface, colors.onSurfaceVariant, colors.secondary, EpisodeLook.mutedText(for: theme)] {
+                    assertReadable(blend(text, over: background), on: background, "\(name) background over \(image)")
+                    assertReadable(blend(text, over: card), on: card, "\(name) card over \(image)")
                 }
             }
         }
     }
 
     func test_shouldKeepTheChosenPartOfThePickerReadable() {
-        for (name, colors) in themes {
-            let cell = blend(colors.onSurface, EpisodeLook.faintFill, over: colors.background)
-            let chosen = blend(colors.accent, EpisodeLook.accentTint, over: cell)
+        for (name, theme) in themes {
+            let colors = theme.colors
+            let cell = blend(colors.onSurface.opacity(EpisodeLook.faintFill), over: colors.background)
+            let chosen = blend(colors.accent.opacity(EpisodeLook.accentTint), over: cell)
 
             assertReadable(colors.accent, on: chosen, "\(name) chosen")
             assertReadable(colors.onSurfaceVariant, on: cell, "\(name) not chosen")
         }
     }
 
-    private func blend(_ top: Color, _ opacity: Double, over bottom: Color) -> Color {
-        let upper = components(top)
-        let lower = components(bottom)
-        let mixed = zip(upper, lower).map { opacity * $0 + (1 - opacity) * $1 }
+    private func blend(_ top: Color, over bottom: Color) -> Color {
+        var alpha: CGFloat = 0
+        UIColor(top).getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        let mixed = zip(components(top), components(bottom)).map { Double(alpha) * $0 + (1 - Double(alpha)) * $1 }
         return Color(red: mixed[0], green: mixed[1], blue: mixed[2])
     }
 

@@ -129,13 +129,11 @@ public struct EpisodeDetailsScreen: View {
     }
 
     private var pageBackground: some View {
-        ZStack {
-            TransparentImageBackground(imageUrl: state.episodes.first { $0.id == state.selectedEpisodeId }?.imageUrl)
-                .id(state.selectedEpisodeId)
-                .transition(.opacity)
-        }
-        .overlay(theme.colors.background.opacity(EpisodeLook.pageCover))
-        .animation(episodeTextAnimation(reduceMotion: reduceMotion), value: state.selectedEpisodeId)
+        TransparentImageBackground(
+            imageUrl: state.episodes.first { $0.id == state.selectedEpisodeId }?.imageUrl,
+            cover: EpisodeLook.pageCover(for: theme),
+            animation: episodeTextAnimation(reduceMotion: reduceMotion)
+        )
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }

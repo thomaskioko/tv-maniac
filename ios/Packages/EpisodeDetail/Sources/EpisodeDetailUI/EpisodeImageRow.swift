@@ -12,6 +12,7 @@ struct EpisodeImageRow: View {
     private let label: String
     private let testTag: String?
     private let onSelected: (Int64) -> Void
+    private let onPageScrolled: (CGFloat) -> Void
 
     @State private var scrolledId: Int64?
     @State private var position: EpisodeRowPosition
@@ -22,7 +23,8 @@ struct EpisodeImageRow: View {
         isSelectedWatched: Bool,
         label: String,
         testTag: String?,
-        onSelected: @escaping (Int64) -> Void
+        onSelected: @escaping (Int64) -> Void,
+        onPageScrolled: @escaping (CGFloat) -> Void = { _ in }
     ) {
         self.pages = pages
         self.selectedEpisodeId = selectedEpisodeId
@@ -30,6 +32,7 @@ struct EpisodeImageRow: View {
         self.label = label
         self.testTag = testTag
         self.onSelected = onSelected
+        self.onPageScrolled = onPageScrolled
         _scrolledId = State(initialValue: selectedEpisodeId)
         _position = State(initialValue: EpisodeRowPosition(restedId: selectedEpisodeId))
     }
@@ -57,6 +60,12 @@ struct EpisodeImageRow: View {
         .scrollPosition(id: $scrolledId, anchor: .center)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
+        .onScrollGeometryChange(for: CGFloat.self) { [spacing = theme.spacing.xSmall, isMirrored = layoutDirection == .rightToLeft] geometry in
+            let inset = isMirrored ? -geometry.contentInsets.leading : geometry.contentInsets.leading
+            return (geometry.contentOffset.x + inset) / (geometry.containerSize.width + spacing)
+        } action: { _, page in
+            onPageScrolled(page)
+        }
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let id = position.rest(on: scrolledId, selected: selectedEpisodeId) {
                 onSelected(id)

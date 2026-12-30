@@ -2,13 +2,24 @@ import DesignSystem
 import SwiftUI
 
 enum EpisodeLook {
-    static let pageCover = 0.86
     static let cardFill = 0.5
     static let faintFill = 0.06
     static let faintBorder = 0.12
     static let capsuleBorder = 0.24
     static let accentTint = 0.1
     static let sideImageScale: CGFloat = 0.88
+
+    static func pageCover(for theme: TvManiacTheme) -> Color {
+        theme is DarkTheme ? theme.colors.scrim.opacity(0.72) : theme.colors.background.opacity(0.86)
+    }
+
+    static func mutedText(for theme: TvManiacTheme) -> Color {
+        switch theme {
+        case is DarkTheme: theme.colors.onSurfaceVariant.opacity(0.72)
+        case is LightTheme: theme.colors.onSurfaceVariant.opacity(0.86)
+        default: theme.colors.onSurfaceVariant
+        }
+    }
 }
 
 struct EpisodeIconTile: View {
