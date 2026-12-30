@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingCrashReportsToggled
@@ -52,7 +53,6 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotifications
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipSignInClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSyncProvider
-import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingTheme
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeSelected
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingUsageSharingToggled
@@ -92,7 +92,7 @@ class OnboardingScreenTest {
 
         tap(OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG)
         state = themeState
-        tap(OnboardingTestTags.themeOption("LIGHT"))
+        tap(OnboardingTestTags.themeOption(Theme.LIGHT_THEME.name))
         tap(OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG)
         state = notificationsState
         tap(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG)
@@ -106,7 +106,7 @@ class OnboardingScreenTest {
 
         actions.shouldContainExactly(
             OnboardingGetStartedClicked,
-            OnboardingThemeSelected(OnboardingTheme.LIGHT),
+            OnboardingThemeSelected(Theme.LIGHT_THEME),
             OnboardingThemeContinueClicked,
             OnboardingEnableNotificationsClicked,
             OnboardingSkipNotificationsClicked,
@@ -252,29 +252,29 @@ class OnboardingScreenTest {
     @Test
     fun `should announce the step given each page after the first`() {
         showScreen()
-        stepDots().assertDoesNotExist()
+        stepProgress().assertDoesNotExist()
 
         state = themeState
-        stepDots().assertContentDescriptionEquals("Step 1 of 4")
+        stepProgress().assertContentDescriptionEquals("Step 1 of 4")
 
         state = signInState
-        stepDots().assertContentDescriptionEquals("Step 4 of 4")
+        stepProgress().assertContentDescriptionEquals("Step 4 of 4")
 
         state = privacyState.copy(pages = (OnboardingPage.entries - OnboardingPage.SIGN_IN).toImmutableList())
-        stepDots().assertContentDescriptionEquals("Step 3 of 3")
+        stepProgress().assertContentDescriptionEquals("Step 3 of 3")
     }
 
     @Test
-    fun `should show the page with no step dots given the pages are not decided after a rotation`() {
+    fun `should show the page with no step progress given the pages are not decided after a rotation`() {
         state = privacyState.copy(pages = persistentListOf(OnboardingPage.WELCOME))
         showScreen()
 
         composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG).assertIsDisplayed()
-        stepDots().assertDoesNotExist()
+        stepProgress().assertDoesNotExist()
 
         state = privacyState
 
-        stepDots().assertContentDescriptionEquals("Step 3 of 4")
+        stepProgress().assertContentDescriptionEquals("Step 3 of 4")
     }
 
     @Test
@@ -284,13 +284,25 @@ class OnboardingScreenTest {
 
         val option = isSelectable() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and
             hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        composeTestRule.onAllNodes(option).fetchSemanticsNodes() shouldHaveSize 6
+        themeOption(Theme.DARK_THEME).assertIsSelected()
+        themeOption(Theme.SYSTEM_THEME).assertIsNotSelected()
+
+        state = lockedThemeState
+
         composeTestRule.onAllNodes(option).fetchSemanticsNodes() shouldHaveSize 3
-        themeOption(OnboardingTheme.DARK).assertIsSelected()
-        themeOption(OnboardingTheme.SYSTEM).assertIsNotSelected()
+        themeOption(Theme.SYSTEM_THEME).assertIsSelected()
+    }
 
-        state = themeState.copy(theme = null)
+    @Test
+    fun `should show where to change the choice above the button given the crash reports page`() {
+        state = privacyState
+        showScreen()
 
-        OnboardingTheme.entries.forEach { themeOption(it).assertIsNotSelected() }
+        val note = composeTestRule.onNodeWithText("The same switch is in Settings, under Privacy.").fetchSemanticsNode().boundsInRoot
+        val button = composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+
+        note.bottom shouldBeLessThan button.top
     }
 
     @Test
@@ -420,9 +432,9 @@ class OnboardingScreenTest {
 
     private fun screen() = composeTestRule.onNodeWithTag(OnboardingTestTags.SCREEN_TEST_TAG)
 
-    private fun stepDots() = composeTestRule.onNodeWithTag(OnboardingTestTags.STEP_DOTS_TEST_TAG)
+    private fun stepProgress() = composeTestRule.onNodeWithTag(OnboardingTestTags.STEP_PROGRESS_TEST_TAG)
 
-    private fun themeOption(theme: OnboardingTheme) =
+    private fun themeOption(theme: Theme) =
         composeTestRule.onNodeWithTag(OnboardingTestTags.themeOption(theme.name))
 
     private fun centerOf(tag: String): Offset =

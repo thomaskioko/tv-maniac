@@ -1,14 +1,17 @@
 # Privacy Policy
 
-Effective Date: 2026-12-04
+Effective Date: 2026-12-30
 
 This privacy policy applies to TvManiac for mobile devices, created by Thomas Kioko ("Service Provider") as an Open Source service.
 
 ## Information Collection
 
-The Application collects usage data, including:
-- Visited pages, timestamps, and duration.
-- Operating system information.
+The Application has no usage analytics. It keeps no history of the pages you visit or of the time you spend on them.
+
+Crash reporting is on until you turn off "Crash Reporting" in Settings. While it is on, the Application collects:
+- Crash and error reports, which name the screen that was open. "Third Party Access" lists what a report contains.
+- App sessions: when you opened the Application, for how long, and whether it crashed.
+- The device model and the operating system version.
 
 The Application **does not** collect location data.
 

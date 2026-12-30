@@ -19,8 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -37,7 +35,9 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingMessageShown
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPresenter
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
-import com.thomaskioko.tvmaniac.onboarding.ui.components.StepDots
+import com.thomaskioko.tvmaniac.onboarding.ui.components.StepProgress
+import com.thomaskioko.tvmaniac.onboarding.ui.components.accentGlow
+import com.thomaskioko.tvmaniac.onboarding.ui.components.animatedColorScheme
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.NotificationsPage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.PrivacyPage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.SignInPage
@@ -69,44 +69,41 @@ internal fun OnboardingScreen(
 ) {
     val reduceMotion = rememberReduceMotionEnabled()
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .background(
-                Brush.verticalGradient(
-                    0f to MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                    0.6f to Color.Transparent,
-                ),
-            )
-            .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
-    ) {
-        Column(modifier = Modifier.systemBarsPadding()) {
-            StepDots(pages = state.pages, currentPage = state.currentPage)
+    MaterialTheme(colorScheme = animatedColorScheme(reduceMotion)) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .accentGlow(MaterialTheme.colorScheme.secondary)
+                .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
+        ) {
+            Column(modifier = Modifier.systemBarsPadding()) {
+                StepProgress(pages = state.pages, currentPage = state.currentPage)
 
-            AnimatedContent(
-                targetState = state.currentPage,
-                modifier = Modifier.weight(1f),
-                transitionSpec = { pageTransition(reduceMotion) },
-                label = "OnboardingPage",
-            ) { page ->
-                val isLeaving = page != state.currentPage
-                Box(
-                    modifier = Modifier
-                        .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier)
-                        .blockInput(isBlocked = isLeaving || transition.currentState != EnterExitState.Visible),
-                ) {
-                    OnboardingPageContent(page = page, state = state, onAction = onAction)
+                AnimatedContent(
+                    targetState = state.currentPage,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = { pageTransition(reduceMotion) },
+                    label = "OnboardingPage",
+                ) { page ->
+                    val isLeaving = page != state.currentPage
+                    Box(
+                        modifier = Modifier
+                            .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier)
+                            .blockInput(isBlocked = isLeaving || transition.currentState != EnterExitState.Visible),
+                    ) {
+                        OnboardingPageContent(page = page, state = state, onAction = onAction)
+                    }
                 }
             }
-        }
 
-        if (state.currentPage == OnboardingPage.SIGN_IN) {
-            TvManiacSnackBarHost(
-                message = state.message?.message,
-                messageId = state.message?.id,
-                onDismiss = { state.message?.let { onAction(OnboardingMessageShown(it.id)) } },
-            )
+            if (state.currentPage == OnboardingPage.SIGN_IN) {
+                TvManiacSnackBarHost(
+                    message = state.message?.message,
+                    messageId = state.message?.id,
+                    onDismiss = { state.message?.let { onAction(OnboardingMessageShown(it.id)) } },
+                )
+            }
         }
     }
 }
@@ -119,7 +116,7 @@ private fun OnboardingPageContent(
 ) {
     when (page) {
         OnboardingPage.WELCOME -> WelcomePage(onAction = onAction)
-        OnboardingPage.THEME -> ThemePage(theme = state.theme, onAction = onAction)
+        OnboardingPage.THEME -> ThemePage(themes = state.themes, theme = state.theme, onAction = onAction)
         OnboardingPage.NOTIFICATIONS -> NotificationsPage(
             isRequestingPermission = state.isRequestingPermission,
             onAction = onAction,

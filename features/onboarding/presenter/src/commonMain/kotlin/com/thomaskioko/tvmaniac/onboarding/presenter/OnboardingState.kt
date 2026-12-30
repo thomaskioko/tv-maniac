@@ -1,13 +1,16 @@
 package com.thomaskioko.tvmaniac.onboarding.presenter
 
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 public data class OnboardingState(
     val pages: ImmutableList<OnboardingPage> = persistentListOf(OnboardingPage.WELCOME),
     val currentPage: OnboardingPage = OnboardingPage.WELCOME,
-    val theme: OnboardingTheme? = OnboardingTheme.SYSTEM,
+    val themes: ImmutableList<Theme> = availableThemes(hasCustomThemes = false),
+    val theme: Theme = Theme.SYSTEM_THEME,
     val crashReportsEnabled: Boolean = true,
     val showUsageSharing: Boolean = false,
     val usageSharingEnabled: Boolean = false,
@@ -20,8 +23,14 @@ public data class OnboardingState(
 
 public enum class OnboardingPage { WELCOME, THEME, NOTIFICATIONS, PRIVACY, SIGN_IN }
 
-public enum class OnboardingTheme { SYSTEM, LIGHT, DARK }
-
 public data class OnboardingAuthProvider(val provider: OnboardingSyncProvider, val label: String)
 
 public enum class OnboardingSyncProvider { TRAKT, SIMKL }
+
+private const val MAX_THEMES = 6
+
+internal fun availableThemes(hasCustomThemes: Boolean): ImmutableList<Theme> = Theme.entries
+    .filter { theme -> hasCustomThemes || !theme.isPremium }
+    .sortedBy { theme -> theme.displayOrder }
+    .take(MAX_THEMES)
+    .toImmutableList()

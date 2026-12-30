@@ -33,12 +33,14 @@ internal object MockData {
             season_id = Id(SEASON_1_ID),
             season_title = "Season 1",
             season_number = SEASON_1_NUMBER,
+            episode_count = SEASON_1_EPISODE_COUNT.toLong(),
         ),
         ShowSeasons(
             show_id = Id<TmdbId>(TEST_SHOW_ID),
             season_id = Id(SEASON_2_ID),
             season_title = "Season 2",
             season_number = SEASON_2_NUMBER,
+            episode_count = SEASON_2_EPISODE_COUNT.toLong(),
         ),
     )
 

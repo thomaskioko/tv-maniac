@@ -57,6 +57,42 @@ internal class DefaultSeasonDetailsDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should show only the episode of a synced watch as watched given it has no episode id`() = runTest(testDispatcher) {
+        addShow()
+        addSeason()
+        addEpisode(id = 501L, number = 1L)
+        addEpisode(id = 502L, number = 2L)
+        database.watchedEpisodesQueries.upsert(
+            show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
+            episode_id = null,
+            season_number = 1L,
+            episode_number = 2L,
+            watched_at = 1000L,
+            pending_action = "NOTHING",
+        )
+
+        dao.observeEpisodesBySeasonId(SEASON_ID).test {
+            awaitItem().associate { it.episode_id.id to it.is_watched } shouldBe mapOf(501L to 0L, 502L to 1L)
+        }
+    }
+
+    private fun addEpisode(id: Long, number: Long) {
+        database.episodesQueries.upsert(
+            id = Id(id),
+            season_id = Id(SEASON_ID),
+            show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
+            title = "Episode $number",
+            overview = "",
+            runtime = null,
+            vote_count = 0L,
+            ratings = 0.0,
+            episode_number = number,
+            image_url = null,
+            first_aired = null,
+        )
+    }
+
     private fun addSeason() {
         database.seasonsQueries.upsert(
             id = Id(SEASON_ID),

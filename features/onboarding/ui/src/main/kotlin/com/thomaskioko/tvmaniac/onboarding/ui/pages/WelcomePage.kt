@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -33,7 +32,6 @@ internal fun WelcomePage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.WELCOME_PAGE_TEST_TAG),
-        isContentCentered = false,
         mainButton = {
             MainButton(
                 text = stringResource(MR.strings.btn_onboarding_get_started),
@@ -47,7 +45,6 @@ internal fun WelcomePage(
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
         PageHeader(

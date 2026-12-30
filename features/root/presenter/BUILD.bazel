@@ -21,7 +21,7 @@ kmp_module(
         "//domain/logout",
         "//domain/user",
         "//features/debug/nav",
-        "//features/episode-sheet/nav",
+        "//features/episode-details/nav",
         "//features/home/nav",
         "//features/onboarding/nav",
         "//features/root/nav",

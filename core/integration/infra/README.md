@@ -278,9 +278,9 @@ graph TB
     direction TB
     :features:discover:nav[nav]:::multiplatform
   end
-  subgraph :features:episode-sheet
+  subgraph :features:episode-details
     direction TB
-    :features:episode-sheet:nav[nav]:::multiplatform
+    :features:episode-details:nav[nav]:::multiplatform
   end
   subgraph :features:home
     direction TB
@@ -877,7 +877,7 @@ graph TB
   :domain:user --> :i18n:api
   :features:debug:nav --> :navigation:api
   :features:discover:nav --> :navigation:api
-  :features:episode-sheet:nav --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:home:presenter --> :core:base
   :features:home:presenter --> :domain:user
@@ -891,9 +891,11 @@ graph TB
   :features:onboarding:nav --> :navigation:api
   :features:onboarding:presenter --> :core:base
   :features:onboarding:presenter --> :core:feature-flags:api
+  :features:onboarding:presenter --> :core:theme:api
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api
   :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter --> :data:subscription:api
   :features:onboarding:presenter -.-> :domain:user
   :features:onboarding:presenter --> :features:onboarding:nav
   :features:onboarding:presenter --> :i18n:api
@@ -916,7 +918,7 @@ graph TB
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
-  :features:root:presenter -.-> :features:episode-sheet:nav
+  :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav

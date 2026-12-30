@@ -207,6 +207,7 @@ public enum StringKey: String {
     case label_episode_menu_mark_unwatched
     case label_episode_menu_mark_up_to_here
     case label_episode_menu_mark_watched
+    case label_episode_number
     case label_episode_watched
     case label_episode_watched_without_name
     case label_error
@@ -264,6 +265,8 @@ public enum StringKey: String {
     case label_person_born
     case label_person_born_in
     case label_person_other_shows
+    case label_picker_images
+    case label_picker_numbers
     case label_premium_badge
     case label_previous_season
     case label_rating_sheet_header
@@ -411,6 +414,7 @@ public enum StringKey: String {
     case label_watch_status_on_hold
     case label_watch_status_watching
     case label_watch_status_watchlist
+    case label_watched
     case label_watched_again
     case label_watched_date_edit_title
     case label_watched_date_just_now
@@ -483,6 +487,7 @@ public enum StringKey: String {
     case onboarding_sign_in_description
     case onboarding_sign_in_title
     case onboarding_theme_description
+    case onboarding_theme_footer
     case onboarding_theme_title
     case onboarding_usage_sharing_description
     case profile_edit_button
@@ -640,8 +645,10 @@ public enum StringKey: String {
     case title_category_top_rated
     case title_category_trending_today
     case title_category_upcoming
+    case title_choose_season
     case title_continue_tracking
     case title_episodes
+    case title_go_to_episode
     case title_not_watched_for_while
     case title_providers
     case title_providers_label

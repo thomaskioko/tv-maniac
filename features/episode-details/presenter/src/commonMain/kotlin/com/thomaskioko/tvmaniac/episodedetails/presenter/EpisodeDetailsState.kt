@@ -18,6 +18,7 @@ public data class EpisodeDetailsState(
     val crew: ImmutableList<EpisodeCreditModel> = persistentListOf(),
     val seasonLink: String = "",
     val adjacentSeason: AdjacentSeasonModel? = null,
+    val picker: EpisodePickerState? = null,
     val removeWatchConfirmation: RemoveWatchConfirmation? = null,
     val labels: EpisodeDetailsLabels = EpisodeDetailsLabels(),
 )
@@ -25,17 +26,19 @@ public data class EpisodeDetailsState(
 public data class EpisodePageModel(
     val id: Long,
     val imageUrl: String?,
+    val info: EpisodeInfoModel? = null,
 )
 
 public data class EpisodeInfoModel(
     val code: String,
     val title: String,
     val rating: Double?,
-    val voteCount: Long,
+    val votes: String?,
     val airDate: String?,
     val runtime: String?,
     val overview: String?,
     val isWatched: Boolean,
+    val toggleLabel: String,
     val userRating: Int?,
     val isUpdating: Boolean,
 )
@@ -59,6 +62,36 @@ public data class AdjacentSeasonModel(
     val episodeId: Long,
 )
 
+public data class EpisodePickerState(
+    val seasons: ImmutableList<PickerSeasonModel>,
+    val isChoosingSeason: Boolean,
+    val style: EpisodePickerStyle,
+    val episodes: ImmutableList<PickerEpisodeModel>,
+    val isLoading: Boolean,
+    val error: String?,
+)
+
+public data class PickerSeasonModel(
+    val seasonNumber: Long,
+    val title: String,
+    val episodeCount: String,
+    val isSelected: Boolean,
+)
+
+public data class PickerEpisodeModel(
+    val id: Long,
+    val number: Long,
+    val label: String,
+    val title: String,
+    val imageUrl: String?,
+    val isCurrent: Boolean,
+)
+
+public enum class EpisodePickerStyle {
+    NUMBERS,
+    IMAGES,
+}
+
 public data class RemoveWatchConfirmation(
     val title: String,
     val message: String,
@@ -68,9 +101,7 @@ public data class RemoveWatchConfirmation(
 
 public data class EpisodeDetailsLabels(
     val back: String = "",
-    val toggleWatched: String = "",
     val rate: String = "",
-    val votes: String? = null,
     val watchHistory: String = "",
     val watchAgain: String = "",
     val changeDate: String = "",
@@ -82,4 +113,11 @@ public data class EpisodeDetailsLabels(
     val retry: String = "",
     val previousEpisode: String = "",
     val nextEpisode: String = "",
+    val goToEpisode: String = "",
+    val chooseSeason: String = "",
+    val numbers: String = "",
+    val images: String = "",
+    val close: String = "",
+    val seasonUnaired: String = "",
+    val watched: String = "",
 )

@@ -48,6 +48,10 @@ graph TB
     direction TB
     :data:lists:api[api]:::multiplatform
   end
+  subgraph :data:subscription
+    direction TB
+    :data:subscription:api[api]:::multiplatform
+  end
   subgraph :data:user
     direction TB
     :data:user:api[api]:::multiplatform
@@ -98,9 +102,11 @@ graph TB
   :features:onboarding:nav --> :navigation:api
   :features:onboarding:presenter --> :core:base
   :features:onboarding:presenter --> :core:feature-flags:api
+  :features:onboarding:presenter --> :core:theme:api
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api
   :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter --> :data:subscription:api
   :features:onboarding:presenter -.-> :domain:user
   :features:onboarding:presenter --> :features:onboarding:nav
   :features:onboarding:presenter --> :i18n:api
@@ -108,6 +114,7 @@ graph TB
   :features:onboarding:ui -.-> :android-designsystem
   :features:onboarding:ui --> :core:base
   :features:onboarding:ui -.-> :core:test-tags
+  :features:onboarding:ui -.-> :core:theme:api
   :features:onboarding:ui -.-> :core:view
   :features:onboarding:ui --> :features:onboarding:presenter
   :features:onboarding:ui -.-> :i18n:generator

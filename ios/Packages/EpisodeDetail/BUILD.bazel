@@ -36,6 +36,20 @@ swift_package_test(
         ":EpisodeDetailUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
+        "@swiftpkg_nuke//:Nuke",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+swift_package_test(
+    name = "EpisodeDetailMappingTests",
+    package = "EpisodeDetail",
+    srcs = glob(["Tests/EpisodeDetailMappingTests/**/*.swift"]),
+    deps = [
+        ":EpisodeDetail",
+        ":EpisodeDetailUI",
+        "//ios/Packages/TvManiacKit",
+        "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],
 )

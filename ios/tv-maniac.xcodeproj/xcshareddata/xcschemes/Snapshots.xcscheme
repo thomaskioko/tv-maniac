@@ -241,6 +241,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "EpisodeDetailMappingTests"
+               BuildableName = "EpisodeDetailMappingTests"
+               BlueprintName = "EpisodeDetailMappingTests"
+               ReferencedContainer = "container:Packages/EpisodeDetail">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "RatingSheetTests"
                BuildableName = "RatingSheetTests"
                BlueprintName = "RatingSheetTests"

@@ -53,6 +53,7 @@ public enum ScreenRegistryBootstrap {
         registry.registerScreen(for: ListsPresenter.self) { ListsView(presenter: $0) }
         registry.registerScreen(for: ListDetailPresenter.self) { ListDetailView(presenter: $0) }
         registry.registerScreen(for: UpNextPresenter.self) { UpNextView(presenter: $0) }
+        registry.registerScreen(for: EpisodeDetailsPresenter.self) { EpisodeDetailsView(presenter: $0) }
     }
 
     private static func registerSheets(into registry: ScreenRegistry) {

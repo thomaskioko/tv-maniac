@@ -32,4 +32,18 @@ public sealed interface EpisodeDetailsAction {
     public data object RetryClicked : EpisodeDetailsAction
 
     public data class MessageShown(val id: Long) : EpisodeDetailsAction
+
+    public data object PickerOpened : EpisodeDetailsAction
+
+    public data object PickerDismissed : EpisodeDetailsAction
+
+    public data object SeasonListOpened : EpisodeDetailsAction
+
+    public data object SeasonListClosed : EpisodeDetailsAction
+
+    public data class PickerSeasonSelected(val number: Long) : EpisodeDetailsAction
+
+    public data class PickerStyleSelected(val style: EpisodePickerStyle) : EpisodeDetailsAction
+
+    public data object PickerRetryClicked : EpisodeDetailsAction
 }
