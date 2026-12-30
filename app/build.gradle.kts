@@ -356,7 +356,9 @@ dependencies {
     implementation(libs.androidx.activity.base)
     implementation(libs.okhttp.okhttp)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.lifecycle.viewmodel)
     testImplementation(libs.essenty.lifecycle)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.lifecycle.viewmodel)
     androidTestImplementation(libs.essenty.lifecycle)
 }
