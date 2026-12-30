@@ -118,6 +118,8 @@ kotlin {
             api(projects.data.backup.implementation)
             api(projects.data.backup.testing)
             api(projects.features.myShows.nav)
+            api(projects.features.onboarding.nav)
+            api(projects.features.onboarding.presenter)
             api(projects.i18n.implementation)
             api(projects.navigation.api)
             api(projects.core.deeplink.api)

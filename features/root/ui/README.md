@@ -20,6 +20,10 @@ graph TB
     direction TB
     :core:deeplink:api[api]:::multiplatform
   end
+  subgraph :core:feature-flags
+    direction TB
+    :core:feature-flags:api[api]:::multiplatform
+  end
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
@@ -115,6 +119,10 @@ graph TB
     direction TB
     :features:home:nav[nav]:::multiplatform
   end
+  subgraph :features:onboarding
+    direction TB
+    :features:onboarding:nav[nav]:::multiplatform
+  end
   subgraph :features:root
     direction TB
     :features:root:nav[nav]:::multiplatform
@@ -207,10 +215,12 @@ graph TB
   :features:debug:nav --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
   :features:home:nav --> :navigation:api
+  :features:onboarding:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
+  :features:root:presenter --> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
@@ -224,6 +234,7 @@ graph TB
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
   :features:root:presenter --> :features:home:nav
+  :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
   :features:root:presenter -.-> :features:show-details:nav

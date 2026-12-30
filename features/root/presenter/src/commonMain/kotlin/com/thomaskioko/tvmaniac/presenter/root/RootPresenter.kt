@@ -8,6 +8,7 @@ import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.navigation.SheetChild
+import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,10 @@ public interface RootPresenter {
     public val episodeSheetSlot: StateFlow<ChildSlot<*, SheetChild>>
 
     public val episodeSheetSlotValue: Value<ChildSlot<*, SheetChild>>
+
+    public val onboardingSlot: StateFlow<ChildSlot<*, Onboarding>>
+
+    public val onboardingSlotValue: Value<ChildSlot<*, Onboarding>>
 
     public val appUiState: StateFlow<AppUiState>
 

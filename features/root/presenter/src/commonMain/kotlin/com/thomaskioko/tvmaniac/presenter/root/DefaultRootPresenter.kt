@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.core.base.extensions.asFlow
 import com.thomaskioko.tvmaniac.core.base.extensions.asStateFlow
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
@@ -41,6 +42,8 @@ import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
+import com.thomaskioko.tvmaniac.featureflags.flags.OnboardingFlagQualifier
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -51,6 +54,9 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.ScreenDestination
 import com.thomaskioko.tvmaniac.navigation.SheetChild
 import com.thomaskioko.tvmaniac.navigation.SheetDestination
+import com.thomaskioko.tvmaniac.navigation.SingleChildSlot
+import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
+import com.thomaskioko.tvmaniac.onboarding.nav.OnboardingFactory
 import com.thomaskioko.tvmaniac.presenter.root.model.ConnectivityBannerState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastState
 import com.thomaskioko.tvmaniac.presenter.root.model.ToastType
@@ -73,6 +79,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -93,6 +100,9 @@ public class DefaultRootPresenter internal constructor(
     private val navigator: Navigator,
     private val navDestinations: Set<NavDestination<*>>,
     homeTabsFactory: HomeTabsFactory,
+    onboardingFactory: OnboardingFactory,
+    @OnboardingFlagQualifier
+    private val onboardingFlag: FeatureFlag<Boolean>,
     private val notificationRationale: NotificationRationale,
     private val accountManager: AccountManager,
     private val updateUserProfileData: UpdateUserProfileData,
@@ -113,6 +123,8 @@ public class DefaultRootPresenter internal constructor(
     private val syncErrorMessages = UiMessageManager()
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
+    private val launchCheckEnded = MutableStateFlow(false)
+    private var pendingDeepLink: DeepLink? = null
 
     init {
         coroutineScope.launch {
@@ -132,15 +144,6 @@ public class DefaultRootPresenter internal constructor(
                         else -> logoutInteractor.executeSync(Unit)
                     }
                 }
-        }
-
-        coroutineScope.launch {
-            accountManager.isConnected
-                .debounce(500.milliseconds)
-                .distinctUntilChanged()
-                .filter { it }
-                .take(1)
-                .collect { notificationRationale.showIfNeeded() }
         }
 
         coroutineScope.launch {
@@ -220,6 +223,49 @@ public class DefaultRootPresenter internal constructor(
     override val episodeSheetSlotValue: Value<ChildSlot<*, SheetChild>> =
         episodeSheetSlot.asValue(coroutineScope)
 
+    private val onboardingChildSlot = SingleChildSlot(
+        componentContext = this,
+        key = "OnboardingSlot",
+        childFactory = onboardingFactory::create,
+    )
+
+    override val onboardingSlot: StateFlow<ChildSlot<*, Onboarding>> =
+        onboardingChildSlot.value.asStateFlow(componentContext.componentCoroutineScope())
+
+    override val onboardingSlotValue: Value<ChildSlot<*, Onboarding>> =
+        onboardingSlot.asValue(coroutineScope)
+
+    init {
+        coroutineScope.launch { showOnboardingUntilCompleted() }
+
+        coroutineScope.launch {
+            kotlinx.coroutines.flow.combine(
+                accountManager.isConnected,
+                launchCheckEnded,
+                onboardingChildSlot.value.asFlow(),
+            ) { isConnected, checkEnded, slot -> isConnected && checkEnded && slot.child == null }
+                .debounce(500.milliseconds)
+                .distinctUntilChanged()
+                .filter { it }
+                .take(1)
+                .collect { notificationRationale.showIfNeeded() }
+        }
+    }
+
+    private suspend fun showOnboardingUntilCompleted() {
+        try {
+            if (!onboardingFlag.observe().first()) return
+            accountManager.awaitStoredLogins()
+            if (datastoreRepository.getOnboardingCompleted()) return
+            onboardingChildSlot.show()
+        } finally {
+            launchCheckEnded.value = true
+        }
+        datastoreRepository.observeOnboardingCompleted().first { it }
+        onboardingChildSlot.dismiss()
+        pendingDeepLink?.let(::onDeepLink)
+    }
+
     override val appUiState: StateFlow<AppUiState> =
         combine(
             datastoreRepository.observeTheme(),
@@ -229,7 +275,8 @@ public class DefaultRootPresenter internal constructor(
             datastoreRepository.observePosterWidth(),
             datastoreRepository.observeLandscapeWidth(),
             datastoreRepository.observePosterCornerStyle(),
-        ) { theme, hapticFeedbackEnabled, blurImage, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle ->
+            launchCheckEnded.filter { it },
+        ) { theme, hapticFeedbackEnabled, blurImage, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, _ ->
             AppUiState(
                 isFetching = false,
                 appTheme = theme.toTheme(),
@@ -351,6 +398,10 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
+        if (onboardingChildSlot.value.value.child != null) {
+            pendingDeepLink = destination
+            return
+        }
         when (destination) {
             is DeepLink.ShowDetails -> {
                 navigator.navigateTo(

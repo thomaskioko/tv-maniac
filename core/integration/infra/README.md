@@ -291,6 +291,11 @@ graph TB
     direction TB
     :features:my-shows:nav[nav]:::multiplatform
   end
+  subgraph :features:onboarding
+    direction TB
+    :features:onboarding:nav[nav]:::multiplatform
+    :features:onboarding:presenter[presenter]:::multiplatform
+  end
   subgraph :features:profile
     direction TB
     :features:profile:nav[nav]:::multiplatform
@@ -455,6 +460,8 @@ graph TB
   :core:integration:infra --> :features:discover:nav
   :core:integration:infra --> :features:home:presenter
   :core:integration:infra --> :features:my-shows:nav
+  :core:integration:infra --> :features:onboarding:nav
+  :core:integration:infra --> :features:onboarding:presenter
   :core:integration:infra --> :features:profile:nav
   :core:integration:infra --> :features:progress:nav
   :core:integration:infra --> :features:root:presenter
@@ -881,12 +888,23 @@ graph TB
   :features:home:presenter -.-> :features:progress:nav
   :features:home:presenter --> :navigation:api
   :features:my-shows:nav --> :navigation:api
+  :features:onboarding:nav --> :navigation:api
+  :features:onboarding:presenter --> :core:base
+  :features:onboarding:presenter --> :core:feature-flags:api
+  :features:onboarding:presenter --> :core:view
+  :features:onboarding:presenter --> :data:account-manager:api
+  :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter -.-> :domain:user
+  :features:onboarding:presenter --> :features:onboarding:nav
+  :features:onboarding:presenter --> :i18n:api
+  :features:onboarding:presenter --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
+  :features:root:presenter --> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
@@ -900,6 +918,7 @@ graph TB
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-sheet:nav
   :features:root:presenter --> :features:home:nav
+  :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
   :features:root:presenter -.-> :features:show-details:nav
