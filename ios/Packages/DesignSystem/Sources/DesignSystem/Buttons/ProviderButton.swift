@@ -30,7 +30,7 @@ public struct ProviderButton: View {
             .padding(.vertical, theme.spacing.medium)
             .foregroundStyle(.appOnSurface)
             .overlay(
-                Capsule().strokeBorder(theme.colors.onSurface.opacity(0.4), lineWidth: 2)
+                Capsule(style: .circular).strokeBorder(theme.colors.onSurface.opacity(0.4), lineWidth: 2)
             )
             .contentShape(Capsule())
         }

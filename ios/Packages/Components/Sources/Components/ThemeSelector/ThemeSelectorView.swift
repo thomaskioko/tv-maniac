@@ -12,6 +12,7 @@ public struct ThemeSelectorView<Theme: ThemeItem>: View {
     let lockedMessage: String
     let lockedActionText: String
     let lockedAccessibilityLabel: String
+    let themeTag: (String) -> String?
     let onUpgradeClick: () -> Void
     let onThemeSelected: (Theme) -> Void
 
@@ -24,6 +25,7 @@ public struct ThemeSelectorView<Theme: ThemeItem>: View {
         lockedMessage: String = "",
         lockedActionText: String = "",
         lockedAccessibilityLabel: String = "",
+        themeTag: @escaping (String) -> String? = { _ in nil },
         onUpgradeClick: @escaping () -> Void = {},
         onThemeSelected: @escaping (Theme) -> Void
     ) {
@@ -35,6 +37,7 @@ public struct ThemeSelectorView<Theme: ThemeItem>: View {
         self.lockedMessage = lockedMessage
         self.lockedActionText = lockedActionText
         self.lockedAccessibilityLabel = lockedAccessibilityLabel
+        self.themeTag = themeTag
         self.onUpgradeClick = onUpgradeClick
         self.onThemeSelected = onThemeSelected
     }
@@ -80,6 +83,7 @@ public struct ThemeSelectorView<Theme: ThemeItem>: View {
                             isSystemTheme: theme.isSystemTheme,
                             onSelect: { onThemeSelected(theme) }
                         )
+                        .testTag(themeTag(theme.id))
                         .frame(maxWidth: .infinity)
                     }
                     if row.count < columnsPerRow {

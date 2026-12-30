@@ -37,8 +37,16 @@ let package = Package(
         .package(name: "Trailers", path: "../Trailers"),
         .package(name: "Statistics", path: "../Statistics"),
         .package(name: "Lists", path: "../Lists"),
+        .package(name: "Onboarding", path: "../Onboarding"),
     ],
     targets: [
+        .target(
+            name: "RootUI",
+            dependencies: [
+                "DesignSystem",
+                "Components",
+            ]
+        ),
         .target(
             name: "Root",
             dependencies: [
@@ -64,7 +72,13 @@ let package = Package(
                 "Trailers",
                 "Statistics",
                 "Lists",
+                "Onboarding",
+                "RootUI",
             ]
+        ),
+        .testTarget(
+            name: "RootTests",
+            dependencies: ["RootUI"]
         ),
     ],
     swiftLanguageModes: [.v5]
