@@ -58,9 +58,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
-
-private val MARKED_CARD_LIMIT_AFTER_SAVE = 2.seconds
 
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
 @AssistedInject
@@ -105,12 +102,10 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         observeSeasonsInteractor.flow,
         observeShowWatchProgressInteractor.flow,
         observeContinueTrackingInteractor.flow.holdWhileMarked(
-            events = episodeMarkEvents.events,
+            episodeMarkEvents = episodeMarkEvents,
             duration = MARKED_ROW_DURATION,
-            savingEpisodeIds = episodeTracking.updatingEpisodeIds,
             episodeIds = { episodes -> episodes.map { it.id } },
             isMarkShown = { episodes, markedId -> episodes.none { it.id == markedId && !it.isWatched } },
-            limitAfterSave = MARKED_CARD_LIMIT_AFTER_SAVE,
         ),
         uiMessageManager.message,
         _state,

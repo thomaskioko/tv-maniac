@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.start
+import com.arkivanov.essenty.lifecycle.stop
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
@@ -59,6 +61,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsRepository
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowSeasonDetailsParam
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.watchdateselection.nav.WatchDateSelectionRoute
@@ -111,6 +114,8 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
     private val episodeMarkEvents = DefaultEpisodeMarkEvents()
+    private val subscriptionManager = FakeSubscriptionManager()
+    private val lifecycle = LifecycleRegistry()
     private val dateTimeProvider = FakeDateTimeProvider()
     private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
@@ -1153,7 +1158,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should wait two seconds after the save for the list given a slow save`() = runTest {
+    fun `should release the card ten seconds after the first list without the mark given a slow save`() = runTest {
         val save = CompletableDeferred<Unit>()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
@@ -1166,7 +1171,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceTimeBy(10_000)
             save.complete(Unit)
             testDispatcher.scheduler.runCurrent()
-            testDispatcher.scheduler.advanceTimeBy(1_999)
+            testDispatcher.scheduler.advanceTimeBy(9_999)
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe true
 
@@ -1198,6 +1203,84 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             cards[0].isWatched shouldBe false
             cards[1].isWatched shouldBe true
             cards[1].isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should move the row 800 milliseconds after the mark given the rating check has not ended`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(800)
+            testDispatcher.scheduler.runCurrent()
+
+            val moved = expectMostRecentItem()
+            moved.continueTrackingScrollIndex shouldBe 1
+            moved.continueTrackingEpisodes.first().isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should keep the card pending given the viewer leaves and returns while the date sheet saves`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setEpisodeById(watchedFirstEpisode.copy(is_watched = 0L))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            save.await()
+            showFirstEpisodeWatched()
+        }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            this@runTest.launch(testDispatcher) { markFirstEpisodeFromTheDateSheet() }
+            testDispatcher.scheduler.runCurrent()
+            cancelAndIgnoreRemainingEvents()
+        }
+        lifecycle.stop()
+        testDispatcher.scheduler.advanceTimeBy(1_000)
+        lifecycle.start()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceTimeBy(1_000)
+            testDispatcher.scheduler.runCurrent()
+            val returned = expectMostRecentItem().continueTrackingEpisodes.first()
+            returned.isWatched shouldBe true
+            returned.isMarkPending shouldBe true
+
+            save.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+
+            val saved = expectMostRecentItem().continueTrackingEpisodes.first()
+            saved.isWatched shouldBe true
+            saved.isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should keep the card pending until the last rewatch is stored given two rewatches of one episode`() = runTest {
+        showFirstEpisodeWatched()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeMarkEvents.emit(firstEpisodeMarked)
+            episodeMarkEvents.emit(firstEpisodeMarked)
+            episodeMarkEvents.emit(firstEpisodeSaved)
+            testDispatcher.scheduler.advanceTimeBy(10_000)
+            expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe true
+
+            episodeMarkEvents.emit(firstEpisodeSaved)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe false
         }
     }
 
@@ -1273,7 +1356,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
-            componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
+            componentContext = DefaultComponentContext(lifecycle = lifecycle.apply { resume() }),
             showId = SHOW_ID,
             forceRefresh = false,
             observeSeasonsInteractor = ObserveSeasonsInteractor(
@@ -1314,7 +1397,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
                 episodeRepository = episodeRepository,
                 datastoreRepository = datastoreRepository,
                 ratingsRepository = ratingsRepository,
-                subscriptionManager = FakeSubscriptionManager(),
+                subscriptionManager = subscriptionManager,
                 followedShowsRepository = followedShowsRepository,
                 libraryRepository = FakeLibraryRepository(),
                 appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),

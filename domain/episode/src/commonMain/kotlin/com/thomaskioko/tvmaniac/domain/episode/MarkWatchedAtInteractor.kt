@@ -96,6 +96,7 @@ public class MarkWatchedAtInteractor(
                         watchedAt = params.watchedAt,
                         useReleaseDate = params.useReleaseDate,
                     )
+                    onStored()
                 }
             }
         }
