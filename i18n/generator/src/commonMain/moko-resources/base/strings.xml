@@ -726,6 +726,11 @@
     <string name="onboarding_theme_title">Choose your theme</string>
     <string name="onboarding_theme_description">Tap a theme to see the app change.</string>
     <string name="onboarding_theme_footer">Settings has more themes, and you can switch at any time.</string>
+    <string name="onboarding_notifications_first_show">Severance</string>
+    <string name="onboarding_notifications_first_message">New episode: Cold Harbor - S2E10</string>
+    <string name="onboarding_notifications_second_show">The Last of Us</string>
+    <string name="onboarding_notifications_second_message">New episode: Convergence - S2E7</string>
+    <string name="onboarding_notifications_footer">You can change this at any time in Settings.</string>
     <string name="onboarding_privacy_title">You decide what to share</string>
     <string name="onboarding_privacy_description">Reports never include your username, email address or account id.</string>
     <string name="label_onboarding_crash_reports">Crash reports</string>

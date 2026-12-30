@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.core.net.toUri
 import com.thomaskioko.tvmaniac.compose.components.SwitchRow
@@ -41,6 +40,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingCrashReportsToggl
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPrivacyContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingUsageSharingToggled
+import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
 import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
@@ -59,12 +59,7 @@ internal fun PrivacyPage(
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG),
         mainButton = {
-            Text(
-                text = stringResource(MR.strings.onboarding_privacy_footer),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer))
             MainButton(
                 text = stringResource(MR.strings.btn_onboarding_continue),
                 onClick = { onAction(OnboardingPrivacyContinueClicked) },
