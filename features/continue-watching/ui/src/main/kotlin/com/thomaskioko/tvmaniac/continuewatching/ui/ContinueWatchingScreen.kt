@@ -190,6 +190,7 @@ public fun ContinueWatchingScreen(
                                 staleItems = state.staleItems,
                                 scrollBehavior = scrollBehavior,
                                 onItemClicked = { onAction(ContinueWatchingShowClicked(it)) },
+                                onEpisodeClicked = { onAction(ContinueWatchingEpisodeClicked(it)) },
                             )
                         }
                     }
@@ -446,6 +447,7 @@ private fun SectionedContinueWatchingDetailedContent(
     staleItems: ImmutableList<ContinueWatchingItem>,
     scrollBehavior: TopAppBarScrollBehavior,
     onItemClicked: (Long) -> Unit,
+    onEpisodeClicked: (Long) -> Unit,
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
@@ -464,6 +466,7 @@ private fun SectionedContinueWatchingDetailedContent(
                 ContinueWatchingDetailedItem(
                     item = show,
                     onItemClicked = onItemClicked,
+                    onEpisodeClicked = onEpisodeClicked,
                     modifier = Modifier.testTag(MyShowsTestTags.showCard(show.showId)),
                 )
             }
@@ -479,6 +482,7 @@ private fun SectionedContinueWatchingDetailedContent(
                 ContinueWatchingDetailedItem(
                     item = show,
                     onItemClicked = onItemClicked,
+                    onEpisodeClicked = onEpisodeClicked,
                     modifier = Modifier.testTag(MyShowsTestTags.showCard(show.showId)),
                 )
             }
@@ -494,6 +498,7 @@ private fun SectionedContinueWatchingDetailedContent(
 private fun ContinueWatchingDetailedItem(
     item: ContinueWatchingItem,
     onItemClicked: (Long) -> Unit,
+    onEpisodeClicked: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DetailedShowCard(
@@ -503,7 +508,7 @@ private fun ContinueWatchingDetailedItem(
         },
         imageUrl = item.posterImageUrl,
         progress = item.watchProgress,
-        onClick = { onItemClicked(item.showId) },
+        onClick = { item.nextEpisode?.let { onEpisodeClicked(it.episodeId) } ?: onItemClicked(item.showId) },
         modifier = modifier,
     )
 }
