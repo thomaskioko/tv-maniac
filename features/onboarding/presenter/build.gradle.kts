@@ -2,6 +2,10 @@ plugins {
     alias(libs.plugins.app.presenter)
 }
 
+scaffold {
+    useSerialization()
+}
+
 kotlin {
     sourceSets {
         commonMain {

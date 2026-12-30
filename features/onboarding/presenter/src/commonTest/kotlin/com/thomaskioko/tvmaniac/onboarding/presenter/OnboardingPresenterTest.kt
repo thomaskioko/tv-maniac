@@ -3,7 +3,9 @@ package com.thomaskioko.tvmaniac.onboarding.presenter
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
@@ -27,6 +29,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -43,7 +46,8 @@ import kotlin.test.Test
 internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val lifecycle = LifecycleRegistry()
+    private var lifecycle = LifecycleRegistry()
+    private var stateKeeper = StateKeeperDispatcher()
     private val backDispatcher = BackDispatcher()
     private val accountManager = FakeAccountManager()
     private val traktAuthManager = FakeAuthManager()
@@ -672,6 +676,77 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         datastoreRepository.getOnboardingCompleted() shouldBe false
     }
 
+    @Test
+    fun `should keep the page and the unsaved switch given the activity is recreated`() = runTest {
+        openPrivacyPage(openOnboarding().also { dispatch(it, OnboardingCrashReportsToggled(false)) })
+
+        val restored = recreateOnboarding()
+
+        restored.state.value.currentPage shouldBe PRIVACY
+        restored.state.value.crashReportsEnabled shouldBe false
+        restored.state.value.pages shouldBe listOf(WELCOME, THEME, NOTIFICATIONS, PRIVACY, SIGN_IN)
+        datastoreRepository.observeCrashReportingEnabled().first() shouldBe true
+    }
+
+    @Test
+    fun `should start the switch at the stored value given the activity is recreated on the welcome page`() = runTest {
+        datastoreRepository.setCrashReportingEnabled(false)
+        val unreadRepository = object : DatastoreRepository by datastoreRepository {
+            override fun observeCrashReportingEnabled(): Flow<Boolean> = MutableSharedFlow()
+        }
+        openOnboarding(unreadRepository)
+
+        val restored = recreateOnboarding()
+
+        restored.state.value.crashReportsEnabled shouldBe false
+    }
+
+    @Test
+    fun `should finish onboarding given the user is signed in when the sign-in page is recreated`() = runTest {
+        openSignInPage(openOnboarding())
+
+        recreateOnboarding { accountManager.setActiveProvider(SyncProviderSource.TRAKT) }
+
+        datastoreRepository.getOnboardingCompleted() shouldBe true
+    }
+
+    @Test
+    fun `should keep waiting for the permission given the activity is recreated`() = runTest {
+        val presenter = openOnboarding()
+        openNotificationsPage(presenter)
+        dispatch(presenter, OnboardingEnableNotificationsClicked)
+
+        val restored = recreateOnboarding()
+        restored.state.value.isRequestingPermission shouldBe true
+        restored.state.value.currentPage shouldBe NOTIFICATIONS
+
+        answerPermissionRequest(isGranted = true)
+
+        restored.state.value.currentPage shouldBe PRIVACY
+    }
+
+    @Test
+    fun `should keep the unsaved switch given the user went back to the welcome page before a recreate`() = runTest {
+        val presenter = openOnboarding()
+        openPrivacyPage(presenter)
+        dispatch(presenter, OnboardingCrashReportsToggled(false))
+        repeat(3) { pressBack() }
+        presenter.state.value.currentPage shouldBe WELCOME
+
+        val restored = recreateOnboarding()
+
+        restored.state.value.crashReportsEnabled shouldBe false
+    }
+
+    private suspend fun TestScope.recreateOnboarding(whileAway: suspend () -> Unit = {}): OnboardingPresenter {
+        val saved = stateKeeper.save()
+        lifecycle.destroy()
+        whileAway()
+        lifecycle = LifecycleRegistry()
+        stateKeeper = StateKeeperDispatcher(saved)
+        return openOnboarding()
+    }
+
     private fun TestScope.openSignInPage(presenter: OnboardingPresenter) {
         openPrivacyPage(presenter)
         dispatch(presenter, OnboardingPrivacyContinueClicked)
@@ -692,7 +767,11 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     private fun TestScope.openOnboarding(repository: DatastoreRepository = datastoreRepository): OnboardingPresenter {
         lifecycle.resume()
         val presenter = OnboardingPresenter(
-            componentContext = DefaultComponentContext(lifecycle = lifecycle, backHandler = backDispatcher),
+            componentContext = DefaultComponentContext(
+                lifecycle = lifecycle,
+                stateKeeper = stateKeeper,
+                backHandler = backDispatcher,
+            ),
             accountManager = accountManager,
             authManagers = mapOf(
                 SyncProviderSource.TRAKT to traktAuthManager,

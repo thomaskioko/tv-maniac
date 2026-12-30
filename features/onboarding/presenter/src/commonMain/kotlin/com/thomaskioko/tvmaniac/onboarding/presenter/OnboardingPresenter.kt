@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ChildPresenter(scope = OnboardingScope::class, parentScope = ActivityScope::class)
@@ -58,17 +59,20 @@ public class OnboardingPresenter internal constructor(
 
     private val coroutineScope = coroutineScope()
 
-    private val _state = MutableStateFlow(OnboardingState(privacyPolicyUrl = PRIVACY_POLICY_URL))
+    private val _state = MutableStateFlow(
+        stateKeeper.consume(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()).toState(),
+    )
     public val state: StateFlow<OnboardingState> = _state.asStateFlow()
 
     public val stateValue: Value<OnboardingState> = state.asValue(coroutineScope)
 
-    private val isPermissionAnswerPending = MutableStateFlow(false)
+    private val isPermissionAnswerPending = MutableStateFlow(_state.value.isRequestingPermission)
 
     private val backCallback = BackCallback(isEnabled = false) { openPreviousPage() }
 
     init {
         backHandler.register(backCallback)
+        stateKeeper.register(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()) { _state.value.toSaved() }
         observeBackAvailability()
         observeConnection()
         observeTheme()
@@ -101,7 +105,7 @@ public class OnboardingPresenter internal constructor(
         coroutineScope.launch {
             accountManager.isConnected
                 .onStart {
-                    readPrivacyChoices()
+                    if (!_state.value.arePagesDecided()) readPrivacyChoices()
                     accountManager.awaitStoredLogins()
                 }
                 .collect { isConnected -> onConnectionChanged(isConnected) }
@@ -274,7 +278,38 @@ public class OnboardingPresenter internal constructor(
     }
 }
 
+private const val SAVED_ONBOARDING_KEY = "SavedOnboarding"
+
+@Serializable
+private data class SavedOnboarding(
+    val pages: List<OnboardingPage>,
+    val currentPage: OnboardingPage,
+    val crashReportsEnabled: Boolean,
+    val usageSharingEnabled: Boolean,
+    val isRequestingPermission: Boolean,
+)
+
+private fun SavedOnboarding?.toState(): OnboardingState {
+    val state = OnboardingState(privacyPolicyUrl = PRIVACY_POLICY_URL)
+    if (this == null) return state
+    return state.copy(
+        pages = pages.toImmutableList(),
+        currentPage = currentPage,
+        crashReportsEnabled = crashReportsEnabled,
+        usageSharingEnabled = usageSharingEnabled,
+        isRequestingPermission = isRequestingPermission,
+    )
+}
+
 private fun OnboardingState.arePagesDecided(): Boolean = pages.size > 1
+
+private fun OnboardingState.toSaved(): SavedOnboarding = SavedOnboarding(
+    pages = pages,
+    currentPage = currentPage,
+    crashReportsEnabled = crashReportsEnabled,
+    usageSharingEnabled = usageSharingEnabled,
+    isRequestingPermission = isRequestingPermission,
+)
 
 private fun SyncProviderSource.toOnboardingSyncProvider(): OnboardingSyncProvider = when (this) {
     SyncProviderSource.TRAKT -> OnboardingSyncProvider.TRAKT

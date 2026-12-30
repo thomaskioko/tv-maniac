@@ -17,6 +17,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(projects.core.connectivity.api)
+                api(projects.core.featureFlags.api)
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
                 api(projects.core.view)
@@ -27,6 +28,7 @@ kotlin {
                 api(projects.domain.logout)
                 api(projects.domain.user)
                 api(projects.features.home.nav)
+                api(projects.features.onboarding.nav)
                 api(projects.features.root.nav)
                 api(projects.i18n.api)
 
@@ -43,11 +45,22 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.core.deeplink.testing)
+                implementation(projects.core.featureFlags.testing)
                 implementation(projects.core.integration.infra)
+                implementation(projects.core.logger.testing)
+                implementation(projects.core.syncstate.testing)
+                implementation(projects.data.accountManager.testing)
+                implementation(projects.data.datastore.testing)
+                implementation(projects.data.episode.testing)
+                implementation(projects.data.lists.testing)
+                implementation(projects.data.logout.testing)
+                implementation(projects.data.user.testing)
                 implementation(projects.features.moreShows.nav)
                 implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.trailers.nav)
                 implementation(projects.i18n.testing)
+                implementation(projects.navigation.testing)
             }
         }
     }

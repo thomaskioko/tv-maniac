@@ -1806,6 +1806,7 @@ graph TB
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
+  :features:root:presenter --> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api
@@ -1819,6 +1820,7 @@ graph TB
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
+  :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
   :features:root:presenter -.-> :features:show-details:nav

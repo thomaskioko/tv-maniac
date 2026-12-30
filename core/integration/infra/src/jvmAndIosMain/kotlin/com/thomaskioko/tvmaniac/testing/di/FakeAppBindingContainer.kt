@@ -35,6 +35,8 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import com.thomaskioko.tvmaniac.navigation.RootChild
 import com.thomaskioko.tvmaniac.navigation.ScreenDestination
+import com.thomaskioko.tvmaniac.onboarding.nav.OnboardingFactory
+import com.thomaskioko.tvmaniac.onboarding.presenter.di.OnboardingChildGraph
 import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.DefaultRootPresenter
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
@@ -247,6 +249,14 @@ public object FakeAppBindingContainer {
         graphFactory: HomeChildGraph.Factory,
     ): HomeTabsFactory = HomeTabsFactory { componentContext ->
         graphFactory.createHomeGraph(componentContext).homePresenter
+    }
+
+    @Provides
+    public fun provideOnboardingFactory(
+        activityGraphFactory: TestActivityGraph.Factory,
+    ): OnboardingFactory = OnboardingFactory { componentContext ->
+        val graphFactory = activityGraphFactory.createGraph(componentContext) as OnboardingChildGraph.Factory
+        graphFactory.createOnboardingGraph(componentContext).onboardingPresenter
     }
 
     @Provides
