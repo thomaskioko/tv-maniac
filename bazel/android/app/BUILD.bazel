@@ -7458,9 +7458,11 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_feature-flags_api_android",
+        ":core_theme_api_android",
         ":core_view_android",
         ":data_account-manager_api_android",
         ":data_datastore_api_android",
+        ":data_subscription_api_android",
         ":domain_user_android",
         ":features_onboarding_nav_android",
         ":i18n_api_android",
@@ -7500,9 +7502,11 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_feature-flags_api",
+        ":core_theme_api",
         ":core_view",
         ":data_account-manager_api",
         ":data_datastore_api",
+        ":data_subscription_api",
         ":domain_user",
         ":features_onboarding_nav",
         ":i18n_api",
