@@ -2108,8 +2108,8 @@
     "extension": "aar",
     "group": "com.pierfrancescosoffritti.androidyoutubeplayer",
     "module": "core",
-    "sha256": "0cde5095bb5aac2cb304ba06ee4f2fee45f2a394cef29b0593f4bedf4134afc9",
-    "version": "13.0.0"
+    "sha256": "d3233e8b6b6dfbb4c33e475b4dbc621ea9e06c905f3fd9a04d22ff696f7b132b",
+    "version": "13.1.0"
   },
   {
     "deps": [
