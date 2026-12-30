@@ -130,7 +130,7 @@ The `ios-ui-test` job in `nightly.yml` runs `fastlane ios ui_tests prebuilt:true
 
 `bazel-ios-ui-test` builds the app and UI test bundle without keys. It runs `//ios:tvmaniacUITests` once with `--flaky_test_attempts=1`. Both jobs run the full suite on one simulator each. Xcode retries each failed test once. A second failure fails the job.
 
-The launch helper checks for the notification sheet only when the Trakt fixture starts signed in. The test that tracks a show checks for the sheet after tapping Track. When `TVMANIAC_STUB_SCENARIO` is set, the app skips system notification cancellation. The simulator can otherwise block the main thread when a test marks an episode watched.
+The launch helper checks for the notification sheet only when the Trakt fixture starts signed in. The test that tracks a show checks for the sheet after tapping Track.
 
 Each job summary lists the number of tests, retries, recoveries, failures and total test time across all attempts. It names tests that recovered or still failed. Both jobs keep the result bundle and simulator log when a test fails, even if it passes on retry. When a scheduled run fails, `Post Report` opens an issue. The next passing run closes it.
 
