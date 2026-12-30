@@ -161,8 +161,32 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should exclude followed-only show given no continue-watching row`() = runTest {
+    fun `should show the first episode given the user tracks a show before watching it`() = runTest {
         followShowOnly(showId = 1L, followedAt = watchDate)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            val episode = awaitItem().single()
+            episode.showId shouldBe 1L
+            episode.episodeName shouldBe "Episode 1"
+            episode.isStarted shouldBe false
+        }
+    }
+
+    @Test
+    fun `should list a show given the user follows it while the list is open`() = runTest {
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().size shouldBe 0
+
+            followShowOnly(showId = 1L, followedAt = watchDate)
+
+            awaitItem().map { it.showId } shouldBe listOf(1L)
+        }
+    }
+
+    @Test
+    fun `should leave out a show given the user unfollows it before starting it`() = runTest {
+        followShowOnly(showId = 1L, followedAt = watchDate)
+        unfollowShow(showId = 1L)
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
             awaitItem().size shouldBe 0
@@ -498,6 +522,24 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should sort an unstarted show by its follow date given a started show between two follows`() = runTest {
+        insertShow(id = 7L, name = "Started Show", status = "Returning Series")
+        insertSeason(seasonId = 71L, showId = 7L, seasonNumber = 1L, episodeCount = 1L)
+        insertEpisode(episodeId = 701L, seasonId = 71L, showId = 7L, episodeNumber = 1L, title = "Aired", firstAired = watchDate)
+        followShowOnly(showId = 1L, followedAt = watchDate)
+        startShowWithoutFollow(showId = 7L, lastWatchedAt = watchDate + 1_000)
+        followShowOnly(showId = 2L, followedAt = watchDate + 2_000)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().map { it.showId to it.lastWatchedAt } shouldBe listOf(
+                2L to watchDate + 2_000,
+                7L to watchDate + 1_000,
+                1L to watchDate,
+            )
+        }
+    }
+
+    @Test
     fun `should hide caught-up show whose next episode has not aired`() = runTest {
         val realNow = kotlin.time.Clock.System.now().toEpochMilliseconds()
         fakeDateTimeProvider.setCurrentTimeMillis(realNow)
@@ -637,16 +679,17 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should exclude show given followed with watched episodes and not in continue watching`() = runTest {
-        // The Trakt fetcher drops a show from `trakt_continue_watching` once the user catches
-        // up. If the followed_shows row stays (typical, the user did not unfollow), the
-        // watchlist must still hide it. The EXISTS clause uses any watched_episodes row as the
-        // "user has started this show" signal so the rule does not depend on stale local counts.
-        followShowOnly(showId = 1L, followedAt = watchDate)
-        markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L)
+    fun `should show the episode after the last watched one given the user tracks a started show again`() = runTest {
+        followShowOnly(showId = 1L, followedAt = watchDate + 5_000)
+        markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L, watchedAt = watchDate)
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
-            awaitItem().size shouldBe 0
+            val episode = awaitItem().single()
+            episode.showId shouldBe 1L
+            episode.episodeName shouldBe "Episode 2"
+            episode.watchedCount shouldBe 1L
+            episode.isStarted shouldBe true
+            episode.lastWatchedAt shouldBe watchDate
         }
     }
 
@@ -894,7 +937,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         startShowWithoutFollow(showId = 1L)
 
         nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
-            awaitItem().map { it.showId } shouldBe listOf(1L)
+            awaitItem().map { it.showId to it.isStarted } shouldBe listOf(1L to true)
         }
     }
 
@@ -931,13 +974,13 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         )
     }
 
-    private fun startShowWithoutFollow(showId: Long) {
+    private fun startShowWithoutFollow(showId: Long, lastWatchedAt: Long = watchDate) {
         database.continueWatchingQueries.upsert(
             showId = showIdByTraktId.getValue(showId),
             tmdbId = Id(showId),
             airedEpisodes = 0L,
             completedCount = 1L,
-            lastWatchedAt = watchDate,
+            lastWatchedAt = lastWatchedAt,
             lastUpdatedAt = watchDate,
             title = null,
             year = null,

@@ -93,5 +93,6 @@ private fun NextEpisodesForWatchlist.toNextEpisodeWithShow(): NextEpisodeWithSho
         totalCount = total_count,
         rating = ratings,
         voteCount = vote_count,
+        isStarted = is_started == 1L,
     )
 }
