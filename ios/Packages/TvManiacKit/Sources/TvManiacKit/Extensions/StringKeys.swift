@@ -481,6 +481,11 @@ public enum StringKey: String {
     case onboarding_crash_reports_description
     case onboarding_description
     case onboarding_headline
+    case onboarding_notifications_first_message
+    case onboarding_notifications_first_show
+    case onboarding_notifications_footer
+    case onboarding_notifications_second_message
+    case onboarding_notifications_second_show
     case onboarding_privacy_description
     case onboarding_privacy_footer
     case onboarding_privacy_title
