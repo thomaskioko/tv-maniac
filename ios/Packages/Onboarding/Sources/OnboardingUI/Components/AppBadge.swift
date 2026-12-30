@@ -8,35 +8,38 @@ struct AppBadge: View {
     let icon: String
 
     var body: some View {
-        AppLogoTile(size: 64)
-            .rotationEffect(.degrees(-7))
+        Image(systemName: icon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 40, height: 40)
+            .foregroundStyle(.appSecondary)
             .frame(width: Self.size, height: Self.size)
             .background(AppColorStyle(\.secondary).opacity(0.24), in: Circle())
             .overlay(alignment: .bottomTrailing) {
-                Image(systemName: icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .foregroundStyle(.appOnSecondary)
-                    .frame(width: 32, height: 32)
-                    .background(.appSecondary, in: Circle())
+                AppLogoTile(size: 32, cornerRadius: 16)
                     .frame(width: 38, height: 38)
                     .background(.appBackground, in: Circle())
-                    .offset(x: 4, y: 2)
+                    .offset(x: 8, y: 4)
             }
             .accessibilityHidden(true)
     }
 }
 
 struct AppLogoTile: View {
-    let size: CGFloat
+    private let size: CGFloat
+    private let cornerRadius: CGFloat
+
+    init(size: CGFloat, cornerRadius: CGFloat? = nil) {
+        self.size = size
+        self.cornerRadius = cornerRadius ?? size * 0.3125
+    }
 
     var body: some View {
         TvManiacAppIcon.image()
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.3125))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .accessibilityHidden(true)
     }
 }

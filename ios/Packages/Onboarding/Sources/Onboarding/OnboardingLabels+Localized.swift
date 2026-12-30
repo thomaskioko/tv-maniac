@@ -7,8 +7,7 @@ extension OnboardingLabels {
             appName: String(.settings_about_app_name),
             headline: String(.onboarding_headline),
             description: String(.onboarding_description),
-            getStarted: String(.btn_onboarding_get_started),
-            continueButton: String(.btn_onboarding_continue),
+            next: String(.cd_onboarding_next),
             themeTitle: String(.onboarding_theme_title),
             themeDescription: String(.onboarding_theme_description),
             themeFooter: String(.onboarding_theme_footer),
@@ -36,7 +35,7 @@ extension OnboardingLabels {
             privacyPolicy: String(.label_settings_privacy_policy),
             privacyFooter: String(.onboarding_privacy_footer),
             signInTitle: String(.onboarding_sign_in_title),
-            signInDescription: String(.onboarding_sign_in_description),
+            signInDescription: String(.label_settings_account_sync_description),
             skipSignIn: String(.label_onboarding_continue_without_account),
             step: { current, count in
                 String(format: String(.cd_onboarding_step), Int32(current), Int32(count))

@@ -8,17 +8,17 @@ private typealias Screen = OnboardingScreen<OnboardingPreviewTheme>
 
 final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
     private let labels = OnboardingPreviewSamples.labels
-    private let buttonPoint = CGPoint(x: 40, y: 770)
+    private let buttonPoint = CGPoint(x: 325, y: 796)
 
     func test_should_report_each_button_given_a_tap() throws {
         let cases: [(Screen.State, String, Screen.Action)] = [
-            (OnboardingPreviewSamples.state(.welcome), labels.getStarted, .getStartedClicked),
+            (OnboardingPreviewSamples.state(.welcome), labels.next, .getStartedClicked),
             (OnboardingPreviewSamples.state(.theme), "Aqua", .themeSelected(.aqua)),
-            (OnboardingPreviewSamples.state(.theme), labels.continueButton, .themeContinueClicked),
+            (OnboardingPreviewSamples.state(.theme), labels.next, .themeContinueClicked),
             (OnboardingPreviewSamples.state(.notifications), labels.enableNotifications, .enableNotificationsClicked),
             (OnboardingPreviewSamples.state(.notifications), labels.skipNotifications, .skipNotificationsClicked),
             (OnboardingPreviewSamples.state(.privacy), labels.privacyPolicy, .privacyPolicyClicked),
-            (OnboardingPreviewSamples.state(.privacy), labels.continueButton, .privacyContinueClicked),
+            (OnboardingPreviewSamples.state(.privacy), labels.next, .privacyContinueClicked),
             (OnboardingPreviewSamples.state(.signIn), "Continue with Trakt", .providerClicked(id: "TRAKT")),
             (OnboardingPreviewSamples.state(.signIn), "Continue with Simkl", .providerClicked(id: "SIMKL")),
             (OnboardingPreviewSamples.state(.signIn), labels.skipSignIn, .skipSignInClicked),
@@ -74,10 +74,10 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
 
             model.state = OnboardingPreviewSamples.state(.theme)
             settle(0.02)
-            try tap(labels.continueButton)
+            try tap(labels.next)
             XCTAssertTrue(model.actions.isEmpty, "Reduce Motion is \(reduceMotion).")
 
-            XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked), "Reduce Motion is \(reduceMotion).")
+            XCTAssertTrue(becomesOpen(labels.next, model, .themeContinueClicked), "Reduce Motion is \(reduceMotion).")
         }
     }
 
@@ -93,15 +93,17 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
     }
 
     func test_should_move_the_title_and_the_button_together_given_a_slide() throws {
+        show(OnboardingPreviewSamples.state(.theme))
+        let distance = try node(labels.next).accessibilityFrame.midX - node(labels.themeTitle).accessibilityFrame.midX
         let model = show(OnboardingPreviewSamples.state(.welcome))
 
         model.state = OnboardingPreviewSamples.state(.theme)
         settle(0.1)
         let title = try node(labels.themeTitle)
-        let button = try node(labels.continueButton)
+        let button = try node(labels.next)
 
         let titleBefore = title.accessibilityFrame.midX
-        let buttonDuring = button.accessibilityFrame.midX
+        let buttonDuring = button.accessibilityFrame.midX - distance
         let titleAfter = title.accessibilityFrame.midX
 
         XCTAssertLessThanOrEqual(buttonDuring, titleBefore + 1)
@@ -127,7 +129,7 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         settle(0.1)
         model.state = OnboardingPreviewSamples.state(.theme)
 
-        XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+        XCTAssertTrue(becomesOpen(labels.next, model, .themeContinueClicked))
         XCTAssertTrue(nodes(labelled: labels.notificationsTitle).isEmpty)
     }
 
@@ -137,8 +139,9 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { model.state = OnboardingPreviewSamples.state(.theme) }
+        settle(0.02)
 
-        XCTAssertTrue(becomesOpen(labels.continueButton, model, .themeContinueClicked))
+        XCTAssertTrue(becomesOpen(labels.next, model, .themeContinueClicked))
     }
 
     func test_should_hide_only_the_leaving_page_from_voice_over_given_a_slide() {
@@ -212,13 +215,12 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         }
     }
 
-    func test_should_keep_the_main_button_at_the_same_height_on_every_page() throws {
+    func test_should_keep_the_next_button_at_the_same_height_before_sign_in() throws {
         let buttons: [(OnboardingScreenPage, String)] = [
-            (.welcome, labels.getStarted),
-            (.theme, labels.continueButton),
+            (.welcome, labels.next),
+            (.theme, labels.next),
             (.notifications, labels.enableNotifications),
-            (.privacy, labels.continueButton),
-            (.signIn, "Continue with Simkl"),
+            (.privacy, labels.next),
         ]
 
         let bottoms = try buttons.map { page, label in
@@ -239,14 +241,14 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
             show(OnboardingPreviewSamples.state(page), height: 480)
             let scrollView = try XCTUnwrap(scrollViews().first, "\(page)")
             XCTAssertGreaterThan(scrollView.contentSize.height, scrollView.bounds.height, "\(page)")
-            XCTAssertLessThan(scrollView.convert(scrollView.bounds, to: nil).maxY, 480 - 100, "\(page)")
+            XCTAssertLessThan(scrollView.convert(scrollView.bounds, to: nil).maxY, 480 - 64, "\(page)")
         }
     }
 
     func test_should_keep_the_buttons_on_the_screen_and_scroll_the_rest_given_large_text() throws {
         let buttons: [(OnboardingScreenPage, String)] = [
-            (.welcome, labels.getStarted),
-            (.theme, labels.continueButton),
+            (.welcome, labels.next),
+            (.theme, labels.next),
             (.notifications, labels.skipNotifications),
             (.privacy, labels.privacyPolicy),
             (.signIn, labels.skipSignIn),

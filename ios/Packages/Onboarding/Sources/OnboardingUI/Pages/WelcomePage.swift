@@ -19,9 +19,8 @@ struct WelcomePage<Theme: ThemeItem>: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             }
-        } mainButton: {
-            MainButton(title: labels.getStarted) { onAction(.getStartedClicked) }
-                .testTag(tags.getStartedButton)
+        } bottomBar: {
+            NextBar(label: labels.next, tag: tags.getStartedButton) { onAction(.getStartedClicked) }
         }
     }
 }

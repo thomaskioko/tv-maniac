@@ -33,9 +33,8 @@ struct ThemePage<Theme: ThemeItem>: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        } mainButton: {
-            MainButton(title: labels.continueButton) { onAction(.themeContinueClicked) }
-                .testTag(tags.themeContinueButton)
+        } bottomBar: {
+            NextBar(label: labels.next, tag: tags.themeContinueButton) { onAction(.themeContinueClicked) }
         }
     }
 }

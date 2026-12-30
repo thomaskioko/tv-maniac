@@ -2,8 +2,7 @@ public struct OnboardingLabels {
     let appName: String
     let headline: String
     let description: String
-    let getStarted: String
-    let continueButton: String
+    let next: String
     let themeTitle: String
     let themeDescription: String
     let themeFooter: String
@@ -30,8 +29,7 @@ public struct OnboardingLabels {
         appName: String,
         headline: String,
         description: String,
-        getStarted: String,
-        continueButton: String,
+        next: String,
         themeTitle: String,
         themeDescription: String,
         themeFooter: String,
@@ -57,8 +55,7 @@ public struct OnboardingLabels {
         self.appName = appName
         self.headline = headline
         self.description = description
-        self.getStarted = getStarted
-        self.continueButton = continueButton
+        self.next = next
         self.themeTitle = themeTitle
         self.themeDescription = themeDescription
         self.themeFooter = themeFooter

@@ -15,31 +15,51 @@ struct ButtonFooter: View {
     }
 }
 
-struct MainButton: View {
+struct NextBar<Link: View>: View {
+    static var height: CGFloat {
+        64
+    }
+
     @Environment(\.appTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
 
-    private let title: String
+    private let label: String
+    private let tag: String?
     private let action: () -> Void
+    private let link: Link
 
-    init(title: String, action: @escaping () -> Void) {
-        self.title = title
+    init(
+        label: String,
+        tag: String?,
+        action: @escaping () -> Void,
+        @ViewBuilder link: () -> Link = { EmptyView() }
+    ) {
+        self.label = label
+        self.tag = tag
         self.action = action
+        self.link = link()
     }
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .textStyle(theme.typography.titleMedium)
-                .foregroundStyle(.appOnSecondary)
-                .padding(.horizontal, theme.spacing.large)
-                .padding(.vertical, theme.spacing.small)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(.appSecondary, in: RoundedRectangle(cornerRadius: theme.shapes.large))
-                .contentShape(RoundedRectangle(cornerRadius: theme.shapes.large))
+        HStack(spacing: theme.spacing.small) {
+            link
+            Spacer(minLength: theme.spacing.none)
+            Button(action: action) {
+                Image(systemName: "chevron.forward")
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.semibold)
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(.appOnSecondary)
+                    .frame(width: Self.height, height: Self.height)
+                    .background(.appSecondary, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .opacity(isEnabled ? 1 : 0.5)
+            .accessibilityLabel(label)
+            .testTag(tag)
         }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.5)
     }
 }
 
@@ -72,9 +92,10 @@ struct LinkButton: View {
 #if DEBUG
     #Preview {
         VStack {
-            MainButton(title: "Continue", action: {})
-            LinkButton(title: "Not Now", action: {})
-            MainButton(title: "Continue", action: {})
+            NextBar(label: "Next", tag: nil, action: {}) {
+                LinkButton(title: "Not Now", action: {})
+            }
+            NextBar(label: "Next", tag: nil, action: {})
                 .disabled(true)
         }
         .padding()
