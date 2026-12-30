@@ -24,6 +24,7 @@ kotlin {
 
                 implementation(projects.data.calendar.api)
                 implementation(projects.features.episodeDetails.nav)
+                implementation(projects.features.showDetails.nav)
             }
         }
 

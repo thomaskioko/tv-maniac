@@ -30,6 +30,8 @@ import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepositor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -318,7 +320,7 @@ internal class CalendarPresenterTest {
 
         presenter.state.test { awaitItem() }
 
-        presenter.dispatch(EpisodeCardClicked(episodeId = 42))
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = 42))
 
         navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 42))
     }
@@ -330,9 +332,21 @@ internal class CalendarPresenterTest {
 
         presenter.state.test { awaitItem() }
 
-        presenter.dispatch(EpisodeCardClicked(episodeId = 999))
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = 999))
 
         navigator.lastNavigatedRoute shouldBe EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 999))
+    }
+
+    @Test
+    fun `should open the show given the clicked card has no episode id`() = runTest {
+        val navigator = FakeNavigator()
+        val presenter = createPresenter(navigator = navigator)
+
+        presenter.state.test { awaitItem() }
+
+        presenter.dispatch(EpisodeCardClicked(showId = 5, episodeId = null))
+
+        navigator.lastNavigatedRoute shouldBe ShowDetailsRoute(ShowDetailsParam(showId = 5))
     }
 
     @Test
@@ -447,7 +461,7 @@ internal class CalendarPresenterTest {
 
         presenter.dispatch(NavigateToNextWeek)
         presenter.dispatch(RefreshCalendar)
-        presenter.dispatch(EpisodeCardClicked(episodeId = 42L))
+        presenter.dispatch(EpisodeCardClicked(showId = 5L, episodeId = 42L))
         presenter.dispatch(CalendarUpgradeClicked)
         testDispatcher.scheduler.advanceUntilIdle()
 

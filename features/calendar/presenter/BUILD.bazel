@@ -16,6 +16,7 @@ kmp_module(
         "//features/episode-details/nav",
         "//features/episode-tracking/nav",
         "//features/progress/nav",
+        "//features/show-details/nav",
         "//i18n/api",
         "//i18n/generator",
         "//navigation/api",

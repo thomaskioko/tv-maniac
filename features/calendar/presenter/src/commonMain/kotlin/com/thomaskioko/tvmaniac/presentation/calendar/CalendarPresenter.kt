@@ -35,6 +35,8 @@ import com.thomaskioko.tvmaniac.presentation.calendar.model.CalendarEpisodeItem
 import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.scope.ProgressChildScope
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
@@ -128,7 +130,10 @@ public class CalendarPresenter internal constructor(
 
             is NavigateToPreviousWeek -> navigateToPreviousWeek()
             is NavigateToNextWeek -> navigateToNextWeek()
-            is EpisodeCardClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
+            is EpisodeCardClicked -> navigator.navigateTo(
+                action.episodeId?.let { EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = it)) }
+                    ?: ShowDetailsRoute(ShowDetailsParam(showId = action.showId)),
+            )
             is MessageShown -> clearMessage(action.id)
             is CalendarAction.EpisodeMenuItemClicked ->
                 state.value.dateGroups.flatMap { it.episodes }
