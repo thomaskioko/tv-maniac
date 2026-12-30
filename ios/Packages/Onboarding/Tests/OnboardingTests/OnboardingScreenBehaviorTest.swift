@@ -238,10 +238,10 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
             show(OnboardingPreviewSamples.state(page))
             XCTAssertTrue(scrollViews().isEmpty, "\(page)")
 
-            show(OnboardingPreviewSamples.state(page), height: 480)
+            show(OnboardingPreviewSamples.state(page), height: 360)
             let scrollView = try XCTUnwrap(scrollViews().first, "\(page)")
             XCTAssertGreaterThan(scrollView.contentSize.height, scrollView.bounds.height, "\(page)")
-            XCTAssertLessThan(scrollView.convert(scrollView.bounds, to: nil).maxY, 480 - 64, "\(page)")
+            XCTAssertLessThan(scrollView.convert(scrollView.bounds, to: nil).maxY, 360 - 64, "\(page)")
         }
     }
 
