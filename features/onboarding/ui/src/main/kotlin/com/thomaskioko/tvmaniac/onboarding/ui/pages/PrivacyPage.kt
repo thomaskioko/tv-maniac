@@ -26,7 +26,6 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
-import com.thomaskioko.tvmaniac.i18n.btn_onboarding_continue
 import com.thomaskioko.tvmaniac.i18n.label_onboarding_crash_reports
 import com.thomaskioko.tvmaniac.i18n.label_onboarding_usage_sharing
 import com.thomaskioko.tvmaniac.i18n.label_settings_privacy_policy
@@ -41,7 +40,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPrivacyContinueCl
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingUsageSharingToggled
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
-import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.onboarding.ui.privacyState
@@ -58,21 +57,19 @@ internal fun PrivacyPage(
 
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG),
-        mainButton = {
-            ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer))
-            MainButton(
-                text = stringResource(MR.strings.btn_onboarding_continue),
-                onClick = { onAction(OnboardingPrivacyContinueClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG),
-            )
-        },
-        belowMainButton = {
-            TextButton(
-                onClick = { openInCustomTab(context, state.privacyPolicyUrl) },
-                modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+        aboveBottomBar = { ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer)) },
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingPrivacyContinueClicked) },
+                nextTestTag = OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
             ) {
-                Text(text = stringResource(MR.strings.label_settings_privacy_policy))
+                TextButton(
+                    onClick = { openInCustomTab(context, state.privacyPolicyUrl) },
+                    modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+                ) {
+                    Text(text = stringResource(MR.strings.label_settings_privacy_policy))
+                }
             }
         },
     ) {

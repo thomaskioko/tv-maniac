@@ -24,7 +24,7 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvide
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_onboarding_continue_without_account
-import com.thomaskioko.tvmaniac.i18n.onboarding_sign_in_description
+import com.thomaskioko.tvmaniac.i18n.label_settings_account_sync_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_sign_in_title
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAuthProvider
@@ -49,7 +49,7 @@ internal fun SignInPage(
 
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.SIGN_IN_PAGE_TEST_TAG),
-        mainButton = {
+        aboveBottomBar = {
             providers.forEach { option ->
                 Box(contentAlignment = Alignment.CenterEnd) {
                     ProviderButton(
@@ -72,7 +72,7 @@ internal fun SignInPage(
                 }
             }
         },
-        belowMainButton = {
+        bottomBar = {
             TextButton(
                 onClick = { onAction(OnboardingSkipSignInClicked) },
                 modifier = Modifier.testTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG),
@@ -86,7 +86,7 @@ internal fun SignInPage(
         PageHeader(
             icon = Icons.Filled.Person,
             title = stringResource(MR.strings.onboarding_sign_in_title),
-            description = stringResource(MR.strings.onboarding_sign_in_description),
+            description = stringResource(MR.strings.label_settings_account_sync_description),
         )
     }
 }
