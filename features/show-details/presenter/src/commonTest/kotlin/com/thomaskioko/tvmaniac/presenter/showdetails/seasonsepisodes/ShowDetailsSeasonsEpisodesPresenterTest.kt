@@ -220,14 +220,14 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest {
     }
 
     @Test
-    fun `should scroll to the first unwatched episode given only the last one is watched`() = runTest {
-        setWatchedEpisodes(1003L)
+    fun `should scroll to the first unwatched episode given the last one is watched`() = runTest {
+        setWatchedEpisodes(1001L, 1003L)
         val presenter = buildPresenter()
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
 
-            expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 1
         }
     }
 

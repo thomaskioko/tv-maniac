@@ -6,13 +6,14 @@ import XCTest
 @MainActor
 final class ContinueTrackingSectionScrollTest: XCTestCase {
     private let cardStep: CGFloat = 308
+    private let margin: CGFloat = 16
 
     func test_shouldShowTheEdgeOfThePreviousCardGivenTheNextEpisodeIsAtTheMargin() async throws {
         let row = RowModel(episodes: season(1), scrollIndex: 2)
         let window = show(row)
         let scrollView = try XCTUnwrap(window.firstScrollView)
 
-        try await assertPosition(of: scrollView, is: 2 * cardStep)
+        try await assertCardAtMargin(2, in: scrollView)
 
         window.isHidden = true
     }
@@ -21,11 +22,11 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
         let row = RowModel(episodes: season(1), scrollIndex: 3)
         let window = show(row)
         let scrollView = try XCTUnwrap(window.firstScrollView)
-        try await assertPosition(of: scrollView, is: 3 * cardStep)
+        try await assertCardAtMargin(3, in: scrollView)
 
         row.update(episodes: season(2), scrollIndex: 0)
 
-        try await assertPosition(of: scrollView, is: 0)
+        try await assertCardAtMargin(0, in: scrollView)
         window.isHidden = true
     }
 
@@ -33,18 +34,18 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
         let row = RowModel(episodes: season(1), scrollIndex: 1)
         let window = show(row)
         let scrollView = try XCTUnwrap(window.firstScrollView)
-        try await assertPosition(of: scrollView, is: cardStep)
+        try await assertCardAtMargin(1, in: scrollView)
         scrollView.contentOffset.x += 2 * cardStep
-        try await assertPosition(of: scrollView, is: 3 * cardStep)
+        try await assertCardAtMargin(3, in: scrollView)
 
         row.update(episodes: season(2), scrollIndex: 1)
 
-        try await assertPosition(of: scrollView, is: cardStep)
+        try await assertCardAtMargin(1, in: scrollView)
         window.isHidden = true
     }
 
-    private func position(of scrollView: UIScrollView) -> CGFloat {
-        (scrollView.contentOffset.x + scrollView.adjustedContentInset.left).rounded()
+    private func leftEdge(ofCard index: Int, in scrollView: UIScrollView) -> CGFloat {
+        (CGFloat(index) * cardStep - scrollView.contentOffset.x).rounded()
     }
 
     private func show(_ row: RowModel) -> UIWindow {
@@ -55,12 +56,12 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
         return window
     }
 
-    private func assertPosition(of scrollView: UIScrollView, is expected: CGFloat, line: UInt = #line) async throws {
+    private func assertCardAtMargin(_ index: Int, in scrollView: UIScrollView, line: UInt = #line) async throws {
         let deadline = Date().addingTimeInterval(3)
-        while position(of: scrollView) != expected, Date() < deadline {
+        while leftEdge(ofCard: index, in: scrollView) != margin, Date() < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
-        XCTAssertEqual(position(of: scrollView), expected, line: line)
+        XCTAssertEqual(leftEdge(ofCard: index, in: scrollView), margin, line: line)
     }
 
     private func season(_ number: Int64) -> [SwiftContinueTrackingEpisode] {
