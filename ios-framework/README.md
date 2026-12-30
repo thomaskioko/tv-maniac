@@ -1359,7 +1359,6 @@ graph TB
   :features:my-shows:presenter --> :navigation:api
   :features:onboarding:nav --> :navigation:api
   :features:onboarding:presenter --> :core:base
-  :features:onboarding:presenter --> :core:feature-flags:api
   :features:onboarding:presenter --> :core:theme:api
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api
@@ -1384,7 +1383,6 @@ graph TB
   :features:person-sheet:presenter --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:profile:presenter --> :core:base
-  :features:profile:presenter --> :core:feature-flags:api
   :features:profile:presenter --> :core:logger:api
   :features:profile:presenter --> :core:view
   :features:profile:presenter --> :data:account-manager:api
