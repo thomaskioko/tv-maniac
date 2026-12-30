@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.onboarding
 import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.test.platform.app.InstrumentationRegistry
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.TEST_SIMKL_ACCOUNT_ID
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.stubRecorded
@@ -150,7 +149,7 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
     fun givenSignInPage_whenSimklSignInSucceeds_thenDiscoverOpensAndProfileShowsSimklUser() =
         runAppFlowTest(onboardingCompleted = false) {
             scenarios.stubUnauthenticatedState()
-            scenarios.stubOnSignIn(SyncProviderSource.SIMKL)
+            scenarios.stubOnSignIn()
 
             onboardingRobot
                 .goToSignInPage()

@@ -1,6 +1,5 @@
 package com.thomaskioko.tvmaniac.app.test.compose.journey
 
-import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.TEST_SIMKL_ACCOUNT_ID
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
@@ -31,7 +30,7 @@ internal class SimklProfileJourneyTest : BaseAppFlowTest() {
     @Test
     fun givenSignedOutUser_whenSignsInWithSimklFromProfile_thenSeesSimklUserCard() = runAppFlowTest {
         scenarios.stubUnauthenticatedState()
-        scenarios.stubOnSignIn(SyncProviderSource.SIMKL)
+        scenarios.stubOnSignIn()
 
         homeRobot
             .clickProfileTab()
@@ -41,5 +40,29 @@ internal class SimklProfileJourneyTest : BaseAppFlowTest() {
             .clickSimklSignInButton()
             .assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
             .assertUserNameDisplayed()
+    }
+
+    @Test
+    fun givenSignedOutUser_whenSignsInWithSimklFromSettings_thenSeesSimklUserCard() = runAppFlowTest {
+        scenarios.stubUnauthenticatedState()
+        scenarios.stubOnSignIn()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertSignInButtonDisplayed()
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openTraktPage()
+            .clickSimklSignInButton()
+            .clickBackButton()
+            .clickBackButton()
+
+        profileRobot
+            .assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
     }
 }

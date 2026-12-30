@@ -193,7 +193,7 @@ internal class Scenarios(
      * auth-state collector still observes real LOGGED_OUT to LOGGED_IN transition.
      */
     fun stubAuthenticatedSyncOnSignIn(afterSession: () -> Unit = {}) {
-        stubOnSignIn(SyncProviderSource.TRAKT, afterSession)
+        stubOnSignIn(afterSession)
     }
 
     /**
@@ -201,17 +201,17 @@ internal class Scenarios(
      * authenticated Trakt session and flips fake auth state to LOGGED_IN.
      */
     fun stubProfileOnSignIn() {
-        stubOnSignIn(SyncProviderSource.TRAKT)
+        stubOnSignIn()
     }
 
     /**
-     * Registers the OAuth callback so the next sign-in click lazily wires the given provider's
+     * Registers the OAuth callback so the next sign-in click lazily wires the tapped provider's
      * authenticated session, mirroring a live OAuth round-trip. Owns the only `graph.oAuthLauncher`
      * access so journey tests never reach into the launcher directly.
      */
-    fun stubOnSignIn(provider: SyncProviderSource, afterSession: () -> Unit = {}) {
-        graph.oAuthLauncher.setOnLaunch {
-            when (provider) {
+    fun stubOnSignIn(afterSession: () -> Unit = {}) {
+        graph.oAuthLauncher.setOnLaunch { config ->
+            when (config.provider) {
                 SyncProviderSource.TRAKT -> stubActiveProvider(SyncProviderSource.TRAKT)
                 SyncProviderSource.SIMKL -> stubAuthenticatedSimklProfile()
             }

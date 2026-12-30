@@ -70,7 +70,7 @@ internal class ObserveFeatureFlagRowsInteractorTest {
 
     @Test
     fun `should emit subset of rows given partial title match`() = runTest {
-        interactor(ObserveFeatureFlagRowsInteractor.Param(query = accountSwitchFlag.title))
+        interactor(ObserveFeatureFlagRowsInteractor.Param(query = "witch"))
 
         interactor.flow.test {
             awaitItem().rows.map { it.featureFlag } shouldBe listOf(accountSwitchFlag)
