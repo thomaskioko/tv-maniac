@@ -45,10 +45,9 @@ public class OnboardingPresenter internal constructor(
 
     private val coroutineScope = coroutineScope()
 
-    private val saved = stateKeeper.consume(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer())
-    private var arePrivacyChoicesRead = saved?.arePrivacyChoicesRead == true
-
-    private val _state = MutableStateFlow(saved.toState())
+    private val _state = MutableStateFlow(
+        stateKeeper.consume(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()).toState(),
+    )
     public val state: StateFlow<OnboardingState> = _state.asStateFlow()
 
     public val stateValue: Value<OnboardingState> = state.asValue(coroutineScope)
@@ -57,7 +56,7 @@ public class OnboardingPresenter internal constructor(
 
     init {
         backHandler.register(backCallback)
-        stateKeeper.register(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()) { _state.value.toSaved(arePrivacyChoicesRead) }
+        stateKeeper.register(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()) { _state.value.toSaved() }
         observeBackAvailability()
         decidePages()
         observeTheme()
@@ -83,7 +82,7 @@ public class OnboardingPresenter internal constructor(
 
     private fun decidePages() {
         coroutineScope.launch {
-            if (!arePrivacyChoicesRead) readPrivacyChoices()
+            if (!_state.value.arePagesDecided()) readPrivacyChoices()
             accountManager.awaitStoredLogins()
             val isSignedIn = accountManager.isConnected.first()
             val pages = if (isSignedIn) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
@@ -117,7 +116,6 @@ public class OnboardingPresenter internal constructor(
         val crashReportsEnabled = datastoreRepository.observeCrashReportingEnabled().first()
         val usageSharingEnabled = datastoreRepository.observeUsageSharingEnabled().first()
         _state.update { it.copy(crashReportsEnabled = crashReportsEnabled, usageSharingEnabled = usageSharingEnabled) }
-        arePrivacyChoicesRead = true
     }
 
     private fun storePrivacyChoices() {
@@ -194,8 +192,7 @@ public class OnboardingPresenter internal constructor(
 
     private fun openPageAfter(page: OnboardingPage) {
         val state = _state.value
-        val arePagesDecided = state.pages.size > 1
-        if (!arePagesDecided || state.currentPage != page) return
+        if (!state.arePagesDecided() || state.currentPage != page) return
 
         val nextPage = state.pages.getOrNull(state.pages.indexOf(page) + 1)
         if (nextPage == null) {
@@ -221,8 +218,8 @@ private const val SAVED_ONBOARDING_KEY = "SavedOnboarding"
 
 @Serializable
 private data class SavedOnboarding(
+    val pages: List<OnboardingPage>,
     val currentPage: OnboardingPage,
-    val arePrivacyChoicesRead: Boolean,
     val crashReportsEnabled: Boolean,
     val usageSharingEnabled: Boolean,
     val isRequestingPermission: Boolean,
@@ -232,6 +229,7 @@ private fun SavedOnboarding?.toState(): OnboardingState {
     val state = OnboardingState(privacyPolicyUrl = PRIVACY_POLICY_URL)
     if (this == null) return state
     return state.copy(
+        pages = pages.toImmutableList(),
         currentPage = currentPage,
         crashReportsEnabled = crashReportsEnabled,
         usageSharingEnabled = usageSharingEnabled,
@@ -239,9 +237,11 @@ private fun SavedOnboarding?.toState(): OnboardingState {
     )
 }
 
-private fun OnboardingState.toSaved(arePrivacyChoicesRead: Boolean): SavedOnboarding = SavedOnboarding(
+private fun OnboardingState.arePagesDecided(): Boolean = pages.size > 1
+
+private fun OnboardingState.toSaved(): SavedOnboarding = SavedOnboarding(
+    pages = pages,
     currentPage = currentPage,
-    arePrivacyChoicesRead = arePrivacyChoicesRead,
     crashReportsEnabled = crashReportsEnabled,
     usageSharingEnabled = usageSharingEnabled,
     isRequestingPermission = isRequestingPermission,
