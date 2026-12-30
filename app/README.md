@@ -1727,6 +1727,7 @@ graph TB
   :features:onboarding:ui -.-> :android-designsystem
   :features:onboarding:ui --> :core:base
   :features:onboarding:ui -.-> :core:test-tags
+  :features:onboarding:ui -.-> :core:theme:api
   :features:onboarding:ui -.-> :core:view
   :features:onboarding:ui --> :features:onboarding:presenter
   :features:onboarding:ui -.-> :i18n:generator
