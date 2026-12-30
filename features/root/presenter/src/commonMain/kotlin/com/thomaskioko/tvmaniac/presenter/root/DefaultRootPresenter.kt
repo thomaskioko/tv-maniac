@@ -71,6 +71,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.AppRoot
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -125,6 +126,7 @@ public class DefaultRootPresenter internal constructor(
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
     private val launchCheckEnded = MutableStateFlow(false)
+    private val flagAtLaunch = instanceKeeper.getOrCreateSimple(key = "onboardingFlagAtLaunch") { MutableStateFlow<Boolean?>(null) }
     private val heldDeepLink = instanceKeeper.getOrCreateSimple(key = "heldDeepLink") { MutableStateFlow<DeepLink?>(null) }
 
     init {
@@ -230,6 +232,11 @@ public class DefaultRootPresenter internal constructor(
         childFactory = onboardingFactory::create,
     )
 
+    private val isHomeVisible: Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(launchCheckEnded, onboardingChildSlot.value.asFlow()) { checkEnded, slot ->
+            checkEnded && slot.child == null
+        }
+
     override val onboardingSlot: StateFlow<ChildSlot<*, Onboarding>> =
         onboardingChildSlot.value.asStateFlow(coroutineScope)
 
@@ -240,11 +247,9 @@ public class DefaultRootPresenter internal constructor(
         coroutineScope.launch { showOnboardingUntilCompleted() }
 
         coroutineScope.launch {
-            kotlinx.coroutines.flow.combine(
-                accountManager.isConnected,
-                launchCheckEnded,
-                onboardingChildSlot.value.asFlow(),
-            ) { isConnected, checkEnded, slot -> isConnected && checkEnded && slot.child == null }
+            kotlinx.coroutines.flow.combine(accountManager.isConnected, isHomeVisible) { isConnected, isHomeVisible ->
+                isConnected && isHomeVisible
+            }
                 .debounce(500.milliseconds)
                 .distinctUntilChanged()
                 .filter { it }
@@ -257,7 +262,7 @@ public class DefaultRootPresenter internal constructor(
         var shouldShow = false
         try {
             shouldShow = shouldShowOnboarding()
-            if (shouldShow) datastoreRepository.setShowNotificationRationale(false)
+            if (shouldShow) coroutineScope.launch { datastoreRepository.setShowNotificationRationale(false) }.join()
         } finally {
             if (shouldShow) onboardingChildSlot.show() else onboardingChildSlot.dismiss()
             launchCheckEnded.value = true
@@ -273,7 +278,9 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private suspend fun shouldShowOnboarding(): Boolean {
-        if (!onboardingFlag.observe().first()) return false
+        val isEnabled = flagAtLaunch.value ?: onboardingFlag.observe().first()
+        flagAtLaunch.value = isEnabled
+        if (!isEnabled) return false
         accountManager.awaitStoredLogins()
         return !datastoreRepository.getOnboardingCompleted()
     }
@@ -313,10 +320,10 @@ public class DefaultRootPresenter internal constructor(
         kotlinx.coroutines.flow.combine(
             datastoreRepository.observeShowNotificationRationale(),
             datastoreRepository.observeRequestNotificationPermission(),
-            launchCheckEnded,
-        ) { showRationale, requestPermission, checkEnded ->
+            isHomeVisible,
+        ) { showRationale, requestPermission, canShowRationale ->
             NotificationPermissionState(
-                showRationale = showRationale && checkEnded,
+                showRationale = showRationale && canShowRationale,
                 requestPermission = requestPermission,
             )
         }

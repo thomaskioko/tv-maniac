@@ -1308,6 +1308,45 @@ abstract class DefaultRootPresenterTest {
         handledBy shouldContainExactly listOf("onboarding")
     }
 
+    @Test
+    fun `should close onboarding given the stored notification rationale cannot be cleared`() = runTest(testDispatcher) {
+        val failures = mutableListOf<Throwable>()
+        CoroutineCrashUtil.setUncaughtException { failures.add(it) }
+        try {
+            val root = createRoot(
+                datastoreRepository = object : DatastoreRepository by preferences {
+                    override suspend fun setShowNotificationRationale(show: Boolean): Unit = throw IllegalStateException("storage is full")
+                },
+            )
+            advanceUntilIdle()
+            root.onboardingSlot.value.child.shouldNotBeNull()
+
+            preferences.setOnboardingCompleted(true)
+            advanceUntilIdle()
+
+            root.onboardingSlot.value.child.shouldBeNull()
+            failures.map { it.message } shouldContainExactly listOf("storage is full")
+        } finally {
+            CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
+        }
+    }
+
+    @Test
+    fun `should not show onboarding given the flag turns on before the device rotates`() = runTest(testDispatcher) {
+        onboardingFlag.value = false
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+        onboardingFlag.value = true
+        beforeRotation.destroy()
+
+        val root = createRoot(componentContext = rootContext(instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+
+        root.onboardingSlot.value.child.shouldBeNull()
+    }
+
     private fun rootContext(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
@@ -1342,6 +1381,7 @@ abstract class DefaultRootPresenterTest {
             }
         },
         onboardingFactory: OnboardingFactory = OnboardingFactory { object : Onboarding {} },
+        datastoreRepository: DatastoreRepository = preferences,
     ): RootPresenter {
         val userRepository = FakeUserRepository()
         return DefaultRootPresenter(
@@ -1369,7 +1409,7 @@ abstract class DefaultRootPresenterTest {
             resolveEpisodeIdInteractor = ResolveEpisodeIdInteractor(FakeEpisodeRepository()),
             deepLinkParser = deepLinkParser,
             logger = FakeLogger(),
-            datastoreRepository = preferences,
+            datastoreRepository = datastoreRepository,
             syncObserver = FakeSyncObserver(),
             localizer = FakeLocalizer(),
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.toString() },

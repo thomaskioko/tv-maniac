@@ -652,6 +652,19 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         restored.state.value.currentPage shouldBe PRIVACY
     }
 
+    @Test
+    fun `should keep the unsaved switch given the user went back to the welcome page before a recreate`() = runTest {
+        val presenter = openOnboarding()
+        openPrivacyPage(presenter)
+        dispatch(presenter, OnboardingCrashReportsToggled(false))
+        repeat(3) { pressBack() }
+        presenter.state.value.currentPage shouldBe WELCOME
+
+        val restored = recreateOnboarding()
+
+        restored.state.value.crashReportsEnabled shouldBe false
+    }
+
     private suspend fun TestScope.recreateOnboarding(whileAway: suspend () -> Unit = {}): OnboardingPresenter {
         val saved = stateKeeper.save()
         lifecycle.destroy()
