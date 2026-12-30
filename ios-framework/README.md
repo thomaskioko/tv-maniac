@@ -1423,7 +1423,6 @@ graph TB
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
-  :features:root:presenter --> :core:feature-flags:api
   :features:root:presenter --> :core:logger:api
   :features:root:presenter -.-> :core:network-util:api
   :features:root:presenter --> :core:syncstate:api

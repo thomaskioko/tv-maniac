@@ -24,9 +24,7 @@ extension XCUIApplication {
             app.launch()
         }
         app.dismissSystemAlertIfPresent()
-        if app.launchEnvironment["TVMANIAC_STUB_SCENARIO"] == StubScenario.authenticatedTrakt {
-            app.dismissNotificationRationaleIfPresent()
-        }
+        app.skipOnboarding()
         return app
     }
 
@@ -248,17 +246,24 @@ extension XCUIApplication {
         start.press(forDuration: 0.1, thenDragTo: end)
     }
 
-    func dismissNotificationRationaleIfPresent() {
-        let sheet = element(NotificationRationaleTestTags.shared.BOTTOM_SHEET)
-        guard sheet.waitToAppear(timeout: 5) else { return }
-
-        for _ in 1 ... 3 where sheet.exists {
-            sheet.swipeDown(velocity: .fast)
-            if sheet.waitToDisappear(timeout: UITestTimeouts.screen / 3) {
-                return
-            }
-        }
-        XCTAssertFalse(sheet.exists, "The notification sheet stayed open.")
+    func skipOnboarding(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let skip = element(OnboardingTestTags.shared.SKIP_ONBOARDING_LINK_TEST_TAG)
+        XCTAssertTrue(
+            skip.waitToAppear(timeout: UITestTimeouts.launch),
+            "A new install never showed onboarding.",
+            file: file,
+            line: line
+        )
+        skip.tap()
+        XCTAssertTrue(
+            skip.waitToDisappear(timeout: UITestTimeouts.screen),
+            "Onboarding stayed open after Skip.",
+            file: file,
+            line: line
+        )
     }
 }
 

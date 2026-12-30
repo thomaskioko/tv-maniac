@@ -66,6 +66,8 @@ After a record run, check on disk that each image exists. A test that crashes do
 
 `XCUIApplication.launchTvManiac(scenario:environment:arguments:url:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
 
+`launchTvManiac` clears the stored state, so onboarding shows. The helper taps Skip and fails when onboarding does not show. To launch the app again with its stored state, remove `TVMANIAC_CLEAR_STATE` and call `app.launch()`.
+
 Under `TVMANIAC_CLEAR_STATE=1`, three Kotlin stores delete their file when Metro first creates them, before anything opens the file:
 
 - `DatabasePlatformBindingContainer` deletes the SQLDelight database.
