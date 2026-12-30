@@ -1,6 +1,10 @@
 package com.thomaskioko.tvmaniac.onboarding.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -21,12 +29,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.android.designsystem.R
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -39,28 +52,47 @@ internal fun PageLayout(
     belowMainButton: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = TvManiacSpacing.large)
-            .padding(bottom = TvManiacSpacing.medium),
-    ) {
-        Spacer(modifier = Modifier.weight(1f))
-        content()
-        Spacer(modifier = Modifier.height(TvManiacSpacing.large))
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val contentTop = maxHeight * CONTENT_TOP_FRACTION
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
-            content = mainButton,
-        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = BelowMainButtonMinHeight),
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = TvManiacSpacing.large)
+                .padding(top = contentTop, bottom = TvManiacSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
-            content = belowMainButton,
-        )
+        ) {
+            content()
+            Spacer(modifier = Modifier.height(TvManiacSpacing.large))
+            Spacer(modifier = Modifier.weight(1f))
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+                content = mainButton,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BelowMainButtonMinHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = belowMainButton,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PageHeader(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    PageHeader(title = title, description = description, modifier = modifier) {
+        AppBadge(icon = icon)
     }
 }
 
@@ -69,31 +101,81 @@ internal fun PageHeader(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    art: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier.heightIn(min = AppBadgeSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            art()
         }
+        Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(TvManiacSpacing.small))
         Text(
             text = description,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
+    }
+}
+
+@Composable
+private fun AppBadge(icon: ImageVector) {
+    val accent = MaterialTheme.colorScheme.secondary
+    val background = MaterialTheme.colorScheme.background
+
+    Box(modifier = Modifier.size(AppBadgeSize)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(accent.copy(alpha = 0.24f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .rotate(-7f)
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(background),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.requiredSize(80.dp),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 4.dp, y = 2.dp)
+                .size(38.dp)
+                .background(background, CircleShape)
+                .padding(3.dp)
+                .background(accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSecondary,
+            )
+        }
     }
 }
 
@@ -120,6 +202,8 @@ internal fun MainButton(
     }
 }
 
+private val AppBadgeSize = 96.dp
+private const val CONTENT_TOP_FRACTION = 0.17f
 private val BelowMainButtonMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
 
 @ThemePreviews

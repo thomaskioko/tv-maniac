@@ -35,7 +35,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingMessageShown
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPresenter
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
-import com.thomaskioko.tvmaniac.onboarding.ui.components.StepProgress
+import com.thomaskioko.tvmaniac.onboarding.ui.components.StepDots
 import com.thomaskioko.tvmaniac.onboarding.ui.components.accentGlow
 import com.thomaskioko.tvmaniac.onboarding.ui.components.animatedColorScheme
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.NotificationsPage
@@ -78,7 +78,7 @@ internal fun OnboardingScreen(
                 .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
         ) {
             Column(modifier = Modifier.systemBarsPadding()) {
-                StepProgress(pages = state.pages, currentPage = state.currentPage)
+                StepDots(pages = state.pages, currentPage = state.currentPage)
 
                 AnimatedContent(
                     targetState = state.currentPage,
