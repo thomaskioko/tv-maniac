@@ -242,7 +242,7 @@ cat build/release-notes/play/en-US/changelogs/default.txt
 
 ### What's New highlights
 
-The app shows the highlights of a build in its What's New sheet. A highlight is a `Whats-New` line at the end of a commit message, with a title, ` | ` and a sentence:
+Each weekly, beta and production build holds the highlights of its commits, for the What's New sheet. A highlight is a `Whats-New` line at the end of a commit message, with a title, ` | ` and a sentence:
 
 ```text
 feat(cast): Add the person sheet on iOS

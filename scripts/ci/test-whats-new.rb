@@ -1,7 +1,10 @@
+require "fileutils"
 require "open3"
 require "tmpdir"
+require "yaml"
 
 SCRIPT = File.expand_path("write-whats-new.rb", __dir__)
+DOWNLOAD_ACTION = File.expand_path("../../.github/actions/download-release-notes/action.yml", __dir__)
 CLIFF_CONFIG = File.expand_path("../../cliff.toml", __dir__)
 
 def run(*command, input: "")
@@ -47,25 +50,28 @@ Dir.mktmpdir do |directory|
     raise "A build with no lines needs an empty file" unless lines.empty?
 
     commit("feat(cast): Add the person sheet\n\nWhats-New: Meet the cast | Tap a person to see their other shows.")
-    commit("fix: Correct a date\n\n- Use the local time zone")
+    commit("feat: Add dates\n\nWhats-New: Start dates | See the day that a show starts.")
     git("tag", "v0.2.0")
+    commit("feat: Add a widget\n\nWhats-New: Home widget | Add your next episodes to the Home Screen.")
     previous_build = git("rev-parse", "HEAD")
     commit("feat: Add shortcuts\n\n- Add a menu\n\n" \
       "Whats-New: Episode shortcuts | Hold an \"episode\" for $5 | more.\n" \
       "Whats-New: Résumé 📅 | See when a show returns.\nEntire-Checkpoint: abc123")
     commit("feat: Repeat a line\n\nWhats-New: Meet the cast | Tap a person to see their other shows.")
 
-    unreleased = <<~LINES
+    since_previous_build = <<~LINES
       Meet the cast | Tap a person to see their other shows.
       Episode shortcuts | Hold an "episode" for $5 | more.
       Résumé 📅 | See when a show returns.
     LINES
+    unreleased = "#{since_previous_build}Home widget | Add your next episodes to the Home Screen.\n"
+    lines, = written_lines("#{previous_build}..HEAD")
+    raise "Wrong lines since the last weekly build: #{lines}" unless lines == since_previous_build
     lines, = written_lines("--unreleased")
     raise "Wrong unreleased lines: #{lines}" unless lines == unreleased
-    lines, = written_lines("#{previous_build}..HEAD")
-    raise "Wrong lines since the last weekly build: #{lines}" unless lines == unreleased
     lines, = written_lines("v0.1.0..HEAD")
-    raise "Write equal lines once, at the newest place: #{lines}" unless lines == unreleased
+    raise "Write equal lines once, and the older release last: #{lines}" unless
+      lines == "#{unreleased}Start dates | See the day that a show starts.\n"
 
     git("tag", "v0.3.0")
     lines, = written_lines("--current")
@@ -85,6 +91,10 @@ Dir.mktmpdir do |directory|
     raise "A corrected line needs no warning: #{output}" if output.include?("::warning::")
     File.write("cliff.toml", File.read(CLIFF_CONFIG))
 
+    commit("feat: Add a badge\n\nWhats-New #Title | Tap it.")
+    lines, output = written_lines("HEAD~1..HEAD")
+    raise "Leave out a line without a colon: #{lines}" unless lines.empty? && output.include?("::warning::")
+
     fifteen_words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
     expect_check("feat: Add nothing to report")
     expect_check("feat: Add a line\n\nWhats-New: One two three four | #{fifteen_words}")
@@ -94,6 +104,27 @@ Dir.mktmpdir do |directory|
     expect_check("feat: Add a line\n\nWhats-New: Title | #{fifteen_words} sixteen", "16 words")
     expect_check("feat: Add a line\n\nwhats-new: Title | Tap it.\n\n- More text below", "Title | Sentence")
     expect_check("feat: Add a line\n\nText above\nwhats-new: Title | Tap it.\nText below", "not at the end")
+    expect_check("feat: Add a line\n\nWhats-New #Title | Tap it.", "Title | Sentence")
+    expect_check("feat: Add a line\n\nWhat's New: Title | Tap it.", "not at the end")
     expect_check("Add a line with no type\n\nWhats-New: Title | Tap it.", "not at the end")
+
+    git("checkout", "--quiet", "-b", "feature")
+    commit("feat: Add a part")
+    git("checkout", "--quiet", "main")
+    git("merge", "--quiet", "--no-ff", "feature", "--message", "feat: Finish it\n\nWhats-New: Wrong format")
+    output, passed = run("ruby", SCRIPT, "--check", "HEAD~1..HEAD")
+    raise "Check the message of a merge commit: #{output}" if passed || !output.include?("Title | Sentence")
+
+    check_notes = YAML.load_file(DOWNLOAD_ACTION).dig("runs", "steps").find { |step| step["run"] }.fetch("run")
+    downloaded = lambda do
+      environment = { "GITHUB_WORKSPACE" => directory, "GITHUB_ENV" => File.join(directory, "environment") }
+      system(environment, "bash", "-eo", "pipefail", "-c", check_notes)
+    end
+    FileUtils.mkdir_p("build/release-notes/play/en-US/changelogs")
+    %w[CHANGELOG.md notes.txt play/en-US/changelogs/default.txt].each { |file| File.write("build/release-notes/#{file}", "- Notes") }
+    File.write("build/release-notes/whats-new.txt", "")
+    raise "Accept a build with no highlights" unless downloaded.call
+    File.delete("build/release-notes/whats-new.txt")
+    raise "Refuse notes without the highlights file" if downloaded.call
   end
 end

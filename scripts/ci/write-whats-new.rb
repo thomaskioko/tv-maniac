@@ -4,16 +4,18 @@ require "fileutils"
 require "json"
 require "open3"
 
-LINE_START = /^\s*whats[-_ ]?new\s*:/i
+LINE_START = /^\s*what'?s[-_ ]?new\s*:/i
 MAX_TITLE_WORDS = 4
 MAX_SENTENCE_WORDS = 15
 
 def highlight_values(commit)
-  (commit["footers"] || []).select { |footer| footer["token"].casecmp?("Whats-New") }.map { |footer| footer["value"].strip }
+  (commit["footers"] || []).select { |footer| footer["token"].casecmp?("Whats-New") }.map do |footer|
+    "#{footer["separator"].delete(":").strip}#{footer["value"].strip}"
+  end
 end
 
 def parse(value)
-  return if value.include?("\n")
+  return if value.include?("\n") || value.start_with?("#")
 
   title, sentence = value.split(" | ", 2).map(&:strip)
   [title, sentence] unless title.to_s.empty? || sentence.to_s.empty?
@@ -41,7 +43,7 @@ end
 
 def check(range)
   values = read_commits(capture("git", "cliff", range, "--context")).to_h { |commit| [commit["id"], highlight_values(commit)] }
-  capture("git", "log", "--no-merges", "--format=%H%n%B%x00", range).split("\0").flat_map do |entry|
+  capture("git", "log", "--format=%H%n%B%x00", range).split("\0").flat_map do |entry|
     id, message = entry.strip.split("\n", 2)
     next [] unless id
 

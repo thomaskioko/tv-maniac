@@ -80,6 +80,7 @@ Run these from the repository root. The shell tests use temporary fixtures.
 actionlint
 ruby scripts/ci/test-build-workflows.rb
 ruby scripts/ci/test-release-notes.rb
+ruby scripts/ci/test-whats-new.rb
 python3 -B scripts/ci/test_weekly_ios.py
 bash scripts/ci/test-gradle.sh
 bash scripts/ci/test-bazel-ios-benchmark.sh
