@@ -178,6 +178,18 @@ extension SettingsView {
                             }
                         }
                     ),
+                    SettingsLinkItem(
+                        id: "simkl",
+                        leadingAsset: "SimklLogo",
+                        title: uiState.labels.simklTitle,
+                        body: uiState.labels.simklBody,
+                        link: simklURL,
+                        onOpen: {
+                            if let url = URL(string: simklURL) {
+                                openURL(url)
+                            }
+                        }
+                    ),
                 ]
             ),
         ]
@@ -187,13 +199,11 @@ extension SettingsView {
 
     var accountContent: SettingsAccountContent {
         SettingsAccountContent(
-            title: uiState.labels.traktTitle,
-            description: uiState.labels.traktDescription,
             authenticationLabel: uiState.labels.traktAuthentication,
             connectTitle: uiState.labels.connectTitle,
             syncDescription: uiState.labels.accountSyncDescription,
             connectedTitle: uiState.labels.traktConnected,
-            connectedDescription: uiState.accountConnectedDescription ?? uiState.labels.traktConnectedDescription,
+            connectedDescription: uiState.accountConnectedDescription ?? "",
             isAuthenticated: uiState.isAuthenticated,
             isProcessingAuth: uiState.isProcessingAuth,
             logoutLabel: uiState.labels.logout,

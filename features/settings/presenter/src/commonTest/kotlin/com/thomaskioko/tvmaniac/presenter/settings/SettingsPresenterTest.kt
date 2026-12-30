@@ -554,7 +554,7 @@ class SettingsPresenterTest {
     }
 
     @Test
-    fun `should resolve connect prompt labels when logged out`() = runTest {
+    fun `should name Trakt and Simkl in the licenses when logged out`() = runTest {
         presenter.state.test {
             var state = awaitItem()
             while (state.labels.login.isEmpty()) {
@@ -563,9 +563,9 @@ class SettingsPresenterTest {
 
             state.isAuthenticated shouldBe false
             state.activeProvider shouldBe null
-            state.labels.traktConnected shouldBe localizer.getString(StringResourceKey.LabelSettingsTraktConnect)
-            state.labels.traktConnectedDescription shouldBe
-                localizer.getString(StringResourceKey.SettingsTraktDetailDescription)
+            state.labels.traktBody shouldBe localizer.getString(StringResourceKey.LabelSettingsLicensesTraktBody)
+            state.labels.simklTitle shouldBe localizer.getString(StringResourceKey.LabelSettingsLicensesSimklTitle)
+            state.labels.simklBody shouldBe localizer.getString(StringResourceKey.LabelSettingsLicensesSimklBody)
             state.labels.login shouldBe localizer.getString(StringResourceKey.Login)
 
             cancelAndIgnoreRemainingEvents()
@@ -586,7 +586,7 @@ class SettingsPresenterTest {
             state.activeProvider shouldBe SettingsSyncProvider.TRAKT
             state.labels.traktConnected shouldBe
                 localizer.getString(StringResourceKey.LabelSettingsTraktConnectedAs, "Test User")
-            state.labels.traktConnectedDescription shouldBe
+            state.accountConnectedDescription shouldBe
                 localizer.getString(StringResourceKey.LabelSettingsTraktConnectedDescription)
             state.labels.logout shouldBe localizer.getString(StringResourceKey.Logout)
 
