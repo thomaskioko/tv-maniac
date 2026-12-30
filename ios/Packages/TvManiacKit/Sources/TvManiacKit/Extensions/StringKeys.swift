@@ -11,8 +11,7 @@ public enum StringKey: String {
     case btn_change_date
     case btn_in_list
     case btn_mark_episode_count
-    case btn_onboarding_continue
-    case btn_onboarding_get_started
+    case btn_onboarding_skip
     case btn_remove_from_history
     case btn_search_clear_recent
     case btn_see_all
@@ -29,6 +28,7 @@ public enum StringKey: String {
     case cd_navigate_back
     case cd_next_episode
     case cd_next_week
+    case cd_onboarding_next
     case cd_onboarding_step
     case cd_previous_episode
     case cd_previous_week
@@ -481,10 +481,14 @@ public enum StringKey: String {
     case onboarding_crash_reports_description
     case onboarding_description
     case onboarding_headline
+    case onboarding_notifications_first_message
+    case onboarding_notifications_first_show
+    case onboarding_notifications_footer
+    case onboarding_notifications_second_message
+    case onboarding_notifications_second_show
     case onboarding_privacy_description
     case onboarding_privacy_footer
     case onboarding_privacy_title
-    case onboarding_sign_in_description
     case onboarding_sign_in_title
     case onboarding_theme_description
     case onboarding_theme_footer

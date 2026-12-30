@@ -26,6 +26,8 @@ internal class TvManiacTestActivity : ComponentActivity() {
     lateinit var activityGraph: ActivityGraph
         private set
 
+    private var isRelaunching = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         activityGraph = (application as TvManiacTestApplication).graph
@@ -44,6 +46,21 @@ internal class TvManiacTestActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    fun relaunch() {
+        isRelaunching = true
+        recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (isRelaunching) outState.clear()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isRelaunching) viewModelStore.clear()
     }
 }
 

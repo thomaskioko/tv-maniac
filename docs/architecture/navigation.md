@@ -88,7 +88,7 @@ Two contribution sets in `navigation/ui` drive the Compose UI.
 - `Set<ScreenContent>`: matches a `RootChild` (`ScreenDestination` or `TabChild`) and renders it inside the active stack body, or where a parent screen draws a child presenter that it holds. Each feature `ui` module contributes one through `@ScreenUi` (screens) or `@TabUi` (tab pager pages).
 - `Set<SheetContent>`: matches a `SheetChild` (`SheetDestination`) and renders the modal. Each sheet feature contributes one through `@SheetUi`.
 
-`RootScreen` consumes both sets, observes `episodeSheetSlotValue`, and delegates rendering. `HomeScreen` observes one [`ChildStack`](glossary.md#childstack-and-childslot) for each tab from `HomePresenter`, wraps each in a Compose `SaveableStateProvider` keyed by tab name, and renders through `Children`.
+`RootScreen` consumes both sets, observes `onboardingSlot` and `episodeSheetSlot`, and delegates rendering. While `onboardingSlot` has a child, it draws that child in place of the home tabs. `HomeScreen` observes one [`ChildStack`](glossary.md#childstack-and-childslot) for each tab from `HomePresenter`, wraps each in a Compose `SaveableStateProvider` keyed by tab name, and renders through `Children`.
 
 ### iOS
 

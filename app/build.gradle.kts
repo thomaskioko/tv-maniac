@@ -78,6 +78,7 @@ dependencies {
     implementation(projects.features.episodeTracking.ui)
     implementation(projects.features.watchdateSelection.ui)
     implementation(projects.features.myShows.ui)
+    implementation(projects.features.onboarding.ui)
     implementation(projects.features.genreShows.ui)
     implementation(projects.features.moreShows.ui)
     implementation(projects.features.lists.ui)
@@ -356,7 +357,9 @@ dependencies {
     implementation(libs.androidx.activity.base)
     implementation(libs.okhttp.okhttp)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.lifecycle.viewmodel)
     testImplementation(libs.essenty.lifecycle)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.lifecycle.viewmodel)
     androidTestImplementation(libs.essenty.lifecycle)
 }

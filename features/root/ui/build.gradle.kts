@@ -14,6 +14,7 @@ dependencies {
 
     implementation(projects.navigation.api)
     implementation(projects.features.home.nav)
+    implementation(projects.features.onboarding.nav)
     implementation(projects.features.root.nav)
     implementation(projects.core.base)
     implementation(projects.i18n.generator)

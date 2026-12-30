@@ -419,6 +419,7 @@ graph TB
     direction TB
     :features:onboarding:nav[nav]:::multiplatform
     :features:onboarding:presenter[presenter]:::multiplatform
+    :features:onboarding:ui[ui]:::android-library
   end
   subgraph :features:person-sheet
     direction TB
@@ -740,6 +741,7 @@ graph TB
   :app -.-> :features:my-shows:ui
   :app -.-> :features:onboarding:nav
   :app -.-> :features:onboarding:presenter
+  :app -.-> :features:onboarding:ui
   :app -.-> :features:person-sheet:nav
   :app -.-> :features:person-sheet:presenter
   :app -.-> :features:person-sheet:ui
@@ -1723,6 +1725,15 @@ graph TB
   :features:onboarding:presenter --> :features:onboarding:nav
   :features:onboarding:presenter --> :i18n:api
   :features:onboarding:presenter --> :navigation:api
+  :features:onboarding:ui -.-> :android-designsystem
+  :features:onboarding:ui --> :core:base
+  :features:onboarding:ui -.-> :core:test-tags
+  :features:onboarding:ui -.-> :core:theme:api
+  :features:onboarding:ui -.-> :core:view
+  :features:onboarding:ui --> :features:onboarding:presenter
+  :features:onboarding:ui -.-> :i18n:generator
+  :features:onboarding:ui --> :navigation:api
+  :features:onboarding:ui --> :navigation:ui
   :features:person-sheet:nav --> :navigation:api
   :features:person-sheet:presenter --> :core:base
   :features:person-sheet:presenter --> :core:logger:api
@@ -1830,6 +1841,7 @@ graph TB
   :features:root:ui -.-> :core:base
   :features:root:ui -.-> :core:test-tags
   :features:root:ui -.-> :features:home:nav
+  :features:root:ui -.-> :features:onboarding:nav
   :features:root:ui -.-> :features:root:nav
   :features:root:ui --> :features:root:presenter
   :features:root:ui -.-> :i18n:generator

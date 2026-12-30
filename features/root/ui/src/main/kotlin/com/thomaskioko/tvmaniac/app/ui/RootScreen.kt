@@ -59,7 +59,8 @@ import io.github.thomaskioko.codegen.annotations.AppRootUi
 /**
  * Activity-level host composable. Receives the navigation multibinding sets from the activity
  * graph, publishes [ScreenContent] through [LocalScreenContents] for descendants, and renders
- * the Home tab host through the [ScreenContent] that matches it.
+ * the onboarding child, or the Home tab host when there is none, through the [ScreenContent] that
+ * matches it.
  *
  * Annotated with [AppRootUi] so the codegen processor emits the `AppRootProvider` interface and
  * the `AppRootContent` extension that lets the activity collapse the multi-argument call into
@@ -68,7 +69,7 @@ import io.github.thomaskioko.codegen.annotations.AppRootUi
  * @param rootPresenter activity-scope root presenter from the dependency injection graph.
  * @param screenContents screen renderers contributed across every feature `ui` module.
  * @param sheetContents sheet renderers contributed across every sheet-owning feature `ui` module.
- * @param modifier layout modifier applied to the surface that hosts the home screen.
+ * @param modifier layout modifier applied to the surface that hosts the onboarding or home screen.
  */
 @AppRootUi(presenter = RootPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -79,6 +80,7 @@ public fun RootScreen(
     modifier: Modifier = Modifier,
 ) {
     val notificationPermissionState by rootPresenter.notificationPermissionState.collectAsStateWithLifecycle()
+    val onboardingSlot by rootPresenter.onboardingSlot.collectAsStateWithLifecycle()
     val episodeSheetSlot by rootPresenter.episodeSheetSlot.collectAsStateWithLifecycle()
     val toastState by rootPresenter.toastState.collectAsStateWithLifecycle()
     val syncIndicatorVisible by rootPresenter.syncIndicatorVisible.collectAsStateWithLifecycle()
@@ -117,9 +119,10 @@ public fun RootScreen(
         onDismissOfflineBanner = { rootPresenter.onDismissOfflineBanner() },
         modifier = modifier,
     ) {
-        val homeDestination = remember(rootPresenter.homeTabs) { ScreenDestination(rootPresenter.homeTabs) }
-        LocalScreenContents.current.first { it.matches(homeDestination) }
-            .content(homeDestination, Modifier.weight(1F))
+        val rootChild = onboardingSlot.child?.instance ?: rootPresenter.homeTabs
+        val destination = remember(rootChild) { ScreenDestination(rootChild) }
+        LocalScreenContents.current.first { it.matches(destination) }
+            .content(destination, Modifier.weight(1F))
     }
 }
 

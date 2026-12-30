@@ -244,6 +244,7 @@ graph TB
   :features:root:ui -.-> :core:base
   :features:root:ui -.-> :core:test-tags
   :features:root:ui -.-> :features:home:nav
+  :features:root:ui -.-> :features:onboarding:nav
   :features:root:ui -.-> :features:root:nav
   :features:root:ui --> :features:root:presenter
   :features:root:ui -.-> :i18n:generator

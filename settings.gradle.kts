@@ -359,6 +359,7 @@ include(
     ":features:home:presenter",
     ":features:onboarding:nav",
     ":features:onboarding:presenter",
+    ":features:onboarding:ui",
     ":features:lists:nav",
     ":features:profile:nav",
     ":features:progress:presenter",
