@@ -23,6 +23,8 @@ jobs:
         timeout-minutes: 30
         permissions:
             contents: read
+        outputs:
+            ios: ${{ steps.baselines.outputs.ios }}
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -43,6 +45,9 @@ jobs:
                 run: |
                     if [[ -n "$(git diff --name-only -- app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt)" ]]; then
                         echo "changed=true" >> "$GITHUB_OUTPUT"
+                    fi
+                    if [[ -n "$(git diff --name-only -- ios-framework/dependencies/iosArm64CompileKlibraries.txt)" ]]; then
+                        echo "ios=true" >> "$GITHUB_OUTPUT"
                     fi
 
             -   name: Upload the changed PR's baselines
@@ -130,5 +135,49 @@ jobs:
                     path: |-
                         MODULE.bazel.lock
                         bazel/android/app/maven_lock.json
+                    if-no-files-found: error
+                    retention-days: 1
+
+    bazel-ios-pins:
+        needs: dependency-guard
+        if: github.event.pull_request.user.login == 'renovate[bot]' && needs.dependency-guard.outputs.ios == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        # Bazel Dependency Updates repairs the pins after CI when this job fails.
+        continue-on-error: true
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    persist-credentials: false
+
+            -   uses: ./.github/actions/setup-gradle
+
+            -   uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            # The Swift packages need a Mac, so their pins stay in update-bazel-pins.sh.
+            -   name: Update the Maven pins of the iOS frameworks
+                run: |
+                    ./scripts/ci/export-bazel-gradle-model.sh
+                    # The first run writes the new version and exits 1 until the lock has it.
+                    python3 bazel/tools/generate_build_files.py || true
+                    bazel run @maven//:pin
+                    python3 bazel/tools/generate_build_files.py
+                    git diff --exit-code -- . ':(exclude)bazel/generated.MODULE.bazel' ':(exclude)bazel/maven_lock.json' ':(exclude)MODULE.bazel.lock'
+                    # Uploading the two files directly would drop their bazel folder.
+                    mkdir -p "$RUNNER_TEMP/ios-pins/bazel"
+                    cp bazel/generated.MODULE.bazel bazel/maven_lock.json "$RUNNER_TEMP/ios-pins/bazel"
+
+            -   name: Upload the pins
+                uses: actions/upload-artifact@v7
+                with:
+                    name: renovate-ios-pins-${{ github.run_attempt }}
+                    path: ${{ runner.temp }}/ios-pins
                     if-no-files-found: error
                     retention-days: 1

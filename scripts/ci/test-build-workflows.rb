@@ -62,6 +62,18 @@ raise "Upload changed locks after both are generated" unless
   position(locks["steps"], ":app:bazelAndroidAppModel") < position(locks["steps"], "bazel mod deps --lockfile_mode=update") &&
   position(locks["steps"], "bazel mod deps --lockfile_mode=update") < upload &&
   locks["steps"][upload]["if"] == "steps.locks.outputs.changed == 'true'"
+pins = guard.fetch("bazel-ios-pins")
+pin_checkout = pins["steps"].first.fetch("with")
+raise "Only generate iOS pins for Renovate when the iOS baseline changes" unless
+  pins["needs"] == "dependency-guard" && generate.dig("outputs", "ios") == "${{ steps.baselines.outputs.ios }}" &&
+  pins["if"] == "github.event.pull_request.user.login == 'renovate[bot]' && needs.dependency-guard.outputs.ios == 'true'"
+raise "Generate iOS pins without a push credential or app keys" unless
+  pins["permissions"] == { "contents" => "read" } && pin_checkout["persist-credentials"] == false &&
+  pin_checkout["ref"] == "${{ github.event.pull_request.head.sha }}" && !pins.to_s.include?("secrets.")
+raise "Failed iOS pins must not block the baselines" unless pins["continue-on-error"] == true
+upload = artifact_position(pins["steps"], "renovate-ios-pins-${{ github.run_attempt }}", "${{ runner.temp }}/ios-pins", days: 1)
+raise "Keep the bazel folder in the uploaded pins" unless
+  position(pins["steps"], 'cp bazel/generated.MODULE.bazel bazel/maven_lock.json "$RUNNER_TEMP/ios-pins/bazel"') < upload
 publish_file = YAML.load_file(File.expand_path("../../.github/workflows/renovate-baselines.yml", __dir__))
 event = publish_file.fetch("on") { publish_file.fetch(true) }.fetch("workflow_run")
 raise "Only publish after Dependency Guard on Renovate branches" unless

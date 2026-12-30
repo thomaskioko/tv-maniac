@@ -26,7 +26,7 @@ git init -q -b main "$temp/source"
 cd "$temp/source"
 git remote add origin "$temp/remote"
 mkdir -p app/dependencies ios-framework/dependencies scripts/ci bazel/android/app
-echo old | tee MODULE.bazel.lock > bazel/android/app/maven_lock.json
+echo old | tee MODULE.bazel.lock bazel/generated.MODULE.bazel bazel/maven_lock.json > bazel/android/app/maven_lock.json
 echo 'org:android:1' > "$android"
 echo 'org:ios:1' > "$ios"
 echo main > scripts/ci/marker
@@ -109,6 +109,20 @@ publish
 updated=$(head_sha)
 [[ "$(git rev-parse "$updated^")" == "$HEAD_SHA" ]]
 [[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$android"$'\n'"$lock" ]]
+
+# A library of the iOS frameworks also updates the generated module include and its lock.
+HEAD_SHA=$updated
+cp "$source_root/bazel/generated.MODULE.bazel" "$source_root/bazel/maven_lock.json" "$temp/bazel"
+echo '[]' > "$temp/bazel/maven_lock.json"
+if publish; then echo "Accepted an invalid iOS lock" >&2; exit 1; fi
+cp "$source_root/bazel/maven_lock.json" "$temp/bazel"
+echo broken > "$temp/bazel/generated.MODULE.bazel"
+if publish; then echo "Accepted an invalid module include" >&2; exit 1; fi
+cp "$source_root/bazel/generated.MODULE.bazel" "$temp/bazel"
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+publish
+updated=$(head_sha)
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == $'bazel/generated.MODULE.bazel\nbazel/maven_lock.json' ]]
 
 # Delete the branch after the last head check. A normal push would recreate it.
 HEAD_SHA=$updated
