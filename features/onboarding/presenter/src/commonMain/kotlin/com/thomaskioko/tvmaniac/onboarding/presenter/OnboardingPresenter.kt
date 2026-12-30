@@ -18,8 +18,6 @@ import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.domain.user.toUiMessage
-import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
-import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
 import com.thomaskioko.tvmaniac.onboarding.nav.scope.OnboardingScope
@@ -56,8 +54,6 @@ public class OnboardingPresenter internal constructor(
     private val accountManager: AccountManager,
     private val authManagers: Map<SyncProviderSource, AuthManager>,
     private val datastoreRepository: DatastoreRepository,
-    @SimklLoginFlagQualifier
-    private val simklLoginFlag: FeatureFlag<Boolean>,
     private val subscriptionManager: SubscriptionManager,
     private val observeTrendingShowsInteractor: ObserveTrendingShowsInteractor,
     private val observePopularShowsInteractor: ObservePopularShowsInteractor,
@@ -85,7 +81,7 @@ public class OnboardingPresenter internal constructor(
         observeTheme()
         observeAvailableThemes()
         observePermissionAnswer()
-        observeProviders()
+        showProviders()
         observeAuthError()
         observeSignIn()
         observePosters()
@@ -217,15 +213,11 @@ public class OnboardingPresenter internal constructor(
         coroutineScope.launch { datastoreRepository.setNotificationPermissionAsked(true) }
     }
 
-    private fun observeProviders() {
-        coroutineScope.launch {
-            simklLoginFlag.observe().collect { isSimklEnabled ->
-                val providers = authProviderOptions(localizer, isSimklEnabled)
-                    .map { option -> OnboardingAuthProvider(option.provider.toOnboardingSyncProvider(), option.label) }
-                    .toImmutableList()
-                _state.update { it.copy(providers = providers) }
-            }
-        }
+    private fun showProviders() {
+        val providers = authProviderOptions(localizer)
+            .map { option -> OnboardingAuthProvider(option.provider.toOnboardingSyncProvider(), option.label) }
+            .toImmutableList()
+        _state.update { it.copy(providers = providers) }
     }
 
     private fun signIn(provider: OnboardingSyncProvider) {

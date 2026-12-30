@@ -199,7 +199,6 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenSimklSession_whenAddToListClicked_thenShowsListSheet() = runAppFlowTest {
-        scenarios.flags.enableSimklLogin()
         scenarios.discover.stubBrowseGraph()
         scenarios.stubAuthenticatedSimklProfile()
 

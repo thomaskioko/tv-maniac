@@ -24,7 +24,6 @@ internal const val TEST_ACCESS_TOKEN: String = "test-access"
 internal const val TEST_REFRESH_TOKEN: String = "test-refresh"
 internal const val TEST_SIMKL_USER_NAME: String = "simkl-test-user"
 internal const val TEST_SIMKL_ACCOUNT_ID: Long = 12345678L
-internal const val SIMKL_LOGIN_FLAG_KEY: String = "simkl_login_enabled"
 internal const val ACCOUNT_SWITCH_FLAG_KEY: String = "enable_account_switch"
 internal const val ENABLE_PAYWALL_FLAG_KEY: String = "enable_paywall"
 
@@ -134,11 +133,10 @@ internal class Scenarios(
     }
 
     /**
-     * Authenticated Trakt session with the Simkl-login and account-switch feature flags enabled:
+     * Authenticated Trakt session with the account-switch feature flag enabled:
      * the precondition for exercising a Trakt-to-Simkl account switch.
      */
     fun stubAuthenticatedSyncWithAccountSwitch() {
-        flags.enableSimklLogin()
         flags.enableAccountSwitch()
         stubAuthenticatedSync()
     }
@@ -172,7 +170,6 @@ internal class Scenarios(
                 stubLoggedInUser(SyncProviderSource.TRAKT)
             }
             SyncProviderSource.SIMKL -> {
-                flags.enableSimklLogin()
                 http.stubSimklAuthenticatedEndpoints()
                 // Overrides register after the catalog set because the last stub for a path wins,
                 // and before sign-in because login-triggered sync must find them already there.
@@ -388,10 +385,6 @@ internal class Scenarios(
     }
 
     inner class Flags {
-        fun enableSimklLogin() {
-            graph.featureFlagsRemoteConfig.setBoolean(SIMKL_LOGIN_FLAG_KEY, true)
-        }
-
         fun enableAccountSwitch() {
             graph.featureFlagsRemoteConfig.setBoolean(ACCOUNT_SWITCH_FLAG_KEY, true)
         }

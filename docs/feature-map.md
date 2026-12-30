@@ -44,7 +44,7 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 
 | Feature | User flow |
 |---|---|
-| Sign in to Trakt or Simkl | In Profile, choose a provider and complete sign-in. The app returns to the connected profile. Simkl appears only when its feature flag is on. |
+| Sign in to Trakt or Simkl | In Profile, choose a provider and complete sign-in. The app returns to the connected profile. |
 | Sign out of an account | Profile → Settings → Account. Select the connected account and confirm logout. Profile returns to its signed-out state. |
 | Change sync provider | With both providers available, open Account settings and select the provider to use. Resolve the pending-changes prompt if it appears. |
 | See your watch totals | Open Profile to see Shows Watched, Episodes Watched and Watch Time, the Recently Watched and Favorites rows, and the In Progress or Completed filter. |

@@ -34,7 +34,6 @@ import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.favorites.api.FavoriteShow
 import com.thomaskioko.tvmaniac.favorites.testing.FakeFavoritesRepository
-import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.lists.api.UserListEntity
@@ -83,7 +82,6 @@ internal class ProfilePresenterTest {
     private val accountManager = FakeAccountManager()
     private val authManager = FakeAuthManager()
     private val simklAuthManager = FakeAuthManager(SyncProviderSource.SIMKL)
-    private val simklFlag = FakeFeatureFlag(initial = false)
     private val listRepository = FakeListRepository()
     private val upNextRepository = FakeUpNextRepository()
     private val episodeRepository = FakeEpisodeRepository()
@@ -629,17 +627,7 @@ internal class ProfilePresenterTest {
     }
 
     @Test
-    fun `should expose only the trakt option given the simkl flag is off`() = runTest {
-        presenter.state.test {
-            runCurrent()
-            expectMostRecentItem().authProviders.map { it.provider } shouldBe listOf(ProfileSyncProvider.Trakt)
-        }
-    }
-
-    @Test
-    fun `should expose both provider options given the simkl flag is on`() = runTest {
-        simklFlag.value = true
-
+    fun `should expose both provider options given a signed-out person`() = runTest {
         presenter.state.test {
             runCurrent()
             expectMostRecentItem().authProviders.map { it.provider } shouldBe
@@ -744,7 +732,6 @@ internal class ProfilePresenterTest {
                 SyncProviderSource.TRAKT to authManager,
                 SyncProviderSource.SIMKL to simklAuthManager,
             ),
-            simklLoginFlag = simklFlag,
             accountManager = accountManager,
             updateUserProfileData = updateUserProfileData,
             errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },

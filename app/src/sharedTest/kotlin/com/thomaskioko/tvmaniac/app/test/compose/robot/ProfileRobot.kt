@@ -4,8 +4,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.component.CollapsibleSectionTestTags
 import com.thomaskioko.tvmaniac.testtags.profile.ProfileTestTags
@@ -64,6 +66,12 @@ internal class ProfileRobot(composeUi: ComposeUiTest) : BaseRobot<ProfileRobot>(
     fun clickSignInButton() = apply {
         scrollTo(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
         click(ProfileTestTags.SIGN_IN_BUTTON_TEST_TAG)
+    }
+
+    fun clickSimklSignInButton() = apply {
+        assertSignInButtonDisplayed()
+        composeUi.onNode(hasText("Continue with Simkl")).performScrollTo()
+        clickText("Continue with Simkl")
     }
 
     fun assertStatsCardDisplayed() = apply {

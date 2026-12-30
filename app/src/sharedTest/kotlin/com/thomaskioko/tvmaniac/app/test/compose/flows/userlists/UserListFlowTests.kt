@@ -42,7 +42,6 @@ internal class UserListFlowTests : BaseAppFlowTest() {
 
     @Test
     fun givenSimklSession_whenShowAddedToNewList_thenListIsCreatedWithoutTraktSync() = runAppFlowTest {
-        scenarios.flags.enableSimklLogin()
         scenarios.discover.stubBrowseGraph()
         scenarios.stubAuthenticatedSimklProfile()
 

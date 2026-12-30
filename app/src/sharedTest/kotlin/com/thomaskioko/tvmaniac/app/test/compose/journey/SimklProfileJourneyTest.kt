@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.app.test.compose.journey
 
+import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.TEST_SIMKL_ACCOUNT_ID
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
@@ -25,5 +26,20 @@ internal class SimklProfileJourneyTest : BaseAppFlowTest() {
             .scrollToProgressSection(slug = TEST_SIMKL_ACCOUNT_ID.toString())
             .selectInProgressFilter()
             .assertInProgressShowDisplayed()
+    }
+
+    @Test
+    fun givenSignedOutUser_whenSignsInWithSimklFromProfile_thenSeesSimklUserCard() = runAppFlowTest {
+        scenarios.stubUnauthenticatedState()
+        scenarios.stubOnSignIn(SyncProviderSource.SIMKL)
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .clickSimklSignInButton()
+            .assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
+            .assertUserNameDisplayed()
     }
 }

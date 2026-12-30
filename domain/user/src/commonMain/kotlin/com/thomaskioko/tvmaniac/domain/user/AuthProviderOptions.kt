@@ -6,11 +6,8 @@ import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 
-public fun authProviderOptions(localizer: Localizer, simklEnabled: Boolean): List<AuthProviderOption> =
-    buildList {
-        add(SyncProviderSource.TRAKT)
-        if (simklEnabled) add(SyncProviderSource.SIMKL)
-    }.map { provider ->
+public fun authProviderOptions(localizer: Localizer): List<AuthProviderOption> =
+    listOf(SyncProviderSource.TRAKT, SyncProviderSource.SIMKL).map { provider ->
         AuthProviderOption(
             provider = provider,
             label = localizer.getString(StringResourceKey.LabelAuthContinueWith, provider.displayName),

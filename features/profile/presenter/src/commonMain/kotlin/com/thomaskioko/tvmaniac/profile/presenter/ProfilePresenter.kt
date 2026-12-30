@@ -36,8 +36,6 @@ import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.favorites.api.FavoriteShow
-import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
-import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
@@ -99,7 +97,6 @@ public class ProfilePresenter internal constructor(
     private val navigator: Navigator,
     private val localizer: Localizer,
     private val authManagers: Map<SyncProviderSource, AuthManager>,
-    @SimklLoginFlagQualifier private val simklLoginFlag: FeatureFlag<Boolean>,
     private val accountManager: AccountManager,
     private val updateUserProfileData: UpdateUserProfileData,
     private val errorToStringMapper: ErrorToStringMapper,
@@ -135,6 +132,8 @@ public class ProfilePresenter internal constructor(
         observeAuthState()
         observeAuthError()
     }
+
+    private val authProviders = authProviderOptions(localizer).map { it.toProfileAuthProvider() }.toImmutableList()
 
     private val sectionsFlow: Flow<ProfileSections> = combine(
         observeUserListsInteractor.flow.toSectionState { lists ->
@@ -178,11 +177,8 @@ public class ProfilePresenter internal constructor(
         profileLoadingState.observable,
         uiMessageManager.message,
         sectionsFlow,
-        simklLoginFlag.observe().map { simklEnabled ->
-            authProviderOptions(localizer, simklEnabled).map { it.toProfileAuthProvider() }.toImmutableList()
-        },
         _isAuthenticating,
-    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, authProviders, isAuthenticating ->
+    ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, isAuthenticating ->
         val errorMessage = authError?.toUiMessage(localizer) ?: uiMessage
         // TODO:: Remove hardcoded provider
         val statsExpected = activeProvider == ProfileSyncProvider.Trakt || activeProvider == ProfileSyncProvider.Simkl

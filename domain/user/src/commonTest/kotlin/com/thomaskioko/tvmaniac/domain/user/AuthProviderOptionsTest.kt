@@ -13,12 +13,7 @@ internal class AuthProviderOptionsTest : BaseLocalizerTest() {
     private val simkl = AuthProviderOption(provider = SyncProviderSource.SIMKL, label = "Continue with Simkl")
 
     @Test
-    fun `should offer Trakt only given Simkl sign-in is off`() {
-        authProviderOptions(FakeLocalizer(), simklEnabled = false) shouldBe listOf(trakt)
-    }
-
-    @Test
-    fun `should offer Trakt then Simkl given Simkl sign-in is on`() {
-        authProviderOptions(FakeLocalizer(), simklEnabled = true) shouldBe listOf(trakt, simkl)
+    fun `should offer Trakt then Simkl given a signed-out person`() {
+        authProviderOptions(FakeLocalizer()) shouldBe listOf(trakt, simkl)
     }
 }

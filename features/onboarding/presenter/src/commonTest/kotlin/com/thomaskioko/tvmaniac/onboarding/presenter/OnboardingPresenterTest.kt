@@ -18,7 +18,6 @@ import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.discover.ObservePopularShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
-import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -58,7 +57,6 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     private val traktAuthManager = FakeAuthManager()
     private val simklAuthManager = FakeAuthManager(SyncProviderSource.SIMKL)
     private val datastoreRepository = FakeDatastoreRepository()
-    private val simklLoginFlag = FakeFeatureFlag(initial = false)
     private val subscriptionManager = FakeSubscriptionManager()
     private val trendingShowsRepository = FakeTrendingShowsRepository()
     private val popularShowsRepository = FakePopularShowsRepository()
@@ -505,18 +503,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should offer Trakt only given Simkl sign-in is off`() = runTest {
-        val presenter = openOnboarding()
-
-        presenter.state.value.providers shouldBe listOf(
-            OnboardingAuthProvider(OnboardingSyncProvider.TRAKT, "Continue with Trakt"),
-        )
-    }
-
-    @Test
-    fun `should offer Trakt then Simkl given Simkl sign-in is on`() = runTest {
-        simklLoginFlag.value = true
-
+    fun `should offer Trakt then Simkl given a signed-out person`() = runTest {
         val presenter = openOnboarding()
 
         presenter.state.value.providers shouldBe listOf(
@@ -546,7 +533,6 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should start the Simkl sign-in given the user picks Simkl`() = runTest {
-        simklLoginFlag.value = true
         var simklLaunches = 0
         simklAuthManager.setOnLaunchWebView { simklLaunches++ }
         val presenter = openOnboarding()
@@ -560,7 +546,6 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should ignore a second sign-in and a skip and back given a sign-in runs`() = runTest {
-        simklLoginFlag.value = true
         var traktLaunches = 0
         var simklLaunches = 0
         traktAuthManager.setOnLaunchWebView { traktLaunches++ }
@@ -848,7 +833,6 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
                 SyncProviderSource.SIMKL to simklAuthManager,
             ),
             datastoreRepository = repository,
-            simklLoginFlag = simklLoginFlag,
             subscriptionManager = subscriptionManager,
             observeTrendingShowsInteractor = ObserveTrendingShowsInteractor(trendingShowsRepository),
             observePopularShowsInteractor = ObservePopularShowsInteractor(popularShowsRepository),
