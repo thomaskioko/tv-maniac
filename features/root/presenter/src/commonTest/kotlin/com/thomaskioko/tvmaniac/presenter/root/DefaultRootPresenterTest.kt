@@ -150,7 +150,7 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should refresh the sign-in again given a second provider expires while the first still has its error`() =
+    fun `should refresh only the active sign-in given another provider expires first`() =
         runTest(testDispatcher) {
             fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
             fakeTraktAuthRepository.setRefreshOutcome(TokenRefreshResult.Failed("expired"))
@@ -158,13 +158,12 @@ abstract class DefaultRootPresenterTest {
 
             authStateHolder.setAuthError(SyncProviderSource.SIMKL, AuthError.TokenExpired)
             runCurrent()
-            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 0
 
-            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
             fakeTraktAuthRepository.setAuthError(AuthError.TokenExpired)
             runCurrent()
 
-            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 2
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
         }
 
     @Test

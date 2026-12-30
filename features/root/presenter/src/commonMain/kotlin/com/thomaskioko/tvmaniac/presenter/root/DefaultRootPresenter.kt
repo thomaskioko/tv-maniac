@@ -137,8 +137,11 @@ public class DefaultRootPresenter internal constructor(
         }
 
         coroutineScope.launch {
-            SyncProviderSource.entries.map { accountManager.authError(it) }.merge()
-                .filterIsInstance<AuthError.TokenExpired>()
+            SyncProviderSource.entries.map { provider ->
+                accountManager.authError(provider)
+                    .filterIsInstance<AuthError.TokenExpired>()
+                    .filter { accountManager.getActiveProvider().let { active -> active == null || active == provider } }
+            }.merge()
                 .collectLatest {
                     when (accountManager.refreshActiveTokens()) {
                         is TokenRefreshResult.Success -> accountManager.setAuthError(null)
