@@ -96,7 +96,6 @@ public class EpisodeSheetPresenter internal constructor(
     ) { episode, message, isTogglingWatched, userRating, rewatches, multiplePlaysEnabled, confirmRemoval ->
         currentEpisode.value = episode
         val current = episode?.toState(
-            source = param.source,
             localizer = localizer,
             multiplePlaysEnabled = multiplePlaysEnabled,
             rewatches = rewatches,

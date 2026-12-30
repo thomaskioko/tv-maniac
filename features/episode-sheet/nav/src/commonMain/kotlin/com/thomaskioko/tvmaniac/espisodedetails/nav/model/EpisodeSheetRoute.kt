@@ -7,7 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class EpisodeSheetParam(
     val episodeId: Long,
-    val source: ScreenSource,
 )
 
 @Serializable

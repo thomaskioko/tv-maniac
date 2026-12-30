@@ -32,14 +32,46 @@ final class DiscoverTests: XCTestCase {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
 
+        app.tapAfterScrolling(awaitUpNextCard(in: app))
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
+
+    func test_Discover_OpensTheEpisodeSheetAndNoMenuGivenAnUpNextCardIsHeld() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app)
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+
+        card.press(forDuration: 1)
+
+        app.awaitScreen(EpisodeSheetTestTags.shared.SHEET_TEST_TAG)
+        XCTAssertFalse(app.buttons["Mark season watched"].exists, "The hold opened the context menu.")
+    }
+
+    func test_Discover_ScrollsGivenASwipeStartsOnAnUpNextCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app)
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        let top = card.frame.minY
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)))
+
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The screen never stopped.")
+        XCTAssertLessThan(card.frame.minY, top, "A swipe that started on the up next card did not scroll.")
+    }
+
+    private func awaitUpNextCard(in app: XCUIApplication) -> XCUIElement {
         let episodeNumber = app.staticTexts.matching(NSPredicate(format: "label == %@", "S1E2")).firstMatch
         XCTAssertTrue(
             episodeNumber.waitToAppear(timeout: UITestTimeouts.launch),
             "Discover never listed the next episode."
         )
-        app.tapAfterScrolling(episodeNumber)
-
-        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+        return episodeNumber
     }
 
     func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {

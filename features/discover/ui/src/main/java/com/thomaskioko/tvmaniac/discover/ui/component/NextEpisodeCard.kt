@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.discover.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,13 +22,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenu
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.LocalLandscapeWidthScale
@@ -35,105 +35,108 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
-import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.label_action_more
+import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
-import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 internal fun NextEpisodeCard(
     episode: NextEpisodeUiModel,
     onClick: () -> Unit,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val menuItems = episode.menuItems.map { model ->
-        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
-    }.toImmutableList()
+    val longClickLabel = MR.strings.label_action_more.resolve(LocalContext.current)
 
-    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems, onClick = onClick) { gestures, _ ->
-        Card(
-            modifier = modifier
-                .width(300.dp * LocalLandscapeWidthScale.current)
-                .height(160.dp * LocalLandscapeWidthScale.current),
-            shape = MaterialTheme.shapes.small,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.medium),
+    Card(
+        modifier = modifier
+            .width(300.dp * LocalLandscapeWidthScale.current)
+            .height(160.dp * LocalLandscapeWidthScale.current),
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = TvManiacElevation.medium),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClickLabel = longClickLabel,
+                    onLongClick = onLongClick,
+                    hapticFeedbackEnabled = LocalHapticFeedbackEnabled.current,
+                )
+                .testTag(DiscoverTestTags.upNextCard(episode.showId)),
         ) {
+            AsyncImageComposable(
+                model = episode.imageUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.small),
+                contentScale = ContentScale.Crop,
+                blurContent = LocalBlurUnwatchedEnabled.current,
+            )
+
+            val scrimColor = TvManiacTheme.colorScheme.scrim
+            val brush = remember(scrimColor) {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent,
+                        scrimColor.copy(alpha = 0.7f),
+                    ),
+                    startY = 0f,
+                    endY = 400f,
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(gestures)
-                    .testTag(DiscoverTestTags.upNextCard(episode.showId)),
+                    .background(brush),
+            )
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(TvManiacSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
             ) {
-                AsyncImageComposable(
-                    model = episode.imageUrl,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(MaterialTheme.shapes.small),
-                    contentScale = ContentScale.Crop,
-                    blurContent = LocalBlurUnwatchedEnabled.current,
+                Text(
+                    text = episode.showName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
-                val scrimColor = TvManiacTheme.colorScheme.scrim
-                val brush = remember(scrimColor) {
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Transparent,
-                            scrimColor.copy(alpha = 0.7f),
-                        ),
-                        startY = 0f,
-                        endY = 400f,
-                    )
-                }
+                Text(
+                    text = episode.episodeNumberFormatted,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                )
+            }
+
+            episode.runtime?.let { runtime ->
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(brush),
-                )
-
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(TvManiacSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+                        .align(Alignment.TopEnd)
+                        .padding(TvManiacSpacing.xSmall)
+                        .background(
+                            scrimColor.copy(alpha = 0.6f),
+                            shape = MaterialTheme.shapes.small,
+                        )
+                        .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.xxxSmall),
                 ) {
                     Text(
-                        text = episode.showName,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = runtime,
+                        style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-
-                    Text(
-                        text = episode.episodeNumberFormatted,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White.copy(alpha = 0.8f),
-                        maxLines = 1,
-                    )
-                }
-
-                episode.runtime?.let { runtime ->
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(TvManiacSpacing.xSmall)
-                            .background(
-                                scrimColor.copy(alpha = 0.6f),
-                                shape = MaterialTheme.shapes.small,
-                            )
-                            .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.xxxSmall),
-                    ) {
-                        Text(
-                            text = runtime,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                        )
-                    }
                 }
             }
         }
@@ -161,6 +164,6 @@ private fun NextEpisodeCardPreview() {
             isNew = true,
         ),
         onClick = {},
-        onMenuItemClick = {},
+        onLongClick = {},
     )
 }

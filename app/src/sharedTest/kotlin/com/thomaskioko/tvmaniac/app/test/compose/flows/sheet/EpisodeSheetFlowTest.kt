@@ -6,13 +6,13 @@ import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.presentation.episodedetail.EpisodeSheetActionItem
 import com.thomaskioko.tvmaniac.testing.integration.Endpoint
 import com.thomaskioko.tvmaniac.testing.integration.Endpoints
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
 import com.thomaskioko.tvmaniac.testing.integration.stubEndpoint
 import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
+import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.respond
@@ -24,7 +24,6 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
     private val pilotEpisodeTraktId = 73640L
-    private val secondEpisodeTraktId = 73641L
     private val pilotSeasonNumber = 1L
     private val ratedScoreValue = 8
     private val droppedRequestsTimeoutMillis = 15_000L
@@ -114,7 +113,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
 
         openSeasonDetails()
 
-        openEpisodeSheet(episodeId = pilotEpisodeTraktId, source = ScreenSource.SEASON_DETAILS)
+        openWatchedEpisodeSheet(episodeId = pilotEpisodeTraktId)
 
         episodeSheetRobot
             .assertPlayCountDoesNotExist()
@@ -128,7 +127,7 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
 
-        openEpisodeSheet(episodeId = pilotEpisodeTraktId, source = ScreenSource.SEASON_DETAILS)
+        openWatchedEpisodeSheet(episodeId = pilotEpisodeTraktId)
 
         episodeSheetRobot
             .assertPlayCountDisplayed(count = 2)
@@ -244,12 +243,16 @@ internal class EpisodeSheetFlowTest : BaseAppFlowTest() {
     private fun AppFlowScope.openEpisodeSheetFromDiscover() {
         openDiscoverWithUpNextCard()
 
-        openEpisodeSheet(episodeId = secondEpisodeTraktId, source = ScreenSource.DISCOVER)
+        episodeActionsRobot.holdRow(DiscoverTestTags.upNextCard(breakingBadTmdbId))
+
+        episodeSheetRobot
+            .assertEpisodeSheetDisplayed()
+        episodeActionsRobot.assertMenuDoesNotExist()
     }
 
-    private fun AppFlowScope.openEpisodeSheet(episodeId: Long, source: ScreenSource) {
+    private fun AppFlowScope.openWatchedEpisodeSheet(episodeId: Long) {
         composeUi.runOnUiThread {
-            activityGraph.navigator.navigateTo(EpisodeSheetRoute(EpisodeSheetParam(episodeId = episodeId, source = source)))
+            activityGraph.navigator.navigateTo(EpisodeSheetRoute(EpisodeSheetParam(episodeId = episodeId)))
         }
 
         episodeSheetRobot
