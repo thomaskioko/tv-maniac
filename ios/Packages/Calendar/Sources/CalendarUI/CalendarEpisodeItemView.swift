@@ -8,14 +8,12 @@ struct CalendarEpisodeItemView: View {
 
     let episode: SwiftCalendarEpisodeItem
     let moreEpisodesFormat: (Int32) -> String
-    let onEpisodeCardClicked: (Int64) -> Void
+    let onEpisodeCardClicked: (Int64, Int64?) -> Void
     let menuItems: [EpisodeRowMenuItem]
 
     var body: some View {
         Button {
-            if let episodeId = episode.episodeId {
-                onEpisodeCardClicked(episodeId)
-            }
+            onEpisodeCardClicked(episode.showId, episode.episodeId)
         } label: {
             card
         }

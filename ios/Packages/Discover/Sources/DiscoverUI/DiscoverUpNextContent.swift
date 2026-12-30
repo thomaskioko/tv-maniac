@@ -10,7 +10,8 @@ public struct DiscoverUpNextContent: View {
     private let moreTag: String?
     private let onEpisodeClicked: (SwiftNextEpisode) -> Void
     private let onMoreClicked: () -> Void
-    private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
+    private let longPressLabel: String
+    private let onEpisodeLongPressed: (SwiftNextEpisode) -> Void
 
     public init(
         title: String,
@@ -18,14 +19,16 @@ public struct DiscoverUpNextContent: View {
         moreTag: String? = nil,
         onEpisodeClicked: @escaping (SwiftNextEpisode) -> Void,
         onMoreClicked: @escaping () -> Void,
-        episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
+        longPressLabel: String = "",
+        onEpisodeLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in }
     ) {
         self.title = title
         self.episodes = episodes
         self.moreTag = moreTag
         self.onEpisodeClicked = onEpisodeClicked
         self.onMoreClicked = onMoreClicked
-        self.episodeMenuItems = episodeMenuItems
+        self.longPressLabel = longPressLabel
+        self.onEpisodeLongPressed = onEpisodeLongPressed
     }
 
     public var body: some View {
@@ -36,7 +39,8 @@ public struct DiscoverUpNextContent: View {
             onEpisodeClick: onEpisodeClicked,
             onSeeAllClick: onMoreClicked,
             moreTag: moreTag,
-            episodeMenuItems: episodeMenuItems
+            longPressLabel: longPressLabel,
+            onEpisodeLongPress: onEpisodeLongPressed
         )
     }
 }

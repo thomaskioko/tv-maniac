@@ -41,7 +41,7 @@ public struct CalendarPageContent: View {
     private let moreEpisodesFormat: (Int32) -> String
     private let onPreviousWeek: () -> Void
     private let onNextWeek: () -> Void
-    private let onEpisodeCardClicked: (Int64) -> Void
+    private let onEpisodeCardClicked: (Int64, Int64?) -> Void
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
 
     public init(
@@ -55,7 +55,7 @@ public struct CalendarPageContent: View {
         moreEpisodesFormat: @escaping (Int32) -> String,
         onPreviousWeek: @escaping () -> Void,
         onNextWeek: @escaping () -> Void,
-        onEpisodeCardClicked: @escaping (Int64) -> Void,
+        onEpisodeCardClicked: @escaping (Int64, Int64?) -> Void,
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] }
     ) {
         self.state = state

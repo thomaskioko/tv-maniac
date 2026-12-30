@@ -34,7 +34,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -225,7 +225,7 @@ private fun CalendarPageBody(
                 moreEpisodesFormat = state.moreEpisodesFormat,
                 contentPadding = contentPadding,
                 scrollBehavior = scrollBehavior,
-                onEpisodeClicked = { episodeId -> onAction(EpisodeCardClicked(episodeId)) },
+                onEpisodeClicked = { showId, episodeId -> onAction(EpisodeCardClicked(showId, episodeId)) },
                 onMenuItemClicked = { episodeId, item -> onAction(CalendarAction.EpisodeMenuItemClicked(episodeId, item)) },
             )
         }
@@ -312,11 +312,11 @@ private fun CalendarContent(
     moreEpisodesFormat: String,
     contentPadding: PaddingValues,
     scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
-    onEpisodeClicked: (Long) -> Unit,
+    onEpisodeClicked: (Long, Long?) -> Unit,
     onMenuItemClicked: (Long, EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = remember(weekOffset) { LazyListState() }
+    val listState = rememberSaveable(weekOffset, saver = LazyListState.Saver) { LazyListState() }
     LazyColumn(
         state = listState,
         modifier = modifier
@@ -341,7 +341,7 @@ private fun CalendarContent(
                     modifier = Modifier.testTag(CalendarTestTags.episodeCard(episode.showId)),
                     episode = episode,
                     moreEpisodesFormat = moreEpisodesFormat,
-                    onClick = { episode.episodeId?.let(onEpisodeClicked) },
+                    onClick = { onEpisodeClicked(episode.showId, episode.episodeId) },
                     onMenuItemClick = { item -> episode.episodeId?.let { onMenuItemClicked(it, item) } },
                 )
             }

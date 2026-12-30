@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.seasondetails.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -38,6 +40,7 @@ class SeasonDetailsRowMenuTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<SeasonDetailsAction>()
+    private val tappedEpisodeIds = mutableListOf<Long>()
 
     @Test
     fun `should send the chosen item given the row is held and a menu item is tapped`() {
@@ -56,6 +59,15 @@ class SeasonDetailsRowMenuTest {
                 node.config.getOrNull(SemanticsActions.OnLongClick)?.label == "More"
             },
         )
+    }
+
+    @Test
+    fun `should open the episode given the image of the row is tapped`() {
+        showEpisodes()
+
+        row().performTouchInput { click(Offset(IMAGE_X, height / 2f)) }
+
+        tappedEpisodeIds.shouldContainExactly(EPISODE_ID)
     }
 
     private fun row() = composeTestRule.onNodeWithTag(SeasonDetailsTestTags.episodeRow(EPISODE_ID))
@@ -88,7 +100,7 @@ class SeasonDetailsRowMenuTest {
                     collapsed = false,
                     isSeasonWatched = false,
                     onAction = { actions.add(it) },
-                    onEpisodeLongPress = {},
+                    onEpisodeLongPress = { tappedEpisodeIds.add(it.id) },
                 )
             }
         }
@@ -97,5 +109,6 @@ class SeasonDetailsRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val IMAGE_X = 40f
     }
 }

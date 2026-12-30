@@ -143,6 +143,10 @@ graph TB
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
   end
+  subgraph :features:episode-details
+    direction TB
+    :features:episode-details:nav[nav]:::multiplatform
+  end
   subgraph :features:episode-tracking
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
@@ -270,12 +274,14 @@ graph TB
   :features:continue-watching:presenter --> :domain:continue-watching
   :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
+  :features:continue-watching:presenter -.-> :features:episode-details:nav
   :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
   :features:continue-watching:presenter -.-> :features:show-details:nav
   :features:continue-watching:presenter --> :i18n:api
   :features:continue-watching:presenter --> :navigation:api
+  :features:episode-details:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:my-shows:nav --> :navigation:api

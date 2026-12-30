@@ -90,7 +90,7 @@ public class DefaultEpisodeRepository(
             watchedAt = watchedAt,
             useReleaseDate = useReleaseDate,
         )
-        notificationManager.cancelNotification(episodeId)
+        appScopeLauncher.launch(TAG) { notificationManager.cancelNotification(episodeId) }
 
         launchSyncReporting { SyncError.MarkWatchedFailed(showId, it) }
     }
@@ -132,7 +132,7 @@ public class DefaultEpisodeRepository(
             watchedAt = watchedAt,
             useReleaseDate = useReleaseDate,
         )
-        notificationManager.cancelNotification(episodeId)
+        appScopeLauncher.launch(TAG) { notificationManager.cancelNotification(episodeId) }
 
         launchSyncReporting { SyncError.BatchMarkFailed(showId, it) }
     }
@@ -319,17 +319,19 @@ public class DefaultEpisodeRepository(
 
     private suspend fun getIncludeSpecials(): Boolean = datastoreRepository.getIncludeSpecials()
 
-    private suspend fun cancelPendingSeasonNotifications(
+    private fun cancelPendingSeasonNotifications(
         showId: Long,
         seasonNumber: Long,
         includePreviousSeasons: Boolean,
     ) {
-        notificationManager.getPendingNotifications()
-            .filter { notification ->
-                notification.showId == showId &&
-                    (notification.seasonNumber == seasonNumber || (includePreviousSeasons && notification.seasonNumber < seasonNumber))
-            }
-            .forEach { notificationManager.cancelNotification(it.id) }
+        appScopeLauncher.launch(TAG) {
+            notificationManager.getPendingNotifications()
+                .filter { notification ->
+                    notification.showId == showId &&
+                        (notification.seasonNumber == seasonNumber || (includePreviousSeasons && notification.seasonNumber < seasonNumber))
+                }
+                .forEach { notificationManager.cancelNotification(it.id) }
+        }
     }
 
     /**

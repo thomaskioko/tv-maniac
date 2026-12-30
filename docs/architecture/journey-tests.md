@@ -17,9 +17,9 @@ same harness (`BaseAppFlowTest`, robots, scenarios). See
 ## Purpose
 
 Per-feature flow tests cover one surface in isolation (Discover renders, Settings logout dialog
-appears, Episode Sheet opens). Journeys cover integration between surfaces: a user signs in and
-the rationale fires, the synced My Shows card reflects a follow action, the Episode Sheet
-navigation lands back on Show Details, and so on. A journey is one linear `@Test` method per
+appears, the episode screen opens). Journeys cover integration between surfaces: a user signs in and
+the rationale fires, the synced My Shows card reflects a follow action, Back from a show returns
+to the episode screen that opened it, and so on. A journey is one linear `@Test` method per
 class, walking phases of the lifecycle with comments. Journeys catch regressions that no
 per-feature test would surface, because the regression only appears when surfaces interact.
 
@@ -32,8 +32,8 @@ through Discover (with featured pager swipe), Search, Show Details, Progress, Ca
 My Shows empty, Profile, Settings (theme change, notification rationale dismiss, notification
 rationale enable with `dismissSystemDialog` follow-up), then back to
 Discover for the offline-first Track action followed by Continue Tracking mark-watched, Season
-Details mark-watched, Discover UpNext card opening the Episode Sheet, My Shows card visible
-after the local follow, and finally the Add-to-list login prompt that triggers the simulated
+Details mark-watched, Discover UpNext card opening the episode screen and its show link, My Shows
+card visible after the local follow, and finally the Add-to-list login prompt that triggers the simulated
 OAuth round-trip and lands on the Profile user card. The second test
 `unauthenticatedUserSignsInFromProfileAndSeesUserCard` exercises the Profile Sign In CTA in
 isolation as the symmetric entry point to the same OAuth round-trip.
@@ -44,8 +44,8 @@ that starts unauthenticated, configures the fake auth manager via `setOnLaunchWe
 in via the Profile Sign In button, asserts the post-LOGGED_IN rationale fires from
 `DefaultRootPresenter`'s auth-state collector, walks the synced My Shows, Progress and
 Discover surfaces, drills into Show Details via the My Shows card for Continue Tracking and
-Season Details mark-watched, opens the Discover UpNext card to the Episode Sheet and exits via
-`OPEN_SHOW`, then signs out via Settings (Trakt account row, logout confirm) and lands back on
+Season Details mark-watched, opens the episode screen from the Discover UpNext card, goes to the
+show and back, then signs out via Settings (Trakt account row, logout confirm) and lands back on
 the unauthenticated state.
 
 ## Test Journey Structure

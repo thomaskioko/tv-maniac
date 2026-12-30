@@ -290,11 +290,8 @@ private struct MyShowsTabContent: View {
             onShowClicked: { id in
                 continueWatchingPresenter.dispatch(action: ContinueWatchingShowClicked(showId: id))
             },
-            onEpisodeClicked: { showId, episodeId in
-                continueWatchingPresenter.dispatch(action: UpNextEpisodeClicked(
-                    showId: showId,
-                    episodeId: episodeId
-                ))
+            onEpisodeClicked: { _, episodeId in
+                continueWatchingPresenter.dispatch(action: ContinueWatchingEpisodeClicked(episodeId: episodeId))
             },
             onShowTitleClicked: { showId in
                 continueWatchingPresenter.dispatch(action: ShowTitleClicked(showId: showId))

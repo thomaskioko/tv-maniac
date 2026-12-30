@@ -7,7 +7,7 @@ public sealed interface UpNextAction {
     public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : UpNextAction
 }
 
-public data class UpNextShowClicked(val showId: Long) : UpNextAction
+public data class UpNextEpisodeClicked(val episodeId: Long) : UpNextAction
 
 public data class MarkWatched(
     val showId: Long,

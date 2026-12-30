@@ -43,7 +43,7 @@ internal class RecentlyWatchedSectionTest {
                     recentlyWatched = SectionState.Content(episodes),
                     title = "Recently Watched",
                     retryLabel = "Retry",
-                    onShowClick = {},
+                    onEpisodeClick = {},
                     onRetry = {},
                     modifier = Modifier.padding(vertical = TvManiacSpacing.medium),
                 )
@@ -59,7 +59,7 @@ internal class RecentlyWatchedSectionTest {
                     recentlyWatched = SectionState.Loading,
                     title = "Recently Watched",
                     retryLabel = "Retry",
-                    onShowClick = {},
+                    onEpisodeClick = {},
                     onRetry = {},
                     modifier = Modifier.padding(vertical = TvManiacSpacing.medium),
                 )
@@ -75,7 +75,7 @@ internal class RecentlyWatchedSectionTest {
                     recentlyWatched = SectionState.Error(UiMessage(message = "Failed to load history")),
                     title = "Recently Watched",
                     retryLabel = "Retry",
-                    onShowClick = {},
+                    onEpisodeClick = {},
                     onRetry = {},
                     modifier = Modifier.padding(vertical = TvManiacSpacing.medium),
                 )

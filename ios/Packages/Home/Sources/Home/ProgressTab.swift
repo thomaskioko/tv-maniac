@@ -96,8 +96,11 @@ private struct ProgressTabContent: View {
             onNextWeek: {
                 calendarPresenter.dispatch(action: NavigateToNextWeek())
             },
-            onEpisodeCardClicked: { episodeId in
-                calendarPresenter.dispatch(action: EpisodeCardClicked(episodeId: episodeId))
+            onEpisodeCardClicked: { showId, episodeId in
+                calendarPresenter.dispatch(action: EpisodeCardClicked(
+                    showId: showId,
+                    episodeId: episodeId.map { KotlinLong(value: $0) }
+                ))
             },
             episodeMenuItems: calendarMenuItems
         )

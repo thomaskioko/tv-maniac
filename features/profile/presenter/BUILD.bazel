@@ -18,6 +18,7 @@ kmp_module(
         "//domain/lists",
         "//domain/recently-watched",
         "//domain/user",
+        "//features/episode-details/nav",
         "//features/home/nav",
         "//features/lists/nav",
         "//features/profile/nav",

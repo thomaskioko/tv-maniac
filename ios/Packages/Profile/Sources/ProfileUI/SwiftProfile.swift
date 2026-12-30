@@ -67,6 +67,7 @@ public struct SwiftProfileShow: Identifiable, Equatable {
 
 public struct SwiftProfileRecentShow: Identifiable, Equatable {
     public let showId: Int64
+    public let episodeId: Int64?
     public let title: String
     public let posterUrl: String?
     public let episodeLabel: String
@@ -79,9 +80,11 @@ public struct SwiftProfileRecentShow: Identifiable, Equatable {
         showId: Int64,
         title: String,
         posterUrl: String?,
-        episodeLabel: String
+        episodeLabel: String,
+        episodeId: Int64? = nil
     ) {
         self.showId = showId
+        self.episodeId = episodeId
         self.title = title
         self.posterUrl = posterUrl
         self.episodeLabel = episodeLabel

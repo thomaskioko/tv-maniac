@@ -1,12 +1,14 @@
 package com.thomaskioko.tvmaniac.continuewatching.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingAction
+import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingEpisodeClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingListStyle
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ContinueWatchingState
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
@@ -76,6 +79,24 @@ class ContinueWatchingRowMenuTest {
     }
 
     @Test
+    fun `should open the episode given the row is tapped`() {
+        showScreen()
+
+        row().performClick()
+
+        actions.shouldContainExactly(ContinueWatchingEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
+    fun `should open the episode given the image of the row is tapped`() {
+        showScreen()
+
+        row().performTouchInput { click(Offset(IMAGE_X, height / 2f)) }
+
+        actions.shouldContainExactly(ContinueWatchingEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
     fun `should open the show given the show title is tapped`() {
         showScreen()
 
@@ -121,5 +142,6 @@ class ContinueWatchingRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val IMAGE_X = 40f
     }
 }

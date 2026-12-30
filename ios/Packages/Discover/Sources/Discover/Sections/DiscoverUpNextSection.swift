@@ -1,4 +1,3 @@
-import Components
 import DesignSystem
 import DiscoverUI
 import Models
@@ -20,22 +19,15 @@ struct DiscoverUpNextSection: View {
             episodes: state.nextEpisodesSwift,
             moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_UP_NEXT),
             onEpisodeClicked: { episode in
-                presenter.dispatch(action: DiscoverEpisodeLongPressed(
-                    showId: episode.showId,
-                    episodeId: episode.episodeId
-                ))
+                presenter.dispatch(action: DiscoverEpisodeClicked(episodeId: episode.episodeId))
             },
             onMoreClicked: {
                 presenter.dispatch(action: UpNextMoreClicked())
             },
-            episodeMenuItems: menuItems
+            longPressLabel: String(.label_action_more),
+            onEpisodeLongPressed: { episode in
+                presenter.dispatch(action: DiscoverEpisodeLongPressed(episodeId: episode.episodeId))
+            }
         )
-    }
-
-    private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
-        let episode = Array(state.nextEpisodes).first { $0.episodeId == episodeId }
-        return (episode?.menuItems ?? []).toRowMenuItems { item in
-            presenter.dispatch(action: DiscoverUpNextActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
-        }
     }
 }
