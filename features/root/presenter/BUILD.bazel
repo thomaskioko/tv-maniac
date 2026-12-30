@@ -9,7 +9,6 @@ kmp_module(
         "//core/base",
         "//core/connectivity/api",
         "//core/deeplink/api",
-        "//core/feature-flags/api",
         "//core/logger/api",
         "//core/network-util/api",
         "//core/syncstate/api",
