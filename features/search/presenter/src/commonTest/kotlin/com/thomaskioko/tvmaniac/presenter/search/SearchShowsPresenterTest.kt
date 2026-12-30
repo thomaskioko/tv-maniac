@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.presenter.search
 
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.CrashReportKeys
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -40,6 +44,8 @@ import com.thomaskioko.tvmaniac.search.presenter.model.GenreRowModel
 import com.thomaskioko.tvmaniac.search.presenter.model.SearchGenreCategory
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.search.testing.FakeSearchRepository
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -50,6 +56,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -962,6 +969,100 @@ internal class SearchShowsPresenterTest {
         }
     }
 
+    @Test
+    fun `should keep the query and the results given the activity restarts`() = runTest {
+        fakeSearchRepository.setSearchResult("loki", createDiscoverShowList())
+        val instanceKeeper = InstanceKeeperDispatcher()
+        searchAndRestart(instanceKeeper, query = "loki")
+
+        buildPresenter(instanceKeeper = instanceKeeper).state.test {
+            val restored = awaitItem()
+            restored.query shouldBe "loki"
+            restored.searchResults shouldBe uiModelList()
+
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.query shouldBe "loki"
+            state.searchResults shouldBe uiModelList()
+            state.isUpdating shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the results of a new query given the activity restarted`() = runTest {
+        fakeSearchRepository.setSearchResult("loki", createDiscoverShowList())
+        fakeSearchRepository.setSearchResult("severance", createDiscoverShowList(size = 1))
+        val instanceKeeper = InstanceKeeperDispatcher()
+        searchAndRestart(instanceKeeper, query = "loki")
+        val restarted = buildPresenter(instanceKeeper = instanceKeeper)
+
+        restarted.state.test {
+            restarted.dispatch(QueryChanged("severance"))
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.query shouldBe "severance"
+            state.searchResults shouldBe uiModelList(size = 1)
+            state.isUpdating shouldBe false
+        }
+    }
+
+    @Test
+    fun `should open a new result with the new navigator given the activity restarted`() = runTest {
+        fakeSearchRepository.setSearchResult("severance", listOf(createDiscoverShowList(size = 1).first().copy(showId = 95396)))
+        val instanceKeeper = InstanceKeeperDispatcher()
+        searchAndRestart(instanceKeeper, query = "loki")
+        val newNavigator = TestNavigator()
+        val restarted = buildPresenter(instanceKeeper = instanceKeeper, navigator = newNavigator)
+
+        restarted.state.test {
+            restarted.dispatch(QueryChanged("severance"))
+            advanceUntilIdle()
+            val result = expectMostRecentItem().searchResults.single()
+
+            newNavigator.test {
+                restarted.dispatch(SearchShowClicked(result.showId))
+
+                awaitNavigateTo(ShowDetailsRoute(ShowDetailsParam(showId = 95396)))
+            }
+        }
+    }
+
+    @Test
+    fun `should stop loading given the activity restarts while a search runs`() = runTest {
+        fakeSearchRepository.setSearchResult("loki", createDiscoverShowList())
+        fakeSearchRepository.setSearchDelay(5.seconds)
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val oldLifecycle = LifecycleRegistry().apply { resume() }
+        val oldPresenter = buildPresenter(lifecycle = oldLifecycle, instanceKeeper = instanceKeeper)
+        oldPresenter.state.test {
+            oldPresenter.dispatch(QueryChanged("loki"))
+            advanceTimeBy(1.seconds)
+            expectMostRecentItem().isUpdating shouldBe true
+        }
+        oldLifecycle.destroy()
+
+        buildPresenter(instanceKeeper = instanceKeeper).state.test {
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.isUpdating shouldBe false
+            state.searchResults shouldBe uiModelList()
+        }
+    }
+
+    private suspend fun TestScope.searchAndRestart(instanceKeeper: InstanceKeeper, query: String) {
+        val lifecycle = LifecycleRegistry().apply { resume() }
+        val oldPresenter = buildPresenter(lifecycle = lifecycle, instanceKeeper = instanceKeeper)
+        oldPresenter.state.test {
+            oldPresenter.dispatch(QueryChanged(query))
+            advanceUntilIdle()
+            expectMostRecentItem().query shouldBe query
+        }
+        lifecycle.destroy()
+    }
+
     private fun settledState(
         query: String = "",
         genreRows: kotlinx.collections.immutable.ImmutableList<GenreRowModel> = persistentListOf(),
@@ -983,8 +1084,9 @@ internal class SearchShowsPresenterTest {
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
         repository: GenreRepository = genreRepository,
+        instanceKeeper: InstanceKeeper = InstanceKeeperDispatcher(),
     ): SearchShowsPresenter = SearchShowsPresenter(
-        componentContext = DefaultComponentContext(lifecycle = lifecycle),
+        componentContext = DefaultComponentContext(lifecycle = lifecycle, instanceKeeper = instanceKeeper),
         navigator = navigator,
         searchRepository = fakeSearchRepository,
         genreRepository = repository,
