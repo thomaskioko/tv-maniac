@@ -80,7 +80,7 @@ sqlite-android = "3.49.0"
 spotless = "8.12.0"
 store5 = "5.1.0-beta01"
 turbine = "1.2.1"
-youtubePlayer = "13.0.0"
+youtubePlayer = "13.1.0"
 ktlint = "1.4.0"
 
 [libraries]
