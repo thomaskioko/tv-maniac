@@ -1,17 +1,25 @@
 package com.thomaskioko.tvmaniac.app.test.compose.flows.onboarding
 
 import android.Manifest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.test.platform.app.InstrumentationRegistry
+import com.thomaskioko.tvmaniac.app.test.AppFlowScope
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.app.test.TestAppComponent
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.ONBOARDING_FLAG_KEY
+import com.thomaskioko.tvmaniac.app.test.compose.stubs.stubRecorded
+import com.thomaskioko.tvmaniac.testing.integration.Endpoints
+import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
 import com.thomaskioko.tvmaniac.testing.integration.ui.SystemDialog
 import com.thomaskioko.tvmaniac.testing.integration.ui.dismissSystemDialog
 import com.thomaskioko.tvmaniac.testing.integration.ui.isRobolectricRuntime
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
+import io.kotest.matchers.shouldBe
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
 
+@OptIn(ExperimentalTestApi::class)
 internal class OnboardingFlowTest : BaseAppFlowTest() {
 
     private val enableOnboarding: TestAppComponent.() -> Unit = {
@@ -47,6 +55,14 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
             discoverRobot.assertDiscoverScreenDisplayed()
             onboardingRobot.assertOnboardingDoesNotExist()
         }
+
+    @Test
+    fun givenNewInstall_whenWelcomeOpens_thenOnboardingSendsNoPosterRequestOfItsOwn() {
+        val requestsWithOnboarding = posterListRequests(enableOnboarding) { onboardingRobot.assertWelcomePageDisplayed() }
+        val requestsWithoutOnboarding = posterListRequests { onboardingRobot.assertOnboardingDoesNotExist() }
+
+        requestsWithOnboarding shouldBe requestsWithoutOnboarding
+    }
 
     @Test
     fun givenOpenPage_whenBackIsPressed_thenPreviousPageOpens() = runAppFlowTest(beforeLaunch = enableOnboarding) {
@@ -106,6 +122,26 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
 
         discoverRobot.assertDiscoverScreenDisplayed()
         onboardingRobot.assertOnboardingDoesNotExist()
+    }
+
+    private fun posterListRequests(
+        beforeLaunch: TestAppComponent.() -> Unit = {},
+        assertScreen: AppFlowScope.() -> Unit,
+    ): List<String> {
+        val sentRequests = CopyOnWriteArrayList<String>()
+        val posterLists = listOf(Endpoints.PublicCatalog.ShowsTrending, Endpoints.PublicCatalog.ShowsPopular)
+
+        runAppFlowTest(
+            beforeLaunch = {
+                beforeLaunch()
+                posterLists.forEach { MockEngineHandler.handler.stubRecorded(it, sentRequests) }
+            },
+        ) {
+            composeUi.waitUntil(timeoutMillis = 15_000L) { sentRequests.distinct().size == posterLists.size }
+            composeUi.waitForIdle()
+            assertScreen()
+        }
+        return sentRequests.sorted()
     }
 
     private fun grantNotificationPermission() {

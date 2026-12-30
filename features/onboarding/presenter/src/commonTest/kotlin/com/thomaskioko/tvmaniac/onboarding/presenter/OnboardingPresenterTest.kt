@@ -161,6 +161,17 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should drop a poster given its show leaves the lists`() = runTest {
+        popularShowsRepository.setPopularShows(listOf(createShow(4), createShow(5)))
+        val presenter = openOnboarding()
+
+        popularShowsRepository.setPopularShows(listOf(createShow(6), createShow(5)))
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.value.posters.map { it.showId } shouldBe listOf(5L, 6L)
+    }
+
+    @Test
     fun `should open the next page given each page action`() = runTest {
         val presenter = openOnboarding()
 

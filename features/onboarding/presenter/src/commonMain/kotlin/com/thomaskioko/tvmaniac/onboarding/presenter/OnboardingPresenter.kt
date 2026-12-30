@@ -148,7 +148,7 @@ public class OnboardingPresenter internal constructor(
             combine(observeTrendingShowsInteractor.flow, observePopularShowsInteractor.flow) { trending, popular ->
                 (trending + popular).mapNotNull { show -> show.toPoster() }
             }.collect { posters ->
-                _state.update { it.copy(posters = it.posters.with(posters)) }
+                _state.update { it.copy(posters = posters.inOrderOf(it.posters)) }
             }
         }
     }
@@ -295,8 +295,13 @@ private const val MAX_POSTERS = 40
 private fun ShowEntity.toPoster(): OnboardingPoster? =
     posterPath?.let { posterUrl -> OnboardingPoster(showId = showId, posterUrl = posterUrl) }
 
-private fun ImmutableList<OnboardingPoster>.with(posters: List<OnboardingPoster>): ImmutableList<OnboardingPoster> =
-    (this + posters).distinctBy { poster -> poster.showId }.take(MAX_POSTERS).toImmutableList()
+private fun List<OnboardingPoster>.inOrderOf(shown: List<OnboardingPoster>): ImmutableList<OnboardingPoster> {
+    val positions = shown.withIndex().associate { (index, poster) -> poster.showId to index }
+    return distinctBy { poster -> poster.showId }
+        .sortedBy { poster -> positions[poster.showId] ?: positions.size }
+        .take(MAX_POSTERS)
+        .toImmutableList()
+}
 
 @Serializable
 private data class SavedOnboarding(
