@@ -23,8 +23,9 @@ public class DefaultNotificationRationale internal constructor(
         combine(
             datastoreRepository.observeNotificationPermissionAsked(),
             datastoreRepository.observeShowNotificationRationale(),
-        ) { hasAsked, isRationaleShowing ->
-            !hasAsked && !isRationaleShowing
+            datastoreRepository.observeRequestNotificationPermission(),
+        ) { hasAsked, isRationaleShowing, isRequestingPermission ->
+            !hasAsked && !isRationaleShowing && !isRequestingPermission
         }
             .filter { it }
             .take(1)
