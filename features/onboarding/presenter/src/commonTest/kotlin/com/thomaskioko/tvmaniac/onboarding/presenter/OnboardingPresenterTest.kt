@@ -11,9 +11,13 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
+import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.domain.discover.ObservePopularShowsInteractor
+import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
@@ -23,6 +27,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.PRIVACY
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.SIGN_IN
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.THEME
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.WELCOME
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -55,6 +60,8 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     private val datastoreRepository = FakeDatastoreRepository()
     private val simklLoginFlag = FakeFeatureFlag(initial = false)
     private val subscriptionManager = FakeSubscriptionManager()
+    private val trendingShowsRepository = FakeTrendingShowsRepository()
+    private val popularShowsRepository = FakePopularShowsRepository()
 
     @BeforeTest
     fun setUp() {
@@ -116,6 +123,41 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
         presenter.state.value.pages shouldBe listOf(WELCOME, THEME, NOTIFICATIONS, PRIVACY)
         datastoreRepository.getOnboardingCompleted() shouldBe false
+    }
+
+    @Test
+    fun `should list trending then popular posters given shows with a gap and a repeat`() = runTest {
+        trendingShowsRepository.setTrendingShows(listOf(createShow(1), createShow(2, posterPath = null), createShow(3)))
+        popularShowsRepository.setPopularShows(listOf(createShow(3), createShow(4)))
+
+        val presenter = openOnboarding()
+
+        presenter.state.value.posters shouldBe listOf(
+            OnboardingPoster(showId = 1, posterUrl = "https://posters/1.jpg"),
+            OnboardingPoster(showId = 3, posterUrl = "https://posters/3.jpg"),
+            OnboardingPoster(showId = 4, posterUrl = "https://posters/4.jpg"),
+        )
+    }
+
+    @Test
+    fun `should list at most 40 posters given more shows`() = runTest {
+        trendingShowsRepository.setTrendingShows(List(30) { createShow(it.toLong()) })
+        popularShowsRepository.setPopularShows(List(30) { createShow(it + 100L) })
+
+        val presenter = openOnboarding()
+
+        presenter.state.value.posters.size shouldBe 40
+    }
+
+    @Test
+    fun `should keep the order of the posters given new shows arrive`() = runTest {
+        popularShowsRepository.setPopularShows(listOf(createShow(4), createShow(5)))
+        val presenter = openOnboarding()
+
+        trendingShowsRepository.setTrendingShows(listOf(createShow(1), createShow(5)))
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.value.posters.map { it.showId } shouldBe listOf(4L, 5L, 1L)
     }
 
     @Test
@@ -721,6 +763,9 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         dispatch(presenter, OnboardingThemeContinueClicked)
     }
 
+    private fun createShow(id: Long, posterPath: String? = "https://posters/$id.jpg"): ShowEntity =
+        ShowEntity(showId = id, tmdbId = id, inLibrary = false, posterPath = posterPath, title = "Show $id")
+
     private suspend fun TestScope.answerPermissionRequest(isGranted: Boolean) {
         datastoreRepository.setRequestNotificationPermission(false)
         datastoreRepository.setNotificationPermissionAsked(true)
@@ -744,6 +789,8 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
             datastoreRepository = repository,
             simklLoginFlag = simklLoginFlag,
             subscriptionManager = subscriptionManager,
+            observeTrendingShowsInteractor = ObserveTrendingShowsInteractor(trendingShowsRepository),
+            observePopularShowsInteractor = ObservePopularShowsInteractor(popularShowsRepository),
             localizer = FakeLocalizer(),
         )
         testScheduler.advanceUntilIdle()
