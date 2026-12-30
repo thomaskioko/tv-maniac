@@ -12,7 +12,7 @@ class RemoteConfigStateTest {
     fun `should emit provided default given no update has occurred`() = runTest {
         val state = RemoteConfigState()
 
-        state.observeBoolean("simkl_login_enabled", default = false).test {
+        state.observeBoolean("enable_account_switch", default = false).test {
             awaitItem() shouldBe false
         }
     }
@@ -21,10 +21,10 @@ class RemoteConfigStateTest {
     fun `should emit new value after update`() = runTest {
         val state = RemoteConfigState()
 
-        state.observeBoolean("simkl_login_enabled", default = false).test {
+        state.observeBoolean("enable_account_switch", default = false).test {
             awaitItem() shouldBe false
 
-            state.update(mapOf("simkl_login_enabled" to true))
+            state.update(mapOf("enable_account_switch" to true))
 
             awaitItem() shouldBe true
         }
@@ -34,10 +34,10 @@ class RemoteConfigStateTest {
     fun `should not emit duplicate values given same value written`() = runTest {
         val state = RemoteConfigState()
 
-        state.observeBoolean("simkl_login_enabled", default = false).test {
+        state.observeBoolean("enable_account_switch", default = false).test {
             awaitItem() shouldBe false
 
-            state.update(mapOf("simkl_login_enabled" to false))
+            state.update(mapOf("enable_account_switch" to false))
 
             expectNoEvents()
         }
@@ -47,7 +47,7 @@ class RemoteConfigStateTest {
     fun `should emit Firebase source for any key`() = runTest {
         val state = RemoteConfigState()
 
-        state.observeSource("simkl_login_enabled").test {
+        state.observeSource("enable_account_switch").test {
             awaitItem() shouldBe FeatureFlagSource.Firebase
             awaitComplete()
         }

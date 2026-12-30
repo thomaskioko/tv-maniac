@@ -17,9 +17,9 @@ class FeatureFlagsScreenTest: SnapshotTestCase {
         makeState(
             items: [
                 .init(
-                    id: "simkl_login_enabled",
-                    title: "Simkl Login",
-                    description: "Show the Simkl login entry point on the settings screen.",
+                    id: "enable_account_switch",
+                    title: "Account Switch",
+                    description: "Show the button to switch the active provider on the settings account screen.",
                     source: "Firebase",
                     isOn: false,
                     isLocal: false
@@ -33,9 +33,9 @@ class FeatureFlagsScreenTest: SnapshotTestCase {
             forceRefreshSubtitle: "Last fetched at 2026-05-18 09:42",
             items: [
                 .init(
-                    id: "simkl_login_enabled",
-                    title: "Simkl Login",
-                    description: "Show the Simkl login entry point on the settings screen.",
+                    id: "enable_account_switch",
+                    title: "Account Switch",
+                    description: "Show the button to switch the active provider on the settings account screen.",
                     source: "Local",
                     isOn: true,
                     isLocal: true

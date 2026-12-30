@@ -32,7 +32,7 @@ internal class DefaultFeatureFlagLocalStoreTest {
     )
 
     private val store = DefaultFeatureFlagLocalStore(dataStore = dataStore)
-    private val sampleKey = "simkl_login_enabled"
+    private val sampleKey = "enable_account_switch"
 
     @AfterTest
     fun cleanup() = runTest {
