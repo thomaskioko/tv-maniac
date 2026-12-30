@@ -139,6 +139,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
 
@@ -256,9 +257,12 @@ graph TB
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
+  :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

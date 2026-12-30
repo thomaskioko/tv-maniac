@@ -199,9 +199,11 @@ graph TB
   :domain:rewatch --> :data:account-manager:api
   :domain:rewatch --> :data:rewatch:api
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
   :features:debug:nav --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
   :features:home:nav --> :navigation:api

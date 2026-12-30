@@ -356,6 +356,8 @@ include(
     ":features:watchdate-selection:ui",
     ":features:home:nav",
     ":features:home:presenter",
+    ":features:onboarding:nav",
+    ":features:onboarding:presenter",
     ":features:lists:nav",
     ":features:profile:nav",
     ":features:progress:presenter",

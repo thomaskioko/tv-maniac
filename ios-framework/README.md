@@ -406,6 +406,11 @@ graph TB
     :features:my-shows:nav[nav]:::multiplatform
     :features:my-shows:presenter[presenter]:::multiplatform
   end
+  subgraph :features:onboarding
+    direction TB
+    :features:onboarding:nav[nav]:::multiplatform
+    :features:onboarding:presenter[presenter]:::multiplatform
+  end
   subgraph :features:person-sheet
     direction TB
     :features:person-sheet:nav[nav]:::multiplatform
@@ -1144,9 +1149,11 @@ graph TB
   :domain:telemetry --> :data:account-manager:api
   :domain:telemetry --> :data:subscription:api
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
   :domain:widget --> :core:base
   :domain:widget --> :core:files:api
   :domain:widget --> :core:logger:api
@@ -1348,6 +1355,16 @@ graph TB
   :features:my-shows:presenter --> :features:my-shows:nav
   :features:my-shows:presenter --> :i18n:api
   :features:my-shows:presenter --> :navigation:api
+  :features:onboarding:nav --> :navigation:api
+  :features:onboarding:presenter --> :core:base
+  :features:onboarding:presenter --> :core:feature-flags:api
+  :features:onboarding:presenter --> :core:view
+  :features:onboarding:presenter --> :data:account-manager:api
+  :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter -.-> :domain:user
+  :features:onboarding:presenter --> :features:onboarding:nav
+  :features:onboarding:presenter --> :i18n:api
+  :features:onboarding:presenter --> :navigation:api
   :features:person-sheet:nav --> :navigation:api
   :features:person-sheet:presenter --> :core:base
   :features:person-sheet:presenter --> :core:logger:api
@@ -1466,6 +1483,7 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
+  :features:settings:presenter -.-> :domain:user
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api
@@ -1731,6 +1749,8 @@ graph TB
   :ios-framework --> :features:more-shows:presenter
   :ios-framework --> :features:my-shows:nav
   :ios-framework --> :features:my-shows:presenter
+  :ios-framework --> :features:onboarding:nav
+  :ios-framework --> :features:onboarding:presenter
   :ios-framework -.-> :features:person-sheet:nav
   :ios-framework --> :features:person-sheet:presenter
   :ios-framework --> :features:profile:nav

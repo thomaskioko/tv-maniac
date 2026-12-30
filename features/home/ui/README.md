@@ -72,6 +72,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -96,9 +97,11 @@ graph TB
   :data:user:api --> :data:account-manager:api
   :data:user:api --> :data:database:sqldelight
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
   :features:discover:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:home:presenter --> :core:base
@@ -123,6 +126,7 @@ graph TB
   :features:my-shows:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
+  :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
 
