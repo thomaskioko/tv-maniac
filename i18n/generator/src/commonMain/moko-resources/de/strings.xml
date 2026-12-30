@@ -717,6 +717,7 @@
     <string name="dialog_message_remove_every_watch">Damit wird jeder Eintrag zu \"%1$s\" aus deinem Verlauf entfernt.</string>
     <string name="cd_next_episode">Nächste Episode</string>
     <string name="cd_previous_episode">Vorherige Episode</string>
+    <string name="cd_episode_options">Episodenoptionen</string>
     <string name="title_go_to_episode">Zu Episode springen</string>
     <string name="title_choose_season">Staffel auswählen</string>
     <string name="label_picker_numbers">Nummern</string>
