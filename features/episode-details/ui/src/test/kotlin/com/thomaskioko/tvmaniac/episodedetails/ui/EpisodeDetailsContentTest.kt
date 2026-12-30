@@ -291,6 +291,21 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
+    fun `should show the new episode and send nothing given a far jump in the season and to another one`() {
+        show(previewState.copy(selectedEpisodeId = 1, episodes = pages(1, 2, 3, 4, 5, 6, 7, 8, 9)))
+
+        state = state.copy(selectedEpisodeId = 9)
+        composeTestRule.waitForIdle()
+
+        assertCentered(9)
+        state = state.copy(selectedEpisodeId = 105, episodes = pages(101, 102, 103, 104, 105, 106))
+        composeTestRule.waitForIdle()
+
+        assertCentered(105)
+        actions.shouldBeEmpty()
+    }
+
+    @Test
     fun `should show the episode and send nothing given the next season loads first`() {
         show(previewState.copy(selectedEpisodeId = 3))
 
@@ -669,6 +684,7 @@ class EpisodeDetailsContentTest {
         val tooSmall = listOf(
             EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG,
             EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG,
+            EpisodeDetailsTestTags.PILL_TEST_TAG,
             EpisodeDetailsTestTags.RETRY_BUTTON_TEST_TAG,
             EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG,
             EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG,

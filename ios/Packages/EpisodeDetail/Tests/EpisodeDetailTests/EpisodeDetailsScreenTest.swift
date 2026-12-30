@@ -137,7 +137,7 @@ final class EpisodeDetailsScreenTest: AccessibilityHostTestCase {
         let controls = nodes().filter { $0.accessibilityTraits.contains(.button) }
         XCTAssertEqual(
             controls.compactMap(\.accessibilityLabel),
-            ["Mark watched", "Rate", "More", "More", "Watch again", "Season 2 episodes", "Next season"]
+            ["S02E02, Go to episode", "Mark watched", "Rate", "More", "More", "Watch again", "Season 2 episodes", "Next season"]
         )
         controls.forEach { assertTarget($0) }
     }

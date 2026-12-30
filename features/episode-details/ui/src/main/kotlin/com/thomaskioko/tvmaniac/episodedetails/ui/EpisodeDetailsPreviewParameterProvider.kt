@@ -7,8 +7,14 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsLabels
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeInfoModel
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerStyle
+import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerEpisodeModel
+import com.thomaskioko.tvmaniac.episodedetails.presenter.PickerSeasonModel
 import com.thomaskioko.tvmaniac.episodedetails.presenter.WatchModel
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 internal val previewLabels = EpisodeDetailsLabels(
     back = "Navigate back",
@@ -26,6 +32,12 @@ internal val previewLabels = EpisodeDetailsLabels(
     retry = "Retry",
     previousEpisode = "Previous episode",
     nextEpisode = "Next episode",
+    goToEpisode = "Go to episode",
+    chooseSeason = "Choose season",
+    numbers = "Numbers",
+    images = "Images",
+    close = "Dismiss",
+    seasonUnaired = "This season hasn't aired yet. Episodes will appear here once they're announced.",
 )
 
 internal val previewPages = persistentListOf(
@@ -121,6 +133,59 @@ internal val previewErrorWithoutPagesState = previewInlineErrorState.copy(
 )
 
 internal val previewSavingState = previewState.copy(episode = previewEpisode.copy(isUpdating = true))
+
+internal fun previewPickerEpisodes(count: Int, current: Int): ImmutableList<PickerEpisodeModel> = (1..count)
+    .map { number ->
+        PickerEpisodeModel(
+            id = number.toLong(),
+            number = number.toLong(),
+            label = "Episode $number",
+            title = "Title $number",
+            imageUrl = "/$number.jpg",
+            isCurrent = number == current,
+        )
+    }
+    .toImmutableList()
+
+internal val previewPicker = EpisodePickerState(
+    seasons = persistentListOf(
+        PickerSeasonModel(seasonNumber = 0, title = "Specials", episodeCount = "24 Episodes", isSelected = false),
+        PickerSeasonModel(seasonNumber = 1, title = "Season 1", episodeCount = "9 Episodes", isSelected = false),
+        PickerSeasonModel(seasonNumber = 2, title = "Season 2", episodeCount = "9 Episodes", isSelected = true),
+    ),
+    isChoosingSeason = false,
+    style = EpisodePickerStyle.NUMBERS,
+    episodes = previewPickerEpisodes(count = 9, current = 2),
+    isLoading = false,
+    error = null,
+)
+
+internal val previewImagesPicker = previewPicker.copy(style = EpisodePickerStyle.IMAGES)
+
+internal val previewSeasonListPicker = previewPicker.copy(isChoosingSeason = true)
+
+internal val previewOtherSeasonPicker = previewPicker.copy(
+    seasons = previewPicker.seasons.map { it.copy(isSelected = it.seasonNumber == 1L) }.toImmutableList(),
+    episodes = previewPickerEpisodes(count = 9, current = 0),
+)
+
+internal val previewLoadingPicker = previewPicker.copy(episodes = persistentListOf(), isLoading = true)
+
+internal val previewErrorPicker = previewPicker.copy(episodes = persistentListOf(), error = "Something went wrong. Please try again.")
+
+internal val previewUnairedPicker = previewPicker.copy(episodes = persistentListOf())
+
+internal class EpisodePickerPreviewParameterProvider : PreviewParameterProvider<EpisodePickerState> {
+    override val values: Sequence<EpisodePickerState>
+        get() = sequenceOf(
+            previewPicker,
+            previewImagesPicker,
+            previewSeasonListPicker,
+            previewLoadingPicker,
+            previewErrorPicker,
+            previewUnairedPicker,
+        )
+}
 
 internal class EpisodeDetailsPreviewParameterProvider : PreviewParameterProvider<EpisodeDetailsState> {
     override val values: Sequence<EpisodeDetailsState>

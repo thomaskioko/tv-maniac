@@ -136,4 +136,19 @@ final class EpisodeDetailsLogicTest: XCTestCase {
     private func swipedPage(from start: CGFloat, to target: CGFloat, velocity: CGFloat) -> Int {
         pageAfterSwipe(from: start, to: target, velocity: velocity, pageStep: 330, pageCount: 7)
     }
+
+    func test_shouldFitFiveNumbersAndTwoImagesGivenAPhone() {
+        XCTAssertEqual(pickerColumns(width: 370, spacing: 8, style: .numbers, isWide: false), 5)
+        XCTAssertEqual(pickerColumns(width: 370, spacing: 8, style: .images, isWide: false), 2)
+    }
+
+    func test_shouldFitMoreColumnsGivenAWideScreen() {
+        XCTAssertEqual(pickerColumns(width: 668, spacing: 8, style: .numbers, isWide: true), 10)
+        XCTAssertEqual(pickerColumns(width: 668, spacing: 8, style: .images, isWide: true), 4)
+    }
+
+    func test_shouldKeepEachCellAtItsSmallestSizeGivenANarrowWidth() {
+        XCTAssertEqual(pickerColumns(width: 248, spacing: 8, style: .numbers, isWide: false), 4)
+        XCTAssertEqual(pickerColumns(width: 100, spacing: 8, style: .images, isWide: false), 1)
+    }
 }

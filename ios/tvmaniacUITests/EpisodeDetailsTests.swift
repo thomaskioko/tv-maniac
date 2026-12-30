@@ -143,6 +143,86 @@ final class EpisodeDetailsTests: XCTestCase {
         app.awaitScreen(PersonSheetTestTags.shared.SHEET_TEST_TAG)
     }
 
+    func test_shouldShowAnEpisodeOfAnotherSeasonGivenItIsChosenInThePicker() {
+        openLinkedPilot()
+        openPicker()
+
+        app.element(EpisodeDetailsTestTags.shared.PICKER_SEASON_BUTTON_TEST_TAG).tap()
+        app.element(EpisodeDetailsTestTags.shared.pickerSeason(seasonNumber: 2)).tap()
+        cell(FixtureData.breakingBadSecondSeasonEpisodeId).tap()
+
+        assertPickerIsGone()
+        assertTitle(FixtureData.secondSeasonEpisodeTitle)
+        assertTitleStays(FixtureData.secondSeasonEpisodeTitle)
+    }
+
+    func test_shouldOpenThePickerAgainGivenItWasClosedOrSwipedAway() {
+        openLinkedPilot()
+
+        openPicker()
+        app.element(EpisodeDetailsTestTags.shared.PICKER_CLOSE_BUTTON_TEST_TAG).tap()
+        assertPickerIsGone()
+
+        openPicker()
+        let header = app.staticTexts["Go to episode"]
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0
+        )
+        assertPickerIsGone()
+
+        openPicker()
+        assertTitle(FixtureData.pilotTitle)
+    }
+
+    func test_shouldStartTheGridAtTheCurrentEpisodeGivenItIsTheLastOne() {
+        openLinkedPilot()
+        openPicker()
+        let last = cell(FixtureData.breakingBadFirstSeasonLastEpisodeId)
+        last.tap()
+        assertTitle(FixtureData.seventhEpisodeTitle)
+
+        openPicker()
+        app.buttons["Images"].tap()
+        assertHittable(last, "The images grid did not start at the current episode.")
+        attachScreenshot(named: "picker images")
+
+        app.element(EpisodeDetailsTestTags.shared.PICKER_CLOSE_BUTTON_TEST_TAG).tap()
+        assertPickerIsGone()
+        openPicker()
+        assertHittable(last, "The grid opened away from the current episode.")
+        XCTAssertFalse(cell(73640).isHittable, "The grid did not scroll, so it proves nothing.")
+        assertTitle(FixtureData.seventhEpisodeTitle)
+    }
+
+    private func openPicker() {
+        app.element(EpisodeDetailsTestTags.shared.PILL_TEST_TAG).tap()
+        XCTAssertTrue(
+            app.element(EpisodeDetailsTestTags.shared.PICKER_SEASON_BUTTON_TEST_TAG).waitForExistence(timeout: UITestTimeouts.screen),
+            "Go to episode never opened."
+        )
+    }
+
+    private func cell(_ episodeId: Int64) -> XCUIElement {
+        app.element(EpisodeDetailsTestTags.shared.pickerEpisode(episodeId: episodeId))
+    }
+
+    private func assertHittable(_ element: XCUIElement, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitUntilHittable(timeout: UITestTimeouts.screen), message, file: file, line: line)
+    }
+
+    private func assertPickerIsGone(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(
+            app.element(EpisodeDetailsTestTags.shared.PICKER_SEASON_BUTTON_TEST_TAG)
+                .waitForNonExistence(timeout: UITestTimeouts.screen),
+            "Go to episode stayed open.",
+            file: file,
+            line: line
+        )
+    }
+
     private var watches: XCUIElementQuery {
         app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", EpisodeDetailsTestTags.shared.watchMenuButton(watchId: ""))

@@ -29,11 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,6 +116,16 @@ internal fun EpisodeDetailsContent(
         }
 
         RemoveWatchDialog(state = state, onAction = onAction)
+
+        CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
+            EpisodePickerSheet(
+                picker = state.picker,
+                labels = state.labels,
+                selectedEpisodeId = state.selectedEpisodeId,
+                isSelectedWatched = state.episode?.isWatched == true,
+                onAction = onAction,
+            )
+        }
 
         TvManiacSnackBarHost(
             message = state.message?.message,

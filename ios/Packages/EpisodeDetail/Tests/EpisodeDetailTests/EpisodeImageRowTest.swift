@@ -102,6 +102,36 @@ final class EpisodeImageRowTest: AccessibilityHostTestCase {
         try assertCentred(7)
     }
 
+    func test_shouldShowTheEpisodeAndSendNothingGivenAFarJumpFromThePicker() throws {
+        var sent: [EpisodeDetailsScreenAction] = []
+        model.state = long(selected: 2)
+        host(ModelList(model: model) { sent.append($0) })
+
+        for id in [140, 3, 150, 1] as [Int64] {
+            model.state = long(selected: id)
+            settle(1)
+
+            try assertCentred(id)
+        }
+        XCTAssertEqual(sent, [])
+    }
+
+    func test_shouldShowTheEpisodeAndSendNothingGivenTheSeasonChangesToAFarOne() throws {
+        var sent: [EpisodeDetailsScreenAction] = []
+        model.state = long(selected: 2)
+        host(ModelList(model: model) { sent.append($0) })
+
+        model.state = .preview(selectedEpisodeId: 1100, episodes: (1001 ... 1150).map { EpisodePage(id: $0, imageUrl: nil) })
+        settle(1)
+
+        try assertCentred(1100)
+        XCTAssertEqual(sent, [])
+    }
+
+    private func long(selected: Int64) -> EpisodeDetailsScreen.State {
+        .preview(selectedEpisodeId: selected, episodes: (1 ... 150).map { EpisodePage(id: $0, imageUrl: nil) })
+    }
+
     private func season(selected: Int64) -> EpisodeDetailsScreen.State {
         .preview(selectedEpisodeId: selected, episodes: (1 ... 7).map { EpisodePage(id: $0, imageUrl: nil) })
     }

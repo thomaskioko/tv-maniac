@@ -1,13 +1,18 @@
 package com.thomaskioko.tvmaniac.episodedetails.roborazzi
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -18,18 +23,30 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
+import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerState
 import com.thomaskioko.tvmaniac.episodedetails.ui.EpisodeDetailsContent
+import com.thomaskioko.tvmaniac.episodedetails.ui.EpisodePickerContent
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorWithoutEpisodeState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorWithoutPagesState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewImagesPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewInlineErrorState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewLabels
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLastEpisodeState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewNoCreditsState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewOtherSeasonPicker
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewPicker
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewPickerEpisodes
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewSeasonListPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewState
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewUnairedPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewWatchedState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
+import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,6 +138,53 @@ class EpisodeDetailsScreenshotTest {
         )
     }
 
+    @Test
+    fun episodePickerNumbers() {
+        capturePicker("EpisodePickerNumbers", previewPicker)
+    }
+
+    @Test
+    fun episodePickerImages() {
+        capturePicker("EpisodePickerImages", previewImagesPicker)
+    }
+
+    @Test
+    fun episodePickerSeasonList() {
+        capturePicker("EpisodePickerSeasonList", previewSeasonListPicker)
+    }
+
+    @Test
+    fun episodePickerLoading() {
+        composeTestRule.mainClock.autoAdvance = false
+
+        capturePicker("EpisodePickerLoading", previewLoadingPicker)
+    }
+
+    @Test
+    fun episodePickerError() {
+        capturePicker("EpisodePickerError", previewErrorPicker)
+    }
+
+    @Test
+    fun episodePickerUnaired() {
+        capturePicker("EpisodePickerUnaired", previewUnairedPicker)
+    }
+
+    @Test
+    fun episodePickerOtherSeason() {
+        capturePicker("EpisodePickerOtherSeason", previewOtherSeasonPicker)
+    }
+
+    @Config(qualifiers = LARGE_TEXT_TALL_PHONE)
+    @Test
+    fun episodePickerLargeText() {
+        capturePicker(
+            name = "EpisodePickerLargeText",
+            picker = previewPicker.copy(episodes = previewPickerEpisodes(count = 120, current = 108)),
+            fontScale = 2f,
+        )
+    }
+
     private fun captureOnDevice(name: String, state: EpisodeDetailsState) {
         composeTestRule.captureMultiDevice(name) {
             TvManiacBackground {
@@ -134,15 +198,42 @@ class EpisodeDetailsScreenshotTest {
         state: EpisodeDetailsState,
         fontScale: Float = 1f,
     ) {
+        capture(name = name, fontScale = fontScale, node = { composeTestRule.onRoot() }) {
+            TvManiacBackground {
+                EpisodeDetailsContent(state = state, onAction = {})
+            }
+        }
+    }
+
+    private fun capturePicker(
+        name: String,
+        picker: EpisodePickerState,
+        fontScale: Float = 1f,
+    ) {
+        capture(name = name, fontScale = fontScale, node = { composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.PICKER_TEST_TAG) }) {
+            Surface(color = BottomSheetDefaults.ContainerColor) {
+                EpisodePickerContent(
+                    picker = picker,
+                    labels = previewLabels,
+                    selectedEpisodeId = 2,
+                    isSelectedWatched = false,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    private fun capture(
+        name: String,
+        fontScale: Float,
+        node: () -> SemanticsNodeInteraction,
+        content: @Composable () -> Unit,
+    ) {
         var appTheme by mutableStateOf(Theme.DARK_THEME)
         composeTestRule.setContent {
             val density = Density(LocalDensity.current.density, fontScale)
             CompositionLocalProvider(LocalInspectionMode provides true, LocalDensity provides density) {
-                TvManiacTheme(appTheme = appTheme) {
-                    TvManiacBackground {
-                        EpisodeDetailsContent(state = state, onAction = {})
-                    }
-                }
+                TvManiacTheme(appTheme = appTheme, content = content)
             }
         }
 
@@ -150,7 +241,7 @@ class EpisodeDetailsScreenshotTest {
             appTheme = theme
             composeTestRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
             composeTestRule.waitForIdle()
-            composeTestRule.onRoot().captureRoboImage(
+            node().captureRoboImage(
                 "src/test/screenshots/${name}_$suffix.png",
                 roborazziOptions = RoborazziOptions(
                     compareOptions = CompareOptions(changeThreshold = 0.01f),

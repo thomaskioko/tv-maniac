@@ -16,7 +16,13 @@
                 about: "About this episode",
                 cast: "Cast",
                 crew: "Crew",
-                retry: "Retry"
+                retry: "Retry",
+                goToEpisode: "Go to episode",
+                chooseSeason: "Choose season",
+                numbers: "Numbers",
+                images: "Images",
+                close: "Dismiss",
+                seasonUnaired: "This season has not aired yet."
             )
         }
     }
@@ -54,6 +60,49 @@
         ]
     }
 
+    extension [PickerSeason] {
+        static let preview = [
+            PickerSeason(number: 0, title: "Specials", episodeCount: "24 episodes", isSelected: false),
+            PickerSeason(number: 1, title: "Season 1", episodeCount: "9 episodes", isSelected: false),
+            PickerSeason(number: 2, title: "Season 2", episodeCount: "9 episodes", isSelected: true),
+        ]
+    }
+
+    extension [PickerEpisode] {
+        static func preview(count: Int = 9, current: Int = 4) -> [PickerEpisode] {
+            (1 ... count).map { number in
+                PickerEpisode(
+                    id: Int64(number),
+                    number: number,
+                    label: "Episode \(number)",
+                    title: "Title \(number)",
+                    imageUrl: nil,
+                    isCurrent: number == current
+                )
+            }
+        }
+    }
+
+    extension EpisodePicker {
+        static func preview(
+            seasons: [PickerSeason] = .preview,
+            isChoosingSeason: Bool = false,
+            style: EpisodePickerMode = .numbers,
+            episodes: [PickerEpisode] = .preview(),
+            isLoading: Bool = false,
+            error: String? = nil
+        ) -> EpisodePicker {
+            EpisodePicker(
+                seasons: seasons,
+                isChoosingSeason: isChoosingSeason,
+                style: style,
+                episodes: episodes,
+                isLoading: isLoading,
+                error: error
+            )
+        }
+    }
+
     extension EpisodeDetailsScreen.State {
         static let preview = preview()
 
@@ -80,6 +129,7 @@
             ],
             seasonLink: String = "Season 2 episodes",
             adjacentSeason: String? = nil,
+            picker: EpisodePicker? = nil,
             labels: EpisodeDetailsLabels = .preview
         ) -> EpisodeDetailsScreen.State {
             EpisodeDetailsScreen.State(
@@ -95,6 +145,7 @@
                 crew: crew,
                 seasonLink: seasonLink,
                 adjacentSeason: adjacentSeason,
+                picker: picker,
                 labels: labels
             )
         }

@@ -74,6 +74,7 @@ public struct EpisodeDetailsView: View {
             crew: state.crew.map(credit),
             seasonLink: state.seasonLink,
             adjacentSeason: state.adjacentSeason?.label,
+            picker: state.picker.map(picker),
             labels: EpisodeDetailUI.EpisodeDetailsLabels(
                 back: state.labels.back,
                 toggleWatched: state.labels.toggleWatched,
@@ -87,7 +88,13 @@ public struct EpisodeDetailsView: View {
                 about: state.labels.about,
                 cast: state.labels.cast,
                 crew: state.labels.crew,
-                retry: state.labels.retry
+                retry: state.labels.retry,
+                goToEpisode: state.labels.goToEpisode,
+                chooseSeason: state.labels.chooseSeason,
+                numbers: state.labels.numbers,
+                images: state.labels.images,
+                close: state.labels.close,
+                seasonUnaired: state.labels.seasonUnaired
             )
         )
     }
@@ -100,7 +107,34 @@ public struct EpisodeDetailsView: View {
             imageRow: tags.IMAGE_PAGER_TEST_TAG,
             title: tags.TITLE_TEST_TAG,
             checkButton: tags.CHECK_BUTTON_TEST_TAG,
-            watchMenuButton: { tags.watchMenuButton(watchId: $0) }
+            watchMenuButton: { tags.watchMenuButton(watchId: $0) },
+            pill: tags.PILL_TEST_TAG,
+            pickerClose: tags.PICKER_CLOSE_BUTTON_TEST_TAG,
+            pickerSeasonButton: tags.PICKER_SEASON_BUTTON_TEST_TAG,
+            pickerSeason: { tags.pickerSeason(seasonNumber: $0) },
+            pickerEpisode: { tags.pickerEpisode(episodeId: $0) }
+        )
+    }
+
+    private func picker(_ state: EpisodePickerState) -> EpisodePicker {
+        EpisodePicker(
+            seasons: state.seasons.map {
+                PickerSeason(number: $0.seasonNumber, title: $0.title, episodeCount: $0.episodeCount, isSelected: $0.isSelected)
+            },
+            isChoosingSeason: state.isChoosingSeason,
+            style: state.style == .images ? .images : .numbers,
+            episodes: state.episodes.map {
+                PickerEpisode(
+                    id: $0.id,
+                    number: Int($0.number),
+                    label: $0.label,
+                    title: $0.title,
+                    imageUrl: $0.imageUrl,
+                    isCurrent: $0.isCurrent
+                )
+            },
+            isLoading: state.isLoading,
+            error: state.error
         )
     }
 
@@ -129,6 +163,14 @@ extension EpisodeDetailsScreenAction {
         case .seasonTapped: EpisodeDetailsActionSeasonClicked()
         case .adjacentSeasonTapped: EpisodeDetailsActionAdjacentSeasonClicked()
         case .retry: EpisodeDetailsActionRetryClicked()
+        case .pickerOpened: EpisodeDetailsActionPickerOpened()
+        case .pickerDismissed: EpisodeDetailsActionPickerDismissed()
+        case .seasonListOpened: EpisodeDetailsActionSeasonListOpened()
+        case .seasonListClosed: EpisodeDetailsActionSeasonListClosed()
+        case let .pickerSeasonSelected(number): EpisodeDetailsActionPickerSeasonSelected(number: number)
+        case let .pickerStyleSelected(style):
+            EpisodeDetailsActionPickerStyleSelected(style: style == .images ? .images : .numbers)
+        case .pickerRetry: EpisodeDetailsActionPickerRetryClicked()
         }
     }
 }

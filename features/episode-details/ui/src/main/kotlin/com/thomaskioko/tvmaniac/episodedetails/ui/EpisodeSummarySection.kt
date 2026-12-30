@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +30,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.HorizontalOutlinedButton
@@ -55,7 +59,11 @@ internal fun EpisodeSummarySection(
         modifier = modifier.padding(horizontal = TvManiacSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
-        EpisodePill(code = episode.code)
+        EpisodePill(
+            code = episode.code,
+            label = labels.goToEpisode,
+            onClick = { onAction(EpisodeDetailsAction.PickerOpened) },
+        )
 
         Text(
             text = episode.title,
@@ -104,17 +112,39 @@ internal fun EpisodeSummarySection(
 }
 
 @Composable
-private fun EpisodePill(code: String) {
+private fun EpisodePill(
+    code: String,
+    label: String,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(EpisodeDetailsTestTags.PILL_TEST_TAG)
+            .semantics {
+                role = Role.Button
+                contentDescription = "$code, $label"
+            },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        Text(
-            text = code,
+        Row(
             modifier = Modifier.padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xxSmall),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.secondary,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
+        ) {
+            Text(
+                text = code,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.size(TvManiacSpacing.medium),
+                tint = MaterialTheme.colorScheme.secondary,
+            )
+        }
     }
 }
 

@@ -35,12 +35,26 @@ struct EpisodeSummarySection: View {
     }
 
     private var pill: some View {
-        Text(episode.code)
+        let description = "\(episode.code), \(labels.goToEpisode)"
+
+        return Button(action: { onAction(.pickerOpened) }) {
+            HStack(spacing: theme.spacing.xxSmall) {
+                Text(episode.code)
+
+                Image(systemName: "chevron.down")
+                    .accessibilityHidden(true)
+            }
             .textStyle(theme.typography.labelLarge)
             .foregroundStyle(theme.colors.secondary)
             .padding(.horizontal, theme.spacing.small)
             .padding(.vertical, theme.spacing.xxSmall)
             .background(theme.colors.surfaceVariant, in: Capsule())
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(description)
+        .testTag(tags.pill)
     }
 
     @ViewBuilder

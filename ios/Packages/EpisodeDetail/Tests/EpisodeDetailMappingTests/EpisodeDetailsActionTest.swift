@@ -19,6 +19,14 @@ final class EpisodeDetailsActionTest: XCTestCase {
             (.seasonTapped, EpisodeDetailsActionSeasonClicked()),
             (.adjacentSeasonTapped, EpisodeDetailsActionAdjacentSeasonClicked()),
             (.retry, EpisodeDetailsActionRetryClicked()),
+            (.pickerOpened, EpisodeDetailsActionPickerOpened()),
+            (.pickerDismissed, EpisodeDetailsActionPickerDismissed()),
+            (.seasonListOpened, EpisodeDetailsActionSeasonListOpened()),
+            (.seasonListClosed, EpisodeDetailsActionSeasonListClosed()),
+            (.pickerSeasonSelected(2), EpisodeDetailsActionPickerSeasonSelected(number: 2)),
+            (.pickerStyleSelected(.numbers), EpisodeDetailsActionPickerStyleSelected(style: .numbers)),
+            (.pickerStyleSelected(.images), EpisodeDetailsActionPickerStyleSelected(style: .images)),
+            (.pickerRetry, EpisodeDetailsActionPickerRetryClicked()),
         ]
 
         for (screenAction, shared) in actions {
