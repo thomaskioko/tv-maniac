@@ -10,6 +10,7 @@ kmp_module(
     ],
     maven_deps = [
         "org_jetbrains_kotlinx_kotlinx_serialization_core",
+        "org_jetbrains_kotlinx_kotlinx_serialization_json",
     ],
     serialization = True,
     visibility = ["//visibility:public"],
