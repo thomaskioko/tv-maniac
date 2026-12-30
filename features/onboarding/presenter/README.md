@@ -26,6 +26,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:theme
+    direction TB
+    :core:theme:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -41,6 +45,10 @@ graph TB
   subgraph :data:lists
     direction TB
     :data:lists:api[api]:::multiplatform
+  end
+  subgraph :data:subscription
+    direction TB
+    :data:subscription:api[api]:::multiplatform
   end
   subgraph :data:user
     direction TB
@@ -69,6 +77,7 @@ graph TB
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
   :core:network-util:api --> :core:logger:api
+  :core:theme:api --> :i18n:generator
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:database:sqldelight --> :core:logger:api
@@ -86,9 +95,11 @@ graph TB
   :features:onboarding:nav --> :navigation:api
   :features:onboarding:presenter --> :core:base
   :features:onboarding:presenter --> :core:feature-flags:api
+  :features:onboarding:presenter --> :core:theme:api
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api
   :features:onboarding:presenter --> :data:datastore:api
+  :features:onboarding:presenter --> :data:subscription:api
   :features:onboarding:presenter -.-> :domain:user
   :features:onboarding:presenter --> :features:onboarding:nav
   :features:onboarding:presenter --> :i18n:api
