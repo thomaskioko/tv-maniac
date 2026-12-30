@@ -3,6 +3,7 @@ import UIKit
 
 public enum TmdbImageType {
     case poster
+    case smallPoster
     case backdrop
     case profile
 }
@@ -30,6 +31,8 @@ public enum ImageConfiguration {
         let screenScale = UIScreen.main.scale
 
         switch (qualityString, imageType) {
+        case ("AUTO", .smallPoster), ("HIGH", .smallPoster), ("MEDIUM", .smallPoster):
+            return "/w342/"
         case ("AUTO", .backdrop):
             return screenScale >= 3 ? "/original/" : "/w780/"
         case ("AUTO", _):

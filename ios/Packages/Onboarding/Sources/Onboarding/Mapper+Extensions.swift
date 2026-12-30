@@ -8,6 +8,7 @@ extension OnboardingState {
         OnboardingScreen<DeviceAppTheme>.State(
             pages: pages.compactMap { ($0 as? OnboardingPage)?.toSwift() },
             currentPage: currentPage.toSwift(),
+            posterUrls: posters.compactMap { ($0 as? OnboardingPoster)?.posterUrl },
             themes: themes.compactMap { ($0 as? TvManiac.Theme)?.toDeviceAppTheme() },
             selectedTheme: theme.toDeviceAppTheme(),
             crashReportsEnabled: crashReportsEnabled,

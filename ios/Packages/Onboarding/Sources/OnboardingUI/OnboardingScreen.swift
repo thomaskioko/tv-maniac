@@ -105,8 +105,20 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
         ZStack {
             theme.colors.background
             AccentGlow()
+            posterWall
         }
         .ignoresSafeArea()
+    }
+
+    private var posterWall: some View {
+        GeometryReader { geometry in
+            if state.currentPage == .welcome {
+                PosterWall(posterUrls: state.posterUrls)
+                    .frame(height: geometry.size.height * 0.42)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: state.currentPage)
     }
 
     private var themeAnimation: Animation? {
