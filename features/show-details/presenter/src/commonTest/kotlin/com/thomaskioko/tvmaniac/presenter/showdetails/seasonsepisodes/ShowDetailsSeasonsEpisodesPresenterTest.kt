@@ -726,7 +726,24 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should move both badges at once and scroll half a second later given an episode is marked`() = runTest {
+    fun `should leave the name out of the watched label given the marked episode has none`() = runTest {
+        val episodes = testContinueTrackingResult.episodes.map { it.copy(name = "") }.toImmutableList()
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult.copy(episodes = episodes))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.runCurrent()
+
+            expectMostRecentItem().continueTrackingEpisodes.first().watchedLabel shouldBe "Watched S01E01"
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should move both badges at once and scroll 800 milliseconds later given an episode is marked`() = runTest {
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
         val presenter = buildPresenter()
@@ -741,12 +758,13 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             val card = marked.continueTrackingEpisodes.first()
             card.isWatched shouldBe true
             card.isMarkPending shouldBe true
+            card.watchedLabel shouldBe "Watched S01E01 · Pilot"
             card.menuItems.shouldBeEmpty()
             marked.badgeTypes() shouldBe listOf(WATCHED, UP_NEXT, null)
             marked.continueTrackingScrollIndex shouldBe 0
             marked.watchedEpisodesCount shouldBe testShowWatchProgress.watchedCount
 
-            testDispatcher.scheduler.advanceTimeBy(499)
+            testDispatcher.scheduler.advanceTimeBy(799)
             testDispatcher.scheduler.runCurrent()
             presenter.state.value.continueTrackingScrollIndex shouldBe 0
 
@@ -757,12 +775,13 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             scrolled.continueTrackingScrollIndex shouldBe 1
             scrolled.badgeTypes() shouldBe listOf(WATCHED, UP_NEXT, null)
             scrolled.continueTrackingEpisodes.first().isMarkPending shouldBe false
+            scrolled.continueTrackingEpisodes.first().watchedLabel.shouldBeNull()
             scrolled.continueTrackingEpisodes.first().menuItems.shouldNotBeEmpty()
         }
     }
 
     @Test
-    fun `should keep the row still until the save ends given a save longer than half a second`() = runTest {
+    fun `should keep the row still until the save ends given a save longer than 800 milliseconds`() = runTest {
         val save = CompletableDeferred<Unit>()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior {
@@ -949,7 +968,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should set the card back at once given a date sheet save fails after half a second`() = runTest {
+    fun `should set the card back at once given a date sheet save fails after 800 milliseconds`() = runTest {
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
 
@@ -984,7 +1003,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.runCurrent()
             seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
 
             val card = expectMostRecentItem().continueTrackingEpisodes.first()
@@ -994,7 +1013,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should release the card after half a second given a watched episode is marked again`() = runTest {
+    fun `should release the card after 800 milliseconds given a watched episode is marked again`() = runTest {
         showFirstEpisodeWatched()
         val presenter = buildPresenter()
 
@@ -1003,7 +1022,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
             episodeMarkEvents.emit(firstEpisodeMarked)
             episodeMarkEvents.emit(firstEpisodeSaved)
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
 
             val released = expectMostRecentItem()
@@ -1013,7 +1032,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should release the row after half a second given the list no longer holds the marked episode`() = runTest {
+    fun `should release the row after 800 milliseconds given the list no longer holds the marked episode`() = runTest {
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
 
@@ -1024,7 +1043,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.runCurrent()
             setEpisodes(testEpisodeDetails.copy(id = 2001L, seasonNumber = 2L))
             episodeMarkEvents.emit(firstEpisodeSaved)
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
 
             val card = expectMostRecentItem().continueTrackingEpisodes.single()
@@ -1048,14 +1067,14 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingScrollIndex shouldBe 2
 
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
         }
     }
 
     @Test
-    fun `should move the row to the last marked card given two episodes are marked within half a second`() = runTest {
+    fun `should move the row to the last marked card given two episodes are marked within 800 milliseconds`() = runTest {
         var saves = 0
         setWatchedEpisodes()
         episodeRepository.setMarkEpisodeWatchedBehavior {
@@ -1077,7 +1096,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingScrollIndex shouldBe 0
 
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingScrollIndex shouldBe 2
         }
@@ -1172,7 +1191,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             episodeMarkEvents.emit(EpisodeMarkEvent.Failed(showId = SHOW_ID, episodeId = 1001L))
             setWatchedEpisodes(1002L)
             episodeMarkEvents.emit(EpisodeMarkEvent.Saved(showId = SHOW_ID, episodeId = 1002L))
-            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.advanceTimeBy(800)
             testDispatcher.scheduler.runCurrent()
 
             val cards = expectMostRecentItem().continueTrackingEpisodes

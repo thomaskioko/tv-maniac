@@ -47,7 +47,8 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
             isWatched: isMarked,
             daysUntilAir: nil,
             hasAired: true,
-            isMarkPending: isMarked
+            isMarkPending: isMarked,
+            watchedLabel: isMarked ? "Watched S06E0\(number) · Circle of Life" : nil
         )
     }
 }

@@ -17,6 +17,7 @@ public struct ContinueTrackingCard: View {
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
     private let watchedButtonTag: String?
+    private let watchedRowTag: String?
     private let cardTag: String?
 
     public init(
@@ -30,6 +31,7 @@ public struct ContinueTrackingCard: View {
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
         watchedButtonTag: String? = nil,
+        watchedRowTag: String? = nil,
         cardTag: String? = nil
     ) {
         self.episode = episode
@@ -42,6 +44,7 @@ public struct ContinueTrackingCard: View {
         self.isUpdating = isUpdating
         self.menuItems = menuItems
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
         self.cardTag = cardTag
     }
 
@@ -56,6 +59,7 @@ public struct ContinueTrackingCard: View {
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
+        .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
         .screenTag(cardTag)
     }
 

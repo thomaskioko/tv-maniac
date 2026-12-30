@@ -23,12 +23,12 @@ class HoldWhileMarkedTest {
     private val savingEpisodeIds = MutableStateFlow(emptySet<Long>())
 
     @Test
-    fun `should keep the old list for 2400 milliseconds given a listed episode is marked`() = runTest {
+    fun `should keep the old list for 800 milliseconds given a listed episode is marked`() = runTest {
         val shown = show()
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
-        advanceTimeBy(2_399)
+        advanceTimeBy(799)
         runCurrent()
 
         shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L))
@@ -45,10 +45,10 @@ class HoldWhileMarkedTest {
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
-        advanceTimeBy(1_000)
+        advanceTimeBy(500)
         episodeMarkEvents.emit(Marked(showId = 2, episodeId = 2))
         list.value = THIRD_LIST
-        advanceTimeBy(2_399)
+        advanceTimeBy(799)
         runCurrent()
 
         shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L, 2L))
@@ -79,13 +79,13 @@ class HoldWhileMarkedTest {
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         episodeMarkEvents.emit(Marked(showId = 2, episodeId = 2))
         list.value = SECOND_LIST
-        advanceTimeBy(1_000)
+        advanceTimeBy(500)
         episodeMarkEvents.emit(Failed(showId = 1, episodeId = 1))
         runCurrent()
 
         shown.value shouldBe MarkedList(FIRST_LIST, setOf(2L))
 
-        advanceTimeBy(1_400)
+        advanceTimeBy(300)
         runCurrent()
 
         shown.value shouldBe MarkedList(SECOND_LIST)
@@ -118,9 +118,9 @@ class HoldWhileMarkedTest {
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         list.value = SECOND_LIST
-        advanceTimeBy(1_000)
+        advanceTimeBy(500)
         episodeMarkEvents.emit(Marked(showId = 9, episodeId = 9))
-        advanceTimeBy(1_400)
+        advanceTimeBy(300)
         runCurrent()
 
         shown.value shouldBe MarkedList(SECOND_LIST)

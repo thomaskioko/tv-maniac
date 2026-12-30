@@ -23,4 +23,5 @@ public data class ContinueTrackingEpisodeModel(
     val runtime: String? = null,
     val rating: Double? = null,
     val isMarkPending: Boolean = false,
+    val watchedLabel: String? = null,
 )

@@ -30,17 +30,20 @@ final class ContinueTrackingEpisodeMapperTest: XCTestCase {
         XCTAssertNil(card.overview)
         XCTAssertNil(card.runtime)
         XCTAssertNil(card.rating)
+        XCTAssertNil(card.watchedLabel)
         XCTAssertFalse(card.isMarkPending)
     }
 
     func test_shouldShowAWatchedBadgeGivenAPendingMark() {
         let card = model(
             badge: EpisodeCardBadge(type: .watched, label: "Watched"),
-            isMarkPending: true
+            isMarkPending: true,
+            watchedLabel: "Watched S01E01 · Pilot"
         ).toSwift()
 
         XCTAssertEqual(card.badge, SwiftEpisodeCardBadge(type: .watched, label: "Watched"))
         XCTAssertTrue(card.isMarkPending)
+        XCTAssertEqual(card.watchedLabel, "Watched S01E01 · Pilot")
     }
 
     private func model(
@@ -49,7 +52,8 @@ final class ContinueTrackingEpisodeMapperTest: XCTestCase {
         overview: String? = nil,
         runtime: String? = nil,
         rating: Double? = nil,
-        isMarkPending: Bool = false
+        isMarkPending: Bool = false,
+        watchedLabel: String? = nil
     ) -> ContinueTrackingEpisodeModel {
         ContinueTrackingEpisodeModel(
             episodeId: 1,
@@ -69,7 +73,8 @@ final class ContinueTrackingEpisodeMapperTest: XCTestCase {
             overview: overview,
             runtime: runtime,
             rating: rating.map(KotlinDouble.init(value:)),
-            isMarkPending: isMarkPending
+            isMarkPending: isMarkPending,
+            watchedLabel: watchedLabel
         )
     }
 }

@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.core.view.launchUpdating
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
+import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
@@ -57,10 +58,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private val MARKED_CARD_DURATION = 500.milliseconds
 private val MARKED_CARD_LIMIT_AFTER_SAVE = 2.seconds
 
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
@@ -107,7 +106,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         observeShowWatchProgressInteractor.flow,
         observeContinueTrackingInteractor.flow.holdWhileMarked(
             events = episodeMarkEvents.events,
-            duration = MARKED_CARD_DURATION,
+            duration = MARKED_ROW_DURATION,
             savingEpisodeIds = episodeTracking.updatingEpisodeIds,
             episodeIds = { episodes -> episodes.map { it.id } },
             isMarkShown = { episodes, markedId -> episodes.none { it.id == markedId && !it.isWatched } },

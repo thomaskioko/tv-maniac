@@ -37,6 +37,7 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
     public let runtime: String?
     public let rating: Double?
     public let isMarkPending: Bool
+    public let watchedLabel: String?
 
     public init(
         episodeId: Int64,
@@ -55,7 +56,8 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         overview: String? = nil,
         runtime: String? = nil,
         rating: Double? = nil,
-        isMarkPending: Bool = false
+        isMarkPending: Bool = false,
+        watchedLabel: String? = nil
     ) {
         self.episodeId = episodeId
         self.seasonId = seasonId
@@ -74,5 +76,6 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         self.runtime = runtime
         self.rating = rating
         self.isMarkPending = isMarkPending
+        self.watchedLabel = watchedLabel
     }
 }

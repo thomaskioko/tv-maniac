@@ -9,10 +9,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -29,6 +32,7 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetail
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -67,7 +71,7 @@ class ContinueTrackingWatchedRowTest {
     }
 
     @Test
-    fun `should fill the check in place with no green row given the mark is still saving`() {
+    fun `should cover the card with the watched row given the mark is still saving`() {
         state = state.copy(continueTrackingEpisodes = persistentListOf(episode(EPISODE_ID), episode(NEXT_EPISODE_ID)))
         showSection()
 
@@ -77,11 +81,11 @@ class ContinueTrackingWatchedRowTest {
         )
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID)).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(EPISODE_ID))
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID))
             .assertIsDisplayed()
             .assertLeftPositionInRootIsEqualTo(16.dp)
-        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID)).assertIsSelected()
+        composeTestRule.onNodeWithText(WATCHED_LABEL, useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(NEXT_EPISODE_ID)).assertDoesNotExist()
         composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
             .assertCountEquals(0)
     }
@@ -108,14 +112,14 @@ class ContinueTrackingWatchedRowTest {
         state = state.copy(continueTrackingEpisodes = persistentListOf(markedEpisode(EPISODE_ID)))
         showSection()
 
-        listOf(
-            ShowDetailsTestTags.continueTrackingCard(EPISODE_ID),
-            ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID),
-        ).forEach { tag ->
-            composeTestRule.onNodeWithTag(tag).performClick()
-            composeTestRule.onNodeWithTag(tag).performTouchInput { longClick() }
+        listOf(0.2f, 0.5f, 0.9f).forEach { x ->
+            composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID)).performTouchInput {
+                click(percentOffset(x, 0.5f))
+                longClick(percentOffset(x, 0.5f))
+            }
             composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
         }
+        actions.shouldBeEmpty()
     }
 
     private fun showSection() {
@@ -129,6 +133,7 @@ class ContinueTrackingWatchedRowTest {
     private fun markedEpisode(episodeId: Long) = episode(episodeId).copy(
         isWatched = true,
         isMarkPending = true,
+        watchedLabel = WATCHED_LABEL,
         badge = EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, "Watched"),
         menuItems = persistentListOf(),
     )
@@ -151,5 +156,6 @@ class ContinueTrackingWatchedRowTest {
     private companion object {
         const val EPISODE_ID = 2L
         const val NEXT_EPISODE_ID = 3L
+        const val WATCHED_LABEL = "Watched S01E02 · Episode"
     }
 }

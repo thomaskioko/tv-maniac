@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
+import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewDepartment
 import com.thomaskioko.tvmaniac.domain.showdetails.model.groupByDepartment
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -141,6 +142,7 @@ internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(
         episode.toContinueTrackingModel(showId, dateTimeProvider).copy(
             badge = episode.toBadge(isNext = index == nextIndex, localizer = localizer),
             isMarkPending = episode.id in markedEpisodeIds,
+            watchedLabel = if (episode.id in markedEpisodeIds) episode.toWatchedLabel(localizer) else null,
         )
     }.toImmutableList()
 }
@@ -181,6 +183,15 @@ private fun EpisodeDetails.toBadge(isNext: Boolean, localizer: Localizer): Episo
     isWatched -> EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, localizer.getString(StringResourceKey.LabelWatched))
     isNext && hasAired -> EpisodeCardBadge(EpisodeCardBadgeType.UP_NEXT, localizer.getString(StringResourceKey.LabelDiscoverUpNext))
     else -> null
+}
+
+private fun EpisodeDetails.toWatchedLabel(localizer: Localizer): String {
+    val code = episodeCode(seasonNumber, episodeNumber)
+    return if (name.isBlank()) {
+        localizer.getString(StringResourceKey.LabelEpisodeWatchedWithoutName, code)
+    } else {
+        localizer.getString(StringResourceKey.LabelEpisodeWatched, code, name)
+    }
 }
 
 private fun DateTimeProvider.formatAirDate(millis: Long): String {

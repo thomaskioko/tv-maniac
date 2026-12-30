@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-public val MARKED_ROW_DURATION: Duration = 2400.milliseconds
+public val MARKED_ROW_DURATION: Duration = 800.milliseconds
 
 public data class MarkedList<T>(
     val list: T,

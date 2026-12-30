@@ -305,7 +305,8 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
             overview: overview,
             runtime: runtime,
             rating: rating?.doubleValue,
-            isMarkPending: isMarkPending
+            isMarkPending: isMarkPending,
+            watchedLabel: watchedLabel
         )
     }
 }

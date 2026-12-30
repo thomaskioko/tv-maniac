@@ -687,7 +687,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         presenter.state.value.isSyncing shouldBe true
         presenter.state.value.updatingEpisodeIds.shouldBeEmpty()
 
-        testDispatcher.scheduler.advanceTimeBy(2_400)
+        testDispatcher.scheduler.advanceTimeBy(800)
         testDispatcher.scheduler.runCurrent()
 
         val next = presenter.state.value.episodes.single()

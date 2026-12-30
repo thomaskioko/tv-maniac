@@ -354,6 +354,7 @@ private fun MarkedCardSection(isMarkPending: Boolean = true) {
                 continueTrackingEpisode(number = 1).copy(
                     isWatched = true,
                     isMarkPending = isMarkPending,
+                    watchedLabel = "Watched S01E01 · Pilot".takeIf { isMarkPending },
                     badge = EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, "Watched"),
                 ),
                 continueTrackingEpisode(number = 2),

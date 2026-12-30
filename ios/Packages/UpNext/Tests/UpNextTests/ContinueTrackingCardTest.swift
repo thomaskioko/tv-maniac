@@ -30,6 +30,15 @@ final class ContinueTrackingCardTest: XCTestCase {
         XCTAssertNotEqual(try pixels(of: marked, in: checkButton), try pixels(of: unwatched, in: checkButton))
     }
 
+    func test_coversAMarkedCardWithItsWatchedRow() throws {
+        let marked = try render(isWatched: true, isMarkPending: true, watchedLabel: "Watched S06E01 · Circle of Life")
+        let watched = try render(isWatched: true)
+
+        for area in [episodeImage, episodeText, checkButton] {
+            XCTAssertNotEqual(try pixels(of: marked, in: area), try pixels(of: watched, in: area))
+        }
+    }
+
     func test_showsASpinnerGivenASaveWithNoPendingMark() throws {
         let saving = try render(isWatched: true, isUpdating: true)
         let watched = try render(isWatched: true)
@@ -58,9 +67,10 @@ final class ContinueTrackingCardTest: XCTestCase {
         isWatched: Bool,
         hidesSpoilers: Bool = false,
         isMarkPending: Bool = false,
-        isUpdating: Bool = false
+        isUpdating: Bool = false,
+        watchedLabel: String? = nil
     ) throws -> UIImage {
-        let card = card(isWatched: isWatched, isMarkPending: isMarkPending, isUpdating: isUpdating)
+        let card = card(isWatched: isWatched, isMarkPending: isMarkPending, isUpdating: isUpdating, watchedLabel: watchedLabel)
         let image = try XCTUnwrap(ImageRenderer(content: card.appPreview().blurImage(hidesSpoilers)).uiImage)
         let attachment = XCTAttachment(image: image)
         attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)-pending-\(isMarkPending)-updating-\(isUpdating)"
@@ -69,7 +79,12 @@ final class ContinueTrackingCardTest: XCTestCase {
         return image
     }
 
-    private func card(isWatched: Bool, isMarkPending: Bool, isUpdating: Bool) -> ContinueTrackingCard {
+    private func card(
+        isWatched: Bool,
+        isMarkPending: Bool,
+        isUpdating: Bool,
+        watchedLabel: String? = nil
+    ) -> ContinueTrackingCard {
         ContinueTrackingCard(
             episode: SwiftContinueTrackingEpisode(
                 episodeId: 1,
@@ -83,7 +98,8 @@ final class ContinueTrackingCardTest: XCTestCase {
                 isWatched: isWatched,
                 daysUntilAir: nil,
                 hasAired: true,
-                isMarkPending: isMarkPending
+                isMarkPending: isMarkPending,
+                watchedLabel: watchedLabel
             ),
             dayLabelFormat: { _ in "days" },
             tbdLabel: "TBD",

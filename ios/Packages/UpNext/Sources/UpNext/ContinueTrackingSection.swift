@@ -19,6 +19,7 @@ public struct ContinueTrackingSection: View {
     private let updatingEpisodeIds: Set<Int64>
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
     private let watchedButtonTag: (Int64) -> String?
+    private let watchedRowTag: (Int64) -> String?
     private let sectionTag: String?
     private let listTag: String?
     private let cardTag: (Int64) -> String?
@@ -36,6 +37,7 @@ public struct ContinueTrackingSection: View {
         updatingEpisodeIds: Set<Int64> = [],
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] },
         watchedButtonTag: @escaping (Int64) -> String? = { _ in nil },
+        watchedRowTag: @escaping (Int64) -> String? = { _ in nil },
         sectionTag: String? = nil,
         listTag: String? = nil,
         cardTag: @escaping (Int64) -> String? = { _ in nil }
@@ -52,6 +54,7 @@ public struct ContinueTrackingSection: View {
         self.updatingEpisodeIds = updatingEpisodeIds
         self.episodeMenuItems = episodeMenuItems
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
         self.sectionTag = sectionTag
         self.listTag = listTag
         self.cardTag = cardTag
@@ -82,6 +85,7 @@ public struct ContinueTrackingSection: View {
                                     isUpdating: updatingEpisodeIds.contains(episode.episodeId),
                                     menuItems: episodeMenuItems(episode.episodeId),
                                     watchedButtonTag: watchedButtonTag(episode.episodeId),
+                                    watchedRowTag: watchedRowTag(episode.episodeId),
                                     cardTag: cardTag(episode.episodeId)
                                 )
                                 .id(episode.id)
