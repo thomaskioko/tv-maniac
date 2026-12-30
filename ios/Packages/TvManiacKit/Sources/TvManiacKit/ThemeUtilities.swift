@@ -32,6 +32,7 @@ public enum DeviceAppTheme: String, CaseIterable, ThemeItem {
         }
     }
 
+    @MainActor
     public var designSystemTheme: TvManiacTheme {
         switch self {
         case .system:
@@ -100,9 +101,7 @@ public enum DeviceAppTheme: String, CaseIterable, ThemeItem {
 
     private var colorScheme: TvManiacColorScheme {
         switch self {
-        case .system:
-            Self.isSystemDarkMode ? TvManiacColorScheme.dark : TvManiacColorScheme.light
-        case .light:
+        case .system, .light:
             TvManiacColorScheme.light
         case .dark:
             TvManiacColorScheme.dark
@@ -121,16 +120,9 @@ public enum DeviceAppTheme: String, CaseIterable, ThemeItem {
         }
     }
 
+    @MainActor
     static var isSystemDarkMode: Bool {
-        if Thread.isMainThread {
-            return UITraitCollection.current.userInterfaceStyle == .dark
-        } else {
-            var isDark = false
-            DispatchQueue.main.sync {
-                isDark = UITraitCollection.current.userInterfaceStyle == .dark
-            }
-            return isDark
-        }
+        UITraitCollection.current.userInterfaceStyle == .dark
     }
 
     public static var sortedThemes: [DeviceAppTheme] {
@@ -199,27 +191,9 @@ public extension ThemeModel {
 }
 
 public extension DeviceAppTheme {
+    @MainActor
     func toAppThemeColor() -> Color {
-        switch self {
-        case .system:
-            Self.isSystemDarkMode ? TvManiacColorScheme.dark.background : TvManiacColorScheme.light.background
-        case .light:
-            TvManiacColorScheme.light.background
-        case .dark:
-            TvManiacColorScheme.dark.background
-        case .terminal:
-            TvManiacColorScheme.terminal.background
-        case .autumn:
-            TvManiacColorScheme.autumn.background
-        case .aqua:
-            TvManiacColorScheme.aqua.background
-        case .amber:
-            TvManiacColorScheme.amber.background
-        case .snow:
-            TvManiacColorScheme.snow.background
-        case .crimson:
-            TvManiacColorScheme.crimson.background
-        }
+        designSystemTheme.colors.background
     }
 
     func toThemeModel() -> ThemeModel {
