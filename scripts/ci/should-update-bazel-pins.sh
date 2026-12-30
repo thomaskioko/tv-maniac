@@ -24,10 +24,4 @@ if failed bazel-android-check; then
 fi
 if failed bazel-build-files-check; then
   echo "shared=true" >> "$GITHUB_OUTPUT"
-  exit 0
-fi
-
-files=$(gh api --paginate "$api/pulls/$pr/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-if grep -Fx -e MODULE.bazel -e .bazelversion <<< "$files" >/dev/null; then
-  echo "shared=true" >> "$GITHUB_OUTPUT"
 fi
