@@ -26,6 +26,7 @@ internal const val TEST_SIMKL_USER_NAME: String = "simkl-test-user"
 internal const val TEST_SIMKL_ACCOUNT_ID: Long = 12345678L
 internal const val SIMKL_LOGIN_FLAG_KEY: String = "simkl_login_enabled"
 internal const val ACCOUNT_SWITCH_FLAG_KEY: String = "enable_account_switch"
+internal const val ONBOARDING_FLAG_KEY: String = "onboarding_enabled"
 internal const val ENABLE_PAYWALL_FLAG_KEY: String = "enable_paywall"
 
 /**
@@ -394,6 +395,10 @@ internal class Scenarios(
 
         fun enableAccountSwitch() {
             graph.featureFlagsRemoteConfig.setBoolean(ACCOUNT_SWITCH_FLAG_KEY, true)
+        }
+
+        fun enableOnboarding() {
+            graph.featureFlagsRemoteConfig.setBoolean(ONBOARDING_FLAG_KEY, true)
         }
 
         fun enablePaywall() {

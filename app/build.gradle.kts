@@ -77,6 +77,7 @@ dependencies {
     implementation(projects.features.episodeTracking.ui)
     implementation(projects.features.watchdateSelection.ui)
     implementation(projects.features.myShows.ui)
+    implementation(projects.features.onboarding.ui)
     implementation(projects.features.genreShows.ui)
     implementation(projects.features.moreShows.ui)
     implementation(projects.features.lists.ui)

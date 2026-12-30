@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.ListDetailRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ListsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MoreShowsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.MyShowsRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.OnboardingRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.PersonSheetRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProfileRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ProgressRobot
@@ -53,7 +54,10 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 internal abstract class BaseAppFlowTest {
 
-    protected fun runAppFlowTest(block: AppFlowScope.() -> Unit) {
+    protected fun runAppFlowTest(
+        beforeLaunch: TestAppComponent.() -> Unit = {},
+        block: AppFlowScope.() -> Unit,
+    ) {
         val mockHandler = MockEngineHandler.handler
         val application = InstrumentationRegistry.getInstrumentation()
             .targetContext
@@ -64,6 +68,7 @@ internal abstract class BaseAppFlowTest {
         mockHandler.reset()
         HttpScenarios(mockHandler).stubBrowseGraph()
         val requestsOfEarlierTests = mockHandler.requestsBeforeStubs
+        application.graph.beforeLaunch()
 
         val testDispatcher = StandardTestDispatcher()
         if (isRobolectricRuntime) Dispatchers.setMain(testDispatcher)
@@ -109,6 +114,7 @@ internal class AppFlowScope(
     }
 
     val rootRobot: RootRobot by lazy { RootRobot(composeUi) }
+    val onboardingRobot: OnboardingRobot by lazy { OnboardingRobot(composeUi) }
     val homeRobot: HomeRobot by lazy { HomeRobot(composeUi) }
     val calendarRobot: CalendarRobot by lazy { CalendarRobot(composeUi) }
     val discoverRobot: DiscoverRobot by lazy { DiscoverRobot(composeUi) }
@@ -148,6 +154,11 @@ internal class AppFlowScope(
         showDetailsRobot.clickTrackButton()
         rootRobot.dismissNotificationRationale()
         showDetailsRobot.assertStopTrackingButtonDisplayed()
+    }
+
+    internal fun relaunchApp() {
+        composeUi.runOnUiThread { checkNotNull(composeUi.activity).recreate() }
+        composeUi.waitForIdle()
     }
 
     internal fun tearDown() {
