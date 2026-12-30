@@ -22,6 +22,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.core.base.testing)
+                implementation(projects.core.logger.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.library.testing)

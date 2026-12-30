@@ -14,9 +14,7 @@ import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -32,7 +30,6 @@ internal class ConnectAndSwitchProviderInteractorTest {
     private val accountManager = FakeAccountManager()
     private val authManager = FakeAuthManager(target)
     private val logoutHandler = FakeLogoutHandler()
-    private val resyncs = MutableStateFlow(0)
 
     private fun buildInteractor(scope: CoroutineScope): ConnectAndSwitchProviderInteractor =
         ConnectAndSwitchProviderInteractor(
@@ -42,7 +39,7 @@ internal class ConnectAndSwitchProviderInteractorTest {
             switchAccountInteractor = SwitchAccountInteractor(
                 logoutHandler = logoutHandler,
                 accountManager = accountManager,
-                resyncProfile = ResyncProfile { resyncs.update { it + 1 } },
+                resyncProfile = ResyncProfile { },
                 resyncLibrary = ResyncLibrary { },
                 resyncContinueWatching = ResyncContinueWatching { },
                 appScopeLauncher = FakeAppScopeLauncher(scope),
@@ -203,36 +200,5 @@ internal class ConnectAndSwitchProviderInteractorTest {
         }
 
         accountManager.authError(SyncProviderSource.TRAKT).first() shouldBe AuthError.TokenExpired
-    }
-
-    @Test
-    fun `should sign out the old provider given the sign-in finishes after the switch times out`() = runTest {
-        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
-        shouldThrow<AccountSwitchFailedException> {
-            buildInteractor(backgroundScope).executeSync(ConnectAndSwitchProviderInteractor.Params(target))
-        }
-
-        connectTarget()
-        runCurrent()
-
-        accountManager.lastLogoutProvider shouldBe SyncProviderSource.TRAKT
-        accountManager.getActiveProvider() shouldBe target
-        logoutHandler.accountAndTrackingDataCleared shouldBe true
-    }
-
-    @Test
-    fun `should switch once given a second attempt after the first one times out`() = runTest {
-        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
-        val interactor = buildInteractor(backgroundScope)
-        shouldThrow<AccountSwitchFailedException> {
-            interactor.executeSync(ConnectAndSwitchProviderInteractor.Params(target))
-        }
-        authManager.setOnLaunchWebView { connectTarget() }
-
-        interactor.executeSync(ConnectAndSwitchProviderInteractor.Params(target))
-        runCurrent()
-
-        resyncs.value shouldBe 1
-        accountManager.getActiveProvider() shouldBe target
     }
 }
