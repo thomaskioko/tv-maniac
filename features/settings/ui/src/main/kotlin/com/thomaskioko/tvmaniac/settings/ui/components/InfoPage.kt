@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,7 +103,7 @@ internal fun InfoPage(
         SettingsGroup {
             if (state.whatsNewAvailable) {
                 SettingsNavigationRow(
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
                     title = state.labels.whatsNewTitle,
                     onClick = { onAction(WhatsNewClicked) },
                     modifier = Modifier.testTag(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG),

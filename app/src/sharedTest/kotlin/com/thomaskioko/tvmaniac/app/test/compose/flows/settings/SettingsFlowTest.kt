@@ -506,7 +506,7 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenHighlights_whenWhatsNewRowClicked_thenSheetOpensAndOpensAgain() = runAppFlowTest(
+    fun givenHighlights_whenWhatsNewRowClicked_thenScreenOpensAndOpensAgain() = runAppFlowTest(
         beforeLaunch = {
             fakeWhatsNewConfig.setHighlights(
                 "Meet the cast | Tap a person to see their other shows.\n" +
@@ -535,19 +535,27 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
             .clickWhatsNewRow()
 
         whatsNewRobot
-            .assertSheetDisplayed()
+            .assertScreenDisplayed()
             .assertHighlight(index = 0, title = "Meet the cast")
             .assertHighlight(index = 1, title = "Episode shortcuts")
             .clickContinue()
-            .assertSheetDoesNotExist()
+            .assertScreenDoesNotExist()
 
         settingsRobot
             .clickWhatsNewRow()
 
         whatsNewRobot
-            .assertSheetDisplayed()
+            .assertScreenDisplayed()
+            .clickClose()
+            .assertScreenDoesNotExist()
+
+        settingsRobot
+            .clickWhatsNewRow()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
             .pressBackOnDialog()
-            .assertSheetDoesNotExist()
+            .assertScreenDoesNotExist()
 
         settingsRobot
             .assertDisplayed(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG)

@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.whatsnew.ui
 
+import android.graphics.Color
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
@@ -7,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,22 +17,25 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.testtags.whatsnew.WhatsNewTestTags
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
@@ -51,7 +55,7 @@ import org.robolectric.shadows.ShadowDialog
 @Config(sdk = [33], qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-class WhatsNewSheetTest {
+class WhatsNewScreenTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
@@ -84,6 +88,16 @@ class WhatsNewSheetTest {
     }
 
     @Test
+    fun `should label the close icon and give it a full touch target`() {
+        show(previewFourHighlightsState)
+
+        composeTestRule.onNodeWithTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG)
+            .assert(hasContentDescription("Dismiss"))
+            .assertTouchWidthIsEqualTo(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    @Test
     fun `should show the hint below the button given a hint`() {
         show(previewFourHighlightsHintState)
 
@@ -98,9 +112,9 @@ class WhatsNewSheetTest {
         show(previewFourHighlightsState)
 
         val button = composeTestRule.onNodeWithTag(WhatsNewTestTags.CONTINUE_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
-        val sheet = composeTestRule.onNodeWithTag(WhatsNewTestTags.SHEET_TEST_TAG).getUnclippedBoundsInRoot()
+        val screen = composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG).getUnclippedBoundsInRoot()
 
-        sheet.bottom - button.bottom shouldBe TvManiacSpacing.medium
+        screen.bottom - button.bottom shouldBe TvManiacSpacing.medium
     }
 
     @Test
@@ -119,8 +133,8 @@ class WhatsNewSheetTest {
     }
 
     @Test
-    fun `should ask to close once given continue is tapped and the sheet leaves`() {
-        showBottomSheet()
+    fun `should ask to close once given continue is tapped and the screen leaves`() {
+        showDialog()
 
         composeTestRule.onNodeWithTag(WhatsNewTestTags.CONTINUE_BUTTON_TEST_TAG).performClick()
 
@@ -128,26 +142,17 @@ class WhatsNewSheetTest {
     }
 
     @Test
-    fun `should ask to close once given the sheet is swiped down`() {
-        showBottomSheet()
+    fun `should ask to close once given the close icon is tapped`() {
+        showDialog()
 
-        composeTestRule.onNodeWithTag(WhatsNewTestTags.SHEET_TEST_TAG).performTouchInput { swipeDown() }
-
-        assertClosedOnce()
-    }
-
-    @Test
-    fun `should ask to close once given a tap outside the sheet`() {
-        showBottomSheet()
-
-        composeTestRule.onAllNodes(isRoot()).onLast().performTouchInput { click(Offset(x = centerX, y = 1f)) }
+        composeTestRule.onNodeWithContentDescription("Dismiss").performClick()
 
         assertClosedOnce()
     }
 
     @Test
     fun `should ask to close once given the back button`() {
-        showBottomSheet()
+        showDialog()
 
         composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
 
@@ -156,9 +161,9 @@ class WhatsNewSheetTest {
 
     @Test
     @Config(sdk = [33], qualifiers = "w320dp-h568dp")
-    fun `should keep the button in the open sheet given the largest system text on a small phone`() {
+    fun `should keep the button in the open screen given the largest system text on a small phone`() {
         RuntimeEnvironment.setFontScale(2f)
-        showBottomSheet()
+        showDialog()
 
         composeTestRule.onNodeWithText("What's New").assertHeightIsAtLeast(40.dp)
         composeTestRule.onNodeWithTag(WhatsNewTestTags.highlight(3)).assertIsNotDisplayed()
@@ -168,24 +173,78 @@ class WhatsNewSheetTest {
     }
 
     @Test
-    fun `should use the font size of the app given the open sheet`() {
-        showBottomSheet(fontSizePercent = 200)
+    fun `should cover the whole window given the screen is open`() {
+        showDialog()
+
+        val window = checkNotNull(ShadowDialog.getLatestDialog().window)
+        window.attributes.width shouldBe WindowManager.LayoutParams.MATCH_PARENT
+        window.attributes.height shouldBe WindowManager.LayoutParams.MATCH_PARENT
+        composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG)
+            .assertWidthIsEqualTo(411.dp)
+            .assertHeightIsAtLeast(891.dp)
+    }
+
+    @Test
+    fun `should draw behind clear system bars given the screen is open`() {
+        showDialog()
+        composeTestRule.waitForIdle()
+
+        val window = checkNotNull(ShadowDialog.getLatestDialog().window)
+        window.statusBarColor shouldBe Color.TRANSPARENT
+        window.navigationBarColor shouldBe Color.TRANSPARENT
+    }
+
+    @Test
+    fun `should use dark status bar icons given a light theme`() {
+        showDialog(appTheme = Theme.LIGHT_THEME)
+
+        systemBarIcons().isAppearanceLightStatusBars shouldBe true
+        systemBarIcons().isAppearanceLightNavigationBars shouldBe true
+    }
+
+    @Test
+    fun `should use light status bar icons given a dark theme`() {
+        showDialog(appTheme = Theme.DARK_THEME)
+
+        systemBarIcons().isAppearanceLightStatusBars shouldBe false
+        systemBarIcons().isAppearanceLightNavigationBars shouldBe false
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w800dp-h1280dp")
+    fun `should keep the content narrow and centered given a wide window`() {
+        show(previewFourHighlightsState)
+
+        val button = composeTestRule.onNodeWithTag(WhatsNewTestTags.CONTINUE_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
+        button.right - button.left shouldBe 500.dp - TvManiacSpacing.large * 2
+        button.left shouldBe 800.dp - button.right
+    }
+
+    @Test
+    fun `should use the font size of the app given the open screen`() {
+        showDialog(fontSizePercent = 200)
 
         composeTestRule.onNodeWithText("What's New").assertHeightIsAtLeast(40.dp)
     }
 
     private fun assertClosedOnce() {
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(WhatsNewTestTags.SHEET_TEST_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG).assertDoesNotExist()
         actions shouldBe listOf(WhatsNewAction.Dismissed)
     }
 
-    private fun showBottomSheet(fontSizePercent: Int = 100) {
+    private fun systemBarIcons(): WindowInsetsControllerCompat {
+        composeTestRule.waitForIdle()
+        val window = checkNotNull(ShadowDialog.getLatestDialog().window)
+        return WindowCompat.getInsetsController(window, window.decorView)
+    }
+
+    private fun showDialog(fontSizePercent: Int = 100, appTheme: Theme = Theme.LIGHT_THEME) {
         composeTestRule.setContent {
             var isShown by remember { mutableStateOf(true) }
-            TvManiacTheme(fontSizePercent = fontSizePercent) {
+            TvManiacTheme(appTheme = appTheme, fontSizePercent = fontSizePercent) {
                 if (isShown) {
-                    WhatsNewBottomSheet(
+                    WhatsNewDialog(
                         state = previewFourHighlightsState,
                         onAction = {
                             actions.add(it)
@@ -195,7 +254,7 @@ class WhatsNewSheetTest {
                 }
             }
         }
-        composeTestRule.onNodeWithTag(WhatsNewTestTags.SHEET_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG).assertIsDisplayed()
     }
 
     private fun isHighlight(): SemanticsMatcher = SemanticsMatcher("is a highlight") { node ->
@@ -208,7 +267,7 @@ class WhatsNewSheetTest {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = fontScale)) {
                 TvManiacTheme {
-                    WhatsNewSheet(state = state, onAction = actions::add)
+                    WhatsNewScreen(state = state, onAction = actions::add)
                 }
             }
         }

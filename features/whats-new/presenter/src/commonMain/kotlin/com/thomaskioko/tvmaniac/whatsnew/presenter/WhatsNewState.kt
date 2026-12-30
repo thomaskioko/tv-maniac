@@ -9,6 +9,7 @@ public data class WhatsNewState(
     val highlights: ImmutableList<WhatsNewHighlight> = persistentListOf(),
     val continueLabel: String = "",
     val settingsHint: String = "",
+    val closeLabel: String = "",
 )
 
 public data class WhatsNewHighlight(

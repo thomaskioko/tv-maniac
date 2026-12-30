@@ -160,10 +160,10 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .clickWhatsNewRow()
 
         whatsNewRobot
-            .assertSheetDisplayed()
+            .assertScreenDisplayed()
             .assertHighlight(index = 0, title = "Meet the cast")
             .clickContinue()
-            .assertSheetDoesNotExist()
+            .assertScreenDoesNotExist()
 
         // Follow show locally
         settingsRobot

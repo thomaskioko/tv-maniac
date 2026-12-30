@@ -15,6 +15,7 @@ internal val previewFourHighlightsState = WhatsNewState(
         WhatsNewHighlight(title = "Your lists", subtitle = "Open the library to sort your lists."),
     ),
     continueLabel = "Continue",
+    closeLabel = "Dismiss",
 )
 
 internal val previewOneHighlightState = previewFourHighlightsState.copy(
@@ -32,10 +33,11 @@ internal val previewFourHighlightsHintState = previewFourHighlightsState.copy(
 internal val previewGermanState = previewFourHighlightsState.copy(
     title = "Neuigkeiten",
     continueLabel = "Weiter",
+    closeLabel = "Schließen",
     settingsHint = "Du kannst das unter Einstellungen > Verhalten ausschalten.",
 )
 
-internal class WhatsNewSheetPreviewParameterProvider : PreviewParameterProvider<WhatsNewState> {
+internal class WhatsNewScreenPreviewParameterProvider : PreviewParameterProvider<WhatsNewState> {
     override val values: Sequence<WhatsNewState>
         get() = sequenceOf(
             previewOneHighlightState,

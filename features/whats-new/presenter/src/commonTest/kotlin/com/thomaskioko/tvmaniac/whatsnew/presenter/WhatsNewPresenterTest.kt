@@ -58,7 +58,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show the texts and every highlight of the build given the sheet opens from settings`() = runTest {
+    fun `should show the texts and every highlight of the build given the screen opens from settings`() = runTest {
         val presenter = createPresenter(unseenOnly = false)
 
         presenter.state.test {
@@ -69,12 +69,13 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
             state.version shouldBe localizer.getString(StringResourceKey.SettingsAboutVersion, FakeAppMetadata.DEFAULT.versionName)
             state.continueLabel shouldBe localizer.getString(StringResourceKey.ButtonWhatsNewContinue)
             state.settingsHint shouldBe ""
+            state.closeLabel shouldBe localizer.getString(StringResourceKey.CdDismiss)
             state.highlights shouldBe listOf(newHighlight, seenHighlight)
         }
     }
 
     @Test
-    fun `should show only the unseen highlights given the sheet opens after an update`() = runTest {
+    fun `should show only the unseen highlights given the screen opens after an update`() = runTest {
         val presenter = createPresenter(unseenOnly = true)
 
         presenter.state.test {
@@ -85,7 +86,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should save the highlights and close the sheet given the viewer dismisses it`() = runTest {
+    fun `should save the highlights and close the screen given the viewer dismisses it`() = runTest {
         val presenter = createPresenter(unseenOnly = true)
 
         presenter.state.test {
@@ -102,7 +103,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should save every new highlight only when the viewer dismisses the sheet given five are unseen`() = runTest {
+    fun `should save every new highlight only when the viewer dismisses the screen given five are unseen`() = runTest {
         buildLines = MORE_NEW_LINES + NEW_LINE
         val presenter = createPresenter(unseenOnly = true)
 
@@ -120,7 +121,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should save the highlights given the sheet is gone before the save ends`() = runTest {
+    fun `should save the highlights given the screen is gone before the save ends`() = runTest {
         val presenter = createPresenter(unseenOnly = true)
         testDispatcher.scheduler.advanceUntilIdle()
 

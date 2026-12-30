@@ -5,10 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
-import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
-import com.thomaskioko.tvmaniac.whatsnew.ui.WhatsNewSheet
+import com.thomaskioko.tvmaniac.whatsnew.ui.WhatsNewScreen
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewFourHighlightsHintState
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewFourHighlightsState
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewGermanState
@@ -24,58 +23,65 @@ import org.robolectric.annotation.LooperMode
 
 private const val SMALL_PHONE_DENSITY_SCALE = 1.28f
 private const val LARGEST_FONT_SCALE = 2f
+private const val WIDE_SCREEN_DENSITY_SCALE = 0.5f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-class WhatsNewSheetScreenshotTest {
+class WhatsNewScreenScreenshotTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun whatsNewSheetOneHighlight() {
-        capture("WhatsNewSheetOneHighlight", previewOneHighlightState)
+    fun whatsNewScreenOneHighlight() {
+        capture("WhatsNewScreenOneHighlight", previewOneHighlightState)
     }
 
     @Test
-    fun whatsNewSheetOneHighlightWithHint() {
-        capture("WhatsNewSheetOneHighlightWithHint", previewOneHighlightHintState)
+    fun whatsNewScreenOneHighlightWithHint() {
+        capture("WhatsNewScreenOneHighlightWithHint", previewOneHighlightHintState)
     }
 
     @Test
-    fun whatsNewSheetFourHighlights() {
-        capture("WhatsNewSheetFourHighlights", previewFourHighlightsState)
+    fun whatsNewScreenFourHighlights() {
+        capture("WhatsNewScreenFourHighlights", previewFourHighlightsState)
     }
 
     @Test
-    fun whatsNewSheetFourHighlightsWithHint() {
-        capture("WhatsNewSheetFourHighlightsWithHint", previewFourHighlightsHintState)
+    fun whatsNewScreenFourHighlightsWithHint() {
+        capture("WhatsNewScreenFourHighlightsWithHint", previewFourHighlightsHintState)
     }
 
     @Test
-    fun whatsNewSheetGerman() {
-        capture("WhatsNewSheetGerman", previewGermanState)
+    fun whatsNewScreenGerman() {
+        capture("WhatsNewScreenGerman", previewGermanState)
     }
 
     @Test
-    fun whatsNewSheetGermanLargestTextSmallPhone() {
-        composeTestRule.captureMultiDevice("WhatsNewSheetGermanLargestTextSmallPhone") {
+    fun whatsNewScreenGermanLargestTextSmallPhone() {
+        composeTestRule.captureMultiDevice("WhatsNewScreenGermanLargestTextSmallPhone") {
             val density = LocalDensity.current.density * SMALL_PHONE_DENSITY_SCALE
             CompositionLocalProvider(LocalDensity provides Density(density = density, fontScale = LARGEST_FONT_SCALE)) {
-                TvManiacBackground {
-                    WhatsNewSheet(state = previewGermanState, onAction = {})
-                }
+                WhatsNewScreen(state = previewGermanState, onAction = {})
+            }
+        }
+    }
+
+    @Test
+    fun whatsNewScreenWide() {
+        composeTestRule.captureMultiDevice("WhatsNewScreenWide") {
+            val density = LocalDensity.current.density * WIDE_SCREEN_DENSITY_SCALE
+            CompositionLocalProvider(LocalDensity provides Density(density = density)) {
+                WhatsNewScreen(state = previewFourHighlightsHintState, onAction = {})
             }
         }
     }
 
     private fun capture(name: String, state: WhatsNewState) {
         composeTestRule.captureMultiDevice(name) {
-            TvManiacBackground {
-                WhatsNewSheet(state = state, onAction = {})
-            }
+            WhatsNewScreen(state = state, onAction = {})
         }
     }
 }

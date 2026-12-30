@@ -1,35 +1,53 @@
 package com.thomaskioko.tvmaniac.whatsnew.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -43,69 +61,139 @@ import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewPresenter
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
 import io.github.thomaskioko.codegen.annotations.SheetUi
 
+private val MaxContentWidth = 500.dp
+
 @SheetUi(presenter = WhatsNewPresenter::class, parentScope = ActivityScope::class)
 @Composable
-public fun WhatsNewSheet(
+public fun WhatsNewScreen(
     presenter: WhatsNewPresenter,
     modifier: Modifier = Modifier,
 ) {
     val state by presenter.state.collectAsState()
 
-    WhatsNewBottomSheet(state = state, onAction = presenter::dispatch, modifier = modifier)
+    WhatsNewDialog(state = state, onAction = presenter::dispatch, modifier = modifier)
 }
 
 @Composable
-internal fun WhatsNewBottomSheet(
+internal fun WhatsNewDialog(
     state: WhatsNewState,
     onAction: (WhatsNewAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appDensity = LocalDensity.current
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = { onAction(WhatsNewAction.Dismissed) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = modifier,
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         CompositionLocalProvider(LocalDensity provides appDensity) {
-            WhatsNewSheet(state = state, onAction = onAction)
+            MatchSystemBarsToScreen()
+
+            WhatsNewScreen(
+                state = state,
+                onAction = onAction,
+                modifier = modifier.semantics { testTagsAsResourceId = true },
+            )
         }
     }
 }
 
 @Composable
-internal fun WhatsNewSheet(
+@Suppress("DEPRECATION")
+private fun MatchSystemBarsToScreen() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    val isLightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
+    SideEffect {
+        window.statusBarColor = Color.Transparent.toArgb()
+        window.navigationBarColor = Color.Transparent.toArgb()
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = isLightScreen
+            isAppearanceLightNavigationBars = isLightScreen
+        }
+    }
+}
+
+@Composable
+internal fun WhatsNewScreen(
     state: WhatsNewState,
     onAction: (WhatsNewAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Surface(
+        color = MaterialTheme.colorScheme.background,
         modifier = modifier
-            .fillMaxWidth()
-            .testTag(WhatsNewTestTags.SHEET_TEST_TAG),
+            .fillMaxSize()
+            .testTag(WhatsNewTestTags.SCREEN_TEST_TAG),
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = TvManiacSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.large),
+        Box(
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            WhatsNewHeader(title = state.title, version = state.version)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxSize(),
+            ) {
+                CloseButton(
+                    label = state.closeLabel,
+                    onClick = { onAction(WhatsNewAction.Dismissed) },
+                    modifier = Modifier.align(Alignment.End),
+                )
 
-            state.highlights.forEachIndexed { index, highlight ->
-                HighlightRow(
-                    highlight = highlight,
-                    modifier = Modifier.testTag(WhatsNewTestTags.highlight(index)),
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = TvManiacSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.large),
+                ) {
+                    WhatsNewHeader(
+                        title = state.title,
+                        version = state.version,
+                        modifier = Modifier.padding(vertical = TvManiacSpacing.large),
+                    )
+
+                    state.highlights.forEachIndexed { index, highlight ->
+                        HighlightRow(
+                            highlight = highlight,
+                            modifier = Modifier.testTag(WhatsNewTestTags.highlight(index)),
+                        )
+                    }
+                }
+
+                WhatsNewFooter(
+                    continueLabel = state.continueLabel,
+                    settingsHint = state.settingsHint,
+                    onContinueClicked = { onAction(WhatsNewAction.Dismissed) },
                 )
             }
         }
+    }
+}
 
-        WhatsNewFooter(
-            continueLabel = state.continueLabel,
-            settingsHint = state.settingsHint,
-            onContinueClicked = { onAction(WhatsNewAction.Dismissed) },
+@Composable
+private fun CloseButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.xxSmall)
+            .testTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Close,
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -114,15 +202,16 @@ internal fun WhatsNewSheet(
 private fun WhatsNewHeader(
     title: String,
     version: String,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
@@ -189,7 +278,7 @@ private fun HighlightRow(
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
     ) {
         Icon(
-            imageVector = Icons.Filled.AutoAwesome,
+            imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
             contentDescription = null,
             tint = TvManiacTheme.colorScheme.accent,
         )
@@ -213,8 +302,8 @@ private fun HighlightRow(
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
-private fun WhatsNewSheetPreview(
-    @PreviewParameter(WhatsNewSheetPreviewParameterProvider::class) state: WhatsNewState,
+private fun WhatsNewScreenPreview(
+    @PreviewParameter(WhatsNewScreenPreviewParameterProvider::class) state: WhatsNewState,
 ) {
-    WhatsNewSheet(state = state, onAction = {})
+    WhatsNewScreen(state = state, onAction = {})
 }
