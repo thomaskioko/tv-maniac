@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
@@ -20,6 +21,8 @@ import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
 import com.thomaskioko.tvmaniac.onboarding.nav.scope.OnboardingScope
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.toImmutableList
@@ -48,6 +51,7 @@ public class OnboardingPresenter internal constructor(
     private val datastoreRepository: DatastoreRepository,
     @SimklLoginFlagQualifier
     private val simklLoginFlag: FeatureFlag<Boolean>,
+    private val subscriptionManager: SubscriptionManager,
     private val localizer: Localizer,
 ) : Onboarding, ComponentContext by componentContext {
 
@@ -65,6 +69,7 @@ public class OnboardingPresenter internal constructor(
         observeBackAvailability()
         observeConnection()
         observeTheme()
+        observeAvailableThemes()
         observeProviders()
         observeAuthError()
         observeSignIn()
@@ -73,7 +78,7 @@ public class OnboardingPresenter internal constructor(
     public fun dispatch(action: OnboardingAction) {
         when (action) {
             OnboardingGetStartedClicked -> openPageAfter(OnboardingPage.WELCOME)
-            is OnboardingThemeSelected -> datastoreRepository.saveTheme(action.theme.toAppTheme())
+            is OnboardingThemeSelected -> selectTheme(action.theme)
             OnboardingThemeContinueClicked -> openPageAfter(OnboardingPage.THEME)
             is OnboardingCrashReportsToggled -> _state.update { it.copy(crashReportsEnabled = action.enabled) }
             is OnboardingUsageSharingToggled -> _state.update { it.copy(usageSharingEnabled = action.enabled) }
@@ -115,10 +120,22 @@ public class OnboardingPresenter internal constructor(
         }
     }
 
+    private fun selectTheme(theme: Theme) {
+        if (theme in _state.value.themes) datastoreRepository.saveTheme(AppTheme.valueOf(theme.name))
+    }
+
+    private fun observeAvailableThemes() {
+        coroutineScope.launch {
+            subscriptionManager.observeAccess(SubscriptionFeature.CustomThemes).collect { hasCustomThemes ->
+                _state.update { it.copy(themes = availableThemes(hasCustomThemes)) }
+            }
+        }
+    }
+
     private fun observeTheme() {
         coroutineScope.launch {
             datastoreRepository.observeTheme().collect { appTheme ->
-                _state.update { it.copy(theme = appTheme.toOnboardingTheme()) }
+                _state.update { it.copy(theme = Theme.valueOf(appTheme.name)) }
             }
         }
     }
@@ -231,19 +248,6 @@ public class OnboardingPresenter internal constructor(
 }
 
 private fun OnboardingState.arePagesDecided(): Boolean = pages.size > 1
-
-private fun AppTheme.toOnboardingTheme(): OnboardingTheme? = when (this) {
-    AppTheme.SYSTEM_THEME -> OnboardingTheme.SYSTEM
-    AppTheme.LIGHT_THEME -> OnboardingTheme.LIGHT
-    AppTheme.DARK_THEME -> OnboardingTheme.DARK
-    else -> null
-}
-
-private fun OnboardingTheme.toAppTheme(): AppTheme = when (this) {
-    OnboardingTheme.SYSTEM -> AppTheme.SYSTEM_THEME
-    OnboardingTheme.LIGHT -> AppTheme.LIGHT_THEME
-    OnboardingTheme.DARK -> AppTheme.DARK_THEME
-}
 
 private fun SyncProviderSource.toOnboardingSyncProvider(): OnboardingSyncProvider = when (this) {
     SyncProviderSource.TRAKT -> OnboardingSyncProvider.TRAKT

@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -20,6 +21,8 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.PRIVACY
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.SIGN_IN
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.THEME
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.WELCOME
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
+import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     private val simklAuthManager = FakeAuthManager(SyncProviderSource.SIMKL)
     private val datastoreRepository = FakeDatastoreRepository()
     private val simklLoginFlag = FakeFeatureFlag(initial = false)
+    private val subscriptionManager = FakeSubscriptionManager()
 
     @BeforeTest
     fun setUp() {
@@ -179,19 +183,19 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     fun `should show the stored theme given it changes`() = runTest {
         datastoreRepository.setTheme(AppTheme.DARK_THEME)
         val presenter = openOnboarding()
-        presenter.state.value.theme shouldBe OnboardingTheme.DARK
+        presenter.state.value.theme shouldBe Theme.DARK_THEME
 
         datastoreRepository.setTheme(AppTheme.LIGHT_THEME)
         testScheduler.advanceUntilIdle()
 
-        presenter.state.value.theme shouldBe OnboardingTheme.LIGHT
+        presenter.state.value.theme shouldBe Theme.LIGHT_THEME
     }
 
     @Test
     fun `should save the theme given the user selects it`() = runTest {
         val presenter = openOnboarding()
 
-        val saved = listOf(OnboardingTheme.DARK, OnboardingTheme.LIGHT, OnboardingTheme.SYSTEM).map { theme ->
+        val saved = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME, Theme.SYSTEM_THEME).map { theme ->
             dispatch(presenter, OnboardingThemeSelected(theme))
             presenter.state.value.theme shouldBe theme
             datastoreRepository.observeTheme().first()
@@ -201,13 +205,27 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should select no theme given a premium theme is stored`() = runTest {
-        datastoreRepository.setTheme(AppTheme.TERMINAL_THEME)
-
+    fun `should offer every theme given custom themes are available`() = runTest {
         val presenter = openOnboarding()
 
-        presenter.state.value.theme shouldBe null
+        presenter.state.value.themes shouldBe Theme.entries.sortedBy { it.displayOrder }
+
+        dispatch(presenter, OnboardingThemeSelected(Theme.TERMINAL_THEME))
+
+        presenter.state.value.theme shouldBe Theme.TERMINAL_THEME
         datastoreRepository.observeTheme().first() shouldBe AppTheme.TERMINAL_THEME
+    }
+
+    @Test
+    fun `should offer and save the free themes only given custom themes are locked`() = runTest {
+        subscriptionManager.setAccess(SubscriptionFeature.CustomThemes, hasAccess = false)
+        val presenter = openOnboarding()
+
+        presenter.state.value.themes shouldBe listOf(Theme.SYSTEM_THEME, Theme.LIGHT_THEME, Theme.DARK_THEME)
+
+        dispatch(presenter, OnboardingThemeSelected(Theme.TERMINAL_THEME))
+
+        datastoreRepository.observeTheme().first() shouldBe AppTheme.SYSTEM_THEME
     }
 
     @Test
@@ -627,6 +645,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
             ),
             datastoreRepository = repository,
             simklLoginFlag = simklLoginFlag,
+            subscriptionManager = subscriptionManager,
             localizer = FakeLocalizer(),
         )
         testScheduler.advanceUntilIdle()

@@ -8,9 +8,11 @@ kmp_module(
     deps = [
         "//core/base",
         "//core/feature-flags/api",
+        "//core/theme/api",
         "//core/view",
         "//data/account-manager/api",
         "//data/datastore/api",
+        "//data/subscription/api",
         "//domain/user",
         "//features/onboarding/nav",
         "//i18n/api",
