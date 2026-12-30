@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -62,6 +63,8 @@ public class OnboardingPresenter internal constructor(
 
     public val stateValue: Value<OnboardingState> = state.asValue(coroutineScope)
 
+    private val isPermissionAnswerPending = MutableStateFlow(false)
+
     private val backCallback = BackCallback(isEnabled = false) { openPreviousPage() }
 
     init {
@@ -70,6 +73,7 @@ public class OnboardingPresenter internal constructor(
         observeConnection()
         observeTheme()
         observeAvailableThemes()
+        observePermissionAnswer()
         observeProviders()
         observeAuthError()
         observeSignIn()
@@ -161,9 +165,22 @@ public class OnboardingPresenter internal constructor(
         _state.update { it.copy(isRequestingPermission = true) }
         coroutineScope.launch {
             datastoreRepository.setRequestNotificationPermission(true)
-            datastoreRepository.observeRequestNotificationPermission().first { isRequested -> !isRequested }
-            _state.update { it.copy(isRequestingPermission = false) }
-            openPageAfter(OnboardingPage.NOTIFICATIONS)
+            isPermissionAnswerPending.value = true
+        }
+    }
+
+    private fun observePermissionAnswer() {
+        coroutineScope.launch {
+            isPermissionAnswerPending
+                .flatMapLatest { isPending ->
+                    if (isPending) datastoreRepository.observeRequestNotificationPermission() else emptyFlow()
+                }
+                .filterNot { isRequested -> isRequested }
+                .collect {
+                    isPermissionAnswerPending.value = false
+                    _state.update { it.copy(isRequestingPermission = false) }
+                    openPageAfter(OnboardingPage.NOTIFICATIONS)
+                }
         }
     }
 
