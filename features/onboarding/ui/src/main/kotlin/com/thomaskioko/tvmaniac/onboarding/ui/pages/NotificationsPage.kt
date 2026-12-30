@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -34,9 +33,11 @@ import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_footer
 import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_second_message
 import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_second_show
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.ui.components.AppLogoTile
+import com.thomaskioko.tvmaniac.onboarding.ui.components.BackButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
 import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
@@ -55,18 +56,21 @@ internal fun NotificationsPage(
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.NOTIFICATIONS_PAGE_TEST_TAG),
         aboveBottomBar = {
-            MainButton(
-                text = stringResource(MR.strings.notification_rationale_enable),
-                onClick = { onAction(OnboardingEnableNotificationsClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG),
-                enabled = !isRequestingPermission,
-            )
-            LinkButton(
-                text = stringResource(MR.strings.notification_rationale_not_now),
-                onClick = { onAction(OnboardingSkipNotificationsClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
-                enabled = !isRequestingPermission,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MainButton(
+                    text = stringResource(MR.strings.notification_rationale_enable),
+                    onClick = { onAction(OnboardingEnableNotificationsClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG),
+                    enabled = !isRequestingPermission,
+                )
+                LinkButton(
+                    text = stringResource(MR.strings.notification_rationale_not_now),
+                    onClick = { onAction(OnboardingSkipNotificationsClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
+                    enabled = !isRequestingPermission,
+                )
+                ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer))
+            }
         },
         bottomBar = {
             NextBar(
@@ -74,10 +78,7 @@ internal fun NotificationsPage(
                 nextTestTag = OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG,
                 enabled = !isRequestingPermission,
             ) {
-                ButtonFooter(
-                    text = stringResource(MR.strings.onboarding_notifications_footer),
-                    textAlign = TextAlign.Start,
-                )
+                BackButton(onClick = { onAction(OnboardingBackClicked) }, enabled = !isRequestingPermission)
             }
         },
     ) {

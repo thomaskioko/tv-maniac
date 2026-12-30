@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.testtags.onboarding
 public object OnboardingTestTags {
     public const val SCREEN_TEST_TAG: String = "onboarding_screen"
     public const val STEP_DOTS_TEST_TAG: String = "onboarding_step_dots"
+    public const val BACK_BUTTON_TEST_TAG: String = "onboarding_back_button"
 
     public const val WELCOME_PAGE_TEST_TAG: String = "onboarding_welcome_page"
     public const val GET_STARTED_BUTTON_TEST_TAG: String = "onboarding_get_started_button"

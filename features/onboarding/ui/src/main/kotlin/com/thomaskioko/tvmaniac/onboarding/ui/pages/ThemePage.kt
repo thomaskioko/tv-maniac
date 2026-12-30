@@ -24,8 +24,10 @@ import com.thomaskioko.tvmaniac.i18n.onboarding_theme_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_theme_footer
 import com.thomaskioko.tvmaniac.i18n.onboarding_theme_title
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingThemeSelected
+import com.thomaskioko.tvmaniac.onboarding.ui.components.BackButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
@@ -47,7 +49,9 @@ internal fun ThemePage(
             NextBar(
                 onNextClick = { onAction(OnboardingThemeContinueClicked) },
                 nextTestTag = OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG,
-            )
+            ) {
+                BackButton(onClick = { onAction(OnboardingBackClicked) })
+            }
         },
     ) {
         PageHeader(
