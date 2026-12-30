@@ -34,6 +34,7 @@ import com.thomaskioko.tvmaniac.navigation.NavRouteSerializer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import com.thomaskioko.tvmaniac.navigation.RootChild
+import com.thomaskioko.tvmaniac.navigation.ScreenDestination
 import com.thomaskioko.tvmaniac.presenter.home.di.HomeChildGraph
 import com.thomaskioko.tvmaniac.presenter.root.DefaultRootPresenter
 import com.thomaskioko.tvmaniac.presenter.root.RootPresenter
@@ -151,7 +152,7 @@ public object FakeAppBindingContainer {
         ) { _: NavRoute, _: ComponentContext -> object : RootChild {} },
         NavDestination.Overlay(
             routeClass = OverlayRoute::class,
-        ) { _: NavRoute, _: ComponentContext -> object : RootChild {} },
+        ) { _: NavRoute, _: ComponentContext -> ScreenDestination(Unit) },
         NavDestination.TabRoot(
             routeClass = DiscoverRoot::class,
         ) { _: DiscoverRoot, _: ComponentContext -> object : RootChild {} },

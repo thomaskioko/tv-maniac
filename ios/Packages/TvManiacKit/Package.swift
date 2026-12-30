@@ -15,7 +15,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/firebase/firebase-ios-sdk", exact: "13.1.1", traits: []),
+        .package(url: "https://github.com/firebase/firebase-ios-sdk", exact: "13.3.0", traits: []),
         .package(name: "CoreKit", path: "../CoreKit"),
         .package(name: "DesignSystem", path: "../DesignSystem"),
         .package(name: "Models", path: "../Models"),

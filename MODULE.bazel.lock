@@ -449,7 +449,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//bazel/spm/Package.resolved 7104d73cfdfa0d79eb26ed26f09e79cbaf850a8957302fdc28c3b67b3c72a4c5"
+          "FILE:@@//bazel/spm/Package.resolved 41fbeeebb6ce03cca1e00fa22cf5aa2164da3acb13d85b2386e1b4824f5918c6"
         ],
         "generatedRepoSpecs": {
           "swift_package": {
@@ -510,9 +510,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_firebase_ios_sdk",
-              "commit": "dc6dfd442b1f3ec215ed62b8beb2623ffab010d6",
+              "commit": "5ecd830ad336a187db05d245ac33297ba863942a",
               "remote": "https://github.com/firebase/firebase-ios-sdk",
-              "version": "13.1.1",
+              "version": "13.3.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -636,9 +636,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_google_ads_on_device_conversion_ios_sdk",
-              "commit": "0208e2681ec81f8a9c81084696f60fcce26cb7ee",
+              "commit": "665eb0eab22172138bf5b3ce6d75e62b82c2ab59",
               "remote": "https://github.com/googleads/google-ads-on-device-conversion-ios-sdk",
-              "version": "3.7.0",
+              "version": "3.8.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -657,9 +657,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_googleappmeasurement",
-              "commit": "1a3546fb9189292e9d64db9e72add7a286c0f85a",
+              "commit": "abc3a85c786aa7077d93ab7f6709dfc9e1b6d557",
               "remote": "https://github.com/google/GoogleAppMeasurement.git",
-              "version": "13.0.1",
+              "version": "13.2.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",

@@ -10,7 +10,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/openid/AppAuth-iOS.git", exact: "3.1.0"),
-        .package(url: "https://github.com/firebase/firebase-ios-sdk", exact: "13.1.1", traits: []),
+        .package(url: "https://github.com/firebase/firebase-ios-sdk", exact: "13.3.0", traits: []),
         .package(url: "https://github.com/kean/Nuke", exact: "12.9.0"),
         .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.30.2"),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing.git", exact: "1.19.7"),

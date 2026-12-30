@@ -38,9 +38,8 @@ import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdParams
 import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
 import com.thomaskioko.tvmaniac.home.nav.HomeTabsFactory
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -63,6 +62,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.AppRoot
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -108,6 +108,7 @@ public class DefaultRootPresenter internal constructor(
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
+    private var episodeLinkJob: Job? = null
 
     private val profileLoadingState = ObservableLoadingCounter()
     private val syncErrorMessages = UiMessageManager()
@@ -351,6 +352,7 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
+        episodeLinkJob?.cancel()
         when (destination) {
             is DeepLink.ShowDetails -> {
                 navigator.navigateTo(
@@ -382,24 +384,18 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private fun openEpisode(destination: DeepLink.Episode) {
-        navigator.navigateTo(
-            ShowDetailsRoute(param = ShowDetailsParam(showId = destination.showId)),
-        )
-        coroutineScope.launch {
+        navigator.dismissOverlay()
+        episodeLinkJob = coroutineScope.launch {
             val episodeId = resolveEpisodeIdInteractor.executeSync(
                 ResolveEpisodeIdParams(
                     showId = destination.showId,
                     seasonNumber = destination.seasonNumber,
                     episodeNumber = destination.episodeNumber,
                 ),
-            ) ?: return@launch
+            )
             navigator.navigateTo(
-                EpisodeSheetRoute(
-                    param = EpisodeSheetParam(
-                        episodeId = episodeId,
-                        source = ScreenSource.DEEP_LINK,
-                    ),
-                ),
+                episodeId?.let { EpisodeDetailsRoute(param = EpisodeDetailsParam(episodeId = it)) }
+                    ?: ShowDetailsRoute(param = ShowDetailsParam(showId = destination.showId)),
             )
         }
     }

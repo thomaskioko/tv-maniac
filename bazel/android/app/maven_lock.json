@@ -2108,8 +2108,8 @@
     "extension": "aar",
     "group": "com.pierfrancescosoffritti.androidyoutubeplayer",
     "module": "core",
-    "sha256": "0cde5095bb5aac2cb304ba06ee4f2fee45f2a394cef29b0593f4bedf4134afc9",
-    "version": "13.0.0"
+    "sha256": "d3233e8b6b6dfbb4c33e475b4dbc621ea9e06c905f3fd9a04d22ff696f7b132b",
+    "version": "13.1.0"
   },
   {
     "deps": [
@@ -2131,8 +2131,8 @@
     "extension": "jar",
     "group": "com.squareup.okio",
     "module": "okio-jvm",
-    "sha256": "681fed549d1d2c63710f42c9eab433d642c71af778babd67035c50f8c425aaff",
-    "version": "3.18.2"
+    "sha256": "66035b05da4b8f6b60840bd0abaedc2b317ffa456d89312bec3382b1501adbda",
+    "version": "3.19.0"
   },
   {
     "deps": [

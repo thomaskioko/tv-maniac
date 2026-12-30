@@ -1,14 +1,25 @@
 CREATE VIEW shows_last_watched AS
 SELECT
-    tvshow.id AS show_id,
+    watched_episode.show_id AS show_id,
     MAX((1000 * season.season_number) + episode.episode_number) AS last_watched_abs_number,
     MAX(watched_episode.watched_at) AS last_watched_at
-FROM tvshow
-INNER JOIN season ON tvshow.id = season.show_id
-INNER JOIN episode ON episode.season_id = season.id AND episode.show_id = tvshow.id
-INNER JOIN watched_episodes AS watched_episode ON watched_episode.show_id = tvshow.id AND watched_episode.episode_id = episode.id AND watched_episode.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
-WHERE season.season_number > 0 OR season.title != 'Specials'
-GROUP BY tvshow.id;
+FROM watched_episodes AS watched_episode
+INNER JOIN episode ON episode.show_id = watched_episode.show_id AND episode.id = COALESCE(
+    watched_episode.episode_id,
+    (
+        SELECT numbered_episode.id
+        FROM season AS numbered_season
+        CROSS JOIN episode AS numbered_episode ON numbered_episode.season_id = numbered_season.id AND numbered_episode.show_id = numbered_season.show_id
+        WHERE numbered_season.show_id = watched_episode.show_id
+          AND numbered_season.season_number = watched_episode.season_number
+          AND numbered_episode.episode_number = watched_episode.episode_number
+        LIMIT 1
+    )
+)
+INNER JOIN season ON season.id = episode.season_id
+WHERE watched_episode.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+  AND (season.season_number > 0 OR season.title != 'Specials')
+GROUP BY watched_episode.show_id;
 
 lastWatchedEpisodeForShow:
 SELECT
