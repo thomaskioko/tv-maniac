@@ -40,6 +40,37 @@ final class ShowDetailsTests: XCTestCase {
         app.tapAfterScrolling(app.button(labelContaining: FixtureData.secondEpisodeTitle))
 
         app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+
+        app.element(EpisodeDetailsTestTags.shared.BACK_BUTTON_TEST_TAG).tap()
+
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitForNonExistence(timeout: UITestTimeouts.screen),
+            "One tap on the card opened the episode screen twice."
+        )
+    }
+
+    func test_ShowDetails_MarksTheEpisodeFromTheCheckButtonOfAContinueTrackingCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+
+        app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
+            episodeId: FixtureData.breakingBadSecondEpisodeId
+        )))
+
+        let markedCard = app.element(
+            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
+        )
+        XCTAssertTrue(markedCard.pollForExistence(timeout: UITestTimeouts.screen), "The check button did not mark the episode.")
+        XCTAssertFalse(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitForExistence(timeout: UITestTimeouts.refresh),
+            "A tap on the check button opened the episode screen."
+        )
     }
 
     func test_ShowDetails_ShowsTheDirectorOnTheCrewTab() {

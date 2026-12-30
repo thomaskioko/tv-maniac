@@ -17,6 +17,7 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ContinueTrackingEpisodeClicked
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeWatched
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesAction
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
@@ -89,6 +90,16 @@ class ContinueTrackingRowMenuTest {
                 node.config.getOrNull(SemanticsActions.OnClick)?.label == "Go to episode"
             },
         )
+    }
+
+    @Test
+    fun `should mark the episode and not open it given the check button is tapped`() {
+        showSection()
+
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID), useUnmergedTree = true)
+            .performClick()
+
+        actions.shouldContainExactly(ShowDetailsMarkEpisodeWatched(SHOW_ID, EPISODE_ID, seasonNumber = 1, episodeNumber = 2))
     }
 
     private fun row() = composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(EPISODE_ID))

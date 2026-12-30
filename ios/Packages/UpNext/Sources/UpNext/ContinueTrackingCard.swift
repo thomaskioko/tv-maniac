@@ -17,6 +17,7 @@ public struct ContinueTrackingCard: View {
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
     private let watchedRowTag: String?
+    private let watchedButtonTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
@@ -28,7 +29,8 @@ public struct ContinueTrackingCard: View {
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
-        watchedRowTag: String? = nil
+        watchedRowTag: String? = nil,
+        watchedButtonTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
@@ -40,6 +42,7 @@ public struct ContinueTrackingCard: View {
         self.isUpdating = isUpdating
         self.menuItems = menuItems
         self.watchedRowTag = watchedRowTag
+        self.watchedButtonTag = watchedButtonTag
     }
 
     public var body: some View {
@@ -120,7 +123,9 @@ public struct ContinueTrackingCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .testTag(watchedButtonTag)
             .disabled(isUpdating)
+            .onTapGesture {}
             .highPriorityGesture(
                 LongPressGesture().onEnded { _ in
                     guard let onMarkWatchedLongPress else { return }
