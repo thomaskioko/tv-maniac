@@ -694,6 +694,30 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should show the episode after a synced watch given it has no episode id and an earlier episode is not watched`() = runTest {
+        insertShowWithTenAiredEpisodes()
+        followShowOnly(showId = 12L, followedAt = watchDate + 5_000)
+        addTraktSyncedWatch(showId = 12L, seasonNumber = 1L, episodeNumber = 2L, traktId = 9002L)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            val episode = awaitItem().single()
+            episode.episodeName shouldBe "Episode 3"
+            episode.lastWatchedAt shouldBe watchDate
+        }
+    }
+
+    @Test
+    fun `should show the first episode given the number of a synced watch matches no episode`() = runTest {
+        insertShowWithTenAiredEpisodes()
+        followShowOnly(showId = 12L, followedAt = watchDate)
+        addTraktSyncedWatch(showId = 12L, seasonNumber = 1L, episodeNumber = 40L, traktId = 9002L)
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            awaitItem().single().episodeName shouldBe "Episode 1"
+        }
+    }
+
+    @Test
     fun `should include show given followed with watched episodes and still in continue watching`() = runTest {
         followShow(showId = 1L, followedAt = watchDate)
         markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L)

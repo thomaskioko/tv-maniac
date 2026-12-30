@@ -524,6 +524,15 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
         watchedNumbers() shouldBe mapOf(200L to (2L to 5L), null to (2L to -1L))
     }
 
+    @Test
+    fun `should return the episode after the last watched one given its watch has no episode id`() = runTest {
+        insertShowWithTwoSeasons()
+        insertEpisode(episodeId = 202L, seasonId = 20L, showId = 1L, episodeNumber = 3L, title = "Who Is Alive?")
+        markEpisodeWatched(showId = 1L, episodeId = null, seasonNumber = 2L, episodeNumber = 2L)
+
+        episodesDao.getNextEpisodeForShow(showId = 1L, includeSpecials = false)?.episode_id?.id shouldBe 202L
+    }
+
     private fun watchedEpisodeDao() = DefaultWatchedEpisodeDao(
         database = database,
         showIdResolver = showIdResolver,
