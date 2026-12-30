@@ -19,12 +19,12 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInte
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
+import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
-import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
@@ -197,14 +197,7 @@ public class UpNextPresenter internal constructor(
         state.value.episodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
 
     private fun UpNextEpisodeUiModel.withWatchedLabel(markedEpisodeIds: Set<Long>): UpNextEpisodeUiModel =
-        if (episodeId in markedEpisodeIds) copy(watchedLabel = watchedLabel(formattedEpisodeNumber, episodeName)) else this
-
-    private fun watchedLabel(episodeCode: String, episodeName: String?): String =
-        if (episodeName.isNullOrBlank()) {
-            localizer.getString(StringResourceKey.LabelEpisodeWatchedWithoutName, episodeCode)
-        } else {
-            localizer.getString(StringResourceKey.LabelEpisodeWatched, episodeCode, episodeName)
-        }
+        if (episodeId in markedEpisodeIds) copy(watchedLabel = localizer.watchedLabel(formattedEpisodeNumber, episodeName)) else this
 
     private fun UpNextEpisodeUiModel.withMenuItems(): UpNextEpisodeUiModel =
         copy(menuItems = trackingTarget()?.let(episodeTracking::menuItems) ?: persistentListOf())

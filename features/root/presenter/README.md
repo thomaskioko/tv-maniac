@@ -186,6 +186,7 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:episode --> :i18n:api
   :domain:logout --> :core:base
   :domain:logout --> :data:account-manager:api
   :domain:logout --> :data:datastore:api
