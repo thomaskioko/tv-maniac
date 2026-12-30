@@ -42,6 +42,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingCrashReportsToggled
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingGetStartedClicked
@@ -329,6 +330,19 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `should go back given the back button on each page after Welcome`() {
+        showScreen()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertDoesNotExist()
+
+        nextButtons.drop(1).forEach { (pageState, _) ->
+            state = pageState
+            tap(OnboardingTestTags.BACK_BUTTON_TEST_TAG)
+        }
+
+        actions shouldBe List(4) { OnboardingBackClicked }
+    }
+
+    @Test
     fun `should show the note and the privacy policy above the next button given the crash reports page`() {
         state = privacyState
         showScreen()
@@ -362,6 +376,7 @@ class OnboardingScreenTest {
         composeTestRule.onNodeWithTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertIsNotEnabled()
 
         state = notificationsState
 
@@ -382,6 +397,7 @@ class OnboardingScreenTest {
         composeTestRule.onNodeWithTag(OnboardingTestTags.providerButton("SIMKL")).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertIsNotEnabled()
     }
 
     @Test

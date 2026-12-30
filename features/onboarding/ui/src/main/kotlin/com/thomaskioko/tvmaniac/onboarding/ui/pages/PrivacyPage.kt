@@ -32,10 +32,12 @@ import com.thomaskioko.tvmaniac.i18n.onboarding_privacy_footer
 import com.thomaskioko.tvmaniac.i18n.onboarding_privacy_title
 import com.thomaskioko.tvmaniac.i18n.onboarding_usage_sharing_description
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingCrashReportsToggled
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPrivacyContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingUsageSharingToggled
+import com.thomaskioko.tvmaniac.onboarding.ui.components.BackButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
 import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
@@ -67,7 +69,9 @@ internal fun PrivacyPage(
             NextBar(
                 onNextClick = { onAction(OnboardingPrivacyContinueClicked) },
                 nextTestTag = OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
-            )
+            ) {
+                BackButton(onClick = { onAction(OnboardingBackClicked) })
+            }
         },
     ) {
         PageHeader(

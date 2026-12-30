@@ -25,9 +25,11 @@ import com.thomaskioko.tvmaniac.i18n.label_settings_account_sync_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_sign_in_title
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAuthProvider
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingProviderClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipSignInClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSyncProvider
+import com.thomaskioko.tvmaniac.onboarding.ui.components.BackButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
@@ -70,6 +72,12 @@ internal fun SignInPage(
                     }
                 }
             }
+            LinkButton(
+                text = stringResource(MR.strings.label_onboarding_continue_without_account),
+                onClick = { onAction(OnboardingSkipSignInClicked) },
+                modifier = Modifier.testTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG),
+                enabled = !isSigningIn,
+            )
         },
         bottomBar = {
             NextBar(
@@ -77,12 +85,7 @@ internal fun SignInPage(
                 nextTestTag = OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG,
                 enabled = !isSigningIn,
             ) {
-                LinkButton(
-                    text = stringResource(MR.strings.label_onboarding_continue_without_account),
-                    onClick = { onAction(OnboardingSkipSignInClicked) },
-                    modifier = Modifier.testTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG),
-                    enabled = !isSigningIn,
-                )
+                BackButton(onClick = { onAction(OnboardingBackClicked) }, enabled = !isSigningIn)
             }
         },
     ) {
