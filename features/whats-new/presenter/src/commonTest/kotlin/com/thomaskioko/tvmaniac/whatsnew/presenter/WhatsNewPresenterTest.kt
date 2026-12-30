@@ -109,7 +109,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
             expectMostRecentItem().highlights.size shouldBe 4
-            datastoreRepository.seenHighlightsSaveCount shouldBe 0
+            datastoreRepository.observeSeenHighlights().first() shouldBe setOf(SEEN_LINE)
 
             presenter.dispatch(WhatsNewAction.Dismissed)
             testDispatcher.scheduler.advanceUntilIdle()

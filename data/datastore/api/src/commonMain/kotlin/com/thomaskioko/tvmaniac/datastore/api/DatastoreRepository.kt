@@ -589,8 +589,8 @@ public interface DatastoreRepository {
     /**
      * Observes the What's New highlights that the viewer has seen.
      *
-     * @return A Flow of the saved lines. Null when none were ever saved, which is the first start of the app.
-     * An empty set when the app has started before with no highlights.
+     * @return A Flow of the saved lines. Null when nothing was ever saved: a new install, or the first start of a
+     * build with What's New. An empty set when a build with What's New has started before and had no highlights.
      */
     public fun observeSeenHighlights(): Flow<Set<String>?>
 }

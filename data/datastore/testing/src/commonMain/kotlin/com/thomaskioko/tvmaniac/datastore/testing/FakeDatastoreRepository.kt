@@ -38,9 +38,6 @@ public class FakeDatastoreRepository : DatastoreRepository {
 
     private val seenHighlightsFlow = MutableStateFlow<Set<String>?>(null)
 
-    public var seenHighlightsSaveCount: Int = 0
-        private set
-
     public fun setSeenHighlights(highlights: Set<String>?) {
         seenHighlightsFlow.value = highlights
     }
@@ -356,7 +353,6 @@ public class FakeDatastoreRepository : DatastoreRepository {
     override fun observeMultiplePlaysEnabled(): Flow<Boolean> = multiplePlaysEnabledFlow.asStateFlow()
 
     override suspend fun saveSeenHighlights(highlights: Set<String>) {
-        seenHighlightsSaveCount++
         seenHighlightsFlow.value = highlights
     }
 

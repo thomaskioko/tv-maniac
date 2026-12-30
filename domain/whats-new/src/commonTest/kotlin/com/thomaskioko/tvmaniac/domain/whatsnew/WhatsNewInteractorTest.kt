@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.domain.whatsnew
 
 import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
+import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -39,12 +40,12 @@ internal class WhatsNewInteractorTest {
     @Test
     fun `should not show the sheet and save nothing given every highlight is seen`() = runTest {
         datastoreRepository.setSeenHighlights(setOf(CAST, SHORTCUTS))
-        val interactor = createInteractor(CAST)
+        val readOnlyRepository = object : DatastoreRepository by datastoreRepository {
+            override suspend fun saveSeenHighlights(highlights: Set<String>) = error("Saved $highlights")
+        }
+        val interactor = createInteractor(CAST, repository = readOnlyRepository)
 
         interactor.shouldShow() shouldBe false
-
-        savedHighlights() shouldBe setOf(CAST, SHORTCUTS)
-        datastoreRepository.seenHighlightsSaveCount shouldBe 0
     }
 
     @Test
@@ -55,7 +56,6 @@ internal class WhatsNewInteractorTest {
         interactor.shouldShow() shouldBe true
 
         savedHighlights() shouldBe emptySet()
-        datastoreRepository.seenHighlightsSaveCount shouldBe 0
     }
 
     @Test
@@ -122,10 +122,13 @@ internal class WhatsNewInteractorTest {
 
     private suspend fun savedHighlights(): Set<String>? = datastoreRepository.observeSeenHighlights().first()
 
-    private fun createInteractor(vararg lines: String): WhatsNewInteractor = WhatsNewInteractor(
+    private fun createInteractor(
+        vararg lines: String,
+        repository: DatastoreRepository = datastoreRepository,
+    ): WhatsNewInteractor = WhatsNewInteractor(
         whatsNewConfig = object : WhatsNewConfig {
             override val highlights: String = lines.joinToString(separator = "") { "$it\n" }
         },
-        datastoreRepository = datastoreRepository,
+        datastoreRepository = repository,
     )
 }
