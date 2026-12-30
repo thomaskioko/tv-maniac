@@ -6,6 +6,8 @@ public sealed interface OnboardingAction
 
 public data object OnboardingGetStartedClicked : OnboardingAction
 
+public data object OnboardingSkipClicked : OnboardingAction
+
 public data class OnboardingThemeSelected(val theme: Theme) : OnboardingAction
 
 public data object OnboardingThemeContinueClicked : OnboardingAction
