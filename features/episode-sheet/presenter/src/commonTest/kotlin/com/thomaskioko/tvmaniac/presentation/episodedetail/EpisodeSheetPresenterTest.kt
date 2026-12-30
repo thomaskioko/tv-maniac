@@ -3,6 +3,8 @@ package com.thomaskioko.tvmaniac.presentation.episodedetail
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
@@ -31,6 +33,7 @@ import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsRepository
 import com.thomaskioko.tvmaniac.followedshows.api.PendingAction
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetRoute
 import com.thomaskioko.tvmaniac.ratingsheet.nav.RatingSheetType
@@ -485,6 +488,29 @@ internal class EpisodeSheetPresenterTest {
     }
 
     @Test
+    fun `should ask for a rating given marking watched closes the sheet`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        episodeRepository.setEpisodeById(testEpisode(isWatched = false))
+        lifecycle.resume()
+        val presenter = createPresenter(
+            sheetNavigator = object : Navigator by navigator {
+                override fun dismissOverlay() {
+                    navigator.dismissOverlay()
+                    lifecycle.destroy()
+                }
+            },
+        )
+        backgroundScope.launch { presenter.state.collect() }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeSheetAction.MarkWatched)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigator.overlayDismissCount shouldBe 1
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<RatingSheetRoute>()
+    }
+
+    @Test
     fun `should keep the sheet open with the error and allow a retry given removing the watch fails`() = runTest {
         var isFailing = true
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
@@ -544,6 +570,7 @@ internal class EpisodeSheetPresenterTest {
         appScopeLauncher: FakeAppScopeLauncher = FakeAppScopeLauncher(appCoroutineScope),
         episodes: EpisodeRepository = episodeRepository,
         followedShows: FollowedShowsRepository = followedShowsRepository,
+        sheetNavigator: Navigator = navigator,
     ): EpisodeSheetPresenter {
         val dispatchers = AppCoroutineDispatchers(
             main = testDispatcher,
@@ -556,7 +583,7 @@ internal class EpisodeSheetPresenterTest {
         return EpisodeSheetPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             param = EpisodeSheetParam(episodeId = 1L),
-            navigator = navigator,
+            navigator = sheetNavigator,
             observeEpisodeByIdInteractor = ObserveEpisodeByIdInteractor(episodeRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
             markEpisodeUnwatchedInteractor = MarkEpisodeUnwatchedInteractor(episodes, rewatchRepository),

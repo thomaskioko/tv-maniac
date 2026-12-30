@@ -194,16 +194,14 @@ public class EpisodeSheetPresenter internal constructor(
             ).succeeds(ErrorAction.MarkWatched)
             if (isMarked) {
                 coroutineScope.launch {
+                    val shouldPrompt = !wasWatched && shouldPromptForRatingInteractor(
+                        ShouldPromptForRatingInteractor.Param(showId = episode.show_id.id, episodeId = episode.episode_id.id),
+                    )
                     navigator.dismissOverlay()
-                    if (!wasWatched) {
-                        val shouldPrompt = shouldPromptForRatingInteractor(
-                            ShouldPromptForRatingInteractor.Param(showId = episode.show_id.id, episodeId = episode.episode_id.id),
+                    if (shouldPrompt) {
+                        navigator.navigateTo(
+                            RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = episode.episode_id.id)),
                         )
-                        if (shouldPrompt) {
-                            navigator.navigateTo(
-                                RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = episode.episode_id.id)),
-                            )
-                        }
                     }
                 }
             }
