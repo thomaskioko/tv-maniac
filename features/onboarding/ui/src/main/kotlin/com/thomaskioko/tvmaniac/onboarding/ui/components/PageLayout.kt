@@ -54,19 +54,26 @@ internal fun PageLayout(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val contentTop = maxHeight * CONTENT_TOP_FRACTION
+        val areButtonsFixed = maxHeight >= FixedButtonsMinHeight
+        val scrollState = rememberScrollState()
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .then(if (areButtonsFixed) Modifier else Modifier.verticalScroll(scrollState))
                 .heightIn(min = maxHeight)
                 .padding(horizontal = TvManiacSpacing.large)
-                .padding(top = contentTop, bottom = TvManiacSpacing.medium),
+                .padding(bottom = TvManiacSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            content()
-            Spacer(modifier = Modifier.height(TvManiacSpacing.large))
-            Spacer(modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .then(if (areButtonsFixed) Modifier.weight(1f).verticalScroll(scrollState) else Modifier)
+                    .padding(top = contentTop, bottom = TvManiacSpacing.medium),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
+            if (!areButtonsFixed) Spacer(modifier = Modifier.weight(1f))
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -203,6 +210,7 @@ internal fun MainButton(
 }
 
 private val AppBadgeSize = 96.dp
+private val FixedButtonsMinHeight = 480.dp
 private const val CONTENT_TOP_FRACTION = 0.17f
 private val BelowMainButtonMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
 
