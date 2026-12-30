@@ -161,14 +161,28 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should drop a poster given its show leaves the lists`() = runTest {
+    fun `should put a new poster in the place of a show that left the lists`() = runTest {
+        popularShowsRepository.setPopularShows(listOf(createShow(4), createShow(5), createShow(6)))
+        val presenter = openOnboarding()
+
+        popularShowsRepository.setPopularShows(
+            listOf(createShow(7), createShow(6), createShow(5).copy(posterPath = "new.jpg"), createShow(8)),
+        )
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.value.posters.map { it.showId } shouldBe listOf(7L, 5L, 6L, 8L)
+        presenter.state.value.posters[1].posterUrl shouldBe "new.jpg"
+    }
+
+    @Test
+    fun `should drop a poster given its show leaves the lists and no new show arrives`() = runTest {
         popularShowsRepository.setPopularShows(listOf(createShow(4), createShow(5)))
         val presenter = openOnboarding()
 
-        popularShowsRepository.setPopularShows(listOf(createShow(6), createShow(5)))
+        popularShowsRepository.setPopularShows(listOf(createShow(5)))
         testScheduler.advanceUntilIdle()
 
-        presenter.state.value.posters.map { it.showId } shouldBe listOf(5L, 6L)
+        presenter.state.value.posters.map { it.showId } shouldBe listOf(5L)
     }
 
     @Test

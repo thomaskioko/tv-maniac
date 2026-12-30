@@ -148,7 +148,7 @@ public class OnboardingPresenter internal constructor(
             combine(observeTrendingShowsInteractor.flow, observePopularShowsInteractor.flow) { trending, popular ->
                 (trending + popular).mapNotNull { show -> show.toPoster() }
             }.collect { posters ->
-                _state.update { it.copy(posters = posters.inOrderOf(it.posters)) }
+                _state.update { it.copy(posters = posters.inPlacesOf(it.posters)) }
             }
         }
     }
@@ -295,10 +295,14 @@ private const val MAX_POSTERS = 40
 private fun ShowEntity.toPoster(): OnboardingPoster? =
     posterPath?.let { posterUrl -> OnboardingPoster(showId = showId, posterUrl = posterUrl) }
 
-private fun List<OnboardingPoster>.inOrderOf(shown: List<OnboardingPoster>): ImmutableList<OnboardingPoster> {
-    val positions = shown.withIndex().associate { (index, poster) -> poster.showId to index }
-    return distinctBy { poster -> poster.showId }
-        .sortedBy { poster -> positions[poster.showId] ?: positions.size }
+private fun List<OnboardingPoster>.inPlacesOf(shown: List<OnboardingPoster>): ImmutableList<OnboardingPoster> {
+    val current = associateBy { poster -> poster.showId }
+    val shownIds = shown.map { poster -> poster.showId }.toSet()
+    val (kept, new) = current.values.partition { poster -> poster.showId in shownIds }
+    val freePlaces = shown.size - kept.size
+    val places = shown.map { poster -> current[poster.showId] }
+    val replacements = places.indices.filter { places[it] == null }.zip(new).toMap()
+    return (places.mapIndexedNotNull { index, poster -> poster ?: replacements[index] } + new.drop(freePlaces))
         .take(MAX_POSTERS)
         .toImmutableList()
 }
