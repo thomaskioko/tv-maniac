@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAuthProvider
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPoster
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSyncProvider
 import kotlinx.collections.immutable.persistentListOf
@@ -14,6 +15,7 @@ internal class OnboardingPreviewParameterProvider : PreviewParameterProvider<Onb
     override val values: Sequence<OnboardingState>
         get() = sequenceOf(
             welcomeState,
+            welcomeWithPostersState,
             themeState,
             lockedThemeState,
             notificationsState,
@@ -32,6 +34,10 @@ internal val simklProvider = OnboardingAuthProvider(OnboardingSyncProvider.SIMKL
 internal val welcomeState = OnboardingState(
     pages = OnboardingPage.entries.toImmutableList(),
     providers = persistentListOf(traktProvider, simklProvider),
+)
+
+internal val welcomeWithPostersState = welcomeState.copy(
+    posters = List(24) { OnboardingPoster(showId = it.toLong(), posterUrl = "poster $it") }.toImmutableList(),
 )
 
 internal val themeState = welcomeState.copy(

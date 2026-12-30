@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.onboarding.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
@@ -12,12 +13,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.thomaskioko.tvmaniac.compose.components.PosterWall
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
@@ -45,6 +50,7 @@ import com.thomaskioko.tvmaniac.onboarding.ui.pages.ThemePage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.WelcomePage
 import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
+import kotlinx.collections.immutable.toImmutableList
 
 @ScreenUi(presenter = OnboardingPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -77,6 +83,19 @@ internal fun OnboardingScreen(
                 .accentGlow(MaterialTheme.colorScheme.secondary)
                 .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
         ) {
+            AnimatedVisibility(
+                visible = state.currentPage == OnboardingPage.WELCOME,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                PosterWall(
+                    posterUrls = remember(state.posters) { state.posters.map { it.posterUrl }.toImmutableList() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(POSTER_WALL_HEIGHT_FRACTION),
+                )
+            }
+
             Column(modifier = Modifier.systemBarsPadding()) {
                 StepDots(pages = state.pages, currentPage = state.currentPage)
 
@@ -149,6 +168,7 @@ private fun Modifier.blockInput(isBlocked: Boolean): Modifier = this
     }
 
 private const val PAGE_SLIDE_MILLIS = 300
+private const val POSTER_WALL_HEIGHT_FRACTION = 0.42f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
