@@ -341,6 +341,7 @@ include(
     ":features:discover:nav",
     ":features:episode-details:presenter",
     ":features:episode-details:nav",
+    ":features:episode-details:ui",
     ":features:episode-sheet:presenter",
     ":features:episode-sheet:nav",
     ":features:episode-sheet:ui",

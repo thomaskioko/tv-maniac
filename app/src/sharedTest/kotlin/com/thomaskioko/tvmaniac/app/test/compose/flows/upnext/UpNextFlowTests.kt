@@ -9,6 +9,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
     private val pilotEpisodeTraktId = 73640L
+    private val unstartedTmdbId = 555555L
 
     @Test
     fun upNextUserJourney() = runAppFlowTest {
@@ -40,6 +41,18 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .clickUpNextEpisodeRow(breakingBadTmdbId)
             .assertSeasonDetailsDisplayed()
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
+    }
+
+    @Test
+    fun givenUnstartedShowOnTraktWatchlist_whenUpNextOpened_thenShowsFirstEpisode() = runAppFlowTest {
+        scenarios.stubAuthenticatedSync()
+
+        navigateToUpNext()
+
+        progressRobot
+            .assertUpNextTabSelected()
+            .scrollToUpNextEpisode(unstartedTmdbId)
+            .assertUpNextEpisodeMetaDisplayed(unstartedTmdbId, "S01E01")
     }
 
     private fun AppFlowScope.navigateToUpNext() {

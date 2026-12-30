@@ -40,7 +40,8 @@ SELECT
     tvshow.tmdb_id AS show_id,
     season.id AS season_id,
     season.title AS season_title,
-    season.season_number
+    season.season_number,
+    season.episode_count
 FROM
     season
 INNER JOIN tvshow ON tvshow.id = season.show_id

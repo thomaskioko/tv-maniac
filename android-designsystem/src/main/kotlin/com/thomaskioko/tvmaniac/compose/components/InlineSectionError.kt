@@ -28,6 +28,7 @@ public fun InlineSectionError(
     retryLabel: String? = null,
     onRetry: (() -> Unit)? = null,
     retryModifier: Modifier = Modifier,
+    maxLines: Int = 2,
 ) {
     Column(
         modifier = modifier
@@ -41,7 +42,7 @@ public fun InlineSectionError(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
 

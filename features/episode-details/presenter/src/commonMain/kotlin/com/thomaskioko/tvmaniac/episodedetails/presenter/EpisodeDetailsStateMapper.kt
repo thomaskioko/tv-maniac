@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
@@ -23,13 +24,9 @@ internal class EpisodeDetailsStateMapper(
     private val dateTimeProvider: DateTimeProvider,
 ) {
     public fun map(snapshot: EpisodeDetailsSnapshot): EpisodeDetailsState {
-        val (selectedEpisodeId, data, adjacent, status) = snapshot
+        val (selectedEpisodeId, data, adjacent, status, picker) = snapshot
         val current = data?.takeIf { it.episode.episode_id.id == selectedEpisodeId }
-        val pages = data?.season?.episodes
-            ?.takeIf { episodes -> episodes.any { it.id == selectedEpisodeId } }
-            .orEmpty()
-            .map { EpisodePageModel(id = it.id, imageUrl = it.stillPath) }
-            .toImmutableList()
+        val pages = data?.season?.let { pages(it, selectedEpisodeId) } ?: persistentListOf()
         val loadError = if (status.flags.failedEpisodeId == selectedEpisodeId) {
             localizer.getString(StringResourceKey.ErrorGeneric)
         } else {
@@ -52,25 +49,106 @@ internal class EpisodeDetailsStateMapper(
             adjacentSeason = adjacent
                 ?.takeIf { it.season == current?.adjacentSeason() }
                 ?.let { AdjacentSeasonModel(label = adjacentLabel(it.season), episodeId = it.episodeId) },
+            picker = data?.let { picker(it, picker, selectedEpisodeId) },
             removeWatchConfirmation = current?.takeIf { status.flags.isRemoveRequested }?.let(::removeWatchConfirmation),
-            labels = labels(current),
+            labels = labels(),
         )
     }
+
+    private fun pages(season: SeasonData, selectedEpisodeId: Long): ImmutableList<EpisodePageModel> {
+        val infos = season.episodesNear(selectedEpisodeId).associate { it.id to pageInfo(it, season.userRatings[it.id]) }
+        if (infos.isEmpty()) return persistentListOf()
+
+        return season.episodes
+            .map { EpisodePageModel(id = it.id, imageUrl = it.stillPath, info = infos[it.id]) }
+            .toImmutableList()
+    }
+
+    private fun picker(data: EpisodeData, picker: PickerData, selectedEpisodeId: Long): EpisodePickerState? {
+        val selection = picker.selection
+        val season = selection.season ?: return null
+        val isCurrent = data.season.hasEpisodesOf(season)
+        val loaded = picker.season?.takeIf { it.param == season && !isCurrent }
+        val episodes = if (isCurrent) data.season.episodes else loaded?.episodes.orEmpty()
+
+        return EpisodePickerState(
+            seasons = pickerSeasons(data.season, selectedNumber = season.seasonNumber),
+            isChoosingSeason = selection.isChoosingSeason,
+            style = selection.style,
+            episodes = episodes.map { pickerEpisode(it, selectedEpisodeId) }.toImmutableList(),
+            isLoading = !isCurrent && loaded?.isLoading != false,
+            error = loaded?.error,
+        )
+    }
+
+    private fun pickerSeasons(season: SeasonData, selectedNumber: Long): ImmutableList<PickerSeasonModel> {
+        val listed = season.showSeasons.map { Triple(it.season_number, it.season_title, it.episode_count) }
+        val opened = Triple(season.param.seasonNumber, season.title, season.episodes.size.toLong())
+
+        return (listed + opened)
+            .distinctBy { (number) -> number }
+            .sortedBy { (number) -> number }
+            .map { (number, title, episodeCount) ->
+                PickerSeasonModel(
+                    seasonNumber = number,
+                    title = title,
+                    episodeCount = localizer.getPlural(PluralsResourceKey.EpisodeCount, episodeCount.toInt(), episodeCount.toInt()),
+                    isSelected = number == selectedNumber,
+                )
+            }
+            .toImmutableList()
+    }
+
+    private fun pickerEpisode(episode: EpisodeDetails, selectedEpisodeId: Long) = PickerEpisodeModel(
+        id = episode.id,
+        number = episode.episodeNumber,
+        label = localizer.getString(StringResourceKey.LabelEpisodeNumber, episode.episodeNumber.toInt()),
+        title = episode.name,
+        imageUrl = episode.stillPath,
+        isCurrent = episode.id == selectedEpisodeId,
+    )
 
     private fun episodeInfo(data: EpisodeData, isUpdating: Boolean) = EpisodeInfoModel(
         code = episodeCode(data.episode.season_number, data.episode.episode_number),
         title = data.episode.title,
-        rating = data.episode.ratings.takeIf { it > 0 }?.let { (it * 10).roundToInt() / 10.0 },
-        voteCount = data.episode.vote_count,
+        rating = rating(data.episode.ratings),
+        votes = votes(data.episode.vote_count),
         airDate = data.episode.first_aired?.let(::airDate),
-        runtime = data.episode.runtime
-            ?.takeIf { it > 0 }
-            ?.let { localizer.getPlural(PluralsResourceKey.MinuteCount, it.toInt(), it.toInt()) },
+        runtime = data.episode.runtime?.let(::runtime),
         overview = data.episode.overview.ifBlank { null },
         isWatched = data.isWatched,
+        toggleLabel = toggleLabel(data.isWatched),
         userRating = data.userRating,
         isUpdating = isUpdating,
     )
+
+    private fun pageInfo(episode: EpisodeDetails, userRating: Int?) = EpisodeInfoModel(
+        code = episodeCode(episode.seasonNumber, episode.episodeNumber),
+        title = episode.name,
+        rating = rating(episode.voteAverage),
+        votes = votes(episode.voteCount),
+        airDate = episode.firstAired?.let(::airDate),
+        runtime = runtime(episode.runtime),
+        overview = episode.overview.ifBlank { null },
+        isWatched = episode.isWatched,
+        toggleLabel = toggleLabel(episode.isWatched),
+        userRating = userRating,
+        isUpdating = false,
+    )
+
+    private fun toggleLabel(isWatched: Boolean): String = localizer.getString(
+        if (isWatched) StringResourceKey.LabelEpisodeActionMarkUnwatched else StringResourceKey.LabelEpisodeActionMarkWatched,
+    )
+
+    private fun rating(score: Double): Double? = score.takeIf { it > 0 }?.let { (it * 10).roundToInt() / 10.0 }
+
+    private fun votes(count: Long): String? = count
+        .takeIf { it > 0 }
+        ?.let { localizer.getPlural(PluralsResourceKey.RatingVotesCount, it.toInt(), it.toInt()) }
+
+    private fun runtime(minutes: Long): String? = minutes
+        .takeIf { it > 0 }
+        ?.let { localizer.getPlural(PluralsResourceKey.MinuteCount, it.toInt(), it.toInt()) }
 
     private fun removeWatchConfirmation(data: EpisodeData) = RemoveWatchConfirmation(
         title = localizer.getString(StringResourceKey.LabelRemoveWatchConfirmTitle),
@@ -120,19 +198,9 @@ internal class EpisodeDetailsStateMapper(
     private fun creditModel(credit: EpisodeCredit) =
         EpisodeCreditModel(id = credit.personId, name = credit.name, role = credit.role, profileUrl = credit.profilePath)
 
-    private fun labels(current: EpisodeData?) = EpisodeDetailsLabels(
+    private fun labels() = EpisodeDetailsLabels(
         back = localizer.getString(StringResourceKey.CdBack),
-        toggleWatched = localizer.getString(
-            if (current?.isWatched == true) {
-                StringResourceKey.LabelEpisodeActionMarkUnwatched
-            } else {
-                StringResourceKey.LabelEpisodeActionMarkWatched
-            },
-        ),
         rate = localizer.getString(StringResourceKey.LabelActionRate),
-        votes = current?.episode?.vote_count
-            ?.takeIf { it > 0 }
-            ?.let { localizer.getPlural(PluralsResourceKey.RatingVotesCount, it.toInt(), it.toInt()) },
         watchHistory = localizer.getString(StringResourceKey.LabelWatchHistory),
         watchAgain = localizer.getString(StringResourceKey.LabelActionWatchAgain),
         changeDate = localizer.getString(StringResourceKey.BtnChangeDate),
@@ -144,6 +212,13 @@ internal class EpisodeDetailsStateMapper(
         retry = localizer.getString(StringResourceKey.GenericRetry),
         previousEpisode = localizer.getString(StringResourceKey.CdPreviousEpisode),
         nextEpisode = localizer.getString(StringResourceKey.CdNextEpisode),
+        goToEpisode = localizer.getString(StringResourceKey.TitleGoToEpisode),
+        chooseSeason = localizer.getString(StringResourceKey.TitleChooseSeason),
+        numbers = localizer.getString(StringResourceKey.LabelPickerNumbers),
+        images = localizer.getString(StringResourceKey.LabelPickerImages),
+        close = localizer.getString(StringResourceKey.CdDismiss),
+        seasonUnaired = localizer.getString(StringResourceKey.LabelSeasonUnaired),
+        watched = localizer.getString(StringResourceKey.LabelWatched),
     )
 
     private fun seasonLink(seasonNumber: Long): String = if (seasonNumber == 0L) {

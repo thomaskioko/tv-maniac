@@ -62,4 +62,11 @@ public enum class Theme(
         isDark = true,
         displayOrder = 8,
     ),
+    ;
+
+    public val isPremium: Boolean
+        get() = when (this) {
+            SYSTEM_THEME, LIGHT_THEME, DARK_THEME -> false
+            else -> true
+        }
 }

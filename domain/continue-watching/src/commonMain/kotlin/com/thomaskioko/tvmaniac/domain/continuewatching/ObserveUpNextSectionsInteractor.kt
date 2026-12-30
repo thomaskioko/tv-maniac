@@ -15,7 +15,7 @@ public class ObserveUpNextSectionsInteractor(
 
     override fun createObservable(params: String): Flow<UpNextSections> {
         return upNextRepository.observeNextEpisodesForWatchlist()
-            .map { episodes -> mapper.map(episodes) }
+            .map { episodes -> mapper.map(episodes.filter { it.isStarted }) }
             .map { sections -> sections.filterByQuery(params) }
     }
 }

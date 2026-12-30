@@ -37,6 +37,7 @@ public fun CastCard(
     episodeCount: String? = null,
     width: Dp = ImageType.Cast.width,
     height: Dp = width / ImageType.Cast.aspect,
+    maxLines: Int = 1,
     onClick: () -> Unit = {},
 ) {
     ScaleableCard(
@@ -47,6 +48,7 @@ public fun CastCard(
                 name = name,
                 characterName = characterName,
                 episodeCount = episodeCount,
+                maxLines = maxLines,
                 modifier = Modifier.width(width),
             )
         },
@@ -100,6 +102,7 @@ private fun CastDetails(
     name: String,
     characterName: String,
     episodeCount: String?,
+    maxLines: Int,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.padding(top = TvManiacSpacing.xSmall)) {
@@ -107,17 +110,20 @@ private fun CastDetails(
             text = name,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = maxLines,
         )
         CastDetailsLine(
             text = characterName,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = maxLines,
         )
         episodeCount?.let {
             CastDetailsLine(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = maxLines,
             )
         }
     }
@@ -128,12 +134,13 @@ private fun CastDetailsLine(
     text: String,
     style: TextStyle,
     color: Color,
+    maxLines: Int,
 ) {
     Text(
         text = text,
         color = color,
         style = style,
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }

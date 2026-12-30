@@ -1,10 +1,12 @@
 package com.thomaskioko.tvmaniac.onboarding.presenter
 
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
+
 public sealed interface OnboardingAction
 
 public data object OnboardingGetStartedClicked : OnboardingAction
 
-public data class OnboardingThemeSelected(val theme: OnboardingTheme) : OnboardingAction
+public data class OnboardingThemeSelected(val theme: Theme) : OnboardingAction
 
 public data object OnboardingThemeContinueClicked : OnboardingAction
 
