@@ -25,6 +25,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,7 +56,6 @@ public class OnboardingPresenter internal constructor(
         observeBackAvailability()
         decidePages()
         observeTheme()
-        readPrivacyChoices()
         observeProviders()
         observeAuthError()
     }
@@ -78,6 +78,7 @@ public class OnboardingPresenter internal constructor(
 
     private fun decidePages() {
         coroutineScope.launch {
+            readPrivacyChoices()
             accountManager.awaitStoredLogins()
             val isSignedIn = accountManager.isConnected.first()
             val pages = if (isSignedIn) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
@@ -105,16 +106,15 @@ public class OnboardingPresenter internal constructor(
         }
     }
 
-    private fun readPrivacyChoices() {
-        coroutineScope.launch {
-            val crashReportsEnabled = datastoreRepository.observeCrashReportingEnabled().first()
-            val usageSharingEnabled = datastoreRepository.observeUsageSharingEnabled().first()
-            _state.update { it.copy(crashReportsEnabled = crashReportsEnabled, usageSharingEnabled = usageSharingEnabled) }
-        }
+    private suspend fun readPrivacyChoices() {
+        val crashReportsEnabled = datastoreRepository.observeCrashReportingEnabled().first()
+        val usageSharingEnabled = datastoreRepository.observeUsageSharingEnabled().first()
+        _state.update { it.copy(crashReportsEnabled = crashReportsEnabled, usageSharingEnabled = usageSharingEnabled) }
     }
 
     private fun storePrivacyChoices() {
         val choices = _state.value
+        if (choices.currentPage != OnboardingPage.PRIVACY) return
         coroutineScope.launch {
             datastoreRepository.setCrashReportingEnabled(choices.crashReportsEnabled)
             if (choices.showUsageSharing) datastoreRepository.setUsageSharingEnabled(choices.usageSharingEnabled)
@@ -123,7 +123,7 @@ public class OnboardingPresenter internal constructor(
     }
 
     private fun requestNotificationPermission() {
-        if (_state.value.isRequestingPermission) return
+        if (_state.value.currentPage != OnboardingPage.NOTIFICATIONS || _state.value.isRequestingPermission) return
         _state.update { it.copy(isRequestingPermission = true) }
         coroutineScope.launch {
             datastoreRepository.setRequestNotificationPermission(true)
@@ -134,11 +134,9 @@ public class OnboardingPresenter internal constructor(
     }
 
     private fun skipNotifications() {
-        if (_state.value.isRequestingPermission) return
-        coroutineScope.launch {
-            datastoreRepository.setNotificationPermissionAsked(true)
-            openPageAfter(OnboardingPage.NOTIFICATIONS)
-        }
+        if (_state.value.currentPage != OnboardingPage.NOTIFICATIONS || _state.value.isRequestingPermission) return
+        openPageAfter(OnboardingPage.NOTIFICATIONS)
+        coroutineScope.launch { datastoreRepository.setNotificationPermissionAsked(true) }
     }
 
     private fun observeProviders() {
@@ -153,24 +151,20 @@ public class OnboardingPresenter internal constructor(
     }
 
     private fun signIn(provider: OnboardingSyncProvider) {
-        if (_state.value.signingInProvider != null) return
+        if (_state.value.currentPage != OnboardingPage.SIGN_IN || _state.value.signingInProvider != null) return
         _state.update { it.copy(signingInProvider = provider) }
         coroutineScope.launch {
             accountManager.setAuthError(null)
             authManagers[provider.toSyncProviderSource()]?.launchWebView()
+            accountManager.authError.filterNotNull().first()
+            _state.update { it.copy(signingInProvider = null) }
         }
     }
 
     private fun observeAuthError() {
         coroutineScope.launch {
             accountManager.authError.collect { error ->
-                val message = error?.toUiMessage(localizer)
-                _state.update {
-                    it.copy(
-                        message = message,
-                        signingInProvider = it.signingInProvider.takeIf { error == null },
-                    )
-                }
+                _state.update { it.copy(message = error?.toUiMessage(localizer)) }
             }
         }
     }
@@ -181,7 +175,7 @@ public class OnboardingPresenter internal constructor(
 
     private fun skipSignIn() {
         if (_state.value.signingInProvider != null) return
-        completeOnboarding()
+        openPageAfter(OnboardingPage.SIGN_IN)
     }
 
     private fun openPageAfter(page: OnboardingPage) {
@@ -198,8 +192,10 @@ public class OnboardingPresenter internal constructor(
     }
 
     private fun openPreviousPage() {
-        if (_state.value.signingInProvider != null || _state.value.isRequestingPermission) return
-        _state.update { it.copy(currentPage = it.pages[it.pages.indexOf(it.currentPage) - 1]) }
+        val state = _state.value
+        if (state.signingInProvider != null || state.isRequestingPermission) return
+        val previousPage = state.pages.getOrNull(state.pages.indexOf(state.currentPage) - 1) ?: return
+        _state.update { it.copy(currentPage = previousPage) }
     }
 
     private fun completeOnboarding() {

@@ -11,7 +11,6 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
-import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
@@ -24,7 +23,11 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage.WELCOME
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -217,7 +220,8 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         presenter.state.value.crashReportsEnabled shouldBe false
         presenter.state.value.usageSharingEnabled shouldBe true
         presenter.state.value.showUsageSharing shouldBe false
-        presenter.state.value.privacyPolicyUrl shouldBe PRIVACY_POLICY_URL
+        presenter.state.value.privacyPolicyUrl shouldBe
+            "https://github.com/thomas-kioko/tv-maniac/blob/main/docs/privacy_policy.md"
     }
 
     @Test
@@ -231,6 +235,29 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         presenter.state.value.usageSharingEnabled shouldBe true
         datastoreRepository.observeCrashReportingEnabled().first() shouldBe true
         datastoreRepository.observeUsageSharingEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should keep crash reports off given the stored choices are read late`() = runTest {
+        datastoreRepository.setCrashReportingEnabled(false)
+        val areChoicesRead = MutableStateFlow(false)
+        val slowRepository = object : DatastoreRepository by datastoreRepository {
+            override fun observeCrashReportingEnabled(): Flow<Boolean> = flow {
+                areChoicesRead.first { it }
+                emitAll(datastoreRepository.observeCrashReportingEnabled())
+            }
+        }
+        val presenter = openOnboarding(slowRepository)
+        openPrivacyPage(presenter)
+        dispatch(presenter, OnboardingPrivacyContinueClicked)
+        datastoreRepository.observeCrashReportingEnabled().first() shouldBe false
+
+        areChoicesRead.value = true
+        testScheduler.advanceUntilIdle()
+        openPrivacyPage(presenter)
+
+        presenter.state.value.crashReportsEnabled shouldBe false
+        presenter.state.value.currentPage shouldBe PRIVACY
     }
 
     @Test
@@ -328,6 +355,20 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should not request the permission given notifications are already skipped`() = runTest {
+        val presenter = openOnboarding()
+        openNotificationsPage(presenter)
+
+        presenter.dispatch(OnboardingSkipNotificationsClicked)
+        presenter.dispatch(OnboardingEnableNotificationsClicked)
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeRequestNotificationPermission().first() shouldBe false
+        presenter.state.value.isRequestingPermission shouldBe false
+        presenter.state.value.currentPage shouldBe PRIVACY
+    }
+
+    @Test
     fun `should offer Trakt only given Simkl sign-in is off`() = runTest {
         val presenter = openOnboarding()
 
@@ -356,6 +397,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         traktAuthManager.setOnLaunchWebView { traktLaunches++ }
         simklAuthManager.setOnLaunchWebView { simklLaunches++ }
         val presenter = openOnboarding()
+        openSignInPage(presenter)
 
         dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
 
@@ -368,9 +410,11 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should start the Simkl sign-in given the user picks Simkl`() = runTest {
+        simklLoginFlag.value = true
         var simklLaunches = 0
         simklAuthManager.setOnLaunchWebView { simklLaunches++ }
         val presenter = openOnboarding()
+        openSignInPage(presenter)
 
         dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.SIMKL))
 
@@ -380,20 +424,39 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should ignore a second sign-in and a skip and back given a sign-in runs`() = runTest {
+        simklLoginFlag.value = true
+        var traktLaunches = 0
         var simklLaunches = 0
+        traktAuthManager.setOnLaunchWebView { traktLaunches++ }
         simklAuthManager.setOnLaunchWebView { simklLaunches++ }
         val presenter = openOnboarding()
         openSignInPage(presenter)
         dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
 
+        dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
         dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.SIMKL))
         dispatch(presenter, OnboardingSkipSignInClicked)
 
         pressBack() shouldBe true
         presenter.state.value.signingInProvider shouldBe OnboardingSyncProvider.TRAKT
         presenter.state.value.currentPage shouldBe SIGN_IN
+        traktLaunches shouldBe 1
         simklLaunches shouldBe 0
         datastoreRepository.getOnboardingCompleted() shouldBe false
+    }
+
+    @Test
+    fun `should allow another sign-in given the sign-in fails twice with the same error`() = runTest {
+        traktAuthManager.setOnLaunchWebView { accountManager.setAuthErrorValue(AuthError.NoBrowserAvailable) }
+        val presenter = openOnboarding()
+        openSignInPage(presenter)
+        dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
+        presenter.state.value.signingInProvider shouldBe null
+
+        dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
+
+        presenter.state.value.signingInProvider shouldBe null
+        presenter.state.value.message?.message shouldBe FakeLocalizer().getString(StringResourceKey.ErrorLoginNoBrowser)
     }
 
     @Test
@@ -407,6 +470,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
             AuthError.Unknown to StringResourceKey.ErrorGeneric,
         )
         val presenter = openOnboarding()
+        openSignInPage(presenter)
 
         expected.forEach { (error, key) ->
             dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
@@ -434,6 +498,7 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         presenter.state.value.message shouldBe null
         presenter.state.value.currentPage shouldBe SIGN_IN
         pressBack() shouldBe true
+        presenter.state.value.currentPage shouldBe PRIVACY
     }
 
     @Test
@@ -471,6 +536,34 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         dispatch(presenter, OnboardingSkipSignInClicked)
 
         datastoreRepository.getOnboardingCompleted() shouldBe true
+    }
+
+    @Test
+    fun `should ignore the sign-in buttons given the user went back`() = runTest {
+        var traktLaunches = 0
+        traktAuthManager.setOnLaunchWebView { traktLaunches++ }
+        val presenter = openOnboarding()
+        openSignInPage(presenter)
+        pressBack() shouldBe true
+
+        dispatch(presenter, OnboardingSkipSignInClicked)
+        dispatch(presenter, OnboardingProviderClicked(OnboardingSyncProvider.TRAKT))
+
+        presenter.state.value.currentPage shouldBe PRIVACY
+        datastoreRepository.getOnboardingCompleted() shouldBe false
+        traktLaunches shouldBe 0
+    }
+
+    @Test
+    fun `should stay on the welcome page given back is pressed twice at once`() = runTest {
+        val presenter = openOnboarding()
+        dispatch(presenter, OnboardingGetStartedClicked)
+
+        backDispatcher.back()
+        backDispatcher.back()
+        testScheduler.advanceUntilIdle()
+
+        presenter.state.value.currentPage shouldBe WELCOME
     }
 
     @Test
