@@ -99,12 +99,12 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         return SearchRobot(composeUi)
     }
 
-    fun clickUpNextCard(traktId: Long): EpisodeSheetRobot {
+    fun clickUpNextCard(traktId: Long): EpisodeDetailsRobot {
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 
         scrollToUpNextCard(cardTag)
         click(cardTag)
-        return EpisodeSheetRobot(composeUi)
+        return EpisodeDetailsRobot(composeUi)
     }
 
     fun clickUpNextMore(): UpNextRobot {

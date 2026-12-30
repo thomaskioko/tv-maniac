@@ -71,7 +71,9 @@ internal class EpisodeTrackingFlowTest : BaseAppFlowTest() {
     fun givenSeasonDetails_whenEpisodeRowHeld_thenOpensTheMenuWithoutOpenSeason() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
         openUpNext()
-        progressRobot.clickUpNextEpisodeRow(breakingBadTmdbId)
+        progressRobot
+            .clickUpNextEpisodeRow(breakingBadTmdbId)
+            .clickSeasonLink()
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .scrollToEpisodeRow(secondEpisodeTraktId)

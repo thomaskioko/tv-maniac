@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -74,22 +73,7 @@ public class AndroidNotificationManager(
 
     @SuppressLint("MissingPermission")
     private fun showNotificationImmediately(notification: EpisodeNotification) {
-        val contentIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(AppNotificationManager.EXTRA_FROM_NOTIFICATION, true)
-            putExtra(AppNotificationManager.EXTRA_SHOW_ID, notification.showId)
-            putExtra(AppNotificationManager.EXTRA_SEASON_ID, notification.seasonId)
-            putExtra(AppNotificationManager.EXTRA_SEASON_NUMBER, notification.seasonNumber)
-        }
-
-        val pendingContentIntent = contentIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                notification.showId.toInt(),
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
+        val pendingContentIntent = notification.buildContentIntent(context)
 
         val androidNotification = NotificationCompat.Builder(context, notification.channel.id)
             .setSmallIcon(notificationIconProvider.smallIconResId)

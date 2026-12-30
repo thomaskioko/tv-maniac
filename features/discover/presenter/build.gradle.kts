@@ -28,7 +28,7 @@ kotlin {
                 api(projects.domain.continueWatching)
                 api(projects.data.datastore.api)
                 implementation(projects.data.startWatching.api)
-                implementation(projects.features.episodeSheet.nav)
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.home.nav)
                 implementation(projects.features.moreShows.nav)
                 implementation(projects.features.progress.nav)

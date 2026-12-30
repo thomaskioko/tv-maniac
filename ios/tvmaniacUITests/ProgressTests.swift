@@ -36,6 +36,21 @@ final class ProgressTests: XCTestCase {
         )
     }
 
+    func test_Progress_OpensTheEpisodeScreenFromThePosterOfAnUpNextRow() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
+
     func test_Progress_CoversAMarkedRowInGreenAndThenShowsTheNextEpisode() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.openTab(.progress)

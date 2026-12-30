@@ -10,15 +10,14 @@ import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationKind
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationParam
 import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -78,16 +77,14 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should open episode sheet when episode is long pressed`() = runTest {
+    fun `should open the episode given an up next card is clicked`() = runTest {
         val testNavigator = TestNavigator()
         val presenter = buildPresenter(navigator = testNavigator)
 
         testNavigator.test {
-            presenter.dispatch(DiscoverEpisodeLongPressed(showId = 1L, episodeId = 99L))
+            presenter.dispatch(DiscoverEpisodeClicked(episodeId = 99L))
 
-            awaitNavigateTo(
-                EpisodeSheetRoute(EpisodeSheetParam(episodeId = 99L, source = ScreenSource.DISCOVER)),
-            )
+            awaitNavigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 99L)))
         }
     }
 

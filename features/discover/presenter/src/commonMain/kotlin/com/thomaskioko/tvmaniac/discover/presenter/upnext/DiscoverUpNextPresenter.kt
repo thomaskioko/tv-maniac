@@ -11,11 +11,10 @@ import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.discover.nav.scope.DiscoverChildScope
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.espisodedetails.nav.model.ScreenSource
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
 import com.thomaskioko.tvmaniac.upnext.api.model.UpNextEpisode
@@ -61,9 +60,7 @@ public class DiscoverUpNextPresenter internal constructor(
 
     public fun dispatch(action: DiscoverUpNextAction) {
         when (action) {
-            is DiscoverEpisodeLongPressed -> navigator.navigateTo(
-                EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.episodeId, source = ScreenSource.DISCOVER)),
-            )
+            is DiscoverEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
             UpNextMoreClicked -> navigator.navigateTo(UpNextRoute)
             is DiscoverUpNextAction.EpisodeMenuItemClicked ->
                 state.value.nextEpisodes.firstOrNull { it.episodeId == action.episodeId }

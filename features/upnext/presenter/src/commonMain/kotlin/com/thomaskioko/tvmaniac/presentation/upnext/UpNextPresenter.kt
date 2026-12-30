@@ -20,6 +20,8 @@ import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
@@ -136,7 +138,7 @@ public class UpNextPresenter internal constructor(
 
     public fun dispatch(action: UpNextAction) {
         when (action) {
-            is UpNextShowClicked -> navigateToSeasonFromEpisode(action.showId)
+            is UpNextEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
             is UpNextAction.EpisodeMenuItemClicked ->
                 rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
             is MarkWatched ->
@@ -227,21 +229,6 @@ public class UpNextPresenter internal constructor(
     private fun changeSortOption(sortOrder: UpNextSortOrder) {
         coroutineScope.launch {
             upNextRepository.saveUpNextSortOption(sortOrder.toUpNextSortOption().name)
-        }
-    }
-
-    private fun navigateToSeasonFromEpisode(showId: Long) {
-        val episode = state.value.episodes.firstOrNull { it.showId == showId }
-        if (episode?.seasonId != null && episode.seasonNumber != null) {
-            navigator.navigateTo(
-                SeasonDetailsRoute(
-                    SeasonDetailsUiParam(
-                        showId = showId,
-                        seasonId = episode.seasonId,
-                        seasonNumber = episode.seasonNumber,
-                    ),
-                ),
-            )
         }
     }
 

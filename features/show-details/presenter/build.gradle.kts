@@ -48,6 +48,7 @@ kotlin {
 
                 api(projects.features.root.nav)
                 implementation(libs.kotlinx.datetime)
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.seasonDetails.nav)
                 implementation(projects.features.trailers.nav)
             }

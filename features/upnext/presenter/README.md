@@ -131,6 +131,10 @@ graph TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
   end
+  subgraph :features:episode-details
+    direction TB
+    :features:episode-details:nav[nav]:::multiplatform
+  end
   subgraph :features:episode-tracking
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
@@ -251,6 +255,7 @@ graph TB
   :domain:showdetails --> :data:watchproviders:api
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
+  :features:episode-details:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
@@ -265,6 +270,7 @@ graph TB
   :features:upnext:presenter --> :domain:continue-watching
   :features:upnext:presenter --> :domain:episode
   :features:upnext:presenter --> :domain:followedshows
+  :features:upnext:presenter -.-> :features:episode-details:nav
   :features:upnext:presenter --> :features:episode-tracking:nav
   :features:upnext:presenter --> :features:progress:nav
   :features:upnext:presenter -.-> :features:season-details:nav

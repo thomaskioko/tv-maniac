@@ -76,6 +76,7 @@ internal fun EpisodeItem(
                 PosterCard(
                     imageUrl = imageUrl,
                     blurContent = LocalBlurUnwatchedEnabled.current && !isWatched,
+                    onClick = onEpisodeClicked,
                     onLongClick = openMenu,
                     modifier = Modifier
                         .width(100.dp)

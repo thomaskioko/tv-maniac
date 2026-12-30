@@ -108,7 +108,7 @@ class CalendarScreenTest: SnapshotTestCase {
                 moreEpisodesFormat: { "+\($0) episodes" },
                 onPreviousWeek: {},
                 onNextWeek: {},
-                onEpisodeCardClicked: { _ in }
+                onEpisodeCardClicked: { _, _ in }
             )
         }
         .appPreview()

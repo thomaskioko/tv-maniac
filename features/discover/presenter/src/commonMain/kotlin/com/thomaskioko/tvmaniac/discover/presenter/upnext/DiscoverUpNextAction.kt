@@ -6,6 +6,6 @@ public sealed interface DiscoverUpNextAction {
     public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : DiscoverUpNextAction
 }
 
-public data class DiscoverEpisodeLongPressed(val showId: Long, val episodeId: Long) : DiscoverUpNextAction
+public data class DiscoverEpisodeClicked(val episodeId: Long) : DiscoverUpNextAction
 
 public data object UpNextMoreClicked : DiscoverUpNextAction

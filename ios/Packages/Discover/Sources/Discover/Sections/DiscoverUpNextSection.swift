@@ -20,10 +20,7 @@ struct DiscoverUpNextSection: View {
             episodes: state.nextEpisodesSwift,
             moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_UP_NEXT),
             onEpisodeClicked: { episode in
-                presenter.dispatch(action: DiscoverEpisodeLongPressed(
-                    showId: episode.showId,
-                    episodeId: episode.episodeId
-                ))
+                presenter.dispatch(action: DiscoverEpisodeClicked(episodeId: episode.episodeId))
             },
             onMoreClicked: {
                 presenter.dispatch(action: UpNextMoreClicked())

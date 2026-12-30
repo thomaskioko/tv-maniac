@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.base.AppInitializers
 import com.thomaskioko.tvmaniac.core.base.AppPreferencesDataStore
 import com.thomaskioko.tvmaniac.core.base.IsDebugBuild
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
+import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlagsRemoteConfig
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.oauth.testing.FakeOAuthLauncher
@@ -24,6 +25,7 @@ interface TestAppComponent {
     val authStateHolder: AuthStateHolder
     val featureFlagsRemoteConfig: FakeFeatureFlagsRemoteConfig
     val dateTimeProvider: DateTimeProvider
+    val logger: Logger
     val internetConnectionChecker: FakeInternetConnectionChecker
     val initializers: AppInitializers
 

@@ -166,6 +166,7 @@ public struct WatchListItemView: View {
         }
         .buttonStyle(.plain)
         .disabled(isUpdating)
+        .onTapGesture {}
         .highPriorityGesture(
             LongPressGesture().onEnded { _ in
                 guard let onMarkWatchedLongPress else { return }

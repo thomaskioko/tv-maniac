@@ -28,6 +28,20 @@ final class DiscoverTests: XCTestCase {
         }
     }
 
+    func test_Discover_OpensTheEpisodeScreenFromAnUpNextCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        let episodeNumber = app.staticTexts.matching(NSPredicate(format: "label == %@", "S1E2")).firstMatch
+        XCTAssertTrue(
+            episodeNumber.waitToAppear(timeout: UITestTimeouts.launch),
+            "Discover never listed the next episode."
+        )
+        app.tapAfterScrolling(episodeNumber)
+
+        app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
+    }
+
     func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {
         let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
