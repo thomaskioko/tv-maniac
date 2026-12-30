@@ -72,7 +72,7 @@ public class MarkWatchedAtInteractor(
                 useReleaseDate = params.useReleaseDate,
             )
         } else {
-            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) {
+            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) { onStored ->
                 if (isWatched) {
                     watchAgainInteractor.executeSync(
                         WatchAgainInteractor.Param(
@@ -81,7 +81,10 @@ public class MarkWatchedAtInteractor(
                             seasonNumber = params.seasonNumber,
                             episodeNumber = params.episodeNumber,
                             watchedAt = rewatchedAt(episode, params),
-                            onStored = params.onStored,
+                            onStored = {
+                                onStored()
+                                params.onStored()
+                            },
                         ),
                     )
                 } else {

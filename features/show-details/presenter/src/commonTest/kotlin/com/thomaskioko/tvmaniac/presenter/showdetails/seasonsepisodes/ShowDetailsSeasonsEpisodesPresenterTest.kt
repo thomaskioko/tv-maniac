@@ -16,16 +16,22 @@ import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.db.EpisodeById
+import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvent
 import com.thomaskioko.tvmaniac.domain.episode.MarkEpisodeUnwatchedInteractor
+import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
+import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtParams
 import com.thomaskioko.tvmaniac.domain.episode.ObserveShowWatchProgressInteractor
 import com.thomaskioko.tvmaniac.domain.episode.SyncShowEpisodeWatchesInteractor
+import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
+import com.thomaskioko.tvmaniac.episodes.api.WatchedDateTarget
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
@@ -69,6 +75,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -859,6 +867,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
             expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe true
             episodeRepository.lastMarkEpisodeUnwatchedCall.shouldBeNull()
+            episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.advanceUntilIdle()
             expectMostRecentItem()
         }
@@ -899,6 +908,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             saving.continueTrackingScrollIndex shouldBe 0
 
             showFirstEpisodeWatched()
+            episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.runCurrent()
 
             val saved = expectMostRecentItem()
@@ -971,6 +981,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             episodeMarkEvents.emit(firstEpisodeMarked)
             testDispatcher.scheduler.runCurrent()
             showFirstEpisodeWatched()
+            episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.runCurrent()
             seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
             testDispatcher.scheduler.advanceTimeBy(500)
@@ -991,6 +1002,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             episodeMarkEvents.emit(firstEpisodeMarked)
+            episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.advanceTimeBy(500)
             testDispatcher.scheduler.runCurrent()
 
@@ -1011,6 +1023,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             episodeMarkEvents.emit(firstEpisodeMarked)
             testDispatcher.scheduler.runCurrent()
             setEpisodes(testEpisodeDetails.copy(id = 2001L, seasonNumber = 2L))
+            episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.advanceTimeBy(500)
             testDispatcher.scheduler.runCurrent()
 
@@ -1070,10 +1083,147 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should release the card given the stored mark is undone before the list shows it`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            showFirstEpisodeWatched()
+            seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val card = expectMostRecentItem().continueTrackingEpisodes.first()
+            card.isWatched shouldBe false
+            card.isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should keep the card pending until the rewatch is stored given a watched episode is marked again`() = runTest {
+        val store = CompletableDeferred<Unit>()
+        showFirstEpisodeWatched()
+        episodeRepository.setEpisodeById(watchedFirstEpisode)
+        rewatchRepository.setAddEpisodeToSessionBehavior { store.await() }
+        rewatchRepository.setAddEpisodeToSessionUploadBehavior { awaitCancellation() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val rewatch = launch(testDispatcher) { markFirstEpisodeFromTheDateSheet() }
+            testDispatcher.scheduler.advanceTimeBy(10_000)
+
+            val storing = expectMostRecentItem()
+            storing.continueTrackingEpisodes.first().isMarkPending shouldBe true
+            storing.continueTrackingScrollIndex shouldBe 0
+
+            store.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+
+            val stored = expectMostRecentItem()
+            stored.continueTrackingEpisodes.first().isMarkPending shouldBe false
+            stored.continueTrackingScrollIndex shouldBe 1
+            rewatch.cancel()
+        }
+    }
+
+    @Test
+    fun `should wait two seconds after the save for the list given a slow save`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(10_000)
+            save.complete(Unit)
+            testDispatcher.scheduler.runCurrent()
+            testDispatcher.scheduler.advanceTimeBy(1_999)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe true
+
+            testDispatcher.scheduler.advanceTimeBy(1)
+            testDispatcher.scheduler.runCurrent()
+
+            expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should release the stored card given the save of another card fails`() = runTest {
+        setWatchedEpisodes()
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            episodeMarkEvents.emit(firstEpisodeMarked)
+            episodeMarkEvents.emit(EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = 1002L))
+            testDispatcher.scheduler.runCurrent()
+            episodeMarkEvents.emit(EpisodeMarkEvent.Failed(showId = SHOW_ID, episodeId = 1001L))
+            setWatchedEpisodes(1002L)
+            episodeMarkEvents.emit(EpisodeMarkEvent.Saved(showId = SHOW_ID, episodeId = 1002L))
+            testDispatcher.scheduler.advanceTimeBy(500)
+            testDispatcher.scheduler.runCurrent()
+
+            val cards = expectMostRecentItem().continueTrackingEpisodes
+            cards[0].isWatched shouldBe false
+            cards[1].isWatched shouldBe true
+            cards[1].isMarkPending shouldBe false
+        }
+    }
+
+    private suspend fun markFirstEpisodeFromTheDateSheet() {
+        MarkWatchedAtInteractor(
+            episodeRepository = episodeRepository,
+            rewatchRepository = rewatchRepository,
+            watchAgainInteractor = WatchAgainInteractor(rewatchRepository),
+            dateTimeProvider = dateTimeProvider,
+            episodeMarkEvents = episodeMarkEvents,
+        ).executeSync(
+            MarkWatchedAtParams(
+                target = WatchedDateTarget.EPISODE,
+                showId = SHOW_ID,
+                episodeId = 1001L,
+                seasonNumber = 1L,
+                episodeNumber = 1L,
+            ),
+        )
+    }
+
+    private val watchedFirstEpisode = EpisodeById(
+        episode_id = Id(1001L),
+        season_id = Id(10L),
+        show_id = Id(SHOW_ID),
+        episode_number = 1L,
+        title = "The Pilot",
+        overview = "",
+        vote_count = 0L,
+        ratings = 0.0,
+        image_url = null,
+        runtime = 45L,
+        first_aired = null,
+        season_number = 1L,
+        show_name = "Loki",
+        is_watched = 1L,
+        watched_at = null,
+    )
+
     private val markFirstEpisode =
         ShowDetailsMarkEpisodeWatched(showId = SHOW_ID, episodeId = 1001L, seasonNumber = 1L, episodeNumber = 1L)
 
     private val firstEpisodeMarked = EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = 1001L)
+
+    private val firstEpisodeSaved = EpisodeMarkEvent.Saved(showId = SHOW_ID, episodeId = 1001L)
 
     private fun showFirstEpisodeWatched() {
         val episodes = testContinueTrackingResult.episodes

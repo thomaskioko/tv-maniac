@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -30,6 +31,7 @@ public fun <T> Flow<T>.holdWhileMarked(
     episodeIds: (T) -> List<Long?>,
     viewKey: (T) -> Any? = { null },
     isMarkShown: (T, Long) -> Boolean = { _, _ -> true },
+    limitAfterSave: Duration? = null,
 ): Flow<MarkedList<T>> {
     val source = this
     return channelFlow {
@@ -42,22 +44,30 @@ public fun <T> Flow<T>.holdWhileMarked(
         var shown = newest
         var markedIds = emptySet<Long>()
         val unshownIds = MutableStateFlow(emptySet<Long>())
+        val unsavedIds = MutableStateFlow(emptySet<Long>())
         var wait: Job? = null
         while (true) {
             send(MarkedList(shown, markedIds))
             select<Unit> {
                 marks.onReceive { event ->
-                    if (event is EpisodeMarkEvent.Failed) {
-                        markedIds = markedIds - event.episodeId
-                    } else if (event.episodeId in episodeIds(shown)) {
-                        markedIds = markedIds + event.episodeId
-                        unshownIds.value += event.episodeId
-                        wait?.cancel()
-                        val waitingIds = markedIds
-                        wait = launch {
-                            delay(duration)
-                            savingEpisodeIds.first { savingIds -> savingIds.none { it in waitingIds } }
-                            unshownIds.first { it.isEmpty() }
+                    when (event) {
+                        is EpisodeMarkEvent.Saved -> unsavedIds.value -= event.episodeId
+                        is EpisodeMarkEvent.Failed -> {
+                            unsavedIds.value -= event.episodeId
+                            markedIds = markedIds - event.episodeId
+                        }
+                        is EpisodeMarkEvent.Marked -> if (event.episodeId in episodeIds(shown)) {
+                            markedIds = markedIds + event.episodeId
+                            unshownIds.value += event.episodeId
+                            unsavedIds.value += event.episodeId
+                            wait?.cancel()
+                            val waitingIds = markedIds
+                            wait = launch {
+                                delay(duration)
+                                savingEpisodeIds.first { savingIds -> savingIds.none { it in waitingIds } }
+                                if (limitAfterSave != null) unsavedIds.first { it.isEmpty() }
+                                withTimeoutOrNull(limitAfterSave ?: Duration.INFINITE) { unshownIds.first { it.isEmpty() } }
+                            }
                         }
                     }
                 }
