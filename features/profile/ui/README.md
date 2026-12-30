@@ -298,9 +298,11 @@ graph TB
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
   :features:home:nav --> :navigation:api
   :features:lists:nav --> :navigation:api
   :features:profile:nav --> :navigation:api

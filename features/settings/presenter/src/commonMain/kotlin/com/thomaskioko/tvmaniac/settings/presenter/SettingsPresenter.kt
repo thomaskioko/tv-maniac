@@ -4,7 +4,6 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.appconfig.AppMetadata
@@ -48,6 +47,7 @@ import com.thomaskioko.tvmaniac.domain.settings.LayoutPreferences
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
 import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
+import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
 import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
@@ -56,7 +56,6 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
-import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
@@ -230,7 +229,9 @@ public class SettingsPresenter internal constructor(
     }.map { pending ->
         val merged = pending.state
         merged.copy(
-            authProviders = authProviderOptions(pending.simklEnabled),
+            authProviders = authProviderOptions(localizer, pending.simklEnabled)
+                .map { it.toSettingsAuthProvider() }
+                .toImmutableList(),
             discoverSectionToggles = buildDiscoverSectionToggles(pending.layout.hiddenDiscoverSections),
             posterWidth = pending.layout.posterWidth.toSettingsPosterWidth(),
             landscapeWidth = pending.layout.landscapeWidth.toSettingsPosterWidth(),
@@ -876,17 +877,6 @@ public class SettingsPresenter internal constructor(
         DiscoverSection.POPULAR -> StringResourceKey.LabelDiscoverPopular
         DiscoverSection.TOP_RATED -> StringResourceKey.LabelDiscoverTopRated
     }
-
-    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<SettingsAuthProvider> =
-        buildList {
-            add(providerOption(SyncProviderSource.TRAKT))
-            if (simklEnabled) add(providerOption(SyncProviderSource.SIMKL))
-        }.map { it.toSettingsAuthProvider() }.toImmutableList()
-
-    private fun providerOption(provider: SyncProviderSource): AuthProviderOption = AuthProviderOption(
-        provider = provider,
-        label = localizer.getString(StringResourceKey.LabelAuthContinueWith, provider.displayName),
-    )
 
     private fun connectedDescription(provider: SettingsSyncProvider): String = localizer.getString(
         when (provider) {

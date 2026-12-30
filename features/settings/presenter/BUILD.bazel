@@ -24,6 +24,7 @@ kmp_module(
         "//domain/notifications",
         "//domain/rewatch",
         "//domain/settings",
+        "//domain/user",
         "//features/debug/nav",
         "//features/settings/nav",
         "//i18n/api",
