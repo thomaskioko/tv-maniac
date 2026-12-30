@@ -714,4 +714,21 @@
     <string name="dialog_message_remove_every_watch">Tous les visionnages de \"%1$s\" seront retirés de votre historique.</string>
     <string name="cd_next_episode">Épisode suivant</string>
     <string name="cd_previous_episode">Épisode précédent</string>
+    <string name="onboarding_headline">Suivez toutes vos séries.</string>
+    <string name="onboarding_description">Vos séries, vos épisodes et votre historique au même endroit.</string>
+    <string name="btn_onboarding_get_started">Commencer</string>
+    <string name="btn_onboarding_continue">Continuer</string>
+    <string name="onboarding_theme_title">À votre image</string>
+    <string name="onboarding_theme_description">Choisissez un thème. Vous pourrez le changer dans les paramètres.</string>
+    <string name="onboarding_privacy_title">Aider à améliorer TvManiac ?</string>
+    <string name="onboarding_privacy_description">Choisissez ce que vous voulez partager.</string>
+    <string name="label_onboarding_crash_reports">Rapports de plantage</string>
+    <string name="onboarding_crash_reports_description">Les rapports aident à trouver et corriger les plantages. Ils sont envoyés à Firebase Crashlytics et Sentry.</string>
+    <string name="label_onboarding_usage_sharing">Utilisation de l\'application</string>
+    <string name="onboarding_usage_sharing_description">TvManiac ne collecte aucune donnée d\'utilisation à ce jour. Votre choix s\'appliquera si cela change.</string>
+    <string name="onboarding_privacy_footer">Vous pourrez modifier les rapports de plantage dans les paramètres, section Confidentialité.</string>
+    <string name="onboarding_sign_in_title">Synchronisez vos séries</string>
+    <string name="onboarding_sign_in_description">Connectez-vous pour synchroniser vos séries et votre historique, ou continuez sans compte.</string>
+    <string name="label_onboarding_continue_without_account">Continuer sans compte</string>
+    <string name="cd_onboarding_step">Étape %1$d sur %2$d</string>
 </resources>

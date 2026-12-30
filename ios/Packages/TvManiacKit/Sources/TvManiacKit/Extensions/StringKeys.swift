@@ -11,6 +11,8 @@ public enum StringKey: String {
     case btn_change_date
     case btn_in_list
     case btn_mark_episode_count
+    case btn_onboarding_continue
+    case btn_onboarding_get_started
     case btn_remove_from_history
     case btn_search_clear_recent
     case btn_see_all
@@ -27,6 +29,7 @@ public enum StringKey: String {
     case cd_navigate_back
     case cd_next_episode
     case cd_next_week
+    case cd_onboarding_step
     case cd_previous_episode
     case cd_previous_week
     case cd_profile_pic
@@ -255,6 +258,9 @@ public enum StringKey: String {
     case label_mark_show_watched_confirm_title
     case label_next_season
     case label_ok
+    case label_onboarding_continue_without_account
+    case label_onboarding_crash_reports
+    case label_onboarding_usage_sharing
     case label_person_born
     case label_person_born_in
     case label_person_other_shows
@@ -468,6 +474,17 @@ public enum StringKey: String {
     case notification_rationale_message
     case notification_rationale_not_now
     case notification_rationale_title
+    case onboarding_crash_reports_description
+    case onboarding_description
+    case onboarding_headline
+    case onboarding_privacy_description
+    case onboarding_privacy_footer
+    case onboarding_privacy_title
+    case onboarding_sign_in_description
+    case onboarding_sign_in_title
+    case onboarding_theme_description
+    case onboarding_theme_title
+    case onboarding_usage_sharing_description
     case profile_edit_button
     case profile_episodes_watched
     case profile_favorites_title
