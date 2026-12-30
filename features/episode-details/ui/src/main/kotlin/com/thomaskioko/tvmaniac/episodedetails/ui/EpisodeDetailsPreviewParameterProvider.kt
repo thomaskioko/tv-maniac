@@ -67,7 +67,7 @@ internal val previewState = EpisodeDetailsState(
     episodes = previewPages,
     episode = previewEpisode,
     cast = persistentListOf(
-        EpisodeCreditModel(id = 10, name = "Hailee Steinfeld", role = "Vi", profileUrl = "/vi.jpg"),
+        EpisodeCreditModel(id = 10, name = "Hailee Steinfeld", role = "Vi", profileUrl = null),
         EpisodeCreditModel(id = 11, name = "Ella Purnell", role = "Jinx", profileUrl = null),
         EpisodeCreditModel(id = 12, name = "Katie Leung", role = "Caitlyn", profileUrl = null),
         EpisodeCreditModel(id = 13, name = "Harry Lloyd", role = "Viktor", profileUrl = null),
