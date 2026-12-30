@@ -19,6 +19,9 @@ public struct ContinueTrackingSection: View {
     private let updatingEpisodeIds: Set<Int64>
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
     private let watchedButtonTag: (Int64) -> String?
+    private let sectionTag: String?
+    private let listTag: String?
+    private let cardTag: (Int64) -> String?
 
     public init(
         title: String,
@@ -32,7 +35,10 @@ public struct ContinueTrackingSection: View {
         onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)? = nil,
         updatingEpisodeIds: Set<Int64> = [],
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] },
-        watchedButtonTag: @escaping (Int64) -> String? = { _ in nil }
+        watchedButtonTag: @escaping (Int64) -> String? = { _ in nil },
+        sectionTag: String? = nil,
+        listTag: String? = nil,
+        cardTag: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.title = title
         self.episodes = episodes
@@ -46,6 +52,9 @@ public struct ContinueTrackingSection: View {
         self.updatingEpisodeIds = updatingEpisodeIds
         self.episodeMenuItems = episodeMenuItems
         self.watchedButtonTag = watchedButtonTag
+        self.sectionTag = sectionTag
+        self.listTag = listTag
+        self.cardTag = cardTag
     }
 
     public var body: some View {
@@ -72,7 +81,8 @@ public struct ContinueTrackingSection: View {
                                     },
                                     isUpdating: updatingEpisodeIds.contains(episode.episodeId),
                                     menuItems: episodeMenuItems(episode.episodeId),
-                                    watchedButtonTag: watchedButtonTag(episode.episodeId)
+                                    watchedButtonTag: watchedButtonTag(episode.episodeId),
+                                    cardTag: cardTag(episode.episodeId)
                                 )
                                 .id(episode.id)
                             }
@@ -81,6 +91,7 @@ public struct ContinueTrackingSection: View {
                     }
                     .contentMargins(.horizontal, theme.spacing.medium, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                    .screenTag(listTag)
                     .onAppear {
                         proxy.scrollTo(nextEpisodeId, anchor: .leading)
                     }
@@ -92,6 +103,7 @@ public struct ContinueTrackingSection: View {
                 }
             }
             .padding(.vertical, theme.spacing.medium)
+            .screenTag(sectionTag)
         }
     }
 

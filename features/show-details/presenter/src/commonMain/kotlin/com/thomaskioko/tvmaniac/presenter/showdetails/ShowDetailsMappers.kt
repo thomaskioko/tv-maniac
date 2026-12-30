@@ -173,7 +173,7 @@ private fun EpisodeDetails.toContinueTrackingModel(
         airDate = firstAired?.let(dateTimeProvider::formatAirDate),
         overview = overview.ifBlank { null },
         runtime = runtime.takeIf { it > 0 }?.let { "${it}m" },
-        rating = voteAverage.takeIf { it > 0 }?.let { (it * 10).roundToInt() / 10.0 },
+        rating = ((voteAverage * 10).roundToInt() / 10.0).takeIf { it > 0 },
     )
 }
 

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,6 +29,7 @@ public fun <T> Flow<T>.holdWhileMarked(
     savingEpisodeIds: Flow<Set<Long>>,
     episodeIds: (T) -> List<Long?>,
     viewKey: (T) -> Any? = { null },
+    isMarkShown: (T, Long) -> Boolean = { _, _ -> true },
 ): Flow<MarkedList<T>> {
     val source = this
     return channelFlow {
@@ -39,6 +41,7 @@ public fun <T> Flow<T>.holdWhileMarked(
         var newest = lists.receive()
         var shown = newest
         var markedIds = emptySet<Long>()
+        val unshownIds = MutableStateFlow(emptySet<Long>())
         var wait: Job? = null
         while (true) {
             send(MarkedList(shown, markedIds))
@@ -48,11 +51,13 @@ public fun <T> Flow<T>.holdWhileMarked(
                         markedIds = markedIds - event.episodeId
                     } else if (event.episodeId in episodeIds(shown)) {
                         markedIds = markedIds + event.episodeId
+                        unshownIds.value += event.episodeId
                         wait?.cancel()
                         val waitingIds = markedIds
                         wait = launch {
                             delay(duration)
                             savingEpisodeIds.first { savingIds -> savingIds.none { it in waitingIds } }
+                            unshownIds.first { it.isEmpty() }
                         }
                     }
                 }
@@ -62,6 +67,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                 }
                 wait?.run { onJoin { markedIds = emptySet() } }
             }
+            unshownIds.value = unshownIds.value.filterTo(mutableSetOf()) { it in markedIds && !isMarkShown(newest, it) }
             if (markedIds.isEmpty()) {
                 wait?.cancel()
                 wait = null

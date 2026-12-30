@@ -17,6 +17,7 @@ public struct ContinueTrackingCard: View {
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
     private let watchedButtonTag: String?
+    private let cardTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
@@ -28,7 +29,8 @@ public struct ContinueTrackingCard: View {
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
-        watchedButtonTag: String? = nil
+        watchedButtonTag: String? = nil,
+        cardTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
@@ -40,6 +42,7 @@ public struct ContinueTrackingCard: View {
         self.isUpdating = isUpdating
         self.menuItems = menuItems
         self.watchedButtonTag = watchedButtonTag
+        self.cardTag = cardTag
     }
 
     public var body: some View {
@@ -53,6 +56,7 @@ public struct ContinueTrackingCard: View {
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
+        .screenTag(cardTag)
     }
 
     private var isSaving: Bool {

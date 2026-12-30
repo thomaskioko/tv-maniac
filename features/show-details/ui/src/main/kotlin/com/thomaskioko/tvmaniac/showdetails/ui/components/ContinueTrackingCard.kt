@@ -35,6 +35,7 @@ import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.day_label
+import com.thomaskioko.tvmaniac.i18n.label_tbd
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_go_to_episode
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
@@ -142,7 +143,7 @@ internal fun ContinueTrackingCard(
                         }
                     } else {
                         Text(
-                            text = "TBD",
+                            text = MR.strings.label_tbd.resolve(LocalContext.current),
                             modifier = Modifier.padding(end = TvManiacSpacing.small),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

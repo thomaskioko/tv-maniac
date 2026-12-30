@@ -103,6 +103,21 @@ class ContinueTrackingWatchedRowTest {
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID)).assertDoesNotExist()
     }
 
+    @Test
+    fun `should open no menu given a marked card is tapped and held`() {
+        state = state.copy(continueTrackingEpisodes = persistentListOf(markedEpisode(EPISODE_ID)))
+        showSection()
+
+        listOf(
+            ShowDetailsTestTags.continueTrackingCard(EPISODE_ID),
+            ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID),
+        ).forEach { tag ->
+            composeTestRule.onNodeWithTag(tag).performClick()
+            composeTestRule.onNodeWithTag(tag).performTouchInput { longClick() }
+            composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
+        }
+    }
+
     private fun showSection() {
         composeTestRule.setContent {
             TvManiacTheme {

@@ -108,6 +108,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             duration = MARKED_CARD_DURATION,
             savingEpisodeIds = episodeTracking.updatingEpisodeIds,
             episodeIds = { episodes -> episodes.map { it.id } },
+            isMarkShown = { episodes, markedId -> episodes.none { it.id == markedId && !it.isWatched } },
         ),
         uiMessageManager.message,
         _state,
@@ -135,7 +136,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 )
                 .map { it.withMenuItems() }
                 .toImmutableList(),
-            continueTrackingScrollIndex = continueTracking.list.toScrollIndex(),
+            continueTrackingScrollIndex = continueTracking.markedEpisodeIds.lastOrNull()
+                ?.let { markedId -> continueTracking.list.indexOfFirst { it.id == markedId } }
+                ?: continueTracking.list.toScrollIndex(),
             isRefreshing = isRefreshing,
             updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
             isUpdating = isUnwatching || markingIds.isNotEmpty(),

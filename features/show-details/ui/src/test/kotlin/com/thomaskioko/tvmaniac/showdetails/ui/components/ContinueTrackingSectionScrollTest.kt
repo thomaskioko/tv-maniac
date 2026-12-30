@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.floats.plusOrMinus
-import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -94,14 +94,18 @@ class ContinueTrackingSectionScrollTest {
     }
 
     @Test
-    fun `should move the row over several frames given the index moves`() {
+    fun `should move the row through the places between two cards given the index moves`() {
         showSection()
+        val start = card(102L).getUnclippedBoundsInRoot().left.value
         composeTestRule.mainClock.autoAdvance = false
 
         scrollIndex = 1
-        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+        val positions = List(SCROLL_FRAMES) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            card(102L).getUnclippedBoundsInRoot().left.value
+        }
 
-        card(102L).getUnclippedBoundsInRoot().left.value shouldBeGreaterThan 17f
+        positions.filter { it > 17f && it < start - 1f }.shouldNotBeEmpty()
         composeTestRule.mainClock.autoAdvance = true
         card(102L).assertLeftPositionInRootIsEqualTo(16.dp)
     }
@@ -138,4 +142,8 @@ class ContinueTrackingSectionScrollTest {
             hasAired = true,
         )
     }.toImmutableList()
+
+    private companion object {
+        const val SCROLL_FRAMES = 30
+    }
 }

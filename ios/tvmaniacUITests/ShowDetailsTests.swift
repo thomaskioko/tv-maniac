@@ -64,9 +64,19 @@ final class ShowDetailsTests: XCTestCase {
         )))
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
 
-        let checkButton = app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
-            episodeId: FixtureData.breakingBadSecondEpisodeId
-        ))
+        let row = app.element(ShowDetailsTestTags.shared.CONTINUE_TRACKING_SECTION_TEST_TAG)
+            .descendants(matching: .any)
+            .matching(identifier: ShowDetailsTestTags.shared.CONTINUE_TRACKING_LIST_TEST_TAG)
+            .firstMatch
+        let checkButton = row.descendants(matching: .any)
+            .matching(identifier: ShowDetailsTestTags.shared.continueTrackingCard(
+                episodeId: FixtureData.breakingBadSecondEpisodeId
+            ))
+            .descendants(matching: .button)
+            .matching(identifier: ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
+                episodeId: FixtureData.breakingBadSecondEpisodeId
+            ))
+            .firstMatch
         XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
         app.tapAfterScrolling(checkButton)
 
@@ -74,18 +84,46 @@ final class ShowDetailsTests: XCTestCase {
             checkButton.wait(for: \.isSelected, toEqual: true, timeout: UITestTimeouts.screen),
             "The check button did not mark the episode."
         )
-        let leftTheScreen = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in checkButton.frame.maxX <= 0 },
-            object: nil
-        )
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [leftTheScreen], timeout: UITestTimeouts.screen),
-            .completed,
-            "The cards did not move to the next episode."
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not move to the next episode. Its card is at \(nextCard.frame.minX)."
         )
         XCTAssertFalse(
             app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
             "A tap on the check button opened the episode screen."
+        )
+    }
+
+    func test_ShowDetails_StopsWithACardAtTheMarginGivenTheContinueTrackingRowIsDragged() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
+        )
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+
+        let card = app.continueTrackingCard(FixtureData.breakingBadSecondEpisodeId)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The screen never stopped scrolling.")
+
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(
+            forDuration: 0.05,
+            thenDragTo: start.withOffset(CGVector(dx: -220, dy: 0)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3
+        )
+
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not stop with a card at the margin. The next card is at \(nextCard.frame.minX)."
         )
     }
 
@@ -383,7 +421,21 @@ final class ShowDetailsTests: XCTestCase {
     }
 }
 
+private extension XCUIElement {
+    func waitToReachTheMargin(timeout: TimeInterval) -> Bool {
+        let atMargin = XCTNSPredicateExpectation(
+            predicate: NSPredicate { [self] _, _ in exists && abs(frame.minX - 16) < 1 },
+            object: nil
+        )
+        return XCTWaiter().wait(for: [atMargin], timeout: timeout) == .completed
+    }
+}
+
 private extension XCUIApplication {
+    func continueTrackingCard(_ episodeId: Int64) -> XCUIElement {
+        element(ShowDetailsTestTags.shared.continueTrackingCard(episodeId: episodeId))
+    }
+
     @discardableResult
     func awaitPersonSheet(
         name expectedName: String,

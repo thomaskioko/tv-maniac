@@ -304,6 +304,15 @@ class ShowDetailsScreenScreenshotTest {
             }
         }
     }
+
+    @Test
+    fun showDetailsContinueTrackingSavingCard() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingSavingCard") {
+            TvManiacBackground {
+                MarkedCardSection(isMarkPending = false)
+            }
+        }
+    }
 }
 
 @Composable
@@ -312,13 +321,13 @@ private fun LargeText(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MarkedCardSection() {
+private fun MarkedCardSection(isMarkPending: Boolean = true) {
     Column {
         ContinueTrackingSection(
             episodes = persistentListOf(
                 continueTrackingEpisode(number = 1).copy(
                     isWatched = true,
-                    isMarkPending = true,
+                    isMarkPending = isMarkPending,
                     badge = EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, "Watched"),
                 ),
                 continueTrackingEpisode(number = 2),

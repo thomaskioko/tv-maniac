@@ -3,10 +3,16 @@ package com.thomaskioko.tvmaniac.showdetails.ui.components
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -69,6 +75,31 @@ class ContinueTrackingCardTest {
         }
 
         check(!markWatchedAccessibilityInfo().isChecked) { "The mark-watched button is checked" }
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `should show the French text for an unknown air date given the app is in French`() {
+        composeTestRule.setContent {
+            TvManiacTheme {
+                ContinueTrackingCard(episode = episode(isWatched = false).copy(hasAired = false), onMarkWatched = {}, onMenuItemClick = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText("À déterminer", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should show a spinner on a disabled button given a save has no pending mark`() {
+        composeTestRule.setContent {
+            TvManiacTheme {
+                ContinueTrackingCard(episode = episode(isWatched = false), onMarkWatched = {}, onMenuItemClick = {}, isUpdating = true)
+            }
+        }
+
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID)).assertIsNotEnabled()
+        composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
+            .assertCountEquals(1)
     }
 
     private fun markWatchedAccessibilityInfo(): AccessibilityNodeInfo {
