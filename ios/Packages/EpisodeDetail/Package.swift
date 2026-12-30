@@ -47,6 +47,14 @@ let package = Package(
             ],
             exclude: ["__Snapshots__"]
         ),
+        .testTarget(
+            name: "EpisodeDetailMappingTests",
+            dependencies: [
+                "EpisodeDetail",
+                "EpisodeDetailUI",
+                "TvManiacKit",
+            ]
+        ),
     ],
     swiftLanguageModes: [.v5]
 )

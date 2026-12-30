@@ -5,6 +5,13 @@ enum FixtureData {
     static let breakingBadId: Int64 = 1396
     static let breakingBadLink = URL(string: "tvmaniac://show/\(breakingBadId)")
     static let breakingBadSecondEpisodeId: Int64 = 73641
+    static let pilotTitle = "Pilot"
+    static let secondEpisodeTitle = "Cat's in the Bag..."
+    static let thirdEpisodeTitle = "...And the Bag's in the River"
+    static let fourthEpisodeTitle = "Cancer Man"
+    static let fifthEpisodeTitle = "Gray Matter"
+    static let sixthEpisodeTitle = "Crazy Handful of Nothin'"
+    static let pilotGuestStarName = "Steven Michael Quezada"
     static let unstartedShowId: Int64 = 555_555
     static let lastFeaturedTitle = "Stranger Things"
     static let searchQuery = "Breaking Bad"

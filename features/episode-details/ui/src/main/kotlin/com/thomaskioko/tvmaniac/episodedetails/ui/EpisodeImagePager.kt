@@ -1,6 +1,11 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,12 +27,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
 import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -43,8 +50,12 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlin.math.absoluteValue
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 private const val RESTING_OFFSET = 0.01f
+private val MINIMUM_SWIPE_SPEED = 400.dp
 
 internal fun isPageBlurred(
     hideSpoilers: Boolean,
@@ -71,8 +82,10 @@ internal fun EpisodeImagePager(
         val pagerState = rememberPagerState(initialPage = selectedPage.coerceAtLeast(0)) { episodes.size }
         val currentOnEpisodeSelected by rememberUpdatedState(onEpisodeSelected)
         var restedPage by remember(pagerState) { mutableIntStateOf(pagerState.currentPage) }
+        val minimumVelocity = with(LocalDensity.current) { MINIMUM_SWIPE_SPEED.toPx() }
+        val flingBehavior = remember(pagerState, minimumVelocity) { OnePageFling(pagerState, minimumVelocity) }
 
-        LaunchedEffect(pagerState, selectedPage) {
+        LaunchedEffect(pagerState, flingBehavior, selectedPage) {
             if (selectedPage < 0) return@LaunchedEffect
 
             val isDraggedAway = pagerState.isScrollInProgress && restedPage == selectedPage
@@ -85,7 +98,10 @@ internal fun EpisodeImagePager(
             snapshotFlow { pagerState.restingPage() }
                 .filterNotNull()
                 .distinctUntilChanged()
-                .onEach { restedPage = it }
+                .onEach {
+                    restedPage = it
+                    flingBehavior.startPage = it
+                }
                 .filter { it != selectedPage }
                 .collect { currentOnEpisodeSelected(episodeIds[it]) }
         }
@@ -111,6 +127,7 @@ internal fun EpisodeImagePager(
                 },
             contentPadding = PaddingValues(horizontal = TvManiacSpacing.xLarge + TvManiacSpacing.xSmall),
             pageSpacing = TvManiacSpacing.xSmall,
+            flingBehavior = flingBehavior,
         ) { page ->
             val episode = episodes[page]
             EpisodeImage(
@@ -124,6 +141,42 @@ internal fun EpisodeImagePager(
                 modifier = Modifier.testTag(EpisodeDetailsTestTags.episodePage(episode.id)),
             )
         }
+    }
+}
+
+private class OnePageFling(
+    private val pagerState: PagerState,
+    private val minimumVelocity: Float,
+) : TargetedFlingBehavior {
+    var startPage: Int = pagerState.currentPage
+
+    override suspend fun ScrollScope.performFling(
+        initialVelocity: Float,
+        onRemainingDistanceUpdated: (Float) -> Unit,
+    ): Float {
+        val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+        val page = when {
+            initialVelocity > minimumVelocity -> floor(position).toInt() + 1
+            initialVelocity < -minimumVelocity -> ceil(position).toInt() - 1
+            else -> position.roundToInt()
+        }
+        startPage = page.coerceIn(startPage - 1, startPage + 1).coerceIn(0, pagerState.pageCount - 1)
+
+        val pageStep = with(pagerState.layoutInfo) { pageSize + pageSpacing }
+        val distance = (startPage - position) * pageStep
+        var travelled = 0f
+        animate(
+            initialValue = 0f,
+            targetValue = distance,
+            initialVelocity = initialVelocity.takeIf { it * distance > 0f } ?: 0f,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        ) { value, _ ->
+            val next = value.coerceIn(minOf(0f, distance), maxOf(0f, distance))
+            scrollBy(next - travelled)
+            travelled = next
+            onRemainingDistanceUpdated(distance - travelled)
+        }
+        return 0f
     }
 }
 
