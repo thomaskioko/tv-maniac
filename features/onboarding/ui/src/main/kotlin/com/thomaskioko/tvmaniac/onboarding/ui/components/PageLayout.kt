@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -200,11 +202,32 @@ internal fun AppLogoTile(
 }
 
 @Composable
-internal fun ButtonFooter(text: String, modifier: Modifier = Modifier) {
+internal fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+    ) {
+        Text(text = text)
+    }
+}
+
+@Composable
+internal fun ButtonFooter(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center,
+) {
     Text(
         text = text,
         modifier = modifier,
-        textAlign = TextAlign.Center,
+        textAlign = textAlign,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -238,14 +261,21 @@ internal fun NextBar(
     onNextClick: () -> Unit,
     nextTestTag: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leading: @Composable () -> Unit = {},
 ) {
-    Box(modifier = modifier.fillMaxWidth()) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f)) { leading() }
         FilledIconButton(
             onClick = onNextClick,
             modifier = Modifier
-                .align(Alignment.CenterEnd)
                 .size(NextButtonSize)
                 .testTag(nextTestTag),
+            enabled = enabled,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.secondary,
                 contentColor = MaterialTheme.colorScheme.onSecondary,
@@ -263,7 +293,7 @@ internal fun NextBar(
 private val AppBadgeSize = 96.dp
 private val NextButtonSize = 64.dp
 private val FixedButtonsMinHeight = 480.dp
-private const val CONTENT_TOP_FRACTION = 0.17f
+private const val CONTENT_TOP_FRACTION = 0.13f
 private val BottomBarMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
 
 @ThemePreviews

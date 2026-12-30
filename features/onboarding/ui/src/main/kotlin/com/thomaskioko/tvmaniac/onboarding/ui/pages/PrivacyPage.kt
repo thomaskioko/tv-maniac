@@ -9,12 +9,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +37,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPrivacyContinueCl
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingUsageSharingToggled
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
+import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
@@ -59,13 +57,11 @@ internal fun PrivacyPage(
         modifier = modifier.testTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG),
         aboveBottomBar = {
             ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer))
-            TextButton(
+            LinkButton(
+                text = stringResource(MR.strings.label_settings_privacy_policy),
                 onClick = { openInCustomTab(context, state.privacyPolicyUrl) },
                 modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
-            ) {
-                Text(text = stringResource(MR.strings.label_settings_privacy_policy))
-            }
+            )
         },
         bottomBar = {
             NextBar(

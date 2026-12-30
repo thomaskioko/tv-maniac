@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -39,7 +38,9 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificatio
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.ui.components.AppLogoTile
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
+import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
@@ -60,17 +61,24 @@ internal fun NotificationsPage(
                 modifier = Modifier.testTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG),
                 enabled = !isRequestingPermission,
             )
-        },
-        bottomBar = {
-            TextButton(
+            LinkButton(
+                text = stringResource(MR.strings.notification_rationale_not_now),
                 onClick = { onAction(OnboardingSkipNotificationsClicked) },
                 modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
                 enabled = !isRequestingPermission,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+            )
+        },
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingSkipNotificationsClicked) },
+                nextTestTag = OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG,
+                enabled = !isRequestingPermission,
             ) {
-                Text(text = stringResource(MR.strings.notification_rationale_not_now))
+                ButtonFooter(
+                    text = stringResource(MR.strings.onboarding_notifications_footer),
+                    textAlign = TextAlign.Start,
+                )
             }
-            ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer))
         },
     ) {
         PageHeader(

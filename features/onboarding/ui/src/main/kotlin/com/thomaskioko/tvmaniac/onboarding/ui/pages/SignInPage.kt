@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +28,8 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAuthProvider
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingProviderClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipSignInClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSyncProvider
+import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
 import com.thomaskioko.tvmaniac.onboarding.ui.signingInState
@@ -73,13 +72,17 @@ internal fun SignInPage(
             }
         },
         bottomBar = {
-            TextButton(
-                onClick = { onAction(OnboardingSkipSignInClicked) },
-                modifier = Modifier.testTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG),
+            NextBar(
+                onNextClick = { onAction(OnboardingSkipSignInClicked) },
+                nextTestTag = OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG,
                 enabled = !isSigningIn,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
             ) {
-                Text(text = stringResource(MR.strings.label_onboarding_continue_without_account))
+                LinkButton(
+                    text = stringResource(MR.strings.label_onboarding_continue_without_account),
+                    onClick = { onAction(OnboardingSkipSignInClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG),
+                    enabled = !isSigningIn,
+                )
             }
         },
     ) {
