@@ -863,9 +863,11 @@ graph TB
   :domain:sync-activity --> :core:base
   :domain:sync-activity --> :data:sync-activity:api
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
   :features:debug:nav --> :navigation:api
   :features:discover:nav --> :navigation:api
   :features:episode-details:nav --> :navigation:api
@@ -923,6 +925,7 @@ graph TB
   :features:settings:presenter --> :domain:notifications
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
+  :features:settings:presenter -.-> :domain:user
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter --> :i18n:api

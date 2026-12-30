@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.settings.presenter
 
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.core.view.UiMessage
+import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
@@ -67,7 +68,6 @@ public data class SettingsState(
 ) {
     public companion object {
         private const val GITHUB_URL = "https://github.com/c0de-wizard/tv-maniac"
-        private const val PRIVACY_POLICY_URL = "https://github.com/c0de-wizard/tv-maniac"
 
         public val DEFAULT_STATE: SettingsState = SettingsState(
             isAuthenticated = false,

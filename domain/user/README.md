@@ -42,6 +42,11 @@ graph TB
     direction TB
     :domain:user[user]:::multiplatform
   end
+  subgraph :i18n
+    direction TB
+    :i18n:api[api]:::multiplatform
+    :i18n:generator[generator]:::multiplatform
+  end
 
   :core:base --> :core:logger:api
   :core:base --> :core:view
@@ -55,9 +60,12 @@ graph TB
   :data:user:api --> :data:account-manager:api
   :data:user:api --> :data:database:sqldelight
   :domain:user --> :core:base
+  :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
+  :domain:user --> :i18n:api
+  :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

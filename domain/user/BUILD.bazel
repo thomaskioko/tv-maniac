@@ -7,9 +7,11 @@ kmp_module(
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
         "//core/base",
+        "//core/view",
         "//data/account-manager/api",
         "//data/lists/api",
         "//data/user/api",
+        "//i18n/api",
     ],
     maven_deps = [
         "dev_zacsweers_metro_runtime",

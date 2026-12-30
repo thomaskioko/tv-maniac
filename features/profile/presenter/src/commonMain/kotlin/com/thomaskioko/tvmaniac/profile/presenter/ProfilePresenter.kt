@@ -3,11 +3,8 @@ package com.thomaskioko.tvmaniac.profile.presenter
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
-import com.thomaskioko.tvmaniac.accountmanager.api.AuthProviderOption
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
-import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
@@ -32,7 +29,9 @@ import com.thomaskioko.tvmaniac.domain.lists.ObserveUserListsInteractor
 import com.thomaskioko.tvmaniac.domain.recentlywatched.ObserveRecentlyWatchedInteractor
 import com.thomaskioko.tvmaniac.domain.user.ObserveUserProfileInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
+import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.domain.user.model.UserProfile
+import com.thomaskioko.tvmaniac.domain.user.toUiMessage
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
@@ -57,7 +56,6 @@ import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.SettingsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ShowClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.StatisticsClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ViewListsClicked
-import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileAuthProvider
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileInfo
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileLabels
 import com.thomaskioko.tvmaniac.profile.presenter.model.ProfileListItem
@@ -180,7 +178,9 @@ public class ProfilePresenter internal constructor(
         profileLoadingState.observable,
         uiMessageManager.message,
         sectionsFlow,
-        simklLoginFlag.observe().map { authProviderOptions(it) },
+        simklLoginFlag.observe().map { simklEnabled ->
+            authProviderOptions(localizer, simklEnabled).map { it.toProfileAuthProvider() }.toImmutableList()
+        },
         _isAuthenticating,
     ) { userProfile, isConnected, activeProvider, authError, isLoading, uiMessage, sections, authProviders, isAuthenticating ->
         val errorMessage = authError?.toUiMessage(localizer) ?: uiMessage
@@ -336,17 +336,6 @@ public class ProfilePresenter internal constructor(
         emit(SectionState.Error(UiMessage(errorToStringMapper.mapError(error, ErrorAction.LoadProfile))))
     }
 
-    private fun authProviderOptions(simklEnabled: Boolean): ImmutableList<ProfileAuthProvider> =
-        buildList {
-            add(providerOption(SyncProviderSource.TRAKT))
-            if (simklEnabled) add(providerOption(SyncProviderSource.SIMKL))
-        }.map { it.toProfileAuthProvider() }.toImmutableList()
-
-    private fun providerOption(provider: SyncProviderSource): AuthProviderOption = AuthProviderOption(
-        provider = provider,
-        label = localizer.getString(StringResourceKey.LabelAuthContinueWith, provider.displayName),
-    )
-
     private companion object {
         private const val PREVIEW_LIMIT = 20
     }
@@ -441,15 +430,6 @@ private fun UserProfile.toPresentation(statsExpected: Boolean): ProfileInfo =
         backgroundUrl = backgroundUrl,
         awaitingStats = statsExpected && !statsLoaded,
     )
-
-private fun AuthError.toUiMessage(localizer: Localizer): UiMessage? = when (this) {
-    AuthError.OAuthFailed, AuthError.TokenExchangeFailed -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginFailed))
-    AuthError.OAuthCancelled -> null
-    AuthError.TokenExpired -> UiMessage(localizer.getString(StringResourceKey.ErrorAuthFailed))
-    AuthError.NetworkError -> UiMessage(localizer.getString(StringResourceKey.ErrorNetwork))
-    AuthError.NoBrowserAvailable -> UiMessage(localizer.getString(StringResourceKey.ErrorLoginNoBrowser))
-    AuthError.Unknown -> UiMessage(localizer.getString(StringResourceKey.ErrorGeneric))
-}
 
 private const val LOG_TAG = "ProfilePresenter"
 private const val PROFILE_SOURCE_ID = "Profile"
