@@ -239,10 +239,10 @@ class HoldWhileMarkedTest {
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         runCurrent()
 
-        readTime = 10.seconds
+        readTime = 11.seconds
         watchedIds.value = setOf(1L)
         episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
-        advanceTimeBy(9_999)
+        advanceTimeBy(10_999)
         runCurrent()
         shown.value shouldBe MarkedList(emptySet(), setOf(1L))
 
