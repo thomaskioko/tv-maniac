@@ -34,7 +34,11 @@ struct ThemePage<Theme: ThemeItem>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } bottomBar: {
-            NextBar(label: labels.next, tag: tags.themeContinueButton) { onAction(.themeContinueClicked) }
+            NextBar(label: labels.next, tag: tags.themeContinueButton) {
+                onAction(.themeContinueClicked)
+            } leading: {
+                BackButton(label: labels.back) { onAction(.backClicked) }
+            }
         }
     }
 }

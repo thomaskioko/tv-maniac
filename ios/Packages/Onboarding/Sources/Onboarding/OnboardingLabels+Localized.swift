@@ -8,6 +8,8 @@ extension OnboardingLabels {
             headline: String(.onboarding_headline),
             description: String(.onboarding_description),
             next: String(.cd_onboarding_next),
+            skip: String(.btn_onboarding_skip),
+            back: String(.cd_back),
             themeTitle: String(.onboarding_theme_title),
             themeDescription: String(.onboarding_theme_description),
             themeFooter: String(.onboarding_theme_footer),

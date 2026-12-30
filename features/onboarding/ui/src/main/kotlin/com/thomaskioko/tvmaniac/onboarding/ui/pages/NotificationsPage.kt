@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +33,14 @@ import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_footer
 import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_second_message
 import com.thomaskioko.tvmaniac.i18n.onboarding_notifications_second_show
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.ui.components.AppLogoTile
+import com.thomaskioko.tvmaniac.onboarding.ui.components.BackButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.ButtonFooter
+import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
+import com.thomaskioko.tvmaniac.onboarding.ui.components.MainButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
@@ -53,22 +55,30 @@ internal fun NotificationsPage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.NOTIFICATIONS_PAGE_TEST_TAG),
-        aboveBottomBar = { ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer)) },
-        bottomBar = {
-            NextBar(
-                onNextClick = { onAction(OnboardingEnableNotificationsClicked) },
-                nextTestTag = OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
-                nextContentDescription = stringResource(MR.strings.notification_rationale_enable),
-                enabled = !isRequestingPermission,
-            ) {
-                TextButton(
+        aboveBottomBar = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MainButton(
+                    text = stringResource(MR.strings.notification_rationale_enable),
+                    onClick = { onAction(OnboardingEnableNotificationsClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG),
+                    enabled = !isRequestingPermission,
+                )
+                LinkButton(
+                    text = stringResource(MR.strings.notification_rationale_not_now),
                     onClick = { onAction(OnboardingSkipNotificationsClicked) },
                     modifier = Modifier.testTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG),
                     enabled = !isRequestingPermission,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
-                ) {
-                    Text(text = stringResource(MR.strings.notification_rationale_not_now))
-                }
+                )
+                ButtonFooter(text = stringResource(MR.strings.onboarding_notifications_footer))
+            }
+        },
+        bottomBar = {
+            NextBar(
+                onNextClick = { onAction(OnboardingSkipNotificationsClicked) },
+                nextTestTag = OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG,
+                enabled = !isRequestingPermission,
+            ) {
+                BackButton(onClick = { onAction(OnboardingBackClicked) }, enabled = !isRequestingPermission)
             }
         },
     ) {

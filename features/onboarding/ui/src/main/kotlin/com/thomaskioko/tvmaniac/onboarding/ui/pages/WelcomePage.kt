@@ -11,11 +11,14 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.btn_onboarding_skip
 import com.thomaskioko.tvmaniac.i18n.onboarding_description
 import com.thomaskioko.tvmaniac.i18n.onboarding_headline
 import com.thomaskioko.tvmaniac.i18n.settings_about_app_name
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingGetStartedClicked
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipClicked
+import com.thomaskioko.tvmaniac.onboarding.ui.components.LinkButton
 import com.thomaskioko.tvmaniac.onboarding.ui.components.NextBar
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageHeader
 import com.thomaskioko.tvmaniac.onboarding.ui.components.PageLayout
@@ -34,7 +37,13 @@ internal fun WelcomePage(
             NextBar(
                 onNextClick = { onAction(OnboardingGetStartedClicked) },
                 nextTestTag = OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG,
-            )
+            ) {
+                LinkButton(
+                    text = stringResource(MR.strings.btn_onboarding_skip),
+                    onClick = { onAction(OnboardingSkipClicked) },
+                    modifier = Modifier.testTag(OnboardingTestTags.SKIP_ONBOARDING_LINK_TEST_TAG),
+                )
+            }
         },
     ) {
         PageHeader(

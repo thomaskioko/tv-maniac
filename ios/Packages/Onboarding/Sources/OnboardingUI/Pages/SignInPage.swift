@@ -33,9 +33,14 @@ struct SignInPage<Theme: ThemeItem>: View {
                     }
                 }
             }
-        } bottomBar: {
             LinkButton(title: labels.skipSignIn) { onAction(.skipSignInClicked) }
                 .testTag(tags.skipSignInLink)
+        } bottomBar: {
+            NextBar(label: labels.next, tag: tags.signInNextButton) {
+                onAction(.skipSignInClicked)
+            } leading: {
+                BackButton(label: labels.back) { onAction(.backClicked) }
+            }
         }
         .disabled(signingInProviderId != nil)
     }

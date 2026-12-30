@@ -8,6 +8,7 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
     @Environment(\.onboardingTags) private var tags
     @SwiftUI.State private var shownPage: OnboardingScreenPage
     @SwiftUI.State private var runningSlides = 0
+    @SwiftUI.State private var isGoingBack = false
 
     private let state: State
     private let labels: OnboardingLabels
@@ -45,13 +46,10 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
         .animation(themeAnimation, value: theme.colors.secondary)
         .animation(themeAnimation, value: state.selectedTheme.id)
         .screenTag(tags.screen)
-        .onChange(of: state.currentPage) { _, newPage in
+        .onChange(of: state.currentPage) { oldPage, newPage in
             runningSlides += 1
-            withAnimation(.easeInOut(duration: 0.3)) {
-                shownPage = newPage
-            } completion: {
-                runningSlides -= 1
-            }
+            isGoingBack = isPage(newPage, before: oldPage)
+            DispatchQueue.main.async { slide(to: newPage) }
         }
     }
 
@@ -130,10 +128,27 @@ public struct OnboardingScreen<Theme: ThemeItem>: View {
         reduceMotion ? nil : .easeInOut(duration: 0.2)
     }
 
+    private func isPage(_ page: OnboardingScreenPage, before other: OnboardingScreenPage) -> Bool {
+        let pages = OnboardingScreenPage.allCases
+        guard let index = pages.firstIndex(of: page), let otherIndex = pages.firstIndex(of: other) else { return false }
+        return index < otherIndex
+    }
+
+    private func slide(to page: OnboardingScreenPage) {
+        withAnimation(.easeInOut(duration: 0.3)) {
+            shownPage = page
+        } completion: {
+            runningSlides -= 1
+        }
+    }
+
     private var pageTransition: AnyTransition {
         let change: AnyTransition = reduceMotion
             ? .opacity
-            : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+            : .asymmetric(
+                insertion: .move(edge: isGoingBack ? .leading : .trailing),
+                removal: .move(edge: isGoingBack ? .trailing : .leading)
+            )
         return change.combined(with: AnyTransition(LeavingPageHidden()))
     }
 

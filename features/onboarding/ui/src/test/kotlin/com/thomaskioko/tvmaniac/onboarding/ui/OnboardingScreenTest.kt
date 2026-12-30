@@ -43,6 +43,7 @@ import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingBackClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingCrashReportsToggled
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingEnableNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingGetStartedClicked
@@ -50,6 +51,7 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingMessageShown
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPrivacyContinueClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingProviderClicked
+import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipNotificationsClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSkipSignInClicked
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
@@ -92,6 +94,7 @@ class OnboardingScreenTest {
     fun `should report each choice given the buttons are tapped`() {
         showScreen()
 
+        tap(OnboardingTestTags.SKIP_ONBOARDING_LINK_TEST_TAG)
         tap(OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG)
         state = themeState
         tap(OnboardingTestTags.themeOption(Theme.LIGHT_THEME.name))
@@ -99,22 +102,27 @@ class OnboardingScreenTest {
         state = notificationsState
         tap(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG)
         tap(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG)
+        tap(OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG)
         state = privacyState
         tap(OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG)
         state = signInState
         tap(OnboardingTestTags.providerButton("TRAKT"))
         tap(OnboardingTestTags.providerButton("SIMKL"))
         tap(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG)
+        tap(OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG)
 
         actions.shouldContainExactly(
+            OnboardingSkipClicked,
             OnboardingGetStartedClicked,
             OnboardingThemeSelected(Theme.LIGHT_THEME),
             OnboardingThemeContinueClicked,
             OnboardingEnableNotificationsClicked,
             OnboardingSkipNotificationsClicked,
+            OnboardingSkipNotificationsClicked,
             OnboardingPrivacyContinueClicked,
             OnboardingProviderClicked(OnboardingSyncProvider.TRAKT),
             OnboardingProviderClicked(OnboardingSyncProvider.SIMKL),
+            OnboardingSkipSignInClicked,
             OnboardingSkipSignInClicked,
         )
     }
@@ -152,7 +160,7 @@ class OnboardingScreenTest {
         showScreen()
         val buttonCenter = centerOf(OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG)
 
-        startTransitionTo(notificationsState)
+        startTransitionTo(privacyState)
         composeTestRule.mainClock.advanceTimeBy(150)
         screen().performTouchInput { click(buttonCenter) }
         composeTestRule.mainClock.advanceTimeByFrame()
@@ -161,7 +169,7 @@ class OnboardingScreenTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         screen().performTouchInput { click(buttonCenter) }
-        actions shouldBe listOf(OnboardingEnableNotificationsClicked)
+        actions shouldBe listOf(OnboardingPrivacyContinueClicked)
     }
 
     @Test
@@ -257,7 +265,7 @@ class OnboardingScreenTest {
     fun `should center the title given each page`() {
         showScreen()
 
-        mainButtons.forEach { (pageState, _) ->
+        nextButtons.forEach { (pageState, _) ->
             state = pageState
             title().center.x shouldBe (screen().fetchSemanticsNode().boundsInRoot.center.x plusOrMinus 1f)
         }
@@ -289,7 +297,7 @@ class OnboardingScreenTest {
     fun `should reach the main button and the page title given a small screen and large text`() {
         showScreen(fontScale = 2f, height = 360.dp)
 
-        mainButtons.forEach { (pageState, tag) ->
+        nextButtons.forEach { (pageState, tag) ->
             state = pageState
             composeTestRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
             composeTestRule.onNode(isHeading()).performScrollTo().assertIsDisplayed()
@@ -301,7 +309,7 @@ class OnboardingScreenTest {
     fun `should mark one title as a heading given each page`() {
         showScreen()
 
-        mainButtons.forEach { (pageState, _) ->
+        nextButtons.forEach { (pageState, _) ->
             state = pageState
             composeTestRule.onAllNodes(isHeading()).fetchSemanticsNodes() shouldHaveSize 1
         }
@@ -353,23 +361,53 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should show where to change the choice above the button given the crash reports page`() {
+    fun `should go back given the back button on each page after Welcome`() {
+        showScreen()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertDoesNotExist()
+
+        nextButtons.drop(1).forEach { (pageState, _) ->
+            state = pageState
+            tap(OnboardingTestTags.BACK_BUTTON_TEST_TAG)
+        }
+
+        actions shouldBe List(4) { OnboardingBackClicked }
+    }
+
+    @Test
+    fun `should show the note and the privacy policy above the next button given the crash reports page`() {
         state = privacyState
         showScreen()
 
         val note = composeTestRule.onNodeWithText("The same switch is in Settings, under Privacy.").fetchSemanticsNode().boundsInRoot
+        val link = composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG).fetchSemanticsNode().boundsInRoot
         val button = composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
 
-        note.bottom shouldBeLessThan button.top
+        note.bottom shouldBeLessThan link.top
+        link.bottom shouldBeLessThan button.top
     }
 
     @Test
-    fun `should disable both buttons given the permission request runs`() {
+    fun `should show both buttons above the note given the notifications page`() {
+        state = notificationsState
+        showScreen()
+
+        val enable = composeTestRule.onNodeWithTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val skip = composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val note = composeTestRule.onNodeWithText("You can change this at any time in Settings.").fetchSemanticsNode().boundsInRoot
+
+        enable.bottom shouldBeLessThan skip.top
+        (skip.bottom <= note.top) shouldBe true
+    }
+
+    @Test
+    fun `should disable the buttons given the permission request runs`() {
         state = requestingPermissionState
         showScreen()
 
         composeTestRule.onNodeWithTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertIsNotEnabled()
 
         state = notificationsState
 
@@ -389,6 +427,8 @@ class OnboardingScreenTest {
         composeTestRule.onNodeWithTag(OnboardingTestTags.providerButton("TRAKT")).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.providerButton("SIMKL")).assertIsNotEnabled()
         composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_SIGN_IN_LINK_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG).assertIsNotEnabled()
     }
 
     @Test
@@ -454,11 +494,10 @@ class OnboardingScreenTest {
     private val nextButtons = listOf(
         welcomeState to OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG,
         themeState to OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG,
-        notificationsState to OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
+        notificationsState to OnboardingTestTags.NOTIFICATIONS_NEXT_BUTTON_TEST_TAG,
         privacyState to OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
+        signInState to OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG,
     )
-
-    private val mainButtons = nextButtons + (signInState to OnboardingTestTags.providerButton("SIMKL"))
 
     private val hasAnyLabel = SemanticsMatcher("has a text or a description") { node ->
         SemanticsProperties.Text in node.config || SemanticsProperties.ContentDescription in node.config

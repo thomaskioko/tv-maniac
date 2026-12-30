@@ -3,6 +3,8 @@ public struct OnboardingLabels {
     let headline: String
     let description: String
     let next: String
+    let skip: String
+    let back: String
     let themeTitle: String
     let themeDescription: String
     let themeFooter: String
@@ -30,6 +32,8 @@ public struct OnboardingLabels {
         headline: String,
         description: String,
         next: String,
+        skip: String,
+        back: String,
         themeTitle: String,
         themeDescription: String,
         themeFooter: String,
@@ -56,6 +60,8 @@ public struct OnboardingLabels {
         self.headline = headline
         self.description = description
         self.next = next
+        self.skip = skip
+        self.back = back
         self.themeTitle = themeTitle
         self.themeDescription = themeDescription
         self.themeFooter = themeFooter

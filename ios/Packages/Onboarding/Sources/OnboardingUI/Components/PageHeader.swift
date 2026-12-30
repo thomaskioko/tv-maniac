@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PageHeader<Art: View>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let title: String
     private let description: String
@@ -23,6 +24,8 @@ struct PageHeader<Art: View>: View {
             Text(title)
                 .textStyle(theme.typography.headlineMedium)
                 .foregroundStyle(.appOnSurface)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
                 .accessibilityAddTraits(.isHeader)
             Text(description)
                 .textStyle(theme.typography.bodyLarge)

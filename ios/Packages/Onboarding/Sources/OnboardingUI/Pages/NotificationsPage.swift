@@ -23,13 +23,18 @@ struct NotificationsPage<Theme: ThemeItem>: View {
                 }
             }
         } aboveBottomBar: {
-            ButtonFooter(text: labels.notificationsFooter)
-        } bottomBar: {
-            NextBar(label: labels.enableNotifications, tag: tags.enableNotificationsButton) {
-                onAction(.enableNotificationsClicked)
-            } link: {
+            VStack(spacing: theme.spacing.none) {
+                MainButton(title: labels.enableNotifications) { onAction(.enableNotificationsClicked) }
+                    .testTag(tags.enableNotificationsButton)
                 LinkButton(title: labels.skipNotifications) { onAction(.skipNotificationsClicked) }
                     .testTag(tags.skipNotificationsButton)
+                ButtonFooter(text: labels.notificationsFooter)
+            }
+        } bottomBar: {
+            NextBar(label: labels.next, tag: tags.notificationsNextButton) {
+                onAction(.skipNotificationsClicked)
+            } leading: {
+                BackButton(label: labels.back) { onAction(.backClicked) }
             }
         }
         .disabled(isRequestingPermission)

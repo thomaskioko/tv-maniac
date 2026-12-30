@@ -231,6 +231,19 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should open the page before given the back button is tapped`() = runTest {
+        val presenter = openOnboarding()
+        openNotificationsPage(presenter)
+
+        dispatch(presenter, OnboardingBackClicked)
+        presenter.state.value.currentPage shouldBe THEME
+
+        dispatch(presenter, OnboardingBackClicked)
+        dispatch(presenter, OnboardingBackClicked)
+        presenter.state.value.currentPage shouldBe WELCOME
+    }
+
+    @Test
     fun `should not handle back given the welcome page`() = runTest {
         val presenter = openOnboarding()
 
@@ -653,6 +666,29 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
         testScheduler.advanceUntilIdle()
 
         datastoreRepository.getOnboardingCompleted() shouldBe true
+    }
+
+    @Test
+    fun `should finish onboarding and not ask for the permission given the user skips on the welcome page`() = runTest {
+        datastoreRepository.setNotificationPermissionAskedNow(false)
+        val presenter = openOnboarding()
+
+        dispatch(presenter, OnboardingSkipClicked)
+
+        datastoreRepository.getOnboardingCompleted() shouldBe true
+        datastoreRepository.getNotificationPermissionAsked() shouldBe true
+        datastoreRepository.observeRequestNotificationPermission().first() shouldBe false
+    }
+
+    @Test
+    fun `should stay open given skip arrives after the welcome page`() = runTest {
+        val presenter = openOnboarding()
+        dispatch(presenter, OnboardingGetStartedClicked)
+
+        dispatch(presenter, OnboardingSkipClicked)
+
+        datastoreRepository.getOnboardingCompleted() shouldBe false
+        presenter.state.value.currentPage shouldBe THEME
     }
 
     @Test

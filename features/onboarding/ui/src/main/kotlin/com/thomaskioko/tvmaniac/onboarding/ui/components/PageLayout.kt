@@ -22,17 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -45,11 +49,14 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.android.designsystem.R
+import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.cd_onboarding_next
+import com.thomaskioko.tvmaniac.testtags.onboarding.OnboardingTestTags
 import dev.icerock.moko.resources.compose.stringResource
 
 @Composable
@@ -206,6 +213,23 @@ internal fun AppLogoTile(
 }
 
 @Composable
+internal fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+    ) {
+        Text(text = text)
+    }
+}
+
+@Composable
 internal fun ButtonFooter(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
@@ -217,51 +241,105 @@ internal fun ButtonFooter(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+internal fun MainButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    FilledTextButton(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        buttonColors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondary,
+            contentColor = MaterialTheme.colorScheme.onSecondary,
+        ),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
 internal fun NextBar(
     onNextClick: () -> Unit,
     nextTestTag: String,
     modifier: Modifier = Modifier,
-    nextContentDescription: String = stringResource(MR.strings.cd_onboarding_next),
     enabled: Boolean = true,
-    link: @Composable () -> Unit = {},
+    leading: @Composable () -> Unit,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.weight(1f, fill = false)) { link() }
-        FilledIconButton(
+        leading()
+        RoundButton(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = stringResource(MR.strings.cd_onboarding_next),
             onClick = onNextClick,
-            modifier = Modifier
-                .size(NextButtonSize)
-                .testTag(nextTestTag),
+            modifier = Modifier.testTag(nextTestTag),
             enabled = enabled,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
-            ),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = nextContentDescription,
-                modifier = Modifier.size(32.dp),
-            )
-        }
+            containerColor = MaterialTheme.colorScheme.secondary,
+            contentColor = MaterialTheme.colorScheme.onSecondary,
+        )
+    }
+}
+
+@Composable
+internal fun BackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    RoundButton(
+        icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+        contentDescription = stringResource(MR.strings.cd_back),
+        onClick = onClick,
+        modifier = modifier.testTag(OnboardingTestTags.BACK_BUTTON_TEST_TAG),
+        enabled = enabled,
+        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun RoundButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = modifier.size(64.dp),
+        enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = containerColor, contentColor = contentColor),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(32.dp),
+        )
     }
 }
 
 private val AppBadgeSize = 96.dp
-private val NextButtonSize = 64.dp
 private val FixedButtonsMinHeight = 480.dp
-private const val CONTENT_TOP_FRACTION = 0.17f
+private const val CONTENT_TOP_FRACTION = 0.09f
 private val BottomBarMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacing.large
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
 private fun PageLayoutPreview() {
-    PageLayout(bottomBar = { NextBar(onNextClick = {}, nextTestTag = "") }) {
+    PageLayout(bottomBar = { NextBar(onNextClick = {}, nextTestTag = "") { BackButton(onClick = {}) } }) {
         PageHeader(title = "Title", description = "A short description.", icon = Icons.Outlined.NotificationsActive)
     }
 }

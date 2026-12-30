@@ -94,6 +94,8 @@ public class OnboardingPresenter internal constructor(
     public fun dispatch(action: OnboardingAction) {
         when (action) {
             OnboardingGetStartedClicked -> openPageAfter(OnboardingPage.WELCOME)
+            OnboardingSkipClicked -> skipOnboarding()
+            OnboardingBackClicked -> openPreviousPage()
             is OnboardingThemeSelected -> selectTheme(action.theme)
             OnboardingThemeContinueClicked -> openPageAfter(OnboardingPage.THEME)
             is OnboardingCrashReportsToggled -> _state.update { it.copy(crashReportsEnabled = action.enabled) }
@@ -263,6 +265,14 @@ public class OnboardingPresenter internal constructor(
     private fun skipSignIn() {
         if (_state.value.signingInProvider != null) return
         openPageAfter(OnboardingPage.SIGN_IN)
+    }
+
+    private fun skipOnboarding() {
+        if (_state.value.currentPage != OnboardingPage.WELCOME) return
+        coroutineScope.launch {
+            datastoreRepository.setNotificationPermissionAsked(true)
+            datastoreRepository.setOnboardingCompleted(true)
+        }
     }
 
     private fun openPageAfter(page: OnboardingPage) {
