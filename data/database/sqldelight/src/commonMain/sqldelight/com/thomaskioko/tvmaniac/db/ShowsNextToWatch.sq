@@ -50,18 +50,40 @@ LIMIT 1;
 -- Single-pass rewrite of the old double `shows_next_to_watch` materialization: that view's
 -- OR-join capped index use at show_id (cost ~ episodes x watched per show), so re-running it
 -- on every watched_episodes write took seconds on provider-synced libraries. CTEs scan each
--- table once, scoped to continue_watching shows, with the OR split into two indexed
+-- table once, scoped to continue_watching and followed shows, with the OR split into two indexed
 -- NOT EXISTS probes.
 nextEpisodesForWatchlist:
-WITH last_watched AS (
+WITH members AS (
+    SELECT continue_watching.show_id
+    FROM continue_watching
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dropped_shows
+        WHERE dropped_shows.show_id = continue_watching.show_id AND dropped_shows.pending_action != 'DELETE')
+    UNION
+    SELECT followed_shows.show_id
+    FROM followed_shows
+    WHERE followed_shows.pending_action != 'DELETE'
+),
+last_watched AS (
     SELECT
         watched_episode.show_id,
         MAX((1000 * season.season_number) + episode.episode_number) AS last_watched_abs_number,
         MAX(watched_episode.watched_at) AS last_watched_at
     FROM watched_episodes AS watched_episode
-    INNER JOIN episode ON episode.id = watched_episode.episode_id AND episode.show_id = watched_episode.show_id
+    INNER JOIN episode ON episode.show_id = watched_episode.show_id AND episode.id = COALESCE(
+        watched_episode.episode_id,
+        (
+            SELECT numbered_episode.id
+            FROM season AS numbered_season
+            CROSS JOIN episode AS numbered_episode ON numbered_episode.season_id = numbered_season.id AND numbered_episode.show_id = numbered_season.show_id
+            WHERE numbered_season.show_id = watched_episode.show_id
+              AND numbered_season.season_number = watched_episode.season_number
+              AND numbered_episode.episode_number = watched_episode.episode_number
+            LIMIT 1
+        )
+    )
     INNER JOIN season ON season.id = episode.season_id
-    INNER JOIN continue_watching ON continue_watching.show_id = watched_episode.show_id
+    INNER JOIN members ON members.show_id = watched_episode.show_id
     WHERE watched_episode.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
       AND (season.season_number > 0 OR season.title != 'Specials')
     GROUP BY watched_episode.show_id
@@ -70,10 +92,10 @@ next_abs AS (
     SELECT
         episode.show_id,
         MIN((1000 * season.season_number) + episode.episode_number) AS next_ep_abs_number
-    FROM continue_watching
-    INNER JOIN episode ON episode.show_id = continue_watching.show_id
+    FROM members
+    INNER JOIN episode ON episode.show_id = members.show_id
     INNER JOIN season ON season.id = episode.season_id
-    LEFT JOIN last_watched ON last_watched.show_id = continue_watching.show_id
+    LEFT JOIN last_watched ON last_watched.show_id = members.show_id
     WHERE (season.season_number > 0 OR (season.season_number = 0 AND season.title != 'Specials'))
       AND (:includeSpecials = 1 OR season.season_number > 0)
       AND episode.first_aired IS NOT NULL
@@ -96,7 +118,7 @@ next_abs AS (
 watched_counts AS (
     SELECT watched_episodes.show_id, COUNT(*) AS watched_count
     FROM watched_episodes
-    INNER JOIN continue_watching ON continue_watching.show_id = watched_episodes.show_id
+    INNER JOIN members ON members.show_id = watched_episodes.show_id
     WHERE watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
     GROUP BY watched_episodes.show_id
 ),
@@ -104,7 +126,7 @@ total_counts AS (
     SELECT episode.show_id, COUNT(*) AS total_count
     FROM episode
     INNER JOIN season ON episode.season_id = season.id
-    INNER JOIN continue_watching ON continue_watching.show_id = episode.show_id
+    INNER JOIN members ON members.show_id = episode.show_id
     WHERE season.season_number > 0
       AND episode.first_aired IS NOT NULL
       AND episode.first_aired <= :nowMillis
@@ -126,37 +148,35 @@ SELECT
     tvshow.status AS show_status,
     COALESCE(tvshow.year, CAST(watched_show.year AS TEXT)) AS show_year,
     next_episode.first_aired,
-    watched_show.last_watched_at AS last_watched_at,
+    COALESCE(watched_show.last_watched_at, last_watched.last_watched_at, followed_shows.followed_at) AS last_watched_at,
     COALESCE(show_metadata.season_count, 0) AS season_count,
     COALESCE(show_metadata.episode_count, 0) AS episode_count,
     COALESCE(watched_counts.watched_count, 0) AS watched_count,
     COALESCE(total_counts.total_count, 0) AS total_count,
     next_episode.ratings,
-    next_episode.vote_count
-FROM continue_watching AS watched_show
-INNER JOIN tvshow ON tvshow.id = watched_show.show_id
-LEFT JOIN show_metadata ON show_metadata.show_id = watched_show.show_id
-LEFT JOIN watched_counts ON watched_counts.show_id = watched_show.show_id
-LEFT JOIN total_counts ON total_counts.show_id = watched_show.show_id
-LEFT JOIN next_abs ON next_abs.show_id = watched_show.show_id
-LEFT JOIN last_watched ON last_watched.show_id = watched_show.show_id
+    next_episode.vote_count,
+    CASE WHEN watched_show.show_id IS NOT NULL OR watched_counts.watched_count > 0 THEN 1 ELSE 0 END AS is_started
+FROM members
+INNER JOIN tvshow ON tvshow.id = members.show_id
+LEFT JOIN continue_watching AS watched_show ON watched_show.show_id = members.show_id
+LEFT JOIN followed_shows ON followed_shows.show_id = members.show_id
+LEFT JOIN show_metadata ON show_metadata.show_id = members.show_id
+LEFT JOIN watched_counts ON watched_counts.show_id = members.show_id
+LEFT JOIN total_counts ON total_counts.show_id = members.show_id
+LEFT JOIN next_abs ON next_abs.show_id = members.show_id
+LEFT JOIN last_watched ON last_watched.show_id = members.show_id
 LEFT JOIN season AS next_season
-    ON next_season.show_id = watched_show.show_id
+    ON next_season.show_id = members.show_id
     AND next_season.season_number = next_abs.next_ep_abs_number / 1000
 LEFT JOIN episode AS next_episode
     ON next_episode.season_id = next_season.id
     AND next_episode.episode_number = next_abs.next_ep_abs_number % 1000
-WHERE NOT EXISTS (
-    SELECT 1 FROM dropped_shows
-    WHERE dropped_shows.show_id = watched_show.show_id AND dropped_shows.pending_action != 'DELETE')
-  OR EXISTS (
-    SELECT 1 FROM followed_shows
-    WHERE followed_shows.show_id = watched_show.show_id AND followed_shows.pending_action != 'DELETE')
 ORDER BY COALESCE(CASE WHEN next_abs.next_ep_abs_number IS NOT NULL THEN last_watched.last_watched_at END,
-                  watched_show.last_watched_at) DESC,
+                  watched_show.last_watched_at,
+                  followed_shows.followed_at) DESC,
          next_season.season_number ASC,
          next_episode.episode_number ASC,
-         watched_show.show_id ASC;
+         members.show_id ASC;
 
 completedShowsForWatchlist:
 WITH watched_counts AS (

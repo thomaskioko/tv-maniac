@@ -71,6 +71,7 @@ dependencies {
     implementation(projects.features.debug.ui)
     implementation(projects.features.discover.ui)
     implementation(projects.features.featureFlags.ui)
+    implementation(projects.features.episodeDetails.ui)
     implementation(projects.features.episodeSheet.ui)
     implementation(projects.features.home.ui)
     implementation(projects.features.ratingSheet.ui)

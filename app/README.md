@@ -365,6 +365,7 @@ graph TB
     direction TB
     :features:episode-details:nav[nav]:::multiplatform
     :features:episode-details:presenter[presenter]:::multiplatform
+    :features:episode-details:ui[ui]:::android-library
   end
   subgraph :features:episode-sheet
     direction TB
@@ -712,6 +713,7 @@ graph TB
   :app -.-> :features:discover:ui
   :app -.-> :features:episode-details:nav
   :app -.-> :features:episode-details:presenter
+  :app -.-> :features:episode-details:ui
   :app -.-> :features:episode-sheet:nav
   :app -.-> :features:episode-sheet:presenter
   :app -.-> :features:episode-sheet:ui
@@ -1544,6 +1546,14 @@ graph TB
   :features:episode-details:presenter --> :i18n:api
   :features:episode-details:presenter -.-> :i18n:generator
   :features:episode-details:presenter --> :navigation:api
+  :features:episode-details:ui -.-> :android-designsystem
+  :features:episode-details:ui --> :core:base
+  :features:episode-details:ui -.-> :core:test-tags
+  :features:episode-details:ui -.-> :core:view
+  :features:episode-details:ui --> :features:episode-details:presenter
+  :features:episode-details:ui -.-> :i18n:generator
+  :features:episode-details:ui --> :navigation:api
+  :features:episode-details:ui --> :navigation:ui
   :features:episode-sheet:nav --> :navigation:api
   :features:episode-sheet:presenter --> :core:base
   :features:episode-sheet:presenter --> :core:logger:api
@@ -1804,7 +1814,7 @@ graph TB
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
-  :features:root:presenter -.-> :features:episode-sheet:nav
+  :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav

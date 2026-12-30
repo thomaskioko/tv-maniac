@@ -36,6 +36,7 @@ val seasons = listOf(
         show_id = Id(114355),
         season_title = "Season 1",
         season_number = 1,
+        episode_count = 10,
     ),
 )
 
@@ -116,12 +117,14 @@ val testSeasonsWithProgress = listOf(
         show_id = Id(84958),
         season_title = "Season 1",
         season_number = 1,
+        episode_count = 10,
     ),
     ShowSeasons(
         season_id = Id(102),
         show_id = Id(84958),
         season_title = "Season 2",
         season_number = 2,
+        episode_count = 10,
     ),
 )
 

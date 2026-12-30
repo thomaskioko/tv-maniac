@@ -4,11 +4,13 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
@@ -19,18 +21,29 @@ import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
 import com.thomaskioko.tvmaniac.onboarding.nav.scope.OnboardingScope
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @ChildPresenter(scope = OnboardingScope::class, parentScope = ActivityScope::class)
 @Inject
 public class OnboardingPresenter internal constructor(
@@ -40,6 +53,7 @@ public class OnboardingPresenter internal constructor(
     private val datastoreRepository: DatastoreRepository,
     @SimklLoginFlagQualifier
     private val simklLoginFlag: FeatureFlag<Boolean>,
+    private val subscriptionManager: SubscriptionManager,
     private val localizer: Localizer,
 ) : Onboarding, ComponentContext by componentContext {
 
@@ -52,22 +66,27 @@ public class OnboardingPresenter internal constructor(
 
     public val stateValue: Value<OnboardingState> = state.asValue(coroutineScope)
 
+    private val isPermissionAnswerPending = MutableStateFlow(_state.value.isRequestingPermission)
+
     private val backCallback = BackCallback(isEnabled = false) { openPreviousPage() }
 
     init {
         backHandler.register(backCallback)
         stateKeeper.register(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()) { _state.value.toSaved() }
         observeBackAvailability()
-        decidePages()
+        observeConnection()
         observeTheme()
+        observeAvailableThemes()
+        observePermissionAnswer()
         observeProviders()
         observeAuthError()
+        observeSignIn()
     }
 
     public fun dispatch(action: OnboardingAction) {
         when (action) {
             OnboardingGetStartedClicked -> openPageAfter(OnboardingPage.WELCOME)
-            is OnboardingThemeSelected -> datastoreRepository.saveTheme(action.theme.toAppTheme())
+            is OnboardingThemeSelected -> selectTheme(action.theme)
             OnboardingThemeContinueClicked -> openPageAfter(OnboardingPage.THEME)
             is OnboardingCrashReportsToggled -> _state.update { it.copy(crashReportsEnabled = action.enabled) }
             is OnboardingUsageSharingToggled -> _state.update { it.copy(usageSharingEnabled = action.enabled) }
@@ -80,19 +99,24 @@ public class OnboardingPresenter internal constructor(
         }
     }
 
-    private fun decidePages() {
+    private fun observeConnection() {
         coroutineScope.launch {
-            if (!_state.value.arePagesDecided()) readPrivacyChoices()
-            accountManager.awaitStoredLogins()
-            val isSignedIn = accountManager.isConnected.first()
-            val pages = if (isSignedIn) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
+            accountManager.isConnected
+                .onStart {
+                    if (!_state.value.arePagesDecided()) readPrivacyChoices()
+                    accountManager.awaitStoredLogins()
+                }
+                .collect { isConnected -> onConnectionChanged(isConnected) }
+        }
+    }
+
+    private fun onConnectionChanged(isConnected: Boolean) {
+        val state = _state.value
+        if (!state.arePagesDecided()) {
+            val pages = if (isConnected) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
             _state.update { it.copy(pages = pages.toImmutableList()) }
-            if (_state.value.isRequestingPermission) awaitPermissionAnswer()
-            if (_state.value.currentPage !in pages) completeOnboarding()
-            if (!isSignedIn) {
-                accountManager.isConnected.first { it }
-                completeOnboarding()
-            }
+        } else if (isConnected && OnboardingPage.SIGN_IN in state.pages) {
+            completeOnboarding()
         }
     }
 
@@ -104,10 +128,22 @@ public class OnboardingPresenter internal constructor(
         }
     }
 
+    private fun selectTheme(theme: Theme) {
+        if (theme in _state.value.themes) datastoreRepository.saveTheme(AppTheme.valueOf(theme.name))
+    }
+
+    private fun observeAvailableThemes() {
+        coroutineScope.launch {
+            subscriptionManager.observeAccess(SubscriptionFeature.CustomThemes).collect { hasCustomThemes ->
+                _state.update { it.copy(themes = availableThemes(hasCustomThemes)) }
+            }
+        }
+    }
+
     private fun observeTheme() {
         coroutineScope.launch {
             datastoreRepository.observeTheme().collect { appTheme ->
-                _state.update { it.copy(theme = appTheme.toOnboardingTheme()) }
+                _state.update { it.copy(theme = Theme.valueOf(appTheme.name)) }
             }
         }
     }
@@ -133,15 +169,22 @@ public class OnboardingPresenter internal constructor(
         _state.update { it.copy(isRequestingPermission = true) }
         coroutineScope.launch {
             datastoreRepository.setRequestNotificationPermission(true)
-            awaitPermissionAnswer()
+            isPermissionAnswerPending.value = true
         }
     }
 
-    private fun awaitPermissionAnswer() {
+    private fun observePermissionAnswer() {
         coroutineScope.launch {
-            datastoreRepository.observeRequestNotificationPermission().first { isRequested -> !isRequested }
-            _state.update { it.copy(isRequestingPermission = false) }
-            openPageAfter(OnboardingPage.NOTIFICATIONS)
+            isPermissionAnswerPending
+                .flatMapLatest { isPending ->
+                    if (isPending) datastoreRepository.observeRequestNotificationPermission() else emptyFlow()
+                }
+                .filterNot { isRequested -> isRequested }
+                .collect {
+                    isPermissionAnswerPending.value = false
+                    _state.update { it.copy(isRequestingPermission = false) }
+                    openPageAfter(OnboardingPage.NOTIFICATIONS)
+                }
         }
     }
 
@@ -165,13 +208,24 @@ public class OnboardingPresenter internal constructor(
     private fun signIn(provider: OnboardingSyncProvider) {
         if (_state.value.currentPage != OnboardingPage.SIGN_IN || _state.value.signingInProvider != null) return
         _state.update { it.copy(signingInProvider = provider) }
+    }
+
+    private fun observeSignIn() {
         coroutineScope.launch {
-            accountManager.setAuthError(null)
-            authManagers[provider.toSyncProviderSource()]?.launchWebView()
-            accountManager.authError.filterNotNull().first()
-            _state.update { it.copy(signingInProvider = null) }
+            _state.map { it.signingInProvider }
+                .distinctUntilChanged()
+                .flatMapLatest { provider -> if (provider == null) emptyFlow() else launchSignIn(provider) }
+                .collect { _state.update { it.copy(signingInProvider = null) } }
         }
     }
+
+    private fun launchSignIn(provider: OnboardingSyncProvider): Flow<AuthError> =
+        accountManager.authError
+            .filterNotNull()
+            .onStart {
+                accountManager.setAuthError(null)
+                authManagers[provider.toSyncProviderSource()]?.launchWebView()
+            }
 
     private fun observeAuthError() {
         coroutineScope.launch {
@@ -246,19 +300,6 @@ private fun OnboardingState.toSaved(): SavedOnboarding = SavedOnboarding(
     usageSharingEnabled = usageSharingEnabled,
     isRequestingPermission = isRequestingPermission,
 )
-
-private fun AppTheme.toOnboardingTheme(): OnboardingTheme? = when (this) {
-    AppTheme.SYSTEM_THEME -> OnboardingTheme.SYSTEM
-    AppTheme.LIGHT_THEME -> OnboardingTheme.LIGHT
-    AppTheme.DARK_THEME -> OnboardingTheme.DARK
-    else -> null
-}
-
-private fun OnboardingTheme.toAppTheme(): AppTheme = when (this) {
-    OnboardingTheme.SYSTEM -> AppTheme.SYSTEM_THEME
-    OnboardingTheme.LIGHT -> AppTheme.LIGHT_THEME
-    OnboardingTheme.DARK -> AppTheme.DARK_THEME
-}
 
 private fun SyncProviderSource.toOnboardingSyncProvider(): OnboardingSyncProvider = when (this) {
     SyncProviderSource.TRAKT -> OnboardingSyncProvider.TRAKT

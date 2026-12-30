@@ -1428,7 +1428,7 @@ graph TB
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
   :features:root:presenter -.-> :features:debug:nav
-  :features:root:presenter -.-> :features:episode-sheet:nav
+  :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
   :features:root:presenter --> :features:onboarding:nav
   :features:root:presenter --> :features:root:nav
