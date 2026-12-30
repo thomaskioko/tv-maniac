@@ -57,20 +57,21 @@ internal fun PrivacyPage(
 
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG),
-        aboveBottomBar = { ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer)) },
+        aboveBottomBar = {
+            ButtonFooter(text = stringResource(MR.strings.onboarding_privacy_footer))
+            TextButton(
+                onClick = { openInCustomTab(context, state.privacyPolicyUrl) },
+                modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+            ) {
+                Text(text = stringResource(MR.strings.label_settings_privacy_policy))
+            }
+        },
         bottomBar = {
             NextBar(
                 onNextClick = { onAction(OnboardingPrivacyContinueClicked) },
                 nextTestTag = OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
-            ) {
-                TextButton(
-                    onClick = { openInCustomTab(context, state.privacyPolicyUrl) },
-                    modifier = Modifier.testTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
-                ) {
-                    Text(text = stringResource(MR.strings.label_settings_privacy_policy))
-                }
-            }
+            )
         },
     ) {
         PageHeader(

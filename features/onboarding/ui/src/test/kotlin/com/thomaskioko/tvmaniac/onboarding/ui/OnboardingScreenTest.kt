@@ -151,7 +151,7 @@ class OnboardingScreenTest {
         showScreen()
         val buttonCenter = centerOf(OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG)
 
-        startTransitionTo(notificationsState)
+        startTransitionTo(privacyState)
         composeTestRule.mainClock.advanceTimeBy(150)
         screen().performTouchInput { click(buttonCenter) }
         composeTestRule.mainClock.advanceTimeByFrame()
@@ -160,7 +160,7 @@ class OnboardingScreenTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         screen().performTouchInput { click(buttonCenter) }
-        actions shouldBe listOf(OnboardingEnableNotificationsClicked)
+        actions shouldBe listOf(OnboardingPrivacyContinueClicked)
     }
 
     @Test
@@ -322,14 +322,29 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should show where to change the choice above the button given the crash reports page`() {
+    fun `should show the note and the privacy policy above the next button given the crash reports page`() {
         state = privacyState
         showScreen()
 
         val note = composeTestRule.onNodeWithText("The same switch is in Settings, under Privacy.").fetchSemanticsNode().boundsInRoot
+        val link = composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_POLICY_LINK_TEST_TAG).fetchSemanticsNode().boundsInRoot
         val button = composeTestRule.onNodeWithTag(OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
 
-        note.bottom shouldBeLessThan button.top
+        note.bottom shouldBeLessThan link.top
+        link.bottom shouldBeLessThan button.top
+    }
+
+    @Test
+    fun `should show both buttons above the note given the notifications page`() {
+        state = notificationsState
+        showScreen()
+
+        val enable = composeTestRule.onNodeWithTag(OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val skip = composeTestRule.onNodeWithTag(OnboardingTestTags.SKIP_NOTIFICATIONS_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val note = composeTestRule.onNodeWithText("You can change this at any time in Settings.").fetchSemanticsNode().boundsInRoot
+
+        enable.bottom shouldBeLessThan skip.top
+        (skip.bottom <= note.top) shouldBe true
     }
 
     @Test
@@ -423,11 +438,13 @@ class OnboardingScreenTest {
     private val nextButtons = listOf(
         welcomeState to OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG,
         themeState to OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG,
-        notificationsState to OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
         privacyState to OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
     )
 
-    private val mainButtons = nextButtons + (signInState to OnboardingTestTags.providerButton("SIMKL"))
+    private val mainButtons = nextButtons + listOf(
+        notificationsState to OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
+        signInState to OnboardingTestTags.providerButton("SIMKL"),
+    )
 
     private val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 

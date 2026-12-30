@@ -720,7 +720,7 @@
     <string name="label_picker_images">Images</string>
     <string name="label_episode_number">Episode %d</string>
     <string name="onboarding_headline">Never miss a show</string>
-    <string name="onboarding_description">TvManiac is your personal show tracker. Keep up with every episode.</string>
+    <string name="onboarding_description">Track your favorite shows, know when new episodes air, and find what to watch next.</string>
     <string name="cd_onboarding_next">Next</string>
     <string name="onboarding_theme_title">Choose your theme</string>
     <string name="onboarding_theme_description">Customize the style of your app.\nMake it yours.</string>

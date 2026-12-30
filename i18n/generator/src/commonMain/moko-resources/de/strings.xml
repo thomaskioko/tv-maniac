@@ -723,7 +723,7 @@
     <string name="label_picker_images">Bilder</string>
     <string name="label_episode_number">Episode %d</string>
     <string name="onboarding_headline">Verpassen Sie keine Serie</string>
-    <string name="onboarding_description">TvManiac ist Ihr persönlicher Serien-Tracker. Behalten Sie jede Episode im Blick.</string>
+    <string name="onboarding_description">Behalten Sie Ihre Lieblingsserien im Blick, erfahren Sie, wann neue Episoden laufen, und finden Sie Ihre nächste Serie.</string>
     <string name="cd_onboarding_next">Weiter</string>
     <string name="onboarding_theme_title">Wählen Sie Ihr Design</string>
     <string name="onboarding_theme_description">Passen Sie den Stil Ihrer App an, ganz nach Ihrem Geschmack.</string>
