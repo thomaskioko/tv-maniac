@@ -34,7 +34,10 @@ uploads the mapping or symbols. A failed symbol upload still stops distribution.
 
 The **Generate Changelog** job uploads `changelog` with the full Markdown,
 the plain text for testers and the App Store, and the shorter Google Play notes.
-Each section lists the newest changes first.
+Each section lists the newest changes first. It also holds `whats-new.txt`, with
+the `Whats-New` lines of the same commits. Each build job downloads the notes
+before it builds, and Gradle puts this file in the app as `BuildConfig.WHATS_NEW`.
+A build without the file, such as a local build, has no highlights.
 
 - Scheduled builds use the commits since the last successful dev build on that
   branch. If nothing changed, the workflow skips the changelog and build.

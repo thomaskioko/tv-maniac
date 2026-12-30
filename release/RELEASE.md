@@ -240,6 +240,39 @@ cat build/release-notes/notes.txt
 cat build/release-notes/play/en-US/changelogs/default.txt
 ```
 
+### What's New highlights
+
+The app shows the highlights of a build in its What's New sheet. A highlight is a `Whats-New` line at the end of a commit message, with a title, ` | ` and a sentence:
+
+```text
+feat(cast): Add the person sheet on iOS
+
+Whats-New: Meet the cast | Tap a person to see the other shows they are in.
+```
+
+Add the line to the commit that finishes a feature on both platforms. A feature whose flag is off gets no line, and most commits have none.
+
+| Rule | Good | Bad |
+|---|---|---|
+| The title has up to 4 words and names what the viewer gets | Meet the cast | New person sheet |
+| One sentence of up to 15 words says what to do and where | Tap a person to see their other shows. | We added a sheet with TMDB person data. |
+| Everyday English words. No "we", no emoji, no version jargon and no list of fixed bugs | Hold an episode to see what you can do. | Long press support for episode rows |
+
+CI checks the format and the word limits on each pull request. To see the lines of the next beta, run the following commands from the repository root. Delete the file afterwards, because the next local build puts it in the app.
+
+```bash
+git cliff --unreleased --context | ruby scripts/ci/write-whats-new.rb
+cat build/release-notes/whats-new.txt
+```
+
+To correct a line after the merge, add a replace rule to the `[git]` section of `cliff.toml`:
+
+```toml
+commit_preprocessors = [
+  { pattern = "Whats-New: Meet the cats", replace = "Whats-New: Meet the cast" },
+]
+```
+
 ---
 
 ## Signing & Secrets
