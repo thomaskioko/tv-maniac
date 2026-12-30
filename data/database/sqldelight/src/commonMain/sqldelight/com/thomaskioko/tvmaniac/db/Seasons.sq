@@ -73,15 +73,25 @@ SELECT
     episode.vote_count,
     episode.image_url AS episode_image_url,
     episode.first_aired AS episode_first_aired,
-    CASE WHEN watched_episodes.id IS NOT NULL THEN 1 ELSE 0 END AS is_watched
+    CASE WHEN EXISTS (
+        SELECT 1 FROM watched_episodes
+        WHERE watched_episodes.show_id = tvshow.id
+          AND watched_episodes.episode_id = episode.id
+          AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+    ) OR EXISTS (
+        SELECT 1 FROM watched_episodes
+        WHERE watched_episodes.show_id = tvshow.id
+          AND watched_episodes.episode_id IS NULL
+          AND watched_episodes.season_number = season.season_number
+          AND watched_episodes.episode_number = episode.episode_number
+          AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
+    ) THEN 1 ELSE 0 END AS is_watched
 FROM
     tvshow
 INNER JOIN
     season ON season.show_id = tvshow.id
 LEFT OUTER JOIN
     episode ON episode.season_id = season.id
-LEFT OUTER JOIN
-    watched_episodes ON watched_episodes.episode_id = episode.id AND watched_episodes.show_id = tvshow.id AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')
 WHERE
     tvshow.tmdb_id = :tmdbId AND season.season_number = :seasonNumber
 ORDER BY
