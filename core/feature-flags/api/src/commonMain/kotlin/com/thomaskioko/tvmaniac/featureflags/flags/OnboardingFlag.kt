@@ -9,7 +9,7 @@ import io.github.thomaskioko.codegen.annotations.FeatureFlag
 @FeatureFlag(
     key = "onboarding_enabled",
     title = "Onboarding",
-    description = "Show the onboarding pages once, on the first launch or after an update.",
+    description = "Show the onboarding pages once to everyone, also to existing users.",
     defaultValue = false,
     dateAdded = "2026-12-24",
 )
