@@ -83,6 +83,7 @@ public class OnboardingPresenter internal constructor(
         when (action) {
             OnboardingGetStartedClicked -> openPageAfter(OnboardingPage.WELCOME)
             OnboardingSkipClicked -> skipOnboarding()
+            OnboardingBackClicked -> openPreviousPage()
             is OnboardingThemeSelected -> selectTheme(action.theme)
             OnboardingThemeContinueClicked -> openPageAfter(OnboardingPage.THEME)
             is OnboardingCrashReportsToggled -> _state.update { it.copy(crashReportsEnabled = action.enabled) }
