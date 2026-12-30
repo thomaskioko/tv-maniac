@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.ImageQuality
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -20,6 +21,7 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val languageFlow = MutableStateFlow("en")
     private val listStyleFlow = MutableStateFlow(ListStyle.GRID)
     private val castListStyleFlow = MutableStateFlow(ListStyle.GRID)
+    private val episodeCardStyleFlow = MutableStateFlow(EpisodeCardStyle.DETAILED)
     private val imageQualityFlow = MutableStateFlow(ImageQuality.AUTO)
     private val openTrailersInYoutubeFlow = MutableStateFlow(false)
     private val includeSpecialsFlow = MutableStateFlow(false)
@@ -82,6 +84,12 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeCastListStyle(): Flow<ListStyle> = castListStyleFlow.asStateFlow()
+
+    override suspend fun saveEpisodeCardStyle(style: EpisodeCardStyle) {
+        episodeCardStyleFlow.value = style
+    }
+
+    override fun observeEpisodeCardStyle(): Flow<EpisodeCardStyle> = episodeCardStyleFlow.asStateFlow()
 
     override suspend fun saveImageQuality(quality: ImageQuality) {
         imageQualityFlow.value = quality

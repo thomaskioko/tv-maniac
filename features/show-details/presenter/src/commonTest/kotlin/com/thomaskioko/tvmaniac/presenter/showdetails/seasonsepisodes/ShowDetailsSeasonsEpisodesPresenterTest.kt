@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.EpisodeById
@@ -43,6 +44,7 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.MarkConfirmationRoute
 import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowEntry
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
@@ -732,6 +734,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should leave the name out of the watched label given the marked episode has none`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         val episodes = testContinueTrackingResult.episodes.map { it.copy(name = "") }.toImmutableList()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult.copy(episodes = episodes))
         val presenter = buildPresenter()
@@ -749,6 +752,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should move both badges at once and scroll 800 milliseconds later given an episode is marked`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
         val presenter = buildPresenter()
@@ -787,6 +791,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should keep the row still until the save ends given a save longer than 800 milliseconds`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         val save = CompletableDeferred<Unit>()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior {
@@ -974,6 +979,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should set the card back at once given a date sheet save fails after 800 milliseconds`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
 
@@ -1019,6 +1025,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should release the card after 800 milliseconds given a watched episode is marked again`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         showFirstEpisodeWatched()
         val presenter = buildPresenter()
 
@@ -1038,6 +1045,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should release the row after 800 milliseconds given the list no longer holds the marked episode`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
 
@@ -1080,6 +1088,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should move the row to the last marked card given two episodes are marked within 800 milliseconds`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         var saves = 0
         setWatchedEpisodes()
         episodeRepository.setMarkEpisodeWatchedBehavior {
@@ -1208,6 +1217,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should move the row 800 milliseconds after the mark given the rating check has not ended`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         datastoreRepository.saveQuickRateEnabled(true)
         subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
@@ -1281,6 +1291,83 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             episodeMarkEvents.emit(firstEpisodeSaved)
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the detailed style and its label given no style is saved`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.cardStyle shouldBe EpisodeCardStyle.DETAILED
+            state.cardStyleLabel shouldBe FakeLocalizer().getString(StringResourceKey.CdToggleListStyle)
+        }
+    }
+
+    @Test
+    fun `should go through each style and back to the first given the style is toggled three times`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val styles = List(3) {
+                presenter.dispatch(ShowDetailsCardStyleToggled)
+                testDispatcher.scheduler.advanceUntilIdle()
+                expectMostRecentItem().cardStyle
+            }
+
+            styles shouldBe listOf(EpisodeCardStyle.COMPACT, EpisodeCardStyle.POSTER, EpisodeCardStyle.DETAILED)
+        }
+    }
+
+    @Test
+    fun `should show the new style given another screen saves one`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().cardStyle shouldBe EpisodeCardStyle.POSTER
+        }
+    }
+
+    @Test
+    fun `should show no watched label and move the row after half a second given the detailed style`() = runTest {
+        assertMovesAfterHalfASecond(EpisodeCardStyle.DETAILED)
+    }
+
+    @Test
+    fun `should show no watched label and move the row after half a second given the poster style`() = runTest {
+        assertMovesAfterHalfASecond(EpisodeCardStyle.POSTER)
+    }
+
+    private suspend fun assertMovesAfterHalfASecond(style: EpisodeCardStyle) {
+        datastoreRepository.saveEpisodeCardStyle(style)
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(499)
+            val marked = expectMostRecentItem()
+            marked.continueTrackingScrollIndex shouldBe 0
+            marked.continueTrackingEpisodes.first().isWatched shouldBe true
+            marked.continueTrackingEpisodes.first().isMarkPending shouldBe true
+            marked.continueTrackingEpisodes.first().watchedLabel.shouldBeNull()
+
+            testDispatcher.scheduler.advanceTimeBy(1)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 1
         }
     }
 

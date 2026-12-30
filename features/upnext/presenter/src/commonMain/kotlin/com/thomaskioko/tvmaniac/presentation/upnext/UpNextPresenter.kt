@@ -17,7 +17,6 @@ import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
-import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
@@ -97,7 +96,6 @@ public class UpNextPresenter internal constructor(
         observeUpNextInteractor.flow
             .holdWhileMarked(
                 episodeMarkEvents = episodeMarkEvents,
-                duration = MARKED_ROW_DURATION,
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )

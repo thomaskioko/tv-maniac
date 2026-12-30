@@ -59,6 +59,10 @@ public interface DatastoreRepository {
      */
     public fun observeCastListStyle(): Flow<ListStyle>
 
+    public suspend fun saveEpisodeCardStyle(style: EpisodeCardStyle)
+
+    public fun observeEpisodeCardStyle(): Flow<EpisodeCardStyle>
+
     /**
      * Saves the user's preferred image quality setting.
      *
