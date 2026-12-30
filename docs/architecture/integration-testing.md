@@ -15,7 +15,7 @@ For the patterns used to write new tests, see [`flow-test-patterns.md`](flow-tes
 
 ## Module Layout
 
-- `core/integration/infra`: dependency injection overrides and shared fakes. Kotlin Multiplatform module. Contains `TestTraktAuthManagerBindingContainer` under `bindings/`.
+- `core/integration/infra`: dependency injection overrides and shared fakes. Kotlin Multiplatform module. Contains `TestOAuthLauncherBindingContainer` under `bindings/`.
 - `core/integration/ui`: UI scaffolding. Contains `BaseRobot.kt` and `SystemDialogUtil.kt`.
 - `:app`: the glue layer. Contains `TvManiacTestApplication`, `TvManiacTestActivity`, `BaseAppFlowTest`, flow tests under `compose/flows/`, journey tests under `compose/journey/`, and robots under `compose/robot/`.
 
@@ -71,24 +71,21 @@ To override a feature flag in tests, declare a `ProvidableCompositionLocal` in t
 
 Three fakes are central to flow and journey tests.
 
-### `FakeTraktAuthManager`
+### `FakeOAuthLauncher`
 
-Located in `data/traktauth/testing` and bound at [`AppScope`](glossary.md#appscope). The test-only setter `setOnLaunchWebView { ... }` configures what happens when a presenter calls `traktAuthManager.launchWebView()`. Production opens a Custom Tab; the fake invokes the configured callback instead.
+Located in `data/oauth/testing`. Production opens the provider's sign-in page in a Custom Tab; the fake runs a callback instead and passes it the `AuthClientConfig` of the tapped provider. Set it up through `Scenarios`, which stubs that provider's endpoints and signs its user in:
 
 ```kotlin
-graph.traktAuthManager.setOnLaunchWebView {
-    scenarios.profile.stubProfileSyncEndpoints()
-    scenarios.auth.stubLoggedInUser()
-}
+scenarios.stubOnSignIn()
 ```
 
 ### `FakeDatastoreRepository`
 
 Located in `data/datastore/testing` and bound at `AppScope`. The non-suspending setter `setNotificationPermissionAskedNow(asked: Boolean)` seeds permission state before the activity launches. The suspend counterpart `setNotificationPermissionAsked(asked)` deadlocks under `runBlocking` when `TestDispatcherBindingContainer` binds every dispatcher role to `Dispatchers.Main`. Always use the synchronous setter at the top of `runAppFlowTest { ... }` before driving any robot.
 
-### `TestTraktAuthManagerBindingContainer`
+### `TestOAuthLauncherBindingContainer`
 
-Located at `core/integration/infra/.../bindings/`. Contributed to [`ActivityScope`](glossary.md#activityscope) so it overrides the production `AndroidTraktAuthManager` and routes the binding to the `FakeTraktAuthManager` `AppScope` instance. Without this container, the `ActivityScope` production binding shadows the `AppScope` fake and presenters resolve the real Android implementation.
+Located at `core/integration/infra/.../bindings/`. It binds the `FakeOAuthLauncher` in place of the production `AndroidOAuthLauncher`, so a tap on a sign-in button never opens a browser.
 
 ## Network Stubbing
 
