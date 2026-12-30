@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.whatsnew.ui.WhatsNewSheet
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewFourHighlightsHintState
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewFourHighlightsState
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewGermanState
+import com.thomaskioko.tvmaniac.whatsnew.ui.previewOneHighlightHintState
 import com.thomaskioko.tvmaniac.whatsnew.ui.previewOneHighlightState
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +37,11 @@ class WhatsNewSheetScreenshotTest {
     @Test
     fun whatsNewSheetOneHighlight() {
         capture("WhatsNewSheetOneHighlight", previewOneHighlightState)
+    }
+
+    @Test
+    fun whatsNewSheetOneHighlightWithHint() {
+        capture("WhatsNewSheetOneHighlightWithHint", previewOneHighlightHintState)
     }
 
     @Test

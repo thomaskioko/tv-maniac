@@ -17,10 +17,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +34,7 @@ import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.testtags.whatsnew.WhatsNewTestTags
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
@@ -57,13 +60,17 @@ internal fun WhatsNewBottomSheet(
     onAction: (WhatsNewAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val appDensity = LocalDensity.current
+
     ModalBottomSheet(
         onDismissRequest = { onAction(WhatsNewAction.Dismissed) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier,
     ) {
-        WhatsNewSheet(state = state, onAction = onAction)
+        CompositionLocalProvider(LocalDensity provides appDensity) {
+            WhatsNewSheet(state = state, onAction = onAction)
+        }
     }
 }
 
@@ -184,7 +191,7 @@ private fun HighlightRow(
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = TvManiacTheme.colorScheme.accent,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxxSmall)) {

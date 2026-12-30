@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -65,6 +64,10 @@ class WhatsNewSheetTest {
 
         composeTestRule.onNodeWithText("What's New").assert(isHeading())
         composeTestRule.onNodeWithText("Version 0.2.0").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
+
+        val title = composeTestRule.onNodeWithText("What's New").getUnclippedBoundsInRoot()
+        val version = composeTestRule.onNodeWithText("Version 0.2.0").getUnclippedBoundsInRoot()
+        version.top shouldBeGreaterThanOrEqualTo title.bottom
     }
 
     @Test
@@ -73,9 +76,10 @@ class WhatsNewSheetTest {
 
         composeTestRule.onAllNodes(isHighlight()).assertCountEquals(4)
         previewFourHighlightsState.highlights.forEachIndexed { index, highlight ->
-            composeTestRule.onNodeWithTag(WhatsNewTestTags.highlight(index))
-                .assert(hasText(highlight.title) and hasText(highlight.subtitle))
+            val row = composeTestRule.onNodeWithTag(WhatsNewTestTags.highlight(index))
                 .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+                .fetchSemanticsNode()
+            row.config[SemanticsProperties.Text].map { it.text } shouldBe listOf(highlight.title, highlight.subtitle)
         }
     }
 
@@ -163,16 +167,23 @@ class WhatsNewSheetTest {
             .assertHeightIsAtLeast(48.dp)
     }
 
+    @Test
+    fun `should use the font size of the app given the open sheet`() {
+        showBottomSheet(fontSizePercent = 200)
+
+        composeTestRule.onNodeWithText("What's New").assertHeightIsAtLeast(40.dp)
+    }
+
     private fun assertClosedOnce() {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(WhatsNewTestTags.SHEET_TEST_TAG).assertDoesNotExist()
         actions shouldBe listOf(WhatsNewAction.Dismissed)
     }
 
-    private fun showBottomSheet() {
+    private fun showBottomSheet(fontSizePercent: Int = 100) {
         composeTestRule.setContent {
             var isShown by remember { mutableStateOf(true) }
-            TvManiacTheme {
+            TvManiacTheme(fontSizePercent = fontSizePercent) {
                 if (isShown) {
                     WhatsNewBottomSheet(
                         state = previewFourHighlightsState,
