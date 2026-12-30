@@ -164,6 +164,19 @@ internal class OnboardingPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should open the page before given the back button is tapped`() = runTest {
+        val presenter = openOnboarding()
+        openNotificationsPage(presenter)
+
+        dispatch(presenter, OnboardingBackClicked)
+        presenter.state.value.currentPage shouldBe THEME
+
+        dispatch(presenter, OnboardingBackClicked)
+        dispatch(presenter, OnboardingBackClicked)
+        presenter.state.value.currentPage shouldBe WELCOME
+    }
+
+    @Test
     fun `should not handle back given the welcome page`() = runTest {
         val presenter = openOnboarding()
 
