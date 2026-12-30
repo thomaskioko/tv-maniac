@@ -9,7 +9,7 @@ java-target = "21"
 java-toolchain = "21"
 
 agp = "9.5.3"
-google-services = "4.5.0"
+google-services = "4.6.0"
 android-lint = "32.5.3"
 androidx-activity = "1.13.1"
 androidx-annotation = "1.11.0"
